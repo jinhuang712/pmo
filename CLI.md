@@ -13,6 +13,7 @@ Status: ✅ built · ⬜ planned.
 - stdout holds the result and nothing else. stderr holds errors and conflict reports.
 - `--json` prints the result as one JSON value. Without it, the output is plain text made to be short.
 - A command that changes the store takes a lock on it, reads it, changes it and writes it back whole in one step. Two commands at once never lose each other's change.
+- A command that changes the store writes the docs again in the same step, as `pmo render` does. The docs in the working tree then always match the store, and nobody has to remember to render. Only git can make them differ, by a merge or a checkout.
 - A change that the preset rules out is refused, and stderr says which rule.
 
 ## Exit codes
@@ -30,7 +31,13 @@ Status: ✅ built · ⬜ planned.
 
 ### ⬜ `pmo init`
 
-Called by a person, once per clone. Creates `project.pmo` when there is none. In a git repository it also writes `*.pmo merge=pmo` to `.gitattributes` and sets `merge.pmo.driver` in the repository's git config, so git merges the store with pmo. Running it again changes nothing that is already right.
+Called by a person, once per clone. Creates `project.pmo` when there is none. In a git repository it also does 3 things, so that git merges the store and the docs with pmo:
+
+- writes `*.pmo merge=pmo` and, for each doc of the preset, `<doc> merge=pmo-doc` to `.gitattributes`
+- sets `merge.pmo.driver` and `merge.pmo-doc.driver` in the repository's git config
+- adds the lock file to `.gitignore`
+
+A driver calls `pmo` by name when the `pmo` on the `PATH` is the program that runs `init`, and by its full path otherwise. Running `init` again changes nothing that is already right, and repairs a driver whose path no longer exists.
 
 Prints one line for each thing it did.
 
@@ -99,6 +106,8 @@ Writes the docs of the preset next to the store. Each doc starts with a comment 
 
 `--check` writes nothing, prints each doc that is out of date and exits with `4` when there is one.
 
+A person runs `render` after a git merge or rebase, and commits the result. `render --check` belongs in CI, where it catches a doc that was edited by hand or left behind by a merge.
+
 ### ⬜ `pmo check`
 
 Lists the problems the store holds, one per line, and exits with `4` when there is one. The problems are the 4 kinds in `specs/FORMAT.md`, and every item that breaks a rule of the preset.
@@ -106,6 +115,10 @@ Lists the problems the store holds, one per line, and exits with `4` when there 
 ### ⬜ `pmo merge-file <base> <ours> <theirs>`
 
 Called by git, never by a person. Merges the three files as `specs/FORMAT.md` says and writes the result to `<ours>`. Exits with `1` on a conflict.
+
+### ⬜ `pmo merge-doc <base> <ours> <theirs> <path>`
+
+Called by git, never by a person. Merges a generated doc line by line and writes the result to `<ours>`. Where both sides changed the same lines it keeps ours and says on stderr that `<path>` is out of date and that `pmo render` writes it again. It always exits with `0`: a doc can be written again from the store, so it is never a conflict a person has to settle.
 
 ### ⬜ `pmo version`
 
@@ -142,4 +155,4 @@ Any status may follow any other. Priorities are `P0` to `P3`.
 | `blocks` | any item | any item | `blocked-by` |
 | `relates` | any item | any item | `relates` |
 
-A number is an item's place in its tree, such as `1.4`. It is shown and never taken as input, since it changes when items move.
+A number is an item's place in its tree, such as `1.4`. Each part counts the item among the siblings of its own kind, so the first feature and the first checkpoint are both `1`. It is shown and never taken as input, since it changes when items move.

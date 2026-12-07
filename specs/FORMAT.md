@@ -63,7 +63,9 @@ rank: a0
 
 An ID is 5 characters. The first is a letter and the rest are letters or digits, from the alphabet `0123456789abcdefghjkmnpqrstvwxyz`, which leaves out `i`, `l`, `o` and `u`. A new ID is drawn at random and drawn again when it is already in the file.
 
-An ID never changes and is never given to another item. It carries no meaning: not the kind, not the place in the tree and not the order of creation.
+An ID never changes. It carries no meaning: not the kind, not the place in the tree and not the order of creation.
+
+The file keeps no record of removed items, so the ID of a removed item can be drawn again by chance: about once in 23 million draws for each removed item.
 
 ---
 
@@ -120,6 +122,8 @@ pmo merges two versions of the file against their common ancestor, item by item 
 | a field is changed on one side | the changed value |
 | a field is changed to the same value on both sides | that value |
 | a field is changed to different values | ours, and reported as a conflict |
+| a field is removed on one side | counts as a change to no value, and follows the three rows above |
+| an unknown key is changed | all its values count as one field, and follow the same rows |
 | a `link` is added or removed on either side | each addition and removal is applied |
 | the body is changed on both sides | merged line by line, with merge markers and a conflict where both changed the same lines |
 

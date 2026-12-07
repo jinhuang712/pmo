@@ -1,0 +1,364 @@
+// Package index loads a model into an in-memory SQLite database and answers
+// the read commands from SQL. The schema is private to this package: it is not
+// a contract, and nothing outside reads the tables.
+package index
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"strings"
+
+	// the pure-Go SQLite driver
+	_ "modernc.org/sqlite"
+
+	"github.com/jinhuang712/pmo/internal/preset"
+	"github.com/jinhuang712/pmo/internal/store"
+)
+
+// Index is a model loaded into memory. It is read-only after Build.
+type Index struct {
+	db *sql.DB
+	p  *preset.Preset
+}
+
+const schema = `
+CREATE TABLE items (
+  id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL,
+  status TEXT NOT NULL, priority TEXT NOT NULL, parent TEXT NOT NULL, rank TEXT NOT NULL,
+  body TEXT NOT NULL
+);
+CREATE TABLE links (src TEXT NOT NULL, type TEXT NOT NULL, dst TEXT NOT NULL, PRIMARY KEY (src, type, dst));
+CREATE TABLE refs (src TEXT NOT NULL, dst TEXT NOT NULL, PRIMARY KEY (src, dst));
+CREATE INDEX links_dst ON links (dst);
+CREATE INDEX refs_dst ON refs (dst);
+CREATE INDEX items_parent ON items (parent);
+`
+
+// layout gives each item its place in the tree. An item whose parent names no
+// item sits at the root. Items on a parent loop are not reached from the root
+// and get no row. path sorts in tree order: one fixed-width position per level,
+// counted among all siblings. num counts only siblings of the same kind.
+const layoutSQL = `
+CREATE TABLE layout AS
+WITH RECURSIVE
+ eff(id, parent) AS (SELECT i.id, p.id FROM items i LEFT JOIN items p ON p.id = i.parent),
+ sib(id, parent, ord, kn) AS (
+   SELECT i.id, e.parent,
+          row_number() OVER (PARTITION BY e.parent ORDER BY i.rank, i.id),
+          row_number() OVER (PARTITION BY e.parent, i.kind ORDER BY i.rank, i.id)
+   FROM items i JOIN eff e ON e.id = i.id),
+ tree(id, parent, num, path, depth) AS (
+   SELECT id, parent, CAST(kn AS TEXT), printf('%07d', ord), 1 FROM sib WHERE parent IS NULL
+   UNION ALL
+   SELECT s.id, s.parent, t.num || '.' || s.kn, t.path || printf('%07d', s.ord), t.depth + 1
+   FROM sib s JOIN tree t ON s.parent = t.id)
+SELECT id, parent, num, path, depth FROM tree;
+CREATE UNIQUE INDEX layout_id ON layout (id);
+`
+
+// Build loads the model.
+func Build(m *store.Model, p *preset.Preset) (*Index, error) {
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1) // every connection to :memory: is a database of its own
+	x := &Index{db: db, p: p}
+	if err := x.load(m); err != nil {
+		_ = db.Close()
+		return nil, err
+	}
+	return x, nil
+}
+
+// Close frees the database.
+func (x *Index) Close() { _ = x.db.Close() }
+
+func (x *Index) load(m *store.Model) error {
+	ctx := context.Background()
+	if _, err := x.db.ExecContext(ctx, schema); err != nil {
+		return err
+	}
+	tx, err := x.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	if err := insertAll(ctx, tx, m); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	_, err = x.db.ExecContext(ctx, layoutSQL)
+	return err
+}
+
+func insertAll(ctx context.Context, tx *sql.Tx, m *store.Model) error {
+	for _, id := range m.IDs() {
+		if err := insertItem(ctx, tx, m.Items[id]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func insertItem(ctx context.Context, tx *sql.Tx, it *store.Item) error {
+	if _, err := tx.ExecContext(ctx, `INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?)`,
+		it.ID, it.Kind, it.Title, it.Summary, it.Status, it.Priority, it.Parent, it.Rank, it.Body); err != nil {
+		return err
+	}
+	for _, l := range it.Links {
+		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO links VALUES (?,?,?)`, it.ID, l.Type, l.Target); err != nil {
+			return err
+		}
+	}
+	for _, dst := range store.Refs(it.Body) {
+		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO refs VALUES (?,?)`, it.ID, dst); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Row is an item as the read commands show it.
+type Row struct {
+	ID       string `json:"id"`
+	Number   string `json:"number"`
+	Kind     string `json:"kind"`
+	Title    string `json:"title"`
+	Summary  string `json:"summary,omitempty"`
+	Status   string `json:"status"`
+	Priority string `json:"priority,omitempty"`
+	Parent   string `json:"parent,omitempty"`
+	Rank     string `json:"rank"`
+	// EParent is the parent as laid out: empty for the root and for a parent that names no item.
+	EParent string `json:"-"`
+	Depth   int    `json:"-"`
+	Path    string `json:"-"`
+}
+
+// Placed reports whether the item is reached from the root.
+func (r Row) Placed() bool { return r.Path != "" }
+
+// NumberOrMark is the number of the item, or "?" when it is on a parent loop.
+func (r Row) NumberOrMark() string {
+	if r.Number == "" {
+		return "?"
+	}
+	return r.Number
+}
+
+const rowCols = `i.id, COALESCE(l.num,''), i.kind, i.title, i.summary, i.status, i.priority, i.parent, i.rank,
+ COALESCE(l.parent,''), COALESCE(l.depth,0), COALESCE(l.path,'')`
+
+const rowFrom = ` FROM items i LEFT JOIN layout l ON l.id = i.id`
+
+const treeOrder = ` ORDER BY (l.path IS NULL), l.path, i.id`
+
+func scanRow(s interface{ Scan(...any) error }) (Row, error) {
+	var r Row
+	err := s.Scan(&r.ID, &r.Number, &r.Kind, &r.Title, &r.Summary, &r.Status, &r.Priority, &r.Parent, &r.Rank,
+		&r.EParent, &r.Depth, &r.Path)
+	return r, err
+}
+
+func (x *Index) query(q string, args ...any) ([]Row, error) {
+	rs, err := x.db.QueryContext(context.Background(), q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rs.Close() }()
+	var out []Row
+	for rs.Next() {
+		r, err := scanRow(rs)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rs.Err()
+}
+
+// Filter narrows List. An empty field keeps everything.
+type Filter struct {
+	Kinds      []string
+	Statuses   []string
+	Priorities []string
+	// In keeps the descendants of this item (a full ID).
+	In string
+}
+
+func inClause(col string, vals []string, args *[]any) string {
+	if len(vals) == 0 {
+		return ""
+	}
+	for _, v := range vals {
+		*args = append(*args, v)
+	}
+	return " AND " + col + " IN (" + strings.TrimSuffix(strings.Repeat("?,", len(vals)), ",") + ")"
+}
+
+// List returns the items that pass the filter, in tree order.
+func (x *Index) List(f Filter) ([]Row, error) {
+	var args []any
+	where := " WHERE 1=1" + inClause("i.kind", f.Kinds, &args) + inClause("i.status", f.Statuses, &args) +
+		inClause("i.priority", f.Priorities, &args)
+	if f.In != "" {
+		where += ` AND EXISTS (SELECT 1 FROM layout a WHERE a.id = ? AND length(l.path) > length(a.path)
+		  AND substr(l.path, 1, length(a.path)) = a.path)`
+		args = append(args, f.In)
+	}
+	return x.query(`SELECT `+rowCols+rowFrom+where+treeOrder, args...)
+}
+
+// Get returns one item.
+func (x *Index) Get(id string) (Row, bool, error) {
+	rows, err := x.query(`SELECT `+rowCols+rowFrom+` WHERE i.id = ?`, id)
+	if err != nil || len(rows) == 0 {
+		return Row{}, false, err
+	}
+	return rows[0], true, nil
+}
+
+// Body returns the body of an item.
+func (x *Index) Body(id string) (string, error) {
+	var b string
+	err := x.db.QueryRowContext(context.Background(), `SELECT body FROM items WHERE id = ?`, id).Scan(&b)
+	return b, err
+}
+
+// Children returns the items whose parent is id, in order.
+func (x *Index) Children(id string) ([]Row, error) {
+	return x.query(`SELECT `+rowCols+rowFrom+` WHERE i.parent = ? ORDER BY i.rank, i.id`, id)
+}
+
+// Edge is a link as seen from one end.
+type Edge struct {
+	Type string
+	// Other is the item at the other end; its ID is empty when the link names no item.
+	Other   Row
+	OtherID string
+}
+
+// Missing reports whether the other end names no item.
+func (e Edge) Missing() bool { return e.Other.ID == "" }
+
+func (x *Index) edges(q string, args ...any) ([]Edge, error) {
+	rs, err := x.db.QueryContext(context.Background(), q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rs.Close() }()
+	var out []Edge
+	for rs.Next() {
+		var e Edge
+		var r Row
+		err := rs.Scan(&e.Type, &e.OtherID, &r.ID, &r.Number, &r.Kind, &r.Title, &r.Summary, &r.Status, &r.Priority,
+			&r.Parent, &r.Rank, &r.EParent, &r.Depth, &r.Path)
+		if err != nil {
+			return nil, err
+		}
+		e.Other = r
+		out = append(out, e)
+	}
+	return out, rs.Err()
+}
+
+const edgeCols = `COALESCE(i.id,''), COALESCE(l.num,''), COALESCE(i.kind,''), COALESCE(i.title,''), COALESCE(i.summary,''),
+ COALESCE(i.status,''), COALESCE(i.priority,''), COALESCE(i.parent,''), COALESCE(i.rank,''),
+ COALESCE(l.parent,''), COALESCE(l.depth,0), COALESCE(l.path,'')`
+
+// LinksOut returns the links that start at id, in tree order of their targets.
+func (x *Index) LinksOut(id string) ([]Edge, error) {
+	return x.edges(`SELECT k.type, k.dst, `+edgeCols+` FROM links k
+	  LEFT JOIN items i ON i.id = k.dst LEFT JOIN layout l ON l.id = i.id
+	  WHERE k.src = ? ORDER BY k.type, (l.path IS NULL), l.path, k.dst`, id)
+}
+
+// LinksIn returns the links that end at id, in tree order of their sources.
+func (x *Index) LinksIn(id string) ([]Edge, error) {
+	return x.edges(`SELECT k.type, k.src, `+edgeCols+` FROM links k
+	  JOIN items i ON i.id = k.src LEFT JOIN layout l ON l.id = i.id
+	  WHERE k.dst = ? ORDER BY k.type, (l.path IS NULL), l.path, k.src`, id)
+}
+
+// ReferredBy returns the items whose body refers to id.
+func (x *Index) ReferredBy(id string) ([]Row, error) {
+	return x.query(`SELECT `+rowCols+rowFrom+` WHERE i.id IN (SELECT src FROM refs WHERE dst = ?)`+treeOrder, id)
+}
+
+// Blockers lists what stops an item from being removed: its children, the other
+// items that link to it, and the other items that refer to it in a body.
+type Blockers struct {
+	Children []Row
+	LinkedBy []Row
+	ReferBy  []Row
+}
+
+// Any reports whether there is anything.
+func (b Blockers) Any() bool { return len(b.Children)+len(b.LinkedBy)+len(b.ReferBy) > 0 }
+
+// RemovalBlockers finds what stops the removal of id.
+func (x *Index) RemovalBlockers(id string) (Blockers, error) {
+	var b Blockers
+	var err error
+	if b.Children, err = x.Children(id); err != nil {
+		return b, err
+	}
+	if b.LinkedBy, err = x.query(`SELECT `+rowCols+rowFrom+
+		` WHERE i.id <> ?1 AND i.id IN (SELECT src FROM links WHERE dst = ?1)`+treeOrder, id); err != nil {
+		return b, err
+	}
+	b.ReferBy, err = x.query(`SELECT `+rowCols+rowFrom+
+		` WHERE i.id <> ?1 AND i.id IN (SELECT src FROM refs WHERE dst = ?1)`+treeOrder, id)
+	return b, err
+}
+
+// ResolveError says why an ID reference fits no single item.
+type ResolveError struct {
+	Ref       string
+	Ambiguous bool
+	Close     []Row // up to 3 items that are close
+}
+
+func (e *ResolveError) Error() string {
+	var b strings.Builder
+	if e.Ambiguous {
+		fmt.Fprintf(&b, "%q fits several items; give more of the ID", e.Ref)
+	} else {
+		fmt.Fprintf(&b, "no item has the ID %q", e.Ref)
+	}
+	if len(e.Close) > 0 {
+		b.WriteString("; close:")
+	}
+	for _, r := range e.Close {
+		fmt.Fprintf(&b, "\n  %s  %s  %s", r.ID, r.NumberOrMark(), r.Title)
+	}
+	return b.String()
+}
+
+const maxClose = 3
+
+// Resolve turns the full ID or the start of one into the ID of the one item it fits.
+func (x *Index) Resolve(ref string) (string, error) {
+	ref = strings.ToLower(strings.TrimSpace(ref))
+	if ref != "" {
+		rows, err := x.query(`SELECT `+rowCols+rowFrom+` WHERE substr(i.id, 1, ?) = ?`+treeOrder, len(ref), ref)
+		if err != nil {
+			return "", err
+		}
+		switch {
+		case len(rows) == 1:
+			return rows[0].ID, nil
+		case len(rows) > 1:
+			return "", &ResolveError{Ref: ref, Ambiguous: true, Close: rows[:min(len(rows), maxClose)]}
+		}
+	}
+	all, err := x.query(`SELECT ` + rowCols + rowFrom + treeOrder)
+	if err != nil {
+		return "", err
+	}
+	return "", &ResolveError{Ref: ref, Close: closest(ref, all)}
+}

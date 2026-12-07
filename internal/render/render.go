@@ -60,11 +60,6 @@ func Names(files []File) []string {
 	return out
 }
 
-func (g *gen) isRole(r index.Row, role preset.Role) bool {
-	k, ok := g.p.Kind(r.Kind)
-	return ok && k.Role == role
-}
-
 // isDocFile reports whether the item is written as the file at its path: a doc or a page.
 func (g *gen) isDocFile(r index.Row) bool {
 	k, ok := g.p.Kind(r.Kind)

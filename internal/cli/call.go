@@ -152,14 +152,9 @@ type change struct {
 	allowFile string
 }
 
-// mutate takes the lock, calls fn on the model, and refuses the change when it
-// breaks a rule of the preset that the store did not break before. The docs
-// are written again in the same step. It returns the index of the new state,
-// which the caller closes.
-func (c *call) mutate(fn func(m *store.Model, x *index.Index) error) (*index.Index, error) {
-	return c.mutateChange(change{fn: fn})
-}
-
+// mutateWith takes the lock, calls fn on the model, and refuses the change when it breaks a rule of the preset
+// that the store did not break before, unless the guard is off. The docs are written again in the same step.
+// It returns the index of the new state, which the caller closes.
 func (c *call) mutateWith(fn func(m *store.Model, x *index.Index) error, g guard) (*index.Index, error) {
 	return c.mutateChange(change{fn: fn, guard: g})
 }

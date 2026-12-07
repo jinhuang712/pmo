@@ -157,6 +157,8 @@ func (c *call) mutateWith(fn func(m *store.Model, x *index.Index) error, g guard
 		var err error
 		after, err = c.applyChange(m, fn, g)
 		return err
+	}, func(*store.Model) error {
+		return c.writeDocs(path, after) // the docs follow the store, under the same lock
 	})
 	var pe *store.ParseError
 	if errors.As(err, &pe) || errors.Is(err, store.ErrVersion) || os.IsNotExist(err) {
@@ -248,14 +250,13 @@ func (c *call) readBody(spec string) (string, error) {
 // resolveRefs checks every [[id]] in a body and writes it with the full ID.
 func resolveRefs(x *index.Index, body string) (string, error) {
 	var firstErr error
-	out := store.RefRe.ReplaceAllStringFunc(body, func(m string) string {
-		ref := store.RefRe.FindStringSubmatch(m)[1]
+	out := store.MapRefs(body, func(ref string) string {
 		id, err := x.Resolve(ref)
 		if err != nil {
 			if firstErr == nil {
 				firstErr = fail("in the body, [[%s]]: %v", ref, err)
 			}
-			return m
+			return "[[" + ref + "]]"
 		}
 		return "[[" + id + "]]"
 	})

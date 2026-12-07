@@ -173,8 +173,7 @@ func (g *gen) facts(r index.Row) string {
 
 // expandRefs turns every [[id]] in a body into the number, title and link of the item.
 func (g *gen) expandRefs(body string) string {
-	return store.RefRe.ReplaceAllStringFunc(body, func(m string) string {
-		id := store.RefRe.FindStringSubmatch(m)[1]
+	return store.MapRefs(body, func(id string) string {
 		r, ok := g.byID[id]
 		if !ok {
 			return "`" + id + "` (missing)"

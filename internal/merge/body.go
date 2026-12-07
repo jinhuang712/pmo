@@ -31,19 +31,30 @@ func mergeBody(b, o, t string) (body string, conflict bool, err error) {
 }
 
 func gitMerge(b, o, t string) (string, bool, error) {
+	out, conflict, err := Text([]byte(lines(b)), []byte(lines(o)), []byte(lines(t)))
+	return store.NormalizeBody(string(out)), conflict, err
+}
+
+// lines ends a non-empty body with a newline, as a file.
+func lines(body string) string {
+	if body == "" {
+		return ""
+	}
+	return body + "\n"
+}
+
+// Text merges three versions of a text file line by line with git merge-file.
+// On a conflict it returns the merge with markers and true.
+func Text(base, ours, theirs []byte) ([]byte, bool, error) {
 	dir, err := os.MkdirTemp("", "pmo-merge-")
 	if err != nil {
-		return "", false, err
+		return nil, false, err
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
-	paths := map[string]string{"ours": o, "base": b, "theirs": t}
-	for name, body := range paths {
-		text := body
-		if text != "" {
-			text += "\n"
-		}
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), filePerm); err != nil {
-			return "", false, err
+	files := map[string][]byte{"ours": ours, "base": base, "theirs": theirs}
+	for name, data := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), data, filePerm); err != nil {
+			return nil, false, err
 		}
 	}
 	cmd := exec.CommandContext(context.Background(), "git", "merge-file", "-p", "-L", "ours", "-L", "base", "-L", "theirs", "ours", "base", "theirs")
@@ -52,9 +63,9 @@ func gitMerge(b, o, t string) (string, bool, error) {
 	var exit *exec.ExitError
 	switch {
 	case err == nil:
-		return store.NormalizeBody(string(out)), false, nil
+		return out, false, nil
 	case errors.As(err, &exit) && exit.ExitCode() > 0 && exit.ExitCode() <= maxConflicts:
-		return store.NormalizeBody(string(out)), true, nil
+		return out, true, nil
 	}
-	return "", false, fmt.Errorf("git merge-file: %w", err)
+	return nil, false, fmt.Errorf("git merge-file: %w", err)
 }

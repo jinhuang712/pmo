@@ -47,6 +47,21 @@ func (c *call) render() error {
 	return c.reportDocs(results, check)
 }
 
+// writeDocs writes the docs of the preset next to the store, as render does,
+// and leaves a doc alone whose bytes would not change.
+func (c *call) writeDocs(storePath string, x *index.Index) error {
+	files, err := render.Render(x, c.p)
+	if err != nil {
+		return err
+	}
+	for _, f := range files {
+		if _, err := c.settle(filepath.Join(filepath.Dir(storePath), f.Name), f, false); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // docState is how a doc on disk compares with the one pmo would write.
 type docState int
 

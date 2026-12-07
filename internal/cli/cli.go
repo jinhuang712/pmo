@@ -82,6 +82,7 @@ func init() {
 		{"render", "", "write FEATURES.md and ROADMAP.md", (*call).render},
 		{"check", "", "list the problems in the store", (*call).check},
 		{"merge-file", "<base> <ours> <theirs>", "the git merge driver", (*call).mergeFile},
+		{"merge-doc", "<base> <ours> <theirs> <path>", "the git merge driver for docs", (*call).mergeDoc},
 		{"version", "", "print the versions", (*call).version},
 	}
 }

@@ -7,7 +7,6 @@ package store
 
 import (
 	"fmt"
-	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -35,14 +34,6 @@ type Item struct {
 	Extra    []KV
 	Links    []Link
 	Body     string
-}
-
-// Clone returns a deep copy.
-func (it *Item) Clone() *Item {
-	c := *it
-	c.Extra = append([]KV(nil), it.Extra...)
-	c.Links = append([]Link(nil), it.Links...)
-	return &c
 }
 
 // HasLink reports whether the item holds the link.
@@ -78,15 +69,6 @@ type Model struct {
 // New returns an empty model.
 func New() *Model { return &Model{Items: map[string]*Item{}} }
 
-// Clone returns a deep copy.
-func (m *Model) Clone() *Model {
-	c := New()
-	for id, it := range m.Items {
-		c.Items[id] = it.Clone()
-	}
-	return c
-}
-
 // Put adds or replaces an item.
 func (m *Model) Put(it *Item) { m.Items[it.ID] = it }
 
@@ -105,22 +87,6 @@ func (m *Model) Exists(id string) bool { _, ok := m.Items[id]; return ok }
 
 // NewID draws a fresh ID that is not in the model.
 func (m *Model) NewID() string { return newID(m.Exists) }
-
-// RefRe matches a reference to another item in a body.
-var RefRe = regexp.MustCompile(`\[\[([0-9a-z]+)\]\]`)
-
-// Refs returns the distinct IDs a body refers to, in order of first use.
-func Refs(body string) []string {
-	var out []string
-	seen := map[string]bool{}
-	for _, m := range RefRe.FindAllStringSubmatch(body, -1) {
-		if !seen[m[1]] {
-			seen[m[1]] = true
-			out = append(out, m[1])
-		}
-	}
-	return out
-}
 
 // NormalizeBody gives the canonical form of a body: LF line ends and no empty
 // line at its start or end.

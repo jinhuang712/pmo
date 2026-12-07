@@ -366,7 +366,7 @@ func TestFindLoadUpdate(t *testing.T) {
 	}
 	// a failing fn leaves the file alone
 	boom := errors.New("boom")
-	if err := Update(path, func(m *Model) error { m.Put(&Item{ID: "a0000"}); return boom }); !errors.Is(err, boom) {
+	if err := Update(path, func(m *Model) error { m.Put(&Item{ID: "a0000"}); return boom }, nil); !errors.Is(err, boom) {
 		t.Fatal(err)
 	}
 	if b, _ := os.ReadFile(filepath.Clean(path)); string(b) != "pmo 1\n" {
@@ -395,7 +395,7 @@ func TestUpdateConcurrent(t *testing.T) {
 			err := Update(path, func(m *Model) error {
 				m.Put(&Item{ID: m.NewID(), Kind: "k", Title: fmt.Sprint(i), Status: "s", Rank: "a"})
 				return nil
-			})
+			}, nil)
 			if err != nil {
 				t.Error(err)
 			}
@@ -408,5 +408,36 @@ func TestUpdateConcurrent(t *testing.T) {
 	}
 	if len(m.Items) != 20 {
 		t.Fatalf("%d items landed, want 20", len(m.Items))
+	}
+}
+
+func TestRefsInsideCodeAreNotRefs(t *testing.T) {
+	body := "real [[a0000]] here\n" +
+		"inline `[[b0000]]` and ``[[c0000]] with ` inside`` and \\`[[d0000]]\\` escaped\n" +
+		"```go\n[[e0000]]\n```\n" +
+		"~~~\n[[f0000]]\n```\nstill inside\n~~~\n" +
+		"after [[g0000]]\n" +
+		"```\nunclosed [[h0000]]\n"
+	got := Refs(body)
+	want := []string{"a0000", "d0000", "g0000"}
+	if len(got) != len(want) {
+		t.Fatalf("Refs = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("Refs = %v, want %v", got, want)
+		}
+	}
+	out := MapRefs(body, func(id string) string { return "<" + id + ">" })
+	for _, keep := range []string{"`[[b0000]]`", "``[[c0000]] with ` inside``", "[[e0000]]", "[[f0000]]", "[[h0000]]"} {
+		if !strings.Contains(out, keep) {
+			t.Errorf("%s should be untouched in:\n%s", keep, out)
+		}
+	}
+	if !strings.Contains(out, "real <a0000> here") || !strings.Contains(out, "after <g0000>") {
+		t.Errorf("real references not mapped:\n%s", out)
+	}
+	if MapRefs("no refs", func(string) string { return "x" }) != "no refs" {
+		t.Error("a body without references must not change")
 	}
 }

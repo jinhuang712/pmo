@@ -57,8 +57,9 @@ func Load(path string) (*Model, error) {
 
 // Update takes the lock, loads the store, calls fn, and writes the result back
 // whole in one step when fn succeeds and the bytes changed. Two Updates at once
-// never lose each other's change.
-func Update(path string, fn func(m *Model) error) error {
+// never lose each other's change. When saved is not nil, it runs after the store
+// is saved, while the lock is still held, also when fn changed nothing.
+func Update(path string, fn func(m *Model) error, saved func(m *Model) error) error {
 	unlock, err := Lock(path)
 	if err != nil {
 		return err
@@ -75,11 +76,15 @@ func Update(path string, fn func(m *Model) error) error {
 	if err := fn(m); err != nil {
 		return err
 	}
-	nu := m.Bytes()
-	if bytes.Equal(old, nu) {
+	if nu := m.Bytes(); !bytes.Equal(old, nu) {
+		if err := WriteAtomic(path, nu); err != nil {
+			return err
+		}
+	}
+	if saved == nil {
 		return nil
 	}
-	return WriteAtomic(path, nu)
+	return saved(m)
 }
 
 // Lock takes an exclusive advisory lock on the sibling lock file of path.

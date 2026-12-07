@@ -30,7 +30,8 @@ func TestInitInGitRepo(t *testing.T) {
 	p := &project{t: t, dir: dir}
 	p.git("init", "-q")
 	out := p.pmoOK("init")
-	for _, want := range []string{"created project.pmo", "merge=pmo", "project.pmo.lock", "merge.pmo.driver"} {
+	for _, want := range []string{"created project.pmo", "*.pmo merge=pmo", "FEATURES.md merge=pmo-doc", "ROADMAP.md merge=pmo-doc",
+		"project.pmo.lock", "set merge.pmo.driver", "set merge.pmo-doc.driver"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("init output lacks %q:\n%s", want, out)
 		}
@@ -349,6 +350,11 @@ func TestRenderAndCheck(t *testing.T) {
 	fx := newFixture(t)
 	fx.pmoOK("link", fx.c1, "delivers", fx.f11)
 	fx.pmoIn("Needs [["+fx.f2[:4]+"]] first.", "set", fx.f11, "--body", "-")
+	for _, doc := range []string{"FEATURES.md", "ROADMAP.md"} {
+		if err := os.Remove(filepath.Join(fx.dir, doc)); err != nil {
+			t.Fatal(err) // the writes above rendered them
+		}
+	}
 	out := fx.pmoOK("render")
 	if out != "wrote  FEATURES.md\nwrote  ROADMAP.md\n" {
 		t.Fatalf("render printed %q", out)

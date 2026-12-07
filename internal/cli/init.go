@@ -12,10 +12,9 @@ import (
 )
 
 const (
-	attrLine  = "*.pmo merge=pmo"
-	driverKey = "merge.pmo.driver"
-	nameKey   = "merge.pmo.name"
-	driverDoc = "pmo project store"
+	attrLine    = "*.pmo merge=" + storeDriver
+	storeDriver = "pmo"
+	docDriver   = "pmo-doc"
 )
 
 // init creates project.pmo and, in a git repository, wires git to merge it with pmo.
@@ -67,40 +66,81 @@ func inGitRepo(dir string) bool {
 	return err == nil && strings.TrimSpace(string(out)) == "true"
 }
 
-// wireGit writes the attribute line and the ignore line and sets the merge driver.
+// fileLine is a line that init makes sure a file holds.
+type fileLine struct{ file, line, said string }
+
+// wireGit writes the attribute lines and the ignore line and sets the merge drivers.
 func (c *call) wireGit(dir string) ([]string, error) {
-	var done []string
-	steps := []struct {
-		file, line, said string
-	}{
-		{".gitattributes", attrLine, "added `" + attrLine + "` to .gitattributes"},
-		{".gitignore", store.LockName, "added " + store.LockName + " to .gitignore"},
+	done, err := c.wireFiles(dir)
+	if err != nil {
+		return nil, err
 	}
-	for _, s := range steps {
-		added, err := ensureLine(filepath.Join(dir, s.file), s.line)
+	more, err := wireDrivers(dir)
+	return append(done, more...), err
+}
+
+func (c *call) wireFiles(dir string) ([]string, error) {
+	lines := []fileLine{{".gitattributes", attrLine, "added `" + attrLine + "` to .gitattributes"}}
+	for _, d := range c.p.Docs {
+		line := d.File + " merge=" + docDriver
+		lines = append(lines, fileLine{".gitattributes", line, "added `" + line + "` to .gitattributes"})
+	}
+	lines = append(lines, fileLine{".gitignore", store.LockName, "added " + store.LockName + " to .gitignore"})
+	var done []string
+	for _, l := range lines {
+		added, err := ensureLine(filepath.Join(dir, l.file), l.line)
 		if err != nil {
 			return nil, fail("%v", err)
 		}
 		if added {
-			done = append(done, s.said)
+			done = append(done, l.said)
 		}
 	}
-	exe, err := os.Executable()
-	if err != nil {
-		return nil, fail("cannot find the pmo program: %v", err)
-	}
-	driver := shellQuote(exe) + " merge-file %O %A %B"
-	set, err := setGitConfig(dir, driverKey, driver)
+	return done, nil
+}
+
+func wireDrivers(dir string) ([]string, error) {
+	prog, err := driverProgram()
 	if err != nil {
 		return nil, err
 	}
-	if set {
-		done = append(done, "set "+driverKey)
+	drivers := []struct{ name, command, doc string }{
+		{storeDriver, prog + " merge-file %O %A %B", "pmo project store"},
+		{docDriver, prog + " merge-doc %O %A %B %P", "pmo generated docs"},
 	}
-	if _, err := setGitConfig(dir, nameKey, driverDoc); err != nil {
-		return nil, err
+	var done []string
+	for _, d := range drivers {
+		set, err := setGitConfig(dir, "merge."+d.name+".driver", d.command)
+		if err != nil {
+			return nil, err
+		}
+		if set {
+			done = append(done, "set merge."+d.name+".driver")
+		}
+		if _, err := setGitConfig(dir, "merge."+d.name+".name", d.doc); err != nil {
+			return nil, err
+		}
 	}
 	return done, nil
+}
+
+// driverProgram is how a git driver calls pmo: by name when the pmo on the PATH
+// is the program that is running, and by its full path otherwise.
+func driverProgram() (string, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", fail("cannot find the pmo program: %v", err)
+	}
+	if onPath, err := exec.LookPath("pmo"); err == nil && sameFile(onPath, exe) {
+		return "pmo", nil
+	}
+	return shellQuote(exe), nil
+}
+
+func sameFile(a, b string) bool {
+	ra, errA := filepath.EvalSymlinks(a)
+	rb, errB := filepath.EvalSymlinks(b)
+	return errA == nil && errB == nil && ra == rb
 }
 
 // ensureLine appends the line to the file unless a line of it is already there.

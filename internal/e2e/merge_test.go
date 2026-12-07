@@ -10,8 +10,8 @@ import (
 // mergeFixture is a repository with a committed store of two features on its main branch.
 type mergeFixture struct {
 	*project
-	main string
-	a, b string
+	main    string
+	a, b, c string
 }
 
 func newMergeFixture(t *testing.T) *mergeFixture {
@@ -19,6 +19,7 @@ func newMergeFixture(t *testing.T) *mergeFixture {
 	m := &mergeFixture{project: p}
 	m.a = p.add("feature", "Alpha", "--summary", "the first")
 	m.b = p.add("feature", "Beta")
+	m.c = p.add("feature", "Gamma")
 	p.git("add", "-A")
 	p.git("commit", "-q", "-m", "base")
 	if st := p.git("status", "--porcelain"); st != "" {
@@ -33,38 +34,99 @@ func (m *mergeFixture) commit(msg string) {
 	m.git("commit", "-q", "-m", msg)
 }
 
-func TestGitMergesDifferentFieldsAndAddedItemsCleanly(t *testing.T) {
-	m := newMergeFixture(t)
+// diverge makes two branches that touch different regions of the docs, and leaves main checked out.
+func (m *mergeFixture) diverge() {
 	m.git("checkout", "-q", "-b", "other")
 	m.pmoOK("set", m.a, "status=building")
-	m.add("feature", "Added on other")
+	m.add("checkpoint", "Added on other")
 	m.commit("other")
 	m.git("checkout", "-q", m.main)
-	m.pmoOK("set", m.a, "priority=P1")
+	m.pmoOK("set", m.c, "priority=P1")
 	m.add("feature", "Added on main")
 	m.commit("main")
+}
 
+func (m *mergeFixture) wantMergedStore() {
+	m.t.Helper()
+	list := m.pmoOK("list")
+	for _, want := range []string{"Added on other", "Added on main", "Alpha", "Beta", m.a + "  1  building  -  feature  Alpha", m.c + "  3  idea  P1  feature  Gamma"} {
+		if !strings.Contains(list, want) {
+			m.t.Errorf("merged list lacks %q:\n%s", want, list)
+		}
+	}
+	if got := m.pmoOK("check"); got != "" {
+		m.t.Errorf("check: %q", got)
+	}
+	if unmerged := m.git("ls-files", "-u"); unmerged != "" {
+		m.t.Errorf("unmerged files:\n%s", unmerged)
+	}
+	// the docs may differ from the store only by what git could not tell; render settles them
+	m.pmoOK("render")
+	m.pmoOK("render", "--check")
+}
+
+func TestGitMergesDifferentRegionsCleanly(t *testing.T) {
+	m := newMergeFixture(t)
+	m.diverge()
 	r := run(m.dir, "", "git", "merge", "--no-edit", "other")
 	if r.code != 0 {
 		t.Fatalf("git merge: exit %d\n%s%s", r.code, r.out, r.err)
 	}
-	list := m.pmoOK("list")
-	for _, want := range []string{"Added on other", "Added on main", "Alpha", "Beta"} {
-		if !strings.Contains(list, want) {
-			t.Errorf("merged list lacks %q:\n%s", want, list)
-		}
+	if strings.Contains(r.err, "out of date") {
+		t.Errorf("the docs merged cleanly, nothing should be out of date: %s", r.err)
 	}
-	if !strings.Contains(list, m.a+"  1  building  P1  feature  Alpha") {
-		t.Errorf("both field changes should survive:\n%s", list)
+	// without any render, the merged docs already match the store
+	if c := m.pmo("render", "--check"); c.code != 0 {
+		t.Errorf("render --check after a clean merge: exit %d %q", c.code, c.out)
 	}
-	if got := m.pmoOK("check"); got != "" {
-		t.Errorf("check: %q", got)
-	}
+	m.wantMergedStore()
 	// the merged file is already canonical: a command that changes nothing leaves the bytes alone
 	before := m.read("project.pmo")
 	m.pmoOK("set", m.a, "status=building")
 	if m.read("project.pmo") != before {
 		t.Error("the merge result is not canonical")
+	}
+}
+
+func TestGitRebaseDifferentRegionsCleanly(t *testing.T) {
+	m := newMergeFixture(t)
+	m.diverge()
+	m.git("checkout", "-q", "other")
+	if r := run(m.dir, "", "git", "rebase", m.main); r.code != 0 {
+		t.Fatalf("git rebase: exit %d\n%s%s", r.code, r.out, r.err)
+	}
+	m.wantMergedStore()
+}
+
+func TestGitMergeOfTheSameDocLinesLeavesTheDocStaleNotUnmerged(t *testing.T) {
+	m := newMergeFixture(t)
+	m.git("checkout", "-q", "-b", "other")
+	m.add("feature", "Appended on other")
+	m.commit("other")
+	m.git("checkout", "-q", m.main)
+	m.add("feature", "Appended on main")
+	m.commit("main")
+
+	r := run(m.dir, "", "git", "merge", "--no-edit", "other")
+	if r.code != 0 {
+		t.Fatalf("git merge must not stop on a doc: exit %d\n%s%s", r.code, r.out, r.err)
+	}
+	if !strings.Contains(r.err, "FEATURES.md is out of date") || !strings.Contains(r.err, "pmo render") {
+		t.Errorf("stderr should say the doc is out of date:\n%s", r.err)
+	}
+	if unmerged := m.git("ls-files", "-u"); unmerged != "" {
+		t.Errorf("unmerged files:\n%s", unmerged)
+	}
+	if got := m.read("FEATURES.md"); strings.Contains(got, "<<<<<<<") || !strings.Contains(got, "Appended on main") || strings.Contains(got, "Appended on other") {
+		t.Errorf("the doc should be ours, without markers:\n%s", got)
+	}
+	if c := m.pmo("render", "--check"); c.code != 4 || !strings.HasPrefix(c.out, "FEATURES.md  out-of-date") {
+		t.Errorf("render --check: exit %d %q", c.code, c.out)
+	}
+	m.pmoOK("render")
+	m.pmoOK("render", "--check")
+	if got := m.read("FEATURES.md"); !strings.Contains(got, "Appended on other") || !strings.Contains(got, "Appended on main") {
+		t.Errorf("render did not fix the doc:\n%s", got)
 	}
 }
 

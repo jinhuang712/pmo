@@ -229,3 +229,19 @@ func TestBrokenInputIsAnError(t *testing.T) {
 		t.Error("theirs has a newer version: want an error")
 	}
 }
+
+func TestTextMerge(t *testing.T) {
+	base := "a\nb\nc\nd\ne\n"
+	out, conflict, err := Text([]byte(base), []byte("A\nb\nc\nd\ne\n"), []byte("a\nb\nc\nd\nE\n"))
+	if err != nil || conflict || string(out) != "A\nb\nc\nd\nE\n" {
+		t.Fatalf("clean: %q %v %v", out, conflict, err)
+	}
+	out, conflict, err = Text([]byte(base), []byte("A\nb\nc\nd\ne\n"), []byte("X\nb\nc\nd\ne\n"))
+	if err != nil || !conflict || !strings.Contains(string(out), "<<<<<<< ours") {
+		t.Fatalf("conflict: %q %v %v", out, conflict, err)
+	}
+	out, conflict, err = Text(nil, []byte("one\n"), []byte("one\n"))
+	if err != nil || conflict || string(out) != "one\n" {
+		t.Fatalf("empty base, same content: %q %v %v", out, conflict, err)
+	}
+}

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -55,4 +56,46 @@ func (c *call) mergeFile() error {
 		return &exitError{code: ExitFail, quiet: true}
 	}
 	return nil
+}
+
+// mergeDoc is the merge driver git calls for a generated doc. A doc can be
+// written again from the store, so it never fails: where both sides changed the
+// same lines it keeps ours and says the doc is out of date.
+func (c *call) mergeDoc() error {
+	c.flags()
+	pos, err := c.parse()
+	if err != nil {
+		return err
+	}
+	if err := c.need(pos, 4, 4, "<base> <ours> <theirs> <path>"); err != nil {
+		return err
+	}
+	if err := c.mergeDocFiles(pos[0], pos[1], pos[2]); err != nil {
+		fmt.Fprintf(c.env.Stderr, "pmo: %s is out of date (%v); run `pmo render` to write it again\n", pos[3], err)
+		return nil
+	}
+	return nil
+}
+
+func (c *call) mergeDocFiles(basePath, oursPath, theirsPath string) error {
+	base, err := os.ReadFile(filepath.Clean(basePath))
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	ours, err := os.ReadFile(filepath.Clean(oursPath))
+	if err != nil {
+		return err
+	}
+	theirs, err := os.ReadFile(filepath.Clean(theirsPath))
+	if err != nil {
+		return err
+	}
+	out, conflict, err := merge.Text(base, ours, theirs)
+	if err != nil {
+		return err
+	}
+	if conflict {
+		return errors.New("both sides changed the same lines")
+	}
+	return store.WriteAtomic(oursPath, out)
 }

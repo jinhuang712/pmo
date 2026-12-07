@@ -70,9 +70,22 @@ func run(dir, stdin, name string, args ...string) result {
 }
 
 func start(dir, stdin, name string, args ...string) *exec.Cmd {
+	return startEnv(dir, stdin, nil, name, args...)
+}
+
+// runEnv is run with more environment variables.
+func runEnv(dir string, env []string, name string, args ...string) result {
+	cmd := startEnv(dir, "", env, name, args...)
+	var out, errb bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errb
+	err := cmd.Run()
+	return result{out: out.String(), err: errb.String(), code: exitCode(err)}
+}
+
+func startEnv(dir, stdin string, env []string, name string, args ...string) *exec.Cmd {
 	cmd := exec.CommandContext(context.Background(), name, args...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null",
+	cmd.Env = append(append(os.Environ(), env...), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null",
 		"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t")
 	if stdin != "" {
 		cmd.Stdin = strings.NewReader(stdin)

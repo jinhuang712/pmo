@@ -1,0 +1,277 @@
+package cli
+
+import (
+	"strings"
+
+	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/store"
+)
+
+// placeFlags are the flags that say where an item goes.
+type placeFlags struct {
+	in, before, after string
+	first, last, root bool
+}
+
+func (c *call) addPlaceFlags(pf *placeFlags) {
+	c.fs.StringVar(&pf.in, "in", "", "put it under this item")
+	c.fs.StringVar(&pf.before, "before", "", "put it before this sibling")
+	c.fs.StringVar(&pf.after, "after", "", "put it after this sibling")
+}
+
+func (c *call) addMoveFlags(pf *placeFlags) {
+	c.fs.BoolVar(&pf.first, "first", false, "put it first among its siblings")
+	c.fs.BoolVar(&pf.last, "last", false, "put it last among its siblings")
+	c.fs.BoolVar(&pf.root, "root", false, "give it no parent")
+}
+
+// check refuses flags that contradict each other.
+func (pf *placeFlags) check(name string) error {
+	n := 0
+	for _, set := range []bool{pf.before != "", pf.after != "", pf.first, pf.last} {
+		if set {
+			n++
+		}
+	}
+	if n > 1 {
+		return usageErr("%s: give only one of --before, --after, --first and --last", name)
+	}
+	if pf.root && pf.in != "" {
+		return usageErr("%s: --root and --in contradict each other", name)
+	}
+	return nil
+}
+
+// resolve turns the flags into a parent and a placement. current is the parent
+// the item has now: "" for a new item.
+func (pf *placeFlags) resolve(x *index.Index, m *store.Model, current string) (string, placement, error) {
+	parent := current
+	if pf.root {
+		parent = ""
+	}
+	if pf.in != "" {
+		id, err := x.Resolve(pf.in)
+		if err != nil {
+			return "", placement{}, fail("--in: %v", err)
+		}
+		parent = id
+	}
+	switch {
+	case pf.first:
+		return parent, placement{mode: "first"}, nil
+	case pf.before != "":
+		return pf.nextTo(x, m, "before", pf.before, parent)
+	case pf.after != "":
+		return pf.nextTo(x, m, "after", pf.after, parent)
+	}
+	return parent, placement{mode: "last"}, nil
+}
+
+// nextTo places an item next to a sibling. The sibling sets the parent, and --in, when given, must agree.
+func (pf *placeFlags) nextTo(x *index.Index, m *store.Model, mode, ref, parent string) (string, placement, error) {
+	id, err := x.Resolve(ref)
+	if err != nil {
+		return "", placement{}, fail("--%s: %v", mode, err)
+	}
+	sibParent := effectiveParent(m, m.Items[id])
+	if pf.in != "" && sibParent != parent {
+		return "", placement{}, fail("--%s %s is not under the item given with --in", mode, id)
+	}
+	return sibParent, placement{mode: mode, sibling: id}, nil
+}
+
+// addSpec is what add was asked to make.
+type addSpec struct {
+	kind, title, body         string
+	status, priority, summary string
+	bodyFlag                  string
+	place                     placeFlags
+}
+
+func (c *call) add() error {
+	var sp addSpec
+	c.flags()
+	c.fs.StringVar(&sp.status, "status", "", "status of the item")
+	c.fs.StringVar(&sp.priority, "priority", "", "priority of the item")
+	c.fs.StringVar(&sp.summary, "summary", "", "summary of the item")
+	c.fs.StringVar(&sp.bodyFlag, "body", "", "body: - for stdin or @<file>")
+	c.addPlaceFlags(&sp.place)
+	pos, err := c.parse()
+	if err != nil {
+		return err
+	}
+	if err := c.need(pos, 2, -1, "<kind> <title>"); err != nil {
+		return err
+	}
+	if err := sp.place.check("add"); err != nil {
+		return err
+	}
+	sp.kind, sp.title = pos[0], strings.Join(pos[1:], " ")
+	if sp.bodyFlag != "" {
+		if sp.body, err = c.readBody(sp.bodyFlag); err != nil {
+			return err
+		}
+	}
+	var id string
+	after, err := c.mutate(func(m *store.Model, x *index.Index) error {
+		var err error
+		id, err = c.addItem(m, x, sp)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	defer after.Close()
+	return c.printItem(after, id)
+}
+
+func (c *call) addItem(m *store.Model, x *index.Index, sp addSpec) (string, error) {
+	title, err := store.CleanValue("title", sp.title)
+	if err != nil || title == "" {
+		return "", fail("the title must be one line and not empty")
+	}
+	it := &store.Item{ID: m.NewID(), Kind: sp.kind, Title: title, Status: c.p.FirstStatus()}
+	for _, f := range []struct{ name, val string }{{"status", sp.status}, {"priority", sp.priority}, {"summary", sp.summary}} {
+		if f.val == "" {
+			continue
+		}
+		if err := assign(it, f.name, f.val); err != nil {
+			return "", err
+		}
+	}
+	parent, at, err := sp.place.resolve(x, m, "")
+	if err != nil {
+		return "", err
+	}
+	if it.Body, err = resolveRefs(x, sp.body); err != nil {
+		return "", err
+	}
+	it.Parent = parent
+	if it.Rank, err = rankFor(m, parent, "", at); err != nil {
+		return "", err
+	}
+	m.Put(it)
+	return it.ID, nil
+}
+
+// fieldOf names the field of an item that set may change, and says whether it is required.
+func fieldOf(it *store.Item, field string) (dst *string, required bool, ok bool) {
+	switch field {
+	case "title":
+		return &it.Title, true, true
+	case "summary":
+		return &it.Summary, false, true
+	case "status":
+		return &it.Status, true, true
+	case "priority":
+		return &it.Priority, false, true
+	case "kind":
+		return &it.Kind, true, true
+	}
+	return nil, false, false
+}
+
+// assign sets one of the fields that set may change. An empty value removes a field that is not required.
+func assign(it *store.Item, field, value string) error {
+	value, err := store.CleanValue(field, value)
+	if err != nil {
+		return fail("%v", err)
+	}
+	dst, required, ok := fieldOf(it, field)
+	if !ok {
+		return usageErr("%q cannot be set; set changes title, summary, status, priority and kind (use move for the place)", field)
+	}
+	if value == "" && required {
+		return fail("%s is required and cannot be empty", field)
+	}
+	*dst = value
+	return nil
+}
+
+// setSpec is what set was asked to change.
+type setSpec struct {
+	ref      string
+	assigns  [][2]string
+	bodyFlag string
+	body     string
+}
+
+func (c *call) set() error {
+	var sp setSpec
+	c.flags()
+	c.fs.StringVar(&sp.bodyFlag, "body", "", "replace the body: - for stdin or @<file>")
+	pos, err := c.parse()
+	if err != nil {
+		return err
+	}
+	if err := c.need(pos, 1, -1, "<id> <field>=<value>... or --body"); err != nil {
+		return err
+	}
+	if len(pos) == 1 && sp.bodyFlag == "" {
+		return usageErr("set: nothing to change; give <field>=<value> or --body")
+	}
+	sp.ref = pos[0]
+	if sp.assigns, err = parseAssigns(pos[1:]); err != nil {
+		return err
+	}
+	if sp.bodyFlag != "" {
+		if sp.body, err = c.readBody(sp.bodyFlag); err != nil {
+			return err
+		}
+	}
+	var id string
+	after, err := c.mutate(func(m *store.Model, x *index.Index) error {
+		var err error
+		id, err = applySet(m, x, sp)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	defer after.Close()
+	return c.printItem(after, id)
+}
+
+func applySet(m *store.Model, x *index.Index, sp setSpec) (string, error) {
+	id, err := x.Resolve(sp.ref)
+	if err != nil {
+		return "", fail("%v", err)
+	}
+	it := m.Items[id]
+	for _, a := range sp.assigns {
+		if err := assign(it, a[0], a[1]); err != nil {
+			return "", err
+		}
+	}
+	if sp.bodyFlag != "" {
+		if it.Body, err = resolveRefs(x, sp.body); err != nil {
+			return "", err
+		}
+	}
+	return id, nil
+}
+
+func parseAssigns(words []string) ([][2]string, error) {
+	var out [][2]string
+	for _, w := range words {
+		field, value, ok := strings.Cut(w, "=")
+		if !ok || field == "" {
+			return nil, usageErr("set: expected <field>=<value>, found %q", w)
+		}
+		out = append(out, [2]string{field, value})
+	}
+	return out, nil
+}
+
+// printItem prints the line of add and set: <id>  <status>  <title>.
+func (c *call) printItem(x *index.Index, id string) error {
+	r, ok, err := x.Get(id)
+	if err != nil || !ok {
+		return fail("item %s vanished", id)
+	}
+	if c.json {
+		return c.printJSON(r)
+	}
+	c.printf("%s  %s  %s\n", r.ID, r.Status, r.Title)
+	return nil
+}

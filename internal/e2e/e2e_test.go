@@ -1,0 +1,560 @@
+package e2e
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// fixture is a small project: a feature tree and two checkpoints.
+type fixture struct {
+	*project
+	f1, f11, f2, c1, c2 string
+}
+
+func newFixture(t *testing.T) *fixture {
+	p := newProject(t)
+	fx := &fixture{project: p}
+	fx.f1 = p.add("feature", "Writing the docs", "--summary", "the first thing", "--priority", "P1")
+	fx.f11 = p.add("feature", "Push back", "--in", fx.f1, "--status", "verified")
+	fx.f2 = p.add("feature", "Keeping the context")
+	fx.c1 = p.add("checkpoint", "Alpha")
+	fx.c2 = p.add("checkpoint", "Beta")
+	return fx
+}
+
+func TestInitInGitRepo(t *testing.T) {
+	dir := t.TempDir()
+	p := &project{t: t, dir: dir}
+	p.git("init", "-q")
+	out := p.pmoOK("init")
+	for _, want := range []string{"created project.pmo", "merge=pmo", "project.pmo.lock", "merge.pmo.driver"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("init output lacks %q:\n%s", want, out)
+		}
+	}
+	if got := p.read("project.pmo"); got != "pmo 1\n" {
+		t.Errorf("project.pmo = %q", got)
+	}
+	if !strings.Contains(p.read(".gitattributes"), "*.pmo merge=pmo\n") {
+		t.Error(".gitattributes lacks the merge line")
+	}
+	if !strings.Contains(p.read(".gitignore"), "project.pmo.lock\n") {
+		t.Error(".gitignore lacks the lock file")
+	}
+	if drv := p.git("config", "--get", "merge.pmo.driver"); !strings.Contains(drv, "merge-file %O %A %B") {
+		t.Errorf("driver = %q", drv)
+	}
+	if again := p.pmoOK("init"); again != "" {
+		t.Errorf("a second init must print nothing, got %q", again)
+	}
+}
+
+func TestInitOutsideGit(t *testing.T) {
+	p := &project{t: t, dir: t.TempDir()}
+	out := p.pmoOK("init")
+	if out != "created project.pmo\n" {
+		t.Fatalf("%q", out)
+	}
+	if _, err := os.Stat(filepath.Join(p.dir, ".gitattributes")); err == nil {
+		t.Error("no .gitattributes outside git")
+	}
+}
+
+func TestAddSetMoveLinkAndReads(t *testing.T) {
+	fx := newFixture(t)
+	fx.pmoOK("link", fx.c1, "delivers", fx.f11)
+	fx.pmoOK("link", fx.f11, "blocks", fx.f2)
+	fx.pmoOK("set", fx.f11, "--body", "-")
+	if r := fx.pmoIn("Waits for [["+fx.f2[:3]+"]] and\n== not an item\n", "set", fx.f11, "--body", "-"); r.code != 0 {
+		t.Fatalf("set body: %s", r.err)
+	}
+	if got := fx.pmoOK("set", fx.f2, "status=agreed", "priority=P2", "summary=carry context"); got != fx.f2+"  agreed  Keeping the context\n" {
+		t.Fatalf("set printed %q", got)
+	}
+
+	want := strings.Join([]string{
+		fx.f1 + "  1  idea  P1  feature  Writing the docs",
+		fx.f11 + "  1.1  verified  -  feature  Push back",
+		fx.f2 + "  2  agreed  P2  feature  Keeping the context",
+		fx.c1 + "  1  idea  -  checkpoint  Alpha",
+		fx.c2 + "  2  idea  -  checkpoint  Beta",
+	}, "\n") + "\n"
+	if got := fx.pmoOK("list"); got != want {
+		t.Fatalf("list:\n%s\nwant:\n%s", got, want)
+	}
+	wantTree := strings.Join([]string{
+		"💭 1 Writing the docs — the first thing  [" + fx.f1 + "]",
+		"  ✅ 1.1 Push back  [" + fx.f11 + "]",
+		"⬜ 2 Keeping the context — carry context  [" + fx.f2 + "]",
+		"💭 1 Alpha  [" + fx.c1 + "]",
+		"💭 2 Beta  [" + fx.c2 + "]",
+	}, "\n") + "\n"
+	if got := fx.pmoOK("tree"); got != wantTree {
+		t.Fatalf("tree:\n%s\nwant:\n%s", got, wantTree)
+	}
+	if got := fx.pmoOK("tree", "checkpoint"); got != strings.Join(strings.Split(wantTree, "\n")[3:], "\n") {
+		t.Fatalf("tree checkpoint:\n%s", got)
+	}
+	if got := fx.pmoOK("tree", "--in", fx.f1); got != strings.Join(strings.Split(wantTree, "\n")[:2], "\n")+"\n" {
+		t.Fatalf("tree --in:\n%s", got)
+	}
+	checkShow(t, fx)
+	checkListFilters(t, fx)
+}
+
+func checkShow(t *testing.T, fx *fixture) {
+	out := fx.pmoOK("show", fx.f11)
+	for _, want := range []string{
+		fx.f11 + "  1.1  feature\n",
+		"title:    Push back\n",
+		"status:   ✅ verified\n",
+		"parent:   " + fx.f1 + "  1  Writing the docs\n",
+		"links:\n  blocks  " + fx.f2 + "  2  Keeping the context\n",
+		"  delivered-by  " + fx.c1 + "  1  Alpha\n",
+		"\nWaits for [[" + fx.f2 + "]] and\n== not an item\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("show lacks %q:\n%s", want, out)
+		}
+	}
+	// the prefix in the body was stored as the full ID, and the escaped line is stored as the format says
+	if stored := fx.read("project.pmo"); !strings.Contains(stored, "[["+fx.f2+"]]") || !strings.Contains(stored, "\n\\== not an item\n") {
+		t.Errorf("body not stored as the format says:\n%s", stored)
+	}
+	out = fx.pmoOK("show", fx.f2)
+	for _, want := range []string{"blocked-by  " + fx.f11 + "  1.1  Push back", "referred by:\n  " + fx.f11 + "  1.1  Push back"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("show of the target lacks %q:\n%s", want, out)
+		}
+	}
+	out = fx.pmoOK("show", fx.f1)
+	if !strings.Contains(out, "children:\n  "+fx.f11+"  1.1  verified  Push back\n") {
+		t.Errorf("show of the parent lacks its child:\n%s", out)
+	}
+}
+
+func checkListFilters(t *testing.T, fx *fixture) {
+	if got := fx.pmoOK("list", "--kind", "checkpoint"); strings.Count(got, "\n") != 2 {
+		t.Errorf("--kind checkpoint:\n%s", got)
+	}
+	if got := fx.pmoOK("list", "--status", "idea,agreed", "--kind", "feature"); strings.Count(got, "\n") != 2 {
+		t.Errorf("--status idea,agreed --kind feature:\n%s", got)
+	}
+	if got := fx.pmoOK("list", "--status", "idea", "--status", "verified", "--kind", "feature"); strings.Count(got, "\n") != 2 {
+		t.Errorf("a repeated flag:\n%s", got)
+	}
+	if got := fx.pmoOK("list", "--priority", "P1"); strings.Count(got, "\n") != 1 || !strings.HasPrefix(got, fx.f1) {
+		t.Errorf("--priority P1:\n%s", got)
+	}
+	if got := fx.pmoOK("list", "--in", fx.f1); !strings.HasPrefix(got, fx.f11+"  1.1") || strings.Count(got, "\n") != 1 {
+		t.Errorf("--in:\n%s", got)
+	}
+	if r := fx.pmo("list", "--status", "bogus"); r.code != 1 {
+		t.Errorf("an unknown status in a filter: exit %d", r.code)
+	}
+}
+
+func TestMoveChangesOnlyTheMovedItem(t *testing.T) {
+	fx := newFixture(t)
+	more := fx.add("feature", "Third")
+	before := fx.read("project.pmo")
+	out := fx.pmoOK("move", more, "--first")
+	if out != more+"  1  Third\n" {
+		t.Fatalf("move printed %q", out)
+	}
+	assertOnlyItemChanged(t, before, fx.read("project.pmo"), more)
+	if got := fx.pmoOK("list", "--kind", "feature"); !strings.HasPrefix(got, more+"  1  ") {
+		t.Fatalf("not first:\n%s", got)
+	}
+	before = fx.read("project.pmo")
+	if out := fx.pmoOK("move", more, "--in", fx.f2); out != more+"  2.1  Third\n" {
+		t.Fatalf("move --in printed %q", out)
+	}
+	assertOnlyItemChanged(t, before, fx.read("project.pmo"), more)
+	fx.pmoOK("move", more, "--after", fx.f1)
+	fx.pmoOK("move", more, "--before", fx.f1)
+	if got := fx.pmoOK("list", "--kind", "feature"); !strings.HasPrefix(got, more+"  1  ") {
+		t.Fatalf("--before did not put it first:\n%s", got)
+	}
+	fx.pmoOK("move", fx.f11, "--root")
+	if got := fx.pmoOK("move", fx.f11, "--last"); !strings.Contains(got, fx.f11+"  4  ") && !strings.Contains(got, "  3  Push back") {
+		t.Fatalf("--last: %q", got)
+	}
+}
+
+// assertOnlyItemChanged checks that the two versions of the store differ only inside one item.
+func assertOnlyItemChanged(t *testing.T, before, after, id string) {
+	t.Helper()
+	itemOf := func(text string) (outside, inside string) {
+		parts := strings.Split(text, "\n== ")
+		var rest []string
+		for _, part := range parts {
+			if strings.HasPrefix(part, id+"\n") {
+				inside = part
+			} else {
+				rest = append(rest, part)
+			}
+		}
+		return strings.Join(rest, "\n== "), inside
+	}
+	ob, ib := itemOf(before)
+	oa, ia := itemOf(after)
+	if ob != oa {
+		t.Errorf("another item changed:\n%s\n---\n%s", ob, oa)
+	}
+	if ib == ia {
+		t.Error("the moved item did not change")
+	}
+}
+
+func TestPresetRefusals(t *testing.T) {
+	fx := newFixture(t)
+	cases := []struct {
+		what string
+		args []string
+		want string
+	}{
+		{"feature under a checkpoint", []string{"add", "feature", "X", "--in", fx.c1}, "feature may sit"},
+		{"unknown kind", []string{"add", "wizard", "X"}, "kind"},
+		{"bad status", []string{"add", "feature", "X", "--status", "bogus"}, "status"},
+		{"bad priority", []string{"set", fx.f1, "priority=P9"}, "priority"},
+		{"empty title", []string{"set", fx.f1, "title="}, "title is required"},
+		{"issue under a feature", []string{"add", "issue", "X", "--in", fx.f1}, "issue may sit"},
+		{"delivers from a feature", []string{"link", fx.f1, "delivers", fx.f2}, "delivers links may start only at"},
+		{"unknown link type", []string{"link", fx.f1, "loves", fx.f2}, "link type"},
+		{"move under itself", []string{"move", fx.f1, "--in", fx.f1}, "under itself"},
+		{"move under a descendant", []string{"move", fx.f1, "--in", fx.f11}, "descendants"},
+		{"kind change that breaks the tree", []string{"set", fx.f11, "kind=checkpoint"}, "checkpoint may sit"},
+		{"unknown reference in a body", []string{"set", fx.f1, "--body", "-"}, "no item has the ID"},
+	}
+	for _, c := range cases {
+		stdin := ""
+		if strings.Contains(c.what, "reference") {
+			stdin = "see [[zzzzz]]"
+		}
+		r := fx.pmoIn(stdin, c.args...)
+		if r.code != 1 || !strings.Contains(r.err, c.want) {
+			t.Errorf("%s: exit %d, stderr %q, want exit 1 mentioning %q", c.what, r.code, r.err, c.want)
+		}
+		if r.out != "" {
+			t.Errorf("%s: stdout must stay empty, got %q", c.what, r.out)
+		}
+	}
+	// depth: a feature may reach 3 levels, not 4
+	f111 := fx.add("feature", "Level three", "--in", fx.f11)
+	if r := fx.pmo("add", "feature", "Level four", "--in", f111); r.code != 1 || !strings.Contains(r.err, "to 3 levels") {
+		t.Errorf("depth: exit %d %q", r.code, r.err)
+	}
+	// nothing the refused commands tried is left in the store
+	if got := fx.pmoOK("check"); got != "" {
+		t.Errorf("check after refusals: %q", got)
+	}
+}
+
+func TestLinkAndUnlinkAreIdempotent(t *testing.T) {
+	fx := newFixture(t)
+	want := fx.c1 + " delivers " + fx.f11 + "\n"
+	if got := fx.pmoOK("link", fx.c1, "delivers", fx.f11); got != want {
+		t.Fatalf("link printed %q", got)
+	}
+	stored := fx.read("project.pmo")
+	if got := fx.pmoOK("link", fx.c1, "delivers", fx.f11); got != want || fx.read("project.pmo") != stored {
+		t.Fatal("linking twice must change nothing")
+	}
+	fx.pmoOK("unlink", fx.c1, "delivers", fx.f11)
+	if strings.Contains(fx.read("project.pmo"), "link:") {
+		t.Fatal("the link is still there")
+	}
+	fx.pmoOK("unlink", fx.c1, "delivers", fx.f11)
+}
+
+func TestRmIsRefusedWhileReferenced(t *testing.T) {
+	fx := newFixture(t)
+	fx.pmoOK("link", fx.c1, "delivers", fx.f11)
+	fx.pmoIn("see [["+fx.f2+"]]", "set", fx.c2, "--body", "-")
+
+	r := fx.pmo("rm", fx.f1)
+	if r.code != 1 || !strings.Contains(r.err, "child  "+fx.f11) {
+		t.Fatalf("a parent: exit %d %q", r.code, r.err)
+	}
+	r = fx.pmo("rm", fx.f11)
+	if r.code != 1 || !strings.Contains(r.err, "linked from  "+fx.c1) {
+		t.Fatalf("a link target: exit %d %q", r.code, r.err)
+	}
+	r = fx.pmo("rm", fx.f2)
+	if r.code != 1 || !strings.Contains(r.err, "referred to by  "+fx.c2) {
+		t.Fatalf("a reference: exit %d %q", r.code, r.err)
+	}
+	// an item that nothing points at goes, and a link it holds goes with it
+	if got := fx.pmoOK("rm", fx.c1); got != "removed "+fx.c1+"  Alpha\n" {
+		t.Fatalf("rm printed %q", got)
+	}
+	// --force removes it anyway and check reports what is left
+	fx.pmoOK("rm", "--force", fx.f2)
+	r = fx.pmo("check")
+	if r.code != 4 || !strings.Contains(r.out, fx.c2+"  missing-ref-target") {
+		t.Fatalf("check: exit %d %q", r.code, r.out)
+	}
+}
+
+func TestIDPrefixes(t *testing.T) {
+	p := newProject(t)
+	var ids []string
+	for i := range 40 {
+		ids = append(ids, p.add("task", "T"+strings.Repeat("x", i%3), "--summary", "n"))
+	}
+	// the full ID and its shortest unique start both work
+	if out := p.pmoOK("show", ids[0]); !strings.HasPrefix(out, ids[0]+"  ") {
+		t.Fatalf("full id: %q", out)
+	}
+	unique := ids[0]
+	for n := 1; n <= 5; n++ {
+		clash := false
+		for _, other := range ids[1:] {
+			clash = clash || strings.HasPrefix(other, ids[0][:n])
+		}
+		if !clash {
+			unique = ids[0][:n]
+			break
+		}
+	}
+	if out := p.pmoOK("show", unique); !strings.HasPrefix(out, ids[0]+"  ") {
+		t.Fatalf("prefix %q: %q", unique, out)
+	}
+	// forty IDs over 22 first letters: some letter starts two of them
+	counts := map[byte]int{}
+	for _, id := range ids {
+		counts[id[0]]++
+	}
+	var shared string
+	for ch, n := range counts {
+		if n > 1 {
+			shared = string(ch)
+		}
+	}
+	r := p.pmo("show", shared)
+	if r.code != 1 || !strings.Contains(r.err, "fits several items") || strings.Count(r.err, "\n  ") < 2 || strings.Count(r.err, "\n  ") > 3 {
+		t.Fatalf("ambiguous: exit %d %q", r.code, r.err)
+	}
+	r = p.pmo("show", "zzzzzzz")
+	if r.code != 1 || !strings.Contains(r.err, "no item has the ID") || strings.Count(r.err, "\n  ") != 3 {
+		t.Fatalf("unknown: exit %d %q", r.code, r.err)
+	}
+}
+
+func TestRenderAndCheck(t *testing.T) {
+	fx := newFixture(t)
+	fx.pmoOK("link", fx.c1, "delivers", fx.f11)
+	fx.pmoIn("Needs [["+fx.f2[:4]+"]] first.", "set", fx.f11, "--body", "-")
+	out := fx.pmoOK("render")
+	if out != "wrote  FEATURES.md\nwrote  ROADMAP.md\n" {
+		t.Fatalf("render printed %q", out)
+	}
+	if again := fx.pmoOK("render"); again != "unchanged  FEATURES.md\nunchanged  ROADMAP.md\n" {
+		t.Fatalf("second render printed %q", again)
+	}
+	if got := fx.pmoOK("render", "--check"); got != "" {
+		t.Fatalf("render --check printed %q", got)
+	}
+	features := fx.read("FEATURES.md")
+	for _, want := range []string{"<!-- Generated by pmo", "# Features", "<a id=\"" + fx.f11 + "\"></a>",
+		"Needs [2 Keeping the context](#" + fx.f2 + ") first.", "**Delivered by** (1):", "- 💭 [1 Alpha](ROADMAP.md#" + fx.c1 + ")"} {
+		if !strings.Contains(features, want) {
+			t.Errorf("FEATURES.md lacks %q:\n%s", want, features)
+		}
+	}
+	if !strings.Contains(fx.read("ROADMAP.md"), "**Delivers** (1):\n\n- ✅ [1.1 Push back](FEATURES.md#"+fx.f11+")") {
+		t.Errorf("ROADMAP.md:\n%s", fx.read("ROADMAP.md"))
+	}
+	// a hand edit is caught
+	fx.write("FEATURES.md", features+"\nhand edit\n")
+	r := fx.pmo("render", "--check")
+	if r.code != 4 || r.out != "FEATURES.md  out-of-date\n" {
+		t.Fatalf("render --check after a hand edit: exit %d %q", r.code, r.out)
+	}
+	if err := os.Remove(filepath.Join(fx.dir, "ROADMAP.md")); err != nil {
+		t.Fatal(err)
+	}
+	if r := fx.pmo("render", "--check"); r.code != 4 || !strings.Contains(r.out, "ROADMAP.md  missing") {
+		t.Fatalf("missing doc: exit %d %q", r.code, r.out)
+	}
+	fx.pmoOK("render")
+	if fx.read("FEATURES.md") != features {
+		t.Error("render must overwrite the hand edit")
+	}
+}
+
+func TestRenameTouchesOneLineOfTheStoreAndEveryDoc(t *testing.T) {
+	fx := newFixture(t)
+	fx.pmoOK("link", fx.c1, "delivers", fx.f11)
+	fx.pmoOK("link", fx.f11, "blocks", fx.f2)
+	fx.pmoIn("Back in [["+fx.f11+"]].", "set", fx.f2, "--body", "-")
+	fx.pmoIn("Part of [["+fx.f11+"]].", "set", fx.c2, "--body", "-")
+	fx.pmoOK("render")
+	storeBefore, featBefore, roadBefore := fx.read("project.pmo"), fx.read("FEATURES.md"), fx.read("ROADMAP.md")
+
+	fx.pmoOK("set", fx.f11, "title=Pushing back")
+	fx.pmoOK("render")
+
+	// project.pmo changed in exactly one place
+	var changed []string
+	oldLines, newLines := strings.Split(storeBefore, "\n"), strings.Split(fx.read("project.pmo"), "\n")
+	if len(oldLines) != len(newLines) {
+		t.Fatalf("line counts differ: %d vs %d", len(oldLines), len(newLines))
+	}
+	for i := range oldLines {
+		if oldLines[i] != newLines[i] {
+			changed = append(changed, oldLines[i]+" -> "+newLines[i])
+		}
+	}
+	if len(changed) != 1 || changed[0] != "title: Push back -> title: Pushing back" {
+		t.Fatalf("changed lines: %v", changed)
+	}
+	// every doc that mentions it changed, and none keeps the old name
+	for name, old := range map[string]string{"FEATURES.md": featBefore, "ROADMAP.md": roadBefore} {
+		nu := fx.read(name)
+		if nu == old || strings.Contains(nu, "Push back") || !strings.Contains(nu, "Pushing back") {
+			t.Errorf("%s was not renamed throughout:\n%s", name, nu)
+		}
+	}
+	if !strings.Contains(fx.read("FEATURES.md"), "[1.1 Pushing back](#"+fx.f11+")") {
+		t.Errorf("the reference in a body did not follow:\n%s", fx.read("FEATURES.md"))
+	}
+	if !strings.Contains(fx.read("ROADMAP.md"), "[1.1 Pushing back](FEATURES.md#"+fx.f11+")") {
+		t.Errorf("the reference across docs did not follow:\n%s", fx.read("ROADMAP.md"))
+	}
+}
+
+func TestUsageAndFailureCodes(t *testing.T) {
+	p := newProject(t)
+	for _, c := range []struct {
+		args []string
+		code int
+	}{
+		{nil, 2},
+		{[]string{"frobnicate"}, 2},
+		{[]string{"add"}, 2},
+		{[]string{"add", "feature"}, 2},
+		{[]string{"add", "feature", "T", "--nope"}, 2},
+		{[]string{"add", "feature", "T", "--before", "a", "--after", "b"}, 2},
+		{[]string{"set"}, 2},
+		{[]string{"set", "abc"}, 2},
+		{[]string{"set", "abc", "title"}, 2},
+		{[]string{"move", "abc"}, 2},
+		{[]string{"link", "a", "b"}, 2},
+		{[]string{"show"}, 2},
+		{[]string{"list", "extra"}, 2},
+		{[]string{"merge-file", "a"}, 2},
+		{[]string{"show", "nothing"}, 1},
+		{[]string{"help"}, 0},
+		{[]string{"version"}, 0},
+	} {
+		if r := p.pmo(c.args...); r.code != c.code {
+			t.Errorf("pmo %v: exit %d, want %d (stderr %q)", c.args, r.code, c.code, r.err)
+		}
+	}
+	// no store
+	empty := t.TempDir()
+	r := run(empty, "", pmoBin, "list")
+	if r.code != 1 || !strings.Contains(r.err, "project.pmo") {
+		t.Errorf("no store: exit %d %q", r.code, r.err)
+	}
+	// -C finds the store from elsewhere, and a store is found from a subdirectory
+	if out := run(empty, "", pmoBin, "-C", p.dir, "list"); out.code != 0 {
+		t.Errorf("-C: %d %q", out.code, out.err)
+	}
+	sub := filepath.Join(p.dir, "a", "b")
+	if err := os.MkdirAll(sub, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if r := run(sub, "", pmoBin, "list"); r.code != 0 {
+		t.Errorf("from a subdirectory: %d %q", r.code, r.err)
+	}
+	if r := p.pmo("version"); r.out != "pmo 0.1.0  format 1\n" {
+		t.Errorf("version: %q", r.out)
+	}
+}
+
+func TestStoreOfUnknownFormatIsRefused(t *testing.T) {
+	p := newProject(t)
+	// a store of a format this pmo does not know is refused
+	p.write("project.pmo", "pmo 2\n")
+	if r := p.pmo("list"); r.code != 1 || !strings.Contains(r.err, "unsupported format version") {
+		t.Errorf("version 2: %d %q", r.code, r.err)
+	}
+	if r := p.pmo("add", "feature", "T"); r.code != 1 {
+		t.Errorf("add on version 2: %d", r.code)
+	}
+}
+
+func TestJSONOutputs(t *testing.T) {
+	fx := newFixture(t)
+	fx.pmoOK("link", fx.c1, "delivers", fx.f11)
+	for _, args := range [][]string{
+		{"list", "--json"}, {"tree", "--json"}, {"show", fx.f11, "--json"}, {"check", "--json"}, {"render", "--json"},
+		{"version", "--json"}, {"link", fx.c1, "delivers", fx.f11, "--json"}, {"--json", "list"},
+		{"set", fx.f2, "summary=s", "--json"}, {"move", fx.f2, "--first", "--json"}, {"add", "task", "T", "--json"},
+	} {
+		out := fx.pmoOK(args...)
+		var v any
+		if err := json.Unmarshal([]byte(out), &v); err != nil || strings.Count(out, "\n") != 1 {
+			t.Errorf("pmo %v: not one JSON value: %q (%v)", args, out, err)
+		}
+	}
+	var rows []map[string]any
+	if err := json.Unmarshal([]byte(fx.pmoOK("list", "--json")), &rows); err != nil || len(rows) != 6 {
+		t.Fatalf("list --json: %v, %d rows", err, len(rows))
+	}
+	found := false
+	for _, r := range rows {
+		if r["title"] == "Writing the docs" {
+			found = r["id"] == fx.f1 && r["number"] == "2" && r["status"] == "idea" && r["priority"] == "P1"
+		}
+	}
+	if !found {
+		t.Errorf("rows: %v", rows)
+	}
+	if got := fx.pmoOK("check", "--json"); got != "[]\n" {
+		t.Errorf("check --json on a clean store: %q", got)
+	}
+}
+
+func TestBodyFromFileAndStdin(t *testing.T) {
+	fx := newFixture(t)
+	fx.write("body.md", "from a file\n\n\n")
+	fx.pmoOK("set", fx.f1, "--body", "@body.md")
+	if out := fx.pmoOK("show", fx.f1); !strings.HasSuffix(out, "\nfrom a file\n") {
+		t.Fatalf("%q", out)
+	}
+	id := fx.add("feature", "With body", "--body", "-", "--before", fx.f1, "--summary", "s")
+	if id == "" {
+		t.Fatal("no id")
+	}
+	fx.pmoOK("set", fx.f1, "--body", "-") // empty stdin clears the body
+	if strings.Contains(fx.read("project.pmo"), "from a file") {
+		t.Fatal("body not cleared")
+	}
+}
+
+func TestParallelAddsAllLand(t *testing.T) {
+	p := newProject(t)
+	var cmds []*cmdRun
+	for i := range 20 {
+		cmds = append(cmds, startPmo(p.dir, "add", "task", "Parallel "+strings.Repeat("x", i)))
+	}
+	for _, c := range cmds {
+		if r := c.wait(); r.code != 0 {
+			t.Fatalf("a parallel add failed: exit %d %s", r.code, r.err)
+		}
+	}
+	list := p.pmoOK("list")
+	if n := strings.Count(list, "\n"); n != 20 {
+		t.Fatalf("%d items landed, want 20:\n%s", n, list)
+	}
+	if got := p.pmoOK("check"); got != "" {
+		t.Fatalf("check: %q", got)
+	}
+}

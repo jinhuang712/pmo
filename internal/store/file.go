@@ -106,11 +106,11 @@ func Lock(path string) (unlock func(), err error) {
 
 // WriteAtomic writes data to a temp file in the same directory and renames it over path.
 func WriteAtomic(path string, data []byte) error {
-	dir := filepath.Dir(path)
 	mode := os.FileMode(fileMode)
 	if st, err := os.Stat(path); err == nil {
 		mode = st.Mode().Perm()
 	}
+	dir := filepath.Dir(path)
 	tmp, err := os.CreateTemp(dir, "."+filepath.Base(path)+".tmp*")
 	if err != nil {
 		return err

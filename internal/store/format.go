@@ -1,0 +1,229 @@
+package store
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"regexp"
+	"strings"
+	"unicode/utf8"
+)
+
+var (
+	keyRe     = regexp.MustCompile(`^[a-z]+(-[a-z]+)*$`)
+	rankRe    = regexp.MustCompile(`^[0-9a-z]+$`)
+	escapedRe = regexp.MustCompile(`^\\*== `)
+	headerRe  = regexp.MustCompile(`^\\+== `)
+)
+
+// ErrVersion is returned for a file of a format version this reader does not know.
+var ErrVersion = errors.New("unsupported format version")
+
+// ParseError is a problem in a .pmo file, with the line it was found on.
+type ParseError struct {
+	Line int
+	Msg  string
+}
+
+func (e *ParseError) Error() string { return fmt.Sprintf("line %d: %s", e.Line, e.Msg) }
+
+// Parse reads a .pmo file.
+func Parse(data []byte) (*Model, error) {
+	if !utf8.Valid(data) {
+		return nil, &ParseError{1, "the file is not valid UTF-8"}
+	}
+	text := strings.ReplaceAll(string(data), "\r\n", "\n")
+	lines := strings.Split(text, "\n")
+	if lines[len(lines)-1] == "" {
+		lines = lines[:len(lines)-1]
+	}
+	if len(lines) == 0 {
+		return nil, &ParseError{1, "the file is empty; the first line must be \"pmo 1\""}
+	}
+	if err := checkVersion(lines[0]); err != nil {
+		return nil, err
+	}
+	p := &parser{m: New()}
+	for i := 1; i < len(lines); i++ {
+		if err := p.line(lines[i]); err != nil {
+			return nil, &ParseError{i + 1, err.Error()}
+		}
+	}
+	p.finish()
+	return p.m, nil
+}
+
+// ParseBase reads the common ancestor of a merge, which may be empty or absent.
+func ParseBase(data []byte) (*Model, error) {
+	if strings.TrimSpace(string(data)) == "" {
+		return New(), nil
+	}
+	return Parse(data)
+}
+
+// parser holds the state of one pass over the lines of a file.
+type parser struct {
+	m      *Model
+	cur    *Item
+	body   []string
+	inBody bool
+}
+
+func (p *parser) finish() {
+	if p.cur != nil {
+		p.cur.Body = NormalizeBody(strings.Join(p.body, "\n"))
+		p.cur.Extra = sortedKVs(p.cur.Extra)
+		p.cur.Links = sortedLinks(p.cur.Links)
+	}
+	p.cur, p.body, p.inBody = nil, nil, false
+}
+
+func (p *parser) startItem(line string) error {
+	p.finish()
+	id := strings.TrimSpace(line[len("== "):])
+	if !ValidID(id) {
+		return fmt.Errorf("%q is not a valid item ID", id)
+	}
+	if p.m.Exists(id) {
+		return fmt.Errorf("item %s appears twice", id)
+	}
+	p.cur = &Item{ID: id}
+	p.m.Items[id] = p.cur
+	return nil
+}
+
+func (p *parser) line(line string) error {
+	switch {
+	case strings.HasPrefix(line, "== "):
+		return p.startItem(line)
+	case p.cur == nil && line == "":
+		return nil
+	case p.cur == nil:
+		return errors.New("text before the first item")
+	case p.inBody:
+		if headerRe.MatchString(line) {
+			line = line[1:]
+		}
+		p.body = append(p.body, line)
+		return nil
+	case line == "":
+		return nil
+	case line == "---":
+		p.inBody = true
+		return nil
+	}
+	return parseField(p.cur, line)
+}
+
+func checkVersion(first string) error {
+	var v int
+	if rest, ok := strings.CutPrefix(first, "pmo "); ok {
+		if _, err := fmt.Sscanf(rest, "%d", &v); err == nil && fmt.Sprint(v) == strings.TrimSpace(rest) {
+			if v == FormatVersion {
+				return nil
+			}
+			return fmt.Errorf("%w %d (this pmo reads format %d)", ErrVersion, v, FormatVersion)
+		}
+	}
+	return &ParseError{1, fmt.Sprintf("the first line must be \"pmo %d\", not %q", FormatVersion, first)}
+}
+
+func parseField(it *Item, line string) error {
+	key, rest, ok := strings.Cut(line, ": ")
+	if !ok {
+		return fmt.Errorf("expected \"key: value\" or \"---\", found %q", line)
+	}
+	val := strings.TrimSpace(rest)
+	if !keyRe.MatchString(key) {
+		return fmt.Errorf("%q is not a valid key", key)
+	}
+	if val == "" {
+		return fmt.Errorf("the value of %q is empty", key)
+	}
+	set := func(dst *string) error {
+		if *dst != "" {
+			return fmt.Errorf("key %q appears twice", key)
+		}
+		*dst = val
+		return nil
+	}
+	switch key {
+	case "kind":
+		return set(&it.Kind)
+	case "title":
+		return set(&it.Title)
+	case "summary":
+		return set(&it.Summary)
+	case "status":
+		return set(&it.Status)
+	case "priority":
+		return set(&it.Priority)
+	case "parent":
+		return set(&it.Parent)
+	case "rank":
+		if !rankRe.MatchString(val) {
+			return fmt.Errorf("rank %q holds more than digits and lowercase letters", val)
+		}
+		return set(&it.Rank)
+	case "link":
+		f := strings.Fields(val)
+		if len(f) != 2 {
+			return fmt.Errorf("a link is \"<type> <id>\", found %q", val)
+		}
+		it.Links = append(it.Links, Link{f[0], f[1]})
+	default:
+		it.Extra = append(it.Extra, KV{key, val})
+	}
+	return nil
+}
+
+// Bytes writes the model in the canonical form of the format.
+func (m *Model) Bytes() []byte {
+	var b bytes.Buffer
+	fmt.Fprintf(&b, "pmo %d\n", FormatVersion)
+	for _, id := range m.IDs() {
+		writeItem(&b, m.Items[id])
+	}
+	return b.Bytes()
+}
+
+func writeItem(b *bytes.Buffer, it *Item) {
+	b.WriteString("\n== " + it.ID + "\n")
+	b.WriteString(strings.Join(fieldLines(it), "\n\n"))
+	b.WriteString("\n")
+	body := NormalizeBody(it.Body)
+	if body == "" {
+		return
+	}
+	b.WriteString("\n---\n")
+	for line := range strings.SplitSeq(body, "\n") {
+		if escapedRe.MatchString(line) {
+			line = "\\" + line
+		}
+		b.WriteString(line + "\n")
+	}
+}
+
+// fieldLines lists the fields of an item in the order of the format.
+func fieldLines(it *Item) []string {
+	var fields []string
+	add := func(k, v string) {
+		if v != "" {
+			fields = append(fields, k+": "+v)
+		}
+	}
+	add("kind", it.Kind)
+	add("title", it.Title)
+	add("summary", it.Summary)
+	add("status", it.Status)
+	add("priority", it.Priority)
+	add("parent", it.Parent)
+	add("rank", it.Rank)
+	for _, kv := range sortedKVs(it.Extra) {
+		add(kv.Key, kv.Value)
+	}
+	for _, l := range sortedLinks(it.Links) {
+		fields = append(fields, "link: "+l.Type+" "+l.Target)
+	}
+	return fields
+}

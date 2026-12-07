@@ -1,0 +1,140 @@
+package store
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"syscall"
+)
+
+// FileName is the name of the store file.
+const FileName = "project.pmo"
+
+const (
+	fileMode = 0o644 // mode of a new store file
+	lockMode = 0o600
+)
+
+// LockName is the name of the lock file next to the store. pmo init puts it in .gitignore.
+const LockName = "project.pmo.lock"
+
+// ErrNoStore is returned when no project.pmo is found.
+var ErrNoStore = errors.New("no project.pmo here or in any directory above; run `pmo init`")
+
+// Find looks for project.pmo in dir and then in each directory above it.
+func Find(dir string) (string, error) {
+	dir, err := filepath.Abs(dir)
+	if err != nil {
+		return "", err
+	}
+	for {
+		p := filepath.Join(dir, FileName)
+		if st, err := os.Stat(p); err == nil && !st.IsDir() {
+			return p, nil
+		}
+		up := filepath.Dir(dir)
+		if up == dir {
+			return "", ErrNoStore
+		}
+		dir = up
+	}
+}
+
+// Load reads and parses the store at path.
+func Load(path string) (*Model, error) {
+	data, err := os.ReadFile(filepath.Clean(path))
+	if err != nil {
+		return nil, err
+	}
+	m, err := Parse(data)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return m, nil
+}
+
+// Update takes the lock, loads the store, calls fn, and writes the result back
+// whole in one step when fn succeeds and the bytes changed. Two Updates at once
+// never lose each other's change.
+func Update(path string, fn func(m *Model) error) error {
+	unlock, err := Lock(path)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	old, err := os.ReadFile(filepath.Clean(path))
+	if err != nil {
+		return err
+	}
+	m, err := Parse(old)
+	if err != nil {
+		return fmt.Errorf("%s: %w", path, err)
+	}
+	if err := fn(m); err != nil {
+		return err
+	}
+	nu := m.Bytes()
+	if bytes.Equal(old, nu) {
+		return nil
+	}
+	return WriteAtomic(path, nu)
+}
+
+// Lock takes an exclusive advisory lock on the sibling lock file of path.
+func Lock(path string) (unlock func(), err error) {
+	f, err := os.OpenFile(filepath.Join(filepath.Dir(path), LockName), os.O_CREATE|os.O_RDWR, lockMode)
+	if err != nil {
+		return nil, err
+	}
+	for {
+		err = syscall.Flock(int(f.Fd()), syscall.LOCK_EX)
+		if !errors.Is(err, syscall.EINTR) {
+			break
+		}
+	}
+	if err != nil {
+		_ = f.Close()
+		return nil, err
+	}
+	return func() {
+		_ = syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
+		_ = f.Close()
+	}, nil
+}
+
+// WriteAtomic writes data to a temp file in the same directory and renames it over path.
+func WriteAtomic(path string, data []byte) error {
+	dir := filepath.Dir(path)
+	mode := os.FileMode(fileMode)
+	if st, err := os.Stat(path); err == nil {
+		mode = st.Mode().Perm()
+	}
+	tmp, err := os.CreateTemp(dir, "."+filepath.Base(path)+".tmp*")
+	if err != nil {
+		return err
+	}
+	name := tmp.Name()
+	fail := func(err error) error {
+		_ = tmp.Close()
+		_ = os.Remove(name)
+		return err
+	}
+	if _, err := tmp.Write(data); err != nil {
+		return fail(err)
+	}
+	if err := tmp.Chmod(mode); err != nil {
+		return fail(err)
+	}
+	if err := tmp.Sync(); err != nil {
+		return fail(err)
+	}
+	if err := tmp.Close(); err != nil {
+		return fail(err)
+	}
+	if err := os.Rename(name, path); err != nil {
+		return fail(err)
+	}
+	return nil
+}

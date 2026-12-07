@@ -9,7 +9,8 @@ Status: ✅ built · ⬜ planned.
 ## Global rules
 
 - pmo looks for `project.pmo` in the current directory and then in each directory above it. `-C <dir>` starts the search in `<dir>`.
-- Where a command takes an `<id>`, it takes the full ID or any start of it that fits one item only. An ID that fits none or several is a failure, and stderr lists up to 3 items that are close.
+- An ID is an item's name, such as `push-back`: a short phrase in lowercase that people read and say. `specs/FORMAT.md` gives its rules.
+- Where a command takes an `<id>`, it takes the full ID, a former ID of the item, or any start of the ID that fits one item only. An ID that fits none or several is a failure, and stderr lists up to 3 items that are close.
 - stdout holds the result and nothing else. stderr holds errors and conflict reports.
 - `--json` prints the result as one JSON value. Without it, the output is plain text made to be short.
 - A command that changes the store takes a lock on it, reads it, changes it and writes it back whole in one step. Two commands at once never lose each other's change.
@@ -47,10 +48,13 @@ Called by an agent or a person. Creates an item with the first status of the pre
 
 | Flag | Does |
 |---|---|
+| `--id <id>` | gives it that ID. Without it, the ID is made from the title: lowercase words joined by hyphens, cut at a word to at most 40 characters |
 | `--in <id>` | puts it under that item. Without it, the item sits at the root |
 | `--before <id>` · `--after <id>` | puts it next to that sibling. Without either, it goes last |
 | `--status <s>` · `--priority <p>` · `--summary <text>` | set the field |
 | `--body -` · `--body @<file>` | read the body from stdin or from a file |
+
+It fails when the ID is taken or when no ID can be made from the title, such as a title with no Latin letters. stderr then says to pass `--id`, and names the item that holds the ID.
 
 Prints `<id>  <status>  <title>`.
 
@@ -59,6 +63,12 @@ Prints `<id>  <status>  <title>`.
 Changes one or more of `title`, `summary`, `status`, `priority` and `kind`. An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
 
 Prints `<id>  <status>  <title>`.
+
+### ⬜ `pmo rename <id> <new-id>`
+
+Gives an item a new ID, for a name that no longer fits. In the same step it rewrites every `parent`, `link` and reference that points at the item, and keeps the old ID on the item as a former ID, so the old name still finds it. `--forget` keeps no former ID. It fails when the new ID is taken or breaks the rules for an ID.
+
+Prints `<old-id> -> <new-id>  <title>`.
 
 ### ✅ `pmo move <id>`
 

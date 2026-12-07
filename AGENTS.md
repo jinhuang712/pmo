@@ -16,7 +16,7 @@ pmo keeps a project's context as items in `project.pmo` and writes the docs from
 
 - **Ask pmo, and do not read the store.** `pmo tree`, `pmo list` and `pmo show <id>` answer in a few lines. `project.pmo` grows with the project, and reading it costs what the old docs cost. Start with `pmo help`.
 - **Change items with the `pmo` command only.** An edit to `project.pmo` by hand can break the order that makes merges clean, and an edit to a generated doc is lost at the next write.
-- **Name an item by its ID and its title together**, such as "`wz0s4` The store works". An ID alone tells a reader nothing, and a number such as `1.4` changes when items move.
+- **Call an item by its title, and add its ID where the reader may act on it**, such as "The store works (`store-works`)". An ID is a name people read, so choose one that says what the item is, and pass `--id` when the title would make a poor one. A number such as `1.4` changes when items move, so it never stands alone.
 - **Move an item's status in the commit that earns it.** `claimed` means the work is said to be done, and `verified` means a run proved it. The body of a verified item says what proved it.
 - **Record a finding when it is found.** A bug, a gap or an idea becomes an item with `pmo add` at once, since a finding kept in a conversation is lost with it.
 - **Change a contract in the same commit as the code.** `CLI.md` and `specs/FORMAT.md` are what users and other tools rely on, so the program must never be ahead of them.

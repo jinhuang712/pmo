@@ -88,7 +88,8 @@ func (c *call) wireGit(dir string) ([]string, error) {
 
 func (c *call) wireFiles(dir string) ([]string, error) {
 	lines := []fileLine{{".gitattributes", attrLine, "added `" + attrLine + "` to .gitattributes"}}
-	lines = append(lines, fileLine{".gitignore", store.LockName, "added " + store.LockName + " to .gitignore"})
+	lines = append(lines, fileLine{".gitignore", store.LockName, "added " + store.LockName + " to .gitignore"},
+		fileLine{".gitignore", pageName, "added " + pageName + " to .gitignore"})
 	var done []string
 	for _, l := range lines {
 		added, err := ensureLine(filepath.Join(dir, l.file), l.line)

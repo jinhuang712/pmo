@@ -92,6 +92,7 @@ func init() {
 		plain("board", "[<kind>...]", "print the items by stage", (*call).board),
 		plain("summary", "", "print where the project stands", (*call).summary),
 		plain("matrix", "", "print the open features by class and effort", (*call).matrix),
+		plain("html", "", "write one page that shows the project", (*call).html),
 		plain("render", "", "write every doc of the project", (*call).render),
 		plain("check", "", "list the problems in the store", (*call).check),
 		plain("merge-file", "<base> <ours> <theirs>", "the git merge driver", (*call).mergeFile),

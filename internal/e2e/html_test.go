@@ -1,0 +1,194 @@
+package e2e
+
+import (
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+const (
+	dataOpen  = `<script id="pmo-data" type="application/json">`
+	dataClose = "</script>"
+)
+
+// splitPage cuts a page into the embedded data and everything else.
+func splitPage(t *testing.T, page string) (data, rest string) {
+	t.Helper()
+	i := strings.Index(page, dataOpen)
+	if i < 0 {
+		t.Fatal("the page has no data script")
+	}
+	j := strings.Index(page[i:], dataClose)
+	if j < 0 {
+		t.Fatal("the data script does not end")
+	}
+	return page[i+len(dataOpen) : i+j], page[:i] + page[i+j+len(dataClose):]
+}
+
+// evilProject is the project of the views with items whose text tries to run as code.
+func evilProject(t *testing.T) *project {
+	p := viewsProject(t)
+	p.write("evil.md", "<script>document.title = 'pwned-body'</script>\n</script><img src=x onerror=\"document.title='pwned-img'\">\n\n"+
+		"# A heading **bold** and `code <b>`\n\n- see [[push-back]]\n- [bad](javascript:document.title='pwned-link') and [good](https://example.com/page)\n\n```\n<script>fenced()</script>\n```\n")
+	p.pmoOK("add", "feature", `<img src=x onerror="document.title='pwned-title'">`, "--id", "evil", "--summary", `<b onmouseover=alert(1)>sum</b>`, "--body", "@evil.md")
+	return p
+}
+
+func TestHTMLPageIsOneSelfContainedFile(t *testing.T) {
+	p := evilProject(t)
+	out := p.pmoOK("html")
+	want := filepath.Join(p.dir, "pmo.html")
+	if resolved, _ := filepath.EvalSymlinks(p.dir); strings.TrimSpace(out) != want && strings.TrimSpace(out) != filepath.Join(resolved, "pmo.html") {
+		t.Fatalf("html printed %q, want %q", out, want)
+	}
+	page := p.read("pmo.html")
+	data, rest := splitPage(t, page)
+	// it loads nothing from a network: no URL outside the data, no tag that fetches a file
+	for _, bad := range []string{"http://", "https://", "//cdn", "<link", "@import", "url(", " src=", "<iframe", "<img"} {
+		if strings.Contains(rest, bad) {
+			t.Errorf("the page, outside its data, holds %q", bad)
+		}
+	}
+	// the data is one JSON value that holds every item, and no < can end the script
+	if strings.Contains(data, "<") || strings.Contains(data, "</script") {
+		t.Error("the data holds a <, which could end the script")
+	}
+	var d struct {
+		Project string
+		Items   []struct {
+			ID, Title, Body string
+			Tags            []string
+		}
+		Summary struct{ Scopes []any }
+		Preset  struct{ Statuses []struct{ Name string } }
+	}
+	if err := json.Unmarshal([]byte(data), &d); err != nil {
+		t.Fatalf("the data is not JSON: %v", err)
+	}
+	if n := strings.Count(p.pmoOK("list"), "\n"); len(d.Items) != n {
+		t.Errorf("the data holds %d items, the store %d", len(d.Items), n)
+	}
+	if len(d.Summary.Scopes) != 3 || len(d.Preset.Statuses) != 7 || d.Project != filepath.Base(p.dir) {
+		t.Errorf("summary %d scopes, %d statuses, project %q", len(d.Summary.Scopes), len(d.Preset.Statuses), d.Project)
+	}
+	for _, it := range d.Items {
+		if it.ID == "evil" && (!strings.Contains(it.Body, "</script><img src=x onerror=") || !strings.HasPrefix(it.Title, "<img")) {
+			t.Errorf("the evil item came back changed: %+v", it)
+		}
+	}
+	// every script closes where the page says: the data and the code, and nothing a body wrote
+	if got, want := strings.Count(page, "</script>"), strings.Count(page, "<script"); got != want {
+		t.Errorf("%d script tags open and %d close", want, got)
+	}
+	// nothing in the code builds markup out of text
+	for _, bad := range []string{"innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "setTimeout(\""} {
+		if strings.Contains(rest, bad) {
+			t.Errorf("the code uses %s", bad)
+		}
+	}
+	if !strings.Contains(rest, "prefers-color-scheme: dark") || !strings.Contains(rest, "max-width: 720px") || !strings.Contains(rest, "key === \"/\"") || !strings.Contains(rest, `"Escape"`) {
+		t.Error("the page lacks dark mode, the narrow layout or its keys")
+	}
+}
+
+func TestHTMLGitignoreOutAndRepeat(t *testing.T) {
+	p := viewsProject(t)
+	p.pmoOK("html")
+	p.pmoOK("html")
+	if got := p.read(".gitignore"); strings.Count(got, "pmo.html\n") != 1 {
+		t.Errorf(".gitignore:\n%s", got)
+	}
+	// init puts the line there at once
+	q := &project{t: t, dir: t.TempDir()}
+	q.git("init", "-q")
+	q.pmoOK("init")
+	if !strings.Contains(q.read(".gitignore"), "pmo.html\n") {
+		t.Errorf("init did not add pmo.html:\n%s", q.read(".gitignore"))
+	}
+	if st := q.git("status", "--porcelain"); strings.Contains(st, "pmo.html") {
+		t.Errorf("the page shows in git status:\n%s", st)
+	}
+	// --out names the file, from the folder the command runs in, and does not touch .gitignore
+	r := p.pmoOK("html", "--out", "out/view.html")
+	if _, err := os.Stat(filepath.Join(p.dir, "out", "view.html")); err != nil || !strings.HasSuffix(strings.TrimSpace(r), "out/view.html") {
+		t.Errorf("--out: %v %q", err, r)
+	}
+	// outside git no .gitignore is made
+	nogit := &project{t: t, dir: t.TempDir()}
+	nogit.pmoOK("init")
+	nogit.add("feature", "A feature")
+	nogit.pmoOK("html")
+	if _, err := os.Stat(filepath.Join(nogit.dir, ".gitignore")); err == nil {
+		t.Error("no .gitignore outside git")
+	}
+	if r := nogit.pmo("html", "extra"); r.code != 2 {
+		t.Errorf("html with an argument: exit %d", r.code)
+	}
+}
+
+// chrome is the browser used to run the page, when this machine has one.
+func chrome(t *testing.T) string {
+	t.Helper()
+	for _, c := range []string{"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"} {
+		if _, err := os.Stat(c); err == nil {
+			return c
+		}
+	}
+	if c, err := exec.LookPath("google-chrome"); err == nil {
+		return c
+	}
+	t.Skip("no Chrome on this machine")
+	return ""
+}
+
+// dumpDOM runs the page in a headless browser, which shows no window, and returns the page as it stands after its code ran.
+func dumpDOM(t *testing.T, page, hash string) string {
+	t.Helper()
+	profile := t.TempDir()
+	r := run(t.TempDir(), "", chrome(t), "--headless", "--disable-gpu", "--user-data-dir="+profile, "--dump-dom", "--virtual-time-budget=5000", "file://"+page+"#"+hash)
+	if r.code != 0 || !strings.Contains(r.out, "<html") {
+		t.Fatalf("chrome: exit %d\n%s", r.code, r.err)
+	}
+	return r.out
+}
+
+func TestHTMLPageRunsInABrowserAndRunsNothingFromTheStore(t *testing.T) {
+	p := evilProject(t)
+	p.pmoOK("html")
+	page := filepath.Join(p.dir, "pmo.html")
+	dom := dumpDOM(t, page, "view=tree&id=evil")
+	if !regexp.MustCompile(`data-ready="\d+"`).MatchString(dom) {
+		t.Error("the page did not draw")
+	}
+	// the code of the store ran as nothing: the title is the page's, and no tag came out of the text
+	if !strings.Contains(dom, "<title>"+filepath.Base(p.dir)+" · pmo</title>") || strings.Contains(dom, "pwned-title</title>") {
+		t.Errorf("the title changed")
+	}
+	if strings.Contains(dom, "<img") || strings.Contains(dom, "<b onmouseover") || regexp.MustCompile(`<script>(document|fenced)`).MatchString(dom) {
+		t.Error("a tag from the text of the store is in the page")
+	}
+	// the text itself is shown, as text
+	for _, w := range []string{"&lt;img src=x onerror=", "&lt;script&gt;fenced()&lt;/script&gt;", "&lt;b onmouseover=alert(1)&gt;sum&lt;/b&gt;"} {
+		if !strings.Contains(dom, w) {
+			t.Errorf("the page lacks the text %q", w)
+		}
+	}
+	// a link with a script in it goes nowhere, and a link to a page is kept
+	if strings.Contains(dom, `href="javascript:`) || !strings.Contains(dom, `href="https://example.com/page"`) {
+		t.Error("links in a body")
+	}
+	// each view draws, and a hash selects the filters
+	for _, hash := range []string{"", "view=board", "view=matrix", "view=board&kind=feature&q=merge&status=idea", "view=tree&tag=ux"} {
+		if dom := dumpDOM(t, page, hash); !regexp.MustCompile(`data-ready="\d+"`).MatchString(dom) {
+			t.Errorf("view %q did not draw", hash)
+		}
+	}
+	filtered := dumpDOM(t, page, "view=board&kind=feature&q=merge&status=idea")
+	if !strings.Contains(filtered, ">merge-docs<") || strings.Contains(filtered, ">push-back<") {
+		t.Error("the filters in the hash were not applied")
+	}
+}

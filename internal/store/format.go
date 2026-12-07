@@ -142,8 +142,8 @@ func parseField(it *Item, line string) error {
 		return fmt.Errorf("the value of %q is empty", key)
 	}
 	if dst := scalarOf(it, key); dst != nil {
-		if key == "rank" && !rankRe.MatchString(val) {
-			return fmt.Errorf("rank %q holds more than digits and lowercase letters", val)
+		if err := checkScalar(key, val); err != nil {
+			return err
 		}
 		if *dst != "" {
 			return fmt.Errorf("key %q appears twice", key)
@@ -152,6 +152,17 @@ func parseField(it *Item, line string) error {
 		return nil
 	}
 	return parseRepeated(it, key, val)
+}
+
+// checkScalar checks the keys whose values have a form of their own.
+func checkScalar(key, val string) error {
+	switch {
+	case key == "rank" && !rankRe.MatchString(val):
+		return fmt.Errorf("rank %q holds more than digits and lowercase letters", val)
+	case key == "path" && !ValidPath(val):
+		return fmt.Errorf("path %q: %s", val, PathRules)
+	}
+	return nil
 }
 
 // scalarOf is the field of an item that holds the single value of a key, or nil for any other key.
@@ -171,6 +182,8 @@ func scalarOf(it *Item, key string) *string {
 		return &it.Parent
 	case "rank":
 		return &it.Rank
+	case "path":
+		return &it.Path
 	}
 	return nil
 }
@@ -237,6 +250,7 @@ func fieldLines(it *Item) []string {
 	add("priority", it.Priority)
 	add("parent", it.Parent)
 	add("rank", it.Rank)
+	add("path", it.Path)
 	for _, w := range sortedStrings(it.Was) {
 		add("was", w)
 	}

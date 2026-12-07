@@ -1,0 +1,109 @@
+package render
+
+import (
+	"path"
+	"path/filepath"
+	"strings"
+
+	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/preset"
+	"github.com/jinhuang712/pmo/internal/store"
+)
+
+// expandRefs turns every [[id]] in a body into the number, title and link of the item.
+func (g *gen) expandRefs(body string) string {
+	return store.MapRefs(body, func(id string) string {
+		r, ok := g.byID[id]
+		if !ok {
+			return "`" + id + "` (missing)"
+		}
+		return g.itemRef(r)
+	})
+}
+
+// itemRef writes a reference to an item as a link from the file being written to the file that holds
+// the item: a feature as its number and title, a section and a doc as their titles, a module as plain
+// text, and an item whose kind has no doc, such as a task, without a link.
+func (g *gen) itemRef(r index.Row) string {
+	k, _ := g.p.Kind(r.Kind)
+	if k.Role == preset.RoleModule {
+		return r.Title
+	}
+	file := g.fileOf(r)
+	label := r.NumberOrMark() + " " + r.Title
+	switch {
+	case k.Role == preset.RoleSection || k.Role == preset.RoleDoc:
+		label = r.Title
+	case file == "":
+		return label + " (`" + r.ID + "`)"
+	}
+	if file == "" {
+		return escapeLabel(label)
+	}
+	target := g.relative(file)
+	if k.Role == preset.RoleDoc && target == "" {
+		target = path.Base(file)
+	}
+	if k.Role != preset.RoleDoc {
+		target += "#" + r.ID
+	}
+	return "[" + escapeLabel(label) + "](" + target + ")"
+}
+
+// fileOf is the file that holds an item, or "" when none does.
+func (g *gen) fileOf(r index.Row) string {
+	k, ok := g.p.Kind(r.Kind)
+	switch {
+	case !ok:
+		return ""
+	case k.Role == preset.RoleDoc:
+		return r.Path
+	case k.Role == preset.RoleSection:
+		return g.docOfSection(r)
+	}
+	d, _, ok := g.p.DocOf(r.Kind)
+	if !ok {
+		return ""
+	}
+	if r.Module == "" {
+		return d.File
+	}
+	if mp := g.modulePath[r.Module]; mp != "" {
+		return mp + "/" + d.File
+	}
+	return ""
+}
+
+// docOfSection finds the file of the doc a section is in.
+func (g *gen) docOfSection(r index.Row) string {
+	seen := map[string]bool{}
+	for cur := r; !seen[cur.ID]; {
+		seen[cur.ID] = true
+		if k, ok := g.p.Kind(cur.Kind); ok && k.Role == preset.RoleDoc {
+			return cur.Path
+		}
+		parent, ok := g.byID[cur.EParent]
+		if !ok {
+			return ""
+		}
+		cur = parent
+	}
+	return ""
+}
+
+// relative writes the path of a file as seen from the file being written. The same file is "".
+func (g *gen) relative(file string) string {
+	if file == g.current {
+		return ""
+	}
+	rel, err := filepath.Rel(path.Dir(g.current), file)
+	if err != nil {
+		return file
+	}
+	return filepath.ToSlash(rel)
+}
+
+func escapeLabel(s string) string {
+	s = strings.ReplaceAll(s, `[`, `\[`)
+	return strings.ReplaceAll(s, `]`, `\]`)
+}

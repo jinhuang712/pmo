@@ -206,9 +206,8 @@ func TestDeterministic(t *testing.T) {
 	}
 }
 
-func TestEmptyStore(t *testing.T) {
-	docs := renderAll(t, "pmo 1\n")
-	if len(docs) != 2 || !strings.Contains(docs["FEATURES.md"], "```\nFeatures\n```") {
-		t.Fatalf("%v", docs)
+func TestEmptyStoreWritesNoDoc(t *testing.T) {
+	if docs := renderAll(t, "pmo 1\n"); len(docs) != 0 {
+		t.Fatalf("a doc with no item is not written: %v", docs)
 	}
 }

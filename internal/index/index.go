@@ -26,8 +26,9 @@ const schema = `
 CREATE TABLE items (
   id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL,
   status TEXT NOT NULL, priority TEXT NOT NULL, parent TEXT NOT NULL, rank TEXT NOT NULL,
-  body TEXT NOT NULL
+  body TEXT NOT NULL, filepath TEXT NOT NULL
 );
+CREATE TABLE scope_kinds (kind TEXT PRIMARY KEY);
 CREATE TABLE links (src TEXT NOT NULL, type TEXT NOT NULL, dst TEXT NOT NULL, PRIMARY KEY (src, type, dst));
 CREATE TABLE refs (src TEXT NOT NULL, dst TEXT NOT NULL, PRIMARY KEY (src, dst));
 CREATE TABLE former (id TEXT NOT NULL, was TEXT NOT NULL, PRIMARY KEY (id, was));
@@ -40,22 +41,29 @@ CREATE INDEX items_parent ON items (parent);
 // layout gives each item its place in the tree. An item whose parent names no
 // item sits at the root. Items on a parent loop are not reached from the root
 // and get no row. path sorts in tree order: one fixed-width position per level,
-// counted among all siblings. num counts only siblings of the same kind.
+// counted among all siblings. num counts only siblings of the same kind, and
+// starts again under an item of a scope kind (a module). module is the scope
+// item an item belongs to, and kdepth counts the chain of its own kind that it
+// ends, counting the first as 1.
 const layoutSQL = `
 CREATE TABLE layout AS
 WITH RECURSIVE
  eff(id, parent) AS (SELECT i.id, p.id FROM items i LEFT JOIN items p ON p.id = i.parent),
- sib(id, parent, ord, kn) AS (
-   SELECT i.id, e.parent,
+ sib(id, parent, kind, ord, kn) AS (
+   SELECT i.id, e.parent, i.kind,
           row_number() OVER (PARTITION BY e.parent ORDER BY i.rank, i.id),
           row_number() OVER (PARTITION BY e.parent, i.kind ORDER BY i.rank, i.id)
    FROM items i JOIN eff e ON e.id = i.id),
- tree(id, parent, num, path, depth) AS (
-   SELECT id, parent, CAST(kn AS TEXT), printf('%07d', ord), 1 FROM sib WHERE parent IS NULL
+ tree(id, parent, kind, num, path, depth, module, kdepth) AS (
+   SELECT id, parent, kind, CAST(kn AS TEXT), printf('%07d', ord), 1, '', 1 FROM sib WHERE parent IS NULL
    UNION ALL
-   SELECT s.id, s.parent, t.num || '.' || s.kn, t.path || printf('%07d', s.ord), t.depth + 1
+   SELECT s.id, s.parent, s.kind,
+          CASE WHEN t.kind IN (SELECT kind FROM scope_kinds) THEN CAST(s.kn AS TEXT) ELSE t.num || '.' || s.kn END,
+          t.path || printf('%07d', s.ord), t.depth + 1,
+          CASE WHEN t.kind IN (SELECT kind FROM scope_kinds) THEN t.id ELSE t.module END,
+          CASE WHEN t.kind = s.kind THEN t.kdepth + 1 ELSE 1 END
    FROM sib s JOIN tree t ON s.parent = t.id)
-SELECT id, parent, num, path, depth FROM tree;
+SELECT id, parent, num, path, depth, module, kdepth FROM tree;
 CREATE UNIQUE INDEX layout_id ON layout (id);
 `
 
@@ -83,6 +91,9 @@ func (x *Index) load(m *store.Model) error {
 	if _, err := x.db.ExecContext(ctx, schema); err != nil {
 		return err
 	}
+	if err := x.loadScopes(ctx); err != nil {
+		return err
+	}
 	tx, err := x.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -98,6 +109,19 @@ func (x *Index) load(m *store.Model) error {
 	return err
 }
 
+// loadScopes tells the layout which kinds start a scope of numbering and docs.
+func (x *Index) loadScopes(ctx context.Context) error {
+	for _, k := range x.p.Kinds {
+		if k.Role != preset.RoleModule {
+			continue
+		}
+		if _, err := x.db.ExecContext(ctx, `INSERT INTO scope_kinds VALUES (?)`, k.Name); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func insertAll(ctx context.Context, tx *sql.Tx, m *store.Model) error {
 	for _, id := range m.IDs() {
 		if err := insertItem(ctx, tx, m.Items[id]); err != nil {
@@ -108,8 +132,8 @@ func insertAll(ctx context.Context, tx *sql.Tx, m *store.Model) error {
 }
 
 func insertItem(ctx context.Context, tx *sql.Tx, it *store.Item) error {
-	if _, err := tx.ExecContext(ctx, `INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?)`,
-		it.ID, it.Kind, it.Title, it.Summary, it.Status, it.Priority, it.Parent, it.Rank, it.Body); err != nil {
+	if _, err := tx.ExecContext(ctx, `INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?)`,
+		it.ID, it.Kind, it.Title, it.Summary, it.Status, it.Priority, it.Parent, it.Rank, it.Body, it.Path); err != nil {
 		return err
 	}
 	for _, w := range it.Was {
@@ -137,18 +161,25 @@ type Row struct {
 	Kind     string `json:"kind"`
 	Title    string `json:"title"`
 	Summary  string `json:"summary,omitempty"`
-	Status   string `json:"status"`
+	Status   string `json:"status,omitempty"`
 	Priority string `json:"priority,omitempty"`
 	Parent   string `json:"parent,omitempty"`
 	Rank     string `json:"rank"`
+	// Path is where the item is written as a doc, for a kind that has a path.
+	Path string `json:"path,omitempty"`
+	// Module is the module the item belongs to, and empty for an item under none.
+	Module string `json:"module,omitempty"`
 	// EParent is the parent as laid out: empty for the root and for a parent that names no item.
 	EParent string `json:"-"`
 	Depth   int    `json:"-"`
-	Path    string `json:"-"`
+	// KDepth counts the chain of the item's own kind that ends at it, counting the first as 1.
+	KDepth int `json:"-"`
+	// Order sorts items in tree order. It is empty for an item on a parent loop.
+	Order string `json:"-"`
 }
 
 // Placed reports whether the item is reached from the root.
-func (r Row) Placed() bool { return r.Path != "" }
+func (r Row) Placed() bool { return r.Order != "" }
 
 // NumberOrMark is the number of the item, or "?" when it is on a parent loop.
 func (r Row) NumberOrMark() string {
@@ -158,8 +189,14 @@ func (r Row) NumberOrMark() string {
 	return r.Number
 }
 
-const rowCols = `i.id, COALESCE(l.num,''), i.kind, i.title, i.summary, i.status, i.priority, i.parent, i.rank,
- COALESCE(l.parent,''), COALESCE(l.depth,0), COALESCE(l.path,'')`
+// targets lists where a query puts the columns of rowCols.
+func (r *Row) targets() []any {
+	return []any{&r.ID, &r.Number, &r.Kind, &r.Title, &r.Summary, &r.Status, &r.Priority, &r.Parent, &r.Rank, &r.Path,
+		&r.EParent, &r.Depth, &r.Module, &r.KDepth, &r.Order}
+}
+
+const rowCols = `i.id, COALESCE(l.num,''), i.kind, i.title, i.summary, i.status, i.priority, i.parent, i.rank, i.filepath,
+ COALESCE(l.parent,''), COALESCE(l.depth,0), COALESCE(l.module,''), COALESCE(l.kdepth,0), COALESCE(l.path,'')`
 
 const rowFrom = ` FROM items i LEFT JOIN layout l ON l.id = i.id`
 
@@ -167,8 +204,7 @@ const treeOrder = ` ORDER BY (l.path IS NULL), l.path, i.id`
 
 func scanRow(s interface{ Scan(...any) error }) (Row, error) {
 	var r Row
-	err := s.Scan(&r.ID, &r.Number, &r.Kind, &r.Title, &r.Summary, &r.Status, &r.Priority, &r.Parent, &r.Rank,
-		&r.EParent, &r.Depth, &r.Path)
+	err := s.Scan(r.targets()...)
 	return r, err
 }
 
@@ -263,8 +299,7 @@ func (x *Index) edges(q string, args ...any) ([]Edge, error) {
 	for rs.Next() {
 		var e Edge
 		var r Row
-		err := rs.Scan(&e.Type, &e.OtherID, &r.ID, &r.Number, &r.Kind, &r.Title, &r.Summary, &r.Status, &r.Priority,
-			&r.Parent, &r.Rank, &r.EParent, &r.Depth, &r.Path)
+		err := rs.Scan(append([]any{&e.Type, &e.OtherID}, r.targets()...)...)
 		if err != nil {
 			return nil, err
 		}
@@ -275,8 +310,8 @@ func (x *Index) edges(q string, args ...any) ([]Edge, error) {
 }
 
 const edgeCols = `COALESCE(i.id,''), COALESCE(l.num,''), COALESCE(i.kind,''), COALESCE(i.title,''), COALESCE(i.summary,''),
- COALESCE(i.status,''), COALESCE(i.priority,''), COALESCE(i.parent,''), COALESCE(i.rank,''),
- COALESCE(l.parent,''), COALESCE(l.depth,0), COALESCE(l.path,'')`
+ COALESCE(i.status,''), COALESCE(i.priority,''), COALESCE(i.parent,''), COALESCE(i.rank,''), COALESCE(i.filepath,''),
+ COALESCE(l.parent,''), COALESCE(l.depth,0), COALESCE(l.module,''), COALESCE(l.kdepth,0), COALESCE(l.path,'')`
 
 // LinksOut returns the links that start at id, in tree order of their targets.
 func (x *Index) LinksOut(id string) ([]Edge, error) {

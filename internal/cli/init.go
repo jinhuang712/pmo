@@ -6,15 +6,18 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
+	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/render"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
 const (
 	attrLine    = "*.pmo merge=" + storeDriver
 	storeDriver = "pmo"
-	docDriver   = "pmo-doc"
+	docDriver   = render.DocDriver
 )
 
 // init creates project.pmo and, in a git repository, wires git to merge it with pmo.
@@ -75,16 +78,16 @@ func (c *call) wireGit(dir string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	block, err := c.wireBlock(dir)
+	if err != nil {
+		return nil, err
+	}
 	more, err := wireDrivers(dir)
-	return append(done, more...), err
+	return slices.Concat(done, block, more), err
 }
 
 func (c *call) wireFiles(dir string) ([]string, error) {
 	lines := []fileLine{{".gitattributes", attrLine, "added `" + attrLine + "` to .gitattributes"}}
-	for _, d := range c.p.Docs {
-		line := d.File + " merge=" + docDriver
-		lines = append(lines, fileLine{".gitattributes", line, "added `" + line + "` to .gitattributes"})
-	}
 	lines = append(lines, fileLine{".gitignore", store.LockName, "added " + store.LockName + " to .gitignore"})
 	var done []string
 	for _, l := range lines {
@@ -175,4 +178,30 @@ func setGitConfig(dir, key, value string) (bool, error) {
 
 func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+// wireBlock writes the block of .gitattributes that names the docs the store makes.
+func (c *call) wireBlock(dir string) ([]string, error) {
+	storePath := filepath.Join(dir, store.FileName)
+	m, err := store.Load(storePath)
+	if err != nil {
+		return nil, fail("%v", err)
+	}
+	x, err := index.Build(m, c.p)
+	if err != nil {
+		return nil, err
+	}
+	defer x.Close()
+	files, err := render.Render(x, c.p)
+	if err != nil {
+		return nil, err
+	}
+	st, err := c.syncAttributes(dir, render.Names(files), syncWrite)
+	if err != nil {
+		return nil, err
+	}
+	if st.result.Action == "wrote" {
+		return []string{"updated the block of docs in .gitattributes"}, nil
+	}
+	return nil, nil
 }

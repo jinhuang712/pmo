@@ -40,20 +40,20 @@ func Slug(title string) (string, bool) {
 			pendingHyphen = true
 		}
 	}
-	s := cutAtWord(b.String())
+	s := CutAtWord(b.String(), MaxIDLen)
 	return s, ValidID(s)
 }
 
-// cutAtWord cuts s to at most MaxIDLen characters, at a hyphen when it can.
-func cutAtWord(s string) string {
-	if len(s) <= MaxIDLen {
+// CutAtWord cuts an ID-like string to at most limit characters, at a hyphen when it can.
+func CutAtWord(s string, limit int) string {
+	if len(s) <= limit {
 		return s
 	}
-	if s[MaxIDLen] == '-' {
-		return s[:MaxIDLen]
+	if s[limit] == '-' {
+		return s[:limit]
 	}
-	if i := strings.LastIndexByte(s[:MaxIDLen], '-'); i > 0 {
+	if i := strings.LastIndexByte(s[:limit], '-'); i > 0 {
 		return s[:i]
 	}
-	return s[:MaxIDLen]
+	return s[:limit]
 }

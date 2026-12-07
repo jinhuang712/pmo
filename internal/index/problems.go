@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/jinhuang712/pmo/internal/preset"
 )
 
 // Codes of the problems a store may hold after a merge (specs/FORMAT.md).
@@ -26,6 +28,9 @@ const (
 	CodePriority     = "unknown-priority"
 	CodeSit          = "bad-place"
 	CodeLink         = "bad-link"
+	CodeBadField     = "bad-field"
+	CodePathTaken    = "path-taken"
+	CodePathCollides = "path-collides"
 )
 
 // Problem is one thing wrong in the store.
@@ -130,14 +135,14 @@ func (x *Index) loopProblems() ([]Problem, error) {
 }
 
 type itemFacts struct {
-	id, kind, title, status, priority, rank, parentKind string
-	depth                                               int
-	hasParent                                           bool
+	id, kind, title, status, priority, rank, path, parentKind string
+	kdepth                                                    int
+	hasParent                                                 bool
 }
 
 func (x *Index) itemProblems() ([]Problem, error) {
-	rs, err := x.db.QueryContext(context.Background(), `SELECT i.id, i.kind, i.title, i.status, i.priority, i.rank,
-	  COALESCE(p.kind, ''), COALESCE(l.depth, 0), p.id IS NOT NULL
+	rs, err := x.db.QueryContext(context.Background(), `SELECT i.id, i.kind, i.title, i.status, i.priority, i.rank, i.filepath,
+	  COALESCE(p.kind, ''), COALESCE(l.kdepth, 0), p.id IS NOT NULL
 	  FROM items i LEFT JOIN items p ON p.id = i.parent LEFT JOIN layout l ON l.id = i.id`)
 	if err != nil {
 		return nil, err
@@ -146,39 +151,137 @@ func (x *Index) itemProblems() ([]Problem, error) {
 	var out []Problem
 	for rs.Next() {
 		var f itemFacts
-		if err := rs.Scan(&f.id, &f.kind, &f.title, &f.status, &f.priority, &f.rank, &f.parentKind, &f.depth, &f.hasParent); err != nil {
+		if err := rs.Scan(&f.id, &f.kind, &f.title, &f.status, &f.priority, &f.rank, &f.path, &f.parentKind, &f.kdepth, &f.hasParent); err != nil {
 			return nil, err
 		}
 		out = append(out, x.checkItem(f)...)
 	}
-	return out, rs.Err()
+	if err := rs.Err(); err != nil {
+		return nil, err
+	}
+	paths, err := x.pathProblems()
+	return append(out, paths...), err
 }
 
 func (x *Index) checkItem(f itemFacts) []Problem {
-	var out []Problem
-	add := func(code, msg string) { out = append(out, Problem{ID: f.id, Code: code, Message: msg, Preset: true}) }
-	for name, v := range map[string]string{"kind": f.kind, "title": f.title, "status": f.status, "rank": f.rank} {
-		if v == "" {
-			add(CodeMissingField, name+" is required")
+	msgs := x.kindProblems(f)
+	msgs = append(msgs, x.placeProblems(f)...)
+	out := make([]Problem, 0, len(msgs))
+	for _, m := range msgs {
+		out = append(out, Problem{ID: f.id, Code: m.code, Message: m.msg, Preset: true})
+	}
+	return out
+}
+
+// kindProblems checks the fields of an item that its kind decides.
+func (x *Index) kindProblems(f itemFacts) []codeMsg {
+	var out []codeMsg
+	for _, req := range []struct{ name, value string }{{"kind", f.kind}, {"title", f.title}, {"rank", f.rank}} {
+		if req.value == "" {
+			out = append(out, codeMsg{CodeMissingField, req.name + " is required"})
 		}
 	}
-	if _, ok := x.p.Kind(f.kind); !ok && f.kind != "" {
-		add(CodeUnknownKind, fmt.Sprintf("kind %q is not one of: %s", f.kind, strings.Join(x.p.KindNames(), ", ")))
+	kind, known := x.p.Kind(f.kind)
+	if !known && f.kind != "" {
+		return append(out, codeMsg{CodeUnknownKind, fmt.Sprintf("kind %q is not one of: %s", f.kind, strings.Join(x.p.KindNames(), ", "))})
 	}
-	if _, ok := x.p.Status(f.status); !ok && f.status != "" {
-		add(CodeStatus, fmt.Sprintf("status %q is not one of: %s", f.status, strings.Join(x.p.StatusNames(), ", ")))
+	if known {
+		out = append(out, x.fieldProblems(kind, f)...)
 	}
+	return out
+}
+
+// placeProblems checks the priority of an item, and the place it sits at.
+func (x *Index) placeProblems(f itemFacts) []codeMsg {
+	var out []codeMsg
 	if f.priority != "" && !x.p.ValidPriority(f.priority) {
-		add(CodePriority, fmt.Sprintf("priority %q is not one of: %s", f.priority, strings.Join(x.p.Priorities, ", ")))
+		out = append(out, codeMsg{CodePriority, fmt.Sprintf("priority %q is not one of: %s", f.priority, strings.Join(x.p.Priorities, ", "))})
 	}
 	parentKind := ""
 	if f.hasParent {
 		parentKind = f.parentKind
 	}
-	if rule := x.p.CheckSit(f.kind, parentKind, f.depth); rule != "" {
-		add(CodeSit, rule)
+	if rule := x.p.CheckSit(f.kind, parentKind, f.kdepth); rule != "" {
+		out = append(out, codeMsg{CodeSit, rule})
 	}
 	return out
+}
+
+type codeMsg struct{ code, msg string }
+
+// fieldProblems checks the status and the path of an item against what its kind has.
+func (x *Index) fieldProblems(kind preset.Kind, f itemFacts) []codeMsg {
+	var out []codeMsg
+	switch {
+	case kind.Status && f.status == "":
+		out = append(out, codeMsg{CodeMissingField, "status is required"})
+	case !kind.Status && f.status != "":
+		out = append(out, codeMsg{CodeBadField, fmt.Sprintf("kind %s takes no status", kind.Name)})
+	case f.status != "":
+		if _, ok := x.p.Status(f.status); !ok {
+			out = append(out, codeMsg{CodeStatus, fmt.Sprintf("status %q is not one of: %s", f.status, strings.Join(x.p.StatusNames(), ", "))})
+		}
+	}
+	switch {
+	case kind.Path && f.path == "":
+		out = append(out, codeMsg{CodeMissingField, "path is required"})
+	case !kind.Path && f.path != "":
+		out = append(out, codeMsg{CodeBadField, fmt.Sprintf("kind %s takes no path", kind.Name)})
+	}
+	return out
+}
+
+// heldPath is an item that holds a path.
+type heldPath struct{ id, path, kind string }
+
+func (x *Index) heldPaths() ([]heldPath, error) {
+	var items []heldPath
+	err := x.pairs(`SELECT id, filepath, kind FROM items WHERE filepath <> '' ORDER BY id`, 3, func(v []string) {
+		items = append(items, heldPath{v[0], v[1], v[2]})
+	})
+	return items, err
+}
+
+// presetPaths is every path at which a doc of the preset is written: next to the
+// store, and in the folder of each module.
+func (x *Index) presetPaths(items []heldPath) map[string]bool {
+	taken := map[string]bool{}
+	for _, d := range x.p.Docs {
+		taken[d.File] = true
+	}
+	for _, h := range items {
+		if k, ok := x.p.Kind(h.kind); ok && k.Role == preset.RoleModule {
+			for _, d := range x.p.Docs {
+				taken[h.path+"/"+d.File] = true
+			}
+		}
+	}
+	return taken
+}
+
+// pathProblems finds a path that two items hold, and a path that a doc of the preset would use.
+func (x *Index) pathProblems() ([]Problem, error) {
+	items, err := x.heldPaths()
+	if err != nil {
+		return nil, err
+	}
+	byPath := map[string][]string{}
+	for _, h := range items {
+		byPath[h.path] = append(byPath[h.path], h.id)
+	}
+	taken := x.presetPaths(items)
+	var out []Problem
+	for _, h := range items {
+		if taken[h.path] {
+			out = append(out, Problem{ID: h.id, Code: CodePathCollides, Preset: true,
+				Message: fmt.Sprintf("path %s is where a doc of the preset is written", h.path)})
+		}
+		if ids := byPath[h.path]; len(ids) > 1 {
+			out = append(out, Problem{ID: h.id, Code: CodePathTaken, Preset: true,
+				Message: fmt.Sprintf("path %s is held by %s", h.path, strings.Join(ids, ", "))})
+		}
+	}
+	return out, nil
 }
 
 func (x *Index) linkProblems() ([]Problem, error) {

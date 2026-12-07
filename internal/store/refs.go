@@ -48,7 +48,7 @@ func Refs(body string) []string {
 // codeMask marks each byte of a body that lies in a fenced code block or an inline code span.
 func codeMask(body string) []bool {
 	mask := make([]bool, len(body))
-	var fence fenceState
+	var fence FenceState
 	paraStart := -1
 	flush := func(end int) {
 		if paraStart >= 0 {
@@ -68,10 +68,10 @@ func codeMask(body string) []bool {
 		}
 		line := body[pos:end]
 		switch {
-		case fence.open:
-			fence.step(line)
+		case fence.Open:
+			fence.Step(line)
 			fill(mask, pos, next)
-		case fence.begin(line):
+		case fence.Begin(line):
 			flush(pos)
 			fill(mask, pos, next)
 		case strings.TrimSpace(line) == "":
@@ -93,9 +93,9 @@ func fill(mask []bool, from, to int) {
 	}
 }
 
-// fenceState tracks a fenced code block: the fence character and its length.
-type fenceState struct {
-	open bool
+// FenceState tracks a fenced code block: the fence character and its length.
+type FenceState struct {
+	Open bool
 	char byte
 	size int
 }
@@ -116,21 +116,21 @@ func fenceOf(line string) (char byte, size int, rest string) {
 	return char, size, trimmed[size:]
 }
 
-// begin opens a fence when the line is an opening fence.
-func (f *fenceState) begin(line string) bool {
+// Begin opens a fence when the line is an opening fence.
+func (f *FenceState) Begin(line string) bool {
 	char, size, rest := fenceOf(line)
 	if size == 0 || (char == '`' && strings.Contains(rest, "`")) {
 		return false
 	}
-	*f = fenceState{open: true, char: char, size: size}
+	*f = FenceState{Open: true, char: char, size: size}
 	return true
 }
 
-// step closes the fence when the line is a closing fence.
-func (f *fenceState) step(line string) {
+// Step closes the fence when the line is a closing fence.
+func (f *FenceState) Step(line string) {
 	char, size, rest := fenceOf(line)
 	if size >= f.size && char == f.char && strings.TrimSpace(rest) == "" {
-		f.open = false
+		f.Open = false
 	}
 }
 

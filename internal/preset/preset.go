@@ -9,15 +9,37 @@ import (
 	"strings"
 )
 
+// Role is what a kind does besides being an item.
+type Role string
+
+// The roles a kind may have.
+const (
+	// RoleModule is a unit of management: the items under it have their own docs, in the folder at its path.
+	RoleModule Role = "module"
+	// RoleDoc is a doc someone wrote: it is written to the file at its path.
+	RoleDoc Role = "doc"
+	// RoleSection is a heading in a doc.
+	RoleSection Role = "section"
+)
+
 // Kind is a kind of item and the rule for where it may sit.
 type Kind struct {
 	Name string
-	// Under lists the kinds it may sit under. Empty means the root only.
+	Role Role
+	// Under lists the kinds it may sit under.
 	Under []string
-	// AnyParent lets it sit under an item of any kind.
+	// AnyParent lets it sit under an item of any kind but those in Except.
 	AnyParent bool
-	// MaxDepth is the deepest level it may reach, counting the root as 1. 0 means no limit.
+	Except    []string
+	// NeedsParent forbids it at the root.
+	NeedsParent bool
+	// MaxDepth is the deepest level it may reach among its own kind: a kind that sits
+	// under itself counts the chain, counting the first as 1. 0 means no limit.
 	MaxDepth int
+	// Status says that the kind has a status. A kind without one takes none.
+	Status bool
+	// Path says that the kind has a path and needs one.
+	Path bool
 }
 
 // Status is a stage of an item.
@@ -33,13 +55,21 @@ type LinkType struct {
 	Inverse string // how the relation reads from the target's side
 	From    []string
 	To      []string // empty means any kind
+	ToNot   []string // kinds it may not end at
 }
 
-// Doc is a generated Markdown file that shows the tree of one kind.
+// Part is one kind of item that a doc shows. A doc with one part has no heading for it.
+type Part struct {
+	Kind  string
+	Title string
+}
+
+// Doc is a generated Markdown file that shows the trees of one or more kinds.
+// Each module has one, in the folder at its path, and the items under no module have one next to the store.
 type Doc struct {
 	File  string
 	Title string
-	Kind  string
+	Parts []Part
 }
 
 // Preset is a set of kinds, statuses, priorities, link types and docs.
@@ -54,11 +84,14 @@ type Preset struct {
 // V1 is the preset of version 1.
 var V1 = &Preset{
 	Kinds: []Kind{
-		{Name: "feature", Under: []string{"feature"}, MaxDepth: 3},
-		{Name: "checkpoint", Under: []string{"checkpoint"}, MaxDepth: 2},
-		{Name: "issue"},
-		{Name: "bug"},
-		{Name: "task", AnyParent: true},
+		{Name: "module", Role: RoleModule, Path: true},
+		{Name: "doc", Role: RoleDoc, Under: []string{"module"}, Path: true},
+		{Name: "section", Role: RoleSection, Under: []string{"doc", "section"}, NeedsParent: true, MaxDepth: 5},
+		{Name: "feature", Under: []string{"feature", "module"}, MaxDepth: 3, Status: true},
+		{Name: "checkpoint", Under: []string{"checkpoint", "module"}, MaxDepth: 2, Status: true},
+		{Name: "issue", Under: []string{"module"}, Status: true},
+		{Name: "bug", Under: []string{"module"}, Status: true},
+		{Name: "task", AnyParent: true, Except: []string{"module", "doc", "section"}, Status: true},
 	},
 	Statuses: []Status{
 		{"idea", "💭", "raised and not yet agreed"},
@@ -71,13 +104,14 @@ var V1 = &Preset{
 	},
 	Priorities: []string{"P0", "P1", "P2", "P3"},
 	LinkTypes: []LinkType{
-		{Name: "delivers", Inverse: "delivered-by", From: []string{"checkpoint"}},
+		{Name: "delivers", Inverse: "delivered-by", From: []string{"checkpoint"}, ToNot: []string{"module", "doc", "section"}},
 		{Name: "blocks", Inverse: "blocked-by"},
 		{Name: "relates", Inverse: "relates"},
 	},
 	Docs: []Doc{
-		{File: "FEATURES.md", Title: "Features", Kind: "feature"},
-		{File: "ROADMAP.md", Title: "Roadmap", Kind: "checkpoint"},
+		{File: "FEATURES.md", Title: "Features", Parts: []Part{{Kind: "feature"}}},
+		{File: "ROADMAP.md", Title: "Roadmap", Parts: []Part{{Kind: "checkpoint"}}},
+		{File: "ISSUES.md", Title: "Issues", Parts: []Part{{Kind: "issue", Title: "Issues"}, {Kind: "bug", Title: "Bugs"}}},
 	},
 }
 
@@ -152,14 +186,32 @@ func (p *Preset) LinkTypeNames() []string {
 	return out
 }
 
-// DocOf returns the doc that shows the kind, if there is one.
-func (p *Preset) DocOf(kind string) (Doc, bool) {
+// DocOf returns the doc that shows the kind, and the part of the doc that is the kind.
+func (p *Preset) DocOf(kind string) (Doc, Part, bool) {
 	for _, d := range p.Docs {
-		if d.Kind == kind {
-			return d, true
+		for _, part := range d.Parts {
+			if part.Kind == kind {
+				return d, part, true
+			}
 		}
 	}
-	return Doc{}, false
+	return Doc{}, Part{}, false
+}
+
+// KindOfRole returns the kind that has the role, or "" when none has.
+func (p *Preset) KindOfRole(r Role) string {
+	for _, k := range p.Kinds {
+		if k.Role == r {
+			return k.Name
+		}
+	}
+	return ""
+}
+
+// HasStatus reports whether items of the kind have a status. An unknown kind is taken to have one.
+func (p *Preset) HasStatus(kind string) bool {
+	k, ok := p.Kind(kind)
+	return !ok || k.Status
 }
 
 // Display turns a name such as "not-planned" into words.
@@ -167,10 +219,14 @@ func Display(name string) string { return strings.ReplaceAll(name, "-", " ") }
 
 // SitRule describes in words where a kind may sit.
 func (k Kind) SitRule() string {
-	where := "the root only"
+	where := "the root"
 	switch {
+	case k.AnyParent && len(k.Except) > 0:
+		where = "the root or under any item but " + strings.Join(k.Except, ", ")
 	case k.AnyParent:
 		where = "the root or under any item"
+	case len(k.Under) > 0 && k.NeedsParent:
+		where = "under " + strings.Join(k.Under, " or ")
 	case len(k.Under) > 0:
 		where = "the root or under " + strings.Join(k.Under, " or ")
 	}
@@ -181,20 +237,29 @@ func (k Kind) SitRule() string {
 	return rule
 }
 
-// CheckSit checks a kind against the kind of its parent ("" for the root) and its depth.
+// CheckSit checks a kind against the kind of its parent ("" for the root) and its depth among its own kind.
 // It returns "" when the place is allowed, and otherwise the rule that rules it out.
 func (p *Preset) CheckSit(kind, parentKind string, depth int) string {
 	k, ok := p.Kind(kind)
 	if !ok {
 		return ""
 	}
-	if parentKind != "" && !k.AnyParent && !slices.Contains(k.Under, parentKind) {
+	switch {
+	case parentKind == "" && k.NeedsParent:
 		return k.SitRule()
-	}
-	if k.MaxDepth > 0 && depth > k.MaxDepth {
+	case parentKind != "" && !k.mayHaveParent(parentKind):
+		return k.SitRule()
+	case k.MaxDepth > 0 && depth > k.MaxDepth:
 		return k.SitRule()
 	}
 	return ""
+}
+
+func (k Kind) mayHaveParent(parentKind string) bool {
+	if k.AnyParent {
+		return !slices.Contains(k.Except, parentKind)
+	}
+	return slices.Contains(k.Under, parentKind)
 }
 
 // CheckLink checks a link from an item of kind from to an item of kind to ("" when the target is missing).
@@ -209,6 +274,9 @@ func (p *Preset) CheckLink(typ, from, to string) string {
 	}
 	if to != "" && len(lt.To) > 0 && !slices.Contains(lt.To, to) {
 		return fmt.Sprintf("%s links may end only at: %s", typ, strings.Join(lt.To, ", "))
+	}
+	if slices.Contains(lt.ToNot, to) {
+		return fmt.Sprintf("%s links may not end at: %s", typ, strings.Join(lt.ToNot, ", "))
 	}
 	return ""
 }

@@ -31,6 +31,7 @@ type Item struct {
 	Priority string
 	Parent   string
 	Rank     string
+	Path     string   // where the item is written as a doc; set for the kinds that have one
 	Was      []string // former IDs, each one an ID this item had
 	Extra    []KV
 	Links    []Link

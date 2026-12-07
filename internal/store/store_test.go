@@ -509,3 +509,36 @@ func TestFormerIDsResolvePointers(t *testing.T) {
 		t.Errorf("unknown: %q %v", id, ok)
 	}
 }
+
+func TestPathField(t *testing.T) {
+	in := "pmo 1\n\n== docs-app\nkind: doc\n\ntitle: App\n\nrank: a\n\npath: docs/app/NOTES.md\n\nzz: 1\n"
+	m, err := Parse([]byte(in))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Items["docs-app"].Path != "docs/app/NOTES.md" || string(m.Bytes()) != in {
+		t.Fatalf("path round trip:\n%s", m.Bytes())
+	}
+	for _, bad := range []string{"/abs", "../x", "a/../b", "a//b", "a/", "./a", "a\\b", "a/./b"} {
+		if _, err := Parse([]byte("pmo 1\n\n== docs-app\npath: " + bad + "\n")); err == nil {
+			t.Errorf("path %q should be refused", bad)
+		}
+		if ValidPath(bad) {
+			t.Errorf("ValidPath(%q)", bad)
+		}
+	}
+	// a status is not required by the parser
+	if _, err := Parse([]byte("pmo 1\n\n== note\nkind: doc\n\ntitle: T\n\nrank: a\n")); err != nil {
+		t.Errorf("an item without status loads: %v", err)
+	}
+	for in, want := range map[string]string{"./docs//app/": "docs/app", "a/b": "a/b", "a/./b": "a/b"} {
+		if got, ok := CleanPath(in); !ok || got != want {
+			t.Errorf("CleanPath(%q) = %q, %v", in, got, ok)
+		}
+	}
+	for _, bad := range []string{"", "/x", "../x", "a/../../b", "."} {
+		if _, ok := CleanPath(bad); ok {
+			t.Errorf("CleanPath(%q) should fail", bad)
+		}
+	}
+}

@@ -85,7 +85,7 @@ func (pf *placeFlags) nextTo(x *index.Index, m *store.Model, mode, ref, parent s
 type addSpec struct {
 	kind, title, body         string
 	status, priority, summary string
-	bodyFlag, id              string
+	bodyFlag, id, path        string
 	place                     placeFlags
 }
 
@@ -97,6 +97,7 @@ func (c *call) add() error {
 	c.fs.StringVar(&sp.summary, "summary", "", "summary of the item")
 	c.fs.StringVar(&sp.bodyFlag, "body", "", "body: - for stdin or @<file>")
 	c.fs.StringVar(&sp.id, "id", "", "the ID of the item; by default it is made from the title")
+	c.fs.StringVar(&sp.path, "path", "", "where a module or a doc is written, relative to the store")
 	c.addPlaceFlags(&sp.place)
 	pos, err := c.parse()
 	if err != nil {
@@ -128,22 +129,9 @@ func (c *call) add() error {
 }
 
 func (c *call) addItem(m *store.Model, x *index.Index, sp addSpec) (string, error) {
-	title, err := store.CleanValue("title", sp.title)
-	if err != nil || title == "" {
-		return "", fail("the title must be one line and not empty")
-	}
-	id, err := chooseID(x, title, sp.id)
+	it, err := c.newItem(x, sp)
 	if err != nil {
 		return "", err
-	}
-	it := &store.Item{ID: id, Kind: sp.kind, Title: title, Status: c.p.FirstStatus()}
-	for _, f := range []struct{ name, val string }{{"status", sp.status}, {"priority", sp.priority}, {"summary", sp.summary}} {
-		if f.val == "" {
-			continue
-		}
-		if err := assign(it, f.name, f.val); err != nil {
-			return "", err
-		}
 	}
 	parent, at, err := sp.place.resolve(x, m, "")
 	if err != nil {
@@ -160,6 +148,31 @@ func (c *call) addItem(m *store.Model, x *index.Index, sp addSpec) (string, erro
 	return it.ID, nil
 }
 
+// newItem makes the item that add was asked for, without its place and its body.
+func (c *call) newItem(x *index.Index, sp addSpec) (*store.Item, error) {
+	title, err := store.CleanValue("title", sp.title)
+	if err != nil || title == "" {
+		return nil, fail("the title must be one line and not empty")
+	}
+	id, err := chooseID(x, title, sp.id)
+	if err != nil {
+		return nil, err
+	}
+	it := &store.Item{ID: id, Kind: sp.kind, Title: title}
+	if c.p.HasStatus(sp.kind) {
+		it.Status = c.p.FirstStatus()
+	}
+	for _, f := range []struct{ name, val string }{{"status", sp.status}, {"priority", sp.priority}, {"summary", sp.summary}, {"path", sp.path}} {
+		if f.val == "" {
+			continue
+		}
+		if err := assign(it, f.name, f.val); err != nil {
+			return nil, err
+		}
+	}
+	return it, nil
+}
+
 // fieldOf names the field of an item that set may change, and says whether it is required.
 func fieldOf(it *store.Item, field string) (dst *string, required bool, ok bool) {
 	switch field {
@@ -168,7 +181,9 @@ func fieldOf(it *store.Item, field string) (dst *string, required bool, ok bool)
 	case "summary":
 		return &it.Summary, false, true
 	case "status":
-		return &it.Status, true, true
+		return &it.Status, false, true
+	case "path":
+		return &it.Path, false, true
 	case "priority":
 		return &it.Priority, false, true
 	case "kind":
@@ -183,9 +198,16 @@ func assign(it *store.Item, field, value string) error {
 	if err != nil {
 		return fail("%v", err)
 	}
+	if field == "path" && value != "" {
+		clean, ok := store.CleanPath(value)
+		if !ok {
+			return fail("path %q: %s", value, store.PathRules)
+		}
+		value = clean
+	}
 	dst, required, ok := fieldOf(it, field)
 	if !ok {
-		return usageErr("%q cannot be set; set changes title, summary, status, priority and kind (use move for the place)", field)
+		return usageErr("%q cannot be set; set changes title, summary, status, priority, path and kind (use move for the place)", field)
 	}
 	if value == "" && required {
 		return fail("%s is required and cannot be empty", field)
@@ -278,7 +300,7 @@ func (c *call) printItem(x *index.Index, id string) error {
 	if c.json {
 		return c.printJSON(r)
 	}
-	c.printf("%s  %s  %s\n", r.ID, r.Status, r.Title)
+	c.printf("%s  %s  %s\n", r.ID, orDash(r.Status), r.Title)
 	return nil
 }
 

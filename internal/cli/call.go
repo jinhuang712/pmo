@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/preset"
+	"github.com/jinhuang712/pmo/internal/render"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
@@ -140,25 +142,41 @@ const (
 	unguarded
 )
 
+// change is what a command asks the store to do.
+type change struct {
+	fn    func(m *store.Model, x *index.Index) error
+	guard guard
+	// allowFile is a path that a doc item may take although a file pmo did not write is there:
+	// the file that import has just read.
+	allowFile string
+}
+
 // mutate takes the lock, calls fn on the model, and refuses the change when it
-// breaks a rule of the preset that the store did not break before. It returns
-// the index of the new state, which the caller closes.
+// breaks a rule of the preset that the store did not break before. The docs
+// are written again in the same step. It returns the index of the new state,
+// which the caller closes.
 func (c *call) mutate(fn func(m *store.Model, x *index.Index) error) (*index.Index, error) {
-	return c.mutateWith(fn, guarded)
+	return c.mutateChange(change{fn: fn})
 }
 
 func (c *call) mutateWith(fn func(m *store.Model, x *index.Index) error, g guard) (*index.Index, error) {
+	return c.mutateChange(change{fn: fn, guard: g})
+}
+
+func (c *call) mutateChange(ch change) (*index.Index, error) {
 	path, err := c.storePath()
 	if err != nil {
 		return nil, err
 	}
 	var after *index.Index
+	var prev []string
 	err = store.Update(path, func(m *store.Model) error {
 		var err error
-		after, err = c.applyChange(m, fn, g)
+		after, prev, err = c.applyChange(path, m, ch)
 		return err
 	}, func(*store.Model) error {
-		return c.writeDocs(path, after) // the docs follow the store, under the same lock
+		_, err := c.syncDocs(path, after, prev, syncWrite) // the docs follow the store, under the same lock
+		return err
 	})
 	var pe *store.ParseError
 	if errors.As(err, &pe) || errors.Is(err, store.ErrVersion) || os.IsNotExist(err) {
@@ -173,28 +191,63 @@ func (c *call) mutateWith(fn func(m *store.Model, x *index.Index) error, g guard
 	return after, nil
 }
 
-// applyChange runs fn on the model and checks the result against the preset.
-func (c *call) applyChange(m *store.Model, fn func(m *store.Model, x *index.Index) error, g guard) (*index.Index, error) {
+// applyChange runs the change on the model and checks the result against the
+// preset. It also returns the names of the docs the store made before.
+func (c *call) applyChange(storePath string, m *store.Model, ch change) (*index.Index, []string, error) {
 	before, err := index.Build(m, c.p)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer before.Close()
 	known, err := presetProblems(before)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	if err := fn(m, before); err != nil {
-		return nil, err
+	files, err := render.Render(before, c.p)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := ch.fn(m, before); err != nil {
+		return nil, nil, err
 	}
 	after, err := index.Build(m, c.p)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	if g == guarded {
-		return after, c.refuseNew(after, known)
+	if ch.guard == guarded {
+		err = c.refuseNew(after, known)
+		if err == nil {
+			err = c.refuseHandWritten(filepath.Dir(storePath), before, after, ch.allowFile)
+		}
 	}
-	return after, nil
+	return after, render.Names(files), err
+}
+
+// refuseHandWritten fails when a doc item has taken a path that holds a file pmo did not write.
+func (c *call) refuseHandWritten(dir string, before, after *index.Index, allow string) error {
+	kind := c.p.KindOfRole(preset.RoleDoc)
+	was := map[string]string{}
+	old, err := before.List(index.Filter{Kinds: []string{kind}})
+	if err != nil {
+		return err
+	}
+	for _, r := range old {
+		was[r.ID] = r.Path
+	}
+	now, err := after.List(index.Filter{Kinds: []string{kind}})
+	if err != nil {
+		return err
+	}
+	for _, r := range now {
+		if r.Path == "" || r.Path == allow || was[r.ID] == r.Path {
+			continue
+		}
+		file := filepath.Join(dir, filepath.FromSlash(r.Path))
+		if _, err := os.Stat(file); err == nil && !generated(file) {
+			return fail("refused: %s: %s is a file that pmo did not write; `pmo import %s` makes a doc of it, or give the doc another path", r.ID, r.Path, r.Path)
+		}
+	}
+	return nil
 }
 
 func presetProblems(x *index.Index) (map[string]bool, error) {

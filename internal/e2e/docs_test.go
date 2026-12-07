@@ -73,6 +73,8 @@ func TestInitTwiceChangesNothing(t *testing.T) {
 	p := &project{t: t, dir: t.TempDir()}
 	p.git("init", "-q")
 	p.pmoOK("init")
+	p.add("feature", "A feature")
+	p.add("checkpoint", "A checkpoint")
 	snapshot := func() string {
 		return p.read(".gitattributes") + "|" + p.read(".gitignore") + "|" + p.git("config", "--local", "--list") + "|" + p.read("project.pmo")
 	}
@@ -84,7 +86,7 @@ func TestInitTwiceChangesNothing(t *testing.T) {
 		t.Error("the second init changed something")
 	}
 	attrs := p.read(".gitattributes")
-	for _, want := range []string{"*.pmo merge=pmo\n", "FEATURES.md merge=pmo-doc\n", "ROADMAP.md merge=pmo-doc\n"} {
+	for _, want := range []string{"*.pmo merge=pmo\n", "# pmo: generated docs, do not edit this block\nFEATURES.md merge=pmo-doc\nROADMAP.md merge=pmo-doc\n# pmo: end\n"} {
 		if strings.Count(attrs, want) != 1 {
 			t.Errorf(".gitattributes should hold %q once:\n%s", want, attrs)
 		}

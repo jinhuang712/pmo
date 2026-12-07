@@ -401,3 +401,74 @@ func TestProblemsOfFormerIDs(t *testing.T) {
 		t.Error("a former ID held by two items is ambiguous")
 	}
 }
+
+const modulesSample = "pmo 1\n" +
+	"\n== app\nkind: module\n\ntitle: App\n\nrank: a\n\npath: docs/app\n" +
+	"\n== lib\nkind: module\n\ntitle: Lib\n\nrank: b\n\npath: docs/lib\n" +
+	"\n== f-root\nkind: feature\n\ntitle: Root feature\n\nstatus: idea\n\nrank: c\n" +
+	"\n== f-app\nkind: feature\n\ntitle: App feature\n\nstatus: idea\n\nparent: app\n\nrank: a\n" +
+	"\n== f-app-2\nkind: feature\n\ntitle: App feature two\n\nstatus: idea\n\nparent: app\n\nrank: b\n" +
+	"\n== f-app-child\nkind: feature\n\ntitle: Child\n\nstatus: idea\n\nparent: f-app\n\nrank: a\n" +
+	"\n== f-lib\nkind: feature\n\ntitle: Lib feature\n\nstatus: idea\n\nparent: lib\n\nrank: a\n" +
+	"\n== c-app\nkind: checkpoint\n\ntitle: App checkpoint\n\nstatus: idea\n\nparent: app\n\nrank: b\n" +
+	"\n== notes\nkind: doc\n\ntitle: Notes\n\nrank: c\n\npath: docs/app/NOTES.md\n\nparent: app\n" +
+	"\n== notes-intro\nkind: section\n\ntitle: Intro\n\nparent: notes\n\nrank: a\n"
+
+func TestModulesRestartNumbersAndOwnTheirItems(t *testing.T) {
+	x := build(t, modulesSample)
+	rows, err := x.List(Filter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]Row{}
+	for _, r := range rows {
+		got[r.ID] = r
+	}
+	for id, want := range map[string][2]string{
+		"f-root": {"1", ""}, "f-app": {"1", "app"}, "f-app-2": {"2", "app"}, "f-app-child": {"1.1", "app"},
+		"f-lib": {"1", "lib"}, "c-app": {"1", "app"}, "notes": {"1", "app"}, "notes-intro": {"1.1", "app"}, "app": {"1", ""}, "lib": {"2", ""},
+	} {
+		if r := got[id]; r.Number != want[0] || r.Module != want[1] {
+			t.Errorf("%s: number %q module %q, want %q %q", id, r.Number, r.Module, want[0], want[1])
+		}
+	}
+	if got["f-app-child"].KDepth != 2 || got["f-app"].KDepth != 1 || got["notes-intro"].KDepth != 1 {
+		t.Errorf("kdepth: %d %d %d", got["f-app-child"].KDepth, got["f-app"].KDepth, got["notes-intro"].KDepth)
+	}
+	if got["notes"].Path != "docs/app/NOTES.md" || got["app"].Status != "" {
+		t.Errorf("notes %+v", got["notes"])
+	}
+	if ps, _ := x.Problems(); len(ps) != 0 {
+		t.Errorf("problems: %+v", ps)
+	}
+}
+
+func TestProblemsOfStatusAndPath(t *testing.T) {
+	text := modulesSample +
+		"\n== doc-status\nkind: doc\n\ntitle: D\n\nstatus: idea\n\nrank: d\n\npath: x.md\n" +
+		"\n== no-path\nkind: doc\n\ntitle: D2\n\nrank: e\n" +
+		"\n== no-status\nkind: feature\n\ntitle: F\n\nrank: f\n" +
+		"\n== feat-path\nkind: feature\n\ntitle: F\n\nstatus: idea\n\nrank: g\n\npath: y.md\n" +
+		"\n== twin\nkind: doc\n\ntitle: Twin\n\nrank: h\n\npath: docs/app/NOTES.md\n" +
+		"\n== clash\nkind: doc\n\ntitle: Clash\n\nrank: i\n\npath: docs/lib/ROADMAP.md\n" +
+		"\n== clash-root\nkind: doc\n\ntitle: Clash\n\nrank: j\n\npath: FEATURES.md\n" +
+		"\n== bad-section\nkind: section\n\ntitle: S\n\nrank: k\n"
+	ps, err := build(t, text).Problems()
+	if err != nil {
+		t.Fatal(err)
+	}
+	have := map[string]bool{}
+	for _, p := range ps {
+		have[p.ID+" "+p.Code] = true
+		if !p.Preset {
+			t.Errorf("%+v should be a rule of the preset", p)
+		}
+	}
+	for _, want := range []string{"doc-status " + CodeBadField, "no-path " + CodeMissingField, "no-status " + CodeMissingField,
+		"feat-path " + CodeBadField, "twin " + CodePathTaken, "notes " + CodePathTaken, "clash " + CodePathCollides,
+		"clash-root " + CodePathCollides, "bad-section " + CodeSit} {
+		if !have[want] {
+			t.Errorf("missing %q in %+v", want, ps)
+		}
+	}
+}

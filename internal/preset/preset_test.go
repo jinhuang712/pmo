@@ -4,19 +4,26 @@ import "testing"
 
 func TestV1IsConsistent(t *testing.T) {
 	for _, d := range V1.Docs {
-		if _, ok := V1.Kind(d.Kind); !ok {
-			t.Errorf("doc %s shows unknown kind %s", d.File, d.Kind)
+		for _, part := range d.Parts {
+			if _, ok := V1.Kind(part.Kind); !ok {
+				t.Errorf("doc %s shows unknown kind %s", d.File, part.Kind)
+			}
 		}
 	}
+	roles := map[Role]int{}
 	for _, k := range V1.Kinds {
+		roles[k.Role]++
 		for _, u := range k.Under {
 			if _, ok := V1.Kind(u); !ok {
 				t.Errorf("kind %s sits under unknown kind %s", k.Name, u)
 			}
 		}
+		if k.Role != "" && roles[k.Role] > 1 {
+			t.Errorf("two kinds have the role %s", k.Role)
+		}
 	}
 	for _, l := range V1.LinkTypes {
-		for _, k := range append(append([]string{}, l.From...), l.To...) {
+		for _, k := range append(append(append([]string{}, l.From...), l.To...), l.ToNot...) {
 			if _, ok := V1.Kind(k); !ok {
 				t.Errorf("link %s names unknown kind %s", l.Name, k)
 			}
@@ -24,6 +31,18 @@ func TestV1IsConsistent(t *testing.T) {
 	}
 	if V1.FirstStatus() != "idea" || V1.Mark("verified") != "✅" || V1.Mark("zzz") != "?" {
 		t.Error("statuses")
+	}
+	if V1.KindOfRole(RoleModule) != "module" || V1.KindOfRole(RoleDoc) != "doc" || V1.KindOfRole(RoleSection) != "section" {
+		t.Error("roles")
+	}
+	if d, part, ok := V1.DocOf("bug"); !ok || d.File != "ISSUES.md" || part.Title != "Bugs" {
+		t.Errorf("DocOf(bug) = %v %v %v", d, part, ok)
+	}
+	if _, _, ok := V1.DocOf("task"); ok {
+		t.Error("a task has no doc yet")
+	}
+	if V1.HasStatus("doc") || V1.HasStatus("section") || V1.HasStatus("module") || !V1.HasStatus("feature") || !V1.HasStatus("task") {
+		t.Error("which kinds have a status")
 	}
 }
 
@@ -34,17 +53,34 @@ func TestCheckSit(t *testing.T) {
 		ok           bool
 	}{
 		{"feature", "", 1, true},
+		{"feature", "module", 1, true},
 		{"feature", "feature", 3, true},
 		{"feature", "feature", 4, false},
 		{"feature", "checkpoint", 2, false},
 		{"feature", "task", 2, false},
 		{"checkpoint", "checkpoint", 2, true},
 		{"checkpoint", "checkpoint", 3, false},
+		{"checkpoint", "module", 1, true},
 		{"issue", "", 1, true},
+		{"issue", "module", 1, true},
 		{"issue", "feature", 2, false},
 		{"bug", "bug", 2, false},
 		{"task", "feature", 9, true},
 		{"task", "", 1, true},
+		{"task", "module", 1, false},
+		{"task", "doc", 1, false},
+		{"task", "section", 1, false},
+		{"module", "", 1, true},
+		{"module", "module", 2, false},
+		{"doc", "", 1, true},
+		{"doc", "module", 1, true},
+		{"doc", "doc", 2, false},
+		{"doc", "feature", 2, false},
+		{"section", "", 1, false},
+		{"section", "doc", 1, true},
+		{"section", "section", 5, true},
+		{"section", "section", 6, false},
+		{"section", "feature", 1, false},
 	}
 	for _, c := range cases {
 		if got := V1.CheckSit(c.kind, c.parent, c.depth); (got == "") != c.ok {
@@ -59,8 +95,13 @@ func TestCheckLink(t *testing.T) {
 		ok            bool
 	}{
 		{"delivers", "checkpoint", "feature", true},
+		{"delivers", "checkpoint", "task", true},
+		{"delivers", "checkpoint", "module", false},
+		{"delivers", "checkpoint", "doc", false},
+		{"delivers", "checkpoint", "section", false},
 		{"delivers", "feature", "feature", false},
 		{"blocks", "bug", "task", true},
+		{"blocks", "feature", "section", true},
 		{"relates", "feature", "", true},
 		{"nonsense", "feature", "feature", false},
 	}

@@ -188,3 +188,12 @@ func (c *cmdRun) wait() result {
 	err := c.cmd.Wait()
 	return result{out: c.out.String(), err: c.err.String(), code: exitCode(err)}
 }
+
+// pmoInOK runs pmo with stdin and fails the test unless it exits 0.
+func (p *project) pmoInOK(stdin string, args ...string) {
+	p.t.Helper()
+	r := p.pmoIn(stdin, args...)
+	if r.code != 0 {
+		p.t.Fatalf("pmo %v: exit %d\nstdout: %s\nstderr: %s", args, r.code, r.out, r.err)
+	}
+}

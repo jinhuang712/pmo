@@ -72,6 +72,8 @@ func init() {
 		{"init", "", "create project.pmo and wire git to merge it", (*call).init},
 		{"add", "<kind> <title>", "add an item", (*call).add},
 		{"set", "<id> <field>=<value>...", "change fields or the body of an item", (*call).set},
+		{"edit", "<id> --old <text> --new <text>", "replace one piece of a body", (*call).edit},
+		{"import", "<file>", "make a doc item of a Markdown file", (*call).importDoc},
 		{"rename", "<id> <new-id>", "give an item a new ID", (*call).rename},
 		{"move", "<id>", "change where an item sits", (*call).move},
 		{"link", "<id> <type> <id>", "add a relation", (*call).link},

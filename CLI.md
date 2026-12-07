@@ -29,7 +29,7 @@ Status: ✅ built · ⬜ planned.
 
 ## Commands
 
-### ⬜ `pmo init`
+### ✅ `pmo init`
 
 Called by a person, once per clone. Creates `project.pmo` when there is none. In a git repository it also does 3 things, so that git merges the store and the docs with pmo:
 
@@ -41,7 +41,7 @@ A driver calls `pmo` by name when the `pmo` on the `PATH` is the program that ru
 
 Prints one line for each thing it did.
 
-### ⬜ `pmo add <kind> <title>`
+### ✅ `pmo add <kind> <title>`
 
 Called by an agent or a person. Creates an item with the first status of the preset.
 
@@ -54,13 +54,13 @@ Called by an agent or a person. Creates an item with the first status of the pre
 
 Prints `<id>  <status>  <title>`.
 
-### ⬜ `pmo set <id> <field>=<value>...`
+### ✅ `pmo set <id> <field>=<value>...`
 
 Changes one or more of `title`, `summary`, `status`, `priority` and `kind`. An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
 
 Prints `<id>  <status>  <title>`.
 
-### ⬜ `pmo move <id>`
+### ✅ `pmo move <id>`
 
 Changes where an item sits and changes no other item.
 
@@ -71,23 +71,23 @@ Changes where an item sits and changes no other item.
 
 An item cannot move under itself or under one of its own descendants. Prints `<id>  <number>  <title>` with the item's new number.
 
-### ⬜ `pmo link <id> <type> <id>` · `pmo unlink <id> <type> <id>`
+### ✅ `pmo link <id> <type> <id>` · `pmo unlink <id> <type> <id>`
 
 Adds or removes a relation. Adding one that exists, or removing one that does not, changes nothing and is not a failure.
 
 Prints `<id> <type> <id>`.
 
-### ⬜ `pmo rm <id>`
+### ✅ `pmo rm <id>`
 
 Removes an item. It is refused while the item has children, or while another item links to it or refers to it in a body; stderr lists them. `--force` removes it anyway and leaves the links and references for `check` to report.
 
 Prints `removed <id>  <title>`.
 
-### ⬜ `pmo show <id>`
+### ✅ `pmo show <id>`
 
 Prints the item in full: its ID, number, kind, title, summary, status and priority, its parent and children, its links in both directions with the title of the other item, the items that refer to it, and its body.
 
-### ⬜ `pmo list`
+### ✅ `pmo list`
 
 Prints one line for each item, `<id>  <number>  <status>  <priority>  <kind>  <title>`, in tree order.
 
@@ -96,11 +96,11 @@ Prints one line for each item, `<id>  <number>  <status>  <priority>  <kind>  <t
 | `--kind <k>` · `--status <s>` · `--priority <p>` | items with that value. A flag may repeat, and a comma separates several values |
 | `--in <id>` | that item's descendants |
 
-### ⬜ `pmo tree [<kind>]`
+### ✅ `pmo tree [<kind>]`
 
 Prints the items as an outline, each line with the status mark, the number, the title, the summary and the ID. With a kind, only that kind's tree. `--in <id>` prints one branch.
 
-### ⬜ `pmo render`
+### ✅ `pmo render`
 
 Writes the docs of the preset next to the store. Each doc starts with a comment that says it is generated and must not be edited. A reference in a body becomes the item's number, title and link. Prints one line for each file it wrote or left unchanged.
 
@@ -108,19 +108,19 @@ Writes the docs of the preset next to the store. Each doc starts with a comment 
 
 A person runs `render` after a git merge or rebase, and commits the result. `render --check` belongs in CI, where it catches a doc that was edited by hand or left behind by a merge.
 
-### ⬜ `pmo check`
+### ✅ `pmo check`
 
 Lists the problems the store holds, one per line, and exits with `4` when there is one. The problems are the 4 kinds in `specs/FORMAT.md`, and every item that breaks a rule of the preset.
 
-### ⬜ `pmo merge-file <base> <ours> <theirs>`
+### ✅ `pmo merge-file <base> <ours> <theirs>`
 
 Called by git, never by a person. Merges the three files as `specs/FORMAT.md` says and writes the result to `<ours>`. Exits with `1` on a conflict.
 
-### ⬜ `pmo merge-doc <base> <ours> <theirs> <path>`
+### ✅ `pmo merge-doc <base> <ours> <theirs> <path>`
 
 Called by git, never by a person. Merges a generated doc line by line and writes the result to `<ours>`. Where both sides changed the same lines it keeps ours and says on stderr that `<path>` is out of date and that `pmo render` writes it again. It always exits with `0`: a doc can be written again from the store, so it is never a conflict a person has to settle.
 
-### ⬜ `pmo version`
+### ✅ `pmo version`
 
 Prints the version of pmo and the format version it writes.
 

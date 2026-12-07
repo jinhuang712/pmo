@@ -27,6 +27,13 @@ func ValidID(s string) bool {
 // the result is not a valid ID, for example when the title has no Latin letters
 // or starts with a digit.
 func Slug(title string) (string, bool) {
+	s := CutAtWord(Words(title), MaxIDLen)
+	return s, ValidID(s)
+}
+
+// Words makes the words of a title lowercase, and joins them with single hyphens: every run of
+// characters outside a-z and 0-9 is one hyphen, and none stands at either end.
+func Words(title string) string {
 	var b strings.Builder
 	pendingHyphen := false
 	for _, r := range strings.ToLower(title) {
@@ -40,8 +47,7 @@ func Slug(title string) (string, bool) {
 			pendingHyphen = true
 		}
 	}
-	s := CutAtWord(b.String(), MaxIDLen)
-	return s, ValidID(s)
+	return b.String()
 }
 
 // CutAtWord cuts an ID-like string to at most limit characters, at a hyphen when it can.

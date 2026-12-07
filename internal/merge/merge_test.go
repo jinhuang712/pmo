@@ -324,3 +324,18 @@ func TestWasIsASet(t *testing.T) {
 		t.Fatalf("conflicts %v\n%s", cs, got)
 	}
 }
+
+func TestPathIsAFieldOfTheMerge(t *testing.T) {
+	doc := func(path string, extra ...string) string {
+		return file(item("guide", append([]string{"kind: doc", "title: Guide", "rank: a", "path: " + path}, extra...), ""))
+	}
+	b := doc("docs/a.md")
+	got, cs := run(t, b, doc("docs/b.md"), b)
+	wantClean(t, got, cs, doc("docs/b.md"))
+	got, cs = run(t, b, doc("docs/a.md", "summary: s"), doc("docs/c.md"))
+	wantClean(t, got, cs, file(item("guide", []string{"kind: doc", "title: Guide", "summary: s", "rank: a", "path: docs/c.md"}, "")))
+	_, cs = run(t, b, doc("docs/b.md"), doc("docs/c.md"))
+	if len(cs) != 1 || cs[0].Field != "path" {
+		t.Errorf("conflicts: %v", cs)
+	}
+}

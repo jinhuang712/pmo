@@ -140,6 +140,7 @@ var scalars = []scalar{
 	{"priority", func(i *store.Item) *string { return &i.Priority }},
 	{"parent", func(i *store.Item) *string { return &i.Parent }},
 	{"rank", func(i *store.Item) *string { return &i.Rank }},
+	{"path", func(i *store.Item) *string { return &i.Path }},
 }
 
 func mergeBoth(id string, b, o, t *store.Item) (*store.Item, []Conflict, error) {

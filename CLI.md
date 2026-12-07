@@ -55,10 +55,11 @@ Called by an agent or a person. Creates an item with the first status of the pre
 
 | Flag | Does |
 |---|---|
-| `--id <id>` | gives it that ID. Without it, the ID is made from the title: lowercase words joined by hyphens, cut at a word to at most 40 characters |
+| `--id <id>` | gives it that ID. Without it, the ID is made from the title: lowercase words joined by hyphens, cut at a word to at most 40 characters. A `section` or a `lead` gets the ID of its doc in front, as `import` gives it |
 | `--in <id>` | puts it under that item. Without it, the item sits at the root |
 | `--before <id>` · `--after <id>` | puts it next to that sibling. Without either, it goes last |
-| `--status <s>` · `--priority <p>` · `--summary <text>` | set the field |
+| `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--summary <text>` · `--path <p>` | set the field |
+| `--tag <t>` | adds a tag. The flag may repeat |
 | `--body -` · `--body @<file>` | read the body from stdin or from a file |
 
 It fails when the ID is taken or when no ID can be made from the title, such as a title with no Latin letters. stderr then says to pass `--id`, and names the item that holds the ID.
@@ -68,7 +69,7 @@ Prints `<id>  <status>  <title>`.
 ### ✅ `pmo set <id> <field>=<value>...`
 <a id="cli-pmo-set-id-field-value"></a>
 
-Changes one or more of `title`, `summary`, `status`, `priority` and `kind`. An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
+Changes one or more of `title`, `summary`, `status`, `priority`, `class`, `effort`, `path` and `kind`. An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
 
 Prints `<id>  <status>  <title>`.
 
@@ -82,7 +83,14 @@ Prints `<id>  <title>`.
 ### ✅ `pmo import <file>`
 <a id="cli-pmo-import-file"></a>
 
-Called once for each doc that was written by hand. Reads a Markdown file and makes a `doc` item from it, with one `section` item for each heading, nested as the headings are. The first heading of level 1 is the title of the doc, and the text before the first section is its body. A heading inside a code block is text. The doc's `path` is the file, so the next write replaces the file with the generated one.
+Called once for each doc that was written by hand. Reads a Markdown file and makes a `doc` item from it, with one `section` item for each heading, nested as the headings are. The text before the first section is the body.
+
+A file is taken as it is written, so that what comes back differs only by the generated comment and the anchors:
+
+- A file that starts with a heading of level 1 becomes a `doc` with that title.
+- A file with text before its heading of level 1 becomes a `doc` with a `lead` that holds that text.
+- A file with no heading of level 1 becomes a `page`, named after the file.
+- A second heading of level 1 becomes a section, and stderr says so, since a doc has one title. A heading inside a code block is text. The doc's `path` is the file, so the next write replaces the file with the generated one.
 
 | Flag | Does |
 |---|---|
@@ -119,6 +127,22 @@ Adds or removes a relation. Adding one that exists, or removing one that does no
 
 Prints `<id> <type> <id>`.
 
+### ⬜ `pmo tag <id> <tag>...` · `pmo untag <id> <tag>...`
+<a id="cli-pmo-tag"></a>
+
+Adds or removes tags. Adding one the item has, or removing one it lacks, changes nothing. When a tag is new to the project and another tag is close to it, stderr names the close one, so a slip does not make a second tag.
+
+Prints `<id>  <tags in order>`.
+
+### ⬜ `pmo batch`
+<a id="cli-pmo-batch"></a>
+
+Runs several commands in one step. It reads stdin, one command a line, written as on a command line without the word `pmo` and with the same quoting as a shell. An empty line and a line that starts with `#` are skipped. The commands are those that change the store: `add`, `set`, `edit`, `move`, `link`, `unlink`, `tag`, `untag`, `rename` and `rm`. A body comes from `--body @<file>`, since stdin is taken.
+
+The store is locked, read and written once, and the docs are written once. When one command fails, nothing is written, and stderr gives the line number and the reason.
+
+Prints the line each command would print, in order.
+
 ### ✅ `pmo rm <id>`
 <a id="cli-pmo-rm-id"></a>
 
@@ -138,13 +162,48 @@ Prints one line for each item, `<id>  <number>  <status>  <priority>  <kind>  <t
 
 | Flag | Keeps |
 |---|---|
-| `--kind <k>` · `--status <s>` · `--priority <p>` | items with that value. A flag may repeat, and a comma separates several values |
+| `--kind <k>` · `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--tag <t>` | items with that value. A flag may repeat, and a comma separates several values |
 | `--in <id>` | that item's descendants |
+
+### ⬜ `pmo find <text>`
+<a id="cli-pmo-find"></a>
+
+Searches titles, summaries and bodies for the words of `<text>`. Prints two lines for each item found, best first: `<id>  <kind>  <title>`, and the place where the words stand, with a few words around it. `--kind <k>` and `--in <id>` narrow it as in `list`. Finding nothing is not a failure.
 
 ### ✅ `pmo tree [<kind>]`
 <a id="cli-pmo-tree-kind"></a>
 
 Prints the items as an outline, each line with the status mark, the number, the title, the summary and the ID. With a kind, only that kind's tree. `--in <id>` prints one branch.
+
+### ⬜ `pmo board [<kind>...]`
+<a id="cli-pmo-board"></a>
+
+Prints the items by stage: one block for each status of the preset that has items, in the order of the pipeline, headed by the mark, the status and the count. Under it, one line for each item, `<id>  <priority>  <title>`, by priority and then in tree order. Without a kind it takes every kind that has a status but `checkpoint`.
+
+| Flag | Does |
+|---|---|
+| `--in <id>` | keeps that item's descendants, such as one module |
+| `--by <field>` | splits each block by `priority`, `class`, `effort`, `kind` or `module` |
+| `--all` | also prints `verified` and `not-planned`, which are left out otherwise |
+
+### ⬜ `pmo summary`
+<a id="cli-pmo-summary"></a>
+
+Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is neither `verified` nor `not-planned`, with how many of the items it delivers are verified; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module.
+
+### ⬜ `pmo matrix`
+<a id="cli-pmo-matrix"></a>
+
+Prints the open features as a grid of class against effort, so that what is worth much and costs little stands out. Each cell lists the IDs in it. Features with no class or no effort are counted in a last row and a last column. `--in <id>` narrows it.
+
+### ⬜ `pmo html`
+<a id="cli-pmo-html"></a>
+
+Writes one HTML file that shows the project to a person: the summary, the board, the tree of each kind and each item in full. The file holds everything it needs, loads nothing from a network and is read with any browser. It can filter by module, kind, status, priority, class, effort and tag, and search the text.
+
+`--out <file>` names the file. Without it, the file is `pmo.html` next to the store, which `init` adds to `.gitignore`: it is a view for one moment and not a doc of the project.
+
+Prints the path of the file. pmo never opens it.
 
 ### ✅ `pmo render`
 <a id="cli-pmo-render"></a>
@@ -188,13 +247,24 @@ One preset is built in. It is data in one place of the code, and no command read
 |---|---|---|---|
 | `module` | nothing | a `path` | a folder for the docs of its items |
 | `doc` | a `module`, or nothing | a `path` | the file at its `path` |
-| `section` | a `doc` or a `section`, to 5 levels | | a heading in its doc |
+| `page` | a `module`, or nothing | a `path` | the file at its `path`, with no title heading |
+| `lead` | a `doc`, one for each | | the text before the title of its doc |
+| `section` | a `doc`, a `page` or a `section`, to 5 levels | | a heading in its doc |
 | `feature` | a `feature`, to 3 levels, or a `module` | a status | `FEATURES.md` |
 | `checkpoint` | a `checkpoint`, to 2 levels, or a `module` | a status | `ROADMAP.md` |
 | `issue` · `bug` | a `module`, or nothing | a status | `ISSUES.md` |
 | `task` | any item but a `module`, a `doc` or a `section` | a status | none yet |
 
 A kind with no status takes none, and a kind with a `path` needs one. `set` takes `path=<value>` for those kinds.
+
+| Field | Values | For |
+|---|---|---|
+| `priority` | `P0` · `P1` · `P2` · `P3` | every kind with a status |
+| `class` | `must-have` · `magical` · `better-to-have` · `invalid` · `better-not-to-have` | `feature` |
+| `effort` | `S` · `M` · `L` · `XL` | every kind with a status |
+| `tag` | any label that follows the rules of an ID | every kind |
+
+The classes follow the Kano model: with a `must-have` the product holds, a `magical` one changes it in kind, a `better-to-have` makes it better, an `invalid` one makes no difference and a `better-not-to-have` makes it worse. None of the four fields is required.
 
 ### Docs
 <a id="cli-docs"></a>
@@ -204,6 +274,10 @@ A kind with no status takes none, and a kind with a `path` needs one. `set` take
 - **A doc with no item is not written.** The command that removes the last item of a doc, or that changes a `path`, also removes the file it leaves behind.
 - **`ISSUES.md` has one part for issues and one for bugs**, each numbered on its own and ordered by rank.
 - **A `doc` item is a doc someone wrote**: its title is the heading of level 1, its body is the text under it, and each `section` under it is a heading with its own body, one level deeper for each level of nesting. A section shows no ID line and no status. It carries an anchor with its ID, so a reference can point at it.
+- **A `page` is a doc with no title heading**, such as a README that opens with a banner. Its title is its name in a list and is not written. Its body comes first, and its sections start at level 2.
+- **A `lead` is the text before the title of a doc**, such as a comment. It has no heading.
+- **Front matter stays first.** When a file's first text is a block between two `---` lines, the generated comment is written after that block and not before it.
+- **An item's line under its heading** shows its ID, status, priority, class, effort and tags, each only when it has one.
 - **A reference becomes a link** from the doc it is written in to the doc that holds the target, as a relative path: `[[push-back]]` in `docs/app/PROPOSAL.md` becomes `[1.4 Push back](FEATURES.md#push-back)` when that feature is in the same module, and `[1.4 Push back](../../FEATURES.md#push-back)` when it is under none. A reference to a section shows the section's title, and one to a doc shows the doc's title.
 - **Two docs never share a file.** A `path` that another item holds, or that a doc of the preset would use, is refused.
 

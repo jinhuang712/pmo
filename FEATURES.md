@@ -211,7 +211,7 @@ full-text search over titles and bodies
 
 **Delivered by** (1):
 
-- ⬜ [4 Views](ROADMAP.md#views)
+- 🟨 [4 Views](ROADMAP.md#views)
 
 ### 2.5 A board by stage
 <a id="board"></a>
@@ -222,7 +222,7 @@ one column for each stage of the pipeline
 
 **Delivered by** (1):
 
-- ⬜ [4 Views](ROADMAP.md#views)
+- 🟨 [4 Views](ROADMAP.md#views)
 
 ### 2.6 A summary
 <a id="summary"></a>
@@ -233,7 +233,7 @@ counts by kind, stage and module
 
 **Delivered by** (1):
 
-- ⬜ [4 Views](ROADMAP.md#views)
+- 🟨 [4 Views](ROADMAP.md#views)
 
 ### 2.7 Saved queries
 <a id="saved-queries"></a>
@@ -246,7 +246,7 @@ The commands are the contract and the tables are not. A saved query lets a proje
 
 **Delivered by** (1):
 
-- ⬜ [4 Views](ROADMAP.md#views)
+- 🟨 [4 Views](ROADMAP.md#views)
 
 ---
 
@@ -316,7 +316,7 @@ an HTML view of the same items
 
 **Delivered by** (1):
 
-- ⬜ [4 Views](ROADMAP.md#views)
+- 🟨 [4 Views](ROADMAP.md#views)
 
 ### 3.6 A doc for issues and bugs
 <a id="issue-doc"></a>

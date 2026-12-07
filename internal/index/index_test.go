@@ -296,3 +296,108 @@ func checkBadProblems(t *testing.T, x *Index, ps []Problem) {
 		t.Fatalf("rows=%d last=%+v", len(rows), last)
 	}
 }
+
+const renamedSample = `pmo 1
+
+== new-name
+kind: feature
+
+title: New name
+
+status: idea
+
+rank: a
+
+was: old-name
+
+== other
+kind: feature
+
+title: Other
+
+status: idea
+
+parent: old-name
+
+rank: a
+
+link: blocks old-name
+
+---
+See [[old-name]].
+
+== sync
+kind: task
+
+title: Sync
+
+status: idea
+
+rank: b
+
+== sync-engine
+kind: task
+
+title: Sync engine
+
+status: idea
+
+rank: c
+
+was: other-old
+`
+
+func TestFormerIDsResolveInTheIndex(t *testing.T) {
+	x := build(t, renamedSample)
+	for ref, want := range map[string]string{"new-name": "new-name", "old-name": "new-name", "OLD-NAME": "new-name", "new": "new-name", "sync": "sync", "other-old": "sync-engine"} {
+		if id, err := x.Resolve(ref); err != nil || id != want {
+			t.Errorf("Resolve(%q) = %q, %v; want %q", ref, id, err, want)
+		}
+	}
+	var re *ResolveError
+	if _, err := x.Resolve("sync-"); !errors.As(err, &re) && err != nil {
+		// a start that fits one item only
+		t.Errorf("sync-: %v", err)
+	}
+	other, _, _ := x.Get("other")
+	if other.Parent != "new-name" {
+		t.Errorf("a parent that uses a former ID is the current ID: %q", other.Parent)
+	}
+	out, _ := x.LinksOut("other")
+	if len(out) != 1 || out[0].OtherID != "new-name" || out[0].Missing() {
+		t.Errorf("links: %+v", out)
+	}
+	if refs, _ := x.ReferredBy("new-name"); len(refs) != 1 || refs[0].ID != "other" {
+		t.Errorf("refs: %+v", refs)
+	}
+	if body, _ := x.Body("other"); body != "See [[new-name]]." {
+		t.Errorf("body %q", body)
+	}
+	if ps, _ := x.Problems(); len(ps) != 0 {
+		t.Errorf("problems: %+v", ps)
+	}
+	if was, _ := x.Was("new-name"); len(was) != 1 || was[0] != "old-name" {
+		t.Errorf("was: %v", was)
+	}
+}
+
+func TestProblemsOfFormerIDs(t *testing.T) {
+	x := build(t, renamedSample+"\n== clash\nkind: task\n\ntitle: Clash\n\nstatus: idea\n\nrank: d\n\nwas: sync\n")
+	ps, _ := x.Problems()
+	found := false
+	for _, p := range ps {
+		found = found || (p.ID == "clash" && p.Code == CodeFormerTaken)
+	}
+	if !found {
+		t.Fatalf("a former ID that is also an ID must be reported: %+v", ps)
+	}
+	// the ID wins: sync is still the item with that ID
+	if id, err := x.Resolve("sync"); err != nil || id != "sync" {
+		t.Errorf("%q %v", id, err)
+	}
+	// two items with one former ID: the pointer means neither
+	y := build(t, renamedSample+"\n== twin\nkind: task\n\ntitle: Twin\n\nstatus: idea\n\nrank: d\n\nwas: old-name\n")
+	if _, err := y.Resolve("old-name"); err == nil {
+		t.Error("a former ID held by two items is ambiguous")
+	}
+}

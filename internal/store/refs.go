@@ -6,7 +6,7 @@ import (
 )
 
 // refRe matches a reference to another item in a body.
-var refRe = regexp.MustCompile(`\[\[([0-9a-z]+)\]\]`)
+var refRe = regexp.MustCompile(`\[\[([0-9a-z]+(?:-[0-9a-z]+)*)\]\]`)
 
 // MapRefs replaces every reference [[id]] in a body with the result of fn(id).
 // A reference inside a fenced code block or an inline code span is not a

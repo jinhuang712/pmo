@@ -218,12 +218,12 @@ func TestPresetRefusals(t *testing.T) {
 		args []string
 		want string
 	}{
-		{"feature under a checkpoint", []string{"add", "feature", "X", "--in", fx.c1}, "feature may sit"},
-		{"unknown kind", []string{"add", "wizard", "X"}, "kind"},
-		{"bad status", []string{"add", "feature", "X", "--status", "bogus"}, "status"},
+		{"feature under a checkpoint", []string{"add", "feature", "Xylo", "--in", fx.c1}, "feature may sit"},
+		{"unknown kind", []string{"add", "wizard", "Xylo"}, "kind"},
+		{"bad status", []string{"add", "feature", "Xylo", "--status", "bogus"}, "status"},
 		{"bad priority", []string{"set", fx.f1, "priority=P9"}, "priority"},
 		{"empty title", []string{"set", fx.f1, "title="}, "title is required"},
-		{"issue under a feature", []string{"add", "issue", "X", "--in", fx.f1}, "issue may sit"},
+		{"issue under a feature", []string{"add", "issue", "Xylo", "--in", fx.f1}, "issue may sit"},
 		{"delivers from a feature", []string{"link", fx.f1, "delivers", fx.f2}, "delivers links may start only at"},
 		{"unknown link type", []string{"link", fx.f1, "loves", fx.f2}, "link type"},
 		{"move under itself", []string{"move", fx.f1, "--in", fx.f1}, "under itself"},
@@ -303,41 +303,26 @@ func TestRmIsRefusedWhileReferenced(t *testing.T) {
 
 func TestIDPrefixes(t *testing.T) {
 	p := newProject(t)
-	var ids []string
-	for i := range 40 {
-		ids = append(ids, p.add("task", "T"+strings.Repeat("x", i%3), "--summary", "n"))
+	sync := p.add("task", "Sync")
+	engine := p.add("task", "Sync engine")
+	store := p.add("task", "Store the items")
+	p.add("task", "Render docs")
+	if sync != "sync" || engine != "sync-engine" || store != "store-the-items" {
+		t.Fatalf("ids: %s %s %s", sync, engine, store)
 	}
-	// the full ID and its shortest unique start both work
-	if out := p.pmoOK("show", ids[0]); !strings.HasPrefix(out, ids[0]+"  ") {
-		t.Fatalf("full id: %q", out)
-	}
-	unique := ids[0]
-	for n := 1; n <= 5; n++ {
-		clash := false
-		for _, other := range ids[1:] {
-			clash = clash || strings.HasPrefix(other, ids[0][:n])
-		}
-		if !clash {
-			unique = ids[0][:n]
-			break
+	// the full ID, and a start that fits one item only
+	for ref, want := range map[string]string{"store-the-items": store, "store": store, "ren": "render-docs", "STORE": store} {
+		if out := p.pmoOK("show", ref); !strings.HasPrefix(out, want+"  ") {
+			t.Fatalf("show %s: %q", ref, out)
 		}
 	}
-	if out := p.pmoOK("show", unique); !strings.HasPrefix(out, ids[0]+"  ") {
-		t.Fatalf("prefix %q: %q", unique, out)
+	// an exact ID wins over a start that also fits another item
+	if out := p.pmoOK("show", "sync"); !strings.HasPrefix(out, "sync  ") {
+		t.Fatalf("exact ID: %q", out)
 	}
-	// forty IDs over 22 first letters: some letter starts two of them
-	counts := map[byte]int{}
-	for _, id := range ids {
-		counts[id[0]]++
-	}
-	var shared string
-	for ch, n := range counts {
-		if n > 1 {
-			shared = string(ch)
-		}
-	}
-	r := p.pmo("show", shared)
-	if r.code != 1 || !strings.Contains(r.err, "fits several items") || strings.Count(r.err, "\n  ") < 2 || strings.Count(r.err, "\n  ") > 3 {
+	// a start that fits two items fails and lists them
+	r := p.pmo("show", "s")
+	if r.code != 1 || !strings.Contains(r.err, "fits several items") || strings.Count(r.err, "\n  ") != 3 {
 		t.Fatalf("ambiguous: exit %d %q", r.code, r.err)
 	}
 	r = p.pmo("show", "zzzzzzz")
@@ -502,7 +487,7 @@ func TestJSONOutputs(t *testing.T) {
 	for _, args := range [][]string{
 		{"list", "--json"}, {"tree", "--json"}, {"show", fx.f11, "--json"}, {"check", "--json"}, {"render", "--json"},
 		{"version", "--json"}, {"link", fx.c1, "delivers", fx.f11, "--json"}, {"--json", "list"},
-		{"set", fx.f2, "summary=s", "--json"}, {"move", fx.f2, "--first", "--json"}, {"add", "task", "T", "--json"},
+		{"set", fx.f2, "summary=s", "--json"}, {"move", fx.f2, "--first", "--json"}, {"add", "task", "Task one", "--json"},
 	} {
 		out := fx.pmoOK(args...)
 		var v any

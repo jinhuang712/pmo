@@ -245,3 +245,82 @@ func TestTextMerge(t *testing.T) {
 		t.Fatalf("empty base, same content: %q %v %v", out, conflict, err)
 	}
 }
+
+// renamedItem is the item of base("a0000") under a new ID, with a0000 as a former ID.
+func renamedItem(newID string, extra ...string) string {
+	fields := append([]string{"kind: feature", "title: T a0000", "status: idea", "rank: a", "was: a0000"}, extra...)
+	return item(newID, fields, "")
+}
+
+func TestRenameOnOneSideAndEditOnTheOther(t *testing.T) {
+	b := file(base("a0000"))
+	renamed := file(renamedItem("push-back"))
+	edited := file(item("a0000", []string{"kind: feature", "title: Edited", "status: building", "rank: a"}, ""))
+	want := file(item("push-back", []string{"kind: feature", "title: Edited", "status: building", "rank: a", "was: a0000"}, ""))
+	for _, c := range []struct{ o, th string }{{renamed, edited}, {edited, renamed}} {
+		got, cs := run(t, b, c.o, c.th)
+		wantClean(t, got, cs, want)
+	}
+}
+
+func TestRenameOnOneSideAndNewPointersToTheOldIDOnTheOther(t *testing.T) {
+	b := file(base("a0000"), base("b0000"))
+	renamed := file(renamedItem("push-back"), base("b0000"))
+	theirs := file(
+		item("a0000", []string{"kind: feature", "title: T a0000", "status: idea", "rank: a"}, ""),
+		item("b0000", []string{"kind: feature", "title: T b0000", "status: idea", "rank: a", "link: blocks a0000"}, "see [[a0000]] and `[[a0000]]`"),
+		item("c0000", []string{"kind: feature", "title: Child", "status: idea", "parent: a0000", "rank: a"}, ""),
+	)
+	want := file(
+		item("b0000", []string{"kind: feature", "title: T b0000", "status: idea", "rank: a", "link: blocks push-back"}, "see [[push-back]] and `[[a0000]]`"),
+		item("c0000", []string{"kind: feature", "title: Child", "status: idea", "parent: push-back", "rank: a"}, ""),
+		renamedItem("push-back"),
+	)
+	// items are sorted by ID: b0000, c0000, push-back
+	for _, c := range []struct{ o, th string }{{renamed, theirs}, {theirs, renamed}} {
+		got, cs := run(t, b, c.o, c.th)
+		wantClean(t, got, cs, want)
+	}
+}
+
+func TestRenamedToTwoDifferentIDsConflictsOnID(t *testing.T) {
+	b := file(base("a0000"))
+	o := file(renamedItem("ours-name"))
+	th := file(renamedItem("their-name"))
+	got, cs := run(t, b, o, th)
+	if len(cs) != 1 || cs[0].Field != "id" || cs[0].Ours != "ours-name" || cs[0].Theirs != "their-name" {
+		t.Fatalf("conflicts: %v", cs)
+	}
+	if got != o {
+		t.Fatalf("ours should be kept, as one item:\n%s", got)
+	}
+	if line := cs[0].String(); !strings.Contains(line, `id: ours "ours-name", theirs "their-name"`) {
+		t.Errorf("line %q", line)
+	}
+}
+
+func TestRenamedToTheSameIDOnBothSidesIsClean(t *testing.T) {
+	b := file(base("a0000"))
+	o := file(renamedItem("same-name"))
+	got, cs := run(t, b, o, o)
+	wantClean(t, got, cs, o)
+}
+
+func TestAddedOnBothSidesNamesBothTitles(t *testing.T) {
+	o := file(item("same-id", []string{"kind: feature", "title: Ours title", "status: idea", "rank: a"}, ""))
+	th := file(item("same-id", []string{"kind: feature", "title: Their title", "status: idea", "rank: a"}, ""))
+	_, cs := run(t, file(), o, th)
+	if len(cs) != 1 || !strings.Contains(cs[0].String(), `"Ours title"`) || !strings.Contains(cs[0].String(), `"Their title"`) {
+		t.Fatalf("conflicts: %v", cs)
+	}
+}
+
+func TestWasIsASet(t *testing.T) {
+	b := file(renamedItem("new-name", "was: older"))
+	o := file(renamedItem("new-name", "was: older", "was: ours-extra"))
+	th := file(item("new-name", []string{"kind: feature", "title: T a0000", "status: idea", "rank: a", "was: a0000"}, ""))
+	got, cs := run(t, b, o, th)
+	if len(cs) != 0 || !strings.Contains(got, "was: a0000\n\nwas: ours-extra\n") || strings.Contains(got, "was: older") {
+		t.Fatalf("conflicts %v\n%s", cs, got)
+	}
+}

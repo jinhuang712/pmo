@@ -30,6 +30,8 @@ CREATE TABLE items (
 );
 CREATE TABLE links (src TEXT NOT NULL, type TEXT NOT NULL, dst TEXT NOT NULL, PRIMARY KEY (src, type, dst));
 CREATE TABLE refs (src TEXT NOT NULL, dst TEXT NOT NULL, PRIMARY KEY (src, dst));
+CREATE TABLE former (id TEXT NOT NULL, was TEXT NOT NULL, PRIMARY KEY (id, was));
+CREATE INDEX former_was ON former (was);
 CREATE INDEX links_dst ON links (dst);
 CREATE INDEX refs_dst ON refs (dst);
 CREATE INDEX items_parent ON items (parent);
@@ -57,7 +59,8 @@ SELECT id, parent, num, path, depth FROM tree;
 CREATE UNIQUE INDEX layout_id ON layout (id);
 `
 
-// Build loads the model.
+// Build loads the model. A pointer that uses a former ID is loaded as the
+// current ID of the item it means; the model itself is not changed.
 func Build(m *store.Model, p *preset.Preset) (*Index, error) {
 	db, err := sql.Open("sqlite", ":memory:")
 	if err != nil {
@@ -65,7 +68,7 @@ func Build(m *store.Model, p *preset.Preset) (*Index, error) {
 	}
 	db.SetMaxOpenConns(1) // every connection to :memory: is a database of its own
 	x := &Index{db: db, p: p}
-	if err := x.load(m); err != nil {
+	if err := x.load(m.Normalized()); err != nil {
 		_ = db.Close()
 		return nil, err
 	}
@@ -108,6 +111,11 @@ func insertItem(ctx context.Context, tx *sql.Tx, it *store.Item) error {
 	if _, err := tx.ExecContext(ctx, `INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?)`,
 		it.ID, it.Kind, it.Title, it.Summary, it.Status, it.Priority, it.Parent, it.Rank, it.Body); err != nil {
 		return err
+	}
+	for _, w := range it.Was {
+		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO former VALUES (?,?)`, it.ID, w); err != nil {
+			return err
+		}
 	}
 	for _, l := range it.Links {
 		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO links VALUES (?,?,?)`, it.ID, l.Type, l.Target); err != nil {
@@ -341,19 +349,62 @@ func (e *ResolveError) Error() string {
 
 const maxClose = 3
 
-// Resolve turns the full ID or the start of one into the ID of the one item it fits.
+// Was returns the former IDs of an item.
+func (x *Index) Was(id string) ([]string, error) {
+	rs, err := x.db.QueryContext(context.Background(), `SELECT was FROM former WHERE id = ? ORDER BY was`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rs.Close() }()
+	var out []string
+	for rs.Next() {
+		var w string
+		if err := rs.Scan(&w); err != nil {
+			return nil, err
+		}
+		out = append(out, w)
+	}
+	return out, rs.Err()
+}
+
+// Holder says which item has an ID: as its ID, or as a former ID.
+type Holder struct {
+	Row    Row
+	Former bool
+}
+
+// Holders returns the items that have id as their ID or as a former ID.
+func (x *Index) Holders(id string) ([]Holder, error) {
+	var out []Holder
+	for _, q := range []struct {
+		sql    string
+		former bool
+	}{
+		{`SELECT ` + rowCols + rowFrom + ` WHERE i.id = ?`, false},
+		{`SELECT ` + rowCols + rowFrom + ` WHERE i.id IN (SELECT id FROM former WHERE was = ?)` + treeOrder, true},
+	} {
+		rows, err := x.query(q.sql, id)
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rows {
+			out = append(out, Holder{Row: r, Former: q.former})
+		}
+	}
+	return out, nil
+}
+
+// Resolve turns a reference into the ID of the one item it means: a full ID, a
+// former ID, or the start of an ID that fits one item only. An exact ID always
+// wins over a former ID, and a former ID over a start.
 func (x *Index) Resolve(ref string) (string, error) {
 	ref = strings.ToLower(strings.TrimSpace(ref))
 	if ref != "" {
-		rows, err := x.query(`SELECT `+rowCols+rowFrom+` WHERE substr(i.id, 1, ?) = ?`+treeOrder, len(ref), ref)
-		if err != nil {
-			return "", err
+		if id, err, done := x.resolveExact(ref); done {
+			return id, err
 		}
-		switch {
-		case len(rows) == 1:
-			return rows[0].ID, nil
-		case len(rows) > 1:
-			return "", &ResolveError{Ref: ref, Ambiguous: true, Close: rows[:min(len(rows), maxClose)]}
+		if id, err, done := x.resolveStart(ref); done {
+			return id, err
 		}
 	}
 	all, err := x.query(`SELECT ` + rowCols + rowFrom + treeOrder)
@@ -361,4 +412,40 @@ func (x *Index) Resolve(ref string) (string, error) {
 		return "", err
 	}
 	return "", &ResolveError{Ref: ref, Close: closest(ref, all)}
+}
+
+// resolveExact looks for the ID, then for a former ID. done is false when there is neither.
+func (x *Index) resolveExact(ref string) (id string, err error, done bool) {
+	held, err := x.Holders(ref)
+	switch {
+	case err != nil:
+		return "", err, true
+	case len(held) > 0 && !held[0].Former, len(held) == 1:
+		return held[0].Row.ID, nil, true
+	case len(held) > 1:
+		return "", ambiguous(ref, held), true
+	}
+	return "", nil, false
+}
+
+// resolveStart looks for the one ID that starts with ref.
+func (x *Index) resolveStart(ref string) (id string, err error, done bool) {
+	rows, err := x.query(`SELECT `+rowCols+rowFrom+` WHERE substr(i.id, 1, ?) = ?`+treeOrder, len(ref), ref)
+	switch {
+	case err != nil:
+		return "", err, true
+	case len(rows) == 1:
+		return rows[0].ID, nil, true
+	case len(rows) > 1:
+		return "", &ResolveError{Ref: ref, Ambiguous: true, Close: rows[:min(len(rows), maxClose)]}, true
+	}
+	return "", nil, false
+}
+
+func ambiguous(ref string, held []Holder) error {
+	var rows []Row
+	for _, h := range held[:min(len(held), maxClose)] {
+		rows = append(rows, h.Row)
+	}
+	return &ResolveError{Ref: ref, Ambiguous: true, Close: rows}
 }

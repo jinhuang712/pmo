@@ -31,6 +31,7 @@ type Item struct {
 	Priority string
 	Parent   string
 	Rank     string
+	Was      []string // former IDs, each one an ID this item had
 	Extra    []KV
 	Links    []Link
 	Body     string
@@ -85,9 +86,6 @@ func (m *Model) IDs() []string {
 // Exists reports whether an item has the ID.
 func (m *Model) Exists(id string) bool { _, ok := m.Items[id]; return ok }
 
-// NewID draws a fresh ID that is not in the model.
-func (m *Model) NewID() string { return newID(m.Exists) }
-
 // NormalizeBody gives the canonical form of a body: LF line ends and no empty
 // line at its start or end.
 func NormalizeBody(s string) string {
@@ -109,6 +107,12 @@ func CleanValue(field, v string) (string, error) {
 		return "", fmt.Errorf("%s must be one line", field)
 	}
 	return v, nil
+}
+
+func sortedStrings(in []string) []string {
+	out := append([]string(nil), in...)
+	sort.Strings(out)
+	return slices.Compact(out)
 }
 
 func sortedKVs(in []KV) []KV {

@@ -195,6 +195,7 @@ func (c *call) treeLine(r index.Row) string {
 // showItem is what show prints as JSON.
 type showItem struct {
 	index.Row
+	Was        []string   `json:"was,omitempty"`
 	Body       string     `json:"body,omitempty"`
 	ParentItem *showRef   `json:"parent_item,omitempty"`
 	Children   []showRef  `json:"children"`
@@ -255,6 +256,9 @@ func (c *call) gatherShow(x *index.Index, id string) (*showItem, error) {
 	if it.Body, err = x.Body(id); err != nil {
 		return nil, err
 	}
+	if it.Was, err = x.Was(id); err != nil {
+		return nil, err
+	}
 	if p, ok, err := x.Get(r.Parent); err != nil {
 		return nil, err
 	} else if ok {
@@ -310,6 +314,9 @@ func (c *call) gatherLinks(x *index.Index, id string, it *showItem) error {
 func (c *call) printShow(it *showItem) {
 	c.printf("%s  %s  %s\n", it.ID, it.NumberOrMark(), it.Kind)
 	c.printf("title:    %s\n", it.Title)
+	if len(it.Was) > 0 {
+		c.printf("was:      %s\n", strings.Join(it.Was, ", "))
+	}
 	if it.Summary != "" {
 		c.printf("summary:  %s\n", it.Summary)
 	}

@@ -13,6 +13,7 @@ const (
 	CodeMissingParent = "missing-parent"
 	CodeMissingLink   = "missing-link-target"
 	CodeMissingRef    = "missing-ref-target"
+	CodeFormerTaken   = "former-id-taken"
 	CodeParentLoop    = "parent-loop"
 	CodeMergeMarkers  = "merge-markers"
 )
@@ -95,6 +96,13 @@ func (x *Index) fileProblems() ([]Problem, error) {
 	err = x.pairs(`SELECT src, dst FROM refs WHERE dst NOT IN (SELECT id FROM items)`, 2,
 		func(v []string) {
 			add(v[0], CodeMissingRef, fmt.Sprintf("the body refers to %s, which is no item", v[1]))
+		})
+	if err != nil {
+		return nil, err
+	}
+	err = x.pairs(`SELECT f.id, f.was FROM former f JOIN items i ON i.id = f.was ORDER BY f.id, f.was`, 2,
+		func(v []string) {
+			add(v[0], CodeFormerTaken, fmt.Sprintf("former ID %s is also the ID of another item", v[1]))
 		})
 	if err != nil {
 		return nil, err

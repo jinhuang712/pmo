@@ -72,6 +72,7 @@ type parser struct {
 func (p *parser) finish() {
 	if p.cur != nil {
 		p.cur.Body = NormalizeBody(strings.Join(p.body, "\n"))
+		p.cur.Was = sortedStrings(p.cur.Was)
 		p.cur.Extra = sortedKVs(p.cur.Extra)
 		p.cur.Links = sortedLinks(p.cur.Links)
 	}
@@ -82,7 +83,7 @@ func (p *parser) startItem(line string) error {
 	p.finish()
 	id := strings.TrimSpace(line[len("== "):])
 	if !ValidID(id) {
-		return fmt.Errorf("%q is not a valid item ID", id)
+		return fmt.Errorf("%q is not a valid item ID: %s", id, IDRules)
 	}
 	if p.m.Exists(id) {
 		return fmt.Errorf("item %s appears twice", id)
@@ -140,31 +141,48 @@ func parseField(it *Item, line string) error {
 	if val == "" {
 		return fmt.Errorf("the value of %q is empty", key)
 	}
-	set := func(dst *string) error {
+	if dst := scalarOf(it, key); dst != nil {
+		if key == "rank" && !rankRe.MatchString(val) {
+			return fmt.Errorf("rank %q holds more than digits and lowercase letters", val)
+		}
 		if *dst != "" {
 			return fmt.Errorf("key %q appears twice", key)
 		}
 		*dst = val
 		return nil
 	}
+	return parseRepeated(it, key, val)
+}
+
+// scalarOf is the field of an item that holds the single value of a key, or nil for any other key.
+func scalarOf(it *Item, key string) *string {
 	switch key {
 	case "kind":
-		return set(&it.Kind)
+		return &it.Kind
 	case "title":
-		return set(&it.Title)
+		return &it.Title
 	case "summary":
-		return set(&it.Summary)
+		return &it.Summary
 	case "status":
-		return set(&it.Status)
+		return &it.Status
 	case "priority":
-		return set(&it.Priority)
+		return &it.Priority
 	case "parent":
-		return set(&it.Parent)
+		return &it.Parent
 	case "rank":
-		if !rankRe.MatchString(val) {
-			return fmt.Errorf("rank %q holds more than digits and lowercase letters", val)
+		return &it.Rank
+	}
+	return nil
+}
+
+// parseRepeated reads a key that may appear many times: was, link, or one the reader does not know.
+func parseRepeated(it *Item, key, val string) error {
+	switch key {
+	case "was":
+		if !ValidID(val) {
+			return fmt.Errorf("a former ID must be an ID: %s", IDRules)
 		}
-		return set(&it.Rank)
+		it.Was = append(it.Was, val)
 	case "link":
 		f := strings.Fields(val)
 		if len(f) != 2 {
@@ -219,6 +237,9 @@ func fieldLines(it *Item) []string {
 	add("priority", it.Priority)
 	add("parent", it.Parent)
 	add("rank", it.Rank)
+	for _, w := range sortedStrings(it.Was) {
+		add("was", w)
+	}
 	for _, kv := range sortedKVs(it.Extra) {
 		add(kv.Key, kv.Value)
 	}

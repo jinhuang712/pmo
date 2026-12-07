@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/index"
@@ -84,7 +85,7 @@ func (pf *placeFlags) nextTo(x *index.Index, m *store.Model, mode, ref, parent s
 type addSpec struct {
 	kind, title, body         string
 	status, priority, summary string
-	bodyFlag                  string
+	bodyFlag, id              string
 	place                     placeFlags
 }
 
@@ -95,6 +96,7 @@ func (c *call) add() error {
 	c.fs.StringVar(&sp.priority, "priority", "", "priority of the item")
 	c.fs.StringVar(&sp.summary, "summary", "", "summary of the item")
 	c.fs.StringVar(&sp.bodyFlag, "body", "", "body: - for stdin or @<file>")
+	c.fs.StringVar(&sp.id, "id", "", "the ID of the item; by default it is made from the title")
 	c.addPlaceFlags(&sp.place)
 	pos, err := c.parse()
 	if err != nil {
@@ -130,7 +132,11 @@ func (c *call) addItem(m *store.Model, x *index.Index, sp addSpec) (string, erro
 	if err != nil || title == "" {
 		return "", fail("the title must be one line and not empty")
 	}
-	it := &store.Item{ID: m.NewID(), Kind: sp.kind, Title: title, Status: c.p.FirstStatus()}
+	id, err := chooseID(x, title, sp.id)
+	if err != nil {
+		return "", err
+	}
+	it := &store.Item{ID: id, Kind: sp.kind, Title: title, Status: c.p.FirstStatus()}
 	for _, f := range []struct{ name, val string }{{"status", sp.status}, {"priority", sp.priority}, {"summary", sp.summary}} {
 		if f.val == "" {
 			continue
@@ -273,5 +279,43 @@ func (c *call) printItem(x *index.Index, id string) error {
 		return c.printJSON(r)
 	}
 	c.printf("%s  %s  %s\n", r.ID, r.Status, r.Title)
+	return nil
+}
+
+// chooseID takes the ID the writer gave, or makes one from the title. It never
+// changes a name to make it fit: when the ID cannot be had, the writer is asked for one.
+func chooseID(x *index.Index, title, given string) (string, error) {
+	id := given
+	if given == "" {
+		var ok bool
+		if id, ok = store.Slug(title); !ok {
+			return "", fail("no ID can be made from the title %q; pass --id <id> (%s)", title, store.IDRules)
+		}
+	} else if !store.ValidID(given) {
+		return "", fail("--id %q: %s", given, store.IDRules)
+	}
+	if err := checkFree(x, id, ""); err != nil {
+		return "", fail("%v; pass --id <id> with another name", err)
+	}
+	return id, nil
+}
+
+// checkFree fails, naming the holder, when an item other than self has the ID, now or formerly.
+func checkFree(x *index.Index, id, self string) error {
+	held, err := x.Holders(id)
+	if err != nil {
+		return err
+	}
+	for _, h := range held {
+		switch {
+		case h.Row.ID == self && h.Former:
+			continue
+		case h.Former:
+			return fmt.Errorf("the ID %q is a former ID of %q (%s)", id, h.Row.Title, h.Row.ID)
+		case h.Row.ID == self:
+			return fmt.Errorf("the ID %q is already the ID of this item", id)
+		}
+		return fmt.Errorf("the ID %q is taken by %q (%s)", id, h.Row.Title, h.Row.ID)
+	}
 	return nil
 }

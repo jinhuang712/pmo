@@ -17,7 +17,7 @@ import (
 // The example of specs/FORMAT.md, byte for byte.
 const example = `pmo 1
 
-== a48w8
+== push-back
 kind: feature
 
 title: Push back
@@ -28,17 +28,17 @@ status: verified
 
 priority: P1
 
-parent: gp1xf
+parent: writing-the-docs
 
 rank: a2
 
-link: blocks k7f3q
+link: blocks drop-a-point
 
 ---
 The agent names the part of the idea that does not fit.
-See [[k7f3q]] for how a rejected point is dropped.
+See [[drop-a-point]] for how a rejected point is dropped.
 
-== gp1xf
+== writing-the-docs
 kind: feature
 
 title: Writing the docs with you
@@ -56,14 +56,14 @@ func TestExampleRoundTrip(t *testing.T) {
 	if got := string(m.Bytes()); got != example {
 		t.Fatalf("round trip differs:\n%s\nwant:\n%s", got, example)
 	}
-	it := m.Items["a48w8"]
-	if it.Title != "Push back" || it.Parent != "gp1xf" || it.Rank != "a2" || it.Priority != "P1" {
+	it := m.Items["push-back"]
+	if it.Title != "Push back" || it.Parent != "writing-the-docs" || it.Rank != "a2" || it.Priority != "P1" {
 		t.Fatalf("fields wrong: %+v", it)
 	}
-	if len(it.Links) != 1 || it.Links[0] != (Link{"blocks", "k7f3q"}) {
+	if len(it.Links) != 1 || it.Links[0] != (Link{"blocks", "drop-a-point"}) {
 		t.Fatalf("links wrong: %+v", it.Links)
 	}
-	if want := "The agent names the part of the idea that does not fit.\nSee [[k7f3q]] for how a rejected point is dropped."; it.Body != want {
+	if want := "The agent names the part of the idea that does not fit.\nSee [[drop-a-point]] for how a rejected point is dropped."; it.Body != want {
 		t.Fatalf("body %q", it.Body)
 	}
 }
@@ -94,17 +94,20 @@ func TestVersionRefused(t *testing.T) {
 
 func TestBadFilesRefused(t *testing.T) {
 	cases := map[string]string{
-		"bad id":         "pmo 1\n\n== zz\nkind: a\n",
-		"id with i":      "pmo 1\n\n== a0i00\nkind: a\n",
-		"digit first":    "pmo 1\n\n== 0abcd\nkind: a\n",
-		"duplicate item": "pmo 1\n\n== abcde\nkind: a\n\n== abcde\nkind: a\n",
-		"duplicate key":  "pmo 1\n\n== abcde\ntitle: a\n\ntitle: b\n",
-		"empty value":    "pmo 1\n\n== abcde\ntitle: \n",
-		"no colon":       "pmo 1\n\n== abcde\nhello\n",
-		"bad key":        "pmo 1\n\n== abcde\nTitle: a\n",
-		"bad link":       "pmo 1\n\n== abcde\nlink: blocks\n",
-		"bad rank":       "pmo 1\n\n== abcde\nrank: A!\n",
-		"stray text":     "pmo 1\n\nhello\n== abcde\n",
+		"bad id":          "pmo 1\n\n== z\nkind: a\n",
+		"id with capital": "pmo 1\n\n== Abcde\nkind: a\n",
+		"double hyphen":   "pmo 1\n\n== a--b\nkind: a\n",
+		"bad was":         "pmo 1\n\n== abcde\nwas: A_b\n",
+		"digit first":     "pmo 1\n\n== 0abcd\nkind: a\n",
+		"trailing hyphen": "pmo 1\n\n== abcd-\nkind: a\n",
+		"duplicate item":  "pmo 1\n\n== abcde\nkind: a\n\n== abcde\nkind: a\n",
+		"duplicate key":   "pmo 1\n\n== abcde\ntitle: a\n\ntitle: b\n",
+		"empty value":     "pmo 1\n\n== abcde\ntitle: \n",
+		"no colon":        "pmo 1\n\n== abcde\nhello\n",
+		"bad key":         "pmo 1\n\n== abcde\nTitle: a\n",
+		"bad link":        "pmo 1\n\n== abcde\nlink: blocks\n",
+		"bad rank":        "pmo 1\n\n== abcde\nrank: A!\n",
+		"stray text":      "pmo 1\n\nhello\n== abcde\n",
 	}
 	for name, in := range cases {
 		if _, err := Parse([]byte(in)); err == nil {
@@ -113,34 +116,52 @@ func TestBadFilesRefused(t *testing.T) {
 	}
 }
 
-func TestIDAlphabetAndFirstLetter(t *testing.T) {
-	re := regexp.MustCompile(`^[abcdefghjkmnpqrstvwxyz][0-9abcdefghjkmnpqrstvwxyz]{4}$`)
-	seenFirst := map[byte]bool{}
-	for range 20000 {
-		id := RandomID()
-		if !re.MatchString(id) || !ValidID(id) {
-			t.Fatalf("bad id %q", id)
-		}
-		seenFirst[id[0]] = true
-	}
-	if len(seenFirst) != len(IDLetters) {
-		t.Errorf("first letters seen: %d of %d", len(seenFirst), len(IDLetters))
-	}
-	for _, bad := range []string{"", "abcd", "abcdef", "0abcd", "aiabc", "alabc", "aoabc", "auabc", "Aabcd", "a-bcd"} {
-		if ValidID(bad) {
-			t.Errorf("%q should be invalid", bad)
+func TestIDRules(t *testing.T) {
+	good := []string{"ab", "push-back", "writing-the-docs", "a0000", "gp1xf", "x1", "a-b-c", "abcde", "i", strings.Repeat("a", 40)}
+	for _, id := range good {
+		if len(id) >= 2 && !ValidID(id) {
+			t.Errorf("%q should be valid", id)
 		}
 	}
-	if !ValidID("a48w8") || !ValidID("gp1xf") || !ValidID("k7f3q") {
-		t.Error("ids of the example must be valid")
+	bad := []string{"", "i", "a", "-ab", "ab-", "a--b", "1ab", "Ab", "a_b", "a b", "é1", "a.b", strings.Repeat("a", 41)}
+	for _, id := range bad {
+		if ValidID(id) {
+			t.Errorf("%q should be invalid", id)
+		}
+	}
+	if !ValidID("erwmv") || !ValidID("a48w8") {
+		t.Error("the 5-character IDs of earlier stores stay valid")
 	}
 }
 
-func TestNewIDDrawsAgainOnCollision(t *testing.T) {
-	calls := 0
-	id := newID(func(string) bool { calls++; return calls < 5 })
-	if calls != 5 || !ValidID(id) {
-		t.Fatalf("calls=%d id=%q", calls, id)
+func TestSlug(t *testing.T) {
+	cases := []struct {
+		title, want string
+		ok          bool
+	}{
+		{"Push back", "push-back", true},
+		{"  Writing the docs, with you!  ", "writing-the-docs-with-you", true},
+		{"What's this -- really? (v2)", "what-s-this-really-v2", true},
+		{"UPPER Case", "upper-case", true},
+		{"a very long title that goes on and on and on forever", "a-very-long-title-that-goes-on-and-on", true},
+		{strings.Repeat("x", 50), strings.Repeat("x", 40), true},
+		{"exactly forty characters long title okay", "exactly-forty-characters-long-title-okay", true},
+		{"文档", "", false},
+		{"2nd pass", "2nd-pass", false},
+		{"  3 things", "3-things", false},
+		{"A", "a", false},
+		{"", "", false},
+		{"!!!", "", false},
+		{"Café menu", "caf-menu", true},
+	}
+	for _, c := range cases {
+		got, ok := Slug(c.title)
+		if ok != c.ok || (c.ok && got != c.want) {
+			t.Errorf("Slug(%q) = %q, %v; want %q, %v", c.title, got, ok, c.want, c.ok)
+		}
+		if ok && !ValidID(got) {
+			t.Errorf("Slug(%q) = %q is not a valid ID", c.title, got)
+		}
 	}
 }
 
@@ -393,7 +414,7 @@ func TestUpdateConcurrent(t *testing.T) {
 	for i := range 20 {
 		wg.Go(func() {
 			err := Update(path, func(m *Model) error {
-				m.Put(&Item{ID: m.NewID(), Kind: "k", Title: fmt.Sprint(i), Status: "s", Rank: "a"})
+				m.Put(&Item{ID: "item" + strings.Repeat("x", i+1), Kind: "k", Title: fmt.Sprint(i), Status: "s", Rank: "a"})
 				return nil
 			}, nil)
 			if err != nil {
@@ -439,5 +460,52 @@ func TestRefsInsideCodeAreNotRefs(t *testing.T) {
 	}
 	if MapRefs("no refs", func(string) string { return "x" }) != "no refs" {
 		t.Error("a body without references must not change")
+	}
+}
+
+func TestWasIsKnownRepeatableAndSorted(t *testing.T) {
+	in := "pmo 1\n\n== new-name\nkind: feature\n\ntitle: T\n\nstatus: idea\n\nrank: a\n\nwas: zeta\n\nwas: alpha-one\n\nzz: 1\n\nlink: blocks other\n"
+	m, err := Parse([]byte(in))
+	if err != nil {
+		t.Fatal(err)
+	}
+	it := m.Items["new-name"]
+	if len(it.Was) != 2 || len(it.Extra) != 1 {
+		t.Fatalf("was %v extra %v", it.Was, it.Extra)
+	}
+	want := "pmo 1\n\n== new-name\nkind: feature\n\ntitle: T\n\nstatus: idea\n\nrank: a\n\nwas: alpha-one\n\nwas: zeta\n\nzz: 1\n\nlink: blocks other\n"
+	if got := string(m.Bytes()); got != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestFormerIDsResolvePointers(t *testing.T) {
+	text := "pmo 1\n" +
+		"\n== new-name\nkind: k\n\ntitle: T\n\nstatus: s\n\nrank: a\n\nwas: old-name\n" +
+		"\n== other\nkind: k\n\ntitle: O\n\nstatus: s\n\nparent: old-name\n\nrank: a\n\nlink: blocks old-name\n\nlink: blocks gone\n\n---\n" +
+		"see [[old-name]] and `[[old-name]]` and [[gone]]\n" +
+		"\n== old-id-taken\nkind: k\n\ntitle: X\n\nstatus: s\n\nrank: a\n\nwas: other\n"
+	m, err := Parse([]byte(text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := m.Normalized()
+	o := n.Items["other"]
+	if o.Parent != "new-name" || o.Links[0].Target != "gone" || o.Links[1].Target != "new-name" {
+		t.Fatalf("pointers: %+v", o)
+	}
+	if want := "see [[new-name]] and `[[old-name]]` and [[gone]]"; o.Body != want {
+		t.Fatalf("body %q", o.Body)
+	}
+	// the model itself is not changed, and an ID always wins over a former ID of another item
+	if m.Items["other"].Parent != "old-name" {
+		t.Fatal("Normalized changed the model")
+	}
+	r := m.Resolver()
+	if id, ok := r.Resolve("other"); id != "other" || !ok {
+		t.Errorf("an ID wins over a former ID: %q %v", id, ok)
+	}
+	if id, ok := r.Resolve("nothing"); id != "nothing" || ok {
+		t.Errorf("unknown: %q %v", id, ok)
 	}
 }

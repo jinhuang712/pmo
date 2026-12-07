@@ -1,62 +1,59 @@
 package store
 
 import (
-	"crypto/rand"
-	"math/big"
+	"regexp"
 	"strings"
 )
 
-// IDAlphabet leaves out i, l, o and u.
-const IDAlphabet = "0123456789abcdefghjkmnpqrstvwxyz"
+// ID length limits.
+const (
+	MinIDLen = 2
+	MaxIDLen = 40
+)
 
-// IDLetters is the part of the alphabet an ID may start with.
-const IDLetters = "abcdefghjkmnpqrstvwxyz"
+// IDRules says in words what an ID may be.
+const IDRules = "an ID is 2 to 40 characters: lowercase letters, digits and single hyphens, starting with a letter and not ending with a hyphen"
 
-// IDLen is the length of an ID.
-const IDLen = 5
+var idRe = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 
 // ValidID reports whether s is a well-formed ID.
 func ValidID(s string) bool {
-	if len(s) != IDLen {
-		return false
-	}
-	for i := range len(s) {
-		alpha := IDAlphabet
-		if i == 0 {
-			alpha = IDLetters
-		}
-		if !containsByte(alpha, s[i]) {
-			return false
-		}
-	}
-	return true
+	return len(s) >= MinIDLen && len(s) <= MaxIDLen && idRe.MatchString(s)
 }
 
-func containsByte(s string, b byte) bool { return strings.IndexByte(s, b) >= 0 }
-
-func randIndex(n int) int {
-	v, err := rand.Int(rand.Reader, big.NewInt(int64(n)))
-	if err != nil {
-		panic(err) // the system source of randomness failed
-	}
-	return int(v.Int64())
-}
-
-// RandomID draws one ID at random.
-func RandomID() string {
-	b := make([]byte, IDLen)
-	b[0] = IDLetters[randIndex(len(IDLetters))]
-	for i := range IDLen - 1 {
-		b[i+1] = IDAlphabet[randIndex(len(IDAlphabet))]
-	}
-	return string(b)
-}
-
-func newID(taken func(string) bool) string {
-	for {
-		id := RandomID()
-		if !taken(id) {
-			return id
+// Slug makes an ID from a title: lowercase, every run of characters outside
+// a-z and 0-9 becomes one hyphen, hyphens are trimmed at both ends, and a long
+// result is cut at a word to at most MaxIDLen characters. It reports false when
+// the result is not a valid ID, for example when the title has no Latin letters
+// or starts with a digit.
+func Slug(title string) (string, bool) {
+	var b strings.Builder
+	pendingHyphen := false
+	for _, r := range strings.ToLower(title) {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			if pendingHyphen && b.Len() > 0 {
+				b.WriteByte('-')
+			}
+			pendingHyphen = false
+			b.WriteRune(r)
+		} else {
+			pendingHyphen = true
 		}
 	}
+	s := cutAtWord(b.String())
+	return s, ValidID(s)
+}
+
+// cutAtWord cuts s to at most MaxIDLen characters, at a hyphen when it can.
+func cutAtWord(s string) string {
+	if len(s) <= MaxIDLen {
+		return s
+	}
+	if s[MaxIDLen] == '-' {
+		return s[:MaxIDLen]
+	}
+	if i := strings.LastIndexByte(s[:MaxIDLen], '-'); i > 0 {
+		return s[:i]
+	}
+	return s[:MaxIDLen]
 }

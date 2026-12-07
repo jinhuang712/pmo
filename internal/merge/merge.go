@@ -60,8 +60,8 @@ func Merge(base, ours, theirs []byte) ([]byte, []Conflict, error) {
 
 // Models merges three models.
 func Models(base, ours, theirs *store.Model) (*store.Model, []Conflict, error) {
+	base, ours, theirs, conflicts := alignRenames(base, ours, theirs)
 	out := store.New()
-	var conflicts []Conflict
 	ids := map[string]bool{}
 	for _, m := range []*store.Model{base, ours, theirs} {
 		for id := range m.Items {
@@ -112,7 +112,9 @@ func mergeAdded(id string, o, t *store.Item) (*store.Item, []Conflict, error) {
 	case canon(o) == canon(t):
 		return o, nil, nil
 	}
-	c := Conflict{ID: id, Field: "item", Note: "added on both sides with different content; ours kept"}
+	note := fmt.Sprintf("added on both sides with different content (ours %q, theirs %q); ours is kept and nothing of theirs is merged; "+
+		"one side renames its item and the merge is run again", o.Title, t.Title)
+	c := Conflict{ID: id, Field: "item", Note: note}
 	return o, []Conflict{c}, nil
 }
 
@@ -152,7 +154,8 @@ func mergeBoth(id string, b, o, t *store.Item) (*store.Item, []Conflict, error) 
 	}
 	extra, cs := mergeExtra(id, b.Extra, o.Extra, t.Extra)
 	out.Extra = extra
-	out.Links = mergeLinks(b.Links, o.Links, t.Links)
+	out.Links = mergeSet(b.Links, o.Links, t.Links)
+	out.Was = mergeSet(b.Was, o.Was, t.Was)
 	body, bodyConflict, err := mergeBody(b.Body, o.Body, t.Body)
 	if err != nil {
 		return nil, nil, fmt.Errorf("item %s: %w", id, err)
@@ -215,9 +218,9 @@ func values(list []store.KV, key string) string {
 	return strings.Join(vs, "\n")
 }
 
-// mergeLinks applies every addition and removal from either side.
-func mergeLinks(b, o, t []store.Link) []store.Link {
-	var out []store.Link
+// mergeSet applies every addition and removal from either side, for links and former IDs.
+func mergeSet[T comparable](b, o, t []T) []T {
+	var out []T
 	for _, l := range slices.Concat(b, o, t) {
 		if slices.Contains(out, l) {
 			continue

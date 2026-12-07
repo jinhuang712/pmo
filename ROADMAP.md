@@ -11,7 +11,7 @@ Roadmap
 ├── ✅ 1 The store works — features and the roadmap of a real project load, rename, reorder and merge  [store-works]
 ├── ✅ 2 pmo manages itself — this project's features, roadmap and open problems live in its own store  [manages-itself]
 ├── ❔ 3 The whole doc set is in the store — no doc of a project is written by hand  [docs-in-store]
-├── 🟨 4 Views — a board, a summary and search over the same items  [views]
+├── ❔ 4 Views — a board, a summary and search over the same items  [views]
 └── 💭 5 Others can use it — a contributor installs it and works in a shared repository  [others-can-use]
 ```
 
@@ -89,17 +89,21 @@ Not yet proven: [5.2 Modules](FEATURES.md#modules) on a real project, and [3 Imp
 ## 4 Views
 <a id="views"></a>
 
-`views` · 🟨 building
+`views` · ❔ claimed
 
 a board, a summary and search over the same items
 
 **Delivers** (5):
 
-- ⬜ [2.4 Search the text](FEATURES.md#search-text)
-- ⬜ [2.5 A board by stage](FEATURES.md#board)
-- 💭 [2.6 A summary](FEATURES.md#summary)
+- ✅ [2.4 Search the text](FEATURES.md#search-text)
+- ✅ [2.5 A board by stage](FEATURES.md#board)
+- ✅ [2.6 A summary](FEATURES.md#summary)
 - 💭 [2.7 Saved queries](FEATURES.md#saved-queries)
-- 💭 [3.5 A page to look at](FEATURES.md#html-page)
+- ❔ [3.5 A page to look at](FEATURES.md#html-page)
+
+**Blocked by** (1):
+
+- ⬜ [10 The HTML page is not proven by a person](ISSUES.md#html-page-unseen)
 
 ---
 

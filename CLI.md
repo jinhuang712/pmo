@@ -127,14 +127,14 @@ Adds or removes a relation. Adding one that exists, or removing one that does no
 
 Prints `<id> <type> <id>`.
 
-### ⬜ `pmo tag <id> <tag>...` · `pmo untag <id> <tag>...`
+### ✅ `pmo tag <id> <tag>...` · `pmo untag <id> <tag>...`
 <a id="cli-pmo-tag"></a>
 
 Adds or removes tags. Adding one the item has, or removing one it lacks, changes nothing. When a tag is new to the project and another tag is close to it, stderr names the close one, so a slip does not make a second tag.
 
 Prints `<id>  <tags in order>`.
 
-### ⬜ `pmo batch`
+### ✅ `pmo batch`
 <a id="cli-pmo-batch"></a>
 
 Runs several commands in one step. It reads stdin, one command a line, written as on a command line without the word `pmo` and with the same quoting as a shell. An empty line and a line that starts with `#` are skipped. The commands are those that change the store: `add`, `set`, `edit`, `move`, `link`, `unlink`, `tag`, `untag`, `rename` and `rm`. A body comes from `--body @<file>`, since stdin is taken.
@@ -165,7 +165,7 @@ Prints one line for each item, `<id>  <number>  <status>  <priority>  <kind>  <t
 | `--kind <k>` · `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--tag <t>` | items with that value. A flag may repeat, and a comma separates several values |
 | `--in <id>` | that item's descendants |
 
-### ⬜ `pmo find <text>`
+### ✅ `pmo find <text>`
 <a id="cli-pmo-find"></a>
 
 Searches titles, summaries and bodies for the words of `<text>`. Prints two lines for each item found, best first: `<id>  <kind>  <title>`, and the place where the words stand, with a few words around it. `--kind <k>` and `--in <id>` narrow it as in `list`. Finding nothing is not a failure.
@@ -175,7 +175,7 @@ Searches titles, summaries and bodies for the words of `<text>`. Prints two line
 
 Prints the items as an outline, each line with the status mark, the number, the title, the summary and the ID. With a kind, only that kind's tree. `--in <id>` prints one branch.
 
-### ⬜ `pmo board [<kind>...]`
+### ✅ `pmo board [<kind>...]`
 <a id="cli-pmo-board"></a>
 
 Prints the items by stage: one block for each status of the preset that has items, in the order of the pipeline, headed by the mark, the status and the count. Under it, one line for each item, `<id>  <priority>  <title>`, by priority and then in tree order. Without a kind it takes every kind that has a status but `checkpoint`.
@@ -186,17 +186,17 @@ Prints the items by stage: one block for each status of the preset that has item
 | `--by <field>` | splits each block by `priority`, `class`, `effort`, `kind` or `module` |
 | `--all` | also prints `verified` and `not-planned`, which are left out otherwise |
 
-### ⬜ `pmo summary`
+### ✅ `pmo summary`
 <a id="cli-pmo-summary"></a>
 
 Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is neither `verified` nor `not-planned`, with how many of the items it delivers are verified; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module.
 
-### ⬜ `pmo matrix`
+### ✅ `pmo matrix`
 <a id="cli-pmo-matrix"></a>
 
 Prints the open features as a grid of class against effort, so that what is worth much and costs little stands out. Each cell lists the IDs in it. Features with no class or no effort are counted in a last row and a last column. `--in <id>` narrows it.
 
-### ⬜ `pmo html`
+### ✅ `pmo html`
 <a id="cli-pmo-html"></a>
 
 Writes one HTML file that shows the project to a person: the summary, the board, the tree of each kind and each item in full. The file holds everything it needs, loads nothing from a network and is read with any browser. It can filter by module, kind, status, priority, class, effort and tag, and search the text.

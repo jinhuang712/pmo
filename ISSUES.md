@@ -8,7 +8,7 @@ Status: 💭 idea · ⬜ agreed · 📐 specced · 🟨 building · ❔ claimed 
 
 ```
 Issues
-├── ⬜ 1 A command is slow on a large store — about 0.2 s with 5,800 items, against 0.01 s on a small one  [slow-on-large-store]
+├── ✅ 1 A command is slow on a large store — about 0.2 s with 5,800 items, against 0.01 s on a small one  [slow-on-large-store]
 ├── ⬜ 2 GitHub's merge button does not run the pmo merge — a pull request that git cannot merge line by line has to be merged on a machine  [github-merge-button]
 ├── ⬜ 3 A doc can be left out of date by a merge — when both branches changed the same lines of a doc, one side is kept until the next `pmo render`  [doc-stale-after-merge]
 ├── ⬜ 4 Linux is not tested — every run so far was on macOS  [linux-untested]
@@ -16,7 +16,8 @@ Issues
 ├── ⬜ 6 There is no way to install pmo but to build it — a contributor needs Go  [no-install-path]
 ├── ✅ 7 People had to read random IDs — an ID such as erwmv says nothing, and it shows in every doc line and in what an agent tells a person  [random-ids]
 ├── ⬜ 8 A file can be left behind by a merge — when one branch removes a doc and the other changes it, the old file can stay on disk until the next render  [orphan-doc-after-merge]
-└── ⬜ 9 Two paths that differ only in case are not caught — on a file system that ignores case they are one file  [path-case]
+├── ⬜ 9 Two paths that differ only in case are not caught — on a file system that ignores case they are one file  [path-case]
+└── ⬜ 10 The HTML page is not proven by a person — only Chrome screenshots in dark mode were looked at; light mode, clicking, typing, Safari and Firefox are untried  [html-page-unseen]
 ```
 
 ---
@@ -24,7 +25,7 @@ Issues
 ### 1 A command is slow on a large store
 <a id="slow-on-large-store"></a>
 
-`slow-on-large-store` · ⬜ agreed · P1
+`slow-on-large-store` · ✅ verified · P1
 
 about 0.2 s with 5,800 items, against 0.01 s on a small one
 
@@ -128,13 +129,26 @@ when one branch removes a doc and the other changes it, the old file can stay on
 
 on a file system that ignores case they are one file
 
+---
+
+### 10 The HTML page is not proven by a person
+<a id="html-page-unseen"></a>
+
+`html-page-unseen` · ⬜ agreed · P1
+
+only Chrome screenshots in dark mode were looked at; light mode, clicking, typing, Safari and Firefox are untried
+
+**Blocks** (1):
+
+- ❔ [4 Views](ROADMAP.md#views)
+
 ## Bugs
 
 ```
 Bugs
 ├── ⬜ 1 A title with Markdown characters can break a doc — only `[` and `]` are escaped  [markdown-in-titles]
 ├── ⬜ 2 A title with letters outside ASCII gives a poor ID — "Café menu" becomes caf-menu, and a title with no Latin letters gives none  [non-ascii-titles]
-└── ⬜ 3 Import changes a file that does not start with its title — a file with no level-1 heading gets one, and text before the title moves below it  [import-odd-files]
+└── ✅ 3 Import changes a file that does not start with its title — a file with no level-1 heading gets one, and text before the title moves below it  [import-odd-files]
 ```
 
 ---
@@ -160,7 +174,7 @@ only `[` and `]` are escaped
 ### 3 Import changes a file that does not start with its title
 <a id="import-odd-files"></a>
 
-`import-odd-files` · ⬜ agreed · P1
+`import-odd-files` · ✅ verified · P1
 
 a file with no level-1 heading gets one, and text before the title moves below it
 

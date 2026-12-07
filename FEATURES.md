@@ -16,22 +16,22 @@ Features
 │   ├── ✅ 1.5 Remove an item — `pmo rm` refuses while something still points at it  [remove-item]
 │   ├── ✅ 1.6 Refer to an item in text — `[[id]]` in a body, checked on write and shown as number, title and link  [refer-in-text]
 │   ├── ✅ 1.7 Name an item by the start of its ID — any start that fits one item only  [id-by-its-start]
-│   ├── ⬜ 1.8 Several changes in one call — many adds, sets and links in one step, written once  [batch-changes]
+│   ├── ✅ 1.8 Several changes in one call — many adds, sets and links in one step, written once  [batch-changes]
 │   └── ✅ 1.9 Change part of a body — `pmo edit` replaces one place in a body, so a caller sends only what changes  [edit-body]
 ├── 🟨 2 Asking — an answer from one call, with no file to read  [asking]
 │   ├── ✅ 2.1 See one item — `pmo show` prints its fields, its links in both directions and what refers to it  [show-item]
 │   ├── ✅ 2.2 List items — `pmo list` filters by kind, status, priority and branch  [list-items]
 │   ├── ✅ 2.3 See the tree — `pmo tree` prints the outline with status marks  [see-tree]
-│   ├── ⬜ 2.4 Search the text — full-text search over titles and bodies  [search-text]
-│   ├── ⬜ 2.5 A board by stage — one column for each stage of the pipeline  [board]
-│   ├── 💭 2.6 A summary — counts by kind, stage and module  [summary]
+│   ├── ✅ 2.4 Search the text — full-text search over titles and bodies  [search-text]
+│   ├── ✅ 2.5 A board by stage — one column for each stage of the pipeline  [board]
+│   ├── ✅ 2.6 A summary — counts by kind, stage and module  [summary]
 │   └── 💭 2.7 Saved queries — a named question that comes back as a command  [saved-queries]
 ├── 🟨 3 Docs from the store — every doc is a view that pmo writes  [docs-from-store]
 │   ├── ✅ 3.1 The feature and roadmap docs — `pmo render` writes `FEATURES.md` and `ROADMAP.md`  [feature-and-roadmap-docs]
 │   ├── ✅ 3.2 Docs follow every write — a command that changes the store writes the docs again  [docs-follow-writes]
 │   ├── ✅ 3.3 A check for a doc out of date — `pmo render --check`, made for CI  [stale-doc-check]
 │   ├── ✅ 3.4 Narrative docs in the store — the proposal, the philosophy and the design notes as items  [narrative-docs]
-│   ├── 💭 3.5 A page to look at — an HTML view of the same items  [html-page]
+│   ├── ❔ 3.5 A page to look at — an HTML view of the same items  [html-page]
 │   ├── ✅ 3.6 A doc for issues and bugs — issues and bugs are in the store and in no doc, so a reader without pmo cannot see them  [issue-doc]
 │   └── ✅ 3.7 Bring in a doc written by hand — `pmo import` makes a doc item and its sections from a Markdown file  [import-doc]
 ├── ✅ 4 Working with git — the store is text that git can merge  [working-with-git]
@@ -43,8 +43,8 @@ Features
 └── 🟨 5 The method — which kinds, stages and docs exist is data on top of the engine  [method]
     ├── ✅ 5.1 A built-in preset — features, checkpoints, issues, bugs and tasks, with 7 stages  [built-in-preset]
     ├── ❔ 5.2 Modules — a unit of management with its own roadmap, which items may point across  [modules]
-    ├── 💭 5.3 Class and effort — what a feature is worth and how large it is, for a view that weighs one against the other  [class-and-effort]
-    ├── 💭 5.4 Tags — a free label a person adds with a command  [tags]
+    ├── ✅ 5.3 Class and effort — what a feature is worth and how large it is, for a view that weighs one against the other  [class-and-effort]
+    ├── ✅ 5.4 Tags — a free label a person adds with a command  [tags]
     └── 💭 5.5 A preset others can write — another method on the same engine  [custom-preset]
 ```
 
@@ -141,7 +141,7 @@ any start that fits one item only
 ### 1.8 Several changes in one call
 <a id="batch-changes"></a>
 
-`batch-changes` · ⬜ agreed · P2
+`batch-changes` · ✅ verified · P2
 
 many adds, sets and links in one step, written once
 
@@ -205,35 +205,35 @@ an answer from one call, with no file to read
 ### 2.4 Search the text
 <a id="search-text"></a>
 
-`search-text` · ⬜ agreed · P2
+`search-text` · ✅ verified · P2
 
 full-text search over titles and bodies
 
 **Delivered by** (1):
 
-- 🟨 [4 Views](ROADMAP.md#views)
+- ❔ [4 Views](ROADMAP.md#views)
 
 ### 2.5 A board by stage
 <a id="board"></a>
 
-`board` · ⬜ agreed · P2
+`board` · ✅ verified · P2
 
 one column for each stage of the pipeline
 
 **Delivered by** (1):
 
-- 🟨 [4 Views](ROADMAP.md#views)
+- ❔ [4 Views](ROADMAP.md#views)
 
 ### 2.6 A summary
 <a id="summary"></a>
 
-`summary` · 💭 idea
+`summary` · ✅ verified
 
 counts by kind, stage and module
 
 **Delivered by** (1):
 
-- 🟨 [4 Views](ROADMAP.md#views)
+- ❔ [4 Views](ROADMAP.md#views)
 
 ### 2.7 Saved queries
 <a id="saved-queries"></a>
@@ -246,7 +246,7 @@ The commands are the contract and the tables are not. A saved query lets a proje
 
 **Delivered by** (1):
 
-- 🟨 [4 Views](ROADMAP.md#views)
+- ❔ [4 Views](ROADMAP.md#views)
 
 ---
 
@@ -310,13 +310,13 @@ Proven on 2026-12-08: this project's five hand-written docs (`PROPOSAL.md`, `REA
 ### 3.5 A page to look at
 <a id="html-page"></a>
 
-`html-page` · 💭 idea
+`html-page` · ❔ claimed
 
 an HTML view of the same items
 
 **Delivered by** (1):
 
-- 🟨 [4 Views](ROADMAP.md#views)
+- ❔ [4 Views](ROADMAP.md#views)
 
 ### 3.6 A doc for issues and bugs
 <a id="issue-doc"></a>
@@ -442,14 +442,14 @@ Built, and covered by end-to-end tests with two modules: nine docs in the right 
 ### 5.3 Class and effort
 <a id="class-and-effort"></a>
 
-`class-and-effort` · 💭 idea
+`class-and-effort` · ✅ verified
 
 what a feature is worth and how large it is, for a view that weighs one against the other
 
 ### 5.4 Tags
 <a id="tags"></a>
 
-`tags` · 💭 idea
+`tags` · ✅ verified
 
 a free label a person adds with a command
 

@@ -102,7 +102,7 @@ title: Several changes in one call
 
 summary: many adds, sets and links in one step, written once
 
-status: agreed
+status: verified
 
 priority: P2
 
@@ -120,7 +120,7 @@ title: A board by stage
 
 summary: one column for each stage of the pipeline
 
-status: agreed
+status: verified
 
 priority: P2
 
@@ -161,7 +161,7 @@ title: Class and effort
 
 summary: what a feature is worth and how large it is, for a view that weighs one against the other
 
-status: idea
+status: verified
 
 parent: method
 
@@ -300,7 +300,7 @@ Prints `<id>  <status>  <title>`.
 == cli-pmo-batch
 kind: section
 
-title: ⬜ `pmo batch`
+title: ✅ `pmo batch`
 
 parent: cli-commands
 
@@ -316,7 +316,7 @@ Prints the line each command would print, in order.
 == cli-pmo-board
 kind: section
 
-title: ⬜ `pmo board [<kind>...]`
+title: ✅ `pmo board [<kind>...]`
 
 parent: cli-commands
 
@@ -360,7 +360,7 @@ Prints `<id>  <title>`.
 == cli-pmo-find
 kind: section
 
-title: ⬜ `pmo find <text>`
+title: ✅ `pmo find <text>`
 
 parent: cli-commands
 
@@ -372,7 +372,7 @@ Searches titles, summaries and bodies for the words of `<text>`. Prints two line
 == cli-pmo-html
 kind: section
 
-title: ⬜ `pmo html`
+title: ✅ `pmo html`
 
 parent: cli-commands
 
@@ -467,7 +467,7 @@ Prints one line for each item, `<id>  <number>  <status>  <priority>  <kind>  <t
 == cli-pmo-matrix
 kind: section
 
-title: ⬜ `pmo matrix`
+title: ✅ `pmo matrix`
 
 parent: cli-commands
 
@@ -594,7 +594,7 @@ Prints the item in full: its ID, its former IDs, number, kind, title, summary, s
 == cli-pmo-summary
 kind: section
 
-title: ⬜ `pmo summary`
+title: ✅ `pmo summary`
 
 parent: cli-commands
 
@@ -606,7 +606,7 @@ Prints where the project stands, in a few lines for each module and for the item
 == cli-pmo-tag
 kind: section
 
-title: ⬜ `pmo tag <id> <tag>...` · `pmo untag <id> <tag>...`
+title: ✅ `pmo tag <id> <tag>...` · `pmo untag <id> <tag>...`
 
 parent: cli-commands
 
@@ -1052,11 +1052,26 @@ title: A page to look at
 
 summary: an HTML view of the same items
 
-status: idea
+status: claimed
 
 parent: docs-from-store
 
 rank: m
+
+== html-page-unseen
+kind: issue
+
+title: The HTML page is not proven by a person
+
+summary: only Chrome screenshots in dark mode were looked at; light mode, clicking, typing, Safari and Firefox are untried
+
+status: agreed
+
+priority: P1
+
+rank: zr
+
+link: blocks views
 
 == id-by-its-start
 kind: feature
@@ -1091,7 +1106,7 @@ title: Import changes a file that does not start with its title
 
 summary: a file with no level-1 heading gets one, and text before the title moves below it
 
-status: agreed
+status: verified
 
 priority: P1
 
@@ -1684,7 +1699,7 @@ title: Search the text
 
 summary: full-text search over titles and bodies
 
-status: agreed
+status: verified
 
 priority: P2
 
@@ -1725,7 +1740,7 @@ title: A command is slow on a large store
 
 summary: about 0.2 s with 5,800 items, against 0.01 s on a small one
 
-status: agreed
+status: verified
 
 priority: P1
 
@@ -1819,7 +1834,7 @@ title: A summary
 
 summary: counts by kind, stage and module
 
-status: idea
+status: verified
 
 parent: asking
 
@@ -1832,7 +1847,7 @@ title: Tags
 
 summary: a free label a person adds with a command
 
-status: idea
+status: verified
 
 parent: method
 
@@ -1845,7 +1860,7 @@ title: Views
 
 summary: a board, a summary and search over the same items
 
-status: building
+status: claimed
 
 rank: q
 

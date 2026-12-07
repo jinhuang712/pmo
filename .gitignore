@@ -1,0 +1,5 @@
+# local test data and build output
+/testdata/local/
+/bin/
+*.db
+.DS_Store

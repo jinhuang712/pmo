@@ -48,6 +48,10 @@ type Kind struct {
 	Class bool
 	// OnePerParent allows at most one item of the kind under each parent.
 	OnePerParent bool
+	// Board puts the kind on the board when no kind is asked for.
+	Board bool
+	// Milestone says that the kind is a point on the road that other items are delivered by.
+	Milestone bool
 }
 
 // Status is a stage of an item.
@@ -55,6 +59,8 @@ type Status struct {
 	Name  string
 	Mark  string
 	Means string
+	// Closed says that an item at this status is done with: nothing more is to be done about it.
+	Closed bool
 }
 
 // LinkType is a relation between two items.
@@ -89,6 +95,10 @@ type Preset struct {
 	Efforts    []string
 	LinkTypes  []LinkType
 	Docs       []Doc
+	// DeliveryLink is the link type by which a milestone delivers an item.
+	DeliveryLink string
+	// DoneStatus is the status of an item that has been proven.
+	DoneStatus string
 }
 
 // V1 is the preset of version 1.
@@ -99,20 +109,20 @@ var V1 = &Preset{
 		{Name: "page", Role: RolePage, Under: []string{"module"}, Path: true},
 		{Name: "lead", Role: RoleLead, Under: []string{"doc"}, NeedsParent: true, OnePerParent: true},
 		{Name: "section", Role: RoleSection, Under: []string{"doc", "page", "section"}, NeedsParent: true, MaxDepth: 5},
-		{Name: "feature", Under: []string{"feature", "module"}, MaxDepth: 3, Status: true, Class: true},
-		{Name: "checkpoint", Under: []string{"checkpoint", "module"}, MaxDepth: 2, Status: true},
-		{Name: "issue", Under: []string{"module"}, Status: true},
-		{Name: "bug", Under: []string{"module"}, Status: true},
-		{Name: "task", AnyParent: true, Except: []string{"module", "doc", "section"}, Status: true},
+		{Name: "feature", Under: []string{"feature", "module"}, MaxDepth: 3, Status: true, Class: true, Board: true},
+		{Name: "checkpoint", Under: []string{"checkpoint", "module"}, MaxDepth: 2, Status: true, Milestone: true},
+		{Name: "issue", Under: []string{"module"}, Status: true, Board: true},
+		{Name: "bug", Under: []string{"module"}, Status: true, Board: true},
+		{Name: "task", AnyParent: true, Except: []string{"module", "doc", "section"}, Status: true, Board: true},
 	},
 	Statuses: []Status{
-		{"idea", "💭", "raised and not yet agreed"},
-		{"agreed", "⬜", "we will do it"},
-		{"specced", "📐", "how it works is written down"},
-		{"building", "🟨", "work has started"},
-		{"claimed", "❔", "said to be done and not yet proven"},
-		{"verified", "✅", "proven"},
-		{"not-planned", "🚫", "we will not do it"},
+		{"idea", "💭", "raised and not yet agreed", false},
+		{"agreed", "⬜", "we will do it", false},
+		{"specced", "📐", "how it works is written down", false},
+		{"building", "🟨", "work has started", false},
+		{"claimed", "❔", "said to be done and not yet proven", false},
+		{"verified", "✅", "proven", true},
+		{"not-planned", "🚫", "we will not do it", true},
 	},
 	Priorities: []string{"P0", "P1", "P2", "P3"},
 	Classes:    []string{"must-have", "magical", "better-to-have", "invalid", "better-not-to-have"},
@@ -122,6 +132,8 @@ var V1 = &Preset{
 		{Name: "blocks", Inverse: "blocked-by"},
 		{Name: "relates", Inverse: "relates"},
 	},
+	DeliveryLink: "delivers",
+	DoneStatus:   "verified",
 	Docs: []Doc{
 		{File: "FEATURES.md", Title: "Features", Parts: []Part{{Kind: "feature"}}},
 		{File: "ROADMAP.md", Title: "Roadmap", Parts: []Part{{Kind: "checkpoint"}}},
@@ -169,6 +181,44 @@ func (p *Preset) StatusNames() []string {
 
 // FirstStatus is the status of a new item.
 func (p *Preset) FirstStatus() string { return p.Statuses[0].Name }
+
+// IsClosed reports whether the status is one that an item is done with. A status the preset does not know is open.
+func (p *Preset) IsClosed(status string) bool {
+	s, ok := p.Status(status)
+	return ok && s.Closed
+}
+
+// BoardKinds lists the kinds that the board shows when no kind is asked for.
+func (p *Preset) BoardKinds() []string {
+	var out []string
+	for _, k := range p.Kinds {
+		if k.Board {
+			out = append(out, k.Name)
+		}
+	}
+	return out
+}
+
+// MilestoneKind is the kind that delivers other items, or "" when none does.
+func (p *Preset) MilestoneKind() string {
+	for _, k := range p.Kinds {
+		if k.Milestone {
+			return k.Name
+		}
+	}
+	return ""
+}
+
+// ClassKinds lists the kinds whose items may have a class.
+func (p *Preset) ClassKinds() []string {
+	var out []string
+	for _, k := range p.Kinds {
+		if k.Class {
+			out = append(out, k.Name)
+		}
+	}
+	return out
+}
 
 // Mark returns the mark of a status, or "?" for one the preset does not know.
 func (p *Preset) Mark(status string) string {

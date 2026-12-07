@@ -121,3 +121,18 @@ func TestCheckLink(t *testing.T) {
 		}
 	}
 }
+
+func TestViewsReadTheirRulesFromThePreset(t *testing.T) {
+	if got := V1.BoardKinds(); len(got) != 4 || got[0] != "feature" || got[3] != "task" {
+		t.Errorf("board kinds %v", got)
+	}
+	if V1.MilestoneKind() != "checkpoint" || V1.DeliveryLink != "delivers" {
+		t.Error("milestone")
+	}
+	if got := V1.ClassKinds(); len(got) != 1 || got[0] != "feature" {
+		t.Errorf("class kinds %v", got)
+	}
+	if !V1.IsClosed("verified") || !V1.IsClosed("not-planned") || V1.IsClosed("building") || V1.IsClosed("zzz") {
+		t.Error("closed statuses")
+	}
+}

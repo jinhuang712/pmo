@@ -1,0 +1,272 @@
+package e2e
+
+import (
+	"encoding/json"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// viewsSetup makes a store with two modules, features at every stage, checkpoints that deliver, issues, a bug,
+// a task and a doc in Chinese: a project that every view has something to say about.
+const viewsSetup = `add module "App" --path docs/app
+add module "Lib" --path docs/lib
+add feature "Push back" --in app --priority P0 --class must-have --effort S --status building --tag ux --summary "the agent says what does not fit"
+add feature "Keep the context" --in app --priority P1 --class magical --effort M --status agreed
+add feature "Merge docs" --in app --class magical --effort S --status idea --body @merge.md
+add feature "Old thing" --in app --class must-have --effort L --status verified
+add feature "Lib feature" --in lib --priority P1 --class better-to-have --effort XL --status specced
+add feature "Unrated" --status idea
+add checkpoint "First checkpoint" --in app --status verified
+add checkpoint "Second checkpoint" --in app --status building
+link second-checkpoint delivers push-back
+link second-checkpoint delivers old-thing
+link second-checkpoint delivers merge-docs
+add issue "It is slow" --in app --priority P0 --status idea
+add bug "It crashes" --priority P1 --status building
+add task "Write tests" --status agreed --priority P2
+add checkpoint "Lib road" --in lib --status verified
+add doc "Notes 文档" --path docs/notes.md --body @notes.md
+`
+
+func viewsProject(t *testing.T) *project {
+	p := newProject(t)
+	p.write("merge.md", "The merge of two branches is clean when the changes touch different fields. Merging docs never fails.\n\nSee git merge.\n")
+	p.write("notes.md", "这是一个关于合并的测试文档，包含中文内容。\n")
+	p.pmoInOK(viewsSetup, "batch")
+	return p
+}
+
+func TestBoard(t *testing.T) {
+	p := viewsProject(t)
+	closed := "1 items at verified or not-planned are not shown; --all shows them\n"
+	want := "💭 idea (3)\n  it-is-slow  P0  It is slow\n  merge-docs  -  Merge docs\n  unrated  -  Unrated\n" +
+		"⬜ agreed (2)\n  keep-the-context  P1  Keep the context\n  write-tests  P2  Write tests\n" +
+		"📐 specced (1)\n  lib-feature  P1  Lib feature\n" +
+		"🟨 building (2)\n  push-back  P0  Push back\n  it-crashes  P1  It crashes\n" + closed
+	if got := p.pmoOK("board"); got != want {
+		t.Errorf("board:\n%s\nwant:\n%s", got, want)
+	}
+	byModule := "💭 idea (3)\n  App (2)\n    it-is-slow  P0  It is slow\n    merge-docs  -  Merge docs\n  (no module) (1)\n    unrated  -  Unrated\n" +
+		"⬜ agreed (2)\n  App (1)\n    keep-the-context  P1  Keep the context\n  (no module) (1)\n    write-tests  P2  Write tests\n" +
+		"📐 specced (1)\n  Lib (1)\n    lib-feature  P1  Lib feature\n" +
+		"🟨 building (2)\n  App (1)\n    push-back  P0  Push back\n  (no module) (1)\n    it-crashes  P1  It crashes\n" + closed
+	if got := p.pmoOK("board", "--by", "module"); got != byModule {
+		t.Errorf("board --by module:\n%s", got)
+	}
+	byClass := p.pmoOK("board", "feature", "--by", "class", "--all")
+	for _, w := range []string{"💭 idea (2)\n  magical (1)\n    merge-docs  -  Merge docs\n  - (1)\n    unrated  -  Unrated\n",
+		"✅ verified (1)\n  must-have (1)\n    old-thing  -  Old thing\n"} {
+		if !strings.Contains(byClass, w) {
+			t.Errorf("board feature --by class --all lacks %q:\n%s", w, byClass)
+		}
+	}
+	if strings.Contains(byClass, "not shown") {
+		t.Error("with --all nothing is hidden, and no line says so")
+	}
+	if got := p.pmoOK("board", "bug", "issue"); got != "💭 idea (1)\n  it-is-slow  P0  It is slow\n🟨 building (1)\n  it-crashes  P1  It crashes\n0 items at verified or not-planned are not shown; --all shows them\n" {
+		t.Errorf("board bug issue:\n%s", got)
+	}
+	inApp := p.pmoOK("board", "--in", "app", "--all")
+	if want := "💭 idea (2)\n  it-is-slow  P0  It is slow\n  merge-docs  -  Merge docs\n⬜ agreed (1)\n  keep-the-context  P1  Keep the context\n🟨 building (1)\n  push-back  P0  Push back\n✅ verified (1)\n  old-thing  -  Old thing\n"; inApp != want {
+		t.Errorf("board --in app --all:\n%s", inApp)
+	}
+	var b struct {
+		Blocks []struct {
+			Status string
+			Count  int
+			Groups []struct{ Value string }
+		}
+		Hidden int
+	}
+	if err := json.Unmarshal([]byte(p.pmoOK("board", "--by", "priority", "--json")), &b); err != nil || len(b.Blocks) != 4 || b.Hidden != 1 || b.Blocks[0].Groups[0].Value != "P0" {
+		t.Errorf("board --json: %v %+v", err, b)
+	}
+	for _, args := range [][]string{{"board", "--by", "colour"}, {"board", "wizard"}, {"board", "--in", "nothing-like-it"}} {
+		if r := p.pmo(args...); r.code == 0 {
+			t.Errorf("%v should fail", args)
+		}
+	}
+	if r := p.pmo("board", "--by", "colour"); r.code != 2 {
+		t.Errorf("a field that is not one: exit %d", r.code)
+	}
+}
+
+func TestSummary(t *testing.T) {
+	p := viewsProject(t)
+	want := filepath.Base(p.dir) + "\n  checkpoint: no checkpoints\n  feature: 1 idea\n  bug: 1 building\n  task: 1 agreed\n  open P0/P1:\n    it-crashes  P1  building  It crashes\n\n" +
+		"App [app]\n  checkpoint: 🟨 2 Second checkpoint [second-checkpoint] — 1 of 3 delivered items verified\n" +
+		"  feature: 1 idea · 1 agreed · 1 building · 1 verified\n  checkpoint: 1 building · 1 verified\n  issue: 1 idea\n  open P0/P1:\n" +
+		"    push-back  P0  building  Push back\n    it-is-slow  P0  idea  It is slow\n    keep-the-context  P1  agreed  Keep the context\n\n" +
+		"Lib [lib]\n  checkpoint: none open\n  feature: 1 specced\n  checkpoint: 1 verified\n  open P0/P1:\n    lib-feature  P1  specced  Lib feature\n"
+	if got := p.pmoOK("summary"); got != want {
+		t.Errorf("summary:\n%s\nwant:\n%s", got, want)
+	}
+	_, lib, _ := strings.Cut(want, "\n\nLib [")
+	if got := p.pmoOK("summary", "--in", "lib"); got != "Lib ["+lib {
+		t.Errorf("summary --in lib:\n%s", got)
+	}
+	var s struct {
+		Scopes []struct {
+			Name       string
+			Module     string
+			State      string
+			Checkpoint *struct{ Delivered, Done int }
+			Kinds      []struct{ Kind string }
+			Open       []struct{ ID string }
+		}
+	}
+	if err := json.Unmarshal([]byte(p.pmoOK("summary", "--json")), &s); err != nil || len(s.Scopes) != 3 {
+		t.Fatalf("summary --json: %v %+v", err, s)
+	}
+	if app := s.Scopes[1]; app.Module != "app" || app.State != "open" || app.Checkpoint == nil || app.Checkpoint.Delivered != 3 || app.Checkpoint.Done != 1 || len(app.Open) != 3 {
+		t.Errorf("app: %+v", app)
+	}
+	if r := p.pmo("summary", "--in", "push-back"); r.code != 1 || !strings.Contains(r.err, "a module") {
+		t.Errorf("--in a feature: exit %d %q", r.code, r.err)
+	}
+	// a module with nothing in it is not printed
+	p.add("module", "Empty", "--path", "docs/empty")
+	if got := p.pmoOK("summary"); strings.Contains(got, "Empty") {
+		t.Errorf("an empty module:\n%s", got)
+	}
+}
+
+func TestMatrix(t *testing.T) {
+	p := viewsProject(t)
+	want := "                    S           M                 L  XL           (none)\n" +
+		"------------------  ----------  ----------------  -  -----------  -------\n" +
+		"must-have           push-back   ·                 ·  ·            ·\n" +
+		"magical             merge-docs  keep-the-context  ·  ·            ·\n" +
+		"better-to-have      ·           ·                 ·  lib-feature  ·\n" +
+		"invalid             ·           ·                 ·  ·            ·\n" +
+		"better-not-to-have  ·           ·                 ·  ·            ·\n" +
+		"(none)              ·           ·                 ·  ·            unrated\n" +
+		"5 open features, 4 with class and effort\n"
+	if got := p.pmoOK("matrix"); got != want {
+		t.Errorf("matrix:\n%s\nwant:\n%s", got, want)
+	}
+	if got := p.pmoOK("matrix", "--in", "app"); !strings.HasSuffix(got, "3 open features, 3 with class and effort\n") || strings.Contains(got, "lib-feature") {
+		t.Errorf("matrix --in app:\n%s", got)
+	}
+	var m struct {
+		Open, Rated int
+		Cells       map[string]map[string][]string
+	}
+	if err := json.Unmarshal([]byte(p.pmoOK("matrix", "--json")), &m); err != nil || m.Open != 5 || m.Rated != 4 || m.Cells["magical"]["M"][0] != "keep-the-context" {
+		t.Errorf("matrix --json: %v %+v", err, m)
+	}
+}
+
+func TestMatrixWrapsAWideCellAndLinesUp(t *testing.T) {
+	p := newProject(t)
+	for i := 1; i <= 5; i++ {
+		p.add("feature", "Feature "+string(rune('0'+i)), "--id", "aaaaaaaaaaaa-"+string(rune('0'+i)), "--class", "magical", "--effort", "M")
+	}
+	p.add("feature", "Other", "--class", "magical", "--effort", "S")
+	got := p.pmoOK("matrix")
+	wantRows := []string{
+		"magical             other  aaaaaaaaaaaa-1, aaaaaaaaaaaa-2,  ·  ·   ·",
+		"                           aaaaaaaaaaaa-3, aaaaaaaaaaaa-4,",
+		"                           aaaaaaaaaaaa-5",
+	}
+	for _, w := range wantRows {
+		if !strings.Contains(got, w+"\n") {
+			t.Errorf("matrix lacks the row %q:\n%s", w, got)
+		}
+	}
+	// every line is as wide as the grid, and the columns start where the header says
+	lines := strings.Split(strings.TrimSpace(got), "\n")
+	for _, l := range lines[:len(lines)-1] {
+		if len([]rune(l)) > 18+2+5+2+31+2+1+2+2+2+6 {
+			t.Errorf("a line is wider than the grid: %q", l)
+		}
+	}
+	if !strings.HasSuffix(got, "6 open features, 6 with class and effort\n") {
+		t.Errorf("last line:\n%s", got)
+	}
+}
+
+func TestFind(t *testing.T) {
+	p := viewsProject(t)
+	p.add("feature", "Zebra rank", "--summary", "unrelated")
+	p.pmoInOK("A zebra is mentioned only here, in a body.", "add", "feature", "Body only", "--body", "-")
+
+	hit := "merge-docs  feature  Merge docs\n  The «merge» of two branches is clean when the changes touch different…\n"
+	for _, q := range []string{"merg", "merge", "MERGE", "merge docs", "merge two branches", "'merge'", `"merge"`, "merge*", "(merge)"} {
+		if got := p.pmoOK("find", q); !strings.HasPrefix(got, "merge-docs  feature  Merge docs\n  ") || !strings.Contains(got, "«") {
+			t.Errorf("find %q:\n%s", q, got)
+		}
+	}
+	if got := p.pmoOK("find", "merg", "--kind", "feature"); got != hit {
+		t.Errorf("find merg:\n%s\nwant:\n%s", got, hit)
+	}
+	// words that no item holds together, and operators and quotes, are words and never an error
+	for _, q := range []string{"merge AND zebra", `"merge" OR NOT (docs`, "NEAR(a b)", `a" b`, "col:umn", "^merge", "merge)", "\\"} {
+		if r := p.pmo("find", q); r.code != 0 || r.err != "" {
+			t.Errorf("find %q: exit %d %q", q, r.code, r.err)
+		}
+	}
+	if r := p.pmo("find", "--", "-merge"); r.code != 0 || !strings.HasPrefix(r.out, "merge-docs") {
+		t.Errorf("find -- -merge: exit %d %q %q", r.code, r.out, r.err)
+	}
+	if r := p.pmo("find", "zzzzzz"); r.code != 0 || r.out != "" || r.err != "" {
+		t.Errorf("no hits: exit %d %q %q", r.code, r.out, r.err)
+	}
+	if r := p.pmo("find", "'"); r.code != 0 || r.out != "" {
+		t.Errorf("a quote alone: exit %d %q", r.code, r.out)
+	}
+	// a title ranks above a body
+	if got := p.pmoOK("find", "zebra"); !strings.HasPrefix(got, "zebra-rank  feature  Zebra rank\n") || !strings.Contains(got, "body-only  feature  Body only\n  A «zebra» is mentioned only here, in a body.") {
+		t.Errorf("find zebra:\n%s", got)
+	}
+	checkFindMore(t, p)
+}
+
+func checkFindMore(t *testing.T, p *project) {
+	t.Helper()
+	// Chinese: a phrase of 2 characters or more, in a title and in a body
+	if got := p.pmoOK("find", "合并"); got != "notes  doc  Notes 文档\n  这是一个关于«合并»的测试文档，包含中文内容。\n" {
+		t.Errorf("find 合并:\n%s", got)
+	}
+	for _, q := range []string{"中文内容", "文档", "测试文档 中文", "notes 合并"} {
+		if got := p.pmoOK("find", q); !strings.HasPrefix(got, "notes  doc  ") {
+			t.Errorf("find %q:\n%s", q, got)
+		}
+	}
+	if r := p.pmo("find", "不存在的词"); r.code != 0 || r.out != "" {
+		t.Errorf("no Chinese hit: exit %d %q", r.code, r.out)
+	}
+	// filters and the limit
+	if got := p.pmoOK("find", "the", "--kind", "doc"); got != "" {
+		t.Errorf("find the --kind doc:\n%s", got)
+	}
+	all := p.pmoOK("find", "the")
+	if strings.Count(all, "\n") < 4 {
+		t.Fatalf("find the should find several items:\n%s", all)
+	}
+	if one := p.pmoOK("find", "the", "--limit", "1"); strings.Count(one, "\n") != 2 {
+		t.Errorf("--limit 1:\n%s", one)
+	}
+	if got := p.pmoOK("find", "the", "--in", "lib"); got != "" {
+		t.Errorf("find the --in lib:\n%s", got)
+	}
+	if got := p.pmoOK("find", "agent", "--in", "app"); !strings.HasPrefix(got, "push-back  feature  Push back\n  the «agent» says what does not fit") {
+		t.Errorf("find agent --in app:\n%s", got)
+	}
+	var hits []map[string]string
+	if err := json.Unmarshal([]byte(p.pmoOK("find", "merg", "--json")), &hits); err != nil || len(hits) != 1 || hits[0]["id"] != "merge-docs" || hits[0]["kind"] != "feature" || !strings.Contains(hits[0]["snippet"], "«merge»") {
+		t.Errorf("find --json: %v %v", err, hits)
+	}
+	if got := p.pmoOK("find", "zzzzzz", "--json"); got != "[]\n" {
+		t.Errorf("find --json with no hit: %q", got)
+	}
+	for _, args := range [][]string{{"find"}, {"find", "x", "--limit", "0"}, {"find", "x", "--limit", "many"}} {
+		if r := p.pmo(args...); r.code != 2 {
+			t.Errorf("%v: exit %d, want 2", args, r.code)
+		}
+	}
+	if r := p.pmo("find", "x", "--kind", "wizard"); r.code != 1 {
+		t.Errorf("an unknown kind: exit %d", r.code)
+	}
+}

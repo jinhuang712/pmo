@@ -90,11 +90,7 @@ func (g *gen) section(n *node, depth, extra int) ([]string, error) {
 	if body := g.bodies[r.ID]; body != "" {
 		blocks = append(blocks, g.expandRefs(body))
 	}
-	links, err := g.linkBlocks(r.ID)
-	if err != nil {
-		return nil, err
-	}
-	blocks = append(blocks, links...)
+	blocks = append(blocks, g.linkBlocks(r.ID)...)
 	for _, c := range n.children {
 		sub, err := g.section(c, depth+1, extra)
 		if err != nil {

@@ -38,10 +38,7 @@ func Render(x *index.Index, p *preset.Preset) ([]File, error) {
 	if err != nil {
 		return nil, err
 	}
-	docs, err := g.itemDocs(all)
-	if err != nil {
-		return nil, err
-	}
+	docs := g.itemDocs(all)
 	scoped, err := g.scopedDocs(all)
 	if err != nil {
 		return nil, err
@@ -67,7 +64,7 @@ func (g *gen) isDocFile(r index.Row) bool {
 }
 
 // itemDocs writes the file of each doc item that has a path.
-func (g *gen) itemDocs(all []index.Row) ([]File, error) {
+func (g *gen) itemDocs(all []index.Row) []File {
 	var files []File
 	for _, r := range all {
 		if !g.isDocFile(r) || r.Path == "" {
@@ -75,7 +72,7 @@ func (g *gen) itemDocs(all []index.Row) ([]File, error) {
 		}
 		files = append(files, File{Name: r.Path, Data: []byte(g.itemDoc(r))})
 	}
-	return files, nil
+	return files
 }
 
 // scopedDocs builds the docs of the preset for the items under no module and for each module.

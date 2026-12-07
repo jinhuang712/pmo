@@ -20,7 +20,7 @@ func (g *gen) bullet(e index.Edge) string {
 	return "- " + g.p.Mark(e.Other.Status) + " " + g.itemRef(e.Other)
 }
 
-func (g *gen) linkBlocks(id string) ([]string, error) {
+func (g *gen) linkBlocks(id string) []string {
 	out, in := g.out[id], g.in[id]
 	var blocks []string
 	add := func(label string, edges []index.Edge) {
@@ -46,7 +46,7 @@ func (g *gen) linkBlocks(id string) ([]string, error) {
 		add(capital(typ), ofType(out, typ))
 		add(capital(typ)+" (incoming)", ofType(in, typ))
 	}
-	return blocks, nil
+	return blocks
 }
 
 // unknownTypes lists the link types the preset does not know, sorted.

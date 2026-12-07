@@ -4,3 +4,4 @@
 *.db
 .DS_Store
 project.pmo.lock
+pmo.html

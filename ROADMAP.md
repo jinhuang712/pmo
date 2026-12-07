@@ -8,19 +8,19 @@ Status: 💭 idea · ⬜ agreed · 📐 specced · 🟨 building · ❔ claimed 
 
 ```
 Roadmap
-├── ✅ 1 The store works — features and the roadmap of a real project load, rename, reorder and merge  [wz0s4]
-├── ✅ 2 pmo manages itself — this project's features, roadmap and open problems live in its own store  [w9s6d]
-├── ⬜ 3 The whole doc set is in the store — no doc of a project is written by hand  [erwmv]
-├── ⬜ 4 Views — a board, a summary and search over the same items  [w4cmg]
-└── 💭 5 Others can use it — a contributor installs it and works in a shared repository  [p7k52]
+├── ✅ 1 The store works — features and the roadmap of a real project load, rename, reorder and merge  [store-works]
+├── ✅ 2 pmo manages itself — this project's features, roadmap and open problems live in its own store  [manages-itself]
+├── ⬜ 3 The whole doc set is in the store — no doc of a project is written by hand  [docs-in-store]
+├── ⬜ 4 Views — a board, a summary and search over the same items  [views]
+└── 💭 5 Others can use it — a contributor installs it and works in a shared repository  [others-can-use]
 ```
 
 ---
 
 ## 1 The store works
-<a id="wz0s4"></a>
+<a id="store-works"></a>
 
-`wz0s4` · ✅ verified
+`store-works` · ✅ verified
 
 features and the roadmap of a real project load, rename, reorder and merge
 
@@ -28,32 +28,32 @@ Proven on 2026-12-08 with the feature tree and the roadmap of a real project of 
 
 **Delivers** (19):
 
-- ✅ [1.1 Add an item](FEATURES.md#w3fp2)
-- ✅ [1.2 Change an item](FEATURES.md#jgyqa)
-- ✅ [1.3 Place an item](FEATURES.md#cm4cc)
-- ✅ [1.4 Relate two items](FEATURES.md#w8qby)
-- ✅ [1.5 Remove an item](FEATURES.md#dp6b6)
-- ✅ [1.6 Refer to an item in text](FEATURES.md#zh8kq)
-- ✅ [1.7 Name an item by the start of its ID](FEATURES.md#whrh2)
-- ✅ [2.1 See one item](FEATURES.md#gvdx1)
-- ✅ [2.2 List items](FEATURES.md#mx95g)
-- ✅ [2.3 See the tree](FEATURES.md#jq55k)
-- ✅ [3.1 The feature and roadmap docs](FEATURES.md#w2z9s)
-- ✅ [3.2 Docs follow every write](FEATURES.md#p873c)
-- ✅ [3.3 A check for a doc out of date](FEATURES.md#yfnd2)
-- ✅ [4.1 One text file as the store](FEATURES.md#y9gh5)
-- ✅ [4.2 Merge item by item](FEATURES.md#qrw4t)
-- ✅ [4.3 Docs are never a conflict](FEATURES.md#g3fht)
-- ✅ [4.4 Set up a clone](FEATURES.md#rjw7m)
-- ✅ [4.5 A check for the store](FEATURES.md#djzpk)
-- ✅ [5.1 A built-in preset](FEATURES.md#s4bvh)
+- ✅ [1.1 Add an item](FEATURES.md#add-item)
+- ✅ [1.2 Change an item](FEATURES.md#change-item)
+- ✅ [1.3 Place an item](FEATURES.md#place-item)
+- ✅ [1.4 Relate two items](FEATURES.md#relate-items)
+- ✅ [1.5 Remove an item](FEATURES.md#remove-item)
+- ✅ [1.6 Refer to an item in text](FEATURES.md#refer-in-text)
+- ✅ [1.7 Name an item by the start of its ID](FEATURES.md#id-by-its-start)
+- ✅ [2.1 See one item](FEATURES.md#show-item)
+- ✅ [2.2 List items](FEATURES.md#list-items)
+- ✅ [2.3 See the tree](FEATURES.md#see-tree)
+- ✅ [3.1 The feature and roadmap docs](FEATURES.md#feature-and-roadmap-docs)
+- ✅ [3.2 Docs follow every write](FEATURES.md#docs-follow-writes)
+- ✅ [3.3 A check for a doc out of date](FEATURES.md#stale-doc-check)
+- ✅ [4.1 One text file as the store](FEATURES.md#one-text-file)
+- ✅ [4.2 Merge item by item](FEATURES.md#merge-by-item)
+- ✅ [4.3 Docs are never a conflict](FEATURES.md#docs-never-conflict)
+- ✅ [4.4 Set up a clone](FEATURES.md#clone-setup)
+- ✅ [4.5 A check for the store](FEATURES.md#store-check)
+- ✅ [5.1 A built-in preset](FEATURES.md#built-in-preset)
 
 ---
 
 ## 2 pmo manages itself
-<a id="w9s6d"></a>
+<a id="manages-itself"></a>
 
-`w9s6d` · ✅ verified
+`manages-itself` · ✅ verified
 
 this project's features, roadmap and open problems live in its own store
 
@@ -62,55 +62,55 @@ Proven on 2026-12-08: this project's features, checkpoints, issues and bugs were
 ---
 
 ## 3 The whole doc set is in the store
-<a id="erwmv"></a>
+<a id="docs-in-store"></a>
 
-`erwmv` · ⬜ agreed
+`docs-in-store` · ⬜ agreed
 
 no doc of a project is written by hand
 
 **Delivers** (3):
 
-- ⬜ [3.4 Narrative docs in the store](FEATURES.md#ybjyr)
-- ⬜ [3.6 A doc for issues and bugs](FEATURES.md#th0g0)
-- ⬜ [5.2 Modules](FEATURES.md#h742k)
+- ⬜ [3.4 Narrative docs in the store](FEATURES.md#narrative-docs)
+- ⬜ [3.6 A doc for issues and bugs](FEATURES.md#issue-doc)
+- ⬜ [5.2 Modules](FEATURES.md#modules)
 
 **Blocked by** (1):
 
-- ⬜ [3.4 Narrative docs in the store](FEATURES.md#ybjyr)
+- ⬜ [3.4 Narrative docs in the store](FEATURES.md#narrative-docs)
 
 ---
 
 ## 4 Views
-<a id="w4cmg"></a>
+<a id="views"></a>
 
-`w4cmg` · ⬜ agreed
+`views` · ⬜ agreed
 
 a board, a summary and search over the same items
 
 **Delivers** (5):
 
-- ⬜ [2.4 Search the text](FEATURES.md#fg6nv)
-- ⬜ [2.5 A board by stage](FEATURES.md#j8v84)
-- 💭 [2.6 A summary](FEATURES.md#f0xp6)
-- 💭 [2.7 Saved queries](FEATURES.md#jbttj)
-- 💭 [3.5 A page to look at](FEATURES.md#b4whq)
+- ⬜ [2.4 Search the text](FEATURES.md#search-text)
+- ⬜ [2.5 A board by stage](FEATURES.md#board)
+- 💭 [2.6 A summary](FEATURES.md#summary)
+- 💭 [2.7 Saved queries](FEATURES.md#saved-queries)
+- 💭 [3.5 A page to look at](FEATURES.md#html-page)
 
 ---
 
 ## 5 Others can use it
-<a id="p7k52"></a>
+<a id="others-can-use"></a>
 
-`p7k52` · 💭 idea
+`others-can-use` · 💭 idea
 
 a contributor installs it and works in a shared repository
 
 **Delivers** (1):
 
-- 💭 [5.5 A preset others can write](FEATURES.md#yj0h1)
+- 💭 [5.5 A preset others can write](FEATURES.md#custom-preset)
 
 **Blocked by** (4):
 
-- ⬜ 2 GitHub's merge button does not run the pmo merge (`p77s7`)
-- ⬜ 4 Linux is not tested (`dh4wa`)
-- ⬜ 5 Links in the docs are not proven on GitHub (`v0gvm`)
-- ⬜ 6 There is no way to install pmo but to build it (`nvvf8`)
+- ⬜ 2 GitHub's merge button does not run the pmo merge (`github-merge-button`)
+- ⬜ 4 Linux is not tested (`linux-untested`)
+- ⬜ 5 Links in the docs are not proven on GitHub (`doc-links-on-github`)
+- ⬜ 6 There is no way to install pmo but to build it (`no-install-path`)

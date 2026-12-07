@@ -1,6 +1,288 @@
 pmo 1
 
-== aqdhm
+== add-item
+kind: feature
+
+title: Add an item
+
+summary: `pmo add` creates it with a new ID
+
+status: verified
+
+parent: keeping-items
+
+rank: i
+
+== asking
+kind: feature
+
+title: Asking
+
+summary: an answer from one call, with no file to read
+
+status: building
+
+rank: j
+
+== batch-changes
+kind: feature
+
+title: Several changes in one call
+
+summary: many adds, sets and links in one step, written once
+
+status: agreed
+
+priority: P2
+
+parent: keeping-items
+
+rank: p
+
+---
+Loading this project took 85 calls, and each one wrote the store and both docs again. A script had to carry the new IDs from one call to the next.
+
+== board
+kind: feature
+
+title: A board by stage
+
+summary: one column for each stage of the pipeline
+
+status: agreed
+
+priority: P2
+
+parent: asking
+
+rank: m
+
+== built-in-preset
+kind: feature
+
+title: A built-in preset
+
+summary: features, checkpoints, issues, bugs and tasks, with 7 stages
+
+status: verified
+
+parent: method
+
+rank: i
+
+== change-item
+kind: feature
+
+title: Change an item
+
+summary: `pmo set` changes its fields or its body
+
+status: verified
+
+parent: keeping-items
+
+rank: j
+
+== class-and-effort
+kind: feature
+
+title: Class and effort
+
+summary: what a feature is worth and how large it is, for a view that weighs one against the other
+
+status: idea
+
+parent: method
+
+rank: k
+
+== clone-setup
+kind: feature
+
+title: Set up a clone
+
+summary: `pmo init` tells git to merge the store and the docs with pmo
+
+status: verified
+
+parent: working-with-git
+
+rank: l
+
+== custom-preset
+kind: feature
+
+title: A preset others can write
+
+summary: another method on the same engine
+
+status: idea
+
+parent: method
+
+rank: m
+
+== doc-links-on-github
+kind: issue
+
+title: Links in the docs are not proven on GitHub
+
+summary: whether a link to an item jumps to it on a GitHub page
+
+status: agreed
+
+priority: P2
+
+rank: w
+
+link: blocks others-can-use
+
+== doc-stale-after-merge
+kind: issue
+
+title: A doc can be left out of date by a merge
+
+summary: when both branches changed the same lines of a doc, one side is kept until the next `pmo render`
+
+status: agreed
+
+priority: P2
+
+rank: u
+
+---
+See [[docs-never-conflict]]. `pmo render --check` catches it.
+
+== docs-follow-writes
+kind: feature
+
+title: Docs follow every write
+
+summary: a command that changes the store writes the docs again
+
+status: verified
+
+parent: docs-from-store
+
+rank: j
+
+== docs-from-store
+kind: feature
+
+title: Docs from the store
+
+summary: every doc is a view that pmo writes
+
+status: building
+
+rank: k
+
+== docs-in-store
+kind: checkpoint
+
+title: The whole doc set is in the store
+
+summary: no doc of a project is written by hand
+
+status: agreed
+
+rank: p
+
+link: delivers issue-doc
+
+link: delivers modules
+
+link: delivers narrative-docs
+
+== docs-never-conflict
+kind: feature
+
+title: Docs are never a conflict
+
+summary: git merges a generated doc with pmo, and a doc it cannot merge is written again
+
+status: verified
+
+parent: working-with-git
+
+rank: k
+
+== feature-and-roadmap-docs
+kind: feature
+
+title: The feature and roadmap docs
+
+summary: `pmo render` writes `FEATURES.md` and `ROADMAP.md`
+
+status: verified
+
+parent: docs-from-store
+
+rank: i
+
+== github-merge-button
+kind: issue
+
+title: GitHub's merge button does not run the pmo merge
+
+summary: a pull request that git cannot merge line by line has to be merged on a machine
+
+status: agreed
+
+priority: P2
+
+rank: t
+
+link: blocks others-can-use
+
+---
+This limits [[merge-by-item]] to merges done where pmo is installed.
+
+== html-page
+kind: feature
+
+title: A page to look at
+
+summary: an HTML view of the same items
+
+status: idea
+
+parent: docs-from-store
+
+rank: m
+
+== id-by-its-start
+kind: feature
+
+title: Name an item by the start of its ID
+
+summary: any start that fits one item only
+
+status: verified
+
+parent: keeping-items
+
+rank: o
+
+== issue-doc
+kind: feature
+
+title: A doc for issues and bugs
+
+summary: issues and bugs are in the store and in no doc, so a reader without pmo cannot see them
+
+status: agreed
+
+priority: P1
+
+parent: docs-from-store
+
+rank: n
+
+---
+Found on 2026-12-08, when this project's own open problems were loaded: `pmo list --kind issue,bug` shows them and no generated doc does.
+
+== keeping-items
 kind: feature
 
 title: Keeping items
@@ -11,33 +293,7 @@ status: verified
 
 rank: i
 
-== b4whq
-kind: feature
-
-title: A page to look at
-
-summary: an HTML view of the same items
-
-status: idea
-
-parent: tt65v
-
-rank: m
-
-== cm4cc
-kind: feature
-
-title: Place an item
-
-summary: `pmo move` changes its parent or its place and touches no other item
-
-status: verified
-
-parent: aqdhm
-
-rank: k
-
-== dh4wa
+== linux-untested
 kind: issue
 
 title: Linux is not tested
@@ -50,156 +306,36 @@ priority: P1
 
 rank: v
 
-link: blocks p7k52
+link: blocks others-can-use
 
-== djzpk
+== list-items
 kind: feature
 
-title: A check for the store
+title: List items
 
-summary: `pmo check` lists what a merge left broken
+summary: `pmo list` filters by kind, status, priority and branch
 
 status: verified
 
-parent: hedkc
-
-rank: m
-
-== dp6b6
-kind: feature
-
-title: Remove an item
-
-summary: `pmo rm` refuses while something still points at it
-
-status: verified
-
-parent: aqdhm
-
-rank: m
-
-== erwmv
-kind: checkpoint
-
-title: The whole doc set is in the store
-
-summary: no doc of a project is written by hand
-
-status: agreed
-
-rank: p
-
-link: delivers h742k
-
-link: delivers th0g0
-
-link: delivers ybjyr
-
-== f0xp6
-kind: feature
-
-title: A summary
-
-summary: counts by kind, stage and module
-
-status: idea
-
-parent: y04s8
-
-rank: n
-
-== f4kg7
-kind: feature
-
-title: The method
-
-summary: which kinds, stages and docs exist is data on top of the engine
-
-status: building
-
-rank: m
-
-== fg6nv
-kind: feature
-
-title: Search the text
-
-summary: full-text search over titles and bodies
-
-status: agreed
-
-priority: P2
-
-parent: y04s8
-
-rank: l
-
-== g3fht
-kind: feature
-
-title: Docs are never a conflict
-
-summary: git merges a generated doc with pmo, and a doc it cannot merge is written again
-
-status: verified
-
-parent: hedkc
-
-rank: k
-
-== gvdx1
-kind: feature
-
-title: See one item
-
-summary: `pmo show` prints its fields, its links in both directions and what refers to it
-
-status: verified
-
-parent: y04s8
-
-rank: i
-
-== h6qxb
-kind: feature
-
-title: Class and effort
-
-summary: what a feature is worth and how large it is, for a view that weighs one against the other
-
-status: idea
-
-parent: f4kg7
-
-rank: k
-
-== h742k
-kind: feature
-
-title: Modules
-
-summary: a unit of management with its own roadmap, which items may point across
-
-status: agreed
-
-priority: P1
-
-parent: f4kg7
+parent: asking
 
 rank: j
 
-== hedkc
-kind: feature
+== manages-itself
+kind: checkpoint
 
-title: Working with git
+title: pmo manages itself
 
-summary: the store is text that git can merge
+summary: this project's features, roadmap and open problems live in its own store
 
 status: verified
 
-rank: l
+rank: o
 
-== j22ph
+---
+Proven on 2026-12-08: this project's features, checkpoints, issues and bugs were loaded with the `pmo` command alone, `pmo check` and `pmo render --check` both pass, and `AGENTS.md` tells every session to work through pmo.
+
+== markdown-in-titles
 kind: bug
 
 title: A title with Markdown characters can break a doc
@@ -212,22 +348,197 @@ priority: P3
 
 rank: x
 
-== j8v84
+== merge-by-item
 kind: feature
 
-title: A board by stage
+title: Merge item by item
 
-summary: one column for each stage of the pipeline
+summary: two people who change different fields of one item both keep their change
 
-status: agreed
+status: verified
 
-priority: P2
+parent: working-with-git
 
-parent: y04s8
+rank: j
+
+== method
+kind: feature
+
+title: The method
+
+summary: which kinds, stages and docs exist is data on top of the engine
+
+status: building
 
 rank: m
 
-== jbttj
+== modules
+kind: feature
+
+title: Modules
+
+summary: a unit of management with its own roadmap, which items may point across
+
+status: agreed
+
+priority: P1
+
+parent: method
+
+rank: j
+
+== narrative-docs
+kind: feature
+
+title: Narrative docs in the store
+
+summary: the proposal, the philosophy and the design notes as items
+
+status: agreed
+
+priority: P1
+
+parent: docs-from-store
+
+rank: l
+
+link: blocks docs-in-store
+
+---
+Until this is built, the hand-written docs link to items the old way. This is the largest part of the first pain that is still open.
+
+== no-install-path
+kind: issue
+
+title: There is no way to install pmo but to build it
+
+summary: a contributor needs Go
+
+status: agreed
+
+priority: P1
+
+rank: y
+
+link: blocks others-can-use
+
+== non-ascii-titles
+kind: bug
+
+title: A title with letters outside ASCII gives a poor ID
+
+summary: "Café menu" becomes caf-menu, and a title with no Latin letters gives none
+
+status: agreed
+
+priority: P3
+
+rank: zi
+
+== one-text-file
+kind: feature
+
+title: One text file as the store
+
+summary: `project.pmo`, where the same items always give the same bytes
+
+status: verified
+
+parent: working-with-git
+
+rank: i
+
+== others-can-use
+kind: checkpoint
+
+title: Others can use it
+
+summary: a contributor installs it and works in a shared repository
+
+status: idea
+
+rank: r
+
+link: delivers custom-preset
+
+== place-item
+kind: feature
+
+title: Place an item
+
+summary: `pmo move` changes its parent or its place and touches no other item
+
+status: verified
+
+parent: keeping-items
+
+rank: k
+
+== random-ids
+kind: issue
+
+title: People had to read random IDs
+
+summary: an ID such as erwmv says nothing, and it shows in every doc line and in what an agent tells a person
+
+status: verified
+
+priority: P0
+
+rank: z
+
+---
+Found on 2026-12-08, the first time an agent reported on this project: it called checkpoints `erwmv` and `th0g0`, and the owner could not tell which was which.
+
+An ID is now a name such as `docs-in-store`, chosen when the item is made. `pmo rename` changes one that no longer fits, and the item keeps its former names.
+
+Proven on 2026-12-08: all 49 items of this project were renamed with `pmo rename`, and `pmo check` and `pmo render --check` both pass.
+
+== refer-in-text
+kind: feature
+
+title: Refer to an item in text
+
+summary: `[[id]]` in a body, checked on write and shown as number, title and link
+
+status: verified
+
+parent: keeping-items
+
+rank: n
+
+---
+A reference is stored with the full ID, so a rename or a move of the target changes nothing here.
+
+A `[[id]]` inside code is left alone.
+
+== relate-items
+kind: feature
+
+title: Relate two items
+
+summary: `pmo link` and `pmo unlink`, with each relation readable from both ends
+
+status: verified
+
+parent: keeping-items
+
+rank: l
+
+== remove-item
+kind: feature
+
+title: Remove an item
+
+summary: `pmo rm` refuses while something still points at it
+
+status: verified
+
+parent: keeping-items
+
+rank: m
+
+== saved-queries
 kind: feature
 
 title: Saved queries
@@ -236,27 +547,29 @@ summary: a named question that comes back as a command
 
 status: idea
 
-parent: y04s8
+parent: asking
 
 rank: o
 
 ---
 The commands are the contract and the tables are not. A saved query lets a project ask its own questions without reading the tables directly.
 
-== jgyqa
+== search-text
 kind: feature
 
-title: Change an item
+title: Search the text
 
-summary: `pmo set` changes its fields or its body
+summary: full-text search over titles and bodies
 
-status: verified
+status: agreed
 
-parent: aqdhm
+priority: P2
 
-rank: j
+parent: asking
 
-== jq55k
+rank: l
+
+== see-tree
 kind: feature
 
 title: See the tree
@@ -265,24 +578,24 @@ summary: `pmo tree` prints the outline with status marks
 
 status: verified
 
-parent: y04s8
+parent: asking
 
 rank: k
 
-== mx95g
+== show-item
 kind: feature
 
-title: List items
+title: See one item
 
-summary: `pmo list` filters by kind, status, priority and branch
+summary: `pmo show` prints its fields, its links in both directions and what refers to it
 
 status: verified
 
-parent: y04s8
+parent: asking
 
-rank: j
+rank: i
 
-== n18jb
+== slow-on-large-store
 kind: issue
 
 title: A command is slow on a large store
@@ -298,296 +611,33 @@ rank: s
 ---
 Every run parses the whole file and fills an in-memory database. Reported by the worker that built version 1, and not measured again since.
 
-== nbc5v
-kind: issue
-
-title: A doc can be left out of date by a merge
-
-summary: when both branches changed the same lines of a doc, one side is kept until the next `pmo render`
-
-status: agreed
-
-priority: P2
-
-rank: u
-
----
-See [[g3fht]]. `pmo render --check` catches it.
-
-== nvvf8
-kind: issue
-
-title: There is no way to install pmo but to build it
-
-summary: a contributor needs Go
-
-status: agreed
-
-priority: P1
-
-rank: y
-
-link: blocks p7k52
-
-== p77s7
-kind: issue
-
-title: GitHub's merge button does not run the pmo merge
-
-summary: a pull request that git cannot merge line by line has to be merged on a machine
-
-status: agreed
-
-priority: P2
-
-rank: t
-
-link: blocks p7k52
-
----
-This limits [[qrw4t]] to merges done where pmo is installed.
-
-== p7k52
-kind: checkpoint
-
-title: Others can use it
-
-summary: a contributor installs it and works in a shared repository
-
-status: idea
-
-rank: r
-
-link: delivers yj0h1
-
-== p873c
+== stale-doc-check
 kind: feature
 
-title: Docs follow every write
+title: A check for a doc out of date
 
-summary: a command that changes the store writes the docs again
+summary: `pmo render --check`, made for CI
 
 status: verified
 
-parent: tt65v
-
-rank: j
-
-== qrw4t
-kind: feature
-
-title: Merge item by item
-
-summary: two people who change different fields of one item both keep their change
-
-status: verified
-
-parent: hedkc
-
-rank: j
-
-== rjw7m
-kind: feature
-
-title: Set up a clone
-
-summary: `pmo init` tells git to merge the store and the docs with pmo
-
-status: verified
-
-parent: hedkc
-
-rank: l
-
-== rpwp3
-kind: feature
-
-title: Several changes in one call
-
-summary: many adds, sets and links in one step, written once
-
-status: agreed
-
-priority: P2
-
-parent: aqdhm
-
-rank: p
-
----
-Loading this project took 85 calls, and each one wrote the store and both docs again. A script had to carry the new IDs from one call to the next.
-
-== s4bvh
-kind: feature
-
-title: A built-in preset
-
-summary: features, checkpoints, issues, bugs and tasks, with 7 stages
-
-status: verified
-
-parent: f4kg7
-
-rank: i
-
-== th0g0
-kind: feature
-
-title: A doc for issues and bugs
-
-summary: issues and bugs are in the store and in no doc, so a reader without pmo cannot see them
-
-status: agreed
-
-priority: P1
-
-parent: tt65v
-
-rank: n
-
----
-Found on 2026-12-08, when this project's own open problems were loaded: `pmo list --kind issue,bug` shows them and no generated doc does.
-
-== tt65v
-kind: feature
-
-title: Docs from the store
-
-summary: every doc is a view that pmo writes
-
-status: building
+parent: docs-from-store
 
 rank: k
 
-== v0gvm
-kind: issue
-
-title: Links in the docs are not proven on GitHub
-
-summary: whether a link to an item jumps to it on a GitHub page
-
-status: agreed
-
-priority: P2
-
-rank: w
-
-link: blocks p7k52
-
-== w2z9s
+== store-check
 kind: feature
 
-title: The feature and roadmap docs
+title: A check for the store
 
-summary: `pmo render` writes `FEATURES.md` and `ROADMAP.md`
+summary: `pmo check` lists what a merge left broken
 
 status: verified
 
-parent: tt65v
+parent: working-with-git
 
-rank: i
+rank: m
 
-== w3fp2
-kind: feature
-
-title: Add an item
-
-summary: `pmo add` creates it with a new ID
-
-status: verified
-
-parent: aqdhm
-
-rank: i
-
-== w4cmg
-kind: checkpoint
-
-title: Views
-
-summary: a board, a summary and search over the same items
-
-status: agreed
-
-rank: q
-
-link: delivers b4whq
-
-link: delivers f0xp6
-
-link: delivers fg6nv
-
-link: delivers j8v84
-
-link: delivers jbttj
-
-== w64vk
-kind: issue
-
-title: People have to read random IDs
-
-summary: an ID such as erwmv says nothing, and it shows in every doc line and in what an agent tells a person
-
-status: building
-
-priority: P0
-
-rank: z
-
-== w8qby
-kind: feature
-
-title: Relate two items
-
-summary: `pmo link` and `pmo unlink`, with each relation readable from both ends
-
-status: verified
-
-parent: aqdhm
-
-rank: l
-
-== w9s6d
-kind: checkpoint
-
-title: pmo manages itself
-
-summary: this project's features, roadmap and open problems live in its own store
-
-status: verified
-
-rank: o
-
----
-Proven on 2026-12-08: this project's features, checkpoints, issues and bugs were loaded with the `pmo` command alone, `pmo check` and `pmo render --check` both pass, and `AGENTS.md` tells every session to work through pmo.
-
-== whrh2
-kind: feature
-
-title: Name an item by the start of its ID
-
-summary: any start that fits one item only
-
-status: verified
-
-parent: aqdhm
-
-rank: o
-
-== wq8c3
-kind: feature
-
-title: Tags
-
-summary: a free label a person adds with a command
-
-status: idea
-
-parent: f4kg7
-
-rank: l
-
-== wz0s4
+== store-works
 kind: checkpoint
 
 title: The store works
@@ -598,131 +648,101 @@ status: verified
 
 rank: n
 
-link: delivers cm4cc
+link: delivers add-item
 
-link: delivers djzpk
+link: delivers built-in-preset
 
-link: delivers dp6b6
+link: delivers change-item
 
-link: delivers g3fht
+link: delivers clone-setup
 
-link: delivers gvdx1
+link: delivers docs-follow-writes
 
-link: delivers jgyqa
+link: delivers docs-never-conflict
 
-link: delivers jq55k
+link: delivers feature-and-roadmap-docs
 
-link: delivers mx95g
+link: delivers id-by-its-start
 
-link: delivers p873c
+link: delivers list-items
 
-link: delivers qrw4t
+link: delivers merge-by-item
 
-link: delivers rjw7m
+link: delivers one-text-file
 
-link: delivers s4bvh
+link: delivers place-item
 
-link: delivers w2z9s
+link: delivers refer-in-text
 
-link: delivers w3fp2
+link: delivers relate-items
 
-link: delivers w8qby
+link: delivers remove-item
 
-link: delivers whrh2
+link: delivers see-tree
 
-link: delivers y9gh5
+link: delivers show-item
 
-link: delivers yfnd2
+link: delivers stale-doc-check
 
-link: delivers zh8kq
+link: delivers store-check
 
 ---
 Proven on 2026-12-08 with the feature tree and the roadmap of a real project of 32 items: a rename changed 1 line of the store and left no old title in either doc, a reorder changed 1 line, and two branches that changed the same item merged with no file left unmerged.
 
-== y04s8
+== summary
 kind: feature
 
-title: Asking
+title: A summary
 
-summary: an answer from one call, with no file to read
-
-status: building
-
-rank: j
-
-== y9gh5
-kind: feature
-
-title: One text file as the store
-
-summary: `project.pmo`, where the same items always give the same bytes
-
-status: verified
-
-parent: hedkc
-
-rank: i
-
-== ybjyr
-kind: feature
-
-title: Narrative docs in the store
-
-summary: the proposal, the philosophy and the design notes as items
-
-status: agreed
-
-priority: P1
-
-parent: tt65v
-
-rank: l
-
-link: blocks erwmv
-
----
-Until this is built, the hand-written docs link to items the old way. This is the largest part of the first pain that is still open.
-
-== yfnd2
-kind: feature
-
-title: A check for a doc out of date
-
-summary: `pmo render --check`, made for CI
-
-status: verified
-
-parent: tt65v
-
-rank: k
-
-== yj0h1
-kind: feature
-
-title: A preset others can write
-
-summary: another method on the same engine
+summary: counts by kind, stage and module
 
 status: idea
 
-parent: f4kg7
-
-rank: m
-
-== zh8kq
-kind: feature
-
-title: Refer to an item in text
-
-summary: `[[id]]` in a body, checked on write and shown as number, title and link
-
-status: verified
-
-parent: aqdhm
+parent: asking
 
 rank: n
 
----
-A reference is stored with the full ID, so a rename or a move of the target changes nothing here.
+== tags
+kind: feature
 
-A `[[id]]` inside code is left alone.
+title: Tags
+
+summary: a free label a person adds with a command
+
+status: idea
+
+parent: method
+
+rank: l
+
+== views
+kind: checkpoint
+
+title: Views
+
+summary: a board, a summary and search over the same items
+
+status: agreed
+
+rank: q
+
+link: delivers board
+
+link: delivers html-page
+
+link: delivers saved-queries
+
+link: delivers search-text
+
+link: delivers summary
+
+== working-with-git
+kind: feature
+
+title: Working with git
+
+summary: the store is text that git can merge
+
+status: verified
+
+rank: l

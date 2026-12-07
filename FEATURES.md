@@ -8,112 +8,112 @@ Status: 💭 idea · ⬜ agreed · 📐 specced · 🟨 building · ❔ claimed 
 
 ```
 Features
-├── ✅ 1 Keeping items — every item lives once, in one store  [aqdhm]
-│   ├── ✅ 1.1 Add an item — `pmo add` creates it with a new ID  [w3fp2]
-│   ├── ✅ 1.2 Change an item — `pmo set` changes its fields or its body  [jgyqa]
-│   ├── ✅ 1.3 Place an item — `pmo move` changes its parent or its place and touches no other item  [cm4cc]
-│   ├── ✅ 1.4 Relate two items — `pmo link` and `pmo unlink`, with each relation readable from both ends  [w8qby]
-│   ├── ✅ 1.5 Remove an item — `pmo rm` refuses while something still points at it  [dp6b6]
-│   ├── ✅ 1.6 Refer to an item in text — `[[id]]` in a body, checked on write and shown as number, title and link  [zh8kq]
-│   ├── ✅ 1.7 Name an item by the start of its ID — any start that fits one item only  [whrh2]
-│   └── ⬜ 1.8 Several changes in one call — many adds, sets and links in one step, written once  [rpwp3]
-├── 🟨 2 Asking — an answer from one call, with no file to read  [y04s8]
-│   ├── ✅ 2.1 See one item — `pmo show` prints its fields, its links in both directions and what refers to it  [gvdx1]
-│   ├── ✅ 2.2 List items — `pmo list` filters by kind, status, priority and branch  [mx95g]
-│   ├── ✅ 2.3 See the tree — `pmo tree` prints the outline with status marks  [jq55k]
-│   ├── ⬜ 2.4 Search the text — full-text search over titles and bodies  [fg6nv]
-│   ├── ⬜ 2.5 A board by stage — one column for each stage of the pipeline  [j8v84]
-│   ├── 💭 2.6 A summary — counts by kind, stage and module  [f0xp6]
-│   └── 💭 2.7 Saved queries — a named question that comes back as a command  [jbttj]
-├── 🟨 3 Docs from the store — every doc is a view that pmo writes  [tt65v]
-│   ├── ✅ 3.1 The feature and roadmap docs — `pmo render` writes `FEATURES.md` and `ROADMAP.md`  [w2z9s]
-│   ├── ✅ 3.2 Docs follow every write — a command that changes the store writes the docs again  [p873c]
-│   ├── ✅ 3.3 A check for a doc out of date — `pmo render --check`, made for CI  [yfnd2]
-│   ├── ⬜ 3.4 Narrative docs in the store — the proposal, the philosophy and the design notes as items  [ybjyr]
-│   ├── 💭 3.5 A page to look at — an HTML view of the same items  [b4whq]
-│   └── ⬜ 3.6 A doc for issues and bugs — issues and bugs are in the store and in no doc, so a reader without pmo cannot see them  [th0g0]
-├── ✅ 4 Working with git — the store is text that git can merge  [hedkc]
-│   ├── ✅ 4.1 One text file as the store — `project.pmo`, where the same items always give the same bytes  [y9gh5]
-│   ├── ✅ 4.2 Merge item by item — two people who change different fields of one item both keep their change  [qrw4t]
-│   ├── ✅ 4.3 Docs are never a conflict — git merges a generated doc with pmo, and a doc it cannot merge is written again  [g3fht]
-│   ├── ✅ 4.4 Set up a clone — `pmo init` tells git to merge the store and the docs with pmo  [rjw7m]
-│   └── ✅ 4.5 A check for the store — `pmo check` lists what a merge left broken  [djzpk]
-└── 🟨 5 The method — which kinds, stages and docs exist is data on top of the engine  [f4kg7]
-    ├── ✅ 5.1 A built-in preset — features, checkpoints, issues, bugs and tasks, with 7 stages  [s4bvh]
-    ├── ⬜ 5.2 Modules — a unit of management with its own roadmap, which items may point across  [h742k]
-    ├── 💭 5.3 Class and effort — what a feature is worth and how large it is, for a view that weighs one against the other  [h6qxb]
-    ├── 💭 5.4 Tags — a free label a person adds with a command  [wq8c3]
-    └── 💭 5.5 A preset others can write — another method on the same engine  [yj0h1]
+├── ✅ 1 Keeping items — every item lives once, in one store  [keeping-items]
+│   ├── ✅ 1.1 Add an item — `pmo add` creates it with a new ID  [add-item]
+│   ├── ✅ 1.2 Change an item — `pmo set` changes its fields or its body  [change-item]
+│   ├── ✅ 1.3 Place an item — `pmo move` changes its parent or its place and touches no other item  [place-item]
+│   ├── ✅ 1.4 Relate two items — `pmo link` and `pmo unlink`, with each relation readable from both ends  [relate-items]
+│   ├── ✅ 1.5 Remove an item — `pmo rm` refuses while something still points at it  [remove-item]
+│   ├── ✅ 1.6 Refer to an item in text — `[[id]]` in a body, checked on write and shown as number, title and link  [refer-in-text]
+│   ├── ✅ 1.7 Name an item by the start of its ID — any start that fits one item only  [id-by-its-start]
+│   └── ⬜ 1.8 Several changes in one call — many adds, sets and links in one step, written once  [batch-changes]
+├── 🟨 2 Asking — an answer from one call, with no file to read  [asking]
+│   ├── ✅ 2.1 See one item — `pmo show` prints its fields, its links in both directions and what refers to it  [show-item]
+│   ├── ✅ 2.2 List items — `pmo list` filters by kind, status, priority and branch  [list-items]
+│   ├── ✅ 2.3 See the tree — `pmo tree` prints the outline with status marks  [see-tree]
+│   ├── ⬜ 2.4 Search the text — full-text search over titles and bodies  [search-text]
+│   ├── ⬜ 2.5 A board by stage — one column for each stage of the pipeline  [board]
+│   ├── 💭 2.6 A summary — counts by kind, stage and module  [summary]
+│   └── 💭 2.7 Saved queries — a named question that comes back as a command  [saved-queries]
+├── 🟨 3 Docs from the store — every doc is a view that pmo writes  [docs-from-store]
+│   ├── ✅ 3.1 The feature and roadmap docs — `pmo render` writes `FEATURES.md` and `ROADMAP.md`  [feature-and-roadmap-docs]
+│   ├── ✅ 3.2 Docs follow every write — a command that changes the store writes the docs again  [docs-follow-writes]
+│   ├── ✅ 3.3 A check for a doc out of date — `pmo render --check`, made for CI  [stale-doc-check]
+│   ├── ⬜ 3.4 Narrative docs in the store — the proposal, the philosophy and the design notes as items  [narrative-docs]
+│   ├── 💭 3.5 A page to look at — an HTML view of the same items  [html-page]
+│   └── ⬜ 3.6 A doc for issues and bugs — issues and bugs are in the store and in no doc, so a reader without pmo cannot see them  [issue-doc]
+├── ✅ 4 Working with git — the store is text that git can merge  [working-with-git]
+│   ├── ✅ 4.1 One text file as the store — `project.pmo`, where the same items always give the same bytes  [one-text-file]
+│   ├── ✅ 4.2 Merge item by item — two people who change different fields of one item both keep their change  [merge-by-item]
+│   ├── ✅ 4.3 Docs are never a conflict — git merges a generated doc with pmo, and a doc it cannot merge is written again  [docs-never-conflict]
+│   ├── ✅ 4.4 Set up a clone — `pmo init` tells git to merge the store and the docs with pmo  [clone-setup]
+│   └── ✅ 4.5 A check for the store — `pmo check` lists what a merge left broken  [store-check]
+└── 🟨 5 The method — which kinds, stages and docs exist is data on top of the engine  [method]
+    ├── ✅ 5.1 A built-in preset — features, checkpoints, issues, bugs and tasks, with 7 stages  [built-in-preset]
+    ├── ⬜ 5.2 Modules — a unit of management with its own roadmap, which items may point across  [modules]
+    ├── 💭 5.3 Class and effort — what a feature is worth and how large it is, for a view that weighs one against the other  [class-and-effort]
+    ├── 💭 5.4 Tags — a free label a person adds with a command  [tags]
+    └── 💭 5.5 A preset others can write — another method on the same engine  [custom-preset]
 ```
 
 ---
 
 ## 1 Keeping items
-<a id="aqdhm"></a>
+<a id="keeping-items"></a>
 
-`aqdhm` · ✅ verified
+`keeping-items` · ✅ verified
 
 every item lives once, in one store
 
 ### 1.1 Add an item
-<a id="w3fp2"></a>
+<a id="add-item"></a>
 
-`w3fp2` · ✅ verified
+`add-item` · ✅ verified
 
 `pmo add` creates it with a new ID
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#wz0s4)
+- ✅ [1 The store works](ROADMAP.md#store-works)
 
 ### 1.2 Change an item
-<a id="jgyqa"></a>
+<a id="change-item"></a>
 
-`jgyqa` · ✅ verified
+`change-item` · ✅ verified
 
 `pmo set` changes its fields or its body
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#wz0s4)
+- ✅ [1 The store works](ROADMAP.md#store-works)
 
 ### 1.3 Place an item
-<a id="cm4cc"></a>
+<a id="place-item"></a>
 
-`cm4cc` · ✅ verified
+`place-item` · ✅ verified
 
 `pmo move` changes its parent or its place and touches no other item
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#wz0s4)
+- ✅ [1 The store works](ROADMAP.md#store-works)
 
 ### 1.4 Relate two items
-<a id="w8qby"></a>
+<a id="relate-items"></a>
 
-`w8qby` · ✅ verified
+`relate-items` · ✅ verified
 
 `pmo link` and `pmo unlink`, with each relation readable from both ends
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#wz0s4)
+- ✅ [1 The store works](ROADMAP.md#store-works)
 
 ### 1.5 Remove an item
-<a id="dp6b6"></a>
+<a id="remove-item"></a>
 
-`dp6b6` · ✅ verified
+`remove-item` · ✅ verified
 
 `pmo rm` refuses while something still points at it
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#wz0s4)
+- ✅ [1 The store works](ROADMAP.md#store-works)
 
 ### 1.6 Refer to an item in text
-<a id="zh8kq"></a>
+<a id="refer-in-text"></a>
 
-`zh8kq` · ✅ verified
+`refer-in-text` · ✅ verified
 
 `[[id]]` in a body, checked on write and shown as number, title and link
 
@@ -123,23 +123,23 @@ A `[[id]]` inside code is left alone.
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#wz0s4)
+- ✅ [1 The store works](ROADMAP.md#store-works)
 
 ### 1.7 Name an item by the start of its ID
-<a id="whrh2"></a>
+<a id="id-by-its-start"></a>
 
-`whrh2` · ✅ verified
+`id-by-its-start` · ✅ verified
 
 any start that fits one item only
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#wz0s4)
+- ✅ [1 The store works](ROADMAP.md#store-works)
 
 ### 1.8 Several changes in one call
-<a id="rpwp3"></a>
+<a id="batch-changes"></a>
 
-`rpwp3` · ⬜ agreed · P2
+`batch-changes` · ⬜ agreed · P2
 
 many adds, sets and links in one step, written once
 
@@ -148,82 +148,82 @@ Loading this project took 85 calls, and each one wrote the store and both docs a
 ---
 
 ## 2 Asking
-<a id="y04s8"></a>
+<a id="asking"></a>
 
-`y04s8` · 🟨 building
+`asking` · 🟨 building
 
 an answer from one call, with no file to read
 
 ### 2.1 See one item
-<a id="gvdx1"></a>
+<a id="show-item"></a>
 
-`gvdx1` · ✅ verified
+`show-item` · ✅ verified
 
 `pmo show` prints its fields, its links in both directions and what refers to it
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#wz0s4)
+- ✅ [1 The store works](ROADMAP.md#store-works)
 
 ### 2.2 List items
-<a id="mx95g"></a>
+<a id="list-items"></a>
 
-`mx95g` · ✅ verified
+`list-items` · ✅ verified
 
 `pmo list` filters by kind, status, priority and branch
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#wz0s4)
+- ✅ [1 The store works](ROADMAP.md#store-works)
 
 ### 2.3 See the tree
-<a id="jq55k"></a>
+<a id="see-tree"></a>
 
-`jq55k` · ✅ verified
+`see-tree` · ✅ verified
 
 `pmo tree` prints the outline with status marks
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#wz0s4)
+- ✅ [1 The store works](ROADMAP.md#store-works)
 
 ### 2.4 Search the text
-<a id="fg6nv"></a>
+<a id="search-text"></a>
 
-`fg6nv` · ⬜ agreed · P2
+`search-text` · ⬜ agreed · P2
 
 full-text search over titles and bodies
 
 **Delivered by** (1):
 
-- ⬜ [4 Views](ROADMAP.md#w4cmg)
+- ⬜ [4 Views](ROADMAP.md#views)
 
 ### 2.5 A board by stage
-<a id="j8v84"></a>
+<a id="board"></a>
 
-`j8v84` · ⬜ agreed · P2
+`board` · ⬜ agreed · P2
 
 one column for each stage of the pipeline
 
 **Delivered by** (1):
 
-- ⬜ [4 Views](ROADMAP.md#w4cmg)
+- ⬜ [4 Views](ROADMAP.md#views)
 
 ### 2.6 A summary
-<a id="f0xp6"></a>
+<a id="summary"></a>
 
-`f0xp6` · 💭 idea
+`summary` · 💭 idea
 
 counts by kind, stage and module
 
 **Delivered by** (1):
 
-- ⬜ [4 Views](ROADMAP.md#w4cmg)
+- ⬜ [4 Views](ROADMAP.md#views)
 
 ### 2.7 Saved queries
-<a id="jbttj"></a>
+<a id="saved-queries"></a>
 
-`jbttj` · 💭 idea
+`saved-queries` · 💭 idea
 
 a named question that comes back as a command
 
@@ -231,54 +231,54 @@ The commands are the contract and the tables are not. A saved query lets a proje
 
 **Delivered by** (1):
 
-- ⬜ [4 Views](ROADMAP.md#w4cmg)
+- ⬜ [4 Views](ROADMAP.md#views)
 
 ---
 
 ## 3 Docs from the store
-<a id="tt65v"></a>
+<a id="docs-from-store"></a>
 
-`tt65v` · 🟨 building
+`docs-from-store` · 🟨 building
 
 every doc is a view that pmo writes
 
 ### 3.1 The feature and roadmap docs
-<a id="w2z9s"></a>
+<a id="feature-and-roadmap-docs"></a>
 
-`w2z9s` · ✅ verified
+`feature-and-roadmap-docs` · ✅ verified
 
 `pmo render` writes `FEATURES.md` and `ROADMAP.md`
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#wz0s4)
+- ✅ [1 The store works](ROADMAP.md#store-works)
 
 ### 3.2 Docs follow every write
-<a id="p873c"></a>
+<a id="docs-follow-writes"></a>
 
-`p873c` · ✅ verified
+`docs-follow-writes` · ✅ verified
 
 a command that changes the store writes the docs again
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#wz0s4)
+- ✅ [1 The store works](ROADMAP.md#store-works)
 
 ### 3.3 A check for a doc out of date
-<a id="yfnd2"></a>
+<a id="stale-doc-check"></a>
 
-`yfnd2` · ✅ verified
+`stale-doc-check` · ✅ verified
 
 `pmo render --check`, made for CI
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#wz0s4)
+- ✅ [1 The store works](ROADMAP.md#store-works)
 
 ### 3.4 Narrative docs in the store
-<a id="ybjyr"></a>
+<a id="narrative-docs"></a>
 
-`ybjyr` · ⬜ agreed · P1
+`narrative-docs` · ⬜ agreed · P1
 
 the proposal, the philosophy and the design notes as items
 
@@ -286,27 +286,27 @@ Until this is built, the hand-written docs link to items the old way. This is th
 
 **Delivered by** (1):
 
-- ⬜ [3 The whole doc set is in the store](ROADMAP.md#erwmv)
+- ⬜ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
 **Blocks** (1):
 
-- ⬜ [3 The whole doc set is in the store](ROADMAP.md#erwmv)
+- ⬜ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
 ### 3.5 A page to look at
-<a id="b4whq"></a>
+<a id="html-page"></a>
 
-`b4whq` · 💭 idea
+`html-page` · 💭 idea
 
 an HTML view of the same items
 
 **Delivered by** (1):
 
-- ⬜ [4 Views](ROADMAP.md#w4cmg)
+- ⬜ [4 Views](ROADMAP.md#views)
 
 ### 3.6 A doc for issues and bugs
-<a id="th0g0"></a>
+<a id="issue-doc"></a>
 
-`th0g0` · ⬜ agreed · P1
+`issue-doc` · ⬜ agreed · P1
 
 issues and bugs are in the store and in no doc, so a reader without pmo cannot see them
 
@@ -314,124 +314,124 @@ Found on 2026-12-08, when this project's own open problems were loaded: `pmo lis
 
 **Delivered by** (1):
 
-- ⬜ [3 The whole doc set is in the store](ROADMAP.md#erwmv)
+- ⬜ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
 ---
 
 ## 4 Working with git
-<a id="hedkc"></a>
+<a id="working-with-git"></a>
 
-`hedkc` · ✅ verified
+`working-with-git` · ✅ verified
 
 the store is text that git can merge
 
 ### 4.1 One text file as the store
-<a id="y9gh5"></a>
+<a id="one-text-file"></a>
 
-`y9gh5` · ✅ verified
+`one-text-file` · ✅ verified
 
 `project.pmo`, where the same items always give the same bytes
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#wz0s4)
+- ✅ [1 The store works](ROADMAP.md#store-works)
 
 ### 4.2 Merge item by item
-<a id="qrw4t"></a>
+<a id="merge-by-item"></a>
 
-`qrw4t` · ✅ verified
+`merge-by-item` · ✅ verified
 
 two people who change different fields of one item both keep their change
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#wz0s4)
+- ✅ [1 The store works](ROADMAP.md#store-works)
 
 ### 4.3 Docs are never a conflict
-<a id="g3fht"></a>
+<a id="docs-never-conflict"></a>
 
-`g3fht` · ✅ verified
+`docs-never-conflict` · ✅ verified
 
 git merges a generated doc with pmo, and a doc it cannot merge is written again
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#wz0s4)
+- ✅ [1 The store works](ROADMAP.md#store-works)
 
 ### 4.4 Set up a clone
-<a id="rjw7m"></a>
+<a id="clone-setup"></a>
 
-`rjw7m` · ✅ verified
+`clone-setup` · ✅ verified
 
 `pmo init` tells git to merge the store and the docs with pmo
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#wz0s4)
+- ✅ [1 The store works](ROADMAP.md#store-works)
 
 ### 4.5 A check for the store
-<a id="djzpk"></a>
+<a id="store-check"></a>
 
-`djzpk` · ✅ verified
+`store-check` · ✅ verified
 
 `pmo check` lists what a merge left broken
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#wz0s4)
+- ✅ [1 The store works](ROADMAP.md#store-works)
 
 ---
 
 ## 5 The method
-<a id="f4kg7"></a>
+<a id="method"></a>
 
-`f4kg7` · 🟨 building
+`method` · 🟨 building
 
 which kinds, stages and docs exist is data on top of the engine
 
 ### 5.1 A built-in preset
-<a id="s4bvh"></a>
+<a id="built-in-preset"></a>
 
-`s4bvh` · ✅ verified
+`built-in-preset` · ✅ verified
 
 features, checkpoints, issues, bugs and tasks, with 7 stages
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#wz0s4)
+- ✅ [1 The store works](ROADMAP.md#store-works)
 
 ### 5.2 Modules
-<a id="h742k"></a>
+<a id="modules"></a>
 
-`h742k` · ⬜ agreed · P1
+`modules` · ⬜ agreed · P1
 
 a unit of management with its own roadmap, which items may point across
 
 **Delivered by** (1):
 
-- ⬜ [3 The whole doc set is in the store](ROADMAP.md#erwmv)
+- ⬜ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
 ### 5.3 Class and effort
-<a id="h6qxb"></a>
+<a id="class-and-effort"></a>
 
-`h6qxb` · 💭 idea
+`class-and-effort` · 💭 idea
 
 what a feature is worth and how large it is, for a view that weighs one against the other
 
 ### 5.4 Tags
-<a id="wq8c3"></a>
+<a id="tags"></a>
 
-`wq8c3` · 💭 idea
+`tags` · 💭 idea
 
 a free label a person adds with a command
 
 ### 5.5 A preset others can write
-<a id="yj0h1"></a>
+<a id="custom-preset"></a>
 
-`yj0h1` · 💭 idea
+`custom-preset` · 💭 idea
 
 another method on the same engine
 
 **Delivered by** (1):
 
-- 💭 [5 Others can use it](ROADMAP.md#p7k52)
+- 💭 [5 Others can use it](ROADMAP.md#others-can-use)

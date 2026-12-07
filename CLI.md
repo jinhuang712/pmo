@@ -64,9 +64,9 @@ Changes one or more of `title`, `summary`, `status`, `priority` and `kind`. An e
 
 Prints `<id>  <status>  <title>`.
 
-### ⬜ `pmo rename <id> <new-id>`
+### ✅ `pmo rename <id> <new-id>`
 
-Gives an item a new ID, for a name that no longer fits. In the same step it rewrites every `parent`, `link` and reference that points at the item, and keeps the old ID on the item as a former ID, so the old name still finds it. `--forget` keeps no former ID. It fails when the new ID is taken or breaks the rules for an ID.
+Gives an item a new ID, for a name that no longer fits. In the same step it rewrites every `parent`, `link` and reference that points at the item, and keeps the old ID on the item as a former ID, so the old name still finds it. `--forget` keeps no former ID, which suits an item that no other clone has seen, such as one renamed to settle two items that were given the same ID. It fails when the new ID is taken or breaks the rules for an ID.
 
 Prints `<old-id> -> <new-id>  <title>`.
 
@@ -95,7 +95,7 @@ Prints `removed <id>  <title>`.
 
 ### ✅ `pmo show <id>`
 
-Prints the item in full: its ID, number, kind, title, summary, status and priority, its parent and children, its links in both directions with the title of the other item, the items that refer to it, and its body.
+Prints the item in full: its ID, its former IDs, number, kind, title, summary, status and priority, its parent and children, its links in both directions with the title of the other item, the items that refer to it, and its body.
 
 ### ✅ `pmo list`
 

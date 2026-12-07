@@ -10,7 +10,7 @@ Status: 💭 idea · ⬜ agreed · 📐 specced · 🟨 building · ❔ claimed 
 Roadmap
 ├── ✅ 1 The store works — features and the roadmap of a real project load, rename, reorder and merge  [store-works]
 ├── ✅ 2 pmo manages itself — this project's features, roadmap and open problems live in its own store  [manages-itself]
-├── ⬜ 3 The whole doc set is in the store — no doc of a project is written by hand  [docs-in-store]
+├── 🟨 3 The whole doc set is in the store — no doc of a project is written by hand  [docs-in-store]
 ├── ⬜ 4 Views — a board, a summary and search over the same items  [views]
 └── 💭 5 Others can use it — a contributor installs it and works in a shared repository  [others-can-use]
 ```
@@ -64,7 +64,7 @@ Proven on 2026-12-08: this project's features, checkpoints, issues and bugs were
 ## 3 The whole doc set is in the store
 <a id="docs-in-store"></a>
 
-`docs-in-store` · ⬜ agreed
+`docs-in-store` · 🟨 building
 
 no doc of a project is written by hand
 

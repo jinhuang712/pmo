@@ -34,7 +34,7 @@ Status: ✅ built · ⬜ planned.
 
 Called by a person, once per clone. Creates `project.pmo` when there is none. In a git repository it also does 3 things, so that git merges the store and the docs with pmo:
 
-- writes `*.pmo merge=pmo` and, for each doc of the preset, `<doc> merge=pmo-doc` to `.gitattributes`
+- writes `*.pmo merge=pmo` to `.gitattributes`, and the block that names every doc, as `render` does
 - sets `merge.pmo.driver` and `merge.pmo-doc.driver` in the repository's git config
 - adds the lock file to `.gitignore`
 
@@ -63,6 +63,25 @@ Prints `<id>  <status>  <title>`.
 Changes one or more of `title`, `summary`, `status`, `priority` and `kind`. An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
 
 Prints `<id>  <status>  <title>`.
+
+### ⬜ `pmo edit <id> --old <text> --new <text>`
+
+Changes part of a body: it replaces the one place where `<text>` of `--old` stands with the text of `--new`. It fails when the old text is not in the body or is there more than once, so a change never lands in the wrong place. A caller sends only the part that changes, and not the whole body. `--old -` or `--new -` reads that text from stdin.
+
+Prints `<id>  <title>`.
+
+### ⬜ `pmo import <file>`
+
+Called once for each doc that was written by hand. Reads a Markdown file and makes a `doc` item from it, with one `section` item for each heading, nested as the headings are. The first heading of level 1 is the title of the doc, and the text before the first section is its body. A heading inside a code block is text. The doc's `path` is the file, so the next write replaces the file with the generated one.
+
+| Flag | Does |
+|---|---|
+| `--id <id>` | gives the doc that ID. Without it, the ID is made from the file name, such as `proposal` from `PROPOSAL.md` |
+| `--in <id>` | puts the doc under that module |
+
+A section's ID is the doc's ID, a hyphen and the ID made from its title, cut to 40 characters. When two sections of one doc would get the same ID, the later ones get `-2`, `-3` and so on, since an import cannot ask. It fails when the file is already a generated doc, or when the doc's ID is taken.
+
+Prints `<id>  <n> sections  <path>`.
 
 ### ✅ `pmo rename <id> <new-id>`
 
@@ -112,9 +131,11 @@ Prints the items as an outline, each line with the status mark, the number, the 
 
 ### ✅ `pmo render`
 
-Writes the docs of the preset next to the store. Each doc starts with a comment that says it is generated and must not be edited. A reference in a body becomes the item's number, title and link. Prints one line for each file it wrote or left unchanged.
+Writes every doc of the project: the docs the preset makes from the items of a kind, and one file for each `doc` item. *Docs* below says where each one goes. Each doc starts with a comment that says it is generated and must not be edited. A reference in a body becomes the item's number, title and link. Prints one line for each file it wrote or left unchanged.
 
 `--check` writes nothing, prints each doc that is out of date and exits with `4` when there is one.
+
+`render` also keeps a block in `.gitattributes` that names every doc it writes with `merge=pmo-doc`, so git merges each of them with pmo. `render --check` reports that block when it is out of date.
 
 A person runs `render` after a git merge or rebase, and commits the result. `render --check` belongs in CI, where it catches a doc that was edited by hand or left behind by a merge.
 
@@ -136,16 +157,31 @@ Prints the version of pmo and the format version it writes.
 
 ---
 
-## The preset of version 1
+## The preset
 
 One preset is built in. It is data in one place of the code, and no command reads a kind, a status or a link type from anywhere else.
 
-| Kind | May sit under | Doc |
-|---|---|---|
-| `feature` | `feature`, to 3 levels | `FEATURES.md` |
-| `checkpoint` | `checkpoint`, to 2 levels | `ROADMAP.md` |
-| `issue` · `bug` | nothing | none yet |
-| `task` | any item | none yet |
+| Kind | May sit under | Has | Written as |
+|---|---|---|---|
+| `module` | nothing | a `path` | a folder for the docs of its items |
+| `doc` | a `module`, or nothing | a `path` | the file at its `path` |
+| `section` | a `doc` or a `section`, to 5 levels | | a heading in its doc |
+| `feature` | a `feature`, to 3 levels, or a `module` | a status | `FEATURES.md` |
+| `checkpoint` | a `checkpoint`, to 2 levels, or a `module` | a status | `ROADMAP.md` |
+| `issue` · `bug` | a `module`, or nothing | a status | `ISSUES.md` |
+| `task` | any item but a `module`, a `doc` or a `section` | a status | none yet |
+
+A kind with no status takes none, and a kind with a `path` needs one. `set` takes `path=<value>` for those kinds.
+
+### Docs
+
+- **A module is a unit of management**: a part of the project with its own features, roadmap and issues. An item belongs to the module it sits under, directly or through its parents, and to none when it sits under none. `pmo move <id> --in <module>` moves it to another one. A link or a reference may point at any item of any module.
+- **Each module has its own docs.** `FEATURES.md`, `ROADMAP.md` and `ISSUES.md` of a module are written into the folder at its `path`. Those of the items under no module are written next to the store. Numbers start again in each module.
+- **A doc with no item is not written.** The command that removes the last item of a doc, or that changes a `path`, also removes the file it leaves behind.
+- **`ISSUES.md` has one part for issues and one for bugs**, each numbered on its own and ordered by rank.
+- **A `doc` item is a doc someone wrote**: its title is the heading of level 1, its body is the text under it, and each `section` under it is a heading with its own body, one level deeper for each level of nesting. A section shows no ID line and no status. It carries an anchor with its ID, so a reference can point at it.
+- **A reference becomes a link** from the doc it is written in to the doc that holds the target, as a relative path: `[[push-back]]` in `docs/app/PROPOSAL.md` becomes `[1.4 Push back](FEATURES.md#push-back)` when that feature is in the same module, and `[1.4 Push back](../../FEATURES.md#push-back)` when it is under none. A reference to a section shows the section's title, and one to a doc shows the doc's title.
+- **Two docs never share a file.** A `path` that another item holds, or that a doc of the preset would use, is refused.
 
 | Status | Mark | Means |
 |---|---|---|
@@ -161,7 +197,7 @@ Any status may follow any other. Priorities are `P0` to `P3`.
 
 | Link type | From | To | Read backwards as |
 |---|---|---|---|
-| `delivers` | `checkpoint` | any item | `delivered-by` |
+| `delivers` | `checkpoint` | any item but a `module`, a `doc` or a `section` | `delivered-by` |
 | `blocks` | any item | any item | `blocked-by` |
 | `relates` | any item | any item | `relates` |
 

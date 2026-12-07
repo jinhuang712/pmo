@@ -286,11 +286,11 @@ Until this is built, the hand-written docs link to items the old way. This is th
 
 **Delivered by** (1):
 
-- ⬜ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
+- 🟨 [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
 **Blocks** (1):
 
-- ⬜ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
+- 🟨 [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
 ### 3.5 A page to look at
 <a id="html-page"></a>
@@ -314,7 +314,7 @@ Found on 2026-12-08, when this project's own open problems were loaded: `pmo lis
 
 **Delivered by** (1):
 
-- ⬜ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
+- 🟨 [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
 ---
 
@@ -409,7 +409,7 @@ a unit of management with its own roadmap, which items may point across
 
 **Delivered by** (1):
 
-- ⬜ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
+- 🟨 [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
 ### 5.3 Class and effort
 <a id="class-and-effort"></a>

@@ -1,0 +1,231 @@
+// Package merge merges two versions of a store against their common ancestor,
+// item by item and field by field, as specs/FORMAT.md says.
+package merge
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	"github.com/jinhuang712/pmo/internal/store"
+)
+
+// Conflict is a change that could not be merged. The result holds ours for it,
+// or, for a body, the merge markers.
+type Conflict struct {
+	ID     string
+	Field  string // a field name, "body", or "item"
+	Ours   string
+	Theirs string
+	Note   string // for Field "item": what happened
+}
+
+// String is the line pmo prints on stderr.
+func (c Conflict) String() string {
+	if c.Note != "" {
+		return fmt.Sprintf("conflict %s %s: %s", c.ID, c.Field, c.Note)
+	}
+	return fmt.Sprintf("conflict %s %s: ours %s, theirs %s", c.ID, c.Field, quote(c.Ours), quote(c.Theirs))
+}
+
+func quote(v string) string {
+	if v == "" {
+		return "(none)"
+	}
+	return fmt.Sprintf("%q", v)
+}
+
+// Merge merges three versions of a file. The base may be empty. The result is
+// in canonical form. When there are conflicts the result is still complete.
+func Merge(base, ours, theirs []byte) ([]byte, []Conflict, error) {
+	b, err := store.ParseBase(base)
+	if err != nil {
+		return nil, nil, fmt.Errorf("common ancestor: %w", err)
+	}
+	o, err := store.Parse(ours)
+	if err != nil {
+		return nil, nil, fmt.Errorf("our version: %w", err)
+	}
+	t, err := store.Parse(theirs)
+	if err != nil {
+		return nil, nil, fmt.Errorf("their version: %w", err)
+	}
+	m, conflicts, err := Models(b, o, t)
+	if err != nil {
+		return nil, nil, err
+	}
+	return m.Bytes(), conflicts, nil
+}
+
+// Models merges three models.
+func Models(base, ours, theirs *store.Model) (*store.Model, []Conflict, error) {
+	out := store.New()
+	var conflicts []Conflict
+	ids := map[string]bool{}
+	for _, m := range []*store.Model{base, ours, theirs} {
+		for id := range m.Items {
+			ids[id] = true
+		}
+	}
+	for _, id := range slices.Sorted(maps.Keys(ids)) {
+		it, cs, err := mergeItem(id, base.Items[id], ours.Items[id], theirs.Items[id])
+		if err != nil {
+			return nil, nil, err
+		}
+		if it != nil {
+			out.Put(it)
+		}
+		conflicts = append(conflicts, cs...)
+	}
+	return out, conflicts, nil
+}
+
+// canon is the canonical text of one item, which is what "same content" means.
+func canon(it *store.Item) string {
+	m := store.New()
+	m.Put(it)
+	return string(m.Bytes())
+}
+
+func mergeItem(id string, b, o, t *store.Item) (*store.Item, []Conflict, error) {
+	switch {
+	case o == nil && t == nil:
+		return nil, nil, nil
+	case b == nil:
+		return mergeAdded(id, o, t)
+	case o == nil:
+		return mergeRemoved(id, b, t, "ours", "theirs")
+	case t == nil:
+		return mergeRemoved(id, b, o, "theirs", "ours")
+	}
+	return mergeBoth(id, b, o, t)
+}
+
+// mergeAdded handles an item that is not in the common ancestor.
+func mergeAdded(id string, o, t *store.Item) (*store.Item, []Conflict, error) {
+	switch {
+	case o == nil:
+		return t, nil, nil
+	case t == nil:
+		return o, nil, nil
+	case canon(o) == canon(t):
+		return o, nil, nil
+	}
+	c := Conflict{ID: id, Field: "item", Note: "added on both sides with different content; ours kept"}
+	return o, []Conflict{c}, nil
+}
+
+// mergeRemoved handles an item that one side removed; other is the version on the side that kept it.
+func mergeRemoved(id string, b, other *store.Item, remover, keeper string) (*store.Item, []Conflict, error) {
+	if canon(b) == canon(other) {
+		return nil, nil, nil
+	}
+	note := fmt.Sprintf("removed on %s, changed on %s; the changed item is kept", remover, keeper)
+	return other, []Conflict{{ID: id, Field: "item", Note: note}}, nil
+}
+
+type scalar struct {
+	name string
+	ref  func(*store.Item) *string
+}
+
+var scalars = []scalar{
+	{"kind", func(i *store.Item) *string { return &i.Kind }},
+	{"title", func(i *store.Item) *string { return &i.Title }},
+	{"summary", func(i *store.Item) *string { return &i.Summary }},
+	{"status", func(i *store.Item) *string { return &i.Status }},
+	{"priority", func(i *store.Item) *string { return &i.Priority }},
+	{"parent", func(i *store.Item) *string { return &i.Parent }},
+	{"rank", func(i *store.Item) *string { return &i.Rank }},
+}
+
+func mergeBoth(id string, b, o, t *store.Item) (*store.Item, []Conflict, error) {
+	out := &store.Item{ID: id}
+	var conflicts []Conflict
+	for _, f := range scalars {
+		v, c := three(*f.ref(b), *f.ref(o), *f.ref(t))
+		*f.ref(out) = v
+		if c {
+			conflicts = append(conflicts, Conflict{ID: id, Field: f.name, Ours: *f.ref(o), Theirs: *f.ref(t)})
+		}
+	}
+	extra, cs := mergeExtra(id, b.Extra, o.Extra, t.Extra)
+	out.Extra = extra
+	out.Links = mergeLinks(b.Links, o.Links, t.Links)
+	body, bodyConflict, err := mergeBody(b.Body, o.Body, t.Body)
+	if err != nil {
+		return nil, nil, fmt.Errorf("item %s: %w", id, err)
+	}
+	out.Body = body
+	if bodyConflict {
+		cs = append(cs, Conflict{ID: id, Field: "body", Note: "both sides changed the same lines; merge markers are in the body"})
+	}
+	return out, append(conflicts, cs...), nil
+}
+
+// three merges one value: a change on one side wins, the same change on both is that change,
+// and different changes are a conflict that keeps ours.
+func three[T comparable](b, o, t T) (T, bool) {
+	switch {
+	case o == t:
+		return o, false
+	case o == b:
+		return t, false
+	case t == b:
+		return o, false
+	}
+	return o, true
+}
+
+// mergeExtra merges the unknown keys, each key as one field that may hold several values.
+func mergeExtra(id string, b, o, t []store.KV) ([]store.KV, []Conflict) {
+	keys := map[string]bool{}
+	for _, list := range [][]store.KV{b, o, t} {
+		for _, kv := range list {
+			keys[kv.Key] = true
+		}
+	}
+	var out []store.KV
+	var conflicts []Conflict
+	for _, key := range slices.Sorted(maps.Keys(keys)) {
+		bv, ov, tv := values(b, key), values(o, key), values(t, key)
+		v, c := three(bv, ov, tv)
+		if c {
+			conflicts = append(conflicts, Conflict{ID: id, Field: key, Ours: ov, Theirs: tv})
+		}
+		for val := range strings.SplitSeq(v, "\n") {
+			if val != "" {
+				out = append(out, store.KV{Key: key, Value: val})
+			}
+		}
+	}
+	return out, conflicts
+}
+
+// values joins the sorted values of one key, so lists compare as plain strings.
+func values(list []store.KV, key string) string {
+	var vs []string
+	for _, kv := range list {
+		if kv.Key == key {
+			vs = append(vs, kv.Value)
+		}
+	}
+	slices.Sort(vs)
+	return strings.Join(vs, "\n")
+}
+
+// mergeLinks applies every addition and removal from either side.
+func mergeLinks(b, o, t []store.Link) []store.Link {
+	var out []store.Link
+	for _, l := range slices.Concat(b, o, t) {
+		if slices.Contains(out, l) {
+			continue
+		}
+		inB, inO, inT := slices.Contains(b, l), slices.Contains(o, l), slices.Contains(t, l)
+		if (inB && inO && inT) || (!inB && (inO || inT)) {
+			out = append(out, l)
+		}
+	}
+	return out
+}

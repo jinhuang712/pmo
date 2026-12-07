@@ -160,6 +160,10 @@ func (c *call) removeStale(dir string, prev, named, names []string, mode syncMod
 	return out, nil
 }
 
+// headSize is how much of a file is read to tell whether pmo wrote it: the comment of a generated doc stands
+// at its start, or after its front matter.
+const headSize = 64 * 1024
+
 // generated reports whether a file exists and starts with the comment of a generated doc.
 func generated(file string) bool {
 	f, err := os.Open(filepath.Clean(file))
@@ -167,9 +171,9 @@ func generated(file string) bool {
 		return false
 	}
 	defer func() { _ = f.Close() }()
-	head := make([]byte, len(render.BannerStart))
+	head := make([]byte, headSize)
 	n, _ := io.ReadFull(f, head)
-	return string(head[:n]) == render.BannerStart
+	return render.IsGenerated(head[:n])
 }
 
 // removeEmptyDirs removes a folder that has just been emptied, and the folders above it that it emptied in turn, up to root.

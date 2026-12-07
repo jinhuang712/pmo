@@ -32,7 +32,7 @@ func (g *gen) itemRef(r index.Row) string {
 	file := g.fileOf(r)
 	label := r.NumberOrMark() + " " + r.Title
 	switch {
-	case k.Role == preset.RoleSection || k.Role == preset.RoleDoc:
+	case k.Role == preset.RoleSection || k.IsDocFile() || k.Role == preset.RoleLead:
 		label = r.Title
 	case file == "":
 		return label + " (`" + r.ID + "`)"
@@ -41,10 +41,10 @@ func (g *gen) itemRef(r index.Row) string {
 		return escapeLabel(label)
 	}
 	target := g.relative(file)
-	if k.Role == preset.RoleDoc && target == "" {
+	if (k.IsDocFile() || k.Role == preset.RoleLead) && target == "" {
 		target = path.Base(file)
 	}
-	if k.Role != preset.RoleDoc {
+	if k.Role == preset.RoleSection || (!k.IsDocFile() && k.Role != preset.RoleLead) {
 		target += "#" + r.ID
 	}
 	return "[" + escapeLabel(label) + "](" + target + ")"
@@ -56,9 +56,9 @@ func (g *gen) fileOf(r index.Row) string {
 	switch {
 	case !ok:
 		return ""
-	case k.Role == preset.RoleDoc:
+	case k.IsDocFile():
 		return r.Path
-	case k.Role == preset.RoleSection:
+	case k.Role == preset.RoleSection || k.Role == preset.RoleLead:
 		return g.docOfSection(r)
 	}
 	d, _, ok := g.p.DocOf(r.Kind)
@@ -79,7 +79,7 @@ func (g *gen) docOfSection(r index.Row) string {
 	seen := map[string]bool{}
 	for cur := r; !seen[cur.ID]; {
 		seen[cur.ID] = true
-		if k, ok := g.p.Kind(cur.Kind); ok && k.Role == preset.RoleDoc {
+		if k, ok := g.p.Kind(cur.Kind); ok && k.IsDocFile() {
 			return cur.Path
 		}
 		parent, ok := g.byID[cur.EParent]

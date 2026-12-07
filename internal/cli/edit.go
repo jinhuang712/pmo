@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
@@ -109,6 +110,9 @@ func planAdd(c *call) (*step, error) {
 	if err != nil {
 		return nil, err
 	}
+	if len(pos) == 1 && pos[0] == c.p.KindOfRole(preset.RoleLead) {
+		pos = append(pos, leadTitle)
+	}
 	if err := c.need(pos, 2, -1, "<kind> <title>"); err != nil {
 		return nil, err
 	}
@@ -133,11 +137,11 @@ func planAdd(c *call) (*step, error) {
 }
 
 func (c *call) addItem(m *store.Model, x *index.Index, sp addSpec) (string, error) {
-	it, err := c.newItem(x, sp)
+	parent, at, err := sp.place.resolve(x, m, "")
 	if err != nil {
 		return "", err
 	}
-	parent, at, err := sp.place.resolve(x, m, "")
+	it, err := c.newItem(m, x, sp, parent)
 	if err != nil {
 		return "", err
 	}
@@ -153,12 +157,12 @@ func (c *call) addItem(m *store.Model, x *index.Index, sp addSpec) (string, erro
 }
 
 // newItem makes the item that add was asked for, without its place and its body.
-func (c *call) newItem(x *index.Index, sp addSpec) (*store.Item, error) {
+func (c *call) newItem(m *store.Model, x *index.Index, sp addSpec, parent string) (*store.Item, error) {
 	title, err := store.CleanValue("title", sp.title)
 	if err != nil || title == "" {
 		return nil, fail("the title must be one line and not empty")
 	}
-	id, err := chooseID(x, title, sp.id)
+	id, err := c.chooseItemID(m, x, sp, title, parent)
 	if err != nil {
 		return nil, err
 	}
@@ -316,6 +320,61 @@ func parseAssigns(words []string) ([][2]string, error) {
 		out = append(out, [2]string{field, value})
 	}
 	return out, nil
+}
+
+// chooseItemID gives an item its ID. A section and a lead get the ID of their doc in front, as import gives it,
+// and a lead is always named for its doc, since a doc has one.
+func (c *call) chooseItemID(m *store.Model, x *index.Index, sp addSpec, title, parent string) (string, error) {
+	k, _ := c.p.Kind(sp.kind)
+	owner := ownerDoc(c.p, m, parent)
+	if sp.id != "" || owner == "" || (k.Role != preset.RoleSection && k.Role != preset.RoleLead) {
+		return chooseID(x, title, sp.id)
+	}
+	word := store.Words(title)
+	if k.Role == preset.RoleLead {
+		if have := leadOf(m, sp.kind, parent); have != "" {
+			return "", fail("%s has one lead, %s, and a doc has at most one", parent, have)
+		}
+		word = leadWord
+	}
+	id := cutKeeping(owner+"-"+word, store.MaxIDLen, len(owner)+1)
+	if word == "" || !store.ValidID(id) {
+		return "", fail("no ID can be made from the title %q; pass --id <id> (%s)", title, store.IDRules)
+	}
+	if err := checkFree(x, id, ""); err != nil {
+		return "", fail("%v; pass --id <id> with another name", err)
+	}
+	return id, nil
+}
+
+// leadOf finds the lead that a doc has, by the kind of leads, or "" when it has none.
+func leadOf(m *store.Model, kind, parent string) string {
+	for _, id := range m.IDs() {
+		if it := m.Items[id]; it.Kind == kind && it.Parent == parent {
+			return id
+		}
+	}
+	return ""
+}
+
+// leadWord is the word that names the lead of a doc in its ID.
+const leadWord = "lead"
+
+// ownerDoc finds the doc or page that an item with this parent is in, or "" when it is in none.
+func ownerDoc(p *preset.Preset, m *store.Model, parent string) string {
+	seen := map[string]bool{}
+	for id := parent; id != "" && !seen[id]; {
+		seen[id] = true
+		it, ok := m.Items[id]
+		if !ok {
+			return ""
+		}
+		if k, ok := p.Kind(it.Kind); ok && k.IsDocFile() {
+			return id
+		}
+		id = it.Parent
+	}
+	return ""
 }
 
 // chooseID takes the ID the writer gave, or makes one from the title. It never

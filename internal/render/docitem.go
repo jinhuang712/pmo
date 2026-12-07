@@ -7,30 +7,58 @@ import (
 	"github.com/jinhuang712/pmo/internal/preset"
 )
 
-// itemDoc writes a doc item: the title as the heading of level 1, the body,
-// and then each section as a heading with its anchor and its body. The titles
-// and the bodies are Markdown, and they are written as they are.
+// itemDoc writes the file of a doc or a page. A doc has the title as the heading of level 1, with its
+// lead before it and its body after it; a page has no title heading, and its body comes first. Then each section is
+// a heading with its anchor and its body. The titles and the bodies are Markdown, and they are written as they are.
 func (g *gen) itemDoc(d index.Row, all []index.Row) (string, error) {
 	g.current = d.Path
 	body, err := g.x.Body(d.ID)
 	if err != nil {
 		return "", err
 	}
-	blocks := []string{Banner, "# " + d.Title}
-	if body != "" {
-		blocks = append(blocks, g.expandRefs(body))
-	}
-	children := map[string][]index.Row{}
-	for _, r := range all {
-		if k, ok := g.p.Kind(r.Kind); ok && k.Role == preset.RoleSection {
-			children[r.EParent] = append(children[r.EParent], r)
-		}
+	children, lead := g.groupDocParts(d, all)
+	var blocks []string
+	if k, _ := g.p.Kind(d.Kind); k.Role == preset.RolePage {
+		blocks = g.withBanner(body)
+	} else if blocks, err = g.docHead(d, lead, body); err != nil {
+		return "", err
 	}
 	sections, err := g.sections(d.ID, 2, children, map[string]bool{d.ID: true})
 	if err != nil {
 		return "", err
 	}
 	return strings.Join(append(blocks, sections...), "\n\n") + "\n", nil
+}
+
+// groupDocParts sorts the items under a doc: its sections by parent, and its lead.
+func (g *gen) groupDocParts(d index.Row, all []index.Row) (map[string][]index.Row, *index.Row) {
+	children := map[string][]index.Row{}
+	var lead *index.Row
+	for i, r := range all {
+		switch k, _ := g.p.Kind(r.Kind); {
+		case k.Role == preset.RoleSection:
+			children[r.EParent] = append(children[r.EParent], r)
+		case k.Role == preset.RoleLead && r.EParent == d.ID && lead == nil:
+			lead = &all[i]
+		}
+	}
+	return children, lead
+}
+
+// docHead writes what comes before the sections of a doc: the lead, with the comment of a generated doc, the title and the body.
+func (g *gen) docHead(d index.Row, lead *index.Row, body string) ([]string, error) {
+	leadText := ""
+	if lead != nil {
+		var err error
+		if leadText, err = g.x.Body(lead.ID); err != nil {
+			return nil, err
+		}
+	}
+	blocks := append(g.withBanner(leadText), "# "+d.Title)
+	if body != "" {
+		blocks = append(blocks, g.expandRefs(body))
+	}
+	return blocks, nil
 }
 
 // sections writes the sections under a parent, depth-first, with headings of the given level.

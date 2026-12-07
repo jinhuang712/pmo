@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/index"
-	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/render"
 	"github.com/jinhuang712/pmo/internal/store"
 )
@@ -223,16 +222,15 @@ func (c *call) applyChange(storePath string, m *store.Model, ch change) (*index.
 
 // refuseHandWritten fails when a doc item has taken a path that holds a file pmo did not write.
 func (c *call) refuseHandWritten(dir string, before, after *index.Index, allow string) error {
-	kind := c.p.KindOfRole(preset.RoleDoc)
-	was := map[string]string{}
-	old, err := before.List(index.Filter{Kinds: []string{kind}})
+	old, err := c.docRows(before)
 	if err != nil {
 		return err
 	}
+	was := map[string]string{}
 	for _, r := range old {
 		was[r.ID] = r.Path
 	}
-	now, err := after.List(index.Filter{Kinds: []string{kind}})
+	now, err := c.docRows(after)
 	if err != nil {
 		return err
 	}
@@ -246,6 +244,17 @@ func (c *call) refuseHandWritten(dir string, before, after *index.Index, allow s
 		}
 	}
 	return nil
+}
+
+// docRows lists the items that are written as the file at their path: the docs and the pages.
+func (c *call) docRows(x *index.Index) ([]index.Row, error) {
+	var kinds []string
+	for _, k := range c.p.Kinds {
+		if k.IsDocFile() {
+			kinds = append(kinds, k.Name)
+		}
+	}
+	return x.List(index.Filter{Kinds: kinds})
 }
 
 func presetProblems(x *index.Index) (map[string]bool, error) {

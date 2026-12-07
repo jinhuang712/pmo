@@ -211,3 +211,28 @@ func TestEmptyStoreWritesNoDoc(t *testing.T) {
 		t.Fatalf("a doc with no item is not written: %v", docs)
 	}
 }
+
+func TestIsGeneratedAndFrontMatter(t *testing.T) {
+	for text, want := range map[string]bool{
+		Banner + "\n\n# Title\n":                      true,
+		"\n\n" + Banner:                               true,
+		"---\ntitle: x\n---\n" + Banner + "\n\n# T\n": true,
+		"\n---\ntitle: x\n---\n\n" + Banner:           true,
+		"---\ntitle: x\n---\n# T\n" + Banner:          false,
+		"---\ntitle: x\n" + Banner:                    false,
+		"# Title\n" + Banner:                          false,
+		"":                                            false,
+		"---\n---\n" + BannerStart + " and more":      true,
+	} {
+		if got := IsGenerated([]byte(text)); got != want {
+			t.Errorf("IsGenerated(%q) = %v, want %v", text, got, want)
+		}
+	}
+	block, rest, ok := frontMatter("\n---\na: b\n---\nrest\nmore")
+	if !ok || block != "---\na: b\n---" || rest != "rest\nmore" {
+		t.Errorf("frontMatter: %q %q %v", block, rest, ok)
+	}
+	if _, _, ok := frontMatter("text\n---\na\n---"); ok {
+		t.Error("front matter starts the file")
+	}
+}

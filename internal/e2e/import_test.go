@@ -82,6 +82,7 @@ func TestImportMakesAStoreTreeAndTheSameDoc(t *testing.T) {
 	}
 	wantList := strings.Join([]string{
 		"design  1  -  -  doc  Design notes",
+		"design-lead  1.1  -  -  lead  Lead",
 		"design-goals  1.1  -  -  section  Goals",
 		"design-sub-goal  1.1.1  -  -  section  Sub goal",
 		"design-very-deep  1.1.1.1  -  -  section  Very deep",

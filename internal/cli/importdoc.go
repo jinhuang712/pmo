@@ -36,15 +36,19 @@ func (c *call) importDoc() error {
 	}
 	var id string
 	var sections int
+	var notes []string
 	after, err := c.mutateChange(change{allowFile: sp.file, fn: func(m *store.Model, x *index.Index) error {
 		var err error
-		id, sections, err = c.importInto(m, x, sp)
+		id, sections, notes, err = c.importInto(m, x, sp)
 		return err
 	}})
 	if err != nil {
 		return err
 	}
 	after.Close()
+	for _, n := range notes {
+		fmt.Fprintf(c.env.Stderr, "pmo: note: %s: %s\n", sp.file, n)
+	}
 	if c.json {
 		return c.printJSON(map[string]any{"id": id, "sections": sections, "path": sp.file})
 	}
@@ -76,39 +80,76 @@ func (c *call) readDocFile(arg string) (rel, text string, err error) {
 	return filepath.ToSlash(rel), string(data), nil
 }
 
-// importInto makes the doc item and a section item for each heading.
-func (c *call) importInto(m *store.Model, x *index.Index, sp importSpec) (string, int, error) {
+// importInto makes the doc or page item, a lead when the file has text before its title, and a section item for each heading.
+func (c *call) importInto(m *store.Model, x *index.Index, sp importSpec) (id string, sections int, notes []string, err error) {
 	base := strings.TrimSuffix(filepath.Base(sp.file), filepath.Ext(sp.file))
 	doc := parseMarkdown(sp.text, base)
-	docID := sp.id
-	if docID == "" {
-		var ok bool
-		if docID, ok = store.Slug(base); !ok {
-			return "", 0, fail("no ID can be made from the file name %q; pass --id <id> (%s)", base, store.IDRules)
-		}
-	} else if !store.ValidID(docID) {
-		return "", 0, fail("--id %q: %s", docID, store.IDRules)
-	}
-	if err := checkFree(x, docID, ""); err != nil {
-		return "", 0, fail("%v; pass --id <id> with another name", err)
-	}
-	if len(docID) > maxDocIDForSections {
-		return "", 0, fail("the ID %q is too long to make IDs for its sections; pass a shorter --id", docID)
+	if id, err = c.importID(x, sp.id, base); err != nil {
+		return "", 0, nil, err
 	}
 	parent, err := c.importParent(x, sp.module)
 	if err != nil {
-		return "", 0, err
+		return "", 0, nil, err
 	}
-	d := &store.Item{ID: docID, Kind: c.p.KindOfRole(preset.RoleDoc), Title: doc.title, Path: sp.file, Body: doc.body, Parent: parent}
+	role := preset.RoleDoc
+	if doc.page {
+		role = preset.RolePage
+	}
+	d := &store.Item{ID: id, Kind: c.p.KindOfRole(role), Title: doc.title, Path: sp.file, Body: doc.body, Parent: parent}
 	if d.Rank, err = rankFor(m, parent, "", placement{mode: "last"}); err != nil {
-		return "", 0, err
+		return "", 0, nil, err
 	}
 	m.Put(d)
-	if err := c.importSections(m, x, d, doc); err != nil {
-		return "", 0, err
+	used := map[string]bool{id: true}
+	if doc.lead != "" {
+		if err := c.importLead(m, x, d, doc.lead, used); err != nil {
+			return "", 0, nil, err
+		}
 	}
-	return docID, len(doc.sections), nil
+	if err := c.importSections(m, x, d, doc, used); err != nil {
+		return "", 0, nil, err
+	}
+	return id, len(doc.sections), doc.notes, nil
 }
+
+// importID takes the ID asked for, or makes one from the file name, and checks that it is free.
+func (c *call) importID(x *index.Index, given, base string) (string, error) {
+	id := given
+	if id == "" {
+		var ok bool
+		if id, ok = store.Slug(base); !ok {
+			return "", fail("no ID can be made from the file name %q; pass --id <id> (%s)", base, store.IDRules)
+		}
+	} else if !store.ValidID(id) {
+		return "", fail("--id %q: %s", id, store.IDRules)
+	}
+	if err := checkFree(x, id, ""); err != nil {
+		return "", fail("%v; pass --id <id> with another name", err)
+	}
+	if len(id) > maxDocIDForSections {
+		return "", fail("the ID %q is too long to make IDs for its sections; pass a shorter --id", id)
+	}
+	return id, nil
+}
+
+// importLead adds the lead of a doc: the text before its title.
+func (c *call) importLead(m *store.Model, x *index.Index, d *store.Item, text string, used map[string]bool) error {
+	id := d.ID + "-lead"
+	if err := checkFree(x, id, ""); err != nil {
+		return fail("%v; the lead of the doc cannot get that ID, so nothing was imported", err)
+	}
+	used[id] = true
+	lead := &store.Item{ID: id, Kind: c.p.KindOfRole(preset.RoleLead), Title: leadTitle, Parent: d.ID, Body: text}
+	var err error
+	if lead.Rank, err = rankFor(m, d.ID, "", placement{mode: "last"}); err != nil {
+		return err
+	}
+	m.Put(lead)
+	return nil
+}
+
+// leadTitle is the title of a lead that was not given one.
+const leadTitle = "Lead"
 
 // maxDocIDForSections leaves room for a hyphen, a word and a counter after the ID of a doc.
 const maxDocIDForSections = 32
@@ -126,8 +167,7 @@ func (c *call) importParent(x *index.Index, module string) (string, error) {
 
 // importSections adds the sections of a doc, nested as the headings are. A heading that skips levels
 // is put under the nearest section above it that is shallower.
-func (c *call) importSections(m *store.Model, x *index.Index, d *store.Item, doc mdDoc) error {
-	used := map[string]bool{d.ID: true}
+func (c *call) importSections(m *store.Model, x *index.Index, d *store.Item, doc mdDoc, used map[string]bool) error {
 	kind := c.p.KindOfRole(preset.RoleSection)
 	type open struct {
 		level int

@@ -68,11 +68,17 @@ func (g *gen) isRole(r index.Row, role preset.Role) bool {
 	return ok && k.Role == role
 }
 
+// isDocFile reports whether the item is written as the file at its path: a doc or a page.
+func (g *gen) isDocFile(r index.Row) bool {
+	k, ok := g.p.Kind(r.Kind)
+	return ok && k.IsDocFile()
+}
+
 // itemDocs writes the file of each doc item that has a path.
 func (g *gen) itemDocs(all []index.Row) ([]File, error) {
 	var files []File
 	for _, r := range all {
-		if !g.isRole(r, preset.RoleDoc) || r.Path == "" {
+		if !g.isDocFile(r) || r.Path == "" {
 			continue
 		}
 		text, err := g.itemDoc(r, all)

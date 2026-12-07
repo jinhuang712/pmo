@@ -41,7 +41,7 @@ func TestV1IsConsistent(t *testing.T) {
 	if _, _, ok := V1.DocOf("task"); ok {
 		t.Error("a task has no doc yet")
 	}
-	if V1.HasStatus("doc") || V1.HasStatus("section") || V1.HasStatus("module") || !V1.HasStatus("feature") || !V1.HasStatus("task") {
+	if V1.HasStatus("page") || V1.HasStatus("lead") || V1.HasStatus("doc") || V1.HasStatus("section") || V1.HasStatus("module") || !V1.HasStatus("feature") || !V1.HasStatus("task") {
 		t.Error("which kinds have a status")
 	}
 }
@@ -81,6 +81,16 @@ func TestCheckSit(t *testing.T) {
 		{"section", "section", 5, true},
 		{"section", "section", 6, false},
 		{"section", "feature", 1, false},
+		{"section", "page", 1, true},
+		{"page", "", 1, true},
+		{"page", "module", 1, true},
+		{"page", "doc", 2, false},
+		{"lead", "doc", 1, true},
+		{"lead", "page", 1, false},
+		{"lead", "", 1, false},
+		{"lead", "section", 1, false},
+		{"task", "page", 1, true},
+		{"task", "lead", 1, true},
 	}
 	for _, c := range cases {
 		if got := V1.CheckSit(c.kind, c.parent, c.depth); (got == "") != c.ok {

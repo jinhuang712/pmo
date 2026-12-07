@@ -53,6 +53,9 @@ func (p Problem) Key() string { return p.ID + "\x00" + p.Code + "\x00" + p.Messa
 
 // Problems lists everything wrong in the store, sorted.
 func (ix *Index) Problems() ([]Problem, error) {
+	if err := ix.ensureRefs(); err != nil {
+		return nil, err
+	}
 	x := checker{ix}
 	var out []Problem
 	for _, f := range []func() ([]Problem, error){x.fileProblems, x.loopProblems, x.itemProblems, x.oneProblems, x.linkProblems} {
@@ -125,16 +128,33 @@ func (x checker) fileProblems() ([]Problem, error) {
 	if err != nil {
 		return nil, err
 	}
-	err = x.pairs(`SELECT id, '' FROM items WHERE
-	  (char(10) || body) LIKE '%' || char(10) || '<<<<<<< %' OR (char(10) || body) LIKE '%' || char(10) || '>>>>>>> %'`, 2,
-		func(v []string) { add(v[0], CodeMergeMarkers, "the body holds merge markers") })
+	for id, body := range x.bodies {
+		if hasMergeMarkers(body) {
+			add(id, CodeMergeMarkers, "the body holds merge markers")
+		}
+	}
 	return out, err
+}
+
+// hasMergeMarkers reports whether a line of a body starts the way git starts a side of a conflict.
+func hasMergeMarkers(body string) bool {
+	for line := range strings.SplitSeq(body, "\n") {
+		if strings.HasPrefix(line, "<<<<<<< ") || strings.HasPrefix(line, ">>>>>>> ") {
+			return true
+		}
+	}
+	return false
 }
 
 // loopProblems finds the items that sit on a loop of parents.
 func (x checker) loopProblems() ([]Problem, error) {
+	var unreached int
+	err := x.db.QueryRowContext(context.Background(), `SELECT count(*) FROM items i WHERE NOT EXISTS (SELECT 1 FROM layout l WHERE l.id = i.id)`).Scan(&unreached)
+	if err != nil || unreached == 0 {
+		return nil, err // every item is reached from the root, so none is on a loop
+	}
 	var out []Problem
-	err := x.pairs(`WITH RECURSIVE
+	err = x.pairs(`WITH RECURSIVE
 	  walk(start, cur) AS (
 	    SELECT id, parent FROM items WHERE parent <> '' AND parent IN (SELECT id FROM items)
 	    UNION

@@ -2,6 +2,7 @@
 package cli
 
 import (
+	"bufio"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -105,8 +106,14 @@ func changing(name, args, help string, plan planner) command {
 	return command{name: name, args: args, help: help, run: planned(plan), plan: plan}
 }
 
+// stdoutBuffer is the size of the buffer in front of stdout, so that a list of thousands of lines is not thousands of writes.
+const stdoutBuffer = 64 * 1024
+
 // Run runs pmo with the arguments after the program name and returns the exit code.
 func Run(args []string, env Env) int {
+	out := bufio.NewWriterSize(env.Stdout, stdoutBuffer)
+	env.Stdout = out
+	defer func() { _ = out.Flush() }()
 	a := &app{env: env, p: preset.V1}
 	err := a.dispatch(args)
 	var ee *exitError

@@ -67,9 +67,21 @@ func (m *Model) Copy() *Model {
 	return c
 }
 
+func (m *Model) hasFormerIDs() bool {
+	for _, it := range m.Items {
+		if len(it.Was) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 // Normalized returns a copy in which every pointer that uses a former ID uses
-// the current ID instead. The model itself is not changed.
+// the current ID instead. The model itself is not changed. When no item has a former ID, it is the model itself.
 func (m *Model) Normalized() *Model {
+	if !m.hasFormerIDs() {
+		return m // no pointer can use a former ID, so there is nothing to change
+	}
 	c := m.Copy()
 	c.Rewrite(m.Resolver().Current)
 	return c

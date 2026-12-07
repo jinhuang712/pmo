@@ -21,14 +21,7 @@ func (g *gen) bullet(e index.Edge) string {
 }
 
 func (g *gen) linkBlocks(id string) ([]string, error) {
-	out, err := g.x.LinksOut(id)
-	if err != nil {
-		return nil, err
-	}
-	in, err := g.x.LinksIn(id)
-	if err != nil {
-		return nil, err
-	}
+	out, in := g.out[id], g.in[id]
 	var blocks []string
 	add := func(label string, edges []index.Edge) {
 		if len(edges) == 0 {

@@ -34,12 +34,9 @@ func Render(x *index.Index, p *preset.Preset) ([]File, error) {
 	if err != nil {
 		return nil, err
 	}
-	g := &gen{x: x, p: p, byID: map[string]index.Row{}, modulePath: map[string]string{}}
-	for _, r := range all {
-		g.byID[r.ID] = r
-		if g.isRole(r, preset.RoleModule) {
-			g.modulePath[r.ID] = r.Path
-		}
+	g, err := newGen(x, p, all)
+	if err != nil {
+		return nil, err
 	}
 	docs, err := g.itemDocs(all)
 	if err != nil {
@@ -81,11 +78,7 @@ func (g *gen) itemDocs(all []index.Row) ([]File, error) {
 		if !g.isDocFile(r) || r.Path == "" {
 			continue
 		}
-		text, err := g.itemDoc(r, all)
-		if err != nil {
-			return nil, err
-		}
-		files = append(files, File{Name: r.Path, Data: []byte(text)})
+		files = append(files, File{Name: r.Path, Data: []byte(g.itemDoc(r))})
 	}
 	return files, nil
 }
@@ -166,6 +159,76 @@ type gen struct {
 	byID       map[string]index.Row
 	modulePath map[string]string // the path of each module
 	current    string            // the file being written
+
+	// Everything the docs need is read from the index once, since a doc asks for much of it.
+	bodies   map[string]string
+	sections map[string][]index.Row // the sections under each parent
+	leads    map[string]index.Row   // the lead of each doc
+	out, in  map[string][]index.Edge
+}
+
+// newGen reads from the index what the docs are made of.
+func newGen(x *index.Index, p *preset.Preset, all []index.Row) (*gen, error) {
+	g := &gen{x: x, p: p, byID: map[string]index.Row{}, modulePath: map[string]string{},
+		sections: map[string][]index.Row{}, leads: map[string]index.Row{}}
+	for _, r := range all {
+		g.byID[r.ID] = r
+		switch k, _ := p.Kind(r.Kind); k.Role {
+		case preset.RoleModule:
+			g.modulePath[r.ID] = r.Path
+		case preset.RoleSection:
+			g.sections[r.EParent] = append(g.sections[r.EParent], r)
+		case preset.RoleLead:
+			if _, have := g.leads[r.EParent]; !have {
+				g.leads[r.EParent] = r
+			}
+		case preset.RoleDoc, preset.RolePage:
+			// written as files of their own, and not held here
+		}
+	}
+	var err error
+	if g.bodies, err = x.Bodies(); err != nil {
+		return nil, err
+	}
+	links, err := x.Links()
+	if err != nil {
+		return nil, err
+	}
+	g.out, g.in = g.edges(links)
+	return g, nil
+}
+
+// edges groups the links by the item they start at and the item they end at, in the order of a list of links:
+// by type, then in tree order of the other item, with the items that are not in the tree last.
+func (g *gen) edges(links []index.LinkRow) (out, in map[string][]index.Edge) {
+	out, in = map[string][]index.Edge{}, map[string][]index.Edge{}
+	for _, l := range links {
+		out[l.Src] = append(out[l.Src], index.Edge{Type: l.Type, Other: g.byID[l.Dst], OtherID: l.Dst})
+		if src, ok := g.byID[l.Src]; ok {
+			in[l.Dst] = append(in[l.Dst], index.Edge{Type: l.Type, Other: src, OtherID: l.Src})
+		}
+	}
+	for _, m := range []map[string][]index.Edge{out, in} {
+		for _, list := range m {
+			slices.SortStableFunc(list, compareEdges)
+		}
+	}
+	return out, in
+}
+
+func compareEdges(a, b index.Edge) int {
+	switch {
+	case a.Type != b.Type:
+		return strings.Compare(a.Type, b.Type)
+	case a.Other.Placed() != b.Other.Placed():
+		if a.Other.Placed() {
+			return -1
+		}
+		return 1
+	case a.Other.Order != b.Other.Order:
+		return strings.Compare(a.Other.Order, b.Other.Order)
+	}
+	return strings.Compare(a.OtherID, b.OtherID)
 }
 
 // forest arranges rows, which are in tree order, under their parents. A row

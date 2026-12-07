@@ -87,11 +87,7 @@ func (g *gen) section(n *node, depth, extra int) ([]string, error) {
 	if r.Summary != "" {
 		blocks = append(blocks, r.Summary)
 	}
-	body, err := g.x.Body(r.ID)
-	if err != nil {
-		return nil, err
-	}
-	if body != "" {
+	if body := g.bodies[r.ID]; body != "" {
 		blocks = append(blocks, g.expandRefs(body))
 	}
 	links, err := g.linkBlocks(r.ID)

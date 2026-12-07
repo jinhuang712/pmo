@@ -4,17 +4,44 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"regexp"
 	"strings"
 	"unicode/utf8"
 )
 
-var (
-	keyRe     = regexp.MustCompile(`^[a-z]+(-[a-z]+)*$`)
-	rankRe    = regexp.MustCompile(`^[0-9a-z]+$`)
-	escapedRe = regexp.MustCompile(`^\\*== `)
-	headerRe  = regexp.MustCompile(`^\\+== `)
-)
+// isKey reports whether s is a key: lowercase letters and single hyphens between them.
+func isKey(s string) bool {
+	if s == "" || s[0] == '-' || s[len(s)-1] == '-' {
+		return false
+	}
+	for i := range len(s) {
+		switch c := s[i]; {
+		case c >= 'a' && c <= 'z':
+		case c == '-' && s[i-1] != '-':
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// isRank reports whether s is a rank: digits and lowercase letters.
+func isRank(s string) bool {
+	for i := range len(s) {
+		if c := s[i]; (c < '0' || c > '9') && (c < 'a' || c > 'z') {
+			return false
+		}
+	}
+	return s != ""
+}
+
+// escapable reports whether a body line is "== " behind any number of backslashes, which is the line that
+// is written with one more backslash, since an item starts at "== ".
+func escapable(line string) bool {
+	return strings.HasPrefix(strings.TrimLeft(line, `\`), "== ")
+}
+
+// escaped is escapable for a line that has at least one backslash, which is what a reader takes one off.
+func escaped(line string) bool { return line != "" && line[0] == '\\' && escapable(line) }
 
 // ErrVersion is returned for a file of a format version this reader does not know.
 var ErrVersion = errors.New("unsupported format version")
@@ -103,7 +130,7 @@ func (p *parser) line(line string) error {
 	case p.cur == nil:
 		return errors.New("text before the first item")
 	case p.inBody:
-		if headerRe.MatchString(line) {
+		if escaped(line) {
 			line = line[1:]
 		}
 		p.body = append(p.body, line)
@@ -136,7 +163,7 @@ func parseField(it *Item, line string) error {
 		return fmt.Errorf("expected \"key: value\" or \"---\", found %q", line)
 	}
 	val := strings.TrimSpace(rest)
-	if !keyRe.MatchString(key) {
+	if !isKey(key) {
 		return fmt.Errorf("%q is not a valid key", key)
 	}
 	if val == "" {
@@ -158,7 +185,7 @@ func parseField(it *Item, line string) error {
 // checkScalar checks the keys whose values have a form of their own.
 func checkScalar(key, val string) error {
 	switch {
-	case key == "rank" && !rankRe.MatchString(val):
+	case key == "rank" && !isRank(val):
 		return fmt.Errorf("rank %q holds more than digits and lowercase letters", val)
 	case key == "path" && !ValidPath(val):
 		return fmt.Errorf("path %q: %s", val, PathRules)
@@ -238,7 +265,7 @@ func writeItem(b *bytes.Buffer, it *Item) {
 	}
 	b.WriteString("\n---\n")
 	for line := range strings.SplitSeq(body, "\n") {
-		if escapedRe.MatchString(line) {
+		if escapable(line) {
 			line = "\\" + line
 		}
 		b.WriteString(line + "\n")

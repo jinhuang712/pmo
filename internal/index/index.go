@@ -7,6 +7,7 @@ import (
 	"context"
 	"database/sql"
 	"strings"
+	"sync"
 
 	// the pure-Go SQLite driver
 	_ "modernc.org/sqlite"
@@ -19,6 +20,9 @@ type Index struct {
 	db       *sql.DB
 	p        *preset.Preset
 	tagCount int
+	bodies   map[string]string // the body of each item that has one, by ID
+	refsOnce sync.Once
+	refsErr  error
 }
 
 // Row is an item as the read commands show it.
@@ -204,11 +208,7 @@ func (x *Index) Get(id string) (Row, bool, error) {
 }
 
 // Body returns the body of an item.
-func (x *Index) Body(id string) (string, error) {
-	var b string
-	err := x.db.QueryRowContext(context.Background(), `SELECT body FROM items WHERE id = ?`, id).Scan(&b)
-	return b, err
-}
+func (x *Index) Body(id string) (string, error) { return x.bodies[id], nil }
 
 // Children returns the items whose parent is id, in order.
 func (x *Index) Children(id string) ([]Row, error) {
@@ -266,6 +266,9 @@ func (x *Index) LinksIn(id string) ([]Edge, error) {
 
 // ReferredBy returns the items whose body refers to id.
 func (x *Index) ReferredBy(id string) ([]Row, error) {
+	if err := x.ensureRefs(); err != nil {
+		return nil, err
+	}
 	return x.query(`SELECT `+rowCols+rowFrom+` WHERE i.id IN (SELECT src FROM refs WHERE dst = ?)`+treeOrder, id)
 }
 
@@ -283,6 +286,9 @@ func (b Blockers) Any() bool { return len(b.Children)+len(b.LinkedBy)+len(b.Refe
 // RemovalBlockers finds what stops the removal of id.
 func (x *Index) RemovalBlockers(id string) (Blockers, error) {
 	var b Blockers
+	if err := x.ensureRefs(); err != nil {
+		return b, err
+	}
 	var err error
 	if b.Children, err = x.Children(id); err != nil {
 		return b, err

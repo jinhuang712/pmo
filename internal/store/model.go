@@ -93,15 +93,10 @@ func (m *Model) Exists(id string) bool { _, ok := m.Items[id]; return ok }
 // NormalizeBody gives the canonical form of a body: LF line ends and no empty
 // line at its start or end.
 func NormalizeBody(s string) string {
-	s = strings.ReplaceAll(s, "\r\n", "\n")
-	lines := strings.Split(s, "\n")
-	for len(lines) > 0 && lines[0] == "" {
-		lines = lines[1:]
+	if strings.Contains(s, "\r\n") {
+		s = strings.ReplaceAll(s, "\r\n", "\n")
 	}
-	for len(lines) > 0 && lines[len(lines)-1] == "" {
-		lines = lines[:len(lines)-1]
-	}
-	return strings.Join(lines, "\n")
+	return strings.Trim(s, "\n")
 }
 
 // CleanValue checks and trims a one-line field value.

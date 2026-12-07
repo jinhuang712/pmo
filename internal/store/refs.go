@@ -12,6 +12,9 @@ var refRe = regexp.MustCompile(`\[\[([0-9a-z]+(?:-[0-9a-z]+)*)\]\]`)
 // A reference inside a fenced code block or an inline code span is not a
 // reference and stays as it is.
 func MapRefs(body string, fn func(id string) string) string {
+	if !strings.Contains(body, "[[") {
+		return body
+	}
 	spans := refRe.FindAllStringSubmatchIndex(body, -1)
 	if len(spans) == 0 {
 		return body

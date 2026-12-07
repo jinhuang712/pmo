@@ -1,4 +1,4 @@
-package views_test
+package views
 
 import (
 	"context"
@@ -8,8 +8,6 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-
-	"github.com/jinhuang712/pmo/internal/views"
 )
 
 var scriptRe = regexp.MustCompile(`(?s)<script>(.*?)</script>`)
@@ -19,7 +17,7 @@ func TestPageCodeParses(t *testing.T) {
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("no node on this machine")
 	}
-	m := scriptRe.FindStringSubmatch(views.PageTemplate())
+	m := scriptRe.FindStringSubmatch(pageTemplate)
 	if m == nil {
 		t.Fatal("the template has no script")
 	}
@@ -32,7 +30,7 @@ func TestPageCodeParses(t *testing.T) {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("node --check: %v\n%s", err, out)
 	}
-	if strings.Count(views.PageTemplate(), "{{DATA}}") != 1 || strings.Count(views.PageTemplate(), "{{TITLE}}") != 1 {
+	if strings.Count(pageTemplate, "{{DATA}}") != 1 || strings.Count(pageTemplate, "{{TITLE}}") != 1 {
 		t.Error("the template has one place for the data and one for the title")
 	}
 }

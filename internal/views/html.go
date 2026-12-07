@@ -14,9 +14,6 @@ import (
 //go:embed assets/page.html
 var pageTemplate string
 
-// PageTemplate is the template of the page, for tests that look at its code.
-func PageTemplate() string { return pageTemplate }
-
 // pageData is everything the page shows. It is written into the page as JSON, and the page builds itself from it.
 type pageData struct {
 	Project   string     `json:"project"`

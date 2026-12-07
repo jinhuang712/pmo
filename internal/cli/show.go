@@ -128,22 +128,7 @@ func (c *call) gatherLinks(x *index.Index, id string, it *showItem) error {
 
 func (c *call) printShow(it *showItem) {
 	c.printf("%s  %s  %s\n", it.ID, it.NumberOrMark(), it.Kind)
-	c.printf("title:    %s\n", it.Title)
-	if len(it.Was) > 0 {
-		c.printf("was:      %s\n", strings.Join(it.Was, ", "))
-	}
-	if it.Summary != "" {
-		c.printf("summary:  %s\n", it.Summary)
-	}
-	if it.Status != "" {
-		c.printf("status:   %s %s\n", c.p.Mark(it.Status), it.Status)
-	}
-	if it.Path != "" {
-		c.printf("path:     %s\n", it.Path)
-	}
-	if it.Priority != "" {
-		c.printf("priority: %s\n", it.Priority)
-	}
+	c.printFields(it)
 	switch {
 	case it.ParentItem != nil:
 		c.printf("parent:   %s  %s  %s\n", it.ParentItem.ID, it.ParentItem.Number, it.ParentItem.Title)
@@ -175,5 +160,22 @@ func printSection[T any](c *call, head string, rows []T, line func(T) string) {
 	c.printf("%s\n", head)
 	for _, r := range rows {
 		c.printf("  %s\n", line(r))
+	}
+}
+
+// printFields prints the plain fields of an item, each when it has a value.
+func (c *call) printFields(it *showItem) {
+	status := ""
+	if it.Status != "" {
+		status = c.p.Mark(it.Status) + " " + it.Status
+	}
+	for _, f := range []struct{ label, value string }{
+		{"title:    ", it.Title}, {"was:      ", strings.Join(it.Was, ", ")}, {"summary:  ", it.Summary},
+		{"status:   ", status}, {"path:     ", it.Path}, {"priority: ", it.Priority}, {"class:    ", it.Class},
+		{"effort:   ", it.Effort}, {"tags:     ", strings.Join(it.Tags, " ")},
+	} {
+		if f.value != "" {
+			c.printf("%s%s\n", f.label, f.value)
+		}
 	}
 }

@@ -21,39 +21,35 @@ func (t *textFlag) Set(v string) error {
 	return nil
 }
 
-func (c *call) edit() error {
+func planEdit(c *call) (*step, error) {
 	var oldText, newText textFlag
 	c.flags()
 	c.fs.Var(&oldText, "old", "the text to replace; - reads it from stdin")
 	c.fs.Var(&newText, "new", "the text to put in its place; - reads it from stdin")
 	pos, err := c.parse()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := c.need(pos, 1, 1, "<id> --old <text> --new <text>"); err != nil {
-		return err
+		return nil, err
 	}
 	if err := c.settleTexts(&oldText, &newText); err != nil {
-		return err
+		return nil, err
 	}
 	var id, title string
-	after, err := c.mutate(func(m *store.Model, x *index.Index) error {
-		var err error
-		if id, err = x.Resolve(pos[0]); err != nil {
-			return fail("%v", err)
-		}
-		title = m.Items[id].Title
-		return replaceOnce(m.Items[id], x, oldText.val, newText.val)
-	})
-	if err != nil {
-		return err
-	}
-	after.Close()
-	if c.json {
-		return c.printJSON(map[string]string{"id": id, "title": title})
-	}
-	c.printf("%s  %s\n", id, title)
-	return nil
+	return &step{
+		apply: func(m *store.Model, x *index.Index) error {
+			var err error
+			if id, err = x.Resolve(pos[0]); err != nil {
+				return fail("%v", err)
+			}
+			title = m.Items[id].Title
+			return replaceOnce(m.Items[id], x, oldText.val, newText.val)
+		},
+		show: func(*index.Index) (string, any, error) {
+			return id + "  " + title + "\n", map[string]string{"id": id, "title": title}, nil
+		},
+	}, nil
 }
 
 // settleTexts checks the two flags of edit and reads from stdin the one that says "-".
@@ -67,6 +63,9 @@ func (c *call) settleTexts(oldText, newText *textFlag) error {
 	for _, t := range []*textFlag{oldText, newText} {
 		if t.val != "-" {
 			continue
+		}
+		if c.inBatch {
+			return usageErr("edit: - reads stdin, which a batch uses; give the text itself")
 		}
 		text, err := c.readText()
 		if err != nil {

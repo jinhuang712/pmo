@@ -63,31 +63,46 @@ type command struct {
 	args string
 	help string
 	run  func(c *call) error
+	// plan is set for a command that changes the store with one step, which batch may run.
+	plan planner
 }
 
 var commands []command
 
 func init() {
 	commands = []command{
-		{"init", "", "create project.pmo and wire git to merge it", (*call).init},
-		{"add", "<kind> <title>", "add an item", (*call).add},
-		{"set", "<id> <field>=<value>...", "change fields or the body of an item", (*call).set},
-		{"edit", "<id> --old <text> --new <text>", "replace one piece of a body", (*call).edit},
-		{"import", "<file>", "make a doc item of a Markdown file", (*call).importDoc},
-		{"rename", "<id> <new-id>", "give an item a new ID", (*call).rename},
-		{"move", "<id>", "change where an item sits", (*call).move},
-		{"link", "<id> <type> <id>", "add a relation", (*call).link},
-		{"unlink", "<id> <type> <id>", "remove a relation", (*call).unlink},
-		{"rm", "<id>", "remove an item", (*call).rm},
-		{"show", "<id>", "print an item in full", (*call).show},
-		{"list", "", "print one line for each item", (*call).list},
-		{"tree", "[<kind>]", "print the items as an outline", (*call).tree},
-		{"render", "", "write FEATURES.md and ROADMAP.md", (*call).render},
-		{"check", "", "list the problems in the store", (*call).check},
-		{"merge-file", "<base> <ours> <theirs>", "the git merge driver", (*call).mergeFile},
-		{"merge-doc", "<base> <ours> <theirs> <path>", "the git merge driver for docs", (*call).mergeDoc},
-		{"version", "", "print the versions", (*call).version},
+		plain("init", "", "create project.pmo and wire git to merge it", (*call).init),
+		changing("add", "<kind> <title>", "add an item", planAdd),
+		changing("set", "<id> <field>=<value>...", "change fields or the body of an item", planSet),
+		changing("edit", "<id> --old <text> --new <text>", "replace one piece of a body", planEdit),
+		plain("import", "<file>", "make a doc item of a Markdown file", (*call).importDoc),
+		changing("rename", "<id> <new-id>", "give an item a new ID", planRename),
+		changing("move", "<id>", "change where an item sits", planMove),
+		changing("link", "<id> <type> <id>", "add a relation", planLink),
+		changing("unlink", "<id> <type> <id>", "remove a relation", planUnlink),
+		changing("tag", "<id> <tag>...", "add tags to an item", planTag),
+		changing("untag", "<id> <tag>...", "remove tags from an item", planUntag),
+		changing("rm", "<id>", "remove an item", planRm),
+		plain("batch", "", "run the commands on stdin in one step", (*call).batch),
+		plain("show", "<id>", "print an item in full", (*call).show),
+		plain("list", "", "print one line for each item", (*call).list),
+		plain("tree", "[<kind>]", "print the items as an outline", (*call).tree),
+		plain("render", "", "write every doc of the project", (*call).render),
+		plain("check", "", "list the problems in the store", (*call).check),
+		plain("merge-file", "<base> <ours> <theirs>", "the git merge driver", (*call).mergeFile),
+		plain("merge-doc", "<base> <ours> <theirs> <path>", "the git merge driver for docs", (*call).mergeDoc),
+		plain("version", "", "print the versions", (*call).version),
 	}
+}
+
+// plain is a command that is not a step of a batch.
+func plain(name, args, help string, run func(c *call) error) command {
+	return command{name: name, args: args, help: help, run: run}
+}
+
+// changing is a command that makes one step on the store, which batch may run.
+func changing(name, args, help string, plan planner) command {
+	return command{name: name, args: args, help: help, run: planned(plan), plan: plan}
 }
 
 // Run runs pmo with the arguments after the program name and returns the exit code.

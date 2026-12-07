@@ -30,6 +30,9 @@ const (
 	CodeLink         = "bad-link"
 	CodeBadField     = "bad-field"
 	CodePathTaken    = "path-taken"
+	CodeClass        = "unknown-class"
+	CodeEffort       = "unknown-effort"
+	CodeOnePerParent = "more-than-one"
 	CodePathCollides = "path-collides"
 )
 
@@ -49,9 +52,10 @@ func (p Problem) String() string { return fmt.Sprintf("%s  %s  %s", p.ID, p.Code
 func (p Problem) Key() string { return p.ID + "\x00" + p.Code + "\x00" + p.Message }
 
 // Problems lists everything wrong in the store, sorted.
-func (x *Index) Problems() ([]Problem, error) {
+func (ix *Index) Problems() ([]Problem, error) {
+	x := checker{ix}
 	var out []Problem
-	for _, f := range []func() ([]Problem, error){x.fileProblems, x.loopProblems, x.itemProblems, x.linkProblems} {
+	for _, f := range []func() ([]Problem, error){x.fileProblems, x.loopProblems, x.itemProblems, x.oneProblems, x.linkProblems} {
 		ps, err := f()
 		if err != nil {
 			return nil, err
@@ -62,9 +66,18 @@ func (x *Index) Problems() ([]Problem, error) {
 	return out, nil
 }
 
+// checker finds the problems of an index. It is a type of its own so that the index
+// stays the loading and the reading, and the rules that make a problem stand apart.
+type checker struct{ *Index }
+
 // pairs runs a query that gives rows of strings and calls fn on each.
-func (x *Index) pairs(q string, n int, fn func(v []string)) error {
-	rs, err := x.db.QueryContext(context.Background(), q)
+func (x checker) pairs(q string, n int, fn func(v []string)) error {
+	return x.pairsArgs(q, n, nil, fn)
+}
+
+// pairsArgs is pairs with arguments for the query.
+func (x checker) pairsArgs(q string, n int, args []any, fn func(v []string)) error {
+	rs, err := x.db.QueryContext(context.Background(), q, args...)
 	if err != nil {
 		return err
 	}
@@ -83,7 +96,7 @@ func (x *Index) pairs(q string, n int, fn func(v []string)) error {
 	return rs.Err()
 }
 
-func (x *Index) fileProblems() ([]Problem, error) {
+func (x checker) fileProblems() ([]Problem, error) {
 	var out []Problem
 	add := func(id, code, msg string) { out = append(out, Problem{ID: id, Code: code, Message: msg}) }
 	err := x.pairs(`SELECT id, parent FROM items WHERE parent <> '' AND parent NOT IN (SELECT id FROM items)`, 2,
@@ -119,7 +132,7 @@ func (x *Index) fileProblems() ([]Problem, error) {
 }
 
 // loopProblems finds the items that sit on a loop of parents.
-func (x *Index) loopProblems() ([]Problem, error) {
+func (x checker) loopProblems() ([]Problem, error) {
 	var out []Problem
 	err := x.pairs(`WITH RECURSIVE
 	  walk(start, cur) AS (
@@ -135,13 +148,13 @@ func (x *Index) loopProblems() ([]Problem, error) {
 }
 
 type itemFacts struct {
-	id, kind, title, status, priority, rank, path, parentKind string
-	kdepth                                                    int
-	hasParent                                                 bool
+	id, kind, title, status, priority, class, effort, rank, path, parentKind string
+	kdepth                                                                   int
+	hasParent                                                                bool
 }
 
-func (x *Index) itemProblems() ([]Problem, error) {
-	rs, err := x.db.QueryContext(context.Background(), `SELECT i.id, i.kind, i.title, i.status, i.priority, i.rank, i.filepath,
+func (x checker) itemProblems() ([]Problem, error) {
+	rs, err := x.db.QueryContext(context.Background(), `SELECT i.id, i.kind, i.title, i.status, i.priority, i.class, i.effort, i.rank, i.filepath,
 	  COALESCE(p.kind, ''), COALESCE(l.kdepth, 0), p.id IS NOT NULL
 	  FROM items i LEFT JOIN items p ON p.id = i.parent LEFT JOIN layout l ON l.id = i.id`)
 	if err != nil {
@@ -151,7 +164,7 @@ func (x *Index) itemProblems() ([]Problem, error) {
 	var out []Problem
 	for rs.Next() {
 		var f itemFacts
-		if err := rs.Scan(&f.id, &f.kind, &f.title, &f.status, &f.priority, &f.rank, &f.path, &f.parentKind, &f.kdepth, &f.hasParent); err != nil {
+		if err := rs.Scan(&f.id, &f.kind, &f.title, &f.status, &f.priority, &f.class, &f.effort, &f.rank, &f.path, &f.parentKind, &f.kdepth, &f.hasParent); err != nil {
 			return nil, err
 		}
 		out = append(out, x.checkItem(f)...)
@@ -163,7 +176,7 @@ func (x *Index) itemProblems() ([]Problem, error) {
 	return append(out, paths...), err
 }
 
-func (x *Index) checkItem(f itemFacts) []Problem {
+func (x checker) checkItem(f itemFacts) []Problem {
 	msgs := x.kindProblems(f)
 	msgs = append(msgs, x.placeProblems(f)...)
 	out := make([]Problem, 0, len(msgs))
@@ -174,7 +187,7 @@ func (x *Index) checkItem(f itemFacts) []Problem {
 }
 
 // kindProblems checks the fields of an item that its kind decides.
-func (x *Index) kindProblems(f itemFacts) []codeMsg {
+func (x checker) kindProblems(f itemFacts) []codeMsg {
 	var out []codeMsg
 	for _, req := range []struct{ name, value string }{{"kind", f.kind}, {"title", f.title}, {"rank", f.rank}} {
 		if req.value == "" {
@@ -191,12 +204,9 @@ func (x *Index) kindProblems(f itemFacts) []codeMsg {
 	return out
 }
 
-// placeProblems checks the priority of an item, and the place it sits at.
-func (x *Index) placeProblems(f itemFacts) []codeMsg {
+// placeProblems checks the place an item sits at.
+func (x checker) placeProblems(f itemFacts) []codeMsg {
 	var out []codeMsg
-	if f.priority != "" && !x.p.ValidPriority(f.priority) {
-		out = append(out, codeMsg{CodePriority, fmt.Sprintf("priority %q is not one of: %s", f.priority, strings.Join(x.p.Priorities, ", "))})
-	}
 	parentKind := ""
 	if f.hasParent {
 		parentKind = f.parentKind
@@ -210,7 +220,7 @@ func (x *Index) placeProblems(f itemFacts) []codeMsg {
 type codeMsg struct{ code, msg string }
 
 // fieldProblems checks the status and the path of an item against what its kind has.
-func (x *Index) fieldProblems(kind preset.Kind, f itemFacts) []codeMsg {
+func (x checker) fieldProblems(kind preset.Kind, f itemFacts) []codeMsg {
 	var out []codeMsg
 	switch {
 	case kind.Status && f.status == "":
@@ -222,6 +232,7 @@ func (x *Index) fieldProblems(kind preset.Kind, f itemFacts) []codeMsg {
 			out = append(out, codeMsg{CodeStatus, fmt.Sprintf("status %q is not one of: %s", f.status, strings.Join(x.p.StatusNames(), ", "))})
 		}
 	}
+	out = append(out, x.attributeProblems(kind, f)...)
 	switch {
 	case kind.Path && f.path == "":
 		out = append(out, codeMsg{CodeMissingField, "path is required"})
@@ -231,60 +242,7 @@ func (x *Index) fieldProblems(kind preset.Kind, f itemFacts) []codeMsg {
 	return out
 }
 
-// heldPath is an item that holds a path.
-type heldPath struct{ id, path, kind string }
-
-func (x *Index) heldPaths() ([]heldPath, error) {
-	var items []heldPath
-	err := x.pairs(`SELECT id, filepath, kind FROM items WHERE filepath <> '' ORDER BY id`, 3, func(v []string) {
-		items = append(items, heldPath{v[0], v[1], v[2]})
-	})
-	return items, err
-}
-
-// presetPaths is every path at which a doc of the preset is written: next to the
-// store, and in the folder of each module.
-func (x *Index) presetPaths(items []heldPath) map[string]bool {
-	taken := map[string]bool{}
-	for _, d := range x.p.Docs {
-		taken[d.File] = true
-	}
-	for _, h := range items {
-		if k, ok := x.p.Kind(h.kind); ok && k.Role == preset.RoleModule {
-			for _, d := range x.p.Docs {
-				taken[h.path+"/"+d.File] = true
-			}
-		}
-	}
-	return taken
-}
-
-// pathProblems finds a path that two items hold, and a path that a doc of the preset would use.
-func (x *Index) pathProblems() ([]Problem, error) {
-	items, err := x.heldPaths()
-	if err != nil {
-		return nil, err
-	}
-	byPath := map[string][]string{}
-	for _, h := range items {
-		byPath[h.path] = append(byPath[h.path], h.id)
-	}
-	taken := x.presetPaths(items)
-	var out []Problem
-	for _, h := range items {
-		if taken[h.path] {
-			out = append(out, Problem{ID: h.id, Code: CodePathCollides, Preset: true,
-				Message: fmt.Sprintf("path %s is where a doc of the preset is written", h.path)})
-		}
-		if ids := byPath[h.path]; len(ids) > 1 {
-			out = append(out, Problem{ID: h.id, Code: CodePathTaken, Preset: true,
-				Message: fmt.Sprintf("path %s is held by %s", h.path, strings.Join(ids, ", "))})
-		}
-	}
-	return out, nil
-}
-
-func (x *Index) linkProblems() ([]Problem, error) {
+func (x checker) linkProblems() ([]Problem, error) {
 	rs, err := x.db.QueryContext(context.Background(), `SELECT k.src, k.type, k.dst, s.kind, d.kind
 	  FROM links k JOIN items s ON s.id = k.src LEFT JOIN items d ON d.id = k.dst`)
 	if err != nil {

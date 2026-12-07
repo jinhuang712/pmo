@@ -12,7 +12,7 @@ func closest(ref string, all []Row) []Row {
 	}
 	var list []scored
 	for _, r := range all {
-		list = append(list, scored{r, commonPrefix(ref, r.ID), editDistance(ref, r.ID)})
+		list = append(list, scored{r, commonPrefix(ref, r.ID), EditDistance(ref, r.ID)})
 	}
 	slices.SortStableFunc(list, func(a, b scored) int {
 		if a.prefix != b.prefix {
@@ -35,7 +35,8 @@ func commonPrefix(a, b string) int {
 	return n
 }
 
-func editDistance(a, b string) int {
+// EditDistance counts the single-character changes that turn a into b.
+func EditDistance(a, b string) int {
 	prev := make([]int, len(b)+1)
 	for j := range prev {
 		prev[j] = j

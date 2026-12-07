@@ -7,46 +7,42 @@ import (
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
-func (c *call) rename() error {
+func planRename(c *call) (*step, error) {
 	var forget bool
 	c.flags()
 	c.fs.BoolVar(&forget, "forget", false, "keep no former ID")
 	pos, err := c.parse()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := c.need(pos, 2, 2, "<id> <new-id>"); err != nil {
-		return err
+		return nil, err
 	}
 	var from, title string
 	to, policy := pos[1], keepFormer
 	if forget {
 		policy = forgetFormer
 	}
-	after, err := c.mutate(func(m *store.Model, x *index.Index) error {
-		var err error
-		if from, err = x.Resolve(pos[0]); err != nil {
-			return fail("%v", err)
-		}
-		title = m.Items[from].Title
-		if !store.ValidID(to) {
-			return fail("%q: %s", to, store.IDRules)
-		}
-		if err := checkFree(x, to, from); err != nil {
-			return fail("%v", err)
-		}
-		renameItem(m, from, to, policy)
-		return nil
-	})
-	if err != nil {
-		return err
-	}
-	after.Close()
-	if c.json {
-		return c.printJSON(map[string]string{"from": from, "to": to, "title": title})
-	}
-	c.printf("%s -> %s  %s\n", from, to, title)
-	return nil
+	return &step{
+		apply: func(m *store.Model, x *index.Index) error {
+			var err error
+			if from, err = x.Resolve(pos[0]); err != nil {
+				return fail("%v", err)
+			}
+			title = m.Items[from].Title
+			if !store.ValidID(to) {
+				return fail("%q: %s", to, store.IDRules)
+			}
+			if err := checkFree(x, to, from); err != nil {
+				return fail("%v", err)
+			}
+			renameItem(m, from, to, policy)
+			return nil
+		},
+		show: func(*index.Index) (string, any, error) {
+			return from + " -> " + to + "  " + title + "\n", map[string]string{"from": from, "to": to, "title": title}, nil
+		},
+	}, nil
 }
 
 // formerPolicy says whether a rename keeps the old ID as a former ID.

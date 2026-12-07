@@ -22,6 +22,8 @@ type call struct {
 	fs   *flag.FlagSet
 	json bool
 	dir  string
+	// inBatch is set for a command that a batch runs: stdin is the batch's, so a body cannot come from it.
+	inBatch bool
 }
 
 // stringList is a flag that may repeat and may hold several values with commas.
@@ -199,10 +201,6 @@ func (c *call) applyChange(storePath string, m *store.Model, ch change) (*index.
 		return nil, nil, err
 	}
 	defer before.Close()
-	known, err := presetProblems(before)
-	if err != nil {
-		return nil, nil, err
-	}
 	files, err := render.Render(before, c.p)
 	if err != nil {
 		return nil, nil, err
@@ -215,7 +213,7 @@ func (c *call) applyChange(storePath string, m *store.Model, ch change) (*index.
 		return nil, nil, err
 	}
 	if ch.guard == guarded {
-		err = c.refuseNew(after, known)
+		err = c.refuseNewSince(after, before)
 		if err == nil {
 			err = c.refuseHandWritten(filepath.Dir(storePath), before, after, ch.allowFile)
 		}
@@ -264,15 +262,29 @@ func presetProblems(x *index.Index) (map[string]bool, error) {
 	return known, nil
 }
 
-// refuseNew fails when the change made a rule of the preset break that held before.
-func (c *call) refuseNew(after *index.Index, known map[string]bool) error {
+// refuseNewSince fails when a change made a rule of the preset break that held before it. The problems
+// of the state before are looked up only when the state after has a problem of the preset at all.
+func (c *call) refuseNewSince(after, before *index.Index) error {
 	ps, err := after.Problems()
 	if err != nil {
 		return err
 	}
-	var lines []string
+	var found []index.Problem
 	for _, p := range ps {
-		if p.Preset && !known[p.Key()] {
+		if p.Preset {
+			found = append(found, p)
+		}
+	}
+	if len(found) == 0 {
+		return nil
+	}
+	known, err := presetProblems(before)
+	if err != nil {
+		return err
+	}
+	var lines []string
+	for _, p := range found {
+		if !known[p.Key()] {
 			lines = append(lines, "refused: "+p.ID+": "+p.Message)
 		}
 	}
@@ -287,6 +299,8 @@ func (c *call) readBody(spec string) (string, error) {
 	var data []byte
 	var err error
 	switch {
+	case spec == "-" && c.inBatch:
+		return "", usageErr("--body - reads stdin, which a batch uses; write the body to a file and use --body @<file>")
 	case spec == "-":
 		data, err = io.ReadAll(c.env.Stdin)
 	case strings.HasPrefix(spec, "@") && len(spec) > 1:

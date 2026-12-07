@@ -73,6 +73,7 @@ func (p *parser) finish() {
 	if p.cur != nil {
 		p.cur.Body = NormalizeBody(strings.Join(p.body, "\n"))
 		p.cur.Was = sortedStrings(p.cur.Was)
+		p.cur.Tags = sortedStrings(p.cur.Tags)
 		p.cur.Extra = sortedKVs(p.cur.Extra)
 		p.cur.Links = sortedLinks(p.cur.Links)
 	}
@@ -178,6 +179,10 @@ func scalarOf(it *Item, key string) *string {
 		return &it.Status
 	case "priority":
 		return &it.Priority
+	case "class":
+		return &it.Class
+	case "effort":
+		return &it.Effort
 	case "parent":
 		return &it.Parent
 	case "rank":
@@ -196,6 +201,11 @@ func parseRepeated(it *Item, key, val string) error {
 			return fmt.Errorf("a former ID must be an ID: %s", IDRules)
 		}
 		it.Was = append(it.Was, val)
+	case "tag":
+		if !ValidID(val) {
+			return fmt.Errorf("a tag must follow the rules of an ID: %s", IDRules)
+		}
+		it.Tags = append(it.Tags, val)
 	case "link":
 		f := strings.Fields(val)
 		if len(f) != 2 {
@@ -248,11 +258,16 @@ func fieldLines(it *Item) []string {
 	add("summary", it.Summary)
 	add("status", it.Status)
 	add("priority", it.Priority)
+	add("class", it.Class)
+	add("effort", it.Effort)
 	add("parent", it.Parent)
 	add("rank", it.Rank)
 	add("path", it.Path)
 	for _, w := range sortedStrings(it.Was) {
 		add("was", w)
+	}
+	for _, t := range sortedStrings(it.Tags) {
+		add("tag", t)
 	}
 	for _, kv := range sortedKVs(it.Extra) {
 		add(kv.Key, kv.Value)

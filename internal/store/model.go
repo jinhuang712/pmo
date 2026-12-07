@@ -29,10 +29,13 @@ type Item struct {
 	Summary  string
 	Status   string
 	Priority string
+	Class    string // what the item is worth, such as magical
+	Effort   string // how large the work is, such as M
 	Parent   string
 	Rank     string
 	Path     string   // where the item is written as a doc; set for the kinds that have one
 	Was      []string // former IDs, each one an ID this item had
+	Tags     []string // free labels that follow the rules of an ID
 	Extra    []KV
 	Links    []Link
 	Body     string

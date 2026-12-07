@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/index"
@@ -85,15 +86,20 @@ func (pf *placeFlags) nextTo(x *index.Index, m *store.Model, mode, ref, parent s
 type addSpec struct {
 	kind, title, body         string
 	status, priority, summary string
+	class, effort             string
+	tags                      stringList
 	bodyFlag, id, path        string
 	place                     placeFlags
 }
 
-func (c *call) add() error {
+func planAdd(c *call) (*step, error) {
 	var sp addSpec
 	c.flags()
 	c.fs.StringVar(&sp.status, "status", "", "status of the item")
 	c.fs.StringVar(&sp.priority, "priority", "", "priority of the item")
+	c.fs.StringVar(&sp.class, "class", "", "class of the item: what it is worth")
+	c.fs.StringVar(&sp.effort, "effort", "", "effort of the item: how large the work is")
+	c.fs.Var(&sp.tags, "tag", "a tag of the item; the flag may repeat")
 	c.fs.StringVar(&sp.summary, "summary", "", "summary of the item")
 	c.fs.StringVar(&sp.bodyFlag, "body", "", "body: - for stdin or @<file>")
 	c.fs.StringVar(&sp.id, "id", "", "the ID of the item; by default it is made from the title")
@@ -101,31 +107,29 @@ func (c *call) add() error {
 	c.addPlaceFlags(&sp.place)
 	pos, err := c.parse()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := c.need(pos, 2, -1, "<kind> <title>"); err != nil {
-		return err
+		return nil, err
 	}
 	if err := sp.place.check("add"); err != nil {
-		return err
+		return nil, err
 	}
 	sp.kind, sp.title = pos[0], strings.Join(pos[1:], " ")
 	if sp.bodyFlag != "" {
 		if sp.body, err = c.readBody(sp.bodyFlag); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	var id string
-	after, err := c.mutate(func(m *store.Model, x *index.Index) error {
-		var err error
-		id, err = c.addItem(m, x, sp)
-		return err
-	})
-	if err != nil {
-		return err
-	}
-	defer after.Close()
-	return c.printItem(after, id)
+	return &step{
+		apply: func(m *store.Model, x *index.Index) error {
+			var err error
+			id, err = c.addItem(m, x, sp)
+			return err
+		},
+		show: itemLine(&id),
+	}, nil
 }
 
 func (c *call) addItem(m *store.Model, x *index.Index, sp addSpec) (string, error) {
@@ -162,7 +166,7 @@ func (c *call) newItem(x *index.Index, sp addSpec) (*store.Item, error) {
 	if c.p.HasStatus(sp.kind) {
 		it.Status = c.p.FirstStatus()
 	}
-	for _, f := range []struct{ name, val string }{{"status", sp.status}, {"priority", sp.priority}, {"summary", sp.summary}, {"path", sp.path}} {
+	for _, f := range []struct{ name, val string }{{"status", sp.status}, {"priority", sp.priority}, {"class", sp.class}, {"effort", sp.effort}, {"summary", sp.summary}, {"path", sp.path}} {
 		if f.val == "" {
 			continue
 		}
@@ -170,7 +174,28 @@ func (c *call) newItem(x *index.Index, sp addSpec) (*store.Item, error) {
 			return nil, err
 		}
 	}
+	tags, err := cleanTags(sp.tags)
+	if err != nil {
+		return nil, err
+	}
+	it.Tags = tags
 	return it, nil
+}
+
+// cleanTags checks tags and sorts them. A leading # is dropped, since that is how a tag is written in a doc.
+func cleanTags(in []string) ([]string, error) {
+	var out []string
+	for _, t := range in {
+		t = strings.TrimPrefix(strings.TrimSpace(t), "#")
+		if !store.ValidID(t) {
+			return nil, fail("tag %q: a tag follows the rules of an ID: %s", t, store.IDRules)
+		}
+		if !slices.Contains(out, t) {
+			out = append(out, t)
+		}
+	}
+	slices.Sort(out)
+	return out, nil
 }
 
 // fieldOf names the field of an item that set may change, and says whether it is required.
@@ -186,6 +211,10 @@ func fieldOf(it *store.Item, field string) (dst *string, required bool, ok bool)
 		return &it.Path, false, true
 	case "priority":
 		return &it.Priority, false, true
+	case "class":
+		return &it.Class, false, true
+	case "effort":
+		return &it.Effort, false, true
 	case "kind":
 		return &it.Kind, true, true
 	}
@@ -207,7 +236,7 @@ func assign(it *store.Item, field, value string) error {
 	}
 	dst, required, ok := fieldOf(it, field)
 	if !ok {
-		return usageErr("%q cannot be set; set changes title, summary, status, priority, path and kind (use move for the place)", field)
+		return usageErr("%q cannot be set; set changes title, summary, status, priority, class, effort, path and kind (use move for the place)", field)
 	}
 	if value == "" && required {
 		return fail("%s is required and cannot be empty", field)
@@ -224,40 +253,38 @@ type setSpec struct {
 	body     string
 }
 
-func (c *call) set() error {
+func planSet(c *call) (*step, error) {
 	var sp setSpec
 	c.flags()
 	c.fs.StringVar(&sp.bodyFlag, "body", "", "replace the body: - for stdin or @<file>")
 	pos, err := c.parse()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := c.need(pos, 1, -1, "<id> <field>=<value>... or --body"); err != nil {
-		return err
+		return nil, err
 	}
 	if len(pos) == 1 && sp.bodyFlag == "" {
-		return usageErr("set: nothing to change; give <field>=<value> or --body")
+		return nil, usageErr("set: nothing to change; give <field>=<value> or --body")
 	}
 	sp.ref = pos[0]
 	if sp.assigns, err = parseAssigns(pos[1:]); err != nil {
-		return err
+		return nil, err
 	}
 	if sp.bodyFlag != "" {
 		if sp.body, err = c.readBody(sp.bodyFlag); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	var id string
-	after, err := c.mutate(func(m *store.Model, x *index.Index) error {
-		var err error
-		id, err = applySet(m, x, sp)
-		return err
-	})
-	if err != nil {
-		return err
-	}
-	defer after.Close()
-	return c.printItem(after, id)
+	return &step{
+		apply: func(m *store.Model, x *index.Index) error {
+			var err error
+			id, err = applySet(m, x, sp)
+			return err
+		},
+		show: itemLine(&id),
+	}, nil
 }
 
 func applySet(m *store.Model, x *index.Index, sp setSpec) (string, error) {
@@ -289,19 +316,6 @@ func parseAssigns(words []string) ([][2]string, error) {
 		out = append(out, [2]string{field, value})
 	}
 	return out, nil
-}
-
-// printItem prints the line of add and set: <id>  <status>  <title>.
-func (c *call) printItem(x *index.Index, id string) error {
-	r, ok, err := x.Get(id)
-	if err != nil || !ok {
-		return fail("item %s vanished", id)
-	}
-	if c.json {
-		return c.printJSON(r)
-	}
-	c.printf("%s  %s  %s\n", r.ID, orDash(r.Status), r.Title)
-	return nil
 }
 
 // chooseID takes the ID the writer gave, or makes one from the title. It never

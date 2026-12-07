@@ -20,6 +20,10 @@ const (
 	RoleDoc Role = "doc"
 	// RoleSection is a heading in a doc.
 	RoleSection Role = "section"
+	// RolePage is a doc with no title heading: the file at its path.
+	RolePage Role = "page"
+	// RoleLead is the text before the title of a doc, with no heading.
+	RoleLead Role = "lead"
 )
 
 // Kind is a kind of item and the rule for where it may sit.
@@ -40,6 +44,10 @@ type Kind struct {
 	Status bool
 	// Path says that the kind has a path and needs one.
 	Path bool
+	// Class says that items of the kind may have a class.
+	Class bool
+	// OnePerParent allows at most one item of the kind under each parent.
+	OnePerParent bool
 }
 
 // Status is a stage of an item.
@@ -77,6 +85,8 @@ type Preset struct {
 	Kinds      []Kind
 	Statuses   []Status
 	Priorities []string
+	Classes    []string
+	Efforts    []string
 	LinkTypes  []LinkType
 	Docs       []Doc
 }
@@ -86,8 +96,10 @@ var V1 = &Preset{
 	Kinds: []Kind{
 		{Name: "module", Role: RoleModule, Path: true},
 		{Name: "doc", Role: RoleDoc, Under: []string{"module"}, Path: true},
-		{Name: "section", Role: RoleSection, Under: []string{"doc", "section"}, NeedsParent: true, MaxDepth: 5},
-		{Name: "feature", Under: []string{"feature", "module"}, MaxDepth: 3, Status: true},
+		{Name: "page", Role: RolePage, Under: []string{"module"}, Path: true},
+		{Name: "lead", Role: RoleLead, Under: []string{"doc"}, NeedsParent: true, OnePerParent: true},
+		{Name: "section", Role: RoleSection, Under: []string{"doc", "page", "section"}, NeedsParent: true, MaxDepth: 5},
+		{Name: "feature", Under: []string{"feature", "module"}, MaxDepth: 3, Status: true, Class: true},
 		{Name: "checkpoint", Under: []string{"checkpoint", "module"}, MaxDepth: 2, Status: true},
 		{Name: "issue", Under: []string{"module"}, Status: true},
 		{Name: "bug", Under: []string{"module"}, Status: true},
@@ -103,6 +115,8 @@ var V1 = &Preset{
 		{"not-planned", "🚫", "we will not do it"},
 	},
 	Priorities: []string{"P0", "P1", "P2", "P3"},
+	Classes:    []string{"must-have", "magical", "better-to-have", "invalid", "better-not-to-have"},
+	Efforts:    []string{"S", "M", "L", "XL"},
 	LinkTypes: []LinkType{
 		{Name: "delivers", Inverse: "delivered-by", From: []string{"checkpoint"}, ToNot: []string{"module", "doc", "section"}},
 		{Name: "blocks", Inverse: "blocked-by"},
@@ -163,6 +177,15 @@ func (p *Preset) Mark(status string) string {
 	}
 	return "?"
 }
+
+// ValidClass reports whether the preset has the class.
+func (p *Preset) ValidClass(v string) bool { return slices.Contains(p.Classes, v) }
+
+// ValidEffort reports whether the preset has the effort.
+func (p *Preset) ValidEffort(v string) bool { return slices.Contains(p.Efforts, v) }
+
+// IsDocFile reports whether items of the kind are written as the file at their path: a doc or a page.
+func (k Kind) IsDocFile() bool { return k.Role == RoleDoc || k.Role == RolePage }
 
 // ValidPriority reports whether the preset has the priority.
 func (p *Preset) ValidPriority(v string) bool { return slices.Contains(p.Priorities, v) }

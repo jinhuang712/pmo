@@ -339,3 +339,24 @@ func TestPathIsAFieldOfTheMerge(t *testing.T) {
 		t.Errorf("conflicts: %v", cs)
 	}
 }
+
+func TestTagsMergeLikeLinksAndClassIsAScalar(t *testing.T) {
+	tagged := func(extra ...string) string {
+		return file(item("a0000", append([]string{"kind: feature", "title: T", "status: idea", "rank: a"}, extra...), ""))
+	}
+	b := tagged("tag: one", "tag: two")
+	o := tagged("tag: one", "tag: ours")                // removed two, added ours
+	th := tagged("tag: one", "tag: two", "tag: theirs") // added theirs
+	got, cs := run(t, b, o, th)
+	wantClean(t, got, cs, tagged("tag: one", "tag: ours", "tag: theirs"))
+	// class and effort are scalars
+	withClass := func(c string) string {
+		return file(item("a0000", []string{"kind: feature", "title: T", "status: idea", "class: " + c, "effort: M", "rank: a"}, ""))
+	}
+	got, cs = run(t, withClass("magical"), withClass("must-have"), withClass("magical"))
+	wantClean(t, got, cs, withClass("must-have"))
+	_, cs = run(t, withClass("magical"), withClass("must-have"), withClass("invalid"))
+	if len(cs) != 1 || cs[0].Field != "class" {
+		t.Errorf("conflicts: %v", cs)
+	}
+}

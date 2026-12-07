@@ -31,6 +31,7 @@ func checkValues(what string, vals, known []string) error {
 // listFlags are the filters of list.
 type listFlags struct {
 	kinds, statuses, priorities stringList
+	classes, efforts, tags      stringList
 	in                          string
 }
 
@@ -40,6 +41,9 @@ func (c *call) list() error {
 	c.fs.Var(&lf.kinds, "kind", "keep items of this kind")
 	c.fs.Var(&lf.statuses, "status", "keep items with this status")
 	c.fs.Var(&lf.priorities, "priority", "keep items with this priority")
+	c.fs.Var(&lf.classes, "class", "keep items with this class")
+	c.fs.Var(&lf.efforts, "effort", "keep items with this effort")
+	c.fs.Var(&lf.tags, "tag", "keep items with this tag")
 	c.fs.StringVar(&lf.in, "in", "", "keep the descendants of this item")
 	pos, err := c.parse()
 	if err != nil {
@@ -59,6 +63,8 @@ func (lf listFlags) validate(p *preset.Preset) error {
 		checkValues("kind", lf.kinds, p.KindNames()),
 		checkValues("status", lf.statuses, p.StatusNames()),
 		checkValues("priority", lf.priorities, p.Priorities),
+		checkValues("class", lf.classes, p.Classes),
+		checkValues("effort", lf.efforts, p.Efforts),
 	} {
 		if chk != nil {
 			return chk
@@ -68,7 +74,7 @@ func (lf listFlags) validate(p *preset.Preset) error {
 }
 
 func (c *call) printList(x *index.Index, lf listFlags) error {
-	f := index.Filter{Kinds: lf.kinds, Statuses: lf.statuses, Priorities: lf.priorities}
+	f := index.Filter{Kinds: lf.kinds, Statuses: lf.statuses, Priorities: lf.priorities, Classes: lf.classes, Efforts: lf.efforts, Tags: lf.tags}
 	if lf.in != "" {
 		id, err := x.Resolve(lf.in)
 		if err != nil {

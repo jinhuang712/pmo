@@ -16,45 +16,42 @@ const (
 	opUnlink
 )
 
-func (c *call) link() error   { return c.linkOrUnlink(opLink) }
-func (c *call) unlink() error { return c.linkOrUnlink(opUnlink) }
+func planLink(c *call) (*step, error)   { return c.planLinkOrUnlink(opLink) }
+func planUnlink(c *call) (*step, error) { return c.planLinkOrUnlink(opUnlink) }
 
-// linkOrUnlink adds or removes a relation. Doing what is already done changes nothing and is no failure.
-func (c *call) linkOrUnlink(op linkOp) error {
+// planLinkOrUnlink adds or removes a relation. Doing what is already done changes nothing and is no failure.
+func (c *call) planLinkOrUnlink(op linkOp) (*step, error) {
 	c.flags()
 	pos, err := c.parse()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := c.need(pos, 3, 3, "<id> <type> <id>"); err != nil {
-		return err
+		return nil, err
 	}
 	var from, to string
 	typ := pos[1]
-	after, err := c.mutate(func(m *store.Model, x *index.Index) error {
-		if from, err = x.Resolve(pos[0]); err != nil {
-			return fail("%v", err)
-		}
-		if to, err = c.resolveEnd(x, m.Items[from], typ, pos[2], op); err != nil {
-			return err
-		}
-		l := store.Link{Type: typ, Target: to}
-		if op == opLink {
-			m.Items[from].AddLink(l)
-		} else {
-			m.Items[from].RemoveLink(l)
-		}
-		return nil
-	})
-	if err != nil {
-		return err
-	}
-	after.Close()
-	if c.json {
-		return c.printJSON(map[string]string{"from": from, "type": typ, "to": to})
-	}
-	c.printf("%s %s %s\n", from, typ, to)
-	return nil
+	return &step{
+		apply: func(m *store.Model, x *index.Index) error {
+			var err error
+			if from, err = x.Resolve(pos[0]); err != nil {
+				return fail("%v", err)
+			}
+			if to, err = c.resolveEnd(x, m.Items[from], typ, pos[2], op); err != nil {
+				return err
+			}
+			l := store.Link{Type: typ, Target: to}
+			if op == opLink {
+				m.Items[from].AddLink(l)
+			} else {
+				m.Items[from].RemoveLink(l)
+			}
+			return nil
+		},
+		show: func(*index.Index) (string, any, error) {
+			return from + " " + typ + " " + to + "\n", map[string]string{"from": from, "type": typ, "to": to}, nil
+		},
+	}, nil
 }
 
 // resolveEnd finds the item a link points at. When removing, a target that names no item is
@@ -70,36 +67,33 @@ func (c *call) resolveEnd(x *index.Index, src *store.Item, typ, ref string, op l
 	return "", fail("%v", err)
 }
 
-func (c *call) rm() error {
+func planRm(c *call) (*step, error) {
 	var force bool
 	c.flags()
 	c.fs.BoolVar(&force, "force", false, "remove it even while it is referenced")
 	pos, err := c.parse()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := c.need(pos, 1, 1, "<id>"); err != nil {
-		return err
+		return nil, err
 	}
 	var id, title string
 	g := guarded
 	if force {
 		g = unguarded
 	}
-	after, err := c.mutateWith(func(m *store.Model, x *index.Index) error {
-		var err error
-		id, title, err = c.removeItem(m, x, pos[0], g)
-		return err
-	}, g)
-	if err != nil {
-		return err
-	}
-	after.Close()
-	if c.json {
-		return c.printJSON(map[string]string{"removed": id, "title": title})
-	}
-	c.printf("removed %s  %s\n", id, title)
-	return nil
+	return &step{
+		guard: g,
+		apply: func(m *store.Model, x *index.Index) error {
+			var err error
+			id, title, err = c.removeItem(m, x, pos[0], g)
+			return err
+		},
+		show: func(*index.Index) (string, any, error) {
+			return "removed " + id + "  " + title + "\n", map[string]string{"removed": id, "title": title}, nil
+		},
+	}, nil
 }
 
 // removeItem deletes an item. Unless the change is unguarded, it must not hold anything in place.

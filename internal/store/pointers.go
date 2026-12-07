@@ -59,6 +59,7 @@ func (m *Model) Copy() *Model {
 	for id, it := range m.Items {
 		n := *it
 		n.Was = append([]string(nil), it.Was...)
+		n.Tags = append([]string(nil), it.Tags...)
 		n.Extra = append([]KV(nil), it.Extra...)
 		n.Links = append([]Link(nil), it.Links...)
 		c.Items[id] = &n

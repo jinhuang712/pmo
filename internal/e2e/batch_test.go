@@ -1,0 +1,187 @@
+package e2e
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+)
+
+// mixedCommands is 30 commands of every kind that a batch runs, each as a list of arguments.
+func mixedCommands() [][]string {
+	return [][]string{
+		{"add", "module", "App", "--path", "docs/app"},
+		{"add", "feature", "Push back", "--in", "app", "--priority", "P1", "--tag", "ux"},
+		{"add", "feature", "Keep the context", "--in", "app", "--class", "magical", "--effort", "M"},
+		{"add", "feature", "Sub feature", "--in", "push-back"},
+		{"add", "checkpoint", "First checkpoint", "--in", "app"},
+		{"link", "first-checkpoint", "delivers", "push-back"},
+		{"link", "first-checkpoint", "delivers", "keep-the-context"},
+		{"add", "issue", "It is slow", "--in", "app", "--summary", "very slow, says \"the user\""},
+		{"add", "bug", "It crashes", "--priority", "P0"},
+		{"tag", "it-crashes", "crash", "p0"},
+		{"set", "sub-feature", "status=building", "summary=a sub feature"},
+		{"move", "sub-feature", "--root"},
+		{"add", "task", "Write tests", "--in", "sub-feature"},
+		{"edit", "push-back", "--old", "x", "--new", "y"}, // replaced below: needs a body first
+		{"set", "keep-the-context", "title=Keep the whole context"},
+		{"rename", "keep-the-context", "keep-context"},
+		{"untag", "push-back", "ux"},
+		{"add", "doc", "Notes", "--path", "docs/app/NOTES.md", "--in", "app"},
+		{"add", "section", "Intro", "--in", "notes", "--id", "notes-intro"},
+		{"add", "section", "More", "--in", "notes", "--after", "notes-intro", "--id", "notes-more"},
+		{"tag", "keep-context", "core"},
+		{"unlink", "first-checkpoint", "delivers", "push-back"},
+		{"link", "push-back", "relates", "keep-context"},
+		{"set", "it-is-slow", "priority=P2", "effort=L"},
+		{"move", "it-crashes", "--in", "app"},
+		{"add", "feature", "Last one", "--tag", "late"},
+		{"rm", "write-tests"},
+		{"set", "last-one", "status=agreed"},
+		{"rename", "last-one", "final-one", "--forget"},
+		{"add", "task", "Quoted 'title' with \\ and $x"},
+	}
+}
+
+// withBody replaces the command that needs a body with two that set and edit it.
+func batchCommands() [][]string {
+	var out [][]string
+	for _, c := range mixedCommands() {
+		if c[0] == "edit" {
+			out = append(out, []string{"set", "push-back", "--body", "@body.md"}, []string{"edit", "push-back", "--old", "Needs the old text.", "--new", "Has the new text."})
+			continue
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+// quote writes one argument so that the shell-like reader of batch gives it back.
+func quote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+func batchText(cmds [][]string) string {
+	var b strings.Builder
+	b.WriteString("# a batch of mixed commands\n\n")
+	for _, c := range cmds {
+		for i, a := range c {
+			if i > 0 {
+				b.WriteByte(' ')
+			}
+			b.WriteString(quote(a))
+		}
+		b.WriteByte('\n')
+	}
+	return b.String()
+}
+
+func TestBatchOfThirtyLandsAtomicallyAndEqualsOneByOne(t *testing.T) {
+	cmds := batchCommands()
+	if len(cmds) < 30 {
+		t.Fatalf("only %d commands", len(cmds))
+	}
+	one := newProject(t)
+	one.write("body.md", "Needs the old text.\n")
+	var want strings.Builder
+	for _, c := range cmds {
+		want.WriteString(one.pmoOK(c...))
+	}
+
+	batch := newProject(t)
+	batch.write("body.md", "Needs the old text.\n")
+	r := batch.pmoIn(batchText(cmds), "batch")
+	if r.code != 0 {
+		t.Fatalf("batch: exit %d\n%s", r.code, r.err)
+	}
+	if r.out != want.String() {
+		t.Errorf("the batch printed:\n%s\nthe same commands one by one printed:\n%s", r.out, want.String())
+	}
+	if batch.read("project.pmo") != one.read("project.pmo") {
+		t.Error("the store of the batch differs from the store of the commands one by one")
+	}
+	for _, doc := range one.docFiles() {
+		if batch.read(doc) != one.read(doc) {
+			t.Errorf("%s differs", doc)
+		}
+	}
+	if got := batch.docFiles(); len(got) != len(one.docFiles()) || len(got) == 0 {
+		t.Errorf("docs: %v", got)
+	}
+	if out := batch.pmoOK("check"); out != "" {
+		t.Errorf("check: %q", out)
+	}
+	batch.pmoOK("render", "--check")
+}
+
+func TestBatchThatFailsWritesNothingAndNamesTheLine(t *testing.T) {
+	p := newProject(t)
+	p.add("feature", "Existing")
+	stored, features := p.read("project.pmo"), p.read("FEATURES.md")
+	var lines []string
+	for i := 1; i <= 30; i++ {
+		lines = append(lines, fmt.Sprintf("add feature 'Item %d' --tag t%d", i, i))
+	}
+	lines[16] = "set no-such-item title=x" // line 17 of the batch
+	r := p.pmoIn(strings.Join(lines, "\n")+"\n", "batch")
+	if r.code != 1 || !strings.Contains(r.err, "line 17:") || !strings.Contains(r.err, "no item has the ID") || r.out != "" {
+		t.Fatalf("exit %d, stdout %q, stderr %q", r.code, r.out, r.err)
+	}
+	if p.read("project.pmo") != stored || p.read("FEATURES.md") != features {
+		t.Error("a failed batch must write nothing")
+	}
+	// a line that breaks a rule of the preset names its line too, and the items before it are not kept
+	r = p.pmoIn("add feature 'Fine'\nadd feature 'Bad' --class great\n", "batch")
+	if r.code != 1 || !strings.Contains(r.err, "line 2:") || p.read("project.pmo") != stored {
+		t.Errorf("rule: exit %d %q", r.code, r.err)
+	}
+	// a usage error is exit 2; so is a line that is not a command of a batch, and neither writes anything
+	for text, line := range map[string]string{
+		"add feature 'Alpha'\nadd\n":                         "line 2:",
+		"add feature 'Alpha'\nshow existing\n":               "line 2:",
+		"add feature 'unclosed\n":                            "line 1:",
+		"add feature 'Alpha' --nope\n":                       "line 1:",
+		"add feature 'Alpha' --body -\n":                     "--body @<file>",
+		"add feature Alpha\nedit existing --old - --new x\n": "line 2:",
+	} {
+		r := p.pmoIn(text, "batch")
+		if r.code != 2 || !strings.Contains(r.err, line) || p.read("project.pmo") != stored {
+			t.Errorf("%q: exit %d %q, want exit 2 mentioning %q", text, r.code, r.err, line)
+		}
+	}
+}
+
+func TestBatchLaterLinesUseEarlierItemsAndQuoting(t *testing.T) {
+	p := newProject(t)
+	text := strings.Join([]string{
+		"# comment",
+		"",
+		"add feature 'It''s one' --summary \"say \\\"hi\\\" \\\\ there\"",
+		"add feature Two\\ words --id two-words",
+		`add task "double 'single' inside" --in its-one`,
+		"  set   two-words   summary=\"a   b\"  ",
+		"link its-one blocks two-words",
+	}, "\n")
+	r := p.pmoIn(text, "batch")
+	if r.code != 0 {
+		t.Fatalf("exit %d\n%s", r.code, r.err)
+	}
+	lines := strings.Split(strings.TrimSpace(r.out), "\n")
+	if len(lines) != 5 || lines[0] != "its-one  idea  Its one" || lines[1] != "two-words  idea  Two words" ||
+		lines[2] != "double-single-inside  idea  double 'single' inside" || lines[4] != "its-one blocks two-words" {
+		t.Errorf("output:\n%s", r.out)
+	}
+	if out := p.pmoOK("show", "its-one"); !strings.Contains(out, `summary:  say "hi" \ there`) {
+		t.Errorf("show:\n%s", out)
+	}
+	if out := p.pmoOK("show", "two-words"); !strings.Contains(out, "summary:  a   b") {
+		t.Errorf("show:\n%s", out)
+	}
+	// stdin is the batch's, so a body comes from a file
+	p.write("b.md", "Body from a file.\n")
+	if r := p.pmoIn("add feature 'With body' --body @b.md\n", "batch"); r.code != 0 {
+		t.Errorf("--body @file in a batch: %d %s", r.code, r.err)
+	}
+	if r := p.pmoIn("", "batch"); r.code != 0 || r.out != "" {
+		t.Errorf("an empty batch: %d %q", r.code, r.out)
+	}
+}

@@ -138,6 +138,8 @@ var scalars = []scalar{
 	{"summary", func(i *store.Item) *string { return &i.Summary }},
 	{"status", func(i *store.Item) *string { return &i.Status }},
 	{"priority", func(i *store.Item) *string { return &i.Priority }},
+	{"class", func(i *store.Item) *string { return &i.Class }},
+	{"effort", func(i *store.Item) *string { return &i.Effort }},
 	{"parent", func(i *store.Item) *string { return &i.Parent }},
 	{"rank", func(i *store.Item) *string { return &i.Rank }},
 	{"path", func(i *store.Item) *string { return &i.Path }},
@@ -157,6 +159,7 @@ func mergeBoth(id string, b, o, t *store.Item) (*store.Item, []Conflict, error) 
 	out.Extra = extra
 	out.Links = mergeSet(b.Links, o.Links, t.Links)
 	out.Was = mergeSet(b.Was, o.Was, t.Was)
+	out.Tags = mergeSet(b.Tags, o.Tags, t.Tags)
 	body, bodyConflict, err := mergeBody(b.Body, o.Body, t.Body)
 	if err != nil {
 		return nil, nil, fmt.Errorf("item %s: %w", id, err)

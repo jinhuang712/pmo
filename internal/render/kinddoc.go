@@ -110,12 +110,21 @@ func (g *gen) section(n *node, depth, extra int) ([]string, error) {
 }
 
 func (g *gen) facts(r index.Row) string {
-	s := "`" + r.ID + "`"
+	parts := []string{"`" + r.ID + "`"}
 	if r.Status != "" {
-		s += " · " + g.p.Mark(r.Status) + " " + preset.Display(r.Status)
+		parts = append(parts, g.p.Mark(r.Status)+" "+preset.Display(r.Status))
 	}
-	if r.Priority != "" {
-		s += " · " + r.Priority
+	for _, v := range []string{r.Priority, r.Class, r.Effort} {
+		if v != "" {
+			parts = append(parts, v)
+		}
 	}
-	return s
+	if len(r.Tags) > 0 {
+		tags := make([]string, len(r.Tags))
+		for i, t := range r.Tags {
+			tags[i] = "#" + t
+		}
+		parts = append(parts, strings.Join(tags, " "))
+	}
+	return strings.Join(parts, " · ")
 }

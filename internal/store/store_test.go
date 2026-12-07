@@ -542,3 +542,24 @@ func TestPathField(t *testing.T) {
 		}
 	}
 }
+
+func TestClassEffortAndTagsKeepTheCanonicalOrder(t *testing.T) {
+	in := "pmo 1\n\n== a-feature\nkind: feature\n\ntitle: T\n\nstatus: idea\n\npriority: P1\n\nclass: magical\n\neffort: M\n\nrank: a\n\nwas: old\n\ntag: zeta\n\ntag: alpha\n\nzz: 1\n\nlink: blocks other\n"
+	m, err := Parse([]byte(in))
+	if err != nil {
+		t.Fatal(err)
+	}
+	it := m.Items["a-feature"]
+	if it.Class != "magical" || it.Effort != "M" || len(it.Tags) != 2 {
+		t.Fatalf("%+v", it)
+	}
+	want := strings.Replace(in, "tag: zeta\n\ntag: alpha\n", "tag: alpha\n\ntag: zeta\n", 1)
+	if got := string(m.Bytes()); got != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+	for _, bad := range []string{"Bad_Tag", "x", "-x", "a--b"} {
+		if _, err := Parse([]byte("pmo 1\n\n== abc\ntag: " + bad + "\n")); err == nil {
+			t.Errorf("tag %q should be refused", bad)
+		}
+	}
+}

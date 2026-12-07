@@ -558,3 +558,46 @@ func TestParallelAddsAllLand(t *testing.T) {
 		t.Fatalf("check: %q", got)
 	}
 }
+
+func storeWithRanks(ranks ...string) string {
+	text := "pmo 1\n"
+	for i, r := range ranks {
+		id := string(rune('a'+i)) + "0000"
+		text += "\n== " + id + "\nkind: feature\n\ntitle: Item " + string(rune('A'+i)) + "\n\nstatus: idea\n\nrank: " + r + "\n"
+	}
+	return text
+}
+
+func titles(list string) string {
+	var out []string
+	for line := range strings.SplitSeq(strings.TrimSpace(list), "\n") {
+		out = append(out, line[strings.LastIndex(line, "Item ")+5:])
+	}
+	return strings.Join(out, "")
+}
+
+func TestPlacingAmongEqualAndCrowdedRanks(t *testing.T) {
+	cases := []struct {
+		what  string
+		ranks []string
+		args  []string
+		want  string
+	}{
+		{"equal ranks, after the first", []string{"m", "m", "m"}, []string{"--after", "a0000"}, "ANBC"},
+		{"equal ranks, before the last", []string{"m", "m", "m"}, []string{"--before", "c0000"}, "ABNC"},
+		{"no room between neighbours", []string{"a", "a0"}, []string{"--after", "a0000"}, "ANB"},
+		{"no room before the first", []string{"0", "1"}, []string{"--before", "a0000"}, "NAB"},
+		{"hand-written ranks, last", []string{"zzzz", "a"}, nil, "BAN"},
+	}
+	for _, c := range cases {
+		p := &project{t: t, dir: t.TempDir()}
+		p.write("project.pmo", storeWithRanks(c.ranks...))
+		p.pmoOK(append([]string{"add", "feature", "Item N"}, c.args...)...)
+		if got := titles(p.pmoOK("list")); got != c.want {
+			t.Errorf("%s: order %s, want %s", c.what, got, c.want)
+		}
+		if got := p.pmoOK("check"); got != "" {
+			t.Errorf("%s: check: %q", c.what, got)
+		}
+	}
+}

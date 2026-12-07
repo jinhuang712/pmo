@@ -16,7 +16,8 @@ Features
 │   ├── ✅ 1.5 Remove an item — `pmo rm` refuses while something still points at it  [remove-item]
 │   ├── ✅ 1.6 Refer to an item in text — `[[id]]` in a body, checked on write and shown as number, title and link  [refer-in-text]
 │   ├── ✅ 1.7 Name an item by the start of its ID — any start that fits one item only  [id-by-its-start]
-│   └── ⬜ 1.8 Several changes in one call — many adds, sets and links in one step, written once  [batch-changes]
+│   ├── ⬜ 1.8 Several changes in one call — many adds, sets and links in one step, written once  [batch-changes]
+│   └── ✅ 1.9 Change part of a body — `pmo edit` replaces one place in a body, so a caller sends only what changes  [edit-body]
 ├── 🟨 2 Asking — an answer from one call, with no file to read  [asking]
 │   ├── ✅ 2.1 See one item — `pmo show` prints its fields, its links in both directions and what refers to it  [show-item]
 │   ├── ✅ 2.2 List items — `pmo list` filters by kind, status, priority and branch  [list-items]
@@ -29,9 +30,10 @@ Features
 │   ├── ✅ 3.1 The feature and roadmap docs — `pmo render` writes `FEATURES.md` and `ROADMAP.md`  [feature-and-roadmap-docs]
 │   ├── ✅ 3.2 Docs follow every write — a command that changes the store writes the docs again  [docs-follow-writes]
 │   ├── ✅ 3.3 A check for a doc out of date — `pmo render --check`, made for CI  [stale-doc-check]
-│   ├── ⬜ 3.4 Narrative docs in the store — the proposal, the philosophy and the design notes as items  [narrative-docs]
+│   ├── ✅ 3.4 Narrative docs in the store — the proposal, the philosophy and the design notes as items  [narrative-docs]
 │   ├── 💭 3.5 A page to look at — an HTML view of the same items  [html-page]
-│   └── ⬜ 3.6 A doc for issues and bugs — issues and bugs are in the store and in no doc, so a reader without pmo cannot see them  [issue-doc]
+│   ├── ✅ 3.6 A doc for issues and bugs — issues and bugs are in the store and in no doc, so a reader without pmo cannot see them  [issue-doc]
+│   └── ✅ 3.7 Bring in a doc written by hand — `pmo import` makes a doc item and its sections from a Markdown file  [import-doc]
 ├── ✅ 4 Working with git — the store is text that git can merge  [working-with-git]
 │   ├── ✅ 4.1 One text file as the store — `project.pmo`, where the same items always give the same bytes  [one-text-file]
 │   ├── ✅ 4.2 Merge item by item — two people who change different fields of one item both keep their change  [merge-by-item]
@@ -40,7 +42,7 @@ Features
 │   └── ✅ 4.5 A check for the store — `pmo check` lists what a merge left broken  [store-check]
 └── 🟨 5 The method — which kinds, stages and docs exist is data on top of the engine  [method]
     ├── ✅ 5.1 A built-in preset — features, checkpoints, issues, bugs and tasks, with 7 stages  [built-in-preset]
-    ├── ⬜ 5.2 Modules — a unit of management with its own roadmap, which items may point across  [modules]
+    ├── ❔ 5.2 Modules — a unit of management with its own roadmap, which items may point across  [modules]
     ├── 💭 5.3 Class and effort — what a feature is worth and how large it is, for a view that weighs one against the other  [class-and-effort]
     ├── 💭 5.4 Tags — a free label a person adds with a command  [tags]
     └── 💭 5.5 A preset others can write — another method on the same engine  [custom-preset]
@@ -144,6 +146,19 @@ any start that fits one item only
 many adds, sets and links in one step, written once
 
 Loading this project took 85 calls, and each one wrote the store and both docs again. A script had to carry the new IDs from one call to the next.
+
+### 1.9 Change part of a body
+<a id="edit-body"></a>
+
+`edit-body` · ✅ verified
+
+`pmo edit` replaces one place in a body, so a caller sends only what changes
+
+Proven on 2026-12-08: the working rules of this project were changed with `pmo edit`.
+
+**Delivered by** (1):
+
+- ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
 ---
 
@@ -278,19 +293,19 @@ a command that changes the store writes the docs again
 ### 3.4 Narrative docs in the store
 <a id="narrative-docs"></a>
 
-`narrative-docs` · ⬜ agreed · P1
+`narrative-docs` · ✅ verified · P1
 
 the proposal, the philosophy and the design notes as items
 
-Until this is built, the hand-written docs link to items the old way. This is the largest part of the first pain that is still open.
+Proven on 2026-12-08: this project's five hand-written docs (`PROPOSAL.md`, `README.md`, `AGENTS.md`, `CLI.md`, `specs/FORMAT.md`) were imported with `pmo import`, and the files that came back differ from the originals only by the generated comment and the anchors. On two real projects, 73 of 76 and 527 of 528 Markdown files were imported; the files refused were the ones whose path a doc of the preset uses.
 
 **Delivered by** (1):
 
-- 🟨 [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
+- ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
 **Blocks** (1):
 
-- 🟨 [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
+- ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
 ### 3.5 A page to look at
 <a id="html-page"></a>
@@ -306,15 +321,26 @@ an HTML view of the same items
 ### 3.6 A doc for issues and bugs
 <a id="issue-doc"></a>
 
-`issue-doc` · ⬜ agreed · P1
+`issue-doc` · ✅ verified · P1
 
 issues and bugs are in the store and in no doc, so a reader without pmo cannot see them
 
-Found on 2026-12-08, when this project's own open problems were loaded: `pmo list --kind issue,bug` shows them and no generated doc does.
+Proven on 2026-12-08: `ISSUES.md` of this project is written from its issues and bugs.
 
 **Delivered by** (1):
 
-- 🟨 [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
+- ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
+
+### 3.7 Bring in a doc written by hand
+<a id="import-doc"></a>
+
+`import-doc` · ✅ verified
+
+`pmo import` makes a doc item and its sections from a Markdown file
+
+**Delivered by** (1):
+
+- ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
 ---
 
@@ -403,13 +429,15 @@ features, checkpoints, issues, bugs and tasks, with 7 stages
 ### 5.2 Modules
 <a id="modules"></a>
 
-`modules` · ⬜ agreed · P1
+`modules` · ❔ claimed · P1
 
 a unit of management with its own roadmap, which items may point across
 
+Built, and covered by end-to-end tests with two modules: nine docs in the right folders, numbers that start again in each module, a move between modules and a link across them. Not yet used on a real project with several modules, which is what would prove it.
+
 **Delivered by** (1):
 
-- 🟨 [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
+- ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
 ### 5.3 Class and effort
 <a id="class-and-effort"></a>

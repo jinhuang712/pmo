@@ -1,3 +1,11 @@
 *.pmo merge=pmo
+# pmo: generated docs, do not edit this block
+AGENTS.md merge=pmo-doc
+CLI.md merge=pmo-doc
 FEATURES.md merge=pmo-doc
+ISSUES.md merge=pmo-doc
+PROPOSAL.md merge=pmo-doc
+README.md merge=pmo-doc
 ROADMAP.md merge=pmo-doc
+specs/FORMAT.md merge=pmo-doc
+# pmo: end

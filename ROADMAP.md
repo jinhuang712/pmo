@@ -10,7 +10,7 @@ Status: 💭 idea · ⬜ agreed · 📐 specced · 🟨 building · ❔ claimed 
 Roadmap
 ├── ✅ 1 The store works — features and the roadmap of a real project load, rename, reorder and merge  [store-works]
 ├── ✅ 2 pmo manages itself — this project's features, roadmap and open problems live in its own store  [manages-itself]
-├── 🟨 3 The whole doc set is in the store — no doc of a project is written by hand  [docs-in-store]
+├── ❔ 3 The whole doc set is in the store — no doc of a project is written by hand  [docs-in-store]
 ├── ⬜ 4 Views — a board, a summary and search over the same items  [views]
 └── 💭 5 Others can use it — a contributor installs it and works in a shared repository  [others-can-use]
 ```
@@ -64,19 +64,25 @@ Proven on 2026-12-08: this project's features, checkpoints, issues and bugs were
 ## 3 The whole doc set is in the store
 <a id="docs-in-store"></a>
 
-`docs-in-store` · 🟨 building
+`docs-in-store` · ❔ claimed
 
 no doc of a project is written by hand
 
-**Delivers** (3):
+Every doc of this project is written by pmo from the store since 2026-12-08, and `CLAUDE.md`, a one-line loader, is the only file still kept by hand.
 
-- ⬜ [3.4 Narrative docs in the store](FEATURES.md#narrative-docs)
-- ⬜ [3.6 A doc for issues and bugs](FEATURES.md#issue-doc)
-- ⬜ [5.2 Modules](FEATURES.md#modules)
+Not yet proven: [5.2 Modules](FEATURES.md#modules) on a real project, and [3 Import changes a file that does not start with its title](ISSUES.md#import-odd-files) for files that do not start with their title.
+
+**Delivers** (5):
+
+- ✅ [1.9 Change part of a body](FEATURES.md#edit-body)
+- ✅ [3.4 Narrative docs in the store](FEATURES.md#narrative-docs)
+- ✅ [3.6 A doc for issues and bugs](FEATURES.md#issue-doc)
+- ✅ [3.7 Bring in a doc written by hand](FEATURES.md#import-doc)
+- ❔ [5.2 Modules](FEATURES.md#modules)
 
 **Blocked by** (1):
 
-- ⬜ [3.4 Narrative docs in the store](FEATURES.md#narrative-docs)
+- ✅ [3.4 Narrative docs in the store](FEATURES.md#narrative-docs)
 
 ---
 
@@ -110,7 +116,7 @@ a contributor installs it and works in a shared repository
 
 **Blocked by** (4):
 
-- ⬜ 2 GitHub's merge button does not run the pmo merge (`github-merge-button`)
-- ⬜ 4 Linux is not tested (`linux-untested`)
-- ⬜ 5 Links in the docs are not proven on GitHub (`doc-links-on-github`)
-- ⬜ 6 There is no way to install pmo but to build it (`no-install-path`)
+- ⬜ [2 GitHub's merge button does not run the pmo merge](ISSUES.md#github-merge-button)
+- ⬜ [4 Linux is not tested](ISSUES.md#linux-untested)
+- ⬜ [5 Links in the docs are not proven on GitHub](ISSUES.md#doc-links-on-github)
+- ⬜ [6 There is no way to install pmo but to build it](ISSUES.md#no-install-path)

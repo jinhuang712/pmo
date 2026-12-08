@@ -59,7 +59,8 @@ rank: j
 - **Ask pmo, and do not read the store.** `pmo tree`, `pmo list` and `pmo show <id>` answer in a few lines. `project.pmo` grows with the project, and reading it costs what the old docs cost. Start with `pmo help`.
 - **Change items and docs with the `pmo` command only.** An edit to `project.pmo` by hand can break the order that makes merges clean, and an edit to a generated doc is lost at the next write.
 - **Call an item by its title, and add its ID where the reader may act on it**, such as "The store works (`store-works`)". An ID is a name people read, so choose one that says what the item is, and pass `--id` when the title would make a poor one. A number such as `1.4` changes when items move, so it never stands alone.
-- **Move an item's status in the commit that earns it.** `claimed` means the work is said to be done, and `verified` means a run proved it. The body of a verified item says what proved it.
+- **Move an item's status in the commit that earns it.** `claimed` means the work is said to be done, and `verified` means a run proved it. The `proof` of a verified item says what proved it, such as the name of a test.
+- **Keep the why, the rules and the looks.** A choice that shapes what the product does is a `decision`, a rule that later work must follow is a `design`, and what a person sees is a `screen` with its pictures.
 - **Record a finding when it is found.** A bug, a gap or an idea becomes an item with `pmo add` at once, since a finding kept in a conversation is lost with it.
 - **Change a contract in the same commit as the code.** `CLI.md` and `specs/FORMAT.md` are what users and other tools rely on, so the program must never be ahead of them. Change them with `pmo edit`, which sends only the text that changes.
 - **After a merge or a rebase, run `pmo render` and commit the result.** git can leave a doc one step behind the store, and `pmo render --check` says whether it did.
@@ -338,6 +339,22 @@ It fails when the ID is taken or when no ID can be made from the title, such as 
 
 Prints `<id>  <status>  <title>`.
 
+== cli-pmo-attach
+kind: section
+
+title: ✅ `pmo attach <id> <file>...` · `pmo detach <id> <file>...`
+
+parent: cli-commands
+
+rank: pii
+
+---
+Hangs pictures or other files on an item, or takes them off. A file is named from the folder the command runs in, and it must lie under the folder of the store. The store keeps only its path, so commit the file with the item. The doc of the item shows its pictures, and so does the dashboard.
+
+`attach` needs a file that is there, and one the item has already changes nothing. `detach` also takes off a file that is gone.
+
+Prints `<id>  <files in order>`.
+
 == cli-pmo-batch
 kind: section
 
@@ -348,7 +365,7 @@ parent: cli-commands
 rank: pj
 
 ---
-Runs several commands in one step. It reads stdin, one command a line, written as on a command line without the word `pmo` and with the same quoting as a shell. An empty line and a line that starts with `#` are skipped. The commands are those that change the store: `add`, `set`, `edit`, `move`, `link`, `unlink`, `tag`, `untag`, `rename` and `rm`. A body comes from `--body @<file>`, since stdin is taken.
+Runs several commands in one step. It reads stdin, one command a line, written as on a command line without the word `pmo` and with the same quoting as a shell. An empty line and a line that starts with `#` are skipped. The commands are those that change the store: `add`, `set`, `edit`, `move`, `link`, `unlink`, `tag`, `untag`, `attach`, `detach`, `rename` and `rm`. A body comes from `--body @<file>`, since stdin is taken.
 
 The store is locked, read and written once, and the docs are written once. When one command fails, nothing is written, and stderr gives the line number and the reason.
 
@@ -383,6 +400,14 @@ rank: v
 
 ---
 Lists the problems the store holds, one per line, and exits with `4` when there is one. The problems are the 4 kinds in `specs/FORMAT.md`, and every item that breaks a rule of the preset.
+
+It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:`. It breaks no rule, so it changes neither stdout nor the exit code. pmo reminds of these:
+
+- a `feature`, `issue`, `bug`, `task` or `screen` is `verified` and has no `proof`
+- a checkpoint is `verified` and something it delivers is not
+- a feature is agreed on and open, and no checkpoint delivers it or an item it sits under
+- a feature is being built, and a screen that draws it has no picked option
+- a file that hangs on an item is missing
 
 == cli-pmo-edit-id-old-text-new-text
 kind: section
@@ -1366,7 +1391,7 @@ title: Files on an item
 
 summary: pictures and other files can be attached to an item
 
-status: agreed
+status: building
 
 priority: P1
 

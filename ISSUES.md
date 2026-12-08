@@ -315,6 +315,8 @@ Found on 2026-12-08 by importing the 528 Markdown files of a real project: 92 ca
 
 the first item of a kind replaced a file such as ISSUES.md that pmo had not written
 
+**Proof**: TestAHandWrittenFileIsNeverWrittenOver
+
 ---
 
 ### 5 The end-to-end tests could pass on an old result
@@ -323,3 +325,5 @@ the first item of a kind replaced a file such as ISSUES.md that pmo had not writ
 `e2e-cached` · ✅ verified
 
 go's test cache did not see the built program
+
+**Proof**: go test ./... runs internal/e2e again after a change of internal/cli

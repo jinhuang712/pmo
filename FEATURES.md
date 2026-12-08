@@ -19,7 +19,7 @@ Features
 │   ├── ✅ 1.8 Several changes in one call — many adds, sets and links in one step, written once  [batch-changes]
 │   ├── ✅ 1.9 Change part of a body — `pmo edit` replaces one place in a body, so a caller sends only what changes  [edit-body]
 │   ├── ⬜ 1.10 When things happened — when an item was added and last changed, and when it reached each stage  [item-times]
-│   └── ⬜ 1.11 Files on an item — pictures and other files can be attached to an item  [item-files]
+│   └── 🟨 1.11 Files on an item — pictures and other files can be attached to an item  [item-files]
 ├── 🟨 2 Asking — an answer from one call, with no file to read  [asking]
 │   ├── ✅ 2.1 See one item — `pmo show` prints its fields, its links in both directions and what refers to it  [show-item]
 │   ├── ✅ 2.2 List items — `pmo list` filters by kind, status, priority and branch  [list-items]
@@ -183,7 +183,7 @@ when an item was added and last changed, and when it reached each stage
 ### 1.11 Files on an item
 <a id="item-files"></a>
 
-`item-files` · ⬜ agreed · P1
+`item-files` · 🟨 building · P1
 
 pictures and other files can be attached to an item
 

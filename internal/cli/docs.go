@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/render"
 	"github.com/jinhuang712/pmo/internal/store"
+	"github.com/jinhuang712/pmo/internal/views"
 )
 
 // dirMode is the mode of a folder that a doc needs.
@@ -268,22 +270,33 @@ func (c *call) check() error {
 		return err
 	}
 	var problems []index.Problem
-	err = c.read(func(_ string, x *index.Index) error {
-		problems, err = x.Problems()
+	var reminders []views.Reminder
+	err = c.read(func(path string, x *index.Index) error {
+		if problems, err = x.Problems(); err != nil {
+			return err
+		}
+		reminders, err = views.Reminders(x, c.p, filepath.Dir(path))
 		return err
 	})
 	if err != nil {
 		return err
 	}
+	for _, r := range reminders {
+		fmt.Fprintf(c.env.Stderr, "pmo: reminder: %s\n", r)
+	}
+	return c.reportProblems(problems)
+}
+
+// reportProblems prints the problems, and ends the command with the code that says there are some.
+func (c *call) reportProblems(problems []index.Problem) error {
 	if c.json {
-		err = c.printJSON(nonNil(problems))
+		if err := c.printJSON(nonNil(problems)); err != nil {
+			return err
+		}
 	} else {
 		for _, p := range problems {
 			c.printf("%s\n", p)
 		}
-	}
-	if err != nil {
-		return err
 	}
 	if len(problems) > 0 {
 		return reported()

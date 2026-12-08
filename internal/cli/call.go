@@ -44,7 +44,7 @@ func (c *call) flags() {
 	c.fs = flag.NewFlagSet(c.name, flag.ContinueOnError)
 	c.fs.SetOutput(io.Discard)
 	c.fs.BoolVar(&c.json, "json", false, "print the result as JSON")
-	c.fs.StringVar(&c.dir, "C", "", "start the search for project.pmo in this directory")
+	c.fs.StringVar(&c.dir, "C", c.dir, "start the search for project.pmo in this directory")
 }
 
 // parse reads the arguments with flags and positional words in any order.

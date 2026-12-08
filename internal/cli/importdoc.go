@@ -58,7 +58,23 @@ func (c *call) importDoc() error {
 
 // readDocFile reads the file and says where it is, as a path from the store. A generated doc is refused.
 func (c *call) readDocFile(arg string) (rel, text string, err error) {
-	abs := arg
+	abs, rel, err := c.underStore(arg)
+	if err != nil {
+		return "", "", err
+	}
+	data, err := os.ReadFile(filepath.Clean(abs))
+	if err != nil {
+		return "", "", fail("%v", err)
+	}
+	if generated(abs) {
+		return "", "", fail("%s is already a generated doc; change its items with pmo", arg)
+	}
+	return rel, string(data), nil
+}
+
+// underStore finds a file that was named from the folder the command runs in, and gives its path from the store.
+func (c *call) underStore(arg string) (abs, rel string, err error) {
+	abs = arg
 	if !filepath.IsAbs(abs) {
 		abs = filepath.Join(c.workDir(), arg)
 	}
@@ -70,14 +86,7 @@ func (c *call) readDocFile(arg string) (rel, text string, err error) {
 	if err != nil || !store.ValidPath(filepath.ToSlash(rel)) {
 		return "", "", fail("%s is not a file under the folder of the store", arg)
 	}
-	data, err := os.ReadFile(filepath.Clean(abs))
-	if err != nil {
-		return "", "", fail("%v", err)
-	}
-	if generated(abs) {
-		return "", "", fail("%s is already a generated doc; change its items with pmo", arg)
-	}
-	return filepath.ToSlash(rel), string(data), nil
+	return abs, filepath.ToSlash(rel), nil
 }
 
 // importInto makes the doc or page item, a lead when the file has text before its title, and a section item for each heading.

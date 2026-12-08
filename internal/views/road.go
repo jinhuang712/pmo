@@ -19,8 +19,10 @@ const (
 // Phases are the phases in order.
 var Phases = []string{PhasePlanning, PhaseImplementation, PhaseTesting, PhaseDelivery, PhaseDelivered}
 
-// The stages at which work has started and is said to be done.
+// The stages that the rules of the road name.
 const (
+	stageAgreed  = "agreed"
+	stagePicked  = "specced"
 	stageStarted = "building"
 	stageClaimed = "claimed"
 	kindTask     = "task"
@@ -33,10 +35,13 @@ type road struct {
 	out  map[string][]string // what a checkpoint delivers
 	stop map[string][]string // what blocks an item
 	ship map[string][]string // the releases that ship an item
+	in   map[string][]string // the checkpoints that deliver an item
+	drew map[string][]string // the screens that draw a feature
 }
 
 func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
-	r := &road{p: p, byID: map[string]index.Row{}, out: map[string][]string{}, stop: map[string][]string{}, ship: map[string][]string{}}
+	r := &road{p: p, byID: map[string]index.Row{}, out: map[string][]string{}, stop: map[string][]string{}, ship: map[string][]string{},
+		in: map[string][]string{}, drew: map[string][]string{}}
 	for _, row := range rows {
 		r.byID[row.ID] = row
 	}
@@ -44,10 +49,13 @@ func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 		switch l.Type {
 		case p.DeliveryLink:
 			r.out[l.Src] = append(r.out[l.Src], l.Dst)
+			r.in[l.Dst] = append(r.in[l.Dst], l.Src)
 		case p.BlockLink:
 			r.stop[l.Dst] = append(r.stop[l.Dst], l.Src)
 		case p.ShipLink:
 			r.ship[l.Dst] = append(r.ship[l.Dst], l.Src)
+		case p.DrawLink:
+			r.drew[l.Dst] = append(r.drew[l.Dst], l.Src)
 		}
 	}
 	return r

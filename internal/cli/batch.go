@@ -83,7 +83,7 @@ func (c *call) readBatch() ([]batchLine, error) {
 		}
 		plan, ok := batchPlan(words[0])
 		if !ok {
-			return nil, usageErr("line %d: %q is not a command a batch runs; it runs add, set, edit, move, link, unlink, tag, untag, rename and rm", no, words[0])
+			return nil, usageErr("line %d: %q is not a command a batch runs; it runs add, set, edit, move, link, unlink, tag, untag, attach, detach, rename and rm", no, words[0])
 		}
 		lines = append(lines, batchLine{no: no, name: words[0], args: words[1:], plan: plan})
 	}
@@ -128,7 +128,7 @@ func (c *call) runBatch(m *store.Model, x0 *index.Index, lines []batchLine) ([]s
 
 // runLine makes one command of a batch, and returns what it prints and the index of the model after it.
 func (c *call) runLine(m *store.Model, x, first *index.Index, ln batchLine) (string, *index.Index, error) {
-	sub := &call{app: c.app, name: ln.name, args: ln.args, inBatch: true}
+	sub := &call{app: c.app, name: ln.name, args: ln.args, dir: c.dir, inBatch: true}
 	st, err := ln.plan(sub)
 	if err != nil {
 		return "", nil, err

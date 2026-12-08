@@ -137,10 +137,19 @@ Adds or removes tags. Adding one the item has, or removing one it lacks, changes
 
 Prints `<id>  <tags in order>`.
 
+### ✅ `pmo attach <id> <file>...` · `pmo detach <id> <file>...`
+<a id="cli-pmo-attach"></a>
+
+Hangs pictures or other files on an item, or takes them off. A file is named from the folder the command runs in, and it must lie under the folder of the store. The store keeps only its path, so commit the file with the item. The doc of the item shows its pictures, and so does the dashboard.
+
+`attach` needs a file that is there, and one the item has already changes nothing. `detach` also takes off a file that is gone.
+
+Prints `<id>  <files in order>`.
+
 ### ✅ `pmo batch`
 <a id="cli-pmo-batch"></a>
 
-Runs several commands in one step. It reads stdin, one command a line, written as on a command line without the word `pmo` and with the same quoting as a shell. An empty line and a line that starts with `#` are skipped. The commands are those that change the store: `add`, `set`, `edit`, `move`, `link`, `unlink`, `tag`, `untag`, `rename` and `rm`. A body comes from `--body @<file>`, since stdin is taken.
+Runs several commands in one step. It reads stdin, one command a line, written as on a command line without the word `pmo` and with the same quoting as a shell. An empty line and a line that starts with `#` are skipped. The commands are those that change the store: `add`, `set`, `edit`, `move`, `link`, `unlink`, `tag`, `untag`, `attach`, `detach`, `rename` and `rm`. A body comes from `--body @<file>`, since stdin is taken.
 
 The store is locked, read and written once, and the docs are written once. When one command fails, nothing is written, and stderr gives the line number and the reason.
 
@@ -235,6 +244,14 @@ A person runs `render` after a git merge or rebase, and commits the result. `ren
 <a id="cli-pmo-check"></a>
 
 Lists the problems the store holds, one per line, and exits with `4` when there is one. The problems are the 4 kinds in `specs/FORMAT.md`, and every item that breaks a rule of the preset.
+
+It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:`. It breaks no rule, so it changes neither stdout nor the exit code. pmo reminds of these:
+
+- a `feature`, `issue`, `bug`, `task` or `screen` is `verified` and has no `proof`
+- a checkpoint is `verified` and something it delivers is not
+- a feature is agreed on and open, and no checkpoint delivers it or an item it sits under
+- a feature is being built, and a screen that draws it has no picked option
+- a file that hangs on an item is missing
 
 ### ✅ `pmo merge-file <base> <ours> <theirs>`
 <a id="cli-pmo-merge-file-base-ours-theirs"></a>

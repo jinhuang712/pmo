@@ -1,6 +1,6 @@
 ---
 name: pmo
-description: pmo is installed on this machine. It keeps a project's features, roadmap, issues, bugs, tasks and docs as items in a file named project.pmo. Use this skill before any work in a repository that has a project.pmo, and whenever the user asks what is open, what is next, where the project stands, or wants a feature, issue, bug, task, checkpoint or decision recorded, changed or found.
+description: pmo is installed on this machine. It keeps a project's features, roadmap, issues, bugs, tasks and docs as items in a file named project.pmo. Use this skill before any work in a repository that has a project.pmo, and whenever the user asks what is open, what is next, where the project stands, or wants a feature, issue, bug, task, checkpoint, milestone, release, decision, design rule or screen recorded, changed or found.
 ---
 
 # Working in a project that pmo manages
@@ -26,11 +26,16 @@ pmo show <id>        one item in full, with its links in both directions
 ## Write
 
 - **Record what you learn when you learn it.** A bug, a gap, an idea or a decision that stays in a conversation is lost with it. Search with `pmo find` first, since the item may exist.
-- **Move the status in the commit that earns it.** `claimed` means the work is said to be done. `verified` means a run proved it, and the body says which run.
+- **Move the status in the commit that earns it.** `claimed` means the work is said to be done. `verified` means a run proved it, and `--proof` or `proof=` says which run. `on-hold` means we chose to wait, and `halted` means something stopped it: link what stopped it with `blocks`.
+- **Keep the why, the rules and the looks.** They are three kinds:
+  - A `decision` says why: a choice that shapes what the product does, its reason, and what was not chosen. Link it with `shapes`. "No second level of checkpoints" is one, and "do not push yet" is not.
+  - A `design` is a rule that all later work must follow.
+  - A `screen` is what a person sees in one place: the options that were tried, the verdict on each, and the pictures, which `pmo attach` hangs on it. Link it with `draws` to its feature.
+- **Put a feature on the road.** `pmo link <checkpoint> delivers <feature>` says when it comes. Work that no user sees and that a delivery needs, such as CI or an eval, is a `task` that the checkpoint delivers too.
 - **Link what belongs together.** `pmo link <id> blocks <id>` and its siblings are what let a person follow the project from one item to the next.
 - **Change the store and the generated docs with the `pmo` command only.** A hand edit to `project.pmo` can break the order that makes git merges clean, and a hand edit to a generated doc is lost at the next write.
 
-Run `pmo check` and `pmo render --check` before a commit, and commit `project.pmo` together with the docs it wrote.
+Run `pmo check` and `pmo render --check` before a commit, act on a reminder that your work caused, and commit `project.pmo` together with the docs it wrote.
 
 ## Talk about items
 

@@ -1,6 +1,8 @@
 package render
 
 import (
+	"fmt"
+	"path"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/index"
@@ -96,6 +98,7 @@ func (g *gen) section(n *node, depth, extra int) ([]string, error) {
 	if body := g.bodies[r.ID]; body != "" {
 		blocks = append(blocks, g.expandRefs(body))
 	}
+	blocks = append(blocks, g.proofAndFiles(r)...)
 	blocks = append(blocks, g.linkBlocks(r.ID)...)
 	for _, c := range n.children {
 		sub, err := g.section(c, depth+1, extra)
@@ -107,10 +110,47 @@ func (g *gen) section(n *node, depth, extra int) ([]string, error) {
 	return blocks, nil
 }
 
+// leftStage says which stage an item left, when its status lies beside the main line.
+func leftStage(r index.Row) string {
+	if r.From == "" {
+		return ""
+	}
+	return ", after " + preset.Display(r.From)
+}
+
+// proofAndFiles writes what proved an item and the files that hang on it. A picture is shown.
+func (g *gen) proofAndFiles(r index.Row) []string {
+	var blocks []string
+	if r.Proof != "" {
+		blocks = append(blocks, "**Proof**: "+r.Proof)
+	}
+	if len(r.Files) == 0 {
+		return blocks
+	}
+	lines := []string{fmt.Sprintf("**Files** (%d):", len(r.Files)), ""}
+	for _, f := range r.Files {
+		link := "[" + escapeLabel(path.Base(f)) + "](<" + g.relative(f) + ">)"
+		if IsPicture(f) {
+			link = "!" + link
+		}
+		lines = append(lines, "- "+link)
+	}
+	return append(blocks, strings.Join(lines, "\n"))
+}
+
+// IsPicture reports whether a browser shows the file as a picture, by its name.
+func IsPicture(file string) bool {
+	switch strings.ToLower(path.Ext(file)) {
+	case ".png", ".jpg", ".jpeg", ".gif", ".webp":
+		return true
+	}
+	return false
+}
+
 func (g *gen) facts(r index.Row) string {
 	parts := []string{"`" + r.ID + "`"}
 	if r.Status != "" {
-		parts = append(parts, g.p.Mark(r.Status)+" "+preset.Display(r.Status))
+		parts = append(parts, g.p.Mark(r.Status)+" "+preset.Display(r.Status)+leftStage(r))
 	}
 	for _, v := range []string{r.Priority, r.Class, r.Effort} {
 		if v != "" {

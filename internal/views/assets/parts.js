@@ -108,12 +108,15 @@
   /* ---- what opens a panel: a bar cut into parts, then the ways to look ---- */
   // said: the sentence that the bar stands for, for a reader who cannot see the bar.
   // A part is as wide as the items it holds, and wears the colour of their stage or priority. The largest comes first.
-  // The symbols stand in a line of their own, in the same order, so a thin part keeps its symbol. seg: n, cls, mark, title.
+  // The symbols stand in a line of their own, in the same order, so a thin part keeps its symbol. seg: n, cls, mark, title, and pick for one that a press keeps in the list.
   function meter(root, said, segs) {
-    const shown = segs.filter((s) => s.n).toSorted((a, b) => b.n - a.n);
-    root.appendChild(h("div", { class: "meter", role: "img", "aria-label": said },
-      h("div", { class: "meter-bar" }, shown.map((s) => h("span", { class: "part " + s.cls, title: s.title, style: "flex-grow:" + s.n }))),
-      h("div", { class: "meter-key" }, shown.map((s) => h("span", { class: "key" }, s.mark, h("b", { class: "key-num", text: s.n }))))));
+    const shown = segs.filter((s) => s.n).toSorted((a, b) => b.n - a.n), on = PMO.picks(), fields = Array.from(new Set(segs.filter((s) => s.pick).map((s) => s.pick.split(".")[0])));
+    // The parts are one row of choices, also where they stand for two fields.
+    const off = (s) => (on.some((p) => segs.some((x) => x.pick === p)) && on.indexOf(s.pick) < 0 ? " is-off" : ""), others = (s) => fields.filter((f) => s.pick.split(".")[0] !== f);
+    const key = (s) => h(s.pick ? "a" : "span", { class: "key" + off(s), title: s.title, href: s.pick ? hashFor({ pick: PMO.toggled(s.pick, others(s)) }) : null }, s.mark, h("b", { class: "key-num", text: s.n }));
+    root.appendChild(h("div", { class: "meter" },
+      h("div", { class: "meter-bar", role: "img", "aria-label": said }, shown.map((s) => h("span", { class: "part " + s.cls + off(s), title: s.title, style: "flex-grow:" + s.n }))),
+      h("div", { class: "meter-key" }, shown.map(key))));
   }
   // A panel with no bar opens with a sentence: the search does, since it has to say what it looked for.
   function lead(root, first, more) {
@@ -124,12 +127,12 @@
   function choice(name, label, change, on) {
     return h("a", { class: "bar-view", href: hashFor(change), "aria-current": on ? "true" : null, title: label, "aria-label": label }, icon(name));
   }
-  // views: the ways to look at this panel. hides: whether this view has completed items to hide.
-  function bar(root, views, hides) {
+  // views: the ways to look at this panel. hides: whether this view has completed items to hide. tools: the buttons that arrange it.
+  function bar(root, views, hides, tools) {
     const now = state.view || views[0], on = openOnly();
     const eye = hides ? choice(on ? "eye-off" : "eye", on ? "Show completed items" : "Hide completed items", { open: on ? "" : "1" }, false) : null;
     root.appendChild(h("nav", { class: "bar", "aria-label": "View" },
-      views.map((v) => choice(v, v[0].toUpperCase() + v.slice(1), { view: v === views[0] ? "" : v, id: "" }, v === now)), h("span", { class: "bar-gap" }), eye));
+      views.map((v) => choice(v, v[0].toUpperCase() + v.slice(1), { view: v === views[0] ? "" : v, id: "" }, v === now)), tools, h("span", { class: "bar-gap" }), eye));
   }
   function head(nodes, cls) { return h("h2", { class: "head" + (cls ? " " + cls : "") }, nodes); }
   // A person reads this page and never runs pmo, so an empty panel names no command.

@@ -138,7 +138,7 @@ Built on 2026-12-08. It is reached when the owner has read this project's plan o
 
 a board, a summary, search and the dashboard over the same items
 
-**Delivers** (9):
+**Delivers** (10):
 
 - ✅ [2.4 Search the text](FEATURES.md#search-text)
 - ✅ [2.5 A board by stage](FEATURES.md#board)
@@ -147,6 +147,7 @@ a board, a summary, search and the dashboard over the same items
 - ❔ [2.8 References a person can follow](FEATURES.md#clear-references)
 - ❔ [3.5 The pmo dashboard](FEATURES.md#html-page)
 - ❔ [3.8 Contents on the left of a long panel](FEATURES.md#panel-contents)
+- ❔ [3.9 Filter, group and sort the work](FEATURES.md#arrange-work)
 - ❔ [5.15 Goals](FEATURES.md#goals)
 - ⬜ 2 Open the dashboard in Safari, in Firefox and on a phone (`dashboard-other-browsers`)
 

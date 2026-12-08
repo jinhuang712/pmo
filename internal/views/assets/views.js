@@ -1,35 +1,45 @@
 // The board and the matrix, which the panels of work share, and the docs.
 (function () {
   "use strict";
-  const { h, hashFor, isOpen, isClosed, prio, ofKind, plural, kids, P } = PMO;
+  const { h, hashFor, isOpen, isClosed, ofKind, plural, kids, P } = PMO;
   const { empty, ticks, statusIcon } = PMO;
 
   /* ---- Board: one column for each stage, headed by its symbol. The column says the stage, so a tile is a title and what else is worth a symbol. ---- */
-  function tile(it) {
-    return h("a", { class: "tile" + (isClosed(it.status) ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
-      PMO.labels(it), h("span", { class: "tile-title" }, ticks(it.title)));
+  // by: the field of the columns. A tile shows its stage where the columns say something else. Three symbols stand over its title, since beside it they would leave no room.
+  function tile(it, by) {
+    const f = PMO.FIELDS[by];
+    return h("a", { class: "tile" + (isClosed(it.status) ? " is-done" : "") + (f.word ? " is-tall" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
+      PMO.labels(it, f.said), by === "status" ? null : h("span", { class: "slot" }, statusIcon(it.status)), h("span", { class: "tile-title" }, ticks(it.title)));
   }
   // The columns follow the stages, so the open ones come first and the closed ones last and quiet. A column of what is put away starts shut.
   function column(s, rows) {
     const key = "board:" + s.name, shuts = PMO.isAway({ status: s.name }) && rows.length > 0;
     return h("section", { class: "col" + (rows.length ? "" : " is-bare") },
       h("h2", { class: "col-head" + (s.closed ? " is-quiet" : "") }, statusIcon(s.name), h("span", { class: "col-count", text: rows.length || "" }), shuts ? PMO.arrow(key, true) : null),
-      shuts && PMO.isFolded(key, true) ? null : rows.map(tile));
+      shuts && PMO.isFolded(key, true) ? null : rows.map((it) => tile(it, "status")));
   }
-  function board(root, kinds) {
-    const items = ofKind(...kinds).filter((it) => it.status), hide = PMO.openOnly();
+  // A column for each group of another field. What is closed has no priority and waits for nobody, so there it has a column of its own.
+  function columns(items, by) {
+    const f = PMO.FIELDS[by], live = items.filter((it) => !PMO.isAway(it)), col = (head, rows) => h("section", { class: "col" }, h("h2", { class: "col-head" }, head, h("span", { class: "col-count", text: rows.length })), PMO.ordered(rows, ["priority"]).map((it) => tile(it, by)));
+    const done = f.apart ? live.filter((it) => !isOpen(it)) : [];
+    return PMO.groupsOf(by, f.apart ? live.filter(isOpen) : live).map((g) => col([f.mark(g.key), f.word ? h("span", { class: "col-name fades" }, f.name(g.key)) : null], g.rows)).concat(done.length ? [col(statusIcon("verified"), done)] : []);
+  }
+  function board(root, all, by) {
+    const hide = PMO.openOnly(), items = all.filter((it) => PMO.keeps(it) && (!hide || isOpen(it)));
+    if (!items.length) { root.appendChild(PMO.nothing()); return; }
+    if (by !== "status") { root.appendChild(h("div", { class: "board" }, columns(items, by))); return; }
     // A state beside the main line gets a column only while something is in it.
-    const at = (s) => items.filter((it) => it.status === s.name).toSorted((a, b) => prio(a) - prio(b) || a.pos - b.pos);
+    const at = (s) => PMO.ordered(items.filter((it) => it.status === s.name), ["priority"]);
     const cols = P.statuses.filter((s) => !(hide && s.closed) && (!s.side || at(s).length)).map((s) => column(s, at(s)));
     root.appendChild(h("div", { class: "board" }, cols));
   }
 
   /* ---- Matrix: what an open feature is worth against how large it is ---- */
   function cell(rows, cls, effort) {
-    return h("td", { class: "matrix-cell" }, rows.filter((it) => (it.class || P.plainClass) === cls && it.effort === effort).map(tile));
+    return h("td", { class: "matrix-cell" }, rows.filter((it) => (it.class || P.plainClass) === cls && it.effort === effort).map((it) => tile(it, "type")));
   }
   function matrix(root) {
-    const rows = ofKind(...P.classKinds).filter(isOpen), rated = rows.filter((it) => it.effort);
+    const rows = ofKind(...P.classKinds).filter((it) => isOpen(it) && PMO.keeps(it)), rated = rows.filter((it) => it.effort);
     if (!rated.length) {
       root.appendChild(empty("None of the " + plural(rows.length, "open feature", "open features") + " has an effort, so there is nothing to weigh yet."));
       return;

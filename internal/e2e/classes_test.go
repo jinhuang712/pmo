@@ -28,7 +28,7 @@ func TestAnIssueHasAClass(t *testing.T) {
 }
 
 // The titles in the order of the page, and the groups they stand under.
-var issueOrderRe = regexp.MustCompile(`<h2 class="head[^"]*">.*?</svg>([A-Za-z0-9 ]+)|<span class="row-title">([^<]+)</span>`)
+var issueOrderRe = regexp.MustCompile(`<h2 class="head[^"]*">(?:<svg.*?</svg>|<span class="icon"></span>)(?:<span>)?(?:<span class="kind">[^<]*</span>)?([A-Za-z0-9 ]+)|<span class="row-title">([^<]+)</span>`)
 
 func issueOrder(dom string) string {
 	_, list, _ := strings.Cut(dom, `class="body"`)
@@ -50,8 +50,8 @@ func TestDashboardGroupsIssuesByClassAndByPriority(t *testing.T) {
 	p.pmoOK("dashboard")
 	page := filepath.Join(p.dir, "pmo.html")
 	for hash, want := range map[string]string{
-		"panel=issues":               "Discussion: | Which way to go | Bug: | It broke | Todo: | Write it down | No hurry",
-		"panel=issues&view=priority": "P0: | It broke | P1: | Write it down | P2: | Which way to go | No priority: | No hurry",
+		"panel=issues":                "Discussion: | Which way to go | Bug: | It broke | Todo: | Write it down | No hurry",
+		"panel=issues&group=priority": "P0: | It broke | P1: | Write it down | P2: | Which way to go | No priority: | No hurry",
 	} {
 		dom := dumpDOM(t, page, hash)
 		if got := issueOrder(dom); !strings.HasPrefix(got, want) {
@@ -60,7 +60,34 @@ func TestDashboardGroupsIssuesByClassAndByPriority(t *testing.T) {
 	}
 	// the labels of a row come before its status, and its status before its title
 	row := regexp.MustCompile(`data-id="it-broke"[^>]*><span class="slot slot-type">.*?data-sym="bug".*?data-sym="s-idea".*?<span class="row-title">It broke`)
-	if dom := dumpDOM(t, page, "panel=issues&view=priority"); !row.MatchString(dom) {
+	if dom := dumpDOM(t, page, "panel=issues&group=priority"); !row.MatchString(dom) {
 		t.Error("the class of an issue does not stand before its title")
+	}
+}
+
+// The list follows the filter, the grouping and the sorting that its address names.
+func TestDashboardArrangesAList(t *testing.T) {
+	p := newProject(t)
+	p.pmoInOK(classesSetup+`
+add checkpoint "First light"
+tag write-it-down docs
+link it-broke blocks first-light
+`, "batch")
+	p.pmoOK("dashboard")
+	page := filepath.Join(p.dir, "pmo.html")
+	for hash, want := range map[string]string{
+		"panel=issues&pick=type.bug,type.discussion":                  "Discussion: | Which way to go | Bug: | It broke | 1 verified: | Old talk",
+		"panel=issues&pick=type.bug,priority.P1":                      "",
+		"panel=issues&pick=tag.docs":                                  "Todo: | Write it down",
+		"panel=issues&group=none&sort=title&open=1":                   "It broke | No hurry | Which way to go | Write it down",
+		"panel=issues&group=none&sort=-title&open=1":                  "Write it down | Which way to go | No hurry | It broke",
+		"panel=issues&group=none":                                     "It broke | Write it down | Which way to go | No hurry | Old talk",
+		"panel=issues&group=checkpoint&open=1":                        "First light: | It broke | No checkpoint: | Write it down | Which way to go | No hurry",
+		"panel=issues&group=status&sort=title":                        "Idea: | It broke | No hurry | Which way to go | Write it down | Verified: | Old talk",
+		"panel=issues&group=nothing&sort=nothing&pick=nothing&view=x": "Discussion: | Which way to go | Bug: | It broke | Todo: | Write it down | No hurry | 1 verified: | Old talk",
+	} {
+		if got := issueOrder(dumpDOM(t, page, hash)); got != want {
+			t.Errorf("#%s\n got %s\nwant %s", hash, got, want)
+		}
 	}
 }

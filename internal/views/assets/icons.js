@@ -61,7 +61,17 @@
     docs: [path("M4 2.5h5l3 3v8H4z"), path("M9 2.5v3h3M6.2 9h3.6M6.2 11.3h3.6")],
     // The ways to look, and the small controls.
     list: [path("M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01")],
-    priority: [path("M2.5 4h11M2.5 8h7.5M2.5 12h4")],
+    filter: [path("M2.5 3.5h11L9.3 8.6v4.6l-2.6-1.4V8.6z")],
+    group: [path("M2.5 2.8h11M5.5 5.9h8M2.5 10.1h11M5.5 13.2h8")],
+    sort: [path("M4.5 3v10M2.3 10.8L4.5 13l2.2-2.2M9 4h4.5M9 8h3.2M9 12h1.8")],
+    // The fields that a list is grouped and sorted by. Each has a drawing of its own, since one value, such as P2, does not stand for its field.
+    "f-status": [rect(1.5, 5, 5.5, 6, { rx: 1.5 }), rect(9, 5, 5.5, 6, { rx: 1.5, fill: "currentColor" })],
+    "f-priority": [path("M4 14V2.6M4 3.2h8.4l-2.2 2.9 2.2 2.9H4")],
+    "f-type": [path("M8 2l2.9 4.9H5.1z"), circle(2.4, { cx: 4.5, cy: 11.3 }), rect(9.3, 9, 4.6, 4.6)],
+    "f-effort": [circle(1.7, { cy: 4 }), path("M5.2 6.2h5.6l2 7.3H3.2z")],
+    "f-tag": [path("M6.4 2.5l-1.6 11M11.2 2.5l-1.6 11M2.8 5.8h10.8M2.4 10.2h10.8")],
+    clock: [circle(RING), path("M8 4.8V8l2.2 1.6")],
+    letters: [path("M3.5 12.5L8 3.5l4.5 9M5.2 9.5h5.6")],
     board: [rect(2, 2.5, 3.2, 11, SOLID), rect(6.4, 2.5, 3.2, 6.5, SOLID), rect(10.8, 2.5, 3.2, 9, SOLID)],
     matrix: [rect(2.5, 2.5, 4.5, 4.5, { rx: 1 }), rect(9, 2.5, 4.5, 4.5, { rx: 1 }), rect(2.5, 9, 4.5, 4.5, { rx: 1 }), rect(9, 9, 4.5, 4.5, { rx: 1 })],
     eye: [path("M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z"), circle(1.9)],

@@ -5,7 +5,7 @@
   const app = document.getElementById("app"), top = document.getElementById("top"), mid = document.getElementById("mid"), side = document.getElementById("side");
   const narrow = window.matchMedia("(max-width: 900px)"), dark = window.matchMedia("(prefers-color-scheme: dark)");
   const PANELS = { roadmap: "Roadmap", goals: "Goals", features: "Features", tasks: "Tasks", issues: "Issues", decisions: "Decisions", designs: "Designs", uiux: "UI/UX", docs: "Docs" };
-  const FRESH = { id: "", view: "", q: "", open: "" };
+  const FRESH = { id: "", view: "", q: "", open: "", group: "", sort: "", pick: "" };
   // HEAD is the height of a group's name, which may lie over the top of the list.
   const HEAD = 40;
   // held: the row that last kept the list in its place.
@@ -66,7 +66,7 @@
   }
   // That row stays under the pointer while the rest of the list changes round it, and an item opened from elsewhere is brought into sight.
   function settle(at) {
-    const now = [state.panel, state.view, state.q, state.module].join(" "), same = now === kept, hold = same && rowOf(at.id), row = rowOf(state.id);
+    const now = [state.panel, state.view, state.q, state.module, state.group, state.sort, state.pick].join(" "), same = now === kept, hold = same && rowOf(at.id), row = rowOf(state.id);
     mid.scrollTop = same ? at.scroll : 0;
     if (hold) { mid.scrollTop += hold.getBoundingClientRect().top - at.top; }
     kept = now;
@@ -81,7 +81,7 @@
     PMO.clear(mid);
     panel.render(body);
     body.appendChild(foot());
-    mid.appendChild(PMO.withContents(panel.contents, body));
+    mid.appendChild(PMO.withContents(typeof panel.contents === "function" ? panel.contents() : panel.contents, body));
     const id = selected(panel);
     mid.querySelectorAll("[data-id]").forEach((a) => { if (a.dataset.id === id) { a.setAttribute("aria-current", "true"); } });
     PMO.clear(side);
@@ -104,7 +104,7 @@
     const panel = Object.keys(PANELS)[Number(key) - 1];
     if (MOVES[key]) { return () => step(MOVES[key]); }
     if (panel) { return () => PMO.go(Object.assign({}, FRESH, { panel: panel })); }
-    return { "/": () => search.focus(), t: () => theme.click(), Escape: () => PMO.go({ id: "" }) }[key];
+    return { "/": () => search.focus(), t: () => theme.click(), Escape: () => PMO.closeMenu() || PMO.go({ id: "" }) }[key];
   }
   function onKey(e) {
     if (e.target === search) { if (e.key === "Escape") { search.blur(); } return; }

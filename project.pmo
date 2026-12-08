@@ -118,6 +118,35 @@ rank: i
 
 Every file in this table is written by pmo from `project.pmo`. `pmo tree doc` lists the docs and their sections with the ID of each, and `pmo show <id>` prints one section.
 
+== arrange-work
+kind: feature
+
+title: Filter, group and sort the work
+
+summary: a person picks the fields that a list or a board follows
+
+status: claimed
+
+priority: P1
+
+class: must-have
+
+parent: docs-from-store
+
+rank: q
+
+---
+The owner asked for it on 2026-12-08, with the bar of a Lark table as the example: tools for filtering, grouping and sorting in place of fixed views.
+
+- Three buttons stand beside the views: filter, group and sort. A button is lit while it does something, and says how many fields or which one.
+- Values of one field widen a filter, and a second field narrows it.
+- A press on a field sorts by it, the next turns it round, and the third lets it go. Several fields sort one after another.
+- A press on a number under the bar of a panel keeps those items only.
+- In the tree of features, a feature that the filter leaves out stays, quieter, while one under it passes.
+- A field by which every item is the same is not offered.
+
+A choice lives in the address of the page. It cannot be saved under a name.
+
 == asking
 kind: feature
 
@@ -521,7 +550,7 @@ rank: tl
 was: cli-pmo-html
 
 ---
-Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the goals, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. Contents on the left of a panel name its groups and go to them. An opened item takes their place, and a board or a matrix has none. Symbols stand with no word beside them, and a legend at the bottom of the page says what each symbol on it means. The docs stand by the folder they are in. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. The goals have two views: each objective with its evals, and each task set with the evals that run on it. A checkpoint names the evals that must pass and those it only watches. The issues have a view by class, where the discussions come first, and one by priority. In every list the priority and the type of an item stand before its title, and the titles stand under one another. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
+Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the goals, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. Contents on the left of a panel name its groups and go to them. An opened item takes their place, and a board or a matrix has none. Symbols stand with no word beside them, and a legend at the bottom of the page says what each symbol on it means. The docs stand by the folder they are in. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. The goals have two views: each objective with its evals, and each task set with the evals that run on it. A checkpoint names the evals that must pass and those it only watches. The features, the tasks and the issues can be filtered, grouped and sorted by their fields: status, priority, type, checkpoint, effort and tag, as far as the items of the panel differ in them, and sorted by title and last change too. A list and a board both follow, the matrix follows the filter only, and the address of the page keeps the choice. At first the features stand in their tree, the tasks by checkpoint and the issues by class, with the discussions first. In every list the priority and the type of an item stand before its title, and the titles stand under one another. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
 
 The file holds everything it needs, loads nothing but itself and is read with any browser:
 
@@ -3442,6 +3471,8 @@ status: building
 
 rank: q
 
+link: delivers arrange-work
+
 link: delivers board
 
 link: delivers clear-references
@@ -3459,6 +3490,22 @@ link: delivers saved-queries
 link: delivers search-text
 
 link: delivers summary
+
+== views-from-fields
+kind: decision
+
+title: A view is a choice of fields and not a page
+
+summary: each way to look is the same items in another order, so a new one needs no new page
+
+rank: zzzzx
+
+link: shapes arrange-work
+
+---
+Issues by class and issues by priority were drawn as two options. The owner answered that both are right, since they only differ as views, and asked for tools like those of a Lark table.
+
+The list, the board and the matrix stay as three shapes. What they show follows the fields that the reader picks.
 
 == why-panels
 kind: screen

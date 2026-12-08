@@ -3,7 +3,7 @@
   "use strict";
   const DATA = JSON.parse(document.getElementById("pmo-data").textContent), P = DATA.preset;
   const byId = {}, kids = {}, incoming = {}, statusIdx = {}, inverse = {};
-  const state = { panel: "", view: "", id: "", q: "", open: "", theme: "", module: "" };
+  const state = { panel: "", view: "", id: "", q: "", open: "", group: "", sort: "", pick: "", theme: "", module: "" };
   const DEFAULTS = { panel: "roadmap" };
 
   DATA.items.forEach((it, i) => { it.pos = i; byId[it.id] = it; });

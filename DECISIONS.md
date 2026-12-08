@@ -15,7 +15,8 @@ Decisions
 ├── 7 Times come from git and are not stored — git has them already, and a time in the store would conflict at every merge  [times-from-git]
 ├── 8 The why, the rules and the looks are three kinds — each is looked up at another moment: the why when a choice is questioned, the rules before work starts, and the looks when a screen changes  [why-rules-looks]
 ├── 9 Only agents run the pmo command — a person reads the dashboard and talks to an agent, so no command is theirs to learn  [agents-run-pmo]
-└── 10 Goals are objectives, evals and task sets — what we want, what says whether we have it, and what that is run on are looked up and changed at different moments  [goals-have-evals]
+├── 10 Goals are objectives, evals and task sets — what we want, what says whether we have it, and what that is run on are looked up and changed at different moments  [goals-have-evals]
+└── 11 A view is a choice of fields and not a page — each way to look is the same items in another order, so a new one needs no new page  [views-from-fields]
 ```
 
 ---
@@ -193,3 +194,20 @@ Decided by the owner on 2026-12-08, after the goals of a real project came into 
 **Shapes** (1):
 
 - ❔ [5.15 Goals](FEATURES.md#goals)
+
+---
+
+## 11 A view is a choice of fields and not a page
+<a id="views-from-fields"></a>
+
+`views-from-fields`
+
+each way to look is the same items in another order, so a new one needs no new page
+
+Issues by class and issues by priority were drawn as two options. The owner answered that both are right, since they only differ as views, and asked for tools like those of a Lark table.
+
+The list, the board and the matrix stay as three shapes. What they show follows the fields that the reader picks.
+
+**Shapes** (1):
+
+- ❔ [3.9 Filter, group and sort the work](FEATURES.md#arrange-work)

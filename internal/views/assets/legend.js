@@ -6,13 +6,13 @@
   // What a symbol means where its own title names one item in place of the symbol.
   const WORDS = {
     ring: "part done", gate: "milestone", tag: "release", clip: "files", discussion: "discussion", bug: "bug", todo: "todo", p9: "no priority", roadmap: "checkpoint", goals: "goal", eval: "eval", taskset: "task set", features: "feature", tasks: "task",
-    issues: "issue", decisions: "decision", designs: "design", uiux: "screen", docs: "doc", list: "list", priority: "by priority", board: "board", matrix: "matrix", eye: "hide completed", "eye-off": "show completed", chevron: "fold", copy: "copy the ID",
+    issues: "issue", decisions: "decision", designs: "design", uiux: "screen", docs: "doc", list: "list", board: "board", matrix: "matrix", filter: "filter", group: "group", "f-status": "status", "f-priority": "priority", "f-type": "type", "f-effort": "effort", "f-tag": "tag", sort: "sort", eye: "hide completed", "eye-off": "show completed", chevron: "fold", copy: "copy the ID",
   };
   // How far an item is, then how soon and what it is worth, then what it is, and last what a press does.
   const ORDER = P.statuses.map((s) => "s-" + s.name).concat(["recorded", "ring"], P.phases, P.priorities.map((p) => p.toLowerCase()), ["p9"], P.classes.map((c) => "t-" + c), Object.keys(WORDS));
 
-  // A drawing inside another, such as the life of an item, has its names beside it.
-  function inSight(e) { return !e.closest("g") && e.getClientRects().length > 0; }
+  // A drawing inside another, such as the life of an item, has its names beside it, and so has one in a menu.
+  function inSight(e) { return !e.closest("g, .menu") && e.getClientRects().length > 0; }
   // The name of a stage comes before what the same drawing says of an eval.
   function isStage(sym, word) { return Number(sym === "s-" + word.replace(" ", "-")); }
   function entry([sym, { drawn, words }]) {

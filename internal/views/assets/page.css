@@ -67,6 +67,8 @@ pre code { background: none; padding: 0; }
 .part { flex: 1 1 0; min-width: 6px; height: 8px; border-radius: 3px; background: currentColor; }
 .meter-key { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 10px; font-size: 13px; line-height: 20px; color: var(--ink-2); }
 .key { display: inline-flex; align-items: center; gap: 6px; }
+a.key { margin: -3px -6px; padding: 3px 6px; border-radius: 6px; }
+a.key:hover { background: var(--wash); }
 .key-num { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 /* The line that opens the roadmap. --w is the weight of the line and of the brackets. The padding leaves room for the focus ring. */
 .line { --w: 3px; --tall: 34px; position: relative; display: flex; margin: -12px -4px 40px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
@@ -99,6 +101,21 @@ pre code { background: none; padding: 0; }
 .bar-view:hover { color: var(--ink); }
 .bar-view[aria-current] { color: var(--ink); background: var(--wash); }
 .bar-gap { flex: 1; }
+/* The tools that arrange a list: a button that is lit while it does something, and its menu. */
+.tools { display: flex; gap: 4px; margin-left: 18px; }
+.tool { position: relative; }
+.bar-view[aria-expanded="true"] { color: var(--ink); background: var(--wash); }
+.tool-count { display: flex; margin-left: 5px; font-size: 12px; line-height: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.menu { position: absolute; z-index: 4; top: calc(100% + 6px); left: 0; width: 248px; max-height: min(460px, 60vh); overflow: auto; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); box-shadow: 0 6px 24px rgb(0 0 0 / .1); font-size: 13px; }
+.menu-head { margin: 10px 8px 2px; color: var(--ink-3); font-size: 12px; line-height: 18px; }
+.menu-line { display: flex; align-items: center; gap: 9px; min-height: 30px; padding: 0 8px; border-radius: 5px; color: var(--ink-2); }
+.menu-line:hover { color: var(--ink); }
+.menu-line:hover, .menu-line[aria-current] { background: var(--wash); }
+.menu-line[aria-current] { color: var(--ink); font-weight: 600; }
+.menu-name, .col-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+.is-up { transform: rotate(180deg); }
+.is-off { opacity: .3; }
+.is-context { opacity: .55; }
 .aside { color: var(--ink-3); font-size: 13px; max-width: 64ch; margin: -18px 0 26px; }
 .aside-after { margin-top: 16px; }
 .empty { color: var(--ink-2); max-width: 54ch; }
@@ -192,6 +209,8 @@ pre code { background: none; padding: 0; }
 .tile-title { flex: 1; min-width: 0; }
 .is-done .tile-title { color: var(--ink-3); }
 .tile .slot { height: 20px; align-items: center; margin-right: 0; }
+.tile.is-tall { flex-wrap: wrap; row-gap: 2px; }
+.is-tall .tile-title { flex-basis: 100%; }
 .matrix { border-collapse: collapse; width: 100%; }
 .matrix-head { font-size: 13px; font-weight: 400; color: var(--ink-3); text-align: left; white-space: nowrap; padding: 8px 14px 8px 0; }
 .matrix-cell { border-top: 1px solid var(--line); border-left: 1px solid var(--line); padding: 6px 6px 0; vertical-align: top; min-width: 150px; height: 64px; }

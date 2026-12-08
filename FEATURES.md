@@ -37,7 +37,8 @@ Features
 │   ├── ❔ 3.5 The pmo dashboard — a page that shows the same items to a person  [html-page]
 │   ├── ✅ 3.6 A doc for issues and bugs — issues and bugs are in the store and in no doc, so a reader without pmo cannot see them  [issue-doc]
 │   ├── ✅ 3.7 Bring in a doc written by hand — `pmo import` makes a doc item and its sections from a Markdown file  [import-doc]
-│   └── ❔ 3.8 Contents on the left of a long panel — every group is in sight, and a press goes there  [panel-contents]
+│   ├── ❔ 3.8 Contents on the left of a long panel — every group is in sight, and a press goes there  [panel-contents]
+│   └── ❔ 3.9 Filter, group and sort the work — a person picks the fields that a list or a board follows  [arrange-work]
 ├── ✅ 4 Working with git — the store is text that git can merge  [working-with-git]
 │   ├── ✅ 4.1 One text file as the store — `project.pmo`, where the same items always give the same bytes  [one-text-file]
 │   ├── ✅ 4.2 Merge item by item — two people who change different fields of one item both keep their change  [merge-by-item]
@@ -483,6 +484,32 @@ The owner said on 2026-12-08 that the roadmap, the features and the other panels
 **Delivered by** (1):
 
 - 🟨 [5 Views](ROADMAP.md#views)
+
+### 3.9 Filter, group and sort the work
+<a id="arrange-work"></a>
+
+`arrange-work` · ❔ claimed · P1 · must-have
+
+a person picks the fields that a list or a board follows
+
+The owner asked for it on 2026-12-08, with the bar of a Lark table as the example: tools for filtering, grouping and sorting in place of fixed views.
+
+- Three buttons stand beside the views: filter, group and sort. A button is lit while it does something, and says how many fields or which one.
+- Values of one field widen a filter, and a second field narrows it.
+- A press on a field sorts by it, the next turns it round, and the third lets it go. Several fields sort one after another.
+- A press on a number under the bar of a panel keeps those items only.
+- In the tree of features, a feature that the filter leaves out stays, quieter, while one under it passes.
+- A field by which every item is the same is not offered.
+
+A choice lives in the address of the page. It cannot be saved under a name.
+
+**Delivered by** (1):
+
+- 🟨 [5 Views](ROADMAP.md#views)
+
+**Shaped by** (1):
+
+- [11 A view is a choice of fields and not a page](DECISIONS.md#views-from-fields)
 
 ---
 

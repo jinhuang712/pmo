@@ -2,7 +2,7 @@
 // A symbol or a place says what it can, and words are kept for names. Open always comes before completed, and completed goes quiet.
 (function () {
   "use strict";
-  const { h, state, byId, kids, hashFor, isClosed, isOpen, isAway, dated, icon, P } = PMO;
+  const { h, state, byId, kids, hashFor, isClosed, isOpen, isAway, dated, icon, place, P } = PMO;
   const TIMED = PMO.DATA.items.some((it) => it.time);
 
   // A summary may name a command between backquotes: show it as code, and everything else as text.
@@ -67,6 +67,9 @@
   }
 
   /* ---- a block: rows under a quiet line that says how many there are, and of what ---- */
+  // The contents name a block with an edge as a part of what it stands in, and one that stands alone as a group of its own.
+  function partPlace(box, count, name) { return place(box, { name: count + " " + name, sub: true }); }
+  function groupPlace(line, count, name, mark) { return place(line, { mark: mark && mark.cloneNode(true), name: name[0].toUpperCase() + name.slice(1), count, done: true }); }
   // opts: one and many (the name of the rows), cls (for the line), shut for a block that shows its line only until its arrow opens it, and box for a block with an edge.
   function block(key, mark, rows, opts) {
     opts = opts || {};
@@ -74,7 +77,9 @@
     const name = rows.length === 1 ? opts.one : opts.many || opts.one;
     const line = head([mark, h("span", { text: rows.length + " " + name }), opts.shut ? arrow(key, true) : null], opts.cls);
     const all = [line, opts.shut && isFolded(key, true) ? null : rows];
-    return opts.box ? h("div", { class: "block" }, all) : all;
+    if (opts.box) { return partPlace(h("div", { class: "block" }, all), rows.length, name); }
+    if (!opts.cls) { groupPlace(line, rows.length, name, mark); }
+    return all;
   }
   // What is put away: a shut block for what was dropped, and one for what is archived.
   function awayBlocks(key, items, toRow, look) {

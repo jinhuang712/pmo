@@ -509,7 +509,7 @@ rank: tl
 was: cli-pmo-html
 
 ---
-Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Contents on the left name the groups and go to them. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
+Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. Contents on the left of a panel name its groups and go to them. An opened item takes their place, and a board or a matrix has none. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
 
 The file holds everything it needs, loads nothing but itself and is read with any browser:
 
@@ -2223,7 +2223,7 @@ title: Contents on the left of a long panel
 
 summary: every group is in sight, and a press goes there
 
-status: building
+status: claimed
 
 priority: P1
 
@@ -2234,11 +2234,12 @@ parent: docs-from-store
 rank: p
 
 ---
-The owner said on 2026-12-08 that the roadmap, the features and the other panels all need contents on their left as their items grow in number, and that the decisions and the designs come first.
+The owner said on 2026-12-08 that the roadmap, the features and the other panels all need contents on their left as their items grow in number.
 
-- **Decisions and designs**: built on 2026-12-08. The contents list the groups, and under the group that is being read its items.
-- **Roadmap, features, tasks, issues and screens**: not built. Beside an opened item the list is the contents, so there are none there.
-- **A phone**: has no room for them, and no other way to jump yet.
+- **What they name**: the groups of a panel, and under the group that is being read its parts. A row of one line is not named, since the contents would only repeat the list beside them.
+- **Where they are**: every panel and the search. The docs had a list of their own already. A board and a matrix need the whole width and have none.
+- **What went for them**: the pane that showed an item before one was opened. Beside the contents it left the list about 600 pixels.
+- **How they look**, as the owner asked: no line beside them, the list close to them, one line for each name, and a long name that fades out with no dots.
 
 == path-case
 kind: issue
@@ -2281,6 +2282,19 @@ link: shapes checkpoint-phases
 
 ---
 Not chosen: a field for the phase.
+
+== phone-no-contents
+kind: issue
+
+title: A phone has no contents
+
+summary: a long panel on a phone is read by scrolling alone
+
+status: idea
+
+priority: P3
+
+rank: zzzzq
 
 == phone-page
 kind: screen

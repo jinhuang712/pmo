@@ -46,15 +46,10 @@
     if (state.theme) { document.documentElement.dataset.theme = state.theme; } else { delete document.documentElement.dataset.theme; }
   }
 
-  // The shape of the page: a list beside its item, a wide view whose item opens beside it, or a doc to read.
-  function shapeOf(panel) {
-    if (panel.read) { return "read"; }
-    return panel.wide && panel.wide() ? "wide" : "two";
-  }
-  function selected(panel, shape) {
-    if (state.id || shape === "wide" || narrow.matches) { return state.id; }
-    const first = mid.querySelector("[data-id]");
-    return (panel.pick && panel.pick()) || (first ? first.dataset.id : "");
+  // A panel has the whole page until an item is opened beside it. The docs are there to be read, so one is always open.
+  function selected(panel) {
+    const first = panel.read && !narrow.matches ? mid.querySelector("[data-id]") : null;
+    return state.id || (first ? first.dataset.id : "");
   }
   function foot() {
     return h("p", { class: "foot" }, h("span", { text: "Written from project.pmo on " + DATA.generated }),
@@ -79,14 +74,15 @@
   }
   function draw() {
     PMO.readHash();
-    const panel = PMO.panels[state.panel] || PMO.panels.roadmap, shape = shapeOf(panel), at = whereNow();
-    app.dataset.shape = shape;
+    const panel = PMO.panels[state.panel] || PMO.panels.roadmap, body = h("div", { class: "body" }), at = whereNow();
+    app.dataset.shape = panel.read ? "read" : "list";
     app.toggleAttribute("data-open", !!state.id);
     markTop();
     PMO.clear(mid);
-    panel.render(mid);
-    (mid.querySelector(".contents-body") || mid).appendChild(foot());
-    const id = selected(panel, shape);
+    panel.render(body);
+    body.appendChild(foot());
+    mid.appendChild(PMO.withContents(panel.contents, body));
+    const id = selected(panel);
     mid.querySelectorAll("[data-id]").forEach((a) => { if (a.dataset.id === id) { a.setAttribute("aria-current", "true"); } });
     PMO.clear(side);
     PMO.inspector(side, id);

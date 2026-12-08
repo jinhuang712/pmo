@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const { h, add, state, hashFor, isClosed, isOpen, isAway, ofKind, out, into, openFirst, plural, P } = PMO;
-  const { row, parent, block, awayBlocks, icon, statusIcon, ring, empty, verified } = PMO;
+  const { row, parent, block, awayBlocks, icon, statusIcon, ring, empty, verified, place } = PMO;
   const NODE = 28, SMALL = 16;
   const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
 
@@ -77,7 +77,8 @@
         h("span", { class: "row-title gate-name" }, PMO.ticks(m.title)), h("span", { class: "gate-bar" }, PMO.ticks(m.summary)), h("span", { class: "gate-line" })));
   }
   function drawRoad(root, road) {
-    const cps = road.filter((it) => it.kind === "checkpoint"), here = PMO.current(road), draw = (it) => (it.kind === "milestone" ? gate(it) : stop(it, here));
+    const cps = road.filter((it) => it.kind === "checkpoint"), here = PMO.current(road);
+    const draw = (it) => place(it.kind === "milestone" ? gate(it) : stop(it, here), { mark: markOf(it), name: PMO.ticks(it.title), done: !isOpen(it) });
     PMO.line(root, roadmapSaid(cps, here), { road, here });
     root.appendChild(h("div", { class: "road" }, road.filter(isOpen).map(draw)));
     root.appendChild(h("div", { class: "road road-behind" }, road.filter((it) => !isOpen(it)).map(draw)));
@@ -98,5 +99,5 @@
   function before(m) { const road = roadOf(m.module); return road.slice(0, road.indexOf(m)).filter((it) => it.kind === "checkpoint"); }
 
   Object.assign(PMO, { progress, share, markOf, before });
-  PMO.panels.roadmap = { render: roadmap, pick: () => (PMO.current(ofKind("checkpoint")) || {}).id };
+  PMO.panels.roadmap = { render: roadmap, contents: "Checkpoints" };
 })();

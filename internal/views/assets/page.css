@@ -1,4 +1,4 @@
-/* One page: a bar on top, a list on the left, and the selected item on the right.
+/* One page: a bar on top, the contents of a panel and its list, and an opened item on the right in place of the contents.
    Three rules hold everywhere. Colour says a stage or a priority, and nothing else. Open comes before completed, and completed goes quiet.
    A symbol or a place says what it can, and words are kept for names. */
 * { box-sizing: border-box; }
@@ -52,17 +52,14 @@ pre code { background: none; padding: 0; }
 .is-dark .theme-sun { display: block; }
 .is-dark .theme-moon { display: none; }
 
-/* ---- the two panes. Until an item is opened the list has the room. An opened item is mostly text, so it takes three fifths of the page. ---- */
-.app { display: grid; grid-template-columns: minmax(0, 1fr) 440px; height: calc(100vh - 52px); }
-.app[data-shape="wide"] { grid-template-columns: minmax(0, 1fr); }
-.app[data-open], .app[data-shape="wide"][data-open] { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+/* ---- the two panes. Until an item is opened the panel has the page. An opened item is mostly text, so it takes three fifths of it. ---- */
+.app { display: grid; grid-template-columns: minmax(0, 1fr); height: calc(100vh - 52px); }
+.app[data-open] { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 .app[data-shape="read"] { grid-template-columns: 340px minmax(0, 1fr); }
 .list, .detail { overflow: auto; min-height: 0; padding: 44px 32px 72px; }
-.list { padding-right: max(32px, calc(100% - 912px)); }
-.detail { border-left: 1px solid var(--line); }
-.app[data-shape="wide"] .list, .app[data-shape="read"] .list { padding-right: 32px; }
-.app[data-shape="wide"] .detail { display: none; }
-.app[data-shape="wide"][data-open] .detail { display: block; }
+.detail { display: none; border-left: 1px solid var(--line); }
+.app[data-open] .detail, .app[data-shape="read"] .detail { display: block; }
+.app[data-shape="read"] .detail { border-left: 0; }
 
 /* ---- what opens a panel: a bar cut into parts, the largest first, and under it the name of each part ---- */
 .meter { margin-bottom: 30px; }
@@ -253,6 +250,10 @@ pre code { background: none; padding: 0; }
 
 /* ---- the contents on the left of a long panel, which stay while the panel moves. They look like the list of the docs. ---- */
 .with-contents { display: grid; grid-template-columns: 308px minmax(0, 1fr); gap: 0 16px; }
+.with-contents > .body { max-width: 880px; }
+.place { scroll-margin-top: 20px; }
+.is-found { border-radius: 6px; animation: found 1.2s ease-out; }
+@keyframes found { from { background: var(--wash); box-shadow: 0 0 0 6px var(--wash); } }
 .contents { position: sticky; top: -44px; align-self: start; display: flex; flex-direction: column; height: calc(100vh - 52px); margin: -44px 0 -72px; padding: 44px 32px 24px 10px; overflow: auto; scrollbar-width: none; }
 .contents-label { margin: 0 0 6px -10px; color: var(--ink-3); font-size: 13px; }
 .contents .toc { flex: none; width: calc(100% + 20px); text-align: left; }
@@ -262,14 +263,18 @@ pre code { background: none; padding: 0; }
 /* On a low screen a long list of items gives way and the groups do not. A few lines of it stay. */
 .contents-part:has(> :nth-child(4)) { flex-shrink: 1; min-height: 96px; }
 .contents .toc-item { display: block; height: 28px; min-height: 0; padding: 0 4px 0 24px; font-size: 13px; line-height: 28px; color: var(--ink-2); }
-/* A long name fades out at the end of its line. The fade is on the name and not on the line, whose ground stays whole. */
-.toc-name { display: block; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+/* A part starts under the name of its group, and at the edge when it has no group. */
+.contents-label + .contents-part .toc-item { padding-left: 10px; }
+.toc-top:has(> .icon) + .contents-part .toc-item { padding-left: 36px; }
+/* The fade is on the name and not on the line, whose ground stays whole. */
+.toc-name { display: block; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+.toc-name.is-long { mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
 .toc-item[aria-current] { color: var(--ink); }
 .contents code { background: none; padding: 0; font-size: .92em; }
 
 /* ---- Decisions and Designs: one column beside the contents. The name of the group stays on top while its items pass under it. ---- */
 .why-all { max-width: 720px; margin-top: -9px; }
-.why-group { margin-bottom: 34px; }
+.why-group { margin-bottom: 34px; scroll-margin-top: 0; }
 /* A sticky place is counted from inside the padding of the list, so the padding is taken off. */
 .why-head { position: sticky; top: -44px; z-index: 1; padding: 9px 0; font-size: 14px; line-height: 20px; font-weight: 600; background: var(--bg); }
 .why-head .ties-count { font-weight: 400; margin-left: 10px; }
@@ -341,6 +346,10 @@ pre code { background: none; padding: 0; }
   .app[data-open] .d-title { font-size: 24px; line-height: 31px; }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .is-found { animation-timing-function: step-end; }
+}
+
 /* ---- eight panels need the room of their symbols on a small laptop ---- */
 @media (max-width: 1240px) {
   .tab > .icon { display: none; }
@@ -357,7 +366,7 @@ pre code { background: none; padding: 0; }
   .list, .app[data-shape] .list { padding: 28px 16px 72px; overflow: visible; }
   .lead { font-size: 21px; line-height: 27px; }
   .leg-name { margin-top: 7px; padding-right: 0; font-size: 12px; }
-  .row-note, .gate-bar, .phase-name, .type-name, .leg:not(.is-gate) .leg-name { display: none; }
+  .row-note, .row-rel, .gate-bar, .phase-name, .type-name, .leg:not(.is-gate) .leg-name { display: none; }
   .contents { display: none; }
   .with-contents { display: block; }
   .why-head { position: static; }

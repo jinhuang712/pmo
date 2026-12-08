@@ -34,7 +34,8 @@ Issues
 ├── ⬜ 24 A long list of decisions has no order to read it by — 98 decisions stand in one flat list, with no groups and no dates  [long-decision-list]
 ├── ⬜ 25 A project that moves to pmo is reminded of every old proof — work that was done before pmo has no proof field, and the reminder counts all of it  [proof-reminder-floods]
 ├── ✅ 26 The dashboard goes stale until an agent writes it again — a person cannot refresh the page, and no change of the store does it for them  [dashboard-goes-stale]
-└── 💭 27 An agent at work on a feature is not told which rules hold for it — a design is not tied to the features it rules, so showing a feature leaves it out  [rules-unseen-at-work]
+├── 💭 27 An agent at work on a feature is not told which rules hold for it — a design is not tied to the features it rules, so showing a feature leaves it out  [rules-unseen-at-work]
+└── 💭 28 A phone has no contents — a long panel on a phone is read by scrolling alone  [phone-no-contents]
 ```
 
 ---
@@ -394,6 +395,15 @@ Found on 2026-12-08. A design is tied to a feature only through the decisions th
 - In this project, `pmo show html-page` names none of the 9 designs, and they are the rules of the dashboard.
 
 An agent that does not read every design before it starts can break one without knowing.
+
+---
+
+### 28 A phone has no contents
+<a id="phone-no-contents"></a>
+
+`phone-no-contents` · 💭 idea · P3
+
+a long panel on a phone is read by scrolling alone
 
 ## Bugs
 

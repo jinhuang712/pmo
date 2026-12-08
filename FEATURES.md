@@ -37,7 +37,7 @@ Features
 │   ├── ❔ 3.5 The pmo dashboard — a page that shows the same items to a person  [html-page]
 │   ├── ✅ 3.6 A doc for issues and bugs — issues and bugs are in the store and in no doc, so a reader without pmo cannot see them  [issue-doc]
 │   ├── ✅ 3.7 Bring in a doc written by hand — `pmo import` makes a doc item and its sections from a Markdown file  [import-doc]
-│   └── 🟨 3.8 Contents on the left of a long panel — every group is in sight, and a press goes there  [panel-contents]
+│   └── ❔ 3.8 Contents on the left of a long panel — every group is in sight, and a press goes there  [panel-contents]
 ├── ✅ 4 Working with git — the store is text that git can merge  [working-with-git]
 │   ├── ✅ 4.1 One text file as the store — `project.pmo`, where the same items always give the same bytes  [one-text-file]
 │   ├── ✅ 4.2 Merge item by item — two people who change different fields of one item both keep their change  [merge-by-item]
@@ -468,15 +468,16 @@ Proven on 2026-12-08: `ISSUES.md` of this project is written from its issues and
 ### 3.8 Contents on the left of a long panel
 <a id="panel-contents"></a>
 
-`panel-contents` · 🟨 building · P1 · must-have
+`panel-contents` · ❔ claimed · P1 · must-have
 
 every group is in sight, and a press goes there
 
-The owner said on 2026-12-08 that the roadmap, the features and the other panels all need contents on their left as their items grow in number, and that the decisions and the designs come first.
+The owner said on 2026-12-08 that the roadmap, the features and the other panels all need contents on their left as their items grow in number.
 
-- **Decisions and designs**: built on 2026-12-08. The contents list the groups, and under the group that is being read its items.
-- **Roadmap, features, tasks, issues and screens**: not built. Beside an opened item the list is the contents, so there are none there.
-- **A phone**: has no room for them, and no other way to jump yet.
+- **What they name**: the groups of a panel, and under the group that is being read its parts. A row of one line is not named, since the contents would only repeat the list beside them.
+- **Where they are**: every panel and the search. The docs had a list of their own already. A board and a matrix need the whole width and have none.
+- **What went for them**: the pane that showed an item before one was opened. Beside the contents it left the list about 600 pixels.
+- **How they look**, as the owner asked: no line beside them, the list close to them, one line for each name, and a long name that fades out with no dots.
 
 **Delivered by** (1):
 

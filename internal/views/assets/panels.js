@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const { h, add, state, isClosed, isOpen, isAway, prio, ofKind, out, into, openFirst, plural, byStage, kids, P } = PMO;
-  const { row, parent, block, awayBlocks, icon, statusIcon, prioMark, ring, lead, meter, bar, head, empty } = PMO;
+  const { row, parent, block, awayBlocks, icon, statusIcon, prioMark, ring, lead, meter, bar, head, empty, place } = PMO;
   // BEFORE and AFTER are how much of a body the search shows around the word it found.
   const SMALL = 16, BEFORE = 30, AFTER = 120, DOCS = ["doc", "page", "lead", "section"];
 
@@ -21,16 +21,19 @@
   function subFeatures(it) { return openWorkFirst((kids[it.id] || []).filter((k) => k.kind === "feature")); }
   function branch(it, depth, hide) {
     if (isAway(it) || (hide && !hasOpen(it))) { return []; }
-    return [row(it, { depth: depth, note: it.summary })].concat(subFeatures(it).flatMap((k) => branch(k, depth + 1, hide)));
+    const own = row(it, { depth: depth, note: it.summary }), under = subFeatures(it).flatMap((k) => branch(k, depth + 1, hide));
+    if (depth === 1 && under.length) { place(own, { name: PMO.ticks(it.title), sub: true }); }
+    return [own].concat(under);
   }
   // The features put away under an item. Such a feature takes what is under it along.
   function awayUnder(it) { return subFeatures(it).flatMap((k) => (isAway(k) ? [k] : awayUnder(k))); }
   function featureGroup(top, hide) {
     const subs = subFeatures(top).filter((k) => !isAway(k));
-    const mark = subs.length ? ring(verified(subs), subs.length, SMALL, verified(subs) + " of " + subs.length + " verified") : statusIcon(top.status);
-    const gone = hide ? [] : awayUnder(top);
-    return h("section", { class: "tree" }, parent(top, { lead: mark, note: top.summary }),
-      PMO.isFolded(top.id) ? null : [subs.flatMap((k) => branch(k, 1, hide)), awayBlocks(top.id, gone, (k) => row(k, { depth: 1, note: k.summary }), { cls: "head-block head-in" })]);
+    const mark = () => (subs.length ? ring(verified(subs), subs.length, SMALL, verified(subs) + " of " + subs.length + " verified") : statusIcon(top.status));
+    const gone = hide ? [] : awayUnder(top), rows = subs.flatMap((k) => branch(k, 1, hide));
+    const box = h("section", { class: "tree" }, parent(top, { lead: mark(), note: top.summary }),
+      PMO.isFolded(top.id) ? null : [rows, awayBlocks(top.id, gone, (k) => row(k, { depth: 1, note: k.summary }), { cls: "head-block head-in" })]);
+    return place(box, { mark: mark(), name: PMO.ticks(top.title), count: rows.length, done: !hasOpen(top) });
   }
   function featureList(root) {
     const hide = PMO.openOnly(), tops = ofKind("feature").filter((f) => !PMO.byId[f.parent] || PMO.byId[f.parent].kind !== "feature");
@@ -55,7 +58,10 @@
     const hide = PMO.openOnly(), shown = all.filter((t) => !isAway(t) && (!hide || isOpen(t))), owner = (t) => into(t, "delivers")[0];
     openFirst(ofKind("checkpoint")).concat([undefined]).forEach((cp) => {
       const rows = openFirst(shown.filter((t) => owner(t) === cp));
-      if (rows.length) { add(root, [head(cp ? [PMO.markOf(cp), h("span", null, PMO.kindWord(cp), PMO.ticks(cp.title))] : "No checkpoint"), rows.map((t) => row(t, { note: t.summary }))]); }
+      if (!rows.length) { return; }
+      const line = head(cp ? [PMO.markOf(cp), h("span", null, PMO.kindWord(cp), PMO.ticks(cp.title))] : "No checkpoint");
+      place(line, { mark: cp ? PMO.markOf(cp) : statusIcon(""), name: cp ? PMO.ticks(cp.title) : "No checkpoint", count: rows.length, done: !!cp && !isOpen(cp) });
+      add(root, [line, rows.map((t) => row(t, { note: t.summary }))]);
     });
     if (!hide) { add(root, awayBlocks("tasks", all, (t) => row(t, { note: t.summary }))); }
   }
@@ -77,7 +83,7 @@
     const open = all.filter(isOpen), done = all.filter((it) => isClosed(it.status) && !isAway(it));
     P.priorities.concat([""]).forEach((p) => {
       const rows = open.filter((it) => it.priority === p);
-      if (rows.length) { root.appendChild(head(p ? [prioMark(p), p] : "No priority")); rows.forEach((it) => root.appendChild(issueRow(it))); }
+      if (rows.length) { add(root, [place(head(p ? [prioMark(p), p] : "No priority"), { mark: p ? prioMark(p) : statusIcon(""), name: p || "No priority", count: rows.length }), rows.map(issueRow)]); }
     });
     if (PMO.openOnly()) { return; }
     add(root, [block("issues:closed", statusIcon("verified"), done.map(issueRow), { one: "verified" }), awayBlocks("issues", all, issueRow)]);
@@ -126,15 +132,15 @@
     const named = (it) => words.every((w) => it.title.toLowerCase().indexOf(w) >= 0), kinds = P.kinds.map((k) => k.name);
     kinds.filter((k) => DOCS.indexOf(k) < 0).concat(DOCS).forEach((k) => {
       const rows = openFirst(hits.filter((it) => it.kind === k)).toSorted((a, b) => named(b) - named(a));
-      if (rows.length) { add(root, [head(plural(rows.length, k, k + "s")), rows.map((it) => found(it, words))]); }
+      if (rows.length) { add(root, [place(head(plural(rows.length, k, k + "s")), { name: k[0].toUpperCase() + k.slice(1) + "s", count: rows.length }), rows.map((it) => found(it, words))]); }
     });
   }
 
   PMO.verified = verified;
   Object.assign(PMO.panels, {
-    features: { render: features, wide: () => state.view === "board" || state.view === "matrix" },
-    tasks: { render: tasks, wide: () => state.view === "board" },
-    issues: { render: issues, wide: () => state.view === "board" },
-    search: { render: search },
+    features: { render: features, contents: "Feature groups" },
+    tasks: { render: tasks, contents: "Checkpoints" },
+    issues: { render: issues, contents: "Priorities" },
+    search: { render: search, contents: "Found" },
   });
 })();

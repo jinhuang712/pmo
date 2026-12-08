@@ -146,7 +146,7 @@ a board, a summary, search and the dashboard over the same items
 - 💭 [2.7 Saved queries](FEATURES.md#saved-queries)
 - ❔ [2.8 References a person can follow](FEATURES.md#clear-references)
 - ❔ [3.5 The pmo dashboard](FEATURES.md#html-page)
-- 🟨 [3.8 Contents on the left of a long panel](FEATURES.md#panel-contents)
+- ❔ [3.8 Contents on the left of a long panel](FEATURES.md#panel-contents)
 - ⬜ 2 Open the dashboard in Safari, in Firefox and on a phone (`dashboard-other-browsers`)
 
 **Blocked by** (4):

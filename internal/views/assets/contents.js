@@ -1,50 +1,80 @@
-// The contents on the left of a long panel: its groups, and the items of the group that is being read. It follows the reader, and a press goes there.
+// The contents on the left of a panel: its groups, and the parts of the group that is being read. They follow the reader, and a press goes there.
 (function () {
   "use strict";
   const { h } = PMO;
-  // HEAD is the height of a group's name, which lies over the top of the list. After a press the line that was pressed stays marked for QUIET_MS, also where the list ends before it can reach the top.
-  const mid = document.getElementById("mid"), HEAD = 60, QUIET_MS = 250;
-  let side = null, lines = [], quiet = 0, waits = false;
+  // HEAD is how far under the top of the list a place still counts as reached. After a press the line that was pressed stays marked for QUIET_MS, also where the list ends before its place can reach the top.
+  const mid = document.getElementById("mid"), HEAD = 50, QUIET_MS = 250, said = new WeakMap();
+  // shown: the group whose parts are in sight.
+  let side = null, lines = [], quiet = 0, waits = false, shown = null;
+
+  // A panel names its places as it draws them. say: name, mark, count, done for one that is quiet, and sub for a part of the group before it.
+  // A row of one line is no place of its own, since the contents would only repeat the list beside them.
+  function place(e, say) { e.classList.add("place"); said.set(e, say); return e; }
 
   function reveal(box, button) {
     const at = button.getBoundingClientRect(), room = box.getBoundingClientRect();
     if (at.bottom > room.bottom) { box.scrollTop += at.bottom - room.bottom + HEAD; }
     if (at.top < room.top) { box.scrollTop += at.top - room.top - HEAD; }
   }
-  // Marks one line and shows the items of its group only. They scroll in their own room, so that every group stays in sight.
+  // Only a name that is too long for its line fades out at its end. The whole name shows under the pointer.
+  function fit() {
+    const long = lines.map((l) => l.name.scrollWidth > l.name.clientWidth);
+    lines.forEach((l, i) => l.name.classList.toggle("is-long", long[i]));
+  }
+  // Marks one line and shows the parts of its group only. They scroll in their own room, so that every group stays in sight.
   function mark(line) {
-    lines.forEach((l) => { l.button.removeAttribute("aria-current"); l.group.part.hidden = l.group !== line.group; });
+    lines.forEach((l) => { l.button.removeAttribute("aria-current"); l.group.part.hidden = !!l.group.top && l.group !== line.group; });
     line.button.setAttribute("aria-current", "location");
-    if (line.item) { reveal(line.group.part, line.button); } else { line.group.part.scrollTop = 0; }
+    if (shown !== line.group) { shown = line.group; fit(); }
+    if (line.sub) { reveal(line.group.part, line.button); } else { line.group.part.scrollTop = 0; }
     reveal(side, line.button);
   }
+  // The line being read is the last one whose place has reached the top, and of places side by side the first.
   function follow() {
     waits = false;
     if (!side || !side.offsetParent || performance.now() < quiet) { return; }
-    const edge = mid.getBoundingClientRect().top + HEAD;
-    mark(lines.findLast((l) => l.item && l.item.getBoundingClientRect().top <= edge) || lines[0]);
+    const tops = lines.map((l) => l.place.getBoundingClientRect().top), edge = mid.getBoundingClientRect().top + HEAD;
+    mark(lines[tops.indexOf(tops.findLast((t) => t <= edge))] || lines[0]);
   }
   function soon() { if (!waits) { waits = true; requestAnimationFrame(follow); } }
-  function addLine(group, name, target, item) {
-    const l = { group, item, button: h("button", { class: "toc" + (item ? " toc-item" : " toc-top"), type: "button", onclick: () => { quiet = performance.now() + QUIET_MS; target.scrollIntoView({ block: "start" }); mark(l); } }, name) };
-    // A name that is too long for its line fades out, so the whole name shows under the pointer.
-    if (item) { l.button.title = l.button.textContent; }
-    lines.push(l);
-    return l.button;
+  // A place that the end of the list keeps from the top lights up for a moment, so that the eye finds it.
+  function goTo(line) {
+    quiet = performance.now() + QUIET_MS;
+    line.place.scrollIntoView({ block: "start" });
+    mark(line);
+    line.place.classList.remove("is-found");
+    if (line.place.getBoundingClientRect().top > mid.getBoundingClientRect().top + HEAD) { requestAnimationFrame(() => line.place.classList.add("is-found")); }
   }
-  // label: what the groups are. groups: name, count, section, and items, each with its name and its place in the panel. body: the panel itself.
-  function contents(label, groups, body) {
+  function addLine(group, e) {
+    const say = said.get(e), name = h("span", { class: "toc-name" }, say.name), line = { group, name, place: e, sub: say.sub };
+    line.button = h("button", { class: "toc " + (say.sub ? "toc-item" : "toc-top") + (say.done ? " is-quiet" : ""), type: "button", title: name.textContent, onclick: () => goTo(line) },
+      say.mark, name, say.count ? h("span", { class: "ties-count", text: say.count }) : null);
+    lines.push(line);
+    return line.button;
+  }
+  // Parts with no group before them are always shown.
+  function groupsOf(places) {
+    const groups = [];
+    places.forEach((e) => {
+      const { sub } = said.get(e);
+      if (!sub || !groups.length) { groups.push({ top: null, part: h("div", { class: "contents-part" }) }); }
+      const group = groups[groups.length - 1], button = addLine(group, e);
+      if (sub) { group.part.appendChild(button); } else { group.top = button; }
+    });
+    return groups;
+  }
+  // A panel that named no place, such as a board, keeps the whole width.
+  function withContents(label, body) {
+    const places = Array.from(body.querySelectorAll(".place"));
+    side = shown = null;
     lines = [];
-    side = h("nav", { class: "contents", "aria-label": "Contents" }, h("p", { class: "contents-label", text: label }), groups.map((g) => {
-      const top = addLine(g, [h("span", null, g.name), h("span", { class: "ties-count", text: g.count })], g.section);
-      g.part = h("div", { class: "contents-part", hidden: "" }, g.items.map((i) => addLine(g, h("span", { class: "toc-name" }, i.name), i.place, i.place)));
-      return [top, g.part];
-    }));
+    if (!places.length) { return body; }
+    side = h("nav", { class: "contents", "aria-label": "Contents" }, h("p", { class: "contents-label", text: label }), groupsOf(places).map((g) => [g.top, g.part.firstChild ? g.part : null]));
     soon();
-    return h("div", { class: "with-contents" }, side, h("div", { class: "contents-body" }, body));
+    return h("div", { class: "with-contents" }, side, body);
   }
 
   mid.addEventListener("scroll", soon, { passive: true });
-  window.addEventListener("resize", soon);
-  PMO.contents = contents;
+  window.addEventListener("resize", () => { shown = null; soon(); });
+  Object.assign(PMO, { place, withContents });
 })();

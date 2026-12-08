@@ -1,7 +1,7 @@
 // The three panels that keep what the work rests on. A decision says why, a design is a rule, and a screen is what a person sees.
 (function () {
   "use strict";
-  const { h, add, byId, hashFor, ofKind, out, into, openFirst, isAway, isClosed, ticks, icon, statusIcon, block, awayBlocks, empty, P } = PMO;
+  const { h, add, byId, hashFor, ofKind, out, into, openFirst, isAway, isClosed, ticks, icon, statusIcon, block, awayBlocks, empty, place, P } = PMO;
 
   /* ---- Decisions and Designs: one column to read. Under each is one sentence, and what it affects as a tree. Nothing folds. ---- */
   const WHOLE = "The whole product";
@@ -30,23 +30,20 @@
 
   function leaf(t) { return h("li", { class: "why-leaf" }, h("a", { class: "why-tie", href: hashFor({ id: t.id }), "data-peek": t.id }, t.status ? PMO.markOf(t) : PMO.kindIcon(t), h("span", null, PMO.kindWord(t), ticks(t.title)))); }
   function entry(it) {
-    const ties = affects(it).flat();
-    return h("div", { class: "why" + (isReplaced(it) ? " is-done" : "") }, h("a", { class: "why-title", href: hashFor({ id: it.id }), "data-id": it.id }, ticks(it.title)),
+    const ties = affects(it).flat(), title = h("a", { class: "why-title", href: hashFor({ id: it.id }), "data-id": it.id }, ticks(it.title));
+    if (!isReplaced(it)) { place(title, { name: ticks(it.title), sub: true }); }
+    return h("div", { class: "why" + (isReplaced(it) ? " is-done" : "") }, title,
       it.summary ? PMO.sentence("div", "why-brief", it.summary) : null, ties.length ? h("ul", { class: "why-tree" }, ties.map(leaf)) : null);
   }
   function group(top, items) {
-    return h("section", { class: "why-group" },
+    const box = h("section", { class: "why-group" },
       h("h2", { class: "why-head" }, top ? PMO.kindWord(top) : null, top ? ticks(top.title) : WHOLE, h("span", { class: "ties-count", text: PMO.plural(items.length, items[0].kind, items[0].kind + "s") })),
       items.map(entry));
+    return place(box, { name: top ? ticks(top.title) : WHOLE, count: items.length });
   }
   function list(root, items) {
     const live = items.filter((it) => !isReplaced(it)), tops = uniq(live.map(groupOf)).toSorted((a, b) => (a ? a.pos : Infinity) - (b ? b.pos : Infinity));
-    const groups = tops.map((t) => {
-      const own = live.filter((it) => groupOf(it) === t), section = group(t, own), places = section.querySelectorAll(".why-title");
-      return { name: t ? ticks(t.title) : WHOLE, count: own.length, section, items: own.map((it, i) => ({ name: ticks(it.title), place: places[i] })) };
-    });
-    const all = h("div", { class: "why-all" }, groups.map((g) => g.section), block("replaced", null, items.filter(isReplaced).map(entry), { one: "replaced" }));
-    root.appendChild(groups.length ? PMO.contents("Feature groups", groups, all) : all);
+    add(root, h("div", { class: "why-all" }, tops.map((t) => group(t, live.filter((it) => groupOf(it) === t))), block("replaced", null, items.filter(isReplaced).map(entry), { one: "replaced" })));
   }
   function decisions(root) {
     const all = ofKind("decision");
@@ -68,8 +65,9 @@
     return h("span", { class: "cover" }, shot ? h("img", { class: "cover-img", src: shot.src, alt: "", onload: fit }) : icon("uiux", { cls: "is-quiet" }));
   }
   function card(it) {
-    return h("a", { class: "screen" + (isClosed(it.status) ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
+    const box = h("a", { class: "screen" + (isClosed(it.status) ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
       cover(it), h("span", { class: "screen-name" }, statusIcon(it.status), h("span", { class: "row-title" }, ticks(it.title)), it.files.length > 1 ? h("span", { class: "screen-count", text: it.files.length }) : null));
+    return place(box, { name: ticks(it.title), sub: true });
   }
   function uiux(root) {
     const all = ofKind("screen"), live = all.filter((it) => !isAway(it) && !(PMO.openOnly() && isClosed(it.status)));
@@ -78,5 +76,5 @@
     if (!PMO.openOnly()) { add(root, awayBlocks("uiux", all, (it) => PMO.row(it, { note: it.summary }))); }
   }
 
-  Object.assign(PMO.panels, { decisions: { render: decisions, wide: () => true }, designs: { render: designs, wide: () => true }, uiux: { render: uiux } });
+  Object.assign(PMO.panels, { decisions: { render: decisions, contents: "Feature groups" }, designs: { render: designs, contents: "Feature groups" }, uiux: { render: uiux, contents: "Screens" } });
 })();

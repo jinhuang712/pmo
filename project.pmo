@@ -2847,6 +2847,27 @@ The whole page was drawn in three directions first: A a line of stations, B a wo
 
 Features, tasks, blockers and what stands still each have a block with an edge, since the owner could not tell a problem from a feature without one.
 
+== rules-unseen-at-work
+kind: issue
+
+title: An agent at work on a feature is not told which rules hold for it
+
+summary: a design is not tied to the features it rules, so showing a feature leaves it out
+
+status: idea
+
+priority: P1
+
+rank: zzzzo
+
+---
+Found on 2026-12-08. A design is tied to a feature only through the decisions that shape both, and `pmo show <feature>` prints one step of links.
+
+- In the trial store of grafical, none of the 139 features has a direct tie to one of the 16 designs. `pmo show clean-edges` names 2 decisions and no rule, though the rule on how edges are routed holds for it.
+- In this project, `pmo show html-page` names none of the 9 designs, and they are the rules of the dashboard.
+
+An agent that does not read every design before it starts can break one without knowing.
+
 == saved-queries
 kind: feature
 

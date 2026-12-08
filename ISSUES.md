@@ -33,7 +33,8 @@ Issues
 ├── 💭 23 A goal with a number has no kind — a measured target, its last value and the checkpoints it guards are text in a doc  [goals-have-no-kind]
 ├── ⬜ 24 A long list of decisions has no order to read it by — 98 decisions stand in one flat list, with no groups and no dates  [long-decision-list]
 ├── ⬜ 25 A project that moves to pmo is reminded of every old proof — work that was done before pmo has no proof field, and the reminder counts all of it  [proof-reminder-floods]
-└── ✅ 26 The dashboard goes stale until an agent writes it again — a person cannot refresh the page, and no change of the store does it for them  [dashboard-goes-stale]
+├── ✅ 26 The dashboard goes stale until an agent writes it again — a person cannot refresh the page, and no change of the store does it for them  [dashboard-goes-stale]
+└── 💭 27 An agent at work on a feature is not told which rules hold for it — a design is not tied to the features it rules, so showing a feature leaves it out  [rules-unseen-at-work]
 ```
 
 ---
@@ -377,6 +378,22 @@ Left open: after a landing in git, the page of that checkout follows at the next
 **Relates** (1):
 
 - ❔ [3.5 The pmo dashboard](FEATURES.md#html-page)
+
+---
+
+### 27 An agent at work on a feature is not told which rules hold for it
+<a id="rules-unseen-at-work"></a>
+
+`rules-unseen-at-work` · 💭 idea · P1
+
+a design is not tied to the features it rules, so showing a feature leaves it out
+
+Found on 2026-12-08. A design is tied to a feature only through the decisions that shape both, and `pmo show <feature>` prints one step of links.
+
+- In the trial store of grafical, none of the 139 features has a direct tie to one of the 16 designs. `pmo show clean-edges` names 2 decisions and no rule, though the rule on how edges are routed holds for it.
+- In this project, `pmo show html-page` names none of the 9 designs, and they are the rules of the dashboard.
+
+An agent that does not read every design before it starts can break one without knowing.
 
 ## Bugs
 

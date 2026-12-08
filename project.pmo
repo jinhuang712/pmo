@@ -3494,14 +3494,16 @@ title: Three test binaries are in the history of the repository
 
 summary: cli.test, index.test and store.test, 29 MB that every clone downloads
 
-status: idea
+status: verified
+
+proof: the history was rewritten on 2026-12-09: each of the 92 commits holds the same files but these, and the repository went from 28 MB to 3.3 MB
 
 priority: P2
 
 rank: zzzzv
 
 ---
-The files left the tree on 2026-12-08, and `.gitignore` keeps new ones out. The history still holds them since `e32d0d1`. Taking them out rewrites every commit after that one, which is cheapest before the first push and needs the owner's word.
+The files left the tree on 2026-12-08, and `.gitignore` keeps new ones out. They left the history on 2026-12-09, before the first push, so every commit has a new hash since then. The history from before is in `_archive/` on the machine of the owner.
 
 == text-file-not-server
 kind: decision

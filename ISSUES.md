@@ -486,7 +486,7 @@ Bugs
 ├── ✅ 5 The end-to-end tests could pass on an old result — go's test cache did not see the built program  [e2e-cached]
 ├── ✅ 6 The dashboard misread a large plan — issues were counted as features, names on the line ran into each other, and titles showed raw backticks  [dashboard-at-scale]
 ├── ✅ 7 The dashboard shows too much of a large project at once — everything stood open, so what matters now was hard to find  [dashboard-too-much]
-├── 💭 8 Three test binaries are in the history of the repository — cli.test, index.test and store.test, 29 MB that every clone downloads  [test-binaries-tracked]
+├── ✅ 8 Three test binaries are in the history of the repository — cli.test, index.test and store.test, 29 MB that every clone downloads  [test-binaries-tracked]
 ├── ⬜ 9 A page test failed once on Linux — the mark in the contents was missing in 1 of 4 full runs on 2026-12-08, and the cause is not proven  [page-test-flaked]
 └── ⬜ 10 A link to a file breaks when its item moves to another doc — a link in a body is relative to the doc, and a section that became an eval is written in another folder  [moved-link-breaks]
 ```
@@ -583,11 +583,13 @@ Found on 2026-12-08 on the dashboard of grafical, and fixed the same day: the wo
 <a id="test-binaries-tracked"></a>
 ### 8 Three test binaries are in the history of the repository
 
-`test-binaries-tracked` · 💭 idea · P2
+`test-binaries-tracked` · ✅ verified · P2
 
 cli.test, index.test and store.test, 29 MB that every clone downloads
 
-The files left the tree on 2026-12-08, and `.gitignore` keeps new ones out. The history still holds them since `e32d0d1`. Taking them out rewrites every commit after that one, which is cheapest before the first push and needs the owner's word.
+The files left the tree on 2026-12-08, and `.gitignore` keeps new ones out. They left the history on 2026-12-09, before the first push, so every commit has a new hash since then. The history from before is in `_archive/` on the machine of the owner.
+
+**Proof**: the history was rewritten on 2026-12-09: each of the 92 commits holds the same files but these, and the repository went from 28 MB to 3.3 MB
 
 ---
 

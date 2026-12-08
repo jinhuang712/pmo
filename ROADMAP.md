@@ -10,13 +10,13 @@ Status: 💭 idea · ⬜ agreed · 📐 specced · 🟨 building · ❔ claimed 
 Roadmap
 ├── ✅ 1 The store works — features and the roadmap of a real project load, rename, reorder and merge  [store-works]
 ├── ✅ 2 pmo manages itself — this project's features, roadmap and open problems live in its own store  [manages-itself]
-├── 💭 POC — one real project runs on it for a day  [poc]
+├── ✅ POC — one real project runs on it for a day  [poc]
 ├── ❔ 3 The whole doc set is in the store — no doc of a project is written by hand  [docs-in-store]
 ├── ❔ 4 The whole plan is in the store — milestones, releases, decisions, design rules and screens are items, with their states, files and proofs  [plan-in-store]
 ├── 🟨 5 Views — a board, a summary, search and the dashboard over the same items  [views]
-├── 💭 MVP — the owner plans a project without opening a Markdown file  [mvp]
+├── ⬜ MVP — the owner plans a project without opening a Markdown file  [mvp]
 ├── 💭 6 Others can use it — a contributor installs it and works in a shared repository  [others-can-use]
-└── 💭 1.0 — someone else uses it without help  [v1]
+└── ⬜ 1.0 — someone else uses it without help  [v1]
 ```
 
 ---
@@ -68,11 +68,13 @@ Proven on 2026-12-08: this project's features, checkpoints, issues and bugs were
 ## POC
 <a id="poc"></a>
 
-`poc` · 💭 idea
+`poc` · ✅ verified
 
 one real project runs on it for a day
 
-The bar is a proposal, and the owner has not agreed to it yet.
+The owner agreed to this bar on 2026-12-08.
+
+**Proof**: pmo managed this project all through 2026-12-08
 
 ---
 
@@ -156,11 +158,11 @@ a board, a summary, search and the dashboard over the same items
 ## MVP
 <a id="mvp"></a>
 
-`mvp` · 💭 idea
+`mvp` · ⬜ agreed
 
 the owner plans a project without opening a Markdown file
 
-The bar is a proposal, and the owner has not agreed to it yet.
+The owner agreed to this bar on 2026-12-08.
 
 ---
 
@@ -190,8 +192,8 @@ a contributor installs it and works in a shared repository
 ## 1.0
 <a id="v1"></a>
 
-`v1` · 💭 idea
+`v1` · ⬜ agreed
 
 someone else uses it without help
 
-The bar is a proposal, and the owner has not agreed to it yet.
+The owner agreed to this bar on 2026-12-08.

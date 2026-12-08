@@ -1808,12 +1808,12 @@ title: MVP
 
 summary: the owner plans a project without opening a Markdown file
 
-status: idea
+status: agreed
 
 rank: qi
 
 ---
-The bar is a proposal, and the owner has not agreed to it yet.
+The owner agreed to this bar on 2026-12-08.
 
 == narrative-docs
 kind: feature
@@ -2178,12 +2178,14 @@ title: POC
 
 summary: one real project runs on it for a day
 
-status: idea
+status: verified
+
+proof: pmo managed this project all through 2026-12-08
 
 rank: oi
 
 ---
-The bar is a proposal, and the owner has not agreed to it yet.
+The owner agreed to this bar on 2026-12-08.
 
 == proof-missing
 kind: issue
@@ -2964,12 +2966,12 @@ title: 1.0
 
 summary: someone else uses it without help
 
-status: idea
+status: agreed
 
 rank: ri
 
 ---
-The bar is a proposal, and the owner has not agreed to it yet.
+The owner agreed to this bar on 2026-12-08.
 
 == views
 kind: checkpoint

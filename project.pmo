@@ -509,7 +509,7 @@ rank: tl
 was: cli-pmo-html
 
 ---
-Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. Decisions and designs stand under their first tag. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
+Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each is a line with its summary and a symbol for every feature, design or decision, and issue it is tied to, and it drops down to show their names. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
 
 The file holds everything it needs, loads nothing but itself and is read with any browser:
 
@@ -1793,6 +1793,24 @@ status: verified
 proof: every item under it is verified
 
 rank: i
+
+== kind-in-words
+kind: design
+
+title: Away from its own panel, an item says in a word what it is
+
+summary: a symbol alone does not tell an issue from a feature
+
+rank: zzzzp
+
+---
+The owner said on 2026-12-08 that away from their own place issues, features, feature groups and tasks cannot be told apart without a word.
+
+- In a list or a tree the word comes first, such as "issue: A heavy arrowhead". What belongs to an item stands under it as a tree.
+- In a sentence the word has no colon, and it is left out where the sentence says it already.
+- In its own panel, or in a block that is named for its kind, an item needs no word.
+
+This is the exception to [[form-before-words]].
 
 == linux-untested
 kind: issue
@@ -3226,7 +3244,7 @@ kind: screen
 
 title: Decisions and designs
 
-summary: the choice or the rule, with its reason under it
+summary: a list by category, with what each decision or rule affects, that drops down
 
 status: claimed
 
@@ -3237,7 +3255,11 @@ file: design/screens/decisions.jpg
 link: draws decisions
 
 ---
-Drawn on 2026-12-08 with no options beside it, since it follows the other lists. The owner has not seen it yet.
+On 2026-12-08 the owner found the first version plain beside the features and the issues, which have groups and labels. Nine options were drawn over three rounds.
+
+- What the owner asked for: what was decided, what it affects, which category it belongs to and one sentence to read, said by the picture first, since people take in little plain text. What was not chosen belongs in the detail.
+- Picked: a list with a symbol for each thing a decision affects, which drops down to show the names.
+- Passed over, with no word on why: lines to what was not chosen, a map of ties, names at the end of each line, a table of names, bands by subject, a map of the product, and a small drawing for each decision.
 
 == why-rules-looks
 kind: decision

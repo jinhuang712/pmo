@@ -2,13 +2,19 @@
 // A symbol or a place says what it can, and words are kept for names. Open always comes before completed, and completed goes quiet.
 (function () {
   "use strict";
-  const { h, state, hashFor, isClosed, isOpen, isAway, dated, icon, P } = PMO;
+  const { h, state, byId, kids, hashFor, isClosed, isOpen, isAway, dated, icon, P } = PMO;
   const TIMED = PMO.DATA.items.some((it) => it.time);
 
   // A summary may name a command between backquotes: show it as code, and everything else as text.
   function ticks(text) { return text.split("`").map((s, i) => (i % 2 ? h("code", { text: s }) : dated(s))); }
   // Such a text as a sentence: it starts with a capital, unless it starts with code, which keeps its letters.
   function sentence(tag, cls, text) { return h(tag, { class: cls + (text[0] === "`" ? " is-code" : "") }, ticks(text)); }
+  // What an item is, in a word: outside its own panel a symbol alone does not tell an issue from a feature. A feature at the top that holds others is a group.
+  function kindName(it) {
+    const top = it.kind === "feature" && !(byId[it.parent] && byId[it.parent].kind === "feature");
+    return top && (kids[it.id] || []).some((k) => k.kind === "feature") ? "feature group" : it.kind;
+  }
+  function kindWord(it) { return h("span", { class: "kind", text: kindName(it) + ": " }); }
   // Each stage has its own drawing and its own colour, and each priority its own colour: red is the soonest.
   function statusIcon(status) { return status ? icon("s-" + status, { title: status, cls: "st-" + status }) : h("span", { class: "icon" }); }
   function prioMark(p) { return icon(p.toLowerCase(), { title: p, cls: "pr-" + p.toLowerCase() }); }
@@ -34,12 +40,12 @@
     return cls.join(" ");
   }
   function note(text) { return text ? h("span", { class: "row-note" }, ticks(text)) : null; }
-  // opts: lead (a symbol in place of the status), note (quiet text after the title), meta (nodes before the priority), cls, depth.
+  // opts: lead (a symbol in place of the status), note (quiet text after the title), meta (nodes before the priority), cls, depth, and kind for a row that says what it is.
   function row(it, opts) {
     opts = opts || {};
     return h("a", { class: rowClass(it, opts.cls), href: hashFor({ id: it.id }), "data-id": it.id, style: opts.depth ? "padding-left:" + (10 + 28 * opts.depth) + "px" : null },
       opts.lead || statusIcon(it.status),
-      h("span", { class: "row-title" }, ticks(it.title)), note(opts.note),
+      h("span", { class: "row-title" }, opts.kind ? kindWord(it) : null, ticks(it.title)), note(opts.note),
       h("span", { class: "row-meta" }, opts.meta, clip(it), typeMark(it), prioIcon(it), when(it)));
   }
 
@@ -106,5 +112,5 @@
   // A person reads this page and never runs pmo, so an empty panel names no command.
   function empty(text) { return h("div", { class: "empty" }, h("p", { text: text })); }
 
-  Object.assign(PMO, { folded, ticks, sentence, typeMark, rowClass, when, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, bar, head, empty });
+  Object.assign(PMO, { folded, kindName, kindWord, ticks, sentence, typeMark, rowClass, when, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, bar, head, empty });
 })();

@@ -14,7 +14,8 @@ Designs
 ├── 6 A checkpoint is a solid square with its number, and a milestone is a small square in brackets — the two stand on one line, and a person has to tell them apart at a glance  [road-symbols]
 ├── 7 The dashboard is one file that loads nothing but itself — it can be sent to anyone, and it still opens in ten years  [one-file-page]
 ├── 8 A look in doubt is drawn as three options before it is built — the owner judges a picture in seconds, and a built page that misses costs a day  [three-options-first]
-└── 9 An opened item takes more than half of the page — the list has the room until something is opened, and then the text has it  [opened-item-wide]
+├── 9 An opened item takes more than half of the page — the list has the room until something is opened, and then the text has it  [opened-item-wide]
+└── 10 Away from its own panel, an item says in a word what it is — a symbol alone does not tell an issue from a feature  [kind-in-words]
 ```
 
 ---
@@ -105,3 +106,20 @@ the owner judges a picture in seconds, and a built page that misses costs a day
 the list has the room until something is opened, and then the text has it
 
 The owner asked for it on 2026-12-08, after reading the dashboard of a real project: most items hold large blocks of text, and a narrow pane made them hard to read. Beside an opened item the list keeps its symbols and titles only.
+
+---
+
+## 10 Away from its own panel, an item says in a word what it is
+<a id="kind-in-words"></a>
+
+`kind-in-words`
+
+a symbol alone does not tell an issue from a feature
+
+The owner said on 2026-12-08 that away from their own place issues, features, feature groups and tasks cannot be told apart without a word.
+
+- In a list or a tree the word comes first, such as "issue: A heavy arrowhead". What belongs to an item stands under it as a tree.
+- In a sentence the word has no colon, and it is left out where the sentence says it already.
+- In its own panel, or in a block that is named for its kind, an item needs no word.
+
+This is the exception to [4 A symbol or a place says what it can, and words are kept for names](#form-before-words).

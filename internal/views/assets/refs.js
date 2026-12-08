@@ -7,6 +7,8 @@
 
   function kindIcon(it) { return icon(KIND_ICONS[it.kind] || "docs", { title: it.kind, cls: "is-quiet" }); }
 
+  function inPlan(it) { return it.kind in KIND_ICONS; }
+
   /* ---- mentions: an item named in the text of another ---- */
   function mentions(it) { return Array.from(it.body.matchAll(REF), (m) => byId[m[1]]).filter((x, i, all) => x && all.indexOf(x) === i); }
   function mentionedBy(it) { return PMO.DATA.items.filter((o) => o !== it && o.body.indexOf("[[" + it.id + "]]") >= 0); }
@@ -24,7 +26,7 @@
   /* ---- the block ---- */
   function refRow(it, quote) {
     return h("a", { class: "tie" + (isOpen(it) || !it.status ? "" : " is-done"), href: hashFor({ id: it.id }), "data-peek": it.id },
-      it.status || it.kind === "release" ? PMO.markOf(it) : kindIcon(it), h("span", { class: "tie-title" }, ticks(it.title)), it.status ? kindIcon(it) : null,
+      it.status || it.kind === "release" ? PMO.markOf(it) : kindIcon(it), h("span", { class: "tie-title" }, PMO.kindWord(it), ticks(it.title)),
       quote ? h("span", { class: "tie-quote", text: quote }) : null);
   }
   function relations(it) {
@@ -77,5 +79,5 @@
   if (window.matchMedia("(hover: hover)").matches) { document.addEventListener("mouseover", show); }
   window.addEventListener("hashchange", () => { card.hidden = true; });
 
-  Object.assign(PMO, { refs, trail, kindIcon, plain });
+  Object.assign(PMO, { refs, trail, kindIcon, plain, inPlan, mentions, mentionedBy });
 })();

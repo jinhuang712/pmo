@@ -223,7 +223,7 @@ attach the-roadmap look.png
 		"":                        `aria-label="MVP, not cleared yet"`,
 		"id=second-step":          `aria-label="Status: implementation"`,
 		"id=push-back":            `<span class="proof">TestPushBack</span>`,
-		"panel=decisions":         `<span class="say-why">a second level held features</span>`,
+		"panel=decisions":         `<div class="why-brief">a second level held features</div>`,
 		"panel=designs":           `data-id="open-comes-first"`,
 		"panel=uiux":              `<img class="cover-img" src="data:image/png;base64,iVBORw0KGgo="`,
 		"id=release-0-1-0":        `<time class="when" title="changed `,
@@ -249,14 +249,19 @@ func TestDashboardOfALargePlanShowsOneThingAtATime(t *testing.T) {
 add checkpoint "Far ahead" --id far-ahead
 add task "A far task" --id far-task
 link far-ahead delivers far-task
-add decision "Facts over places" --tag how-it-draws
+add feature "Drawing" --id drawing
+add feature "Edges" --id edges --in drawing
+add decision "Facts over places" --id facts
+link facts shapes edges
 `, "batch")
 	p.pmoOK("dashboard")
 	page := filepath.Join(p.dir, "pmo.html")
 	for _, c := range []struct{ hash, want, not string }{
 		{"", `data-id="far-ahead"`, `data-id="far-task"`},
 		{"id=far-task", `data-id="far-task"`, ""},
-		{"panel=decisions", "How it draws", ""},
+		{"panel=decisions", `<span class="why-group-name"><span class="kind">feature group: </span>Drawing<span class="ties-count">1 decision</span>`, ""},
+		{"panel=decisions", `<span class="why-mark" data-peek="edges">`, `class="why-tie"`},
+		{"panel=decisions&id=facts", `<span class="tie-title"><span class="kind">feature: </span>Edges</span>`, ""},
 		{"panel=docs&id=guide", `<img class="figure" src="data:image/png;base64,iVBORw0KGgo=" alt="The flow">`, "Second part</"},
 		{"panel=docs&id=guide", "<em>a badge</em>", `src="https:`},
 	} {

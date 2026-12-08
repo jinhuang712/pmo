@@ -50,17 +50,17 @@
   // Each sort of item has a block of its own: what blocks the checkpoint, what stands still, its features, its issues and bugs, its tasks, and what is put away.
   function blocks(cp) {
     const { fs } = progress(cp), gone = out(cp, "delivers").filter(isAway);
-    const rows = (items) => items.map((it) => row(it)), look = (one, many) => ({ cls: "head-block", box: true, one, many });
+    const rows = (items, kind) => items.map((it) => row(it, { kind: it.kind !== kind })), look = (one, many) => ({ cls: "head-block", box: true, one, many });
     const still = (s) => fs.filter((f) => f.status === s), moving = fs.filter((f) => f.status !== "on-hold" && f.status !== "halted");
-    const wrong = (f) => f.kind === "issue" || f.kind === "bug", of = (test) => rows(openFirst(moving.filter(test)));
+    const wrong = (f) => f.kind === "issue" || f.kind === "bug", of = (kind, test) => rows(openFirst(moving.filter(test)), kind);
     return [
       block(cp.id + ":blockers", icon("issues"), rows(blockers(cp)), look("blocker", "blockers")),
       block(cp.id + ":halted", statusIcon("halted"), rows(still("halted")), look("halted")),
       block(cp.id + ":on-hold", statusIcon("on-hold"), rows(still("on-hold")), look("on hold")),
-      block(cp.id + ":features", icon("features"), of((f) => f.kind !== "task" && !wrong(f)), look("feature", "features")),
-      block(cp.id + ":issues", icon("issues"), of(wrong), look("issue", "issues")),
-      block(cp.id + ":tasks", icon("tasks"), of((f) => f.kind === "task"), look("task", "tasks")),
-      awayBlocks(cp.id, gone, (it) => row(it), { cls: "head-block", box: true })];
+      block(cp.id + ":features", icon("features"), of("feature", (f) => f.kind !== "task" && !wrong(f)), look("feature", "features")),
+      block(cp.id + ":issues", icon("issues"), of("issue", wrong), look("issue", "issues")),
+      block(cp.id + ":tasks", icon("tasks"), of("task", (f) => f.kind === "task"), look("task", "tasks")),
+      awayBlocks(cp.id, gone, (it) => row(it, { kind: true }), { cls: "head-block", box: true })];
   }
   // The checkpoint the project is at shows its work, and so does one that the reader opened, itself or through something it holds. The others wait folded.
   function isShut(cp, here) { return cp !== here && ![cp].concat(out(cp, "delivers"), blockers(cp)).some((it) => it.id === state.id); }

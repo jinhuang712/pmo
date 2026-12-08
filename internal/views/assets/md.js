@@ -9,9 +9,14 @@
   const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/, HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/, RULE = /^ {0,3}([-*_])( ?\1){2,}\s*$/;
   const QUOTE = /^\s*>/, ITEM = /^\s*([-*+]|\d+[.)])\s+/, TABLE_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 
-  function ref(id) {
+  // said: the text before the reference. A sentence often names the kind itself, as "decision [[one-level]]" does.
+  function kindBefore(it, said) {
+    const name = PMO.kindName(it);
+    return PMO.inPlan(it) && !new RegExp("\\b(" + name.replace(" ", "|") + ")s?\\b[^a-z0-9]*$", "i").test(said) ? h("span", { class: "kind", text: name + " " }) : null;
+  }
+  function ref(id, said) {
     const it = byId[id];
-    return it ? h("a", { class: "ref", href: hashFor({ id: it.id }), "data-peek": it.id }, it.status ? PMO.markOf(it) : null, PMO.ticks(it.title)) : h("code", { text: id + " (missing)" });
+    return it ? h("span", null, kindBefore(it, said), h("a", { class: "ref", href: hashFor({ id: it.id }), "data-peek": it.id }, it.status ? PMO.markOf(it) : null, PMO.ticks(it.title))) : h("code", { text: id + " (missing)" });
   }
   // A picture that the page holds is drawn. Any other is named, since the page loads nothing.
   function image([, alt, src, href]) {
@@ -19,23 +24,23 @@
     return href ? h("a", { class: "ref", href: href, text: alt, rel: "noopener" }) : h("em", { text: alt });
   }
   function code(text) { return h("code", { class: text.length > SHORT ? null : "is-short", text: text }); }
-  function piece(src) {
+  function piece(src, said) {
     const pic = IMAGE.exec(src);
     if (pic) { return image(pic); }
-    return words(src);
+    return words(src, said);
   }
-  function words(src) {
+  function words(src, said) {
     const m = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(src);
     if (src[0] === "`") { return code(src.replace(/^`+|`+$/g, "")); }
-    if (src.slice(0, 2) === "[[") { return ref(src.slice(2, -2)); }
+    if (src.slice(0, 2) === "[[") { return ref(src.slice(2, -2), said); }
     if (m) { return h("a", { class: "ref", href: m[2], text: m[1], rel: "noopener" }); }
     if (src.slice(0, 2) === "**" || src.slice(0, 2) === "__") { return h("strong", null, inline(src.slice(2, -2))); }
     return h("em", null, inline(src.slice(1, -1)));
   }
   // split puts plain text at the even places and a marked piece at the odd ones.
-  function part(s, i) {
+  function part(s, i, all) {
     if (!s) { return null; }
-    return i % 2 === 0 ? dated(s) : piece(s);
+    return i % 2 === 0 ? dated(s) : piece(s, all.slice(0, i).join(""));
   }
   function inline(src) { return src.split(INLINE).map(part).filter(Boolean); }
   function cells(line) { return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim()); }

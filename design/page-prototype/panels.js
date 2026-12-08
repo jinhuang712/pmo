@@ -31,7 +31,6 @@
     if (cp === here) { return "stop is-here"; }
     return isClosed(cp.status) ? "stop is-reached" : "stop";
   }
-  // The priority bars alone wear the signal colour, so the symbol for a blocker stays in ink.
   function blockerRow(b) { return row(b, { lead: icon("ban", { title: "blocks this checkpoint" }) }); }
   function stop(cp, here) {
     const { fs, done } = progress(cp);

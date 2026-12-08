@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const NS = "http://www.w3.org/2000/svg";
-  const GRID = 16, STROKE = 1.5, TURN = 2 * Math.PI;
+  const GRID = 16, CORNER = 0.27;
   const SOLID = { fill: "currentColor", stroke: "none" };
 
   // Each icon is a list of shapes on a 16 by 16 grid, drawn as a line unless the shape says otherwise.
@@ -13,16 +13,19 @@
   const bar = (i, on) => rect(2.5 + 4.25 * i, 10 - 3.5 * i, 2.5, 3.5 + 3.5 * i, Object.assign({ opacity: on ? 1 : 0.25 }, SOLID));
   const bars = (n) => [bar(0, n > 0), bar(1, n > 1), bar(2, n > 2)];
   const RING = 5.75;
+  // A status is a square. The box is the same for every stage, and what is drawn in it says how far the item has come.
+  const box = (more) => ["rect", Object.assign({ x: 2.75, y: 2.75, width: 10.5, height: 10.5, rx: 2.75 }, more)];
 
   const ICONS = {
-    // A status is a circle that fills as the item moves on. A tick means it is said to be done, and a full disc means it is proven.
-    "s-idea": [circle(RING, { "stroke-dasharray": "1.6 2.4" })],
-    "s-agreed": [circle(RING)],
-    "s-specced": [circle(RING), circle(1.6, SOLID)],
-    "s-building": [circle(RING), path("M8 4.6a3.4 3.4 0 0 1 0 6.8z", SOLID)],
-    "s-claimed": [circle(RING), path("M5.4 8.3l1.8 1.8 3.4-3.9")],
-    "s-verified": [circle(6.5, SOLID), path("M5.2 8.3l1.9 1.9 3.7-4.2", { stroke: "var(--bg)" })],
-    "s-not-planned": [circle(RING), path("M5.9 5.9l4.2 4.2M10.1 5.9l-4.2 4.2")],
+    // An idea is a box in broken lines, and an agreed item is a box. A spec is written lines, and work fills the box from the bottom.
+    // A tick means the item is said to be done, and a full box with a tick means it is proven.
+    "s-idea": [box({ "stroke-dasharray": "2.1 2.6" })],
+    "s-agreed": [box()],
+    "s-specced": [box(), path("M5.8 6.5h4.4M5.8 9.5h2.6")],
+    "s-building": [box(), path("M3.5 8.2h9v2.3a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2z", SOLID)],
+    "s-claimed": [box(), path("M5.5 8.2l1.8 1.8 3.3-3.8")],
+    "s-verified": [box(SOLID), box(), path("M5.5 8.2l1.8 1.8 3.3-3.8", { stroke: "var(--bg)" })],
+    "s-not-planned": [box(), path("M5.6 10.4l4.8-4.8")],
     p0: bars(3), p1: bars(3), p2: bars(2), p3: bars(1),
     // What stands in the way of a checkpoint.
     ban: [circle(RING), path("M3.95 3.95l8.1 8.1")],
@@ -62,11 +65,13 @@
   }
   function icon(name, opts) { return frame(GRID, opts || {}, ICONS[name] || []); }
 
-  // A ring that closes as the parts of a whole are verified: 4 of 5 is four fifths of a turn.
+  // A square whose edge closes as the parts of a whole are verified: 4 of 5 is four fifths of the way round.
+  // The length of the edge is set to 1, so a part of the whole is the same part of the edge.
   function ring(done, total, size, title) {
-    const r = size / 2 - STROKE, round = TURN * r, part = total ? done / total : 0, mid = size / 2;
-    const arc = { cx: mid, cy: mid, r: r, class: "ring-arc", "stroke-dasharray": part * round + " " + round, transform: "rotate(-90 " + mid + " " + mid + ")" };
-    return frame(size, { title: title, cls: "ring" }, [["circle", { cx: mid, cy: mid, r: r, class: "ring-track" }], ["circle", arc]]);
+    const part = total ? done / total : 0, edge = { x: 1, y: 1, width: size - 2, height: size - 2, rx: size * CORNER, pathLength: 1 };
+    return frame(size, { title: title, cls: "ring" }, [
+      ["rect", Object.assign({ class: "ring-track" }, edge)],
+      ["rect", Object.assign({ class: "ring-arc", "stroke-dasharray": part + " 1" }, edge)]]);
   }
 
   Object.assign(PMO, { icon, ring });

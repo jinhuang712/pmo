@@ -81,7 +81,7 @@
 
   function option(o) {
     return h("a", { class: "opt", href: o.file },
-      icon(o.picked ? "check" : "s-agreed", { title: o.picked ? "picked" : "not picked", cls: o.picked ? "" : "is-quiet" }),
+      icon(o.picked ? "s-verified" : "s-agreed", { title: o.picked ? "picked" : "not picked", cls: o.picked ? "st-verified" : "is-quiet" }),
       h("span", { class: "opt-name", text: o.name }), h("span", { class: "opt-line", text: o.line }));
   }
   function design(root, d) {

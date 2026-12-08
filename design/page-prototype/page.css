@@ -1,5 +1,5 @@
 /* One page: a bar on top, a list on the left, and the selected item on the right.
-   Four rules hold everywhere. Colour means one thing. Open comes before completed, and completed goes quiet.
+   Four rules hold everywhere. Colour says a stage or a priority, and nothing else. Open comes before completed, and completed goes quiet.
    A symbol or a place says what it can, and words are kept for names. Nothing has a box unless it can be pressed. */
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -16,10 +16,17 @@ pre code { background: none; padding: 0; }
 /* ---- a symbol: a line drawing on a 16 by 16 grid, in the colour of the text around it ---- */
 .icon { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .ring { width: auto; height: auto; }
-.ring-track { stroke: currentColor; opacity: .22; }
-.ring-arc { stroke: currentColor; }
+.ring-track { stroke: var(--ink-3); opacity: .3; }
+.ring-arc { stroke: var(--verified); }
 .is-quiet { color: var(--ink-3); }
-.is-signal { color: var(--signal); }
+.st-idea, .st-not-planned, .pr-p3 { color: var(--ink-3); }
+.st-agreed, .pr-p2 { color: var(--ink-2); }
+.st-specced { color: var(--specced); }
+.st-building { color: var(--building); }
+.st-claimed { color: var(--claimed); }
+.st-verified { color: var(--verified); }
+.pr-p0 { color: var(--p0); }
+.pr-p1 { color: var(--p1); }
 
 /* ---- the bar on top ---- */
 .top { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 28px; height: 52px; padding: 0 32px; background: var(--bg); border-bottom: 1px solid var(--line); }
@@ -97,7 +104,7 @@ pre code { background: none; padding: 0; }
 .stop-node { position: absolute; left: 0; top: 4px; display: grid; place-items: center; width: 28px; height: 28px; }
 .stop-num { position: absolute; font-size: 13px; font-variant-numeric: tabular-nums; }
 .is-here .stop-num { font-weight: 650; }
-.is-reached .stop-node { color: var(--ink-3); }
+.is-reached .stop-num { color: var(--ink-3); }
 
 /* ---- Board and Matrix ---- */
 .board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(180px, 1fr); gap: 24px; align-items: start; overflow-x: auto; }

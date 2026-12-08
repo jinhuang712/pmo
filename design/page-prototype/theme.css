@@ -1,4 +1,4 @@
-/* The page is ink on paper. One colour, the signal, means one thing: an open item at P0 or P1. */
+/* The page is ink on paper. Colour says two things and nothing else: how far an item has come, and how soon to act on it. */
 :root {
   color-scheme: light dark;
   --bg: light-dark(#FFFFFF, #121214);
@@ -7,8 +7,14 @@
   --ink-3: light-dark(#76767E, #7C7C86);
   --line: light-dark(#E7E7EA, #28282D);
   --wash: light-dark(#F4F4F5, #1C1C20);
-  --signal: light-dark(#F2590D, #FF7A33);
-  --signal-ink: light-dark(#C2410C, #FF9257);
+  /* The stages that have a colour: a written spec is blue, work under way is yellow, a claim that waits for proof is violet, and proof is green. */
+  --specced: light-dark(#2F6FEB, #6EA0FF);
+  --building: light-dark(#C58B00, #F2C230);
+  --claimed: light-dark(#7C4DDB, #A98BFF);
+  --verified: light-dark(#1A8F4C, #3FCF7C);
+  /* The two priorities that cannot wait. P2 and P3 stay in ink. */
+  --p0: light-dark(#D92D20, #FF6B5E);
+  --p1: light-dark(#F2590D, #FF8A3D);
   /* The typeface of the system: it costs no bytes, and its Latin and its Chinese are drawn to sit together. */
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;

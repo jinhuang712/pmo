@@ -2,17 +2,16 @@
 // A symbol or a place says what it can, and words are kept for names. Open always comes before completed, and completed goes quiet.
 (function () {
   "use strict";
-  const { h, state, hashFor, isClosed, isOpen, prio, icon } = PMO;
+  const { h, state, hashFor, isClosed, isOpen, icon } = PMO;
 
-  // The signal colour means one thing on the whole page: open, and at P0 or P1.
-  function urgent(it) { return isOpen(it) && prio(it) <= 1; }
   // A summary may name a command between backquotes: show it as code, and everything else as text.
   function ticks(text) { return text.split("`").map((s, i) => (i % 2 ? h("code", { text: s }) : s)); }
-  function statusIcon(status) { return status ? icon("s-" + status, { title: status, cls: isClosed(status) ? "is-quiet" : "" }) : h("span", { class: "icon" }); }
+  // Each stage has its own drawing and its own colour, and each priority its own colour: red is the soonest.
+  function statusIcon(status) { return status ? icon("s-" + status, { title: status, cls: "st-" + status }) : h("span", { class: "icon" }); }
   // A closed item shows no priority: there is nothing left to act on.
   function prioIcon(it) {
     if (!it.priority || !isOpen(it)) { return null; }
-    return icon(it.priority.toLowerCase(), { title: it.priority, cls: urgent(it) ? "is-signal" : "is-quiet" });
+    return icon(it.priority.toLowerCase(), { title: it.priority, cls: "pr-" + it.priority.toLowerCase() });
   }
 
   /* ---- a row: one item on one line ---- */
@@ -67,5 +66,5 @@
   function head(nodes, cls) { return h("h2", { class: "head" + (cls ? " " + cls : "") }, nodes); }
   function empty(text, cmd) { return h("div", { class: "empty" }, h("p", { text: text }), cmd ? h("code", { class: "empty-cmd", text: cmd }) : null); }
 
-  Object.assign(PMO, { urgent, ticks, statusIcon, prioIcon, row, parent, isFolded, lead, openOnly, bar, head, empty });
+  Object.assign(PMO, { ticks, statusIcon, prioIcon, row, parent, isFolded, lead, openOnly, bar, head, empty });
 })();

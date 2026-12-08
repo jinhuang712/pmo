@@ -42,7 +42,7 @@
   /* ---- Designs: a design question, its options and the prototype that draws the picked one ---- */
   // A design moves like any item, so it wears the same symbols: a question is an idea, and a built design is verified.
   const DESIGN_STAGE = { question: "idea", options: "building", picked: "claimed", built: "verified" };
-  function designIcon(d) { return icon("s-" + DESIGN_STAGE[d.stage], { title: d.stage, cls: d.stage === "built" ? "is-quiet" : "" }); }
+  function designIcon(d) { return icon("s-" + DESIGN_STAGE[d.stage], { title: d.stage, cls: "st-" + DESIGN_STAGE[d.stage] }); }
   function designStages(list) {
     return Object.keys(DESIGN_STAGE).map((s) => ({ s, n: list.filter((d) => d.stage === s).length }))
       .filter((x) => x.n).map((x) => x.n + " at " + x.s).join(", ") + ".";

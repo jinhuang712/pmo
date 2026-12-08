@@ -35,7 +35,9 @@ Issues
 ├── ⬜ 25 A project that moves to pmo is reminded of every old proof — work that was done before pmo has no proof field, and the reminder counts all of it  [proof-reminder-floods]
 ├── ✅ 26 The dashboard goes stale until an agent writes it again — a person cannot refresh the page, and no change of the store does it for them  [dashboard-goes-stale]
 ├── 💭 27 An agent at work on a feature is not told which rules hold for it — a design is not tied to the features it rules, so showing a feature leaves it out  [rules-unseen-at-work]
-└── 💭 28 A phone has no contents — a long panel on a phone is read by scrolling alone  [phone-no-contents]
+├── 💭 28 A phone has no contents — a long panel on a phone is read by scrolling alone  [phone-no-contents]
+├── 💭 29 The issues show no class — a bug, a discussion and a todo look alike in the list, and the tags that say so are not shown  [issues-show-no-class]
+└── ⬜ 30 The symbols of the feature types look alike — a star, an asterisk and a plus, which the owner wants replaced  [type-symbols-alike]
 ```
 
 ---
@@ -329,11 +331,16 @@ Found on 2026-12-08 by loading the plan of grafical into a trial store. Two chec
 ### 23 A goal with a number has no kind
 <a id="goals-have-no-kind"></a>
 
-`goals-have-no-kind` · 💭 idea · P2
+`goals-have-no-kind` · 💭 idea · P1
 
 a measured target, its last value and the checkpoints it guards are text in a doc
 
 Found on 2026-12-08 by loading the plan of grafical into a trial store. It has 20 goals, such as a command under 400 ms, each with a status and a last measurement, and most of its checkpoints name the goals that must pass. They came in as sections of a doc, so no view shows which goal is not met or what it holds up.
+
+The owner missed them on the dashboard the same day and called the objectives and the evals very important.
+
+- **What the 20 hold**: 6 are met, 1 is not met, 8 are not measured and 5 record a value with no target.
+- **What ties them together**: each names the want of the proposal that it serves, so the project already has two levels, 7 wants and the checks under them. Two goals watch a risk in place of a want.
 
 ---
 
@@ -404,6 +411,24 @@ An agent that does not read every design before it starts can break one without 
 `phone-no-contents` · 💭 idea · P3
 
 a long panel on a phone is read by scrolling alone
+
+---
+
+### 29 The issues show no class
+<a id="issues-show-no-class"></a>
+
+`issues-show-no-class` · 💭 idea · P1
+
+a bug, a discussion and a todo look alike in the list, and the tags that say so are not shown
+
+---
+
+### 30 The symbols of the feature types look alike
+<a id="type-symbols-alike"></a>
+
+`type-symbols-alike` · ⬜ agreed · P2
+
+a star, an asterisk and a plus, which the owner wants replaced
 
 ## Bugs
 

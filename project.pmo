@@ -1564,12 +1564,17 @@ summary: a measured target, its last value and the checkpoints it guards are tex
 
 status: idea
 
-priority: P2
+priority: P1
 
 rank: zzzy
 
 ---
 Found on 2026-12-08 by loading the plan of grafical into a trial store. It has 20 goals, such as a command under 400 ms, each with a status and a last measurement, and most of its checkpoints name the goals that must pass. They came in as sections of a doc, so no view shows which goal is not met or what it holds up.
+
+The owner missed them on the dashboard the same day and called the objectives and the evals very important.
+
+- **What the 20 hold**: 6 are met, 1 is not met, 8 are not measured and 5 record a value with no target.
+- **What ties them together**: each names the want of the proposal that it serves, so the project already has two levels, 7 wants and the checks under them. Two goals watch a risk in place of a want.
 
 == hand-file-lost
 kind: bug
@@ -1685,6 +1690,19 @@ rank: n
 
 ---
 Proven on 2026-12-08: `ISSUES.md` of this project is written from its issues and bugs.
+
+== issues-show-no-class
+kind: issue
+
+title: The issues show no class
+
+summary: a bug, a discussion and a todo look alike in the list, and the tags that say so are not shown
+
+status: idea
+
+priority: P1
+
+rank: zzzzr
 
 == item-files
 kind: feature
@@ -3185,6 +3203,19 @@ link: shapes item-times
 
 ---
 Not chosen: fields for when an item was added and changed. The cost is that a project outside git has no times.
+
+== type-symbols-alike
+kind: issue
+
+title: The symbols of the feature types look alike
+
+summary: a star, an asterisk and a plus, which the owner wants replaced
+
+status: agreed
+
+priority: P2
+
+rank: zzzzs
 
 == uiux
 kind: feature

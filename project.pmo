@@ -1575,6 +1575,7 @@ The owner missed them on the dashboard the same day and called the objectives an
 
 - **What the 20 hold**: 6 are met, 1 is not met, 8 are not measured and 5 record a value with no target.
 - **What ties them together**: each names the want of the proposal that it serves, so the project already has two levels, 7 wants and the checks under them. Two goals watch a risk in place of a want.
+- **What the owner decided on 2026-12-08**: goals have two levels, an objective and the evals that check it. Evals are sorted by type, and the goals also keep the task sets that the evals run on.
 
 == hand-file-lost
 kind: bug

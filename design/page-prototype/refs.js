@@ -1,0 +1,78 @@
+// What an item is tied to: one block that names each relation and lists its items, and a card that shows an item before it is opened.
+(function () {
+  "use strict";
+  const { h, add, byId, kids, hashFor, out, into, openFirst, ticks, icon, isOpen, isAway, P } = PMO;
+  const KIND_ICONS = { feature: "features", task: "tasks", issue: "issues", bug: "bug", checkpoint: "roadmap", milestone: "gate", release: "tag" };
+  const REF = /\[\[([0-9a-z]+(?:-[0-9a-z]+)*)\]\]/g, AROUND = 70;
+
+  function kindIcon(it) { return icon(KIND_ICONS[it.kind] || "docs", { title: it.kind, cls: "is-quiet" }); }
+
+  /* ---- mentions: an item named in the text of another ---- */
+  function mentions(it) { return Array.from(it.body.matchAll(REF), (m) => byId[m[1]]).filter((x, i, all) => x && all.indexOf(x) === i); }
+  function mentionedBy(it) { return PMO.DATA.items.filter((o) => o !== it && o.body.indexOf("[[" + it.id + "]]") >= 0); }
+  // The words around the mention, with the names that the IDs stand for.
+  function said(from, it) {
+    const at = from.body.indexOf("[[" + it.id + "]]"), start = from.body.lastIndexOf(" ", Math.max(0, at - AROUND)) + 1;
+    const cut = from.body.slice(start, from.body.lastIndexOf(" ", at + AROUND));
+    const named = cut.replace(REF, (_, id) => (byId[id] ? byId[id].title : id)).replace(/\[\[[^\]]*$|^[^[]*\]\]/, "").replace(/[`*|#>]/g, "").replace(/\s+/g, " ").trim();
+    return (start ? "…" : "") + named + "…";
+  }
+
+  /* ---- the block ---- */
+  function refRow(it, quote) {
+    return h("a", { class: "tie" + (isOpen(it) || !it.status ? "" : " is-done"), href: hashFor({ id: it.id }), "data-peek": it.id },
+      it.status || it.kind === "release" ? PMO.markOf(it) : kindIcon(it), h("span", { class: "tie-title" }, ticks(it.title)), it.status ? kindIcon(it) : null,
+      quote ? h("span", { class: "tie-quote", text: quote }) : null);
+  }
+  function relations(it) {
+    const list = [], first = (r) => Number(r.name !== "blocked-by");
+    if (it.kind === "milestone") { list.push({ name: "needs", items: PMO.before(it) }); }
+    P.linkTypes.forEach((l) => {
+      if (l.inverse !== l.name) { list.push({ name: l.inverse, items: into(it, l.name) }); }
+      list.push({ name: l.name, items: l.inverse === l.name ? out(it, l.name).concat(into(it, l.name)) : out(it, l.name) });
+    });
+    return list.concat([
+      { name: "holds", items: (kids[it.id] || []).filter((k) => k.kind === it.kind) },
+      { name: "mentions", items: mentions(it) },
+      { name: "mentioned in", items: mentionedBy(it), quote: (o) => said(o, it) }]).toSorted((a, b) => first(a) - first(b));
+  }
+  // An open blocker is the one relation that stops work, so its name wears the colour of a halt.
+  function group(r) {
+    const stops = r.name === "blocked-by" && r.items.some(isOpen);
+    return [h("dt", { class: "ties-name" + (stops ? " st-halted" : "") }, r.name.replace("-", " "), h("span", { class: "ties-count", text: r.items.length })),
+      h("dd", { class: "ties-items" }, openFirst(r.items).map((x) => refRow(x, r.quote && r.quote(x))))];
+  }
+  function refs(root, it) {
+    const list = relations(it).map((r) => Object.assign(r, { items: r.items.filter((x) => !isAway(x)) })).filter((r) => r.items.length);
+    if (list.length) { add(root, [h("h2", { class: "d-head", text: "References" }), h("dl", { class: "ties" }, list.map(group))]); }
+  }
+
+  // Where an item sits, from the top down, each step a link.
+  function trail(it) {
+    const steps = [];
+    for (let up = byId[it.parent]; up; up = byId[up.parent]) { steps.unshift(up); }
+    return h("span", { class: "trail" }, kindIcon(it), it.kind, steps.map((s) => [h("span", { class: "trail-in", text: "in" }), h("a", { class: "trail-up", href: hashFor({ id: s.id }), "data-peek": s.id }, ticks(s.title))]));
+  }
+
+  /* ---- the card: what a reference leads to, shown while the pointer rests on it ---- */
+  const card = h("div", { class: "peek", role: "tooltip", hidden: "" }), GAP = 8, EDGE = 12;
+  function fill(it) {
+    PMO.clear(card);
+    add(card, [h("p", { class: "peek-kind" }, kindIcon(it), it.kind, h("span", { class: "peek-state" }, it.status ? [PMO.markOf(it), it.status] : null)),
+      h("p", { class: "peek-title" }, ticks(it.title)), it.summary ? h("p", { class: "peek-say" }, ticks(it.summary)) : null]);
+  }
+  function show(e) {
+    const a = e.target.closest("[data-peek]"), it = a && byId[a.dataset.peek];
+    card.hidden = !it;
+    if (!it) { return; }
+    fill(it);
+    const at = a.getBoundingClientRect(), below = at.bottom + GAP + card.offsetHeight < innerHeight;
+    card.style.left = Math.max(EDGE, Math.min(at.left, innerWidth - card.offsetWidth - EDGE)) + "px";
+    card.style.top = (below ? at.bottom + GAP : at.top - GAP - card.offsetHeight) + "px";
+  }
+  document.body.appendChild(card);
+  if (window.matchMedia("(hover: hover)").matches) { document.addEventListener("mouseover", show); }
+  window.addEventListener("hashchange", () => { card.hidden = true; });
+
+  Object.assign(PMO, { refs, trail });
+})();

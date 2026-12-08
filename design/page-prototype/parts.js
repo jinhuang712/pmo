@@ -14,6 +14,11 @@
     return it.priority && isOpen(it) ? prioMark(it.priority) : null;
   }
 
+  // The type of a feature, in a symbol and a word.
+  function typeMark(it) { return it.class ? h("span", { class: "type", title: it.class }, icon("t-" + it.class), h("span", { class: "type-name", text: it.class })) : null; }
+  function when(it) { return it.time ? h("time", { class: "when", title: "changed " + PMO.moment(it.time.changed), text: PMO.ago(it.time.changed) }) : h("span", { class: "when" }); }
+  function clip(it) { return it.files.length ? h("span", { class: "type", title: it.files.length + " files" }, icon("clip"), it.files.length) : null; }
+
   /* ---- a row: one item on one line ---- */
   function rowClass(it, extra) {
     const cls = ["row"];
@@ -28,7 +33,7 @@
     return h("a", { class: rowClass(it, opts.cls), href: hashFor({ id: it.id }), "data-id": it.id, style: opts.depth ? "padding-left:" + (10 + 28 * opts.depth) + "px" : null },
       opts.lead || statusIcon(it.status),
       h("span", { class: "row-title" }, ticks(it.title)), note(opts.note),
-      h("span", { class: "row-meta" }, opts.meta, prioIcon(it)));
+      h("span", { class: "row-meta" }, opts.meta, clip(it), typeMark(it), prioIcon(it), when(it)));
   }
 
   /* ---- a row with rows under it: its arrow folds them away and brings them back ---- */
@@ -103,5 +108,5 @@
   function head(nodes, cls) { return h("h2", { class: "head" + (cls ? " " + cls : "") }, nodes); }
   function empty(text, cmd) { return h("div", { class: "empty" }, h("p", { text: text }), cmd ? h("code", { class: "empty-cmd", text: cmd }) : null); }
 
-  Object.assign(PMO, { ticks, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, steps, openOnly, bar, head, empty });
+  Object.assign(PMO, { ticks, typeMark, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, steps, openOnly, bar, head, empty });
 })();

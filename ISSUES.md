@@ -155,6 +155,10 @@ only Chrome screenshots in dark mode were looked at; light mode, clicking, typin
 
 a design question, its options and its prototype files have no kind, so they live in a conversation or in a loose file
 
+**Relates** (1):
+
+- ⬜ [5.11 Designs and prototypes](FEATURES.md#designs)
+
 ---
 
 ### 12 The page shows every kind in one tree

@@ -6,10 +6,9 @@
 
   /* ---- Board: one column for each stage. The column says the stage, so a tile is a title and what else is worth a symbol. ---- */
   function tile(it) {
-    const said = [it.class, it.effort].filter(Boolean).join(", ");
     return h("a", { class: "tile" + (isClosed(it.status) ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
       h("span", { class: "tile-title" }, ticks(it.title)),
-      h("span", { class: "tile-meta" }, said, it.kind === "bug" ? icon("bug", { title: "bug", cls: "is-quiet" }) : null, prioIcon(it)));
+      h("span", { class: "tile-meta" }, it.class ? icon("t-" + it.class, { title: it.class }) : null, it.kind === "bug" ? icon("bug", { title: "bug", cls: "is-quiet" }) : null, prioIcon(it)));
   }
   // The columns follow the stages, so the open ones come first and the closed ones last and quiet. A column of what is put away starts shut.
   function column(s, rows) {
@@ -28,19 +27,19 @@
 
   /* ---- Matrix: what an open feature is worth against how large it is ---- */
   function cell(rows, cls, effort) {
-    return h("td", { class: "matrix-cell" }, rows.filter((it) => it.class === cls && it.effort === effort).map(tile));
+    return h("td", { class: "matrix-cell" }, rows.filter((it) => (it.class || "normal") === cls && it.effort === effort).map(tile));
   }
   function matrix(root) {
-    const rows = ofKind(...P.classKinds).filter(isOpen), rated = rows.filter((it) => it.class && it.effort);
+    const rows = ofKind(...P.classKinds).filter(isOpen), rated = rows.filter((it) => it.effort);
     if (!rated.length) {
-      root.appendChild(empty("None of the " + plural(rows.length, "open feature", "open features") + " has both a class and an effort, so there is nothing to weigh yet. Give a feature both:", "pmo set <id> class=must-have effort=M"));
+      root.appendChild(empty("None of the " + plural(rows.length, "open feature", "open features") + " has an effort, so there is nothing to weigh yet. Give a feature a type and an effort:", "pmo set <id> class=must-have effort=M"));
       return;
     }
     const th = (text) => h("th", { class: "matrix-head", text: text });
     root.appendChild(h("table", { class: "matrix" },
       h("thead", null, h("tr", null, th(""), P.efforts.map(th))),
       h("tbody", null, P.classes.map((c) => h("tr", null, th(c), P.efforts.map((e) => cell(rated, c, e)))))));
-    if (rated.length < rows.length) { root.appendChild(h("p", { class: "aside", text: plural(rows.length - rated.length, "open feature has", "open features have") + " no class or no effort, and is left out." })); }
+    if (rated.length < rows.length) { root.appendChild(h("p", { class: "aside aside-after", text: plural(rows.length - rated.length, "open feature without an effort is", "open features without an effort are") + " left out." })); }
   }
 
   /* ---- Designs: a design question, its options and the prototype that draws the picked one ---- */

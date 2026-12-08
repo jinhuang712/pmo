@@ -36,6 +36,11 @@
     gate: [path("M8 2l6 6-6 6-6-6z")],
     "gate-done": [path("M8 2l6 6-6 6-6-6z", { fill: "currentColor" })],
     tag: [path("M2.5 2.5h5.2l5.8 5.8-5.2 5.2-5.8-5.8z"), path("M5.4 5.4h.01")],
+    // The type of a feature: a spark, the star of a field that must be filled in, and a plus. A file has a clip.
+    "t-magical": [path("M8 1.8l1.6 4.6L14.2 8l-4.6 1.6L8 14.2l-1.6-4.6L1.8 8l4.6-1.6z", SOLID)],
+    "t-must-have": [path("M8 3.2v9.6M3.9 5.6l8.2 4.8M12.1 5.6l-8.2 4.8")],
+    "t-good-to-have": [path("M8 3.8v8.4M3.8 8h8.4")],
+    clip: [path("M12.8 7.4l-5 5a3 3 0 0 1-4.2-4.2l5.4-5.4a2 2 0 0 1 2.8 2.8l-5.3 5.3a1 1 0 0 1-1.4-1.4l4.7-4.7")],
     // The panels.
     tasks: [path("M2.5 4.6l1.3 1.3 2.2-2.6M2.5 11.1l1.3 1.3L6 9.8M8.8 4.8h4.7M8.8 11.3h4.7")],
     roadmap: [circle(1.6, { cx: 3.6, cy: 12.4 }), circle(1.6, { cx: 12.4, cy: 3.6 }), path("M5.2 12.4H10a2.2 2.2 0 0 0 0-4.4H6a2.2 2.2 0 0 1 0-4.4h4.8")],

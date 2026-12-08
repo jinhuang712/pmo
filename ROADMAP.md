@@ -99,7 +99,7 @@ a board, a summary and search over the same items
 - ✅ [2.5 A board by stage](FEATURES.md#board)
 - ✅ [2.6 A summary](FEATURES.md#summary)
 - 💭 [2.7 Saved queries](FEATURES.md#saved-queries)
-- 🟨 [3.5 A page to look at](FEATURES.md#html-page)
+- 🟨 [3.5 The pmo dashboard](FEATURES.md#html-page)
 
 **Blocked by** (3):
 

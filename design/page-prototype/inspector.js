@@ -1,7 +1,7 @@
 // The right pane: one item in full, a doc to read, or a design with its options.
 (function () {
   "use strict";
-  const { h, byId, kids, hashFor, out, into, row, ticks, icon, P } = PMO;
+  const { h, byId, kids, hashFor, row, ticks, icon } = PMO;
   const COPIED_MS = 1200, RING = 16;
 
   // The ID is what a person tells an agent, so one click copies it.
@@ -17,7 +17,7 @@
   }
   function top(root, kind, id) {
     root.appendChild(h("a", { class: "d-back", href: hashFor({ id: "" }), "aria-label": "Back to the list" }, icon("back")));
-    root.appendChild(h("p", { class: "d-top" }, h("span", { text: kind }), id ? idButton(id) : null));
+    root.appendChild(h("p", { class: "d-top" }, h("span", null, kind), id ? idButton(id) : null));
   }
 
   function fact(dl, name, value) {
@@ -26,49 +26,44 @@
     dl.appendChild(h("dd", { class: "fact-value" }, value));
   }
   function facts(it) {
-    const dl = h("dl", { class: "facts" }), parent = byId[it.parent], group = PMO.progress(it).fs;
+    const dl = h("dl", { class: "facts" }), group = PMO.progress(it).fs;
     // The map of its life says the status of an item, so only an item without one needs the word.
     fact(dl, "Status", it.status && !PMO.hasLife(it) ? [PMO.markOf(it), PMO.isOpen(it) ? "ahead" : "cleared"] : "");
     fact(dl, "Verified", group.length ? [PMO.ring(PMO.verified(group), group.length, RING), PMO.verified(group) + " of " + group.length] : "");
     fact(dl, "Priority", it.priority ? [PMO.prioIcon(it), it.priority] : "");
-    fact(dl, "Class", it.class);
+    fact(dl, "Type", it.class ? PMO.typeMark(it) : "");
     fact(dl, "Effort", it.effort);
     fact(dl, "Tags", it.tags.join(", "));
-    fact(dl, "In", parent ? h("a", { class: "ref", href: hashFor({ id: parent.id }), text: parent.title }) : "");
+    fact(dl, "Added", it.time ? PMO.moment(it.time.added) : "");
+    fact(dl, "Changed", it.time ? PMO.moment(it.time.changed) : "");
     fact(dl, "File", it.path ? h("code", { text: it.path }) : "");
     fact(dl, "Was", it.was.join(", "));
     return dl;
   }
-  // What is put away sits in a block that starts shut, as it does in the lists.
   function section(root, title, items) {
     if (!items.length) { return; }
-    const live = items.filter((x) => !PMO.isAway(x)), toRow = (x) => row(x, { lead: PMO.markOf(x) });
-    root.appendChild(h("h2", { class: "d-head", text: title + " " + live.length }));
-    PMO.add(root, [live.map(toRow), PMO.awayBlocks("pane:" + PMO.state.id + ":" + title, items, toRow, { cls: "head-block" })]);
+    PMO.add(root, [h("h2", { class: "d-head", text: title + " " + items.length }), items.map((x) => row(x, { lead: PMO.markOf(x) }))]);
   }
-  function label(type) { return type[0].toUpperCase() + type.slice(1).replace("-", " "); }
-  function links(root, it) {
-    P.linkTypes.forEach((l) => {
-      section(root, label(l.name), PMO.openFirst(out(it, l.name)));
-      if (l.inverse !== l.name) { section(root, label(l.inverse), PMO.openFirst(into(it, l.name))); }
-    });
+
+  // A picture is small until it is pressed. Any other file is a line.
+  function file(f) {
+    if (!f.src) { return h("span", { class: "file" }, icon("docs", { cls: "is-quiet" }), f.name, h("span", { class: "file-size", text: f.size })); }
+    const shot = h("button", { class: "shot", type: "button", title: f.name, "aria-label": "Enlarge " + f.name, onclick: () => shot.classList.toggle("is-large") }, h("img", { class: "shot-img", src: f.src, alt: f.name }));
+    return shot;
   }
-  function referredBy(it) {
-    const needle = "[[" + it.id + "]]";
-    return PMO.DATA.items.filter((o) => o.body.indexOf(needle) >= 0);
+  function files(root, it) {
+    if (it.files.length) { PMO.add(root, [h("h2", { class: "d-head", text: "Files " + it.files.length }), h("div", { class: "files" }, it.files.map(file))]); }
   }
 
   function item(root, it) {
-    top(root, it.kind === "checkpoint" ? "checkpoint " + it.number : it.kind, it.id);
+    top(root, PMO.trail(it), it.id);
     root.appendChild(h("h1", { class: "d-title" }, ticks(it.title)));
     if (it.summary) { root.appendChild(h("p", { class: "d-lead" }, ticks(it.summary))); }
     if (PMO.hasLife(it)) { root.appendChild(PMO.life(it)); }
     root.appendChild(facts(it));
     if (it.body) { root.appendChild(h("div", { class: "prose" }, PMO.markdown(it.body))); }
-    if (it.kind === "milestone") { section(root, "Needs", PMO.before(it)); }
-    section(root, "Holds", PMO.openFirst((kids[it.id] || []).filter((k) => k.kind === it.kind)));
-    links(root, it);
-    section(root, "Referred to by", referredBy(it));
+    files(root, it);
+    PMO.refs(root, it);
   }
 
   // A doc is read whole: the picked section and everything under it, in the order of the file.

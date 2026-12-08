@@ -9,7 +9,7 @@
 
   function ref(id) {
     const it = byId[id];
-    return it ? h("a", { class: "ref", href: hashFor({ id: it.id }), text: it.title }) : h("code", { text: id + " (missing)" });
+    return it ? h("a", { class: "ref", href: hashFor({ id: it.id }), "data-peek": it.id }, it.status ? PMO.markOf(it) : null, it.title) : h("code", { text: id + " (missing)" });
   }
   function piece(src) {
     const m = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(src);

@@ -6,7 +6,7 @@
   const state = { panel: "", view: "", id: "", q: "", open: "", theme: "" };
   const DEFAULTS = { panel: "roadmap" };
 
-  DATA.items.forEach((it, i) => { it.pos = i; byId[it.id] = it; });
+  DATA.items.forEach((it, i) => { it.pos = i; it.time = it.time || window.PMO_HISTORY[it.id]; it.files = it.files || []; byId[it.id] = it; });
   DATA.items.forEach((it) => {
     if (it.parent && byId[it.parent]) { (kids[it.parent] = kids[it.parent] || []).push(it); }
     it.links.forEach((l) => { (incoming[l.target] = incoming[l.target] || []).push({ type: l.type, from: it.id }); });
@@ -68,6 +68,16 @@
   function current() { const cps = ofKind("checkpoint"); return cps.find(isOpen) || cps.at(-1); }
   // Open first, then what is done, and what is put away last.
   function openFirst(items) { return items.toSorted((a, b) => isClosed(a.status) - isClosed(b.status) || isAway(a) - isAway(b) || a.pos - b.pos); }
+  /* ---- times, kept in seconds ---- */
+  const MINUTE = 60, HOUR = 3600, DAY = 86400, WEEK = 604800, MS = 1000;
+  function day(at) { return new Date(at * MS).toLocaleDateString("en", { month: "short", day: "numeric" }); }
+  function moment(at) { return day(at) + ", " + new Date(at * MS).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit", hour12: false }); }
+  // How long ago, in as few letters as will do. After a week the date says more.
+  function ago(at) {
+    const gone = Date.now() / MS - at, step = [[MINUTE, 1, ""], [HOUR, MINUTE, "m"], [DAY, HOUR, "h"], [WEEK, DAY, "d"]].find((s) => gone < s[0]);
+    if (!step) { return day(at); }
+    return step[2] ? Math.floor(gone / step[1]) + step[2] : "now";
+  }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
   // How far along an item is: the place of its status among the stages, and -1 for an item with no status.
   function stage(it) { const i = statusIdx[it.status]; return i === undefined ? -1 : i; }
@@ -79,6 +89,6 @@
 
   window.PMO = {
     DATA, P, byId, kids, inverse, state, h, add, clear, readHash, hashFor, go,
-    LINE, isClosed, isOpen, isAway, prio, ofKind, out, into, current, openFirst, plural, stage, byStage, panels: {},
+    LINE, isClosed, isOpen, isAway, prio, ofKind, out, into, current, openFirst, plural, day, moment, ago, stage, byStage, panels: {},
   };
 })();

@@ -252,7 +252,7 @@ pre code { background: none; padding: 0; }
 .proof { min-width: 0; overflow-wrap: anywhere; }
 
 /* ---- the contents on the left of a long panel, which stay while the panel moves. They look like the list of the docs. ---- */
-.with-contents { display: grid; grid-template-columns: 308px minmax(0, 1fr); gap: 0 40px; }
+.with-contents { display: grid; grid-template-columns: 308px minmax(0, 1fr); gap: 0 16px; }
 .contents { position: sticky; top: -44px; align-self: start; display: flex; flex-direction: column; height: calc(100vh - 52px); margin: -44px 0 -72px; padding: 44px 32px 24px 10px; overflow: auto; scrollbar-width: none; }
 .contents-label { margin: 0 0 6px -10px; color: var(--ink-3); font-size: 13px; }
 .contents .toc { flex: none; width: calc(100% + 20px); text-align: left; }
@@ -264,8 +264,8 @@ pre code { background: none; padding: 0; }
 .toc-item[aria-current] { color: var(--ink); }
 .contents code { background: none; padding: 0; font-size: .92em; }
 
-/* ---- Decisions and Designs: one column in the middle of the page. The name of the group stays on top while its items pass under it. ---- */
-.why-all { width: 100%; max-width: 720px; margin: -9px auto 0; }
+/* ---- Decisions and Designs: one column beside the contents. The name of the group stays on top while its items pass under it. ---- */
+.why-all { max-width: 720px; margin-top: -9px; }
 .why-group { margin-bottom: 34px; }
 /* A sticky place is counted from inside the padding of the list, so the padding is taken off. */
 .why-head { position: sticky; top: -44px; z-index: 1; padding: 9px 0; font-size: 14px; line-height: 20px; font-weight: 600; background: var(--bg); }

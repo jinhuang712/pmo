@@ -8,8 +8,9 @@
   const FRESH = { id: "", view: "", q: "", open: "" };
   // HEAD is the height of a group's name, which may lie over the top of the list.
   const HEAD = 40;
+  // held: the row that last kept the list in its place.
   // kept: the panel and the view on the page, which say whether the list stays where the reader left it.
-  let search = null, theme = null, scope = null, kept = "";
+  let search = null, theme = null, scope = null, kept = "", held = "";
 
   function isDark() { return state.theme ? state.theme === "dark" : dark.matches; }
   // A project with modules can be read one module at a time.
@@ -63,15 +64,16 @@
   // The line of the roadmap names a checkpoint too, so the last row with the ID is the one in the list.
   function rowOf(id) { return Array.from(mid.querySelectorAll("[data-id]")).findLast((a) => a.dataset.id === id); }
   function whereNow() {
-    const edge = mid.getBoundingClientRect().top + HEAD, inSight = (a) => a.getBoundingClientRect().top >= edge;
-    const row = rowOf(state.id) || mid.querySelector("[aria-current=true][data-id]") || Array.from(mid.querySelectorAll("[data-id]")).find(inSight);
-    return { scroll: mid.scrollTop, id: row ? row.dataset.id : "", top: row ? row.getBoundingClientRect().top : 0 };
+    const edge = mid.getBoundingClientRect().top + HEAD, inSight = (a) => a && a.getBoundingClientRect().top >= edge && a.getBoundingClientRect().top < innerHeight;
+    const row = rowOf(state.id) || mid.querySelector("[aria-current=true][data-id]") || [rowOf(held)].concat(Array.from(mid.querySelectorAll("[data-id]"))).find(inSight);
+    held = row ? row.dataset.id : "";
+    return { scroll: mid.scrollTop, id: held, top: row ? row.getBoundingClientRect().top : 0 };
   }
   // That row stays under the pointer while the rest of the list changes round it, and an item opened from elsewhere is brought into sight.
   function settle(at) {
-    const now = [state.panel, state.view, state.q, state.module].join(" "), same = now === kept, held = same && rowOf(at.id), row = rowOf(state.id);
+    const now = [state.panel, state.view, state.q, state.module].join(" "), same = now === kept, hold = same && rowOf(at.id), row = rowOf(state.id);
     mid.scrollTop = same ? at.scroll : 0;
-    if (held) { mid.scrollTop += held.getBoundingClientRect().top - at.top; }
+    if (hold) { mid.scrollTop += hold.getBoundingClientRect().top - at.top; }
     kept = now;
     if (state.id && row && !narrow.matches) { row.scrollIntoView({ block: "nearest" }); }
   }

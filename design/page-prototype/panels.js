@@ -2,16 +2,16 @@
 (function () {
   "use strict";
   const { h, add, state, hashFor, isClosed, isOpen, isDropped, prio, ofKind, out, into, openFirst, plural, byStage, kids, P } = PMO;
-  const { row, parent, block, icon, statusIcon, prioMark, ring, lead, meter, bar, head, empty } = PMO;
+  const { row, parent, block, icon, statusIcon, prioMark, ring, lead, meter, steps, bar, head, empty } = PMO;
   const NODE = 28, SMALL = 16;
 
   function verified(items) { return items.filter((it) => it.status === "verified").length; }
   function droppedMark() { return statusIcon("not-planned"); }
-  // One part of the bar for each stage, in the order of the stages, so open comes first. A stage that holds nothing gets no part.
+  // One part of the bar for each stage. A stage that holds nothing gets no part.
   function stageSegs(items) {
     return P.statuses.map((s) => {
       const n = items.filter((it) => it.status === s.name).length;
-      return { n, cls: "st-" + s.name, mark: statusIcon(s.name), say: n, title: n + " at " + s.name };
+      return { n, cls: "st-" + s.name, mark: statusIcon(s.name), name: s.name, title: n + " at " + s.name };
     });
   }
 
@@ -35,9 +35,8 @@
     const where = fs.length ? " has " + done + " of its " + plural(fs.length, "feature", "features") + " verified" : " is " + here.status;
     return reached + " of " + cps.length + " checkpoints are reached. " + name + where + (bl ? ", and " + plural(bl, "open item blocks", "open items block") + " it." : ".");
   }
-  // One part for each checkpoint, in the order of the road, each as full as the checkpoint is done.
-  function roadSegs(cps, here) {
-    return cps.map((cp) => ({ n: 1, part: share(cp), cls: "st-verified" + (cp === here ? " is-now" : ""), say: cp.number, title: cp.title, href: hashFor({ id: cp.id }) }));
+  function roadSteps(cps, here) {
+    return cps.map((cp) => ({ part: share(cp), num: cp.number, name: cp.title, href: hashFor({ id: cp.id }), now: cp === here }));
   }
   function node(cp, fs, done) {
     const said = fs.length ? done + " of " + fs.length + " verified" : cp.status;
@@ -62,7 +61,7 @@
   function roadmap(root) {
     const cps = ofKind("checkpoint"), here = PMO.current();
     if (!cps.length) { root.appendChild(empty("This project has no checkpoint yet. Add the first one:", "pmo add checkpoint \"<what is true when it is reached>\"")); return; }
-    meter(root, roadmapSaid(cps, here), roadSegs(cps, here));
+    steps(root, roadmapSaid(cps, here), roadSteps(cps, here));
     root.appendChild(h("div", { class: "road" }, cps.filter(isOpen).map((cp) => stop(cp, here))));
     root.appendChild(h("div", { class: "road road-behind" }, cps.filter((cp) => !isOpen(cp)).map((cp) => stop(cp, here))));
   }
@@ -122,14 +121,14 @@
     if (!open.length) { return "No issue and no bug is open."; }
     return plural(open.length, "issue or bug is", "issues and bugs are") + " open. " + urgent + " at P0 or P1, and " + plural(blocking, "blocks", "block") + " a checkpoint.";
   }
-  // The open ones by priority, the soonest first, and then the closed ones by how they closed.
+  // The open ones by priority, and the closed ones by how they closed.
   function issueSegs(all) {
     const open = all.filter(isOpen), bare = open.filter((it) => !it.priority).length;
     const byPrio = P.priorities.map((p) => {
       const n = open.filter((it) => it.priority === p).length;
-      return { n, cls: "pr-" + p.toLowerCase(), mark: prioMark(p), say: n, title: n + " open at " + p };
+      return { n, cls: "pr-" + p.toLowerCase(), mark: prioMark(p), name: p, title: n + " open at " + p };
     });
-    return byPrio.concat([{ n: bare, cls: "is-quiet", say: bare, title: bare + " open with no priority" }], stageSegs(all.filter((it) => !isOpen(it))));
+    return byPrio.concat([{ n: bare, cls: "is-quiet", name: "no priority", title: bare + " open with no priority" }], stageSegs(all.filter((it) => !isOpen(it))));
   }
   function issues(root) {
     const all = ofKind("issue", "bug"), view = state.view || "list";

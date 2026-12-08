@@ -3,7 +3,6 @@
 (function () {
   "use strict";
   const { h, state, hashFor, isClosed, isOpen, isDropped, icon } = PMO;
-  const PERCENT = 100;
 
   // A summary may name a command between backquotes: show it as code, and everything else as text.
   function ticks(text) { return text.split("`").map((s, i) => (i % 2 ? h("code", { text: s }) : s)); }
@@ -60,17 +59,24 @@
   }
 
   /* ---- what opens a panel: a bar cut into parts, then the ways to look ---- */
-  // A part is as wide as the items it holds, and wears the colour of their stage or priority. Under it are its symbol and its number.
-  // seg: n (its width), part (how full it is, from 0 to 1, and full unless said), cls, mark, say, title, href.
-  function seg(s) {
-    const full = s.part === undefined ? 1 : s.part;
-    return h(s.href ? "a" : "span", { class: "seg " + s.cls, href: s.href, title: s.title, style: "flex-grow:" + s.n },
-      h("span", { class: "seg-bar" }, h("span", { class: "seg-fill", style: "width:" + PERCENT * full + "%" })),
-      h("span", { class: "seg-say" }, s.mark, s.say));
-  }
   // said: the sentence that the bar stands for, for a reader who cannot see the bar.
+  // A part is as wide as the items it holds, and wears the colour of their stage or priority. The largest comes first.
+  // The names stand in a line of their own, in the same order, so a thin part keeps its name. seg: n, cls, mark, name, title.
   function meter(root, said, segs) {
-    root.appendChild(h("div", { class: "meter", role: "group", "aria-label": said }, segs.filter((s) => s.n).map(seg)));
+    const shown = segs.filter((s) => s.n).toSorted((a, b) => b.n - a.n);
+    root.appendChild(h("div", { class: "meter", role: "img", "aria-label": said },
+      h("div", { class: "meter-bar" }, shown.map((s) => h("span", { class: "part " + s.cls, title: s.title, style: "flex-grow:" + s.n }))),
+      h("div", { class: "meter-key" }, shown.map((s) => h("span", { class: "key" }, s.mark, h("b", { class: "key-num", text: s.n }), s.name)))));
+  }
+  // The steps of a road in their own order: dots on a line. A dot is as full as its step is done, and the line is solid behind a full one.
+  // step: part (from 0 to 1), num, name, href, now.
+  function step(s) {
+    return h("a", { class: "step" + (s.now ? " is-now" : "") + (s.part < 1 ? "" : " is-full"), href: s.href, title: s.name },
+      h("span", { class: "step-dot" }, PMO.dot(s.part)),
+      h("span", { class: "step-say" }, h("b", { class: "key-num", text: s.num }), h("span", { class: "step-name" }, ticks(s.name))));
+  }
+  function steps(root, said, list) {
+    root.appendChild(h("div", { class: "meter steps", role: "group", "aria-label": said }, list.map(step)));
   }
   // A panel with no bar opens with a sentence: the search does, since it has to say what it looked for.
   function lead(root, first, more) {
@@ -91,5 +97,5 @@
   function head(nodes, cls) { return h("h2", { class: "head" + (cls ? " " + cls : "") }, nodes); }
   function empty(text, cmd) { return h("div", { class: "empty" }, h("p", { text: text }), cmd ? h("code", { class: "empty-cmd", text: cmd }) : null); }
 
-  Object.assign(PMO, { ticks, statusIcon, prioMark, prioIcon, row, parent, block, arrow, isFolded, lead, meter, openOnly, bar, head, empty });
+  Object.assign(PMO, { ticks, statusIcon, prioMark, prioIcon, row, parent, block, arrow, isFolded, lead, meter, steps, openOnly, bar, head, empty });
 })();

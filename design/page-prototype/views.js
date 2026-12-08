@@ -50,7 +50,7 @@
   function designSegs(list) {
     return Object.keys(DESIGN_STAGE).map((s) => {
       const n = list.filter((d) => d.stage === s).length;
-      return { n, cls: "st-" + DESIGN_STAGE[s], mark: stageIcon(s), say: n, title: n + " at " + s };
+      return { n, cls: "st-" + DESIGN_STAGE[s], mark: stageIcon(s), name: s, title: n + " at " + s };
     });
   }
   function designRow(d) {

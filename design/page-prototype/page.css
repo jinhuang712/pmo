@@ -59,13 +59,25 @@ pre code { background: none; padding: 0; }
 .app[data-shape="wide"] .detail { display: none; }
 .app[data-shape="wide"][data-open] .detail { display: block; }
 
-/* ---- what opens a panel: a bar cut into parts. A part is as wide as the items it holds, and wears the colour of their stage or priority. ---- */
-.meter { display: flex; gap: 3px; margin-bottom: 30px; }
-.seg { flex: 1 1 0; display: flex; flex-direction: column; gap: 8px; min-width: 42px; }
-.seg-bar { display: block; height: 8px; border-radius: 3px; background: var(--line); overflow: hidden; }
-.seg-fill { display: block; height: 100%; background: currentColor; }
-.seg-say { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 20px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.is-now .seg-say { color: var(--ink); font-weight: 650; }
+/* ---- what opens a panel: a bar cut into parts, the largest first, and under it the name of each part ---- */
+.meter { margin-bottom: 30px; }
+.meter-bar { display: flex; gap: 3px; }
+.part { flex: 1 1 0; min-width: 6px; height: 8px; border-radius: 3px; background: currentColor; }
+.meter-key { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 10px; font-size: 13px; line-height: 20px; color: var(--ink-2); }
+.key { display: inline-flex; align-items: center; gap: 6px; }
+.key-num { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+/* Dots on a line: the line after a full dot is solid, and the road ahead is dotted. */
+.steps { display: flex; }
+.step { flex: 1 1 0; min-width: 0; }
+.step:last-child { flex: none; }
+.step-dot { display: flex; align-items: center; }
+.step-dot::after { content: ""; flex: 1; margin: 0 8px; border-top: 2px dotted var(--ink-3); }
+.is-full .step-dot::after { border-top: 2px solid var(--verified); }
+.step:last-child .step-dot::after { display: none; }
+.step-say { display: flex; gap: 6px; margin-top: 8px; padding-right: 16px; font-size: 13px; line-height: 20px; color: var(--ink-3); }
+.step-name { min-width: 0; text-wrap: balance; }
+.is-now .step-name { color: var(--ink); font-weight: 600; }
+.step:hover .step-name { color: var(--ink); }
 .lead { font-size: 24px; line-height: 31px; font-weight: 600; letter-spacing: -.022em; max-width: 34em; margin-bottom: 32px; }
 .lead-more { display: block; color: var(--ink-3); }
 .bar { display: flex; align-items: center; gap: 4px; margin: -12px -6px 20px; }
@@ -187,7 +199,7 @@ pre code { background: none; padding: 0; }
   .app, .app[data-shape] { display: block; height: auto; }
   .list, .app[data-shape] .list { padding: 28px 16px 72px; overflow: visible; }
   .lead { font-size: 21px; line-height: 27px; }
-  .row-note { display: none; }
+  .row-note, .step-name { display: none; }
   .stop { padding-left: 40px; }
   .detail, .app[data-shape] .detail { display: none; position: fixed; inset: 0; z-index: 5; background: var(--bg); border: 0; padding: 20px 16px 72px; }
   .app[data-open] .detail, .app[data-shape][data-open] .detail { display: block; }

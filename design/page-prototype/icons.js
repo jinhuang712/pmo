@@ -74,5 +74,13 @@
     return frame(size, { title: title, cls: "ring" }, part ? [track, arc] : [track]);
   }
 
-  Object.assign(PMO, { icon, ring });
+  // A dot that fills like a clock: hollow at 0, part of a disc on the way, and a full disc at 1.
+  // The part is a thick line round a small circle, as wide as the circle's own diameter, so it reaches the middle.
+  function dot(part, title) {
+    const slice = circle(2, { pathLength: 1, "stroke-width": 4, "stroke-linecap": "butt", "stroke-dasharray": part + " 1", transform: "rotate(-90 8 8)" });
+    const going = part ? [circle(6.25), slice] : [circle(6.25)];
+    return frame(GRID, { title: title, cls: part ? "st-verified" : "is-quiet" }, part < 1 ? going : [circle(7, SOLID)]);
+  }
+
+  Object.assign(PMO, { icon, ring, dot });
 })();

@@ -261,7 +261,9 @@ pre code { background: none; padding: 0; }
 .contents-part { flex: none; margin: 0 -10px; padding: 0 10px 12px; overflow: auto; mask-image: linear-gradient(#000 calc(100% - 12px), transparent); scrollbar-width: thin; scrollbar-color: var(--rail) transparent; }
 /* On a low screen a long list of items gives way and the groups do not. A few lines of it stay. */
 .contents-part:has(> :nth-child(4)) { flex-shrink: 1; min-height: 96px; }
-.contents .toc-item { display: block; height: 28px; min-height: 0; padding: 0 10px 0 24px; font-size: 13px; line-height: 28px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.contents .toc-item { display: block; height: 28px; min-height: 0; padding: 0 4px 0 24px; font-size: 13px; line-height: 28px; color: var(--ink-2); }
+/* A long name fades out at the end of its line. The fade is on the name and not on the line, whose ground stays whole. */
+.toc-name { display: block; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
 .toc-item[aria-current] { color: var(--ink); }
 .contents code { background: none; padding: 0; font-size: .92em; }
 

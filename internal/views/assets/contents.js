@@ -27,7 +27,7 @@
   function soon() { if (!waits) { waits = true; requestAnimationFrame(follow); } }
   function addLine(group, name, target, item) {
     const l = { group, item, button: h("button", { class: "toc" + (item ? " toc-item" : " toc-top"), type: "button", onclick: () => { quiet = performance.now() + QUIET_MS; target.scrollIntoView({ block: "start" }); mark(l); } }, name) };
-    // A name that is too long for its line is cut, so the whole name shows under the pointer.
+    // A name that is too long for its line fades out, so the whole name shows under the pointer.
     if (item) { l.button.title = l.button.textContent; }
     lines.push(l);
     return l.button;
@@ -37,7 +37,7 @@
     lines = [];
     side = h("nav", { class: "contents", "aria-label": "Contents" }, h("p", { class: "contents-label", text: label }), groups.map((g) => {
       const top = addLine(g, [h("span", null, g.name), h("span", { class: "ties-count", text: g.count })], g.section);
-      g.part = h("div", { class: "contents-part", hidden: "" }, g.items.map((i) => addLine(g, i.name, i.place, i.place)));
+      g.part = h("div", { class: "contents-part", hidden: "" }, g.items.map((i) => addLine(g, h("span", { class: "toc-name" }, i.name), i.place, i.place)));
       return [top, g.part];
     }));
     soon();

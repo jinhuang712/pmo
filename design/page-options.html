@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pmo 页面：三个方向</title>
+<style>
+/* ───────── the sheet (neutral, so it does not compete with the options) ───────── */
+*{box-sizing:border-box}
+html{background:#E6E7EA}
+body{margin:0;padding:28px 32px 56px;color:#1D1E22;
+  font:15px/1.55 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif}
+.sheet-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:18px}
+.sheet-head h1{margin:0;font-size:24px;font-weight:650;letter-spacing:.01em}
+.sheet-head p{margin:4px 0 0;color:#5A5D66}
+.switch{display:flex;background:#D5D7DC;border-radius:9px;padding:3px}
+.switch button{font:inherit;border:0;background:none;padding:6px 16px;border-radius:7px;color:#3A3C44;cursor:pointer}
+.switch button[aria-pressed=true]{background:#fff;color:#111;font-weight:600;box-shadow:0 1px 2px rgba(20,22,30,.18)}
+.switch button:focus-visible,.stage:focus-visible{outline:2px solid #2A3BD6;outline-offset:2px}
+
+.ia{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-items:center;
+  background:#F4F5F7;border-radius:12px;padding:14px 18px;margin-bottom:22px}
+.ia dt{color:#5A5D66;white-space:nowrap}
+.ia dd{margin:0;display:flex;gap:8px;flex-wrap:wrap}
+.ia span{padding:3px 10px;border-radius:6px;background:#fff;border:1px solid #D9DBE0}
+.ia span small{color:#6A6D76;font-size:12.5px;margin-left:6px}
+.ia .old span{background:none;border-style:dashed;color:#6A6D76}
+
+.options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.option h2{margin:0;font-size:18px;font-weight:650;display:flex;align-items:baseline;gap:10px}
+.option h2 em{font-style:normal;font-size:12.5px;font-weight:600;color:#0B6B4F;background:#D6EFE6;padding:1px 8px;border-radius:5px}
+.option .idea{margin:2px 0 10px;color:#3A3C44}
+.stage{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;border-radius:10px;overflow:hidden;
+  box-shadow:0 1px 2px rgba(20,22,30,.14),0 10px 28px rgba(20,22,30,.12);text-align:left;position:relative}
+.frame{width:1200px;height:860px;transform-origin:0 0;position:absolute;left:0;top:0;overflow:hidden}
+.traits{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:12px 0 0}
+.traits dt{color:#6A6D76}
+.traits dd{margin:0}
+body[data-view=a] .options,body[data-view=b] .options,body[data-view=c] .options{grid-template-columns:minmax(0,1200px)}
+body[data-view=a] .option:not(#opt-a),body[data-view=b] .option:not(#opt-b),body[data-view=c] .option:not(#opt-c){display:none}
+body:not([data-view=all]) .stage{cursor:default}
+@media (max-width:900px){.options{grid-template-columns:1fr}}
+
+/* shared reset inside frames */
+.frame ul{list-style:none;margin:0;padding:0}
+.frame h3,.frame h4,.frame p{margin:0}
+
+/* ───────── A · the line ───────── */
+.fa{--bg:#F2F5F2;--ink:#14212B;--mute:#5C6A74;--line:#00785A;--soft:#BEE0D4;--amber:#E39B00;--red:#CC3A2A;--rule:#D5DCD7;
+  background:var(--bg);color:var(--ink);font:14px/1.45 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
+.fa .din{font-family:"DIN Alternate","Bahnschrift","Roboto Condensed","Arial Narrow",sans-serif;font-weight:700}
+.a-bar{height:58px;background:var(--ink);color:#fff;display:flex;align-items:center;padding:0 36px;gap:30px}
+.a-logo{background:var(--line);color:#fff;padding:3px 11px 2px;border-radius:5px;font-size:20px;letter-spacing:.02em}
+.a-nav{display:flex;gap:26px;font-size:15px;flex:1}
+.a-nav span{padding:18px 0 15px;border-bottom:3px solid transparent;color:#B9C4CC}
+.a-nav span.on{color:#fff;border-color:#fff;font-weight:600}
+.a-nav b{font-weight:500;color:#7F8E99;margin-left:5px}
+.a-search{width:210px;padding:6px 12px;border-radius:6px;background:#24333F;color:#8D9BA6;font-size:13.5px}
+.a-head{padding:30px 36px 6px;display:flex;align-items:flex-end;gap:36px}
+.a-head h3{font-size:46px;line-height:1;letter-spacing:.005em;white-space:nowrap}
+.a-head p{font-size:16px;max-width:520px;color:#33424E;padding-bottom:3px}
+.a-head .a-p1{margin-left:auto;text-align:right;font-size:13.5px;color:var(--mute);padding-bottom:3px;white-space:nowrap}
+.a-head .a-p1 strong{display:block;font-size:26px;color:var(--red);line-height:1.05}
+.a-line{display:grid;grid-template-columns:.8fr .8fr 1.2fr 1.2fr 1.2fr;gap:0 26px;padding:34px 36px 0}
+.a-stop{position:relative;min-width:0}
+.a-rail{height:50px;position:relative}
+.a-rail::after{content:"";position:absolute;left:14px;right:-40px;top:20px;height:10px;background:var(--line);z-index:0}
+.a-stop.to-claimed .a-rail::after{background:repeating-linear-gradient(90deg,var(--line) 0 14px,var(--soft) 14px 22px)}
+.a-stop.to-idea .a-rail::after{background:repeating-linear-gradient(90deg,#A7B2AC 0 6px,transparent 6px 14px);height:4px;top:23px}
+.a-stop:last-child .a-rail::after{display:none}
+.a-disc{position:absolute;left:0;top:11px;width:28px;height:28px;border-radius:50%;z-index:1;background:var(--line);display:grid;place-items:center}
+.a-disc svg{width:14px;height:14px}
+.a-stop.claimed .a-disc{background:#fff;border:7px solid var(--line)}
+.a-stop.idea .a-disc{background:var(--bg);border:3px solid #A7B2AC;width:20px;height:20px;top:15px;left:4px}
+.a-here{position:absolute;left:-6px;top:-24px;background:var(--ink);color:#fff;font-size:12.5px;padding:3px 9px 2px;border-radius:4px;white-space:nowrap;z-index:2}
+.a-here::after{content:"";position:absolute;left:14px;bottom:-5px;border:5px solid transparent;border-top-color:var(--ink);border-bottom:0}
+.a-stop.here .a-disc{box-shadow:0 0 0 4px var(--bg),0 0 0 6px var(--ink)}
+.a-name{font-size:21px;line-height:1.14;margin-top:8px;display:flex;gap:9px;min-height:48px}
+.a-name i{font-style:normal;color:var(--line)}
+.a-stop.idea .a-name,.a-stop.idea .a-name i{color:#65727B}
+.a-sum{color:var(--mute);font-size:13px;margin-top:6px;min-height:38px}
+.a-pips{display:flex;gap:3px;margin:12px 0 5px;flex-wrap:wrap}
+.a-pips i{width:16px;height:6px;border-radius:1px;background:var(--line)}
+.a-pips i.off{background:#C9D1CC}
+.a-count{font-size:13px;font-weight:600}
+.a-list{margin-top:12px !important;border-top:1px solid var(--rule)}
+.a-list li{display:flex;gap:9px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--rule);font-size:13.5px}
+.a-list li.open{font-weight:600}
+.a-list small{margin-left:auto;color:var(--mute);font-size:12.5px;font-weight:400;white-space:nowrap;padding-left:6px}
+.am{flex:none;width:10px;height:10px;border-radius:50%;background:var(--line);position:relative;top:0}
+.am.c{background:#fff;border:3px solid var(--line)}
+.am.b{background:linear-gradient(90deg,var(--amber) 50%,#fff 50%);border:2px solid var(--amber)}
+.am.i{background:none;border:2px solid #A7B2AC}
+.a-block{margin-top:14px;border-left:4px solid var(--red);background:#fff;padding:9px 12px 6px;border-radius:0 5px 5px 0}
+.a-block h4{font-size:12.5px;color:var(--red);font-weight:700;margin-bottom:3px}
+.a-block li{display:flex;gap:8px;align-items:baseline;font-size:13px;padding:3px 0;line-height:1.3}
+.a-block b{flex:none;font-size:11.5px;width:21px;color:var(--red)}
+.a-block b.p2{color:var(--mute)}
+.a-more{color:var(--line);font-size:13px;margin-top:9px;text-decoration:underline;text-underline-offset:3px}
+.a-legend{position:absolute;left:36px;right:36px;bottom:22px;display:flex;gap:22px;font-size:12.5px;color:var(--mute);border-top:1px solid var(--rule);padding-top:12px;align-items:center}
+.a-legend span{display:flex;gap:7px;align-items:center}
+.a-legend .stamp{margin-left:auto}
+
+/* ───────── B · the workbench ───────── */
+.fb{--bg:#16202A;--pane:#1C2833;--rule:#2A3947;--text:#D5DDE5;--mute:#8192A2;--ok:#55B88D;--wait:#E7A84A;--idea:#7C8794;--open:#74A9E6;--bad:#E8705F;--sel:#243746;
+  background:var(--bg);color:var(--text);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-columns:204px 1fr 392px}
+.fb .id{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12px}
+.b-rail{border-right:1px solid var(--rule);padding:18px 12px;display:flex;flex-direction:column}
+.b-rail h3{font-size:16px;font-weight:700;padding:0 8px}
+.b-rail .store{color:var(--mute);padding:1px 8px 16px;font-size:12px}
+.b-rail li{display:flex;justify-content:space-between;padding:6px 8px;border-radius:5px;color:#B4C0CC}
+.b-rail li.on{background:var(--sel);color:#fff;font-weight:600}
+.b-rail li b{font-weight:400;color:var(--mute)}
+.b-rail h4{font-size:12px;font-weight:500;color:var(--mute);padding:20px 8px 5px}
+.b-rail .stamp{margin-top:auto;color:var(--mute);font-size:12px;padding:0 8px}
+.b-mid{border-right:1px solid var(--rule);min-width:0;display:flex;flex-direction:column}
+.b-top{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--rule)}
+.b-top h3{font-size:15px;font-weight:650;margin-right:auto}
+.b-chip{padding:3px 9px;border:1px solid var(--rule);border-radius:5px;color:#B4C0CC;font-size:12px}
+.b-chip.on{background:var(--sel);border-color:#3A5268;color:#fff}
+.b-find{width:170px;padding:4px 9px;border-radius:5px;background:#101921;border:1px solid var(--rule);color:var(--mute);font-size:12px}
+.b-rows li{display:grid;grid-template-columns:16px 14px 34px 1fr 24px 62px;gap:0 8px;align-items:center;height:29px;padding:0 18px 0 10px;border-bottom:1px solid #1F2C38}
+.b-rows li.cp{font-weight:600;background:#19242E}
+.b-rows li.sel{background:var(--sel);box-shadow:inset 3px 0 0 var(--open)}
+.b-rows li.kid{grid-template-columns:16px 14px 34px 1fr 24px 62px;padding-left:34px;color:#C2CCD6}
+.b-rows .tw{color:var(--mute);font-size:10px}
+.b-rows .n{color:var(--mute);font-variant-numeric:tabular-nums}
+.b-rows .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b-rows .t small{color:var(--mute);font-weight:400;margin-left:8px;font-size:12px}
+.b-rows .p{color:var(--bad);font-size:11.5px;font-weight:600}
+.b-rows .s{color:var(--mute);font-size:12px;font-weight:400}
+.bm{width:9px;height:9px;border-radius:50%;background:var(--ok)}
+.bm.c{background:none;border:2.5px solid var(--wait)}
+.bm.b{background:var(--wait)}
+.bm.i{background:none;border:2px solid var(--idea)}
+.bm.x{background:var(--bad);border-radius:1px;transform:rotate(45deg);width:8px;height:8px}
+.b-keys{margin-top:auto;padding:9px 18px;border-top:1px solid var(--rule);color:var(--mute);font-size:12px;display:flex;gap:18px}
+.b-keys kbd{font:inherit;border:1px solid var(--rule);border-radius:3px;padding:0 5px;margin-right:5px;color:#B4C0CC}
+.b-side{padding:20px 22px;background:var(--pane);overflow:hidden}
+.b-side .kind{color:var(--mute);font-size:12px}
+.b-side h3{font-size:19px;line-height:1.25;font-weight:650;margin:3px 0 10px}
+.b-meta{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.b-pill{border:1px solid var(--wait);color:var(--wait);border-radius:10px;padding:0 9px;font-size:12px}
+.b-bar{height:5px;border-radius:3px;background:#2C3B49;margin:10px 0 16px;overflow:hidden}
+.b-bar i{display:block;height:100%;width:80%;background:var(--ok)}
+.b-side h4{font-size:12px;font-weight:500;color:var(--mute);margin:16px 0 5px}
+.b-side p{color:#C2CCD6;margin-bottom:8px;line-height:1.5}
+.b-side p a{color:var(--open);text-decoration:underline;text-underline-offset:2px}
+.b-side li{display:flex;gap:9px;align-items:center;padding:4px 0}
+.b-side li small{margin-left:auto;color:var(--mute);font-size:12px}
+.b-cmd{margin-top:18px;background:#101921;border:1px solid var(--rule);border-radius:5px;padding:7px 10px;color:#B4C0CC;display:flex;justify-content:space-between}
+.b-cmd span{color:var(--mute);font-family:system-ui,sans-serif}
+
+/* ───────── C · the briefing ───────── */
+.fc{--bg:#F6F6FA;--ink:#1B1A24;--mute:#63616F;--blue:#2A3BD6;--ok:#1C8556;--wait:#A96D00;--bad:#BE3328;--rule:#DCDBE6;
+  background:var(--bg);color:var(--ink);font:16px/1.5 "Iowan Old Style","Charter","Palatino Linotype",Georgia,serif;padding:0 92px}
+.c-nav{display:flex;align-items:baseline;gap:30px;padding:26px 0 0;font-size:16px}
+.c-nav strong{font-size:22px;margin-right:22px}
+.c-nav span{color:var(--mute)}
+.c-nav span.on{color:var(--ink);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px;text-decoration-color:var(--blue)}
+.c-nav .find{margin-left:auto;font-style:italic}
+.c-lead{padding:52px 0 40px;max-width:900px}
+.c-lead h3{font-size:54px;line-height:1.08;font-weight:500;letter-spacing:-.012em}
+.c-lead p{font-size:21px;line-height:1.45;margin-top:18px;color:#34323F;max-width:760px}
+.c-cols{display:grid;grid-template-columns:1fr 440px;gap:76px;border-top:2px solid var(--ink);padding-top:22px}
+.c-cols h4{font-size:24px;font-weight:500;margin-bottom:12px}
+.c-need li{display:grid;grid-template-columns:34px 1fr;padding:9px 0;border-bottom:1px solid var(--rule);line-height:1.35}
+.c-need li b{color:var(--bad);font-weight:600;font-size:14.5px;padding-top:2px}
+.c-need li span{display:block;color:var(--mute);font-size:14.5px}
+.c-road{position:relative}
+.c-road li{display:grid;grid-template-columns:44px 1fr;padding:0 0 18px;position:relative}
+.c-road li::before{content:"";position:absolute;left:13px;top:30px;bottom:0;width:2px;background:var(--ok)}
+.c-road li.wait::before{background:repeating-linear-gradient(var(--ok) 0 6px,transparent 6px 11px)}
+.c-road li:last-child::before{display:none}
+.c-road .num{width:28px;height:28px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;font-size:15px;font-weight:600}
+.c-road li.wait .num{background:var(--bg);color:var(--ok);border:2px solid var(--ok)}
+.c-road li.idea .num{background:var(--bg);color:var(--mute);border:2px dashed #A9A7B6}
+.c-road li.here .num{box-shadow:0 0 0 4px var(--bg),0 0 0 6px var(--blue)}
+.c-road .t{font-size:18px;line-height:1.3;padding-top:1px}
+.c-road .t small{display:block;font-size:14.5px;color:var(--mute);margin-top:1px}
+.c-road .t small em{color:var(--blue);font-style:normal;font-weight:600}
+.c-road .t small u{color:var(--bad);text-decoration:none}
+.c-road .feat{font-size:14.5px;color:#34323F;margin-top:6px;line-height:1.5}
+.c-road .feat b{font-weight:600;color:var(--wait)}
+.c-foot{position:absolute;left:92px;bottom:24px;color:var(--mute);font-size:14px;font-style:italic}
+</style>
+</head>
+<body data-view="all">
+
+<header class="sheet-head">
+  <div>
+    <h1>pmo 页面：三个方向</h1>
+    <p>同一份数据，同一屏（首页）。点任一方案看原尺寸。</p>
+  </div>
+  <div class="switch" role="group" aria-label="视图">
+    <button type="button" data-v="all" aria-pressed="true">并排</button>
+    <button type="button" data-v="a" aria-pressed="false">A 线路图</button>
+    <button type="button" data-v="b" aria-pressed="false">B 工作台</button>
+    <button type="button" data-v="c" aria-pressed="false">C 简报</button>
+  </div>
+</header>
+
+<dl class="ia">
+  <dt>现在的标签页</dt>
+  <dd class="old"><span>Summary</span><span>Board</span><span>Tree<small>所有种类混在一起</small></span><span>Matrix</span></dd>
+  <dt>三个方向共用的面板</dt>
+  <dd><span>Roadmap<small>首页，只画路线图</small></span><span>Features<small>列表、看板、矩阵</small></span><span>Issues<small>含 bug；列表、看板</small></span><span>Designs<small>设计题、方案、原型文件</small></span><span>Docs</span></dd>
+</dl>
+
+<main class="options">
+
+<!-- ═════════ A ═════════ -->
+<section class="option" id="opt-a">
+  <h2>A 线路图 <em>我的推荐</em></h2>
+  <p class="idea">路线图是一条线，检查点是站，卡住它的问题挂在站上。</p>
+  <button type="button" class="stage" data-v="a" aria-label="看 A 的原尺寸">
+  <div class="frame fa">
+    <div class="a-bar">
+      <span class="a-logo din">pmo</span>
+      <div class="a-nav"><span class="on">Roadmap</span><span>Features<b>38</b></span><span>Issues<b>16</b></span><span>Designs<b>1</b></span><span>Docs<b>5</b></span></div>
+      <span class="a-search">Search items</span>
+    </div>
+    <div class="a-head">
+      <h3 class="din">Checkpoint 3 of 5</h3>
+      <p>The whole doc set is in the store. 4 of its 5 features are verified, and Modules is the one left.</p>
+      <div class="a-p1"><strong class="din">7</strong>open at P1, each marked on the line</div>
+    </div>
+
+    <div class="a-line">
+      <div class="a-stop">
+        <div class="a-rail"><span class="a-disc"><svg viewBox="0 0 14 14"><path d="M2.5 7.4l3 3 6-6.6" fill="none" stroke="#fff" stroke-width="2.4"/></svg></span></div>
+        <h4 class="a-name din"><i>1</i>The store works</h4>
+        <p class="a-sum">19 features, all verified</p>
+        <p class="a-more">Show the 19</p>
+      </div>
+
+      <div class="a-stop to-claimed">
+        <div class="a-rail"><span class="a-disc"><svg viewBox="0 0 14 14"><path d="M2.5 7.4l3 3 6-6.6" fill="none" stroke="#fff" stroke-width="2.4"/></svg></span></div>
+        <h4 class="a-name din"><i>2</i>pmo manages itself</h4>
+        <p class="a-sum">Verified on 8 Dec 2026</p>
+        <p class="a-more">Read the proof</p>
+      </div>
+
+      <div class="a-stop claimed here to-claimed">
+        <div class="a-rail"><span class="a-here">You are here</span><span class="a-disc"></span></div>
+        <h4 class="a-name din"><i>3</i>The whole doc set is in the store</h4>
+        <p class="a-sum">No doc of a project is written by hand.</p>
+        <div class="a-pips"><i></i><i></i><i></i><i></i><i class="off"></i></div>
+        <p class="a-count">4 of 5 verified</p>
+        <ul class="a-list">
+          <li class="open"><span class="am c"></span>Modules<small>P1, claimed</small></li>
+          <li><span class="am"></span>Change part of a body</li>
+          <li><span class="am"></span>Narrative docs in the store</li>
+          <li><span class="am"></span>A doc for issues and bugs</li>
+          <li><span class="am"></span>Bring in a doc written by hand</li>
+        </ul>
+      </div>
+
+      <div class="a-stop claimed to-idea">
+        <div class="a-rail"><span class="a-disc"></span></div>
+        <h4 class="a-name din"><i>4</i>Views</h4>
+        <p class="a-sum">A board, a summary and search over the same items.</p>
+        <div class="a-pips"><i></i><i></i><i></i><i class="off"></i><i class="off"></i></div>
+        <p class="a-count">3 of 5 verified</p>
+        <ul class="a-list">
+          <li class="open"><span class="am b"></span>A page to look at<small>building</small></li>
+          <li class="open"><span class="am i"></span>Saved queries<small>idea</small></li>
+          <li><span class="am"></span>Search the text</li>
+          <li><span class="am"></span>A board by stage</li>
+          <li><span class="am"></span>A summary</li>
+        </ul>
+        <div class="a-block">
+          <h4>3 issues block this checkpoint</h4>
+          <ul>
+            <li><b>P1</b>The page's design did not pass its first reader</li>
+            <li><b>P1</b>The page shows every kind in one tree</li>
+            <li><b>P1</b>The HTML page is not proven by a person</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="a-stop idea">
+        <div class="a-rail"><span class="a-disc"></span></div>
+        <h4 class="a-name din"><i>5</i>Others can use it</h4>
+        <p class="a-sum">A contributor installs it and works in a shared repository.</p>
+        <div class="a-pips"><i class="off"></i></div>
+        <p class="a-count">0 of 1 verified</p>
+        <ul class="a-list">
+          <li class="open"><span class="am i"></span>A preset others can write<small>idea</small></li>
+        </ul>
+        <div class="a-block">
+          <h4>4 issues block this checkpoint</h4>
+          <ul>
+            <li><b>P1</b>Linux is not tested</li>
+            <li><b>P1</b>There is no way to install pmo but to build it</li>
+            <li><b class="p2">P2</b>GitHub's merge button does not run the pmo merge</li>
+            <li><b class="p2">P2</b>Links in the docs are not proven on GitHub</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="a-legend">
+      <span><i class="am"></i>verified</span>
+      <span><i class="am c"></i>claimed, waits for proof</span>
+      <span><i class="am b"></i>building</span>
+      <span><i class="am i"></i>idea</span>
+      <span class="stamp">Written from project.pmo on 8 Dec 2026 at 10:12</span>
+    </div>
+  </div>
+  </button>
+  <dl class="traits">
+    <dt>首页</dt><dd>一张图</dd>
+    <dt>密度</dt><dd>中</dd>
+    <dt>强项</dt><dd>一眼看到走到哪、卡在哪</dd>
+    <dt>弱项</dt><dd>检查点很多时，线要折行</dd>
+    <dt>延伸</dt><dd>每个 module 一条线，跨模块的依赖是换乘站</dd>
+  </dl>
+</section>
+
+<!-- ═════════ B ═════════ -->
+<section class="option" id="opt-b">
+  <h2>B 工作台</h2>
+  <p class="idea">三栏：面板、大纲、详情。选中一行，右边就是它的全部。</p>
+  <button type="button" class="stage" data-v="b" aria-label="看 B 的原尺寸">
+  <div class="frame fb">
+    <div class="b-rail">
+      <h3>pmo</h3>
+      <p class="store">project.pmo, 116 items</p>
+      <ul>
+        <li class="on">Roadmap<b>5</b></li>
+        <li>Features<b>38</b></li>
+        <li>Issues<b>16</b></li>
+        <li>Designs<b>1</b></li>
+        <li>Docs<b>5</b></li>
+      </ul>
+      <h4>Questions</h4>
+      <ul>
+        <li>Open at P1<b>7</b></li>
+        <li>Waiting for proof<b>3</b></li>
+        <li>Blocking a checkpoint<b>7</b></li>
+      </ul>
+      <p class="stamp">Written 8 Dec 2026, 10:12</p>
+    </div>
+
+    <div class="b-mid">
+      <div class="b-top">
+        <h3>Roadmap</h3>
+        <span class="b-chip on">Open only</span><span class="b-chip">P1</span>
+        <span class="b-find">Search items</span>
+      </div>
+      <ul class="b-rows">
+        <li class="cp"><span class="tw">▸</span><span class="bm"></span><span class="n">1</span><span class="t">The store works<small>19 of 19</small></span><span></span><span class="s">verified</span></li>
+        <li class="cp"><span class="tw">▸</span><span class="bm"></span><span class="n">2</span><span class="t">pmo manages itself</span><span></span><span class="s">verified</span></li>
+        <li class="cp sel"><span class="tw">▾</span><span class="bm c"></span><span class="n">3</span><span class="t">The whole doc set is in the store<small>4 of 5</small></span><span></span><span class="s">claimed</span></li>
+        <li class="kid"><span></span><span class="bm c"></span><span class="n">5.2</span><span class="t">Modules</span><span class="p">P1</span><span class="s">claimed</span></li>
+        <li class="kid"><span></span><span class="bm"></span><span class="n">1.9</span><span class="t">Change part of a body</span><span></span><span class="s">verified</span></li>
+        <li class="kid"><span></span><span class="bm"></span><span class="n">3.4</span><span class="t">Narrative docs in the store</span><span></span><span class="s">verified</span></li>
+        <li class="kid"><span></span><span class="bm"></span><span class="n">3.6</span><span class="t">A doc for issues and bugs</span><span></span><span class="s">verified</span></li>
+        <li class="kid"><span></span><span class="bm"></span><span class="n">3.7</span><span class="t">Bring in a doc written by hand</span><span></span><span class="s">verified</span></li>
+        <li class="cp"><span class="tw">▾</span><span class="bm c"></span><span class="n">4</span><span class="t">Views<small>3 of 5, 3 issues block it</small></span><span></span><span class="s">claimed</span></li>
+        <li class="kid"><span></span><span class="bm b"></span><span class="n">3.5</span><span class="t">A page to look at</span><span></span><span class="s">building</span></li>
+        <li class="kid"><span></span><span class="bm i"></span><span class="n">2.7</span><span class="t">Saved queries</span><span></span><span class="s">idea</span></li>
+        <li class="kid"><span></span><span class="bm"></span><span class="n">2.4</span><span class="t">Search the text</span><span></span><span class="s">verified</span></li>
+        <li class="kid"><span></span><span class="bm"></span><span class="n">2.5</span><span class="t">A board by stage</span><span></span><span class="s">verified</span></li>
+        <li class="kid"><span></span><span class="bm"></span><span class="n">2.6</span><span class="t">A summary</span><span></span><span class="s">verified</span></li>
+        <li class="kid"><span></span><span class="bm x"></span><span class="n"></span><span class="t">The page's design did not pass its first reader</span><span class="p">P1</span><span class="s">blocks</span></li>
+        <li class="kid"><span></span><span class="bm x"></span><span class="n"></span><span class="t">The page shows every kind in one tree</span><span class="p">P1</span><span class="s">blocks</span></li>
+        <li class="kid"><span></span><span class="bm x"></span><span class="n"></span><span class="t">The HTML page is not proven by a person</span><span class="p">P1</span><span class="s">blocks</span></li>
+        <li class="cp"><span class="tw">▾</span><span class="bm i"></span><span class="n">5</span><span class="t">Others can use it<small>0 of 1, 4 issues block it</small></span><span></span><span class="s">idea</span></li>
+        <li class="kid"><span></span><span class="bm i"></span><span class="n">5.5</span><span class="t">A preset others can write</span><span></span><span class="s">idea</span></li>
+        <li class="kid"><span></span><span class="bm x"></span><span class="n"></span><span class="t">Linux is not tested</span><span class="p">P1</span><span class="s">blocks</span></li>
+        <li class="kid"><span></span><span class="bm x"></span><span class="n"></span><span class="t">There is no way to install pmo but to build it</span><span class="p">P1</span><span class="s">blocks</span></li>
+        <li class="kid"><span></span><span class="bm x"></span><span class="n"></span><span class="t">GitHub's merge button does not run the pmo merge</span><span></span><span class="s">blocks</span></li>
+        <li class="kid"><span></span><span class="bm x"></span><span class="n"></span><span class="t">Links in the docs are not proven on GitHub</span><span></span><span class="s">blocks</span></li>
+      </ul>
+      <div class="b-keys"><span><kbd>j</kbd><kbd>k</kbd>move</span><span><kbd>enter</kbd>open</span><span><kbd>/</kbd>search</span><span><kbd>1</kbd>to<kbd>5</kbd>switch panel</span></div>
+    </div>
+
+    <div class="b-side">
+      <p class="kind">Checkpoint 3</p>
+      <h3>The whole doc set is in the store</h3>
+      <div class="b-meta"><span class="b-pill">claimed</span><span>4 of 5 features verified</span></div>
+      <div class="b-bar"><i></i></div>
+      <p>No doc of a project is written by hand.</p>
+      <p>Every doc of this project is written by pmo from the store since 2026-12-08, and <span class="id">CLAUDE.md</span>, a one-line loader, is the only file still kept by hand.</p>
+      <p>Not yet proven: <a>5.2 Modules</a> on a real project, and <a>Import changes a file that does not start with its title</a> for files that do not start with their title.</p>
+      <h4>Delivers 5 features</h4>
+      <ul>
+        <li><span class="bm c"></span>Modules<small>P1, claimed</small></li>
+        <li><span class="bm"></span>Change part of a body<small>verified</small></li>
+        <li><span class="bm"></span>Narrative docs in the store<small>verified</small></li>
+        <li><span class="bm"></span>A doc for issues and bugs<small>verified</small></li>
+        <li><span class="bm"></span>Bring in a doc written by hand<small>verified</small></li>
+      </ul>
+      <h4>Blocked by 1 item, now cleared</h4>
+      <ul>
+        <li><span class="bm"></span>Narrative docs in the store<small>verified</small></li>
+      </ul>
+      <div class="b-cmd id">pmo show docs-in-store<span>Copy</span></div>
+    </div>
+  </div>
+  </button>
+  <dl class="traits">
+    <dt>首页</dt><dd>大纲加详情</dd>
+    <dt>密度</dt><dd>高</dd>
+    <dt>强项</dt><dd>查一个条目最快，键盘可操作</dd>
+    <dt>弱项</dt><dd>全局要自己读出来</dd>
+    <dt>延伸</dt><dd>每个面板都是同一套三栏</dd>
+  </dl>
+</section>
+
+<!-- ═════════ C ═════════ -->
+<section class="option" id="opt-c">
+  <h2>C 简报</h2>
+  <p class="idea">首页是几句话：先说走到哪，再说哪些事等你。</p>
+  <button type="button" class="stage" data-v="c" aria-label="看 C 的原尺寸">
+  <div class="frame fc">
+    <div class="c-nav"><strong>pmo</strong><span class="on">Roadmap</span><span>Features</span><span>Issues</span><span>Designs</span><span>Docs</span><span class="find">Search items</span></div>
+    <div class="c-lead">
+      <h3>pmo stands at checkpoint 3 of 5.</h3>
+      <p><i>The whole doc set is in the store</i> is claimed and waits for proof. 4 of its 5 features are verified, and Modules is the one left.</p>
+    </div>
+    <div class="c-cols">
+      <div>
+        <h4>Seven things need you</h4>
+        <ul class="c-need">
+          <li><b>P1</b><div>Modules<span>Claimed, and not yet proven on a real project.</span></div></li>
+          <li><b>P1</b><div>The page's design did not pass its first reader<span>Read by the owner on 8 Dec and found poor.</span></div></li>
+          <li><b>P1</b><div>The page shows every kind in one tree<span>The tree should show the roadmap only.</span></div></li>
+          <li><b>P1</b><div>The HTML page is not proven by a person<span>Light mode, clicking, typing, Safari and Firefox are untried.</span></div></li>
+          <li><b>P1</b><div>pmo does not manage designs and prototypes<span>They have no kind, so they live in a conversation.</span></div></li>
+          <li><b>P1</b><div>Linux is not tested<span>Every run so far was on macOS.</span></div></li>
+          <li><b>P1</b><div>There is no way to install pmo but to build it<span>A contributor needs Go.</span></div></li>
+        </ul>
+      </div>
+      <div>
+        <h4>The road</h4>
+        <ul class="c-road">
+          <li><span class="num">1</span><div class="t">The store works<small>Verified, with 19 features.</small></div></li>
+          <li class="wait"><span class="num">2</span><div class="t">pmo manages itself<small>Verified on 8 Dec 2026.</small></div></li>
+          <li class="wait here"><span class="num">3</span><div class="t">The whole doc set is in the store<small><em>You are here.</em> 4 of 5 verified.</small>
+            <p class="feat">Change part of a body, Narrative docs in the store, A doc for issues and bugs, Bring in a doc written by hand, <b>Modules (claimed)</b>.</p></div></li>
+          <li class="wait"><span class="num">4</span><div class="t">Views<small>Claimed. 3 of 5 verified. <u>3 issues block it.</u></small></div></li>
+          <li class="idea"><span class="num">5</span><div class="t">Others can use it<small>An idea. 0 of 1 verified. <u>4 issues block it.</u></small></div></li>
+        </ul>
+      </div>
+    </div>
+    <p class="c-foot">Written from project.pmo on 8 Dec 2026 at 10:12.</p>
+  </div>
+  </button>
+  <dl class="traits">
+    <dt>首页</dt><dd>几句话加两列</dd>
+    <dt>密度</dt><dd>低</dd>
+    <dt>强项</dt><dd>读起来最省力，累的时候也能看完</dd>
+    <dt>弱项</dt><dd>条目多时页面变长，结构靠文字</dd>
+    <dt>延伸</dt><dd>每个面板开头都是一句结论</dd>
+  </dl>
+</section>
+
+</main>
+
+<script>
+(function () {
+  var W = 1200, H = 860;
+  function fit() {
+    document.querySelectorAll('.stage').forEach(function (stage) {
+      var s = stage.clientWidth / W;
+      stage.style.height = (H * s) + 'px';
+      stage.firstElementChild.style.transform = 'scale(' + s + ')';
+    });
+  }
+  function show(v) {
+    document.body.dataset.view = v;
+    document.querySelectorAll('.switch button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.v === v));
+    });
+    fit();
+  }
+  document.querySelectorAll('.switch button').forEach(function (b) {
+    b.addEventListener('click', function () { show(b.dataset.v); });
+  });
+  document.querySelectorAll('.stage').forEach(function (s) {
+    s.addEventListener('click', function () {
+      if (document.body.dataset.view === 'all') show(s.dataset.v);
+    });
+  });
+  var first = location.hash.slice(1);
+  if (['a', 'b', 'c'].indexOf(first) >= 0) show(first); else fit();
+  window.addEventListener('resize', fit);
+})();
+</script>
+</body>
+</html>

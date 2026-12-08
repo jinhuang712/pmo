@@ -1,0 +1,72 @@
+// The data of the page, the state kept in the URL, and safe building of nodes.
+(function () {
+  "use strict";
+  const DATA = window.PMO_DATA, P = DATA.preset;
+  const byId = {}, kids = {}, incoming = {}, statusIdx = {}, inverse = {};
+  const state = { panel: "", view: "", id: "", q: "", skin: "", open: "" };
+  const DEFAULTS = { panel: "roadmap", skin: "enamel" };
+
+  DATA.items.forEach((it, i) => { it.pos = i; byId[it.id] = it; });
+  DATA.items.forEach((it) => {
+    if (it.parent && byId[it.parent]) { (kids[it.parent] = kids[it.parent] || []).push(it); }
+    it.links.forEach((l) => { (incoming[l.target] = incoming[l.target] || []).push({ type: l.type, from: it.id }); });
+  });
+  P.statuses.forEach((s, i) => { statusIdx[s.name] = i; });
+  P.linkTypes.forEach((l) => { inverse[l.name] = l.inverse; });
+
+  // Text goes in as text and never as markup, so nothing in the store can become code.
+  function setProp(e, k, v) {
+    if (k === "class") { e.className = v; }
+    else if (k === "text") { e.textContent = v; }
+    else if (k === "href") { e.setAttribute("href", safeHref(v)); }
+    else if (k.slice(0, 2) === "on") { e.addEventListener(k.slice(2), v); }
+    else { e.setAttribute(k, String(v)); }
+  }
+  function h(tag, props, ...children) {
+    const e = document.createElement(tag);
+    Object.keys(props || {}).forEach((k) => {
+      const v = props[k];
+      if (v !== null && v !== undefined && v !== false) { setProp(e, k, v); }
+    });
+    children.forEach((c) => add(e, c));
+    return e;
+  }
+  function add(e, kid) {
+    if (kid === null || kid === undefined || kid === false) { return; }
+    if (Array.isArray(kid)) { kid.forEach((x) => add(e, x)); }
+    else if (kid instanceof Node) { e.appendChild(kid); }
+    else { e.appendChild(document.createTextNode(String(kid))); }
+  }
+  function safeHref(u) {
+    u = String(u).trim();
+    const m = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(u);
+    return m && ["http", "https", "mailto"].indexOf(m[1].toLowerCase()) < 0 ? "#" : u;
+  }
+  function clear(e) { while (e.firstChild) { e.removeChild(e.firstChild); } }
+
+  function readHash() {
+    const q = new URLSearchParams(location.hash.slice(1));
+    Object.keys(state).forEach((k) => { state[k] = q.get(k) || DEFAULTS[k] || ""; });
+  }
+  function hashFor(change) {
+    const q = new URLSearchParams(), next = Object.assign({}, state, change);
+    Object.keys(next).forEach((k) => { if (next[k] && next[k] !== DEFAULTS[k]) { q.set(k, next[k]); } });
+    return "#" + q.toString();
+  }
+  function go(change) { location.hash = hashFor(change); }
+
+  function isClosed(status) { const s = P.statuses[statusIdx[status]]; return !!(s && s.closed); }
+  function isOpen(it) { return !!it.status && !isClosed(it.status); }
+  function prio(it) { const i = P.priorities.indexOf(it.priority); return i < 0 ? P.priorities.length : i; }
+  function ofKind(...names) { return DATA.items.filter((it) => names.indexOf(it.kind) >= 0); }
+  function out(it, type) { return it.links.filter((l) => l.type === type).map((l) => byId[l.target]).filter(Boolean); }
+  function into(it, type) { return (incoming[it.id] || []).filter((l) => l.type === type).map((l) => byId[l.from]).filter(Boolean); }
+  function current() { const cps = ofKind("checkpoint"); return cps.find(isOpen) || cps.at(-1); }
+  function openFirst(items) { return items.toSorted((a, b) => isClosed(a.status) - isClosed(b.status) || a.pos - b.pos); }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+
+  window.PMO = {
+    DATA, P, byId, kids, inverse, state, h, add, clear, readHash, hashFor, go,
+    isClosed, isOpen, prio, ofKind, out, into, current, openFirst, plural, panels: {},
+  };
+})();

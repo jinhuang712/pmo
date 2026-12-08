@@ -31,7 +31,7 @@ Features
 │   ├── ✅ 3.2 Docs follow every write — a command that changes the store writes the docs again  [docs-follow-writes]
 │   ├── ✅ 3.3 A check for a doc out of date — `pmo render --check`, made for CI  [stale-doc-check]
 │   ├── ✅ 3.4 Narrative docs in the store — the proposal, the philosophy and the design notes as items  [narrative-docs]
-│   ├── ❔ 3.5 A page to look at — an HTML view of the same items  [html-page]
+│   ├── 🟨 3.5 A page to look at — an HTML view of the same items  [html-page]
 │   ├── ✅ 3.6 A doc for issues and bugs — issues and bugs are in the store and in no doc, so a reader without pmo cannot see them  [issue-doc]
 │   └── ✅ 3.7 Bring in a doc written by hand — `pmo import` makes a doc item and its sections from a Markdown file  [import-doc]
 ├── ✅ 4 Working with git — the store is text that git can merge  [working-with-git]
@@ -310,7 +310,7 @@ Proven on 2026-12-08: this project's five hand-written docs (`PROPOSAL.md`, `REA
 ### 3.5 A page to look at
 <a id="html-page"></a>
 
-`html-page` · ❔ claimed
+`html-page` · 🟨 building
 
 an HTML view of the same items
 

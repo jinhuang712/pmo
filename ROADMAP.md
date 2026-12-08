@@ -99,11 +99,13 @@ a board, a summary and search over the same items
 - ✅ [2.5 A board by stage](FEATURES.md#board)
 - ✅ [2.6 A summary](FEATURES.md#summary)
 - 💭 [2.7 Saved queries](FEATURES.md#saved-queries)
-- ❔ [3.5 A page to look at](FEATURES.md#html-page)
+- 🟨 [3.5 A page to look at](FEATURES.md#html-page)
 
-**Blocked by** (1):
+**Blocked by** (3):
 
 - ⬜ [10 The HTML page is not proven by a person](ISSUES.md#html-page-unseen)
+- ⬜ [12 The page shows every kind in one tree](ISSUES.md#page-tree-mixes-kinds)
+- ⬜ [13 The page's design did not pass its first reader](ISSUES.md#page-design-rejected)
 
 ---
 

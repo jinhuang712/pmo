@@ -17,7 +17,10 @@ Issues
 ├── ✅ 7 People had to read random IDs — an ID such as erwmv says nothing, and it shows in every doc line and in what an agent tells a person  [random-ids]
 ├── ⬜ 8 A file can be left behind by a merge — when one branch removes a doc and the other changes it, the old file can stay on disk until the next render  [orphan-doc-after-merge]
 ├── ⬜ 9 Two paths that differ only in case are not caught — on a file system that ignores case they are one file  [path-case]
-└── ⬜ 10 The HTML page is not proven by a person — only Chrome screenshots in dark mode were looked at; light mode, clicking, typing, Safari and Firefox are untried  [html-page-unseen]
+├── ⬜ 10 The HTML page is not proven by a person — only Chrome screenshots in dark mode were looked at; light mode, clicking, typing, Safari and Firefox are untried  [html-page-unseen]
+├── ⬜ 11 pmo does not manage designs and prototypes — a design question, its options and its prototype files have no kind, so they live in a conversation or in a loose file  [designs-unmanaged]
+├── ⬜ 12 The page shows every kind in one tree — the tree should show the roadmap only, and features and issues each need a panel of their own  [page-tree-mixes-kinds]
+└── ⬜ 13 The page's design did not pass its first reader — read by the owner on 2026-12-08 and found poor; of three directions in design/page-options.html the owner picked the workbench, drawn in design/page-prototype  [page-design-rejected]
 ```
 
 ---
@@ -137,6 +140,41 @@ on a file system that ignores case they are one file
 `html-page-unseen` · ⬜ agreed · P1
 
 only Chrome screenshots in dark mode were looked at; light mode, clicking, typing, Safari and Firefox are untried
+
+**Blocks** (1):
+
+- ❔ [4 Views](ROADMAP.md#views)
+
+---
+
+### 11 pmo does not manage designs and prototypes
+<a id="designs-unmanaged"></a>
+
+`designs-unmanaged` · ⬜ agreed · P1
+
+a design question, its options and its prototype files have no kind, so they live in a conversation or in a loose file
+
+---
+
+### 12 The page shows every kind in one tree
+<a id="page-tree-mixes-kinds"></a>
+
+`page-tree-mixes-kinds` · ⬜ agreed · P1
+
+the tree should show the roadmap only, and features and issues each need a panel of their own
+
+**Blocks** (1):
+
+- ❔ [4 Views](ROADMAP.md#views)
+
+---
+
+### 13 The page's design did not pass its first reader
+<a id="page-design-rejected"></a>
+
+`page-design-rejected` · ⬜ agreed · P1
+
+read by the owner on 2026-12-08 and found poor; of three directions in design/page-options.html the owner picked the workbench, drawn in design/page-prototype
 
 **Blocks** (1):
 

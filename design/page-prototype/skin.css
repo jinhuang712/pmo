@@ -1,0 +1,37 @@
+/* A skin is a set of colours and typefaces. Everything else lives in page.css and reads these names. */
+
+/* Enamel: light panes, a dark rail and signage type. */
+:root, [data-skin="enamel"] {
+  --bg: #EEF2EE; --pane: #FFFFFF; --ink: #14212B; --mute: #5C6A74; --rule: #D3DBD6;
+  --hover: #E3E9E4; --sel: #FFFFFF; --code: #E7ECE8;
+  --accent: #00785A; --ok: #00785A; --wait: #C98700; --bad: #C8372A; --idea: #98A49E;
+  --rail: #14212B; --rail-ink: #E8EEF1; --rail-mute: #8C9CA8; --rail-sel: #233746; --rail-field: #24333F;
+  --ui: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+  --display: "DIN Alternate", Bahnschrift, "Roboto Condensed", "Arial Narrow", sans-serif;
+  --prose: var(--ui);
+  --display-weight: 700; --title-size: 30px;
+}
+
+/* Paper: light all over and set in serif, like a doc that pmo wrote. */
+[data-skin="paper"] {
+  --bg: #F5F5F9; --pane: #FFFFFF; --ink: #1B1A24; --mute: #63616F; --rule: #DAD9E5;
+  --hover: #EBEBF3; --sel: #FFFFFF; --code: #ECECF4;
+  --accent: #2A3BD6; --ok: #1C8556; --wait: #A96D00; --bad: #BE3328; --idea: #A3A1B0;
+  --rail: #EAEAF2; --rail-ink: #1B1A24; --rail-mute: #63616F; --rail-sel: #FFFFFF; --rail-field: #FFFFFF;
+  --ui: Charter, "Bitstream Charter", "Iowan Old Style", Georgia, serif;
+  --display: "Iowan Old Style", "Palatino Linotype", Charter, Georgia, serif;
+  --prose: var(--ui);
+  --display-weight: 500; --title-size: 32px;
+}
+
+/* Slate: dark, for a screen that sits next to a terminal. */
+[data-skin="slate"] {
+  --bg: #18222C; --pane: #1F2B36; --ink: #DCE3EA; --mute: #8696A6; --rule: #2D3C4A;
+  --hover: #202D39; --sel: #26394A; --code: #131C24;
+  --accent: #7FB2EA; --ok: #5CC096; --wait: #EAB25A; --bad: #EC7A69; --idea: #6E7C8A;
+  --rail: #121A22; --rail-ink: #DCE3EA; --rail-mute: #8696A6; --rail-sel: #26394A; --rail-field: #1B2630;
+  --ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --prose: var(--ui);
+  --display-weight: 650; --title-size: 26px;
+}

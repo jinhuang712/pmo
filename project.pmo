@@ -704,6 +704,19 @@ parent: method
 
 rank: m
 
+== designs-unmanaged
+kind: issue
+
+title: pmo does not manage designs and prototypes
+
+summary: a design question, its options and its prototype files have no kind, so they live in a conversation or in a loose file
+
+status: agreed
+
+priority: P1
+
+rank: zs
+
 == doc-links-on-github
 kind: issue
 
@@ -1052,7 +1065,7 @@ title: A page to look at
 
 summary: an HTML view of the same items
 
-status: claimed
+status: building
 
 parent: docs-from-store
 
@@ -1327,6 +1340,36 @@ status: idea
 rank: r
 
 link: delivers custom-preset
+
+== page-design-rejected
+kind: issue
+
+title: The page's design did not pass its first reader
+
+summary: read by the owner on 2026-12-08 and found poor; of three directions in design/page-options.html the owner picked the workbench, drawn in design/page-prototype
+
+status: agreed
+
+priority: P1
+
+rank: zu
+
+link: blocks views
+
+== page-tree-mixes-kinds
+kind: issue
+
+title: The page shows every kind in one tree
+
+summary: the tree should show the roadmap only, and features and issues each need a panel of their own
+
+status: agreed
+
+priority: P1
+
+rank: zt
+
+link: blocks views
 
 == path-case
 kind: issue

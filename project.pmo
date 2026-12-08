@@ -747,6 +747,21 @@ rank: zy
 
 link: blocks views
 
+== decisions-unseen
+kind: issue
+
+title: Nothing shows what waits for a person
+
+summary: a question to the owner, its options and the answer live only in a conversation
+
+status: idea
+
+priority: P1
+
+rank: zz
+
+link: relates designs
+
 == delivery-tasks
 kind: feature
 
@@ -938,6 +953,19 @@ parent: method
 rank: t
 
 link: relates class-and-effort
+
+== features-off-road
+kind: issue
+
+title: Agreed features can sit outside the roadmap
+
+summary: 11 open features of the new model are delivered by no checkpoint, and pmo check does not say so
+
+status: idea
+
+priority: P1
+
+rank: zzk
 
 == format
 kind: doc
@@ -1493,6 +1521,19 @@ priority: P3
 
 rank: zi
 
+== one-branch-seen
+kind: issue
+
+title: The dashboard shows one branch
+
+summary: work in another worktree is invisible: on 2026-12-08 main lacked 17 items of this branch
+
+status: idea
+
+priority: P2
+
+rank: zzj
+
 == one-text-file
 kind: feature
 
@@ -1613,6 +1654,19 @@ status: agreed
 priority: P1
 
 rank: zw
+
+== proof-missing
+kind: issue
+
+title: A verified item need not say what proved it
+
+summary: on 2026-12-08, 24 of 33 verified features, issues and bugs had no text on their proof
+
+status: idea
+
+priority: P1
+
+rank: zzi
 
 == proposal
 kind: doc

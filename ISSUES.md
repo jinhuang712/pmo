@@ -23,7 +23,11 @@ Issues
 ├── ⬜ 13 The page's design did not pass its first reader — read by the owner on 2026-12-08 and found poor; the owner picked the workbench of three directions, rejected its first drawing as stock dashboard parts, and it is drawn again in design/page-prototype  [page-design-rejected]
 ├── ⬜ 14 There is no status for work on hold, halted or archived — a feature that is paused or stuck looks the same as one under way, and a closed item can never leave the daily views  [no-hold-status]
 ├── ✅ 15 A reference card once did not show in a test — the test server reset a connection, so a script was missing; with a longer queue 400 of 400 loads were drawn  [peek-card-flake]
-└── 🚫 16 The dashboard draws 1.1 as a stop beside 1 — checkpoints have one level since 2026-12-08, so there is no 1.1 to draw  [dashboard-flat-checkpoints]
+├── 🚫 16 The dashboard draws 1.1 as a stop beside 1 — checkpoints have one level since 2026-12-08, so there is no 1.1 to draw  [dashboard-flat-checkpoints]
+├── 💭 17 Nothing shows what waits for a person — a question to the owner, its options and the answer live only in a conversation  [decisions-unseen]
+├── 💭 18 A verified item need not say what proved it — on 2026-12-08, 24 of 33 verified features, issues and bugs had no text on their proof  [proof-missing]
+├── 💭 19 The dashboard shows one branch — work in another worktree is invisible: on 2026-12-08 main lacked 17 items of this branch  [one-branch-seen]
+└── 💭 20 Agreed features can sit outside the roadmap — 11 open features of the new model are delivered by no checkpoint, and pmo check does not say so  [features-off-road]
 ```
 
 ---
@@ -221,6 +225,46 @@ checkpoints have one level since 2026-12-08, so there is no 1.1 to draw
 **Blocks** (1):
 
 - ❔ [4 Views](ROADMAP.md#views)
+
+---
+
+### 17 Nothing shows what waits for a person
+<a id="decisions-unseen"></a>
+
+`decisions-unseen` · 💭 idea · P1
+
+a question to the owner, its options and the answer live only in a conversation
+
+**Relates** (1):
+
+- ⬜ [5.11 Designs and prototypes](FEATURES.md#designs)
+
+---
+
+### 18 A verified item need not say what proved it
+<a id="proof-missing"></a>
+
+`proof-missing` · 💭 idea · P1
+
+on 2026-12-08, 24 of 33 verified features, issues and bugs had no text on their proof
+
+---
+
+### 19 The dashboard shows one branch
+<a id="one-branch-seen"></a>
+
+`one-branch-seen` · 💭 idea · P2
+
+work in another worktree is invisible: on 2026-12-08 main lacked 17 items of this branch
+
+---
+
+### 20 Agreed features can sit outside the roadmap
+<a id="features-off-road"></a>
+
+`features-off-road` · 💭 idea · P1
+
+11 open features of the new model are delivered by no checkpoint, and pmo check does not say so
 
 ## Bugs
 

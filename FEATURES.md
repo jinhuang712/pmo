@@ -573,9 +573,10 @@ The owner decided on 2026-12-08 that pmo reminds and does not refuse: `pmo check
 
 Why it is needed: in the redesign of the dashboard, the rejected drawings and the reasons lived only in a conversation, so the brief for the next designer was copied by hand.
 
-**Relates** (1):
+**Relates** (2):
 
 - ⬜ [11 pmo does not manage designs and prototypes](ISSUES.md#designs-unmanaged)
+- 💭 [17 Nothing shows what waits for a person](ISSUES.md#decisions-unseen)
 
 ### 5.12 Feature types
 <a id="feature-types"></a>

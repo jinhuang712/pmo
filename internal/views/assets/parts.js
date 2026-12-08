@@ -3,7 +3,8 @@
 (function () {
   "use strict";
   const { h, state, byId, kids, hashFor, isClosed, isOpen, isAway, dated, icon, place, P } = PMO;
-  const TIMED = PMO.DATA.items.some((it) => it.time);
+  // STEP is how far a row steps in for each level of the tree, with the gap that follows it.
+  const TIMED = PMO.DATA.items.some((it) => it.time), STEP = 12;
 
   // A summary may name a command between backquotes: show it as code, and everything else as text.
   function ticks(text) { return text.split("`").map((s, i) => (i % 2 ? h("code", { text: s }) : dated(s))); }
@@ -24,8 +25,23 @@
     return it.priority && isOpen(it) ? prioMark(it.priority) : null;
   }
 
-  // The type of a feature. A row shows the symbol, and the item in full says the word too.
-  function typeMark(it) { return P.classes.indexOf(it.class) >= 0 && it.class !== P.plainClass ? icon("t-" + it.class, { title: it.class }) : null; }
+  // The type of a feature, or the class of an issue: a bug is one by its kind, and an issue that names no class is a todo. A row shows the symbol, and the item in full says the word too.
+  function classOf(it) {
+    if (it.kind === "issue") { return it.class || "todo"; }
+    return it.kind === "bug" ? "bug" : it.class;
+  }
+  function typeMark(it) {
+    const name = classOf(it);
+    if (it.kind === "issue" || it.kind === "bug") { return icon(name, { title: name, cls: "is-quiet" }); }
+    return P.classes.indexOf(name) >= 0 && name !== P.plainClass ? icon("t-" + name, { title: name, cls: "is-quiet" }) : null;
+  }
+  // How soon and what it is worth stand first in a row, and the status stands beside the title. Each has a place of its own, also where a row has none, so that the titles stand under one another.
+  // said: what the groups of the list say already. Where they say the type, a closed item has its type in the place of the priority that it no longer has.
+  function labels(it, said) {
+    const slot = (name, mark) => h("span", { class: "slot slot-" + name }, mark);
+    if (said === "type") { return slot("prio", isOpen(it) ? prioIcon(it) : typeMark(it)); }
+    return [said === "prio" ? null : slot("prio", prioIcon(it)), slot("type", typeMark(it))];
+  }
   // A project outside git has no times, and then no row keeps room for one.
   function when(it) {
     if (!TIMED) { return null; }
@@ -41,13 +57,14 @@
     return cls.join(" ");
   }
   function note(text) { return text ? h("span", { class: "row-note" }, ticks(text)) : null; }
-  // opts: lead (a symbol in place of the status), note (quiet text after the title), meta (nodes before the priority), cls, depth, and kind for a row that says what it is.
+  // opts: lead (a symbol in place of the status), said (what the groups of the list say already), note (quiet text after the title), meta (nodes at the end), cls, depth, and kind for a row that says what it is.
+  // The labels of every row stand under one another, and the status and the title step in with the tree. They are its first step.
   function row(it, opts) {
     opts = opts || {};
-    return h("a", { class: rowClass(it, opts.cls), href: hashFor({ id: it.id }), "data-id": it.id, style: opts.depth ? "padding-left:" + (10 + 28 * opts.depth) + "px" : null },
-      opts.lead || statusIcon(it.status),
+    return h("a", { class: rowClass(it, opts.cls), href: hashFor({ id: it.id }), "data-id": it.id },
+      labels(it, opts.said), opts.depth > 1 ? h("span", { style: "width:" + STEP * (opts.depth - 1) + "px" }) : null, opts.lead || statusIcon(it.status),
       h("span", { class: "row-title" }, opts.kind ? kindWord(it) : null, ticks(it.title)), note(opts.note),
-      h("span", { class: "row-meta" }, opts.meta, clip(it), typeMark(it), prioIcon(it), when(it)));
+      h("span", { class: "row-meta" }, opts.meta, clip(it), when(it)));
   }
 
   /* ---- a row with rows under it: its arrow folds them away and brings them back ---- */
@@ -59,12 +76,12 @@
     return h("button", { class: "fold" + (now ? " is-folded" : ""), type: "button", "aria-expanded": String(!now), "aria-label": now ? "Unfold" : "Fold",
       onclick: () => { folded[id] = !now; PMO.redraw(); } }, icon("chevron"));
   }
-  // opts: lead, note, meta, cls, and shut for one that starts folded. The title opens the item, and the arrow folds its rows.
+  // opts: lead, note, meta, cls, and shut for one that starts folded. It starts at the edge, so a label of its own stands after its symbol. The title opens the item, and the arrow folds its rows.
   function parent(it, opts) {
     return h("div", { class: rowClass(it, "is-parent" + (opts.cls ? " " + opts.cls : "")) },
-      opts.lead,
+      opts.lead, prioIcon(it), typeMark(it),
       h("a", { class: "row-title", href: hashFor({ id: it.id }), "data-id": it.id }, ticks(it.title)), note(opts.note),
-      h("span", { class: "row-meta" }, opts.meta, typeMark(it), prioIcon(it), arrow(it.id, opts.shut)));
+      h("span", { class: "row-meta" }, opts.meta, arrow(it.id, opts.shut)));
   }
 
   /* ---- a block: rows under a quiet line that says how many there are, and of what ---- */
@@ -118,5 +135,5 @@
   // A person reads this page and never runs pmo, so an empty panel names no command.
   function empty(text) { return h("div", { class: "empty" }, h("p", { text: text })); }
 
-  Object.assign(PMO, { folded, kindName, kindWord, ticks, sentence, typeMark, rowClass, when, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, bar, head, empty });
+  Object.assign(PMO, { folded, kindName, kindWord, ticks, sentence, classOf, typeMark, labels, rowClass, when, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, bar, head, empty });
 })();

@@ -46,6 +46,9 @@
     eval: [path("M2.6 11.6a5.9 5.9 0 1 1 10.8 0M8 10.2l2.6-3.6")],
     taskset: [rect(2.5, 6.5, 11, 7, { rx: 1.5 }), path("M4.2 4.3h7.6M5.8 2.2h4.4")],
     recorded: [path("M4.5 8h7", { "stroke-width": 2.4 })],
+    // The class of an issue: a discussion is a speech bubble, a todo is a pencil, and a bug is a bug.
+    discussion: [path("M2.2 3.2h11.6v8H7.6l-3 2.6v-2.6H2.2z")],
+    todo: [path("M3 13l.8-3.2 7-7 2.4 2.4-7 7zM9.2 4.4l2.4 2.4")],
     // The panels.
     tasks: [path("M2.5 4.6l1.3 1.3 2.2-2.6M2.5 11.1l1.3 1.3L6 9.8M8.8 4.8h4.7M8.8 11.3h4.7")],
     roadmap: [circle(1.6, { cx: 3.6, cy: 12.4 }), circle(1.6, { cx: 12.4, cy: 3.6 }), path("M5.2 12.4H10a2.2 2.2 0 0 0 0-4.4H6a2.2 2.2 0 0 1 0-4.4h4.8")],
@@ -58,6 +61,7 @@
     docs: [path("M4 2.5h5l3 3v8H4z"), path("M9 2.5v3h3M6.2 9h3.6M6.2 11.3h3.6")],
     // The ways to look, and the small controls.
     list: [path("M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01")],
+    priority: [path("M2.5 4h11M2.5 8h7.5M2.5 12h4")],
     board: [rect(2, 2.5, 3.2, 11, SOLID), rect(6.4, 2.5, 3.2, 6.5, SOLID), rect(10.8, 2.5, 3.2, 9, SOLID)],
     matrix: [rect(2.5, 2.5, 4.5, 4.5, { rx: 1 }), rect(9, 2.5, 4.5, 4.5, { rx: 1 }), rect(2.5, 9, 4.5, 4.5, { rx: 1 }), rect(9, 9, 4.5, 4.5, { rx: 1 })],
     eye: [path("M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z"), circle(1.9)],

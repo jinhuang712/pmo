@@ -1,0 +1,66 @@
+package e2e
+
+import (
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+const classesSetup = `
+add issue "Which way to go" --class discussion --priority P2
+add issue "Write it down" --priority P1
+add issue "No hurry"
+add bug "It broke" --priority P0
+add issue "Old talk" --class discussion --status verified --proof "the owner"
+`
+
+func TestAnIssueHasAClass(t *testing.T) {
+	p := newProject(t)
+	p.pmoInOK(classesSetup, "batch")
+	wantLines(t, p.pmoOK("list", "--class", "discussion"), "which-way-to-go  1  idea  P2  issue  Which way to go")
+	if r := p.pmo("set", "no-hurry", "class=magical"); r.code == 0 || !strings.Contains(r.err, "is not one of: discussion, todo") {
+		t.Errorf("an issue took the class of a feature: %d %s", r.code, r.err)
+	}
+	if out := p.pmoOK("board", "issue", "--by", "class"); !strings.Contains(out, "discussion") || !strings.Contains(out, "which-way-to-go") {
+		t.Errorf("the board by class leaves an issue out:\n%s", out)
+	}
+}
+
+// The titles in the order of the page, and the groups they stand under.
+var issueOrderRe = regexp.MustCompile(`<h2 class="head[^"]*">.*?</svg>([A-Za-z0-9 ]+)|<span class="row-title">([^<]+)</span>`)
+
+func issueOrder(dom string) string {
+	_, list, _ := strings.Cut(dom, `class="body"`)
+	list, _, _ = strings.Cut(list, `id="side"`)
+	var out []string
+	for _, m := range issueOrderRe.FindAllStringSubmatch(list, -1) {
+		if m[1] != "" {
+			out = append(out, m[1]+":")
+		} else {
+			out = append(out, m[2])
+		}
+	}
+	return strings.Join(out, " | ")
+}
+
+func TestDashboardGroupsIssuesByClassAndByPriority(t *testing.T) {
+	p := newProject(t)
+	p.pmoInOK(classesSetup, "batch")
+	p.pmoOK("dashboard")
+	page := filepath.Join(p.dir, "pmo.html")
+	for hash, want := range map[string]string{
+		"panel=issues":               "Discussion: | Which way to go | Bug: | It broke | Todo: | Write it down | No hurry",
+		"panel=issues&view=priority": "P0: | It broke | P1: | Write it down | P2: | Which way to go | No priority: | No hurry",
+	} {
+		dom := dumpDOM(t, page, hash)
+		if got := issueOrder(dom); !strings.HasPrefix(got, want) {
+			t.Errorf("#%s\n got %s\nwant %s", hash, got, want)
+		}
+	}
+	// the labels of a row come before its status, and its status before its title
+	row := regexp.MustCompile(`data-id="it-broke"[^>]*><span class="slot slot-type">.*?data-sym="bug".*?data-sym="s-idea".*?<span class="row-title">It broke`)
+	if dom := dumpDOM(t, page, "panel=issues&view=priority"); !row.MatchString(dom) {
+		t.Error("the class of an issue does not stand before its title")
+	}
+}

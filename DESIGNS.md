@@ -15,7 +15,8 @@ Designs
 ├── 7 The dashboard is one file that loads nothing but itself — it can be sent to anyone, and it still opens in ten years  [one-file-page]
 ├── 8 A look in doubt is drawn as three options before it is built — the owner judges a picture in seconds, and a built page that misses costs a day  [three-options-first]
 ├── 9 An opened item takes more than half of the page — the list has the room until something is opened, and then the text has it  [opened-item-wide]
-└── 10 Away from its own panel, an item says in a word what it is — a symbol alone does not tell an issue from a feature  [kind-in-words]
+├── 10 Away from its own panel, an item says in a word what it is — a symbol alone does not tell an issue from a feature  [kind-in-words]
+└── 11 Labels stand before the title, and titles stand under one another — a symbol at the far end of a row is a long way from the name it belongs to  [labels-first]
 ```
 
 ---
@@ -132,3 +133,19 @@ The owner said on 2026-12-08 that away from their own place issues, features, fe
 - In its own panel, or in a block that is named for its kind, an item needs no word.
 
 This is the exception to [4 A symbol or a place says what it can, and words are kept for names](#form-before-words).
+
+---
+
+## 11 Labels stand before the title, and titles stand under one another
+<a id="labels-first"></a>
+
+`labels-first`
+
+a symbol at the far end of a row is a long way from the name it belongs to
+
+The owner asked for it on 2026-12-08: a label hangs in front and is no suffix, as long as the text is aligned.
+
+- The order is the priority, the type, the status and the title. The status stands beside the title, so a label that is missing leaves room at the edge and never a hole before a title.
+- Each label has a place of its own. A list or a block where no row has a label gives its place up.
+- A group starts at the edge, and the labels of its rows are the first step of the tree.
+- A group that says the priority or the class of its rows leaves that label out of them.

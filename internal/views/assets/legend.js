@@ -5,8 +5,8 @@
   const bar = document.getElementById("legend");
   // What a symbol means where its own title names one item in place of the symbol.
   const WORDS = {
-    ring: "part done", gate: "milestone", tag: "release", clip: "files", bug: "bug", p9: "no priority", roadmap: "checkpoint", goals: "goal", eval: "eval", taskset: "task set", features: "feature", tasks: "task",
-    issues: "issue", decisions: "decision", designs: "design", uiux: "screen", docs: "doc", list: "list", board: "board", matrix: "matrix", eye: "hide completed", "eye-off": "show completed", chevron: "fold", copy: "copy the ID",
+    ring: "part done", gate: "milestone", tag: "release", clip: "files", discussion: "discussion", bug: "bug", todo: "todo", p9: "no priority", roadmap: "checkpoint", goals: "goal", eval: "eval", taskset: "task set", features: "feature", tasks: "task",
+    issues: "issue", decisions: "decision", designs: "design", uiux: "screen", docs: "doc", list: "list", priority: "by priority", board: "board", matrix: "matrix", eye: "hide completed", "eye-off": "show completed", chevron: "fold", copy: "copy the ID",
   };
   // How far an item is, then how soon and what it is worth, then what it is, and last what a press does.
   const ORDER = P.statuses.map((s) => "s-" + s.name).concat(["recorded", "ring"], P.phases, P.priorities.map((p) => p.toLowerCase()), ["p9"], P.classes.map((c) => "t-" + c), Object.keys(WORDS));

@@ -175,7 +175,7 @@ func newKeyer(x *index.Index, p *preset.Preset, field string) (*keyer, error) {
 	case "priority":
 		k.order = p.Priorities
 	case "class":
-		k.order = p.Classes
+		k.order = p.AllClasses()
 	case "effort":
 		k.order = p.Efforts
 	case "kind":

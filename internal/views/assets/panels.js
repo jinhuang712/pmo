@@ -73,26 +73,32 @@
     if (state.view === "board") { PMO.board(root, ["task"]); } else { taskList(root, all); }
   }
 
-  /* ---- Issues: the open problems, the worst first. What is closed follows, and what is put away starts shut. ---- */
+  /* ---- Issues: the open problems by class or by priority, the worst first. What is closed follows, and what is put away starts shut. ---- */
+  // A discussion waits for a person, so it comes first. A group says the class or the priority of its rows, and a row says the other.
+  const CLASSES = ["discussion", "bug", "todo"];
   // An issue that blocks something says what.
-  function issueRow(it) {
+  function issueRow(it, said) {
     const blocks = out(it, "blocks").map((t) => h("span", { class: "row-rel" }, h("span", null, "blocks ", PMO.kindWord(t), PMO.ticks(t.title))));
-    return row(it, { note: it.summary, meta: [blocks, it.kind === "bug" ? icon("bug", { title: "bug", cls: "is-quiet" }) : null] });
+    return row(it, { note: it.summary, meta: blocks, said });
   }
   function issueList(root, all) {
     const open = all.filter(isOpen), done = all.filter((it) => isClosed(it.status) && !isAway(it));
-    P.priorities.concat([""]).forEach((p) => {
-      const rows = open.filter((it) => it.priority === p);
-      if (rows.length) { add(root, [place(head(p ? [prioMark(p), p] : "No priority"), { mark: p ? prioMark(p) : statusIcon(""), name: p || "No priority", count: rows.length }), rows.map(issueRow)]); }
-    });
+    const said = state.view === "priority" ? "prio" : "type", toRow = (it) => issueRow(it, said);
+    const group = (rows, mark, name) => { if (rows.length) { add(root, [place(head([mark(), name]), { mark: mark(), name, count: rows.length }), rows.map(toRow)]); } };
+    if (said === "prio") {
+      P.priorities.concat([""]).forEach((p) => group(open.filter((it) => it.priority === p), () => (p ? prioMark(p) : noPrio()), p || "No priority"));
+    } else {
+      CLASSES.forEach((c) => group(open.filter((it) => PMO.classOf(it) === c).toSorted((a, b) => prio(a) - prio(b) || a.pos - b.pos), () => icon(c, { title: c, cls: "is-quiet" }), c[0].toUpperCase() + c.slice(1)));
+    }
     if (PMO.openOnly()) { return; }
-    add(root, [block("issues:closed", statusIcon("verified"), done.map(issueRow), { one: "verified" }), awayBlocks("issues", all, issueRow)]);
+    add(root, [block("issues:closed", statusIcon("verified"), done.map(toRow), { one: "verified" }), awayBlocks("issues", all, toRow)]);
   }
   function issuesSaid(open) {
     const urgent = open.filter((it) => prio(it) <= 1).length, blocking = open.filter((it) => out(it, "blocks").length).length;
     if (!open.length) { return "No issue and no bug is open."; }
     return plural(open.length, "issue or bug is", "issues and bugs are") + " open. " + urgent + " at P0 or P1, and " + plural(blocking, "blocks", "block") + " a checkpoint.";
   }
+  function noPrio() { return icon("p9", { title: "no priority", cls: "is-quiet" }); }
   // The open ones by priority, and the closed ones by how they closed.
   function issueSegs(all) {
     const open = all.filter(isOpen), bare = open.filter((it) => !it.priority).length;
@@ -100,13 +106,13 @@
       const n = open.filter((it) => it.priority === p).length;
       return { n, cls: "pr-" + p.toLowerCase(), mark: prioMark(p), title: n + " open at " + p };
     });
-    return byPrio.concat([{ n: bare, cls: "is-quiet", mark: icon("p9", { title: "no priority", cls: "is-quiet" }), title: bare + " open with no priority" }], stageSegs(all.filter((it) => !isOpen(it))));
+    return byPrio.concat([{ n: bare, cls: "is-quiet", mark: noPrio(), title: bare + " open with no priority" }], stageSegs(all.filter((it) => !isOpen(it))));
   }
   function issues(root) {
     const all = ofKind("issue", "bug"), view = state.view || "list";
     if (!all.length) { root.appendChild(empty("No issue and no bug is recorded.")); return; }
     meter(root, issuesSaid(all.filter(isOpen)), issueSegs(all));
-    bar(root, ["list", "board"], true);
+    bar(root, ["list", "priority", "board"], true);
     if (view === "board") { PMO.board(root, ["issue", "bug"]); } else { issueList(root, all); }
   }
 
@@ -141,7 +147,7 @@
   Object.assign(PMO.panels, {
     features: { render: features, contents: "Feature groups" },
     tasks: { render: tasks, contents: "Checkpoints" },
-    issues: { render: issues, contents: "Priorities" },
+    issues: { render: issues, get contents() { return state.view === "priority" ? "Priorities" : "Classes"; } },
     search: { render: search, contents: "Found" },
   });
 })();

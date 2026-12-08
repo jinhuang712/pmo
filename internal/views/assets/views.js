@@ -2,13 +2,12 @@
 (function () {
   "use strict";
   const { h, hashFor, isOpen, isClosed, prio, ofKind, plural, kids, P } = PMO;
-  const { empty, ticks, icon, statusIcon, prioIcon } = PMO;
+  const { empty, ticks, statusIcon } = PMO;
 
   /* ---- Board: one column for each stage, headed by its symbol. The column says the stage, so a tile is a title and what else is worth a symbol. ---- */
   function tile(it) {
     return h("a", { class: "tile" + (isClosed(it.status) ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
-      h("span", { class: "tile-title" }, ticks(it.title)),
-      h("span", { class: "tile-meta" }, it.class && it.class !== P.plainClass ? icon("t-" + it.class, { title: it.class }) : null, it.kind === "bug" ? icon("bug", { title: "bug", cls: "is-quiet" }) : null, prioIcon(it)));
+      PMO.labels(it), h("span", { class: "tile-title" }, ticks(it.title)));
   }
   // The columns follow the stages, so the open ones come first and the closed ones last and quiet. A column of what is put away starts shut.
   function column(s, rows) {

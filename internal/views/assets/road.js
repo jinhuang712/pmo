@@ -59,7 +59,7 @@
       block(cp.id + ":halted", statusIcon("halted"), rows(still("halted")), look("halted")),
       block(cp.id + ":on-hold", statusIcon("on-hold"), rows(still("on-hold")), look("on hold")),
       block(cp.id + ":features", icon("features"), of("feature", (f) => f.kind !== "task" && !wrong(f)), look("feature", "features")),
-      block(cp.id + ":issues", icon("issues"), of("issue", wrong), look("issue", "issues")),
+      block(cp.id + ":issues", icon("issues"), openFirst(moving.filter(wrong)).map((it) => row(it)), look("issue", "issues")),
       block(cp.id + ":tasks", icon("tasks"), of("task", (f) => f.kind === "task"), look("task", "tasks")),
       awayBlocks(cp.id, gone, (it) => row(it, { kind: true }), { cls: "head-block", box: true })];
   }

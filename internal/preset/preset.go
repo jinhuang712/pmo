@@ -140,7 +140,7 @@ var V1 = &Preset{
 		{Name: "checkpoint", Under: []string{"module"}, Status: true, Checkpoint: true},
 		{Name: "milestone", Under: []string{"module"}, Status: true, Gate: true, Unnumbered: true},
 		{Name: "release", Under: []string{"module"}, Status: true, Unnumbered: true},
-		{Name: "issue", Under: []string{"module"}, Status: true, Board: true},
+		{Name: "issue", Under: []string{"module"}, Status: true, Board: true, Classes: []string{"discussion", "todo"}},
 		{Name: "bug", Under: []string{"module"}, Status: true, Board: true},
 		{Name: "task", AnyParent: true, Except: []string{"module", "doc", "section"}, Status: true, Board: true},
 		{Name: "decision", Under: []string{"module"}},

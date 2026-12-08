@@ -36,7 +36,7 @@ Issues
 ├── ✅ 26 The dashboard goes stale until an agent writes it again — a person cannot refresh the page, and no change of the store does it for them  [dashboard-goes-stale]
 ├── ✅ 27 An agent at work on a feature is not told which rules hold for it — a design is not tied to the features it rules, so showing a feature leaves it out  [rules-unseen-at-work]
 ├── 💭 28 A phone has no contents — a long panel on a phone is read by scrolling alone  [phone-no-contents]
-├── 💭 29 The issues show no class — a bug, a discussion and a todo look alike in the list, and the tags that say so are not shown  [issues-show-no-class]
+├── ✅ 29 The issues show no class — a bug, a discussion and a todo look alike in the list, and the tags that say so are not shown  [issues-show-no-class]
 └── ✅ 30 The symbols of the feature types look alike — a star, an asterisk and a plus, which the owner wants replaced  [type-symbols-alike]
 ```
 
@@ -253,7 +253,7 @@ checkpoints have one level since 2026-12-08, so there is no 1.1 to draw
 ### 17 Nothing shows what waits for a person
 <a id="decisions-unseen"></a>
 
-`decisions-unseen` · 💭 idea · P1
+`decisions-unseen` · 💭 idea · P1 · discussion
 
 a question to the owner, its options and the answer live only in a conversation
 
@@ -279,7 +279,7 @@ on 2026-12-08, 24 of 33 verified features, issues and bugs had no text on their 
 ### 19 The dashboard shows one branch
 <a id="one-branch-seen"></a>
 
-`one-branch-seen` · 💭 idea · P2
+`one-branch-seen` · 💭 idea · P2 · discussion
 
 work in another worktree is invisible: on 2026-12-08 main lacked 17 items of this branch
 
@@ -299,7 +299,7 @@ work in another worktree is invisible: on 2026-12-08 main lacked 17 items of thi
 ### 21 A large checkpoint has no parts
 <a id="checkpoint-parts"></a>
 
-`checkpoint-parts` · 💭 idea · P1
+`checkpoint-parts` · 💭 idea · P1 · discussion
 
 a real roadmap has two levels, and pmo keeps one
 
@@ -426,9 +426,13 @@ a long panel on a phone is read by scrolling alone
 ### 29 The issues show no class
 <a id="issues-show-no-class"></a>
 
-`issues-show-no-class` · 💭 idea · P1
+`issues-show-no-class` · ✅ verified · P1
 
 a bug, a discussion and a todo look alike in the list, and the tags that say so are not shown
+
+The owner named the classes: todo, bug and discussion. Three ways to show them were drawn on 2026-12-08: by class, by priority with the class on each row, and three columns. The owner took the first two, since they are only two views of the same issues.
+
+**Proof**: TestDashboardGroupsIssuesByClassAndByPriority
 
 ---
 

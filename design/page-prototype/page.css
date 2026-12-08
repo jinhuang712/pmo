@@ -174,11 +174,11 @@ pre code { background: none; padding: 0; }
 .d-lead { font-size: 15px; line-height: 23px; color: var(--ink-2); margin-bottom: 22px; }
 .d-lead::first-letter { text-transform: uppercase; }
 .d-head { font-size: 13px; line-height: 20px; font-weight: 400; color: var(--ink-3); margin: 28px 0 4px; }
-/* The life of an item: the way it took is lit, and the rest of the map stays faint. */
+/* The life of an item: the way it took is solid, and what is ahead is dotted. */
 .life { display: block; width: 100%; max-width: 384px; margin: 0 -8px 18px; font-size: 11.5px; }
-.way { fill: none; stroke: var(--ink-3); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; opacity: .45; }
-.is-ahead.way { stroke-dasharray: 1 4; opacity: .9; }
-.is-lit.way { stroke: var(--ink); stroke-width: 1.6; opacity: 1; }
+.way { fill: none; stroke: var(--ink-3); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.is-ahead.way { stroke-dasharray: 1 4; }
+.is-lit.way { stroke: var(--ink); stroke-width: 1.6; }
 .state { fill: var(--ink-3); }
 .is-past.state { fill: var(--ink-2); }
 .is-now.state { fill: var(--ink); font-weight: 650; }

@@ -28,9 +28,9 @@
     "s-not-planned": [box(), path("M5.6 10.4l4.8-4.8")],
     p0: bars(3), p1: bars(3), p2: bars(2), p3: bars(1),
     bug: [path("M5.5 7a2.5 2.5 0 0 1 5 0v2.5a2.5 2.5 0 0 1-5 0z"), path("M5.5 8H3M13 8h-2.5M5.6 10.6L3.6 12M10.4 10.6l2 1.4M5.9 5.3L4.6 3.6M10.1 5.3l1.3-1.7")],
-    // Beside the main line: on hold is a pause, halted is a stop, and archived is a box with a lid.
+    // Beside the main line: on hold is a pause, halted is a cross, and archived is a box with a lid.
     "s-on-hold": [box(), path("M6.4 6v4M9.6 6v4")],
-    "s-halted": [box(), rect(5.9, 5.9, 4.2, 4.2, SOLID)],
+    "s-halted": [box(), path("M6 6l4 4M10 6l-4 4")],
     "s-archived": [path("M2.5 3.2h11v3h-11zM3.5 6.2v6.6h9V6.2M6.6 8.9h2.8")],
     // On the road: a milestone is a diamond, and a release is a tag.
     gate: [path("M8 2l6 6-6 6-6-6z")],

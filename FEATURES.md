@@ -519,7 +519,7 @@ Four states lie beside the line:
 
 An item beside the line keeps the stage it left, so going on needs no guess about where it was.
 
-The page draws this as a map in the pane of an item, with the way the item took lit up.
+The page does not draw the whole machine. It draws the main line, and a state beside it only when the item is there, hanging from the stage it left.
 
 **Relates** (1):
 

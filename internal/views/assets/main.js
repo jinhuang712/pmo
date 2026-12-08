@@ -85,7 +85,7 @@
     markTop();
     PMO.clear(mid);
     panel.render(mid);
-    mid.appendChild(foot());
+    (mid.querySelector(".contents-body") || mid).appendChild(foot());
     const id = selected(panel, shape);
     mid.querySelectorAll("[data-id]").forEach((a) => { if (a.dataset.id === id) { a.setAttribute("aria-current", "true"); } });
     PMO.clear(side);

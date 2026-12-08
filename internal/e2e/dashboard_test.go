@@ -158,7 +158,7 @@ func chrome(t *testing.T) string {
 func dumpDOM(t *testing.T, page, hash string) string {
 	t.Helper()
 	profile := t.TempDir()
-	r := run(t.TempDir(), "", chrome(t), "--headless", "--disable-gpu", "--user-data-dir="+profile, "--dump-dom", "--virtual-time-budget=5000", "file://"+page+"#"+hash)
+	r := run(t.TempDir(), "", chrome(t), "--headless", "--disable-gpu", "--window-size=1440,900", "--user-data-dir="+profile, "--dump-dom", "--virtual-time-budget=5000", "file://"+page+"#"+hash)
 	if r.code != 0 || !strings.Contains(r.out, "<html") {
 		t.Fatalf("chrome: exit %d\n%s", r.code, r.err)
 	}
@@ -261,6 +261,7 @@ link facts shapes edges
 		{"id=far-task", `data-id="far-task"`, ""},
 		{"panel=decisions", `<h2 class="why-head"><span class="kind">feature group: </span>Drawing<span class="ties-count">1 decision</span>`, ""},
 		{"panel=decisions", `<span class="kind">feature: </span>Edges`, `class="fold"`},
+		{"panel=decisions", `<button class="toc toc-top" type="button" aria-current="location"><span>Drawing</span>`, ""},
 		{"panel=decisions&id=facts", `<span class="tie-title"><span class="kind">feature: </span>Edges</span>`, ""},
 		{"panel=docs&id=guide", `<img class="figure" src="data:image/png;base64,iVBORw0KGgo=" alt="The flow">`, "Second part</"},
 		{"panel=docs&id=guide", "<em>a badge</em>", `src="https:`},

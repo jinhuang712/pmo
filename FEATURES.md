@@ -36,7 +36,8 @@ Features
 │   ├── ✅ 3.4 Narrative docs in the store — the proposal, the philosophy and the design notes as items  [narrative-docs]
 │   ├── ❔ 3.5 The pmo dashboard — a page that shows the same items to a person  [html-page]
 │   ├── ✅ 3.6 A doc for issues and bugs — issues and bugs are in the store and in no doc, so a reader without pmo cannot see them  [issue-doc]
-│   └── ✅ 3.7 Bring in a doc written by hand — `pmo import` makes a doc item and its sections from a Markdown file  [import-doc]
+│   ├── ✅ 3.7 Bring in a doc written by hand — `pmo import` makes a doc item and its sections from a Markdown file  [import-doc]
+│   └── 🟨 3.8 Contents on the left of a long panel — every group is in sight, and a press goes there  [panel-contents]
 ├── ✅ 4 Working with git — the store is text that git can merge  [working-with-git]
 │   ├── ✅ 4.1 One text file as the store — `project.pmo`, where the same items always give the same bytes  [one-text-file]
 │   ├── ✅ 4.2 Merge item by item — two people who change different fields of one item both keep their change  [merge-by-item]
@@ -463,6 +464,23 @@ Proven on 2026-12-08: `ISSUES.md` of this project is written from its issues and
 **Delivered by** (1):
 
 - ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
+
+### 3.8 Contents on the left of a long panel
+<a id="panel-contents"></a>
+
+`panel-contents` · 🟨 building · P1 · must-have
+
+every group is in sight, and a press goes there
+
+The owner said on 2026-12-08 that the roadmap, the features and the other panels all need contents on their left as their items grow in number, and that the decisions and the designs come first.
+
+- **Decisions and designs**: built on 2026-12-08. The contents list the groups, and under the group that is being read its items.
+- **Roadmap, features, tasks, issues and screens**: not built. Beside an opened item the list is the contents, so there are none there.
+- **A phone**: has no room for them, and no other way to jump yet.
+
+**Delivered by** (1):
+
+- 🟨 [5 Views](ROADMAP.md#views)
 
 ---
 

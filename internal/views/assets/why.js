@@ -41,7 +41,12 @@
   }
   function list(root, items) {
     const live = items.filter((it) => !isReplaced(it)), tops = uniq(live.map(groupOf)).toSorted((a, b) => (a ? a.pos : Infinity) - (b ? b.pos : Infinity));
-    add(root, h("div", { class: "why-all" }, tops.map((t) => group(t, live.filter((it) => groupOf(it) === t))), block("replaced", null, items.filter(isReplaced).map(entry), { one: "replaced" })));
+    const groups = tops.map((t) => {
+      const own = live.filter((it) => groupOf(it) === t), section = group(t, own), places = section.querySelectorAll(".why-title");
+      return { name: t ? ticks(t.title) : WHOLE, count: own.length, section, items: own.map((it, i) => ({ name: ticks(it.title), place: places[i] })) };
+    });
+    const all = h("div", { class: "why-all" }, groups.map((g) => g.section), block("replaced", null, items.filter(isReplaced).map(entry), { one: "replaced" }));
+    root.appendChild(groups.length ? PMO.contents("Feature groups", groups, all) : all);
   }
   function decisions(root) {
     const all = ofKind("decision");

@@ -189,7 +189,7 @@ Searches titles, summaries and bodies for the words of `<text>`. Prints two line
 ### ✅ `pmo tree [<kind>]`
 <a id="cli-pmo-tree-kind"></a>
 
-Prints the items as an outline, each line with the status mark, the number, the title, the summary and the ID. With a kind, only that kind's tree. `--in <id>` prints one branch.
+Prints the items as an outline, each line with the status mark, the number, the title, the summary and the ID. With a kind, only that kind's tree. `--in <id>` prints one branch. `--full` prints the body of each item under its line, so `pmo tree design --full` gives every rule in one call.
 
 ### ✅ `pmo board [<kind>...]`
 <a id="cli-pmo-board"></a>
@@ -205,7 +205,7 @@ Prints the items by stage: one block for each status of the preset that has item
 ### ✅ `pmo summary`
 <a id="cli-pmo-summary"></a>
 
-Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with its phase and how many of the items it delivers are verified; the next milestone that is not cleared; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
+Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with its phase and how many of the items it delivers are verified; the next milestone that is not cleared; how many design rules there are, with the advice to read them in full before any work; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
 
 The phase of a checkpoint is read from its work, so nobody has to keep it up to date:
 

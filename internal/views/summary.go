@@ -24,8 +24,10 @@ type Scope struct {
 	// Milestone is the next bar on the road that is not cleared.
 	Milestone *MilestoneState `json:"milestone,omitempty"`
 	State     string          `json:"state"` // "open", "none open" or "none"
-	Kinds     []KindCounts    `json:"kinds"`
-	Open      []OpenItem      `json:"open"`
+	// Rules are the items that all work must follow, which an agent reads in full before it starts.
+	Rules []RuleCount  `json:"rules,omitempty"`
+	Kinds []KindCounts `json:"kinds"`
+	Open  []OpenItem   `json:"open"`
 }
 
 // CheckpointState is a checkpoint and how far its delivery is.
@@ -51,6 +53,12 @@ type MilestoneState struct {
 type KindCounts struct {
 	Kind   string        `json:"kind"`
 	Counts []StatusCount `json:"counts"`
+}
+
+// RuleCount is a kind of rule and how many there are.
+type RuleCount struct {
+	Kind  string `json:"kind"`
+	Count int    `json:"count"`
 }
 
 // StatusCount is a status and how many items are at it.
@@ -128,6 +136,7 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 	sc := &Scope{Name: name, Module: module, Kinds: []KindCounts{}, Open: []OpenItem{}}
 	sc.State, sc.Checkpoint = s.checkpoint(rows)
 	sc.Milestone = s.milestone(rows)
+	sc.Rules = s.rules(rows)
 	for _, k := range s.p.Kinds {
 		if counts := s.counts(k, rows); len(counts) > 0 {
 			sc.Kinds = append(sc.Kinds, KindCounts{Kind: k.Name, Counts: counts})
@@ -177,6 +186,23 @@ func (s *summarizer) progress(r index.Row) *CheckpointState {
 	owed := s.road.owed(r.ID)
 	return &CheckpointState{ID: r.ID, Number: r.NumberOrMark(), Mark: s.p.Mark(r.Status), Title: r.Title,
 		Phase: s.road.phase(r), Delivered: len(owed), Done: s.road.proven(owed)}
+}
+
+// rules counts the rules, by kind.
+func (s *summarizer) rules(rows []index.Row) []RuleCount {
+	var out []RuleCount
+	for _, k := range s.p.Kinds {
+		n := 0
+		for _, r := range rows {
+			if k.Rule && r.Kind == k.Name {
+				n++
+			}
+		}
+		if n > 0 {
+			out = append(out, RuleCount{Kind: k.Name, Count: n})
+		}
+	}
+	return out
 }
 
 // evalCounts says how many checks are met, missed, recorded and not measured.
@@ -265,6 +291,9 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset) {
 	}
 	if m := sc.Milestone; m != nil {
 		fmt.Fprintf(out, "  milestone: %s %s [%s] — %d open checkpoints before it\n", m.Mark, m.Title, m.ID, m.Left)
+	}
+	for _, r := range sc.Rules {
+		fmt.Fprintf(out, "  %s: %d to follow, best read in full before any work: pmo tree %s --full\n", r.Kind, r.Count, r.Kind)
 	}
 	for _, k := range sc.Kinds {
 		parts := make([]string, len(k.Counts))

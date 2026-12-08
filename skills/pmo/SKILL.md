@@ -11,12 +11,22 @@ Without a `project.pmo`, the project is not managed by pmo. `pmo init` starts it
 
 **You are the one who runs `pmo`, and the user never does.** The user reads the dashboard and talks to you. So run the command yourself and tell the user what came of it. Never hand the user a `pmo` command, in a reply or in a doc.
 
+## Start
+
+Run these two before any work in the project, and again when your context was cut:
+
+```
+pmo summary             where the project stands
+pmo tree design --full  every design rule, with its text
+```
+
+A design rule holds for all work, so one that you did not read is one you may break. When the rules are too many to take in at once, `pmo tree design` prints the titles alone. Then read the text of each one that touches your work with `pmo show <id>` before you start on it.
+
 ## Read
 
 Ask pmo in place of opening files. The store grows with the project, and a command answers in a few lines.
 
 ```
-pmo summary          where the project stands
 pmo tree checkpoint  the roadmap
 pmo list             one line for each item, with filters such as --kind issue --status agreed
 pmo find <text>      search titles, summaries and bodies

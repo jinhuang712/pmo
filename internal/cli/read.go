@@ -105,13 +105,22 @@ func nonNil[T any](s []T) []T {
 // treeNode is an item with the items under it, as tree prints them.
 type treeNode struct {
 	index.Row
+	Body     string      `json:"body,omitempty"` // with --full
 	Children []*treeNode `json:"children"`
 }
 
+// treeAsk is what tree was asked to print.
+type treeAsk struct {
+	kinds []string // one kind, or none for every kind
+	in    string
+	full  bool
+}
+
 func (c *call) tree() error {
-	var in string
+	var ask treeAsk
 	c.flags()
-	c.fs.StringVar(&in, "in", "", "print only this item and what is under it")
+	c.fs.StringVar(&ask.in, "in", "", "print only this item and what is under it")
+	c.fs.BoolVar(&ask.full, "full", false, "print the body of each item too")
 	pos, err := c.parse()
 	if err != nil {
 		return err
@@ -119,28 +128,41 @@ func (c *call) tree() error {
 	if err := c.need(pos, 0, 1, "[<kind>]"); err != nil {
 		return err
 	}
-	var f index.Filter
-	if len(pos) == 1 {
-		if err := checkValues("kind", pos, c.p.KindNames()); err != nil {
-			return err
-		}
-		f.Kinds = pos
+	if err := checkValues("kind", pos, c.p.KindNames()); err != nil {
+		return err
 	}
+	ask.kinds = pos
 	return c.read(func(_ string, x *index.Index) error {
-		rows, err := c.treeRows(x, f, in)
+		roots, err := c.gatherTree(x, ask)
 		if err != nil {
 			return err
 		}
-		roots := buildTree(rows)
-		if c.json {
-			return c.printJSON(nonNil(roots))
-		}
-		if len(f.Kinds) > 0 {
-			return c.printByModule(x, roots)
-		}
-		c.printTree(roots, 0)
-		return nil
+		return c.showTree(x, roots, ask)
 	})
+}
+
+// gatherTree arranges the items that were asked for under their parents.
+func (c *call) gatherTree(x *index.Index, ask treeAsk) ([]*treeNode, error) {
+	rows, err := c.treeRows(x, index.Filter{Kinds: ask.kinds}, ask.in)
+	if err != nil {
+		return nil, err
+	}
+	roots := buildTree(rows)
+	if !ask.full {
+		return roots, nil
+	}
+	return roots, fillBodies(x, roots)
+}
+
+func (c *call) showTree(x *index.Index, roots []*treeNode, ask treeAsk) error {
+	switch {
+	case c.json:
+		return c.printJSON(nonNil(roots))
+	case len(ask.kinds) > 0:
+		return c.printByModule(x, roots)
+	}
+	c.printTree(roots, 0)
+	return nil
 }
 
 // printByModule prints the tree of one kind: the items under no module first,
@@ -173,8 +195,25 @@ func (c *call) printByModule(x *index.Index, roots []*treeNode) error {
 func (c *call) printTree(ns []*treeNode, level int) {
 	for _, n := range ns {
 		c.printf("%s%s\n", strings.Repeat("  ", level), c.treeLine(n.Row))
+		if n.Body != "" {
+			c.printf("\n%s\n\n", n.Body)
+		}
 		c.printTree(n.Children, level+1)
 	}
+}
+
+// fillBodies gives each item of the tree its body.
+func fillBodies(x *index.Index, ns []*treeNode) error {
+	for _, n := range ns {
+		var err error
+		if n.Body, err = x.Body(n.ID); err != nil {
+			return err
+		}
+		if err := fillBodies(x, n.Children); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // treeRows lists the rows to print, in tree order. With in, it is that item and what is under it.

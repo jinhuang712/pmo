@@ -34,7 +34,7 @@ Issues
 ├── ⬜ 24 A long list of decisions has no order to read it by — 98 decisions stand in one flat list, with no groups and no dates  [long-decision-list]
 ├── ⬜ 25 A project that moves to pmo is reminded of every old proof — work that was done before pmo has no proof field, and the reminder counts all of it  [proof-reminder-floods]
 ├── ✅ 26 The dashboard goes stale until an agent writes it again — a person cannot refresh the page, and no change of the store does it for them  [dashboard-goes-stale]
-├── 💭 27 An agent at work on a feature is not told which rules hold for it — a design is not tied to the features it rules, so showing a feature leaves it out  [rules-unseen-at-work]
+├── ✅ 27 An agent at work on a feature is not told which rules hold for it — a design is not tied to the features it rules, so showing a feature leaves it out  [rules-unseen-at-work]
 ├── 💭 28 A phone has no contents — a long panel on a phone is read by scrolling alone  [phone-no-contents]
 ├── 💭 29 The issues show no class — a bug, a discussion and a todo look alike in the list, and the tags that say so are not shown  [issues-show-no-class]
 └── ✅ 30 The symbols of the feature types look alike — a star, an asterisk and a plus, which the owner wants replaced  [type-symbols-alike]
@@ -397,7 +397,7 @@ Left open: after a landing in git, the page of that checkout follows at the next
 ### 27 An agent at work on a feature is not told which rules hold for it
 <a id="rules-unseen-at-work"></a>
 
-`rules-unseen-at-work` · 💭 idea · P1
+`rules-unseen-at-work` · ✅ verified · P1
 
 a design is not tied to the features it rules, so showing a feature leaves it out
 
@@ -407,6 +407,10 @@ Found on 2026-12-08. A design is tied to a feature only through the decisions th
 - In this project, `pmo show html-page` names none of the 9 designs, and they are the rules of the dashboard.
 
 An agent that does not read every design before it starts can break one without knowing.
+
+The owner settled it on 2026-12-08: pmo advises an agent to read every design in full at the start. An agent may also read the titles alone and take the text of a rule when it needs it. The first look at a project, `pmo summary`, gives the advice, and one call prints all of the rules. Ties from designs to features are not needed for this.
+
+**Proof**: TestTheRulesAreReadInOneCall
 
 ---
 

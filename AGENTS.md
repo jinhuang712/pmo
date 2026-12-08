@@ -20,6 +20,7 @@ Every file in this table is written by pmo from `project.pmo`. `pmo tree doc` li
 ## Rules
 <a id="agents-rules"></a>
 
+- **Read every design rule in full before you start, with `pmo tree design --full`.** A rule holds for all work, and one that was not read is broken without anyone knowing. `pmo tree design` gives the titles alone, and `pmo show <id>` the text of one when you need it again.
 - **Ask pmo, and do not read the store.** `pmo tree`, `pmo list` and `pmo show <id>` answer in a few lines. `project.pmo` grows with the project, and reading it costs what the old docs cost. Start with `pmo help`.
 - **Run `pmo` yourself, and never hand a command to a person.** A person reads the dashboard and talks to an agent, so tell them what came of the command.
 - **Change items and docs with the `pmo` command only.** An edit to `project.pmo` by hand can break the order that makes merges clean, and an edit to a generated doc is lost at the next write.

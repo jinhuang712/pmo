@@ -62,6 +62,7 @@ parent: agents
 rank: j
 
 ---
+- **Read every design rule in full before you start, with `pmo tree design --full`.** A rule holds for all work, and one that was not read is broken without anyone knowing. `pmo tree design` gives the titles alone, and `pmo show <id>` the text of one when you need it again.
 - **Ask pmo, and do not read the store.** `pmo tree`, `pmo list` and `pmo show <id>` answer in a few lines. `project.pmo` grows with the project, and reading it costs what the old docs cost. Start with `pmo help`.
 - **Run `pmo` yourself, and never hand a command to a person.** A person reads the dashboard and talks to an agent, so tell them what came of the command.
 - **Change items and docs with the `pmo` command only.** An edit to `project.pmo` by hand can break the order that makes merges clean, and an edit to a generated doc is lost at the next write.
@@ -783,7 +784,7 @@ parent: cli-commands
 rank: tj
 
 ---
-Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with its phase and how many of the items it delivers are verified; the next milestone that is not cleared; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
+Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with its phase and how many of the items it delivers are verified; the next milestone that is not cleared; how many design rules there are, with the advice to read them in full before any work; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
 
 The phase of a checkpoint is read from its work, so nobody has to keep it up to date:
 
@@ -821,7 +822,7 @@ parent: cli-commands
 rank: t
 
 ---
-Prints the items as an outline, each line with the status mark, the number, the title, the summary and the ID. With a kind, only that kind's tree. `--in <id>` prints one branch.
+Prints the items as an outline, each line with the status mark, the number, the title, the summary and the ID. With a kind, only that kind's tree. `--in <id>` prints one branch. `--full` prints the body of each item under its line, so `pmo tree design --full` gives every rule in one call.
 
 == cli-pmo-version
 kind: section
@@ -3027,7 +3028,9 @@ title: An agent at work on a feature is not told which rules hold for it
 
 summary: a design is not tied to the features it rules, so showing a feature leaves it out
 
-status: idea
+status: verified
+
+proof: TestTheRulesAreReadInOneCall
 
 priority: P1
 
@@ -3040,6 +3043,8 @@ Found on 2026-12-08. A design is tied to a feature only through the decisions th
 - In this project, `pmo show html-page` names none of the 9 designs, and they are the rules of the dashboard.
 
 An agent that does not read every design before it starts can break one without knowing.
+
+The owner settled it on 2026-12-08: pmo advises an agent to read every design in full at the start. An agent may also read the titles alone and take the text of a rule when it needs it. The first look at a project, `pmo summary`, gives the advice, and one call prints all of the rules. Ties from designs to features are not needed for this.
 
 == saved-queries
 kind: feature

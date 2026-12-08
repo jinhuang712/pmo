@@ -48,6 +48,8 @@ type Kind struct {
 	Class bool
 	// Classes are the classes that only items of this kind have, such as the types of an eval.
 	Classes []string
+	// Rule says that items of the kind are rules that all work must follow, so an agent reads them in full before it starts.
+	Rule bool
 	// Eval says that items of the kind are checks: each may have a target, the value that was measured last, and a result.
 	Eval bool
 	// OnePerParent allows at most one item of the kind under each parent.
@@ -142,7 +144,7 @@ var V1 = &Preset{
 		{Name: "bug", Under: []string{"module"}, Status: true, Board: true},
 		{Name: "task", AnyParent: true, Except: []string{"module", "doc", "section"}, Status: true, Board: true},
 		{Name: "decision", Under: []string{"module"}},
-		{Name: "design", Under: []string{"module"}},
+		{Name: "design", Under: []string{"module"}, Rule: true},
 		{Name: "screen", Under: []string{"module"}, Status: true, Board: true},
 	},
 	Statuses: []Status{

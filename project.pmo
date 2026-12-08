@@ -1563,9 +1563,9 @@ kind: issue
 
 title: A reference card once did not show in a test
 
-summary: seen once in the dashboard prototype on 2026-12-08, then 36 repeats passed; the cause is not known
+summary: the test server reset a connection, so a script was missing; with a longer queue 400 of 400 loads were drawn
 
-status: idea
+status: verified
 
 priority: P3
 

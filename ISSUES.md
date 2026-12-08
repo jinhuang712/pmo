@@ -22,7 +22,7 @@ Issues
 ├── ⬜ 12 The page shows every kind in one tree — the tree should show the roadmap only, and features and issues each need a panel of their own  [page-tree-mixes-kinds]
 ├── ⬜ 13 The page's design did not pass its first reader — read by the owner on 2026-12-08 and found poor; the owner picked the workbench of three directions, rejected its first drawing as stock dashboard parts, and it is drawn again in design/page-prototype  [page-design-rejected]
 ├── ⬜ 14 There is no status for work on hold, halted or archived — a feature that is paused or stuck looks the same as one under way, and a closed item can never leave the daily views  [no-hold-status]
-└── 💭 15 A reference card once did not show in a test — seen once in the dashboard prototype on 2026-12-08, then 36 repeats passed; the cause is not known  [peek-card-flake]
+└── ✅ 15 A reference card once did not show in a test — the test server reset a connection, so a script was missing; with a longer queue 400 of 400 loads were drawn  [peek-card-flake]
 ```
 
 ---
@@ -204,9 +204,9 @@ a feature that is paused or stuck looks the same as one under way, and a closed 
 ### 15 A reference card once did not show in a test
 <a id="peek-card-flake"></a>
 
-`peek-card-flake` · 💭 idea · P3
+`peek-card-flake` · ✅ verified · P3
 
-seen once in the dashboard prototype on 2026-12-08, then 36 repeats passed; the cause is not known
+the test server reset a connection, so a script was missing; with a longer queue 400 of 400 loads were drawn
 
 ## Bugs
 

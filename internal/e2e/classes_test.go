@@ -70,7 +70,6 @@ func TestDashboardArrangesAList(t *testing.T) {
 	p := newProject(t)
 	p.pmoInOK(classesSetup+`
 add checkpoint "First light"
-tag write-it-down docs
 link it-broke blocks first-light
 `, "batch")
 	p.pmoOK("dashboard")
@@ -78,7 +77,7 @@ link it-broke blocks first-light
 	for hash, want := range map[string]string{
 		"panel=issues&pick=type.bug,type.discussion":                  "Discussion: | Which way to go | Bug: | It broke | 1 verified: | Old talk",
 		"panel=issues&pick=type.bug,priority.P1":                      "",
-		"panel=issues&pick=tag.docs":                                  "Todo: | Write it down",
+		"panel=issues&pick=status.verified":                           "1 verified: | Old talk",
 		"panel=issues&group=none&sort=title&open=1":                   "It broke | No hurry | Which way to go | Write it down",
 		"panel=issues&group=none&sort=-title&open=1":                  "Write it down | Which way to go | No hurry | It broke",
 		"panel=issues&group=none":                                     "It broke | Write it down | Which way to go | No hurry | Old talk",
@@ -88,6 +87,34 @@ link it-broke blocks first-light
 	} {
 		if got := issueOrder(dumpDOM(t, page, hash)); got != want {
 			t.Errorf("#%s\n got %s\nwant %s", hash, got, want)
+		}
+	}
+}
+
+var keyRe = regexp.MustCompile(`<a class="key( is-off)?"[^>]*>.*?data-sym="([^"]+)".*?<b class="key-num"[^>]*>(\d+)</b></a>`)
+
+// The numbers that filter a list: each says what the list would show of it, and a pale one is left out.
+func TestDashboardFiltersByItsNumbers(t *testing.T) {
+	p := newProject(t)
+	p.pmoInOK(classesSetup, "batch")
+	p.pmoOK("dashboard")
+	page := filepath.Join(p.dir, "pmo.html")
+	for hash, want := range map[string]string{
+		"panel=issues":                      "p0 1, p1 1, p2 1, p9 1, discussion 1, bug 1, todo 2, s-idea 4, s-verified 1",
+		"panel=issues&pick=type.todo":       "(p0 0), p1 1, (p2 0), p9 1, (discussion 1), (bug 1), todo 2, s-idea 2, (s-verified 0)",
+		"panel=issues&pick=status.verified": "(p0 0), (p1 0), (p2 0), (p9 0), discussion 1, (bug 0), (todo 0), (s-idea 4), s-verified 1",
+		"panel=issues&open=1":               "p0 1, p1 1, p2 1, p9 1, discussion 1, bug 1, todo 2, s-idea 4, (s-verified 0)",
+	} {
+		var got []string
+		for _, m := range keyRe.FindAllStringSubmatch(dumpDOM(t, page, hash), -1) {
+			key := m[2] + " " + m[3]
+			if m[1] != "" {
+				key = "(" + key + ")"
+			}
+			got = append(got, key)
+		}
+		if strings.Join(got, ", ") != want {
+			t.Errorf("#%s\n got %s\nwant %s", hash, strings.Join(got, ", "), want)
 		}
 	}
 }

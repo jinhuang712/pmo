@@ -8,30 +8,29 @@
 
   function verified(items) { return items.filter((it) => it.status === "verified").length; }
   // One part of the bar for each stage. A stage that holds nothing gets no part.
-  function stageSegs(items) {
-    return P.statuses.map((s) => {
-      const n = items.filter((it) => it.status === s.name).length;
-      return { n, cls: "st-" + s.name, mark: statusIcon(s.name), pick: "status." + s.name, title: n + " at " + s.name };
-    });
+  function stageSegs(all) {
+    return P.statuses.map((s) => ({ name: s.name, items: all.filter((it) => it.status === s.name) })).map(({ name, items }) => ({ items, cls: "st-" + name, title: items.length + " at " + name }));
   }
 
-  /* ---- what the panels of work share: the bar with its views and tools, and the list or the board under it ---- */
-  // A board has a column for each group, so a tree is no choice there, and neither is no group at all.
-  const COLUMNS = ["status", "priority", "type", "checkpoint", "effort", "tag"];
+  /* ---- what the panels of work share: the bar and its keys, the ways to look, and the list or the board under them ---- */
+  // list: said and segs for the bar, views, by (the field that groups the list at first), and what a list in groups needs.
+  // named: what the groups on the page are called, for the contents.
+  let named = "";
   function work(root, list) {
-    const view = list.views.indexOf(state.view) < 0 ? "list" : state.view, fields = { list: list.fields, board: COLUMNS.filter((f) => list.fields.indexOf(f) >= 0), matrix: [] }[view], by = PMO.groupBy(fields);
-    bar(root, list.views, view !== "matrix", PMO.tools(list.all, fields));
-    ({ list: () => (by === "tree" ? featureList(root) : PMO.grouped(root, list)), board: () => PMO.board(root, list.all, by), matrix: () => PMO.matrix(root) })[view]();
+    const { all } = list, view = list.views.indexOf(state.view) < 0 ? "list" : state.view, groups = PMO.groupBy(all, view === "board" ? "status" : list.by), by = groups.now;
+    named = PMO.FIELDS[by].many;
+    meter(root, list.said, list.segs, PMO.keys(all));
+    bar(root, list.views, view !== "matrix", view === "matrix" ? null : PMO.tools(all, groups));
+    ({ list: () => (by === "tree" ? featureList(root) : PMO.grouped(root, by, list)), board: () => PMO.board(root, all, by), matrix: () => PMO.matrix(root) })[view]();
   }
-  // The name of the groups, for the contents.
-  function groupName(usual) { return () => PMO.FIELDS[PMO.FIELDS[state.group] ? state.group : usual].many; }
+  function groupName() { return named; }
 
   /* ---- Features: the tree of what the project does. What is put away leaves the tree for a block that starts shut. ---- */
   function hasOpen(it) { return isOpen(it) || (kids[it.id] || []).some(hasOpen); }
   // A feature that the filter leaves out stays, quieter, while one under it passes: it says where that one belongs.
   function passes(it) { return PMO.keeps(it) && (!PMO.openOnly() || isOpen(it)); }
   function holds(it) { return passes(it) || (kids[it.id] || []).some((k) => k.kind === "feature" && !isAway(k) && holds(k)); }
-  function openWorkFirst(items) { return PMO.sorts().length ? PMO.ordered(items) : items.toSorted((a, b) => hasOpen(b) - hasOpen(a) || a.pos - b.pos); }
+  function openWorkFirst(items) { return PMO.sorted() ? PMO.ordered(items) : items.toSorted((a, b) => hasOpen(b) - hasOpen(a) || a.pos - b.pos); }
   function subFeatures(it) { return openWorkFirst((kids[it.id] || []).filter((k) => k.kind === "feature")); }
   function branch(it, depth) {
     if (isAway(it) || !holds(it)) { return []; }
@@ -62,16 +61,15 @@
   function features(root) {
     const all = ofKind("feature");
     if (!all.length) { root.appendChild(empty("This project has no feature yet.")); return; }
-    meter(root, featuresSaid(all), stageSegs(all));
-    work(root, { key: "features", all, views: ["list", "board", "matrix"], fields: ["tree", "status", "priority", "type", "checkpoint", "effort", "tag", "none"], toRow: (it, said) => row(it, { note: it.summary, said }) });
+    work(root, { key: "features", all, said: featuresSaid(all), segs: stageSegs(all), views: ["list", "board", "matrix"], by: "tree", toRow: (it, said) => row(it, { note: it.summary, said }) });
   }
 
   /* ---- Tasks: the work a delivery needs that is neither a feature nor an issue, under the checkpoint that needs it ---- */
   function tasks(root) {
     const all = ofKind("task");
     if (!all.length) { root.appendChild(empty("This project has no task yet. A task is work that a delivery needs, such as a CI run, an end-to-end test or an eval.")); return; }
-    meter(root, verified(all) + " of " + plural(all.length, "task is", "tasks are") + " verified.", stageSegs(all));
-    work(root, { key: "tasks", all, views: ["list", "board"], fields: ["checkpoint", "status", "priority", "effort", "tag", "none"], toRow: (it, said) => row(it, { note: it.summary, said }) });
+    const done = verified(all) + " of " + plural(all.length, "task is", "tasks are") + " verified.";
+    work(root, { key: "tasks", all, said: done, segs: stageSegs(all), views: ["list", "board"], by: "checkpoint", toRow: (it, said) => row(it, { note: it.summary, said }) });
   }
 
   /* ---- Issues: the open problems, by class and the worst first. A discussion waits for a person, so it leads. What is closed follows, and what is put away starts shut. ---- */
@@ -87,18 +85,14 @@
   }
   // The open ones by priority, and the closed ones by how they closed.
   function issueSegs(all) {
-    const open = all.filter(isOpen), bare = open.filter((it) => !it.priority).length;
-    const byPrio = P.priorities.map((p) => {
-      const n = open.filter((it) => it.priority === p).length;
-      return { n, cls: "pr-" + p.toLowerCase(), mark: prioMark(p), pick: "priority." + p, title: n + " open at " + p };
-    });
-    return byPrio.concat([{ n: bare, cls: "is-quiet", mark: PMO.noPrio(), pick: "priority.", title: bare + " open with no priority" }], stageSegs(all.filter((it) => !isOpen(it))));
+    const open = all.filter(isOpen);
+    return P.priorities.concat([""]).map((p) => ({ p, items: open.filter((it) => it.priority === p) })).map(({ p, items }) => ({ items, cls: p ? "pr-" + p.toLowerCase() : "is-quiet", title: items.length + " open at " + (p || "no priority") }))
+      .concat(stageSegs(all.filter((it) => !isOpen(it))));
   }
   function issues(root) {
     const all = ofKind("issue", "bug");
     if (!all.length) { root.appendChild(empty("No issue and no bug is recorded.")); return; }
-    meter(root, issuesSaid(all.filter(isOpen)), issueSegs(all));
-    work(root, { key: "issues", all, views: ["list", "board"], fields: ["type", "priority", "status", "checkpoint", "effort", "tag", "none"], usual: ["priority"], toRow: issueRow });
+    work(root, { key: "issues", all, said: issuesSaid(all.filter(isOpen)), segs: issueSegs(all), views: ["list", "board"], by: "type", usual: ["priority"], toRow: issueRow });
   }
 
   /* ---- Search: every word must be in the title, the summary, the body or the ID ---- */
@@ -130,9 +124,9 @@
 
   PMO.verified = verified;
   Object.assign(PMO.panels, {
-    features: { render: features, contents: groupName("tree") },
-    tasks: { render: tasks, contents: groupName("checkpoint") },
-    issues: { render: issues, contents: groupName("type") },
+    features: { render: features, contents: groupName },
+    tasks: { render: tasks, contents: groupName },
+    issues: { render: issues, contents: groupName },
     search: { render: search, contents: "Found" },
   });
 })();

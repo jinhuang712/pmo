@@ -136,14 +136,14 @@ parent: docs-from-store
 rank: q
 
 ---
-The owner asked for it on 2026-12-08, with the bar of a Lark table as the example: tools for filtering, grouping and sorting in place of fixed views.
+The owner asked for it on 2026-12-08, with the bar of a Lark table as the example: tools for filtering, grouping and sorting in place of fixed views. The first build had a menu for each of the three, and the owner found the menus too large. [[choices-lie-open]] is the rule that came of it.
 
-- Three buttons stand beside the views: filter, group and sort. A button is lit while it does something, and says how many fields or which one.
-- Values of one field widen a filter, and a second field narrows it.
-- A press on a field sorts by it, the next turns it round, and the third lets it go. Several fields sort one after another.
-- A press on a number under the bar of a panel keeps those items only.
+- **Filter**: the numbers under the bar of a panel. Values of one field widen the filter, and a second field narrows it. Each number says what the list would show of it, and the bar pales where the filter leaves something out.
+- **Group**: a button for each field. One more press on the lit one takes the groups away.
+- **Sort**: the one menu. A press on a field sorts by it, the next turns it round, and the third lets it go.
 - In the tree of features, a feature that the filter leaves out stays, quieter, while one under it passes.
 - A field by which every item is the same is not offered.
+- A checkpoint and a tag group the list and do not filter it, since they have too many values to lie open. The contents on the left go to one of them.
 
 A choice lives in the address of the page. It cannot be saved under a name.
 
@@ -269,6 +269,22 @@ effort: S
 parent: method
 
 rank: o
+
+== choices-lie-open
+kind: design
+
+title: Choices lie open on the page, and a menu is short
+
+summary: a person sees what there is to choose without opening anything
+
+rank: zzzzy
+
+---
+The owner said on 2026-12-08: no nested menus, as much as possible at a glance, and a little menu in place of a large one.
+
+- A choice that is made often, with few values, stands on the page as symbols, and one press makes it.
+- A menu is for what is seldom used. It has one level and a handful of lines, and it never scrolls.
+- What lies open keeps its place. A choice that leaves nothing turns pale and does not go away.
 
 == ci-checks
 kind: task
@@ -550,7 +566,7 @@ rank: tl
 was: cli-pmo-html
 
 ---
-Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the goals, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. Contents on the left of a panel name its groups and go to them. An opened item takes their place, and a board or a matrix has none. Symbols stand with no word beside them, and a legend at the bottom of the page says what each symbol on it means. The docs stand by the folder they are in. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. The goals have two views: each objective with its evals, and each task set with the evals that run on it. A checkpoint names the evals that must pass and those it only watches. The features, the tasks and the issues can be filtered, grouped and sorted by their fields: status, priority, type, checkpoint, effort and tag, as far as the items of the panel differ in them, and sorted by title and last change too. A list and a board both follow, the matrix follows the filter only, and the address of the page keeps the choice. At first the features stand in their tree, the tasks by checkpoint and the issues by class, with the discussions first. In every list the priority and the type of an item stand before its title, and the titles stand under one another. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
+Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the goals, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. Contents on the left of a panel name its groups and go to them. An opened item takes their place, and a board or a matrix has none. Symbols stand with no word beside them, and a legend at the bottom of the page says what each symbol on it means. The docs stand by the folder they are in. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. The goals have two views: each objective with its evals, and each task set with the evals that run on it. A checkpoint names the evals that must pass and those it only watches. The features, the tasks and the issues open with a bar and its numbers: how many items there are of each priority, type and status. A press on a number filters by it, and the other numbers follow. The priority and the type count what is open. A button for each field groups the items: priority, type, status, checkpoint, effort and tag, as far as the items of the panel differ in them. A short menu sorts them by priority, status, effort, last change or title. A list and a board both follow, the matrix follows the filter only, and the address of the page keeps the choice. At first the features stand in their tree, the tasks by checkpoint and the issues by class, with the discussions first. In every list the priority and the type of an item stand before its title, and the titles stand under one another. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
 
 The file holds everything it needs, loads nothing but itself and is read with any browser:
 

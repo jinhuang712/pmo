@@ -16,7 +16,8 @@ Designs
 ├── 8 A look in doubt is drawn as three options before it is built — the owner judges a picture in seconds, and a built page that misses costs a day  [three-options-first]
 ├── 9 An opened item takes more than half of the page — the list has the room until something is opened, and then the text has it  [opened-item-wide]
 ├── 10 Away from its own panel, an item says in a word what it is — a symbol alone does not tell an issue from a feature  [kind-in-words]
-└── 11 Labels stand before the title, and titles stand under one another — a symbol at the far end of a row is a long way from the name it belongs to  [labels-first]
+├── 11 Labels stand before the title, and titles stand under one another — a symbol at the far end of a row is a long way from the name it belongs to  [labels-first]
+└── 12 Choices lie open on the page, and a menu is short — a person sees what there is to choose without opening anything  [choices-lie-open]
 ```
 
 ---
@@ -149,3 +150,18 @@ The owner asked for it on 2026-12-08: a label hangs in front and is no suffix, a
 - Each label has a place of its own. A list or a block where no row has a label gives its place up.
 - A group starts at the edge, and the labels of its rows are the first step of the tree.
 - A group that says the priority or the class of its rows leaves that label out of them.
+
+---
+
+## 12 Choices lie open on the page, and a menu is short
+<a id="choices-lie-open"></a>
+
+`choices-lie-open`
+
+a person sees what there is to choose without opening anything
+
+The owner said on 2026-12-08: no nested menus, as much as possible at a glance, and a little menu in place of a large one.
+
+- A choice that is made often, with few values, stands on the page as symbols, and one press makes it.
+- A menu is for what is seldom used. It has one level and a handful of lines, and it never scrolls.
+- What lies open keeps its place. A choice that leaves nothing turns pale and does not go away.

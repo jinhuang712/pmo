@@ -1,9 +1,10 @@
-// How a list of work is arranged: what it keeps, what it is grouped by and what it is sorted by. Each is a button in the bar, with a menu under it.
+// How a list of work is arranged. What it keeps and what it is grouped by lie open on the page, and only the order has a menu, which is short.
 // The choice is kept in the URL, so a page that is loaded again or sent to someone shows the same list.
 (function () {
   "use strict";
-  const { h, add, state, hashFor, byId, isOpen, isClosed, isAway, prio, stage, into, out, openFirst, icon, statusIcon, prioMark, classOf, place, P } = PMO;
-  const ISSUE_CLASSES = ["discussion", "bug", "todo"], LIST = ["status", "priority", "type", "checkpoint", "effort", "tag"];
+  const { h, add, state, hashFor, byId, isOpen, isClosed, isAway, prio, stage, into, out, openFirst, icon, statusIcon, prioMark, classOf, place, choice, openOnly, P } = PMO;
+  // PICKED are the fields that filter: each value of theirs has a symbol. They stand in the order that a row has them in.
+  const ISSUE_CLASSES = ["discussion", "bug", "todo"], PICKED = ["priority", "type", "status"], GROUPS = ["tree"].concat(PICKED, ["checkpoint", "effort", "tag"]);
 
   /* ---- the fields of an item ---- */
   function capital(s) { return s && s[0].toUpperCase() + s.slice(1); }
@@ -20,52 +21,59 @@
   // many: the name of the groups. values: the groups in order. of: the groups an item is in. mark and name: how a group is shown. word: the group has no symbol that says it.
   // apart: a closed item has no place in these groups, since nothing is left to act on, so the closed ones follow in a block of their own.
   const FIELDS = {
-    status: { one: "Status", many: "Stages", sym: "f-status", values: () => P.statuses.map((s) => s.name), of: (it) => [it.status], mark: statusIcon, name: (s) => capital(s.replace("-", " ")) },
-    priority: { one: "Priority", many: "Priorities", sym: "f-priority", values: () => P.priorities.concat([""]), of: (it) => (isOpen(it) ? [it.priority] : []), mark: (p) => (p ? prioMark(p) : noPrio()), name: (p) => p || "No priority", apart: true, said: "prio" },
-    type: { one: "Type", many: "Types", sym: "f-type", values: typesOf, of: (it) => [classOf(it) || P.plainClass], mark: typeMark, name: capital, apart: true, said: "type" },
-    checkpoint: { one: "Checkpoint", many: "Checkpoints", sym: "roadmap", values: checkpoints, of: (it) => [(checkpointOf(it) || { id: "" }).id], mark: (id) => (id ? PMO.markOf(byId[id]) : statusIcon("")), name: (id) => (id ? PMO.ticks(byId[id].title) : "No checkpoint"), word: true, said: "checkpoint" },
-    effort: { one: "Effort", many: "Efforts", sym: "f-effort", values: () => P.efforts.concat([""]), of: (it) => [it.effort], mark: () => statusIcon(""), name: (e) => e || "No effort", word: true },
-    tag: { one: "Tag", many: "Tags", sym: "f-tag", values: (items) => Array.from(new Set(items.flatMap((it) => it.tags))).toSorted().concat([""]), of: (it) => (it.tags.length ? it.tags : [""]), mark: () => statusIcon(""), name: (t) => t || "No tag", word: true },
-    tree: { one: "Feature group", many: "Feature groups", sym: "features" },
-    none: { one: "No group", many: "Items", sym: "list", values: () => ["all"], of: () => ["all"] },
+    status: { one: "status", many: "Stages", values: () => P.statuses.map((s) => s.name), of: (it) => [it.status], mark: statusIcon, name: (s) => capital(s.replace("-", " ")) },
+    priority: { one: "priority", many: "Priorities", values: () => P.priorities.concat([""]), of: (it) => (isOpen(it) ? [it.priority] : []), mark: (p) => (p ? prioMark(p) : noPrio()), name: (p) => p || "No priority", apart: true, said: "prio" },
+    type: { one: "type", many: "Types", values: typesOf, of: (it) => [classOf(it) || P.plainClass], mark: typeMark, name: capital, apart: true, said: "type" },
+    checkpoint: { one: "checkpoint", many: "Checkpoints", values: checkpoints, of: (it) => [(checkpointOf(it) || { id: "" }).id], mark: (id) => (id ? PMO.markOf(byId[id]) : statusIcon("")), name: (id) => (id ? PMO.ticks(byId[id].title) : "No checkpoint"), word: true, said: "checkpoint" },
+    effort: { one: "effort", many: "Efforts", values: () => P.efforts.concat([""]), of: (it) => [it.effort], mark: () => statusIcon(""), name: (e) => e || "No effort", word: true },
+    tag: { one: "tag", many: "Tags", values: (items) => Array.from(new Set(items.flatMap((it) => it.tags))).toSorted().concat([""]), of: (it) => (it.tags.length ? it.tags : [""]), mark: () => statusIcon(""), name: (t) => t || "No tag", word: true },
+    tree: { one: "feature group", many: "Feature groups" },
+    none: { many: "Items", values: () => ["all"], of: () => ["all"] },
   };
+  function isIn(it, field, key) { return FIELDS[field].of(it).indexOf(key) >= 0; }
   // A field by which every item is the same arranges nothing.
   function varies(field, items) { return new Set(items.flatMap(FIELDS[field].of)).size > 1; }
-  function groupsOf(field, items) {
-    const f = FIELDS[field];
-    return f.values(items).map((key) => ({ key, rows: items.filter((it) => f.of(it).indexOf(key) >= 0) })).filter((g) => g.rows.length);
-  }
+  function groupsOf(field, items) { return FIELDS[field].values(items).map((key) => ({ key, rows: items.filter((it) => isIn(it, field, key)) })).filter((g) => g.rows.length); }
 
-  /* ---- what the list keeps: any of the values picked for a field, in every field that has a pick ---- */
+  /* ---- what the list keeps: any of the values picked in one field, and that for every field with a pick ---- */
   // A pick is a field and a value, such as "priority.P1". One that names no field here comes from an old link and counts for nothing.
   function fieldOf(pick) { return pick.split(".")[0]; }
-  function picks() { return state.pick.split(",").filter((p) => LIST.indexOf(fieldOf(p)) >= 0); }
-  function keeps(it) {
-    const all = picks();
-    return all.every((p) => all.some((q) => fieldOf(q) === fieldOf(p) && FIELDS[fieldOf(q)].of(it).indexOf(q.slice(q.indexOf(".") + 1)) >= 0));
+  function picks() { return state.pick.split(",").filter((p) => PICKED.indexOf(fieldOf(p)) >= 0); }
+  function passes(it, all) { return all.every((p) => all.some((q) => fieldOf(q) === fieldOf(p) && isIn(it, fieldOf(q), q.split(".")[1]))); }
+  function keeps(it) { return passes(it, picks()); }
+  // How many of these items the list would show. It follows the picks in the other fields. The priority and the type count what is open, until the reader asks for a stage.
+  function countOf(field, here) {
+    const others = picks().filter((p) => fieldOf(p) !== field), all = field === "status" || others.some((p) => fieldOf(p) === "status");
+    return here.filter((it) => passes(it, others) && (isOpen(it) || (all && !openOnly()))).length;
   }
-  // not: fields whose picks go with this one.
-  function toggled(pick, not) {
-    const all = picks().filter((p) => !not || not.indexOf(fieldOf(p)) < 0);
-    return (all.indexOf(pick) >= 0 ? all.filter((p) => p !== pick) : all.concat([pick])).join(",");
+  // A value with its number, which a press picks and the next lets go. It stays in its place, pale, while the picks leave nothing of it, and its number keeps its room, so that nothing moves under the pointer.
+  function keyOf(field, key, items) {
+    const on = picks(), pick = field + "." + key, lit = on.indexOf(pick) >= 0, here = items.filter((it) => isIn(it, field, key)), n = countOf(field, here);
+    if (!lit && !here.some((it) => field === "status" || isOpen(it))) { return null; }
+    const pale = !lit && (!n || on.some((p) => fieldOf(p) === field)), next = lit ? on.filter((p) => p !== pick) : on.concat([pick]);
+    return h("a", { class: "key" + (pale ? " is-off" : ""), href: hashFor({ pick: next.join(",") }), "aria-current": lit ? "true" : null, title: n + " " + FIELDS[field].name(key) }, FIELDS[field].mark(key), h("b", { class: "key-num", style: "min-width:" + String(here.length).length + "ch", text: n }));
+  }
+  function keys(items) {
+    const open = items.filter(isOpen), on = picks().map(fieldOf), shown = PICKED.filter((f) => f === "status" || on.indexOf(f) >= 0 || varies(f, open));
+    return shown.map((f) => h("span", { class: "keys", role: "group", "aria-label": "Filter by " + FIELDS[f].one }, FIELDS[f].values(items).filter((v) => v !== P.plainClass).map((v) => keyOf(f, v, items))));
   }
 
-  /* ---- the order: one field after another, each up or down ---- */
+  /* ---- the order: one field, up or down. What it leaves equal stays in the usual order of the list. ---- */
   function last(i) { return i < 0 ? Infinity : i; }
-  const RANKS = {
-    priority: (it) => (isOpen(it) ? prio(it) : Infinity), status: stage, type: (it) => last(P.classes.concat(ISSUE_CLASSES).indexOf(classOf(it))), effort: (it) => last(P.efforts.indexOf(it.effort)),
-    changed: (it) => (it.time ? -it.time.changed : Infinity),
-  };
-  const SORTS = { priority: "Priority", status: "Status", type: "Type", effort: "Effort", changed: "Last change", title: "Title" }, SORT_SYMBOLS = { changed: "clock", title: "letters" };
-  function sorts() { return state.sort.split(",").map((s) => ({ field: s.replace("-", ""), down: s[0] === "-" })).filter((s) => SORTS[s.field]); }
+  const RANKS = { priority: (it) => (isOpen(it) ? prio(it) : Infinity), status: stage, effort: (it) => last(P.efforts.indexOf(it.effort)), changed: (it) => (it.time ? -it.time.changed : Infinity) };
+  const SORTS = { priority: ["Priority", "f-priority"], status: ["Status", "f-status"], effort: ["Effort", "f-effort"], changed: ["Last change", "clock"], title: ["Title", "letters"] };
+  function sorted() {
+    const field = state.sort.replace("-", "");
+    return SORTS[field] ? { field, down: state.sort[0] === "-" } : null;
+  }
   function compare(field, a, b) {
     if (field === "title") { return a.title.localeCompare(b.title); }
     const x = RANKS[field](a), y = RANKS[field](b);
     return x === y ? 0 : x - y;
   }
-  // Open comes before completed, unless the reader sorts by status. usual: the fields that sort a list when the reader has picked none.
+  // Open comes before completed, unless the reader sorts by status.
   function ordered(items, usual) {
-    const by = sorts().length ? sorts() : (usual || []).map((field) => ({ field })), staged = by.some((s) => s.field === "status");
+    const now = sorted(), by = (now ? [now] : []).concat((usual || []).map((field) => ({ field }))), staged = now && now.field === "status";
     return items.toSorted((a, b) => {
       const first = staged ? 0 : isClosed(a.status) - isClosed(b.status);
       return first || by.reduce((d, s) => d || (s.down ? -1 : 1) * compare(s.field, a, b), 0) || a.pos - b.pos;
@@ -76,56 +84,30 @@
     return field === "changed" ? items.some((it) => it.time) : varies(field, items);
   }
   // A press sorts by the field, the next turns it round, and the third lets it go.
-  function nextSort(field) {
-    const all = state.sort ? state.sort.split(",") : [], at = all.findIndex((s) => s.replace("-", "") === field);
-    if (at < 0) { return all.concat([field]).join(","); }
-    return (all[at] === field ? all.with(at, "-" + field) : all.toSpliced(at, 1)).join(",");
-  }
+  function nextSort(field) { return { [field]: "-" + field, ["-" + field]: "" }[state.sort] ?? field; }
 
-  /* ---- the menus ---- */
-  // shown: the menu that is open. touched: the line that was pressed last, which keeps the focus when the page is drawn again. scrolled: how far down its menu was.
-  let shown = "", touched = "", scrolled = 0;
+  // shown: whether the menu is open. touched: the line that was pressed last, which keeps the focus when the page is drawn again.
+  let shown = false, touched = "";
   function closeMenu() {
     const was = shown, menu = document.querySelector(".menu");
-    shown = "";
+    shown = false;
     if (menu) {
       menu.previousSibling.setAttribute("aria-expanded", "false");
       if (menu.contains(document.activeElement)) { menu.previousSibling.focus(); }
       menu.remove();
     }
-    return !!was;
+    return was;
   }
-  function line(key, change, on, parts) {
-    const a = h("a", { class: "menu-line", href: hashFor(change), "aria-current": on ? "true" : null, onclick: () => { touched = key; scrolled = a.parentNode.scrollTop; } }, parts);
-    if (key && touched === key) { touched = ""; queueMicrotask(() => { a.parentNode.scrollTop = scrolled; a.focus({ preventScroll: true }); }); }
+  function sortLine(field, now) {
+    const [name, sym] = SORTS[field], on = now && now.field === field;
+    const a = h("a", { class: "menu-line", href: hashFor({ sort: nextSort(field) }), "aria-current": on ? "true" : null, onclick: () => { touched = field; } }, icon(sym), h("span", { class: "menu-name", text: name }), on ? icon("chevron", { cls: now.down ? "is-up" : "" }) : null);
+    if (touched === field) { touched = ""; queueMicrotask(() => a.focus({ preventScroll: true })); }
     return a;
   }
-  function label(text) { return h("span", { class: "menu-name fades" }, text); }
-  function filterMenu(items, fields) {
-    const on = picks();
-    return [line("clear", { pick: "" }, !on.length, [icon("list"), label("Everything"), h("span", { class: "ties-count", text: items.length })]),
-      fields.filter((f) => varies(f, items)).map((f) => [h("p", { class: "menu-head", text: FIELDS[f].one }),
-        groupsOf(f, items).map((g) => line(f + "." + g.key, { pick: toggled(f + "." + g.key) }, on.indexOf(f + "." + g.key) >= 0, [FIELDS[f].mark(g.key), label(FIELDS[f].name(g.key)), h("span", { class: "ties-count", text: g.rows.length })]))])];
-  }
-  // A list has one grouping, so a press settles it and shuts the menu.
-  function groupMenu(items, fields, now) {
-    const all = fields.filter((f) => !FIELDS[f].values || f === "none" || varies(f, items)).map((f) => line("", { group: f === fields[0] ? "" : f }, f === now, [icon(FIELDS[f].sym), label(FIELDS[f].one)]));
-    all.forEach((a) => a.addEventListener("click", () => { shown = ""; if (a.hasAttribute("aria-current")) { PMO.redraw(); } }));
-    return all;
-  }
-  function sortMenu(items) {
-    const by = sorts();
-    return Object.keys(SORTS).filter((f) => canSort(f, items)).map((f) => {
-      const at = by.findIndex((s) => s.field === f);
-      return line("sort." + f, { sort: nextSort(f) }, at >= 0, [icon(SORT_SYMBOLS[f] || FIELDS[f].sym), label(SORTS[f]), at < 0 ? null : [h("span", { class: "ties-count", text: by.length > 1 ? at + 1 : "" }), icon("chevron", { cls: by[at].down ? "is-up" : "" })]]);
-    });
-  }
-  function press(key) {
-    const again = shown === key;
-    closeMenu();
-    shown = again ? "" : key;
+  function press() {
+    if (!closeMenu()) { shown = true; }
     PMO.redraw();
-    document.querySelector("[data-tool=" + key + "]").focus({ preventScroll: true });
+    document.querySelector(".tool > button").focus({ preventScroll: true });
   }
   // The arrows go through the open menu, and not through the list behind it.
   function walk(e) {
@@ -135,27 +117,34 @@
     e.stopPropagation();
     lines[Math.max(0, Math.min(lines.length - 1, lines.indexOf(document.activeElement) + by))].focus();
   }
-  // says: the name of the button. lit: what it does now, as a number or a symbol, or nothing.
-  function tool(key, says, lit, fill) {
-    const open = shown === key;
+  function sortTool(items) {
+    const now = sorted();
     return h("div", { class: "tool", onkeydown: walk },
-      h("button", { class: "bar-view", type: "button", "data-tool": key, title: says, "aria-label": says, "aria-expanded": String(open), "aria-current": lit ? "true" : null, onclick: () => press(key) },
-        icon(key), lit ? h("span", { class: "tool-count" }, lit) : null),
-      open ? h("div", { class: "menu", role: "group", "aria-label": says }, fill()) : null);
-  }
-  // fields: what the list can be grouped by, its usual one first. A view with no such field, which is the matrix, can only be filtered.
-  function groupBy(fields) { return fields.indexOf(state.group) >= 0 ? state.group : fields[0]; }
-  function tools(items, fields) {
-    const now = groupBy(fields), filter = tool("filter", "Filter", picks().length, () => filterMenu(items, LIST));
-    return h("div", { class: "tools" }, filter, now ? [tool("group", "Group", now === fields[0] ? "" : icon(FIELDS[now].sym), () => groupMenu(items, fields, now)), tool("sort", "Sort", sorts().length, () => sortMenu(items))] : null);
+      h("button", { class: "bar-view", type: "button", title: "Sort", "aria-label": "Sort", "aria-expanded": String(shown), "aria-current": now ? "true" : null, onclick: press },
+        icon("sort", { cls: now && now.down ? "is-flipped" : "" }), now ? h("span", { class: "tool-by" }, icon(SORTS[now.field][1])) : null),
+      shown ? h("div", { class: "menu", role: "group", "aria-label": "Sort" }, Object.keys(SORTS).filter((f) => canSort(f, items)).map((f) => sortLine(f, now))) : null);
   }
   document.addEventListener("click", (e) => { if (shown && !e.target.closest(".tool")) { closeMenu(); } });
 
+  /* ---- the groups: a button for each field, and one more press on the lit one takes the groups away ---- */
+  // usual: what the view is grouped by at first. A tree is offered only where it is the usual one, and a board always has its columns.
+  function groupBy(items, usual) {
+    const board = state.view === "board", offered = GROUPS.filter((f) => f === usual || (f !== "tree" && varies(f, items)));
+    return { board, offered, usual, now: offered.concat(board ? [] : ["none"]).indexOf(state.group) < 0 ? usual : state.group };
+  }
+  function groupButton(f, { board, usual, now }) {
+    if (f === now && !board) { return choice("f-" + f, "No groups", { group: "none" }, true); }
+    return choice("f-" + f, "Group by " + FIELDS[f].one, { group: f === usual ? "" : f }, f === now);
+  }
+  function tools(items, groups) {
+    return [h("div", { class: "tools", role: "group", "aria-label": "Group" }, groups.offered.map((f) => groupButton(f, groups))), h("div", { class: "tools" }, sortTool(items))];
+  }
+
   /* ---- a list in groups ---- */
   function nothing() { return PMO.empty(picks().length ? "Nothing here passes the filter." : "Nothing here is open."); }
-  // key: the name of the list. usual: the fields that sort it. toRow: draws an item, and is told what its group says already.
-  function grouped(root, { key, all, fields, usual, toRow }) {
-    const by = groupBy(fields), f = FIELDS[by], kept = all.filter((it) => keeps(it) && (!PMO.openOnly() || isOpen(it))), live = kept.filter((it) => !isAway(it));
+  // key: the name of the list. by: the field of its groups. usual: the fields that sort it. toRow: draws an item, and is told what its group says already.
+  function grouped(root, by, { key, all, usual, toRow }) {
+    const f = FIELDS[by], kept = all.filter((it) => keeps(it) && (!openOnly() || isOpen(it))), live = kept.filter((it) => !isAway(it));
     if (!kept.length) { root.appendChild(nothing()); return; }
     const draw = (items) => ordered(items, usual).map((it) => toRow(it, f.said));
     groupsOf(by, f.apart ? live.filter(isOpen) : live).forEach((g) => {
@@ -166,5 +155,5 @@
       PMO.awayBlocks(key, kept, (it) => toRow(it, f.said))]);
   }
 
-  Object.assign(PMO, { FIELDS, noPrio, nothing, groupsOf, groupBy, picks, keeps, toggled, sorts, ordered, tools, grouped, closeMenu });
+  Object.assign(PMO, { FIELDS, nothing, groupsOf, groupBy, keeps, keys, sorted, ordered, tools, grouped, closeMenu });
 })();

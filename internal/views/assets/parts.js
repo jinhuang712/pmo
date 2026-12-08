@@ -108,15 +108,14 @@
   /* ---- what opens a panel: a bar cut into parts, then the ways to look ---- */
   // said: the sentence that the bar stands for, for a reader who cannot see the bar.
   // A part is as wide as the items it holds, and wears the colour of their stage or priority. The largest comes first.
-  // The symbols stand in a line of their own, in the same order, so a thin part keeps its symbol. seg: n, cls, mark, title, and pick for one that a press keeps in the list.
-  function meter(root, said, segs) {
-    const shown = segs.filter((s) => s.n).toSorted((a, b) => b.n - a.n), on = PMO.picks(), fields = Array.from(new Set(segs.filter((s) => s.pick).map((s) => s.pick.split(".")[0])));
-    // The parts are one row of choices, also where they stand for two fields.
-    const off = (s) => (on.some((p) => segs.some((x) => x.pick === p)) && on.indexOf(s.pick) < 0 ? " is-off" : ""), others = (s) => fields.filter((f) => s.pick.split(".")[0] !== f);
-    const key = (s) => h(s.pick ? "a" : "span", { class: "key" + off(s), title: s.title, href: s.pick ? hashFor({ pick: PMO.toggled(s.pick, others(s)) }) : null }, s.mark, h("b", { class: "key-num", text: s.n }));
+  // Under a bar of work stand the keys that filter it, and what the filter leaves out pales in the bar. Under any other bar stand the symbols of its parts, in the same order, so a thin part keeps its symbol.
+  // seg: items or n, cls, mark, title.
+  function meter(root, said, segs, keys) {
+    const size = (s) => (s.items ? s.items.length : s.n), shown = segs.filter(size).toSorted((a, b) => size(b) - size(a));
+    const full = (s) => (s.items ? ";--full:" + 100 * s.items.filter(PMO.keeps).length / size(s) + "%" : "");
     root.appendChild(h("div", { class: "meter" },
-      h("div", { class: "meter-bar", role: "img", "aria-label": said }, shown.map((s) => h("span", { class: "part " + s.cls + off(s), title: s.title, style: "flex-grow:" + s.n }))),
-      h("div", { class: "meter-key" }, shown.map(key))));
+      h("div", { class: "meter-bar", role: "img", "aria-label": said }, shown.map((s) => h("span", { class: "part " + s.cls, title: s.title, style: "flex-grow:" + size(s) + full(s) }))),
+      h("div", { class: "meter-key" }, keys || h("span", { class: "keys" }, shown.map((s) => h("span", { class: "key", title: s.title }, s.mark, h("b", { class: "key-num", text: s.n })))))));
   }
   // A panel with no bar opens with a sentence: the search does, since it has to say what it looked for.
   function lead(root, first, more) {
@@ -138,5 +137,5 @@
   // A person reads this page and never runs pmo, so an empty panel names no command.
   function empty(text) { return h("div", { class: "empty" }, h("p", { text: text })); }
 
-  Object.assign(PMO, { folded, kindName, kindWord, ticks, sentence, classOf, typeMark, labels, rowClass, when, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, bar, head, empty });
+  Object.assign(PMO, { folded, kindName, kindWord, ticks, sentence, classOf, typeMark, labels, rowClass, when, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, choice, bar, head, empty });
 })();

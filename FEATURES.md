@@ -492,14 +492,14 @@ The owner said on 2026-12-08 that the roadmap, the features and the other panels
 
 a person picks the fields that a list or a board follows
 
-The owner asked for it on 2026-12-08, with the bar of a Lark table as the example: tools for filtering, grouping and sorting in place of fixed views.
+The owner asked for it on 2026-12-08, with the bar of a Lark table as the example: tools for filtering, grouping and sorting in place of fixed views. The first build had a menu for each of the three, and the owner found the menus too large. [12 Choices lie open on the page, and a menu is short](DESIGNS.md#choices-lie-open) is the rule that came of it.
 
-- Three buttons stand beside the views: filter, group and sort. A button is lit while it does something, and says how many fields or which one.
-- Values of one field widen a filter, and a second field narrows it.
-- A press on a field sorts by it, the next turns it round, and the third lets it go. Several fields sort one after another.
-- A press on a number under the bar of a panel keeps those items only.
+- **Filter**: the numbers under the bar of a panel. Values of one field widen the filter, and a second field narrows it. Each number says what the list would show of it, and the bar pales where the filter leaves something out.
+- **Group**: a button for each field. One more press on the lit one takes the groups away.
+- **Sort**: the one menu. A press on a field sorts by it, the next turns it round, and the third lets it go.
 - In the tree of features, a feature that the filter leaves out stays, quieter, while one under it passes.
 - A field by which every item is the same is not offered.
+- A checkpoint and a tag group the list and do not filter it, since they have too many values to lie open. The contents on the left go to one of them.
 
 A choice lives in the address of the page. It cannot be saved under a name.
 

@@ -106,7 +106,7 @@ a board, a summary and search over the same items
 - ⬜ [10 The HTML page is not proven by a person](ISSUES.md#html-page-unseen)
 - ⬜ [12 The page shows every kind in one tree](ISSUES.md#page-tree-mixes-kinds)
 - ⬜ [13 The page's design did not pass its first reader](ISSUES.md#page-design-rejected)
-- ⬜ [16 The dashboard draws 1.1 as a stop beside 1](ISSUES.md#dashboard-flat-checkpoints)
+- 🚫 [16 The dashboard draws 1.1 as a stop beside 1](ISSUES.md#dashboard-flat-checkpoints)
 
 ---
 

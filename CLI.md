@@ -251,7 +251,7 @@ One preset is built in. It is data in one place of the code, and no command read
 | `lead` | a `doc`, one for each | | the text before the title of its doc |
 | `section` | a `doc`, a `page` or a `section`, to 5 levels | | a heading in its doc |
 | `feature` | a `feature`, to 3 levels, or a `module` | a status | `FEATURES.md` |
-| `checkpoint` | a `checkpoint`, to 2 levels, or a `module` | a status | `ROADMAP.md` |
+| `checkpoint` | a `module` | a status | `ROADMAP.md` |
 | `issue` · `bug` | a `module`, or nothing | a status | `ISSUES.md` |
 | `task` | any item but a `module`, a `doc` or a `section` | a status | none yet |
 

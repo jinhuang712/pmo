@@ -523,6 +523,8 @@ a bar the project has to clear, such as a POC or an MVP, which works together wi
 
 A milestone is a gate on the same road as the checkpoints, and not a second plan. It is cleared when every checkpoint before it is reached and its own bar is met. The owner chose this on 2026-12-08 over a milestone that picks features across checkpoints, which would be a second plan to keep in step with the first.
 
+Checkpoints have one level since 2026-12-08, which the owner agreed to. Five of the owner's 14 other roadmaps had a second level, and it held mostly features and clean-up tasks, which have kinds of their own here. Where it held real checkpoints, the first level was a larger goal, which is a milestone now. A second level can be allowed again later without harm, while taking one away would mean moving items in every store.
+
 ### 5.9 Releases
 <a id="releases"></a>
 

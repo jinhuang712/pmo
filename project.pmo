@@ -691,7 +691,7 @@ One preset is built in. It is data in one place of the code, and no command read
 | `lead` | a `doc`, one for each | | the text before the title of its doc |
 | `section` | a `doc`, a `page` or a `section`, to 5 levels | | a heading in its doc |
 | `feature` | a `feature`, to 3 levels, or a `module` | a status | `FEATURES.md` |
-| `checkpoint` | a `checkpoint`, to 2 levels, or a `module` | a status | `ROADMAP.md` |
+| `checkpoint` | a `module` | a status | `ROADMAP.md` |
 | `issue` · `bug` | a `module`, or nothing | a status | `ISSUES.md` |
 | `task` | any item but a `module`, a `doc` or a `section` | a status | none yet |
 
@@ -737,9 +737,9 @@ kind: issue
 
 title: The dashboard draws 1.1 as a stop beside 1
 
-summary: the store nests checkpoints to 2 levels, and the prototype's roadmap shows them flat
+summary: checkpoints have one level since 2026-12-08, so there is no 1.1 to draw
 
-status: agreed
+status: not-planned
 
 priority: P1
 
@@ -1409,6 +1409,8 @@ rank: p
 
 ---
 A milestone is a gate on the same road as the checkpoints, and not a second plan. It is cleared when every checkpoint before it is reached and its own bar is met. The owner chose this on 2026-12-08 over a milestone that picks features across checkpoints, which would be a second plan to keep in step with the first.
+
+Checkpoints have one level since 2026-12-08, which the owner agreed to. Five of the owner's 14 other roadmaps had a second level, and it held mostly features and clean-up tasks, which have kinds of their own here. Where it held real checkpoints, the first level was a larger goal, which is a milestone now. A second level can be allowed again later without harm, while taking one away would mean moving items in every store.
 
 == modules
 kind: feature

@@ -219,6 +219,7 @@ func TestPresetRefusals(t *testing.T) {
 		want string
 	}{
 		{"feature under a checkpoint", []string{"add", "feature", "Xylo", "--in", fx.c1}, "feature may sit"},
+		{"checkpoint under a checkpoint", []string{"add", "checkpoint", "Xylo", "--in", fx.c1}, "checkpoint may sit at the root or under module"},
 		{"unknown kind", []string{"add", "wizard", "Xylo"}, "kind"},
 		{"bad status", []string{"add", "feature", "Xylo", "--status", "bogus"}, "status"},
 		{"bad priority", []string{"set", fx.f1, "priority=P9"}, "priority"},

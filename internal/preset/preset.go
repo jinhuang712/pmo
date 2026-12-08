@@ -110,7 +110,7 @@ var V1 = &Preset{
 		{Name: "lead", Role: RoleLead, Under: []string{"doc"}, NeedsParent: true, OnePerParent: true},
 		{Name: "section", Role: RoleSection, Under: []string{"doc", "page", "section"}, NeedsParent: true, MaxDepth: 5},
 		{Name: "feature", Under: []string{"feature", "module"}, MaxDepth: 3, Status: true, Class: true, Board: true},
-		{Name: "checkpoint", Under: []string{"checkpoint", "module"}, MaxDepth: 2, Status: true, Milestone: true},
+		{Name: "checkpoint", Under: []string{"module"}, Status: true, Milestone: true},
 		{Name: "issue", Under: []string{"module"}, Status: true, Board: true},
 		{Name: "bug", Under: []string{"module"}, Status: true, Board: true},
 		{Name: "task", AnyParent: true, Except: []string{"module", "doc", "section"}, Status: true, Board: true},

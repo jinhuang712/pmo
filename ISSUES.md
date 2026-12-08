@@ -23,7 +23,7 @@ Issues
 ├── ⬜ 13 The page's design did not pass its first reader — read by the owner on 2026-12-08 and found poor; the owner picked the workbench of three directions, rejected its first drawing as stock dashboard parts, and it is drawn again in design/page-prototype  [page-design-rejected]
 ├── ⬜ 14 There is no status for work on hold, halted or archived — a feature that is paused or stuck looks the same as one under way, and a closed item can never leave the daily views  [no-hold-status]
 ├── ✅ 15 A reference card once did not show in a test — the test server reset a connection, so a script was missing; with a longer queue 400 of 400 loads were drawn  [peek-card-flake]
-└── ⬜ 16 The dashboard draws 1.1 as a stop beside 1 — the store nests checkpoints to 2 levels, and the prototype's roadmap shows them flat  [dashboard-flat-checkpoints]
+└── 🚫 16 The dashboard draws 1.1 as a stop beside 1 — checkpoints have one level since 2026-12-08, so there is no 1.1 to draw  [dashboard-flat-checkpoints]
 ```
 
 ---
@@ -214,9 +214,9 @@ the test server reset a connection, so a script was missing; with a longer queue
 ### 16 The dashboard draws 1.1 as a stop beside 1
 <a id="dashboard-flat-checkpoints"></a>
 
-`dashboard-flat-checkpoints` · ⬜ agreed · P1
+`dashboard-flat-checkpoints` · 🚫 not planned · P1
 
-the store nests checkpoints to 2 levels, and the prototype's roadmap shows them flat
+checkpoints have one level since 2026-12-08, so there is no 1.1 to draw
 
 **Blocks** (1):
 

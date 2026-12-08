@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pmo: three ways to open the roadmap</title>
+<link rel="stylesheet" href="page-prototype/theme.css">
+<style>
+  :root { --rail: light-dark(#D4D4D8, #3F3F46); }
+  body { margin: 0; padding: 40px 48px; background: var(--bg); color: var(--ink); font: 13px/20px var(--sans); -webkit-font-smoothing: antialiased; }
+  .opt { display: grid; grid-template-columns: 44px 900px; align-items: center; padding: 34px 0; border-top: 1px solid var(--line); }
+  .opt:first-child { border-top: 0; }
+  .letter { font-size: 22px; font-weight: 600; }
+  svg { display: block; overflow: visible; }
+  text { font-size: 13px; fill: var(--ink-3); text-anchor: middle; }
+  .now { fill: var(--ink); font-weight: 600; }
+  .gate { fill: var(--ink); font-weight: 600; font-size: 12px; }
+  .ahead { fill: var(--ink-3); }
+  .start { text-anchor: start; }
+  .num { font-size: 12px; font-weight: 600; }
+  .on { fill: var(--bg); }
+  .base, .track { fill: none; stroke: var(--rail); stroke-width: 2; }
+  .done { fill: none; stroke: var(--verified); stroke-width: 2; stroke-linecap: round; }
+  .disc { fill: var(--verified); }
+  .hole { fill: var(--bg); }
+  .halo { fill: var(--verified); opacity: .18; }
+  .dim { fill: var(--rail); }
+</style>
+</head>
+<body>
+<div class="opt"><div class="letter">A</div><svg id="a" width="900" height="100"></svg></div>
+<div class="opt"><div class="letter">B</div><svg id="b" width="900" height="56"></svg></div>
+<div class="opt"><div class="letter">C</div><svg id="c" width="900" height="84"></svg></div>
+<script>
+(function () {
+  "use strict";
+  // The road of this project. The milestones are sample data.
+  const STOPS = [
+    { name: "The store works", part: 1 }, { name: "pmo manages itself", part: 1, gate: "POC" },
+    { name: "The whole doc set is in the store", part: 0.625, now: true }, { name: "Views", part: 0.5, gate: "MVP" },
+    { name: "Others can use it", part: 0, gate: "1.0" },
+  ];
+  const NOW = STOPS.findIndex((s) => s.now);
+  function el(root, tag, attrs, text) {
+    const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.keys(attrs).forEach((k) => e.setAttribute(k, attrs[k]));
+    if (text) { e.textContent = text; }
+    root.appendChild(e);
+  }
+  // A long name takes two lines.
+  function name(root, x, y, s, cls) {
+    const cut = s.name.length > 24 ? s.name.lastIndexOf(" ", s.name.length / 2 + 2) : s.name.length;
+    [s.name.slice(0, cut), s.name.slice(cut).trim()].forEach((t, i) => { if (t) { el(root, "text", { x: x, y: y + 18 * i, class: cls + (s.now ? " now" : "") }, t); } });
+  }
+  function line(root, from, to, y, cls) { el(root, "path", { d: "M" + from + " " + y + "H" + to, class: cls }); }
+  function arc(root, x, y, r, part) {
+    el(root, "circle", { cx: x, cy: y, r: r, class: "track" });
+    if (part) { el(root, "circle", { cx: x, cy: y, r: r, class: "done", pathLength: 1, "stroke-dasharray": part + " 1", transform: "rotate(-90 " + x + " " + y + ")" }); }
+  }
+
+  // A: numbered stops at even steps on one unbroken line. A milestone is a mark across the line, with its name above.
+  function stations(root) {
+    const y = 40, step = 186, x = (i) => 62 + step * i;
+    line(root, x(0), x(4) + step / 2, y, "base");
+    line(root, x(0), x(NOW), y, "done");
+    STOPS.forEach((s, i) => {
+      const full = s.part === 1;
+      el(root, "circle", { cx: x(i), cy: y, r: 12, class: "hole" });
+      if (full) { el(root, "circle", { cx: x(i), cy: y, r: 13, class: "disc" }); } else { arc(root, x(i), y, 12, s.part); }
+      el(root, "text", { x: x(i), y: y + 4.5, class: "num" + (full ? " on" : "") + (s.now ? " now" : "") }, String(i + 1));
+      name(root, x(i), y + 38, s, "");
+      if (s.gate) {
+        const at = x(i) + step / 2;
+        el(root, "path", { d: "M" + at + " " + (y - 7) + "V" + (y + 7), class: full ? "done" : "base" });
+        el(root, "text", { x: at, y: y - 15, class: "gate" + (full ? "" : " ahead") }, s.gate);
+      }
+    });
+  }
+
+  // B: small dots, and milestones written into the line. Only the checkpoint of now has its name.
+  function beads(root) {
+    const y = 14, step = 186, x = (i) => 12 + step * i;
+    line(root, x(0), x(4) + step / 2, y, "base");
+    line(root, x(0), x(NOW), y, "done");
+    STOPS.forEach((s, i) => {
+      if (s.now) { el(root, "circle", { cx: x(i), cy: y, r: 11, class: "halo" }); }
+      el(root, "circle", { cx: x(i), cy: y, r: 5.5, class: i <= NOW ? "disc" : "dim" });
+      if (s.now) { el(root, "text", { x: x(i), y: y + 34, class: "now" }, s.name); }
+      if (s.gate) {
+        const at = x(i) + step / 2;
+        el(root, "rect", { x: at - 24, y: y - 10, width: 48, height: 20, class: "hole" });
+        el(root, "text", { x: at, y: y + 4.5, class: "gate" + (s.part === 1 ? "" : " ahead") }, s.gate);
+      }
+    });
+  }
+
+  // C: the milestones are chapters. Each has its name, its own line, and the checkpoints that lead to it.
+  function chapters(root) {
+    const y = 40, step = 178, gap = 20;
+    let left = 2, held = [];
+    STOPS.forEach((s) => {
+      held.push(s);
+      if (!s.gate) { return; }
+      const start = left, width = step * held.length - gap, whole = held.every((x) => x.part === 1);
+      el(root, "text", { x: start, y: 16, class: "start " + (whole || held.some((x) => x.now) ? "now" : "") }, s.gate);
+      held.forEach((x, i) => {
+        const from = start + step * i, to = from + step - gap;
+        line(root, from, to, y, "base");
+        if (x.part) { line(root, from, from + (to - from) * x.part, y, "done"); }
+        name(root, from, y + 24, x, "start");
+      });
+      left = start + width + gap + gap;
+      held = [];
+    });
+  }
+
+  stations(document.getElementById("a"));
+  beads(document.getElementById("b"));
+  chapters(document.getElementById("c"));
+})();
+</script>
+</body>
+</html>

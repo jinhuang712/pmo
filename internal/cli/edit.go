@@ -87,7 +87,7 @@ func (pf *placeFlags) nextTo(x *index.Index, m *store.Model, mode, ref, parent s
 type addSpec struct {
 	kind, title, body         string
 	status, priority, summary string
-	class, effort             string
+	class, effort, proof      string
 	tags                      stringList
 	bodyFlag, id, path        string
 	place                     placeFlags
@@ -100,6 +100,7 @@ func planAdd(c *call) (*step, error) {
 	c.fs.StringVar(&sp.priority, "priority", "", "priority of the item")
 	c.fs.StringVar(&sp.class, "class", "", "class of the item: what it is worth")
 	c.fs.StringVar(&sp.effort, "effort", "", "effort of the item: how large the work is")
+	c.fs.StringVar(&sp.proof, "proof", "", "what proved the item")
 	c.fs.Var(&sp.tags, "tag", "a tag of the item; the flag may repeat")
 	c.fs.StringVar(&sp.summary, "summary", "", "summary of the item")
 	c.fs.StringVar(&sp.bodyFlag, "body", "", "body: - for stdin or @<file>")
@@ -170,7 +171,7 @@ func (c *call) newItem(m *store.Model, x *index.Index, sp addSpec, parent string
 	if c.p.HasStatus(sp.kind) {
 		it.Status = c.p.FirstStatus()
 	}
-	for _, f := range []struct{ name, val string }{{"status", sp.status}, {"priority", sp.priority}, {"class", sp.class}, {"effort", sp.effort}, {"summary", sp.summary}, {"path", sp.path}} {
+	for _, f := range []struct{ name, val string }{{"status", sp.status}, {"priority", sp.priority}, {"class", sp.class}, {"effort", sp.effort}, {"proof", sp.proof}, {"summary", sp.summary}, {"path", sp.path}} {
 		if f.val == "" {
 			continue
 		}
@@ -211,6 +212,8 @@ func fieldOf(it *store.Item, field string) (dst *string, required bool, ok bool)
 		return &it.Summary, false, true
 	case "status":
 		return &it.Status, false, true
+	case "proof":
+		return &it.Proof, false, true
 	case "path":
 		return &it.Path, false, true
 	case "priority":
@@ -240,7 +243,7 @@ func assign(it *store.Item, field, value string) error {
 	}
 	dst, required, ok := fieldOf(it, field)
 	if !ok {
-		return usageErr("%q cannot be set; set changes title, summary, status, priority, class, effort, path and kind (use move for the place)", field)
+		return usageErr("%q cannot be set; set changes title, summary, status, proof, priority, class, effort, path and kind (use move for the place)", field)
 	}
 	if value == "" && required {
 		return fail("%s is required and cannot be empty", field)
@@ -284,30 +287,47 @@ func planSet(c *call) (*step, error) {
 	return &step{
 		apply: func(m *store.Model, x *index.Index) error {
 			var err error
-			id, err = applySet(m, x, sp)
+			id, err = c.applySet(m, x, sp)
 			return err
 		},
 		show: itemLine(&id),
 	}, nil
 }
 
-func applySet(m *store.Model, x *index.Index, sp setSpec) (string, error) {
+func (c *call) applySet(m *store.Model, x *index.Index, sp setSpec) (string, error) {
 	id, err := x.Resolve(sp.ref)
 	if err != nil {
 		return "", fail("%v", err)
 	}
 	it := m.Items[id]
+	was := *it
 	for _, a := range sp.assigns {
 		if err := assign(it, a[0], a[1]); err != nil {
 			return "", err
 		}
 	}
+	followStatus(c.p, it, was)
 	if sp.bodyFlag != "" {
 		if it.Body, err = resolveRefs(x, sp.body); err != nil {
 			return "", err
 		}
 	}
 	return id, nil
+}
+
+// followStatus keeps the fields that depend on the status in step with it. An item that goes beside the main line keeps
+// the stage it left, and one that comes back drops it. Work that is taken up again is no longer proven, so its old proof goes.
+func followStatus(p *preset.Preset, it *store.Item, was store.Item) {
+	switch {
+	case !p.IsSide(it.Status):
+		it.From = ""
+	case it.From == "" && !p.IsSide(was.Status):
+		it.From = was.Status
+	}
+	reopened := was.Status == p.DoneStatus && it.Status != p.DoneStatus && !p.IsSide(it.Status)
+	if reopened && it.Proof == was.Proof {
+		it.Proof = ""
+	}
 }
 
 func parseAssigns(words []string) ([][2]string, error) {

@@ -137,6 +137,8 @@ var scalars = []scalar{
 	{"title", func(i *store.Item) *string { return &i.Title }},
 	{"summary", func(i *store.Item) *string { return &i.Summary }},
 	{"status", func(i *store.Item) *string { return &i.Status }},
+	{"from", func(i *store.Item) *string { return &i.From }},
+	{"proof", func(i *store.Item) *string { return &i.Proof }},
 	{"priority", func(i *store.Item) *string { return &i.Priority }},
 	{"class", func(i *store.Item) *string { return &i.Class }},
 	{"effort", func(i *store.Item) *string { return &i.Effort }},
@@ -160,6 +162,7 @@ func mergeBoth(id string, b, o, t *store.Item) (*store.Item, []Conflict, error) 
 	out.Links = mergeSet(b.Links, o.Links, t.Links)
 	out.Was = mergeSet(b.Was, o.Was, t.Was)
 	out.Tags = mergeSet(b.Tags, o.Tags, t.Tags)
+	out.Files = mergeSet(b.Files, o.Files, t.Files)
 	body, bodyConflict, err := mergeBody(b.Body, o.Body, t.Body)
 	if err != nil {
 		return nil, nil, fmt.Errorf("item %s: %w", id, err)
@@ -222,7 +225,7 @@ func values(list []store.KV, key string) string {
 	return strings.Join(vs, "\n")
 }
 
-// mergeSet applies every addition and removal from either side, for links and former IDs.
+// mergeSet applies every addition and removal from either side, for links, former IDs, tags and files.
 func mergeSet[T comparable](b, o, t []T) []T {
 	var out []T
 	for _, l := range slices.Concat(b, o, t) {

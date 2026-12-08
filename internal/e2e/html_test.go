@@ -72,7 +72,7 @@ func TestHTMLPageIsOneSelfContainedFile(t *testing.T) {
 	if n := strings.Count(p.pmoOK("list"), "\n"); len(d.Items) != n {
 		t.Errorf("the data holds %d items, the store %d", len(d.Items), n)
 	}
-	if len(d.Summary.Scopes) != 3 || len(d.Preset.Statuses) != 7 || d.Project != filepath.Base(p.dir) {
+	if len(d.Summary.Scopes) != 3 || len(d.Preset.Statuses) != 10 || d.Project != filepath.Base(p.dir) {
 		t.Errorf("summary %d scopes, %d statuses, project %q", len(d.Summary.Scopes), len(d.Preset.Statuses), d.Project)
 	}
 	for _, it := range d.Items {

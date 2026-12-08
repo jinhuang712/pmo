@@ -66,12 +66,12 @@ func TestClassEffortAndTagsOnAnItem(t *testing.T) {
 		t.Errorf("list --json: %v %v", err, rows)
 	}
 	// set changes them, and an empty value removes them
-	p.pmoOK("set", "plain-one", "class=invalid", "effort=L")
+	p.pmoOK("set", "plain-one", "class=normal", "effort=L")
 	p.pmoOK("set", "push-back", "class=", "effort=")
 	if out := p.pmoOK("show", "push-back"); strings.Contains(out, "class:") || strings.Contains(out, "effort:") {
 		t.Errorf("an empty value removes the field:\n%s", out)
 	}
-	if out := p.pmoOK("show", "plain-one"); !strings.Contains(out, "class:    invalid") || !strings.Contains(out, "effort:   L") {
+	if out := p.pmoOK("show", "plain-one"); !strings.Contains(out, "class:    normal") || !strings.Contains(out, "effort:   L") {
 		t.Errorf("show:\n%s", out)
 	}
 }
@@ -206,7 +206,7 @@ func TestTagsMergeThroughGitAndClassConflicts(t *testing.T) {
 	q.git("commit", "-q", "-m", "base")
 	main = strings.TrimSpace(q.git("branch", "--show-current"))
 	q.git("checkout", "-q", "-b", "other")
-	q.pmoOK("set", "shared", "class=invalid")
+	q.pmoOK("set", "shared", "class=normal")
 	q.git("add", "-A")
 	q.git("commit", "-q", "-m", "other")
 	q.git("checkout", "-q", main)
@@ -214,7 +214,7 @@ func TestTagsMergeThroughGitAndClassConflicts(t *testing.T) {
 	q.git("add", "-A")
 	q.git("commit", "-q", "-m", "main")
 	r := run(q.dir, "", "git", "merge", "--no-edit", "other")
-	if r.code == 0 || !strings.Contains(r.err, `conflict shared class: ours "must-have", theirs "invalid"`) {
+	if r.code == 0 || !strings.Contains(r.err, `conflict shared class: ours "must-have", theirs "normal"`) {
 		t.Errorf("exit %d\n%s%s", r.code, r.out, r.err)
 	}
 }

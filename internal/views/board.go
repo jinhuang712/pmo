@@ -245,7 +245,7 @@ func (b *Board) Text() string {
 		}
 	}
 	if !b.All {
-		fmt.Fprintf(&out, "%d items at %s are not shown; --all shows them\n", b.Hidden, strings.Join(b.Closed, " or "))
+		fmt.Fprintf(&out, "%d items at %s are not shown; --all shows them\n", b.Hidden, orList(b.Closed))
 	}
 	return out.String()
 }
@@ -258,4 +258,13 @@ func writeItems(out *strings.Builder, items []BoardItem, indent string) {
 		}
 		fmt.Fprintf(out, "%s%s  %s  %s\n", indent, it.ID, pr, it.Title)
 	}
+}
+
+// orList joins names as a sentence does: "a, b or c".
+func orList(names []string) string {
+	if len(names) < 2 {
+		return strings.Join(names, "")
+	}
+	last := len(names) - 1
+	return strings.Join(names[:last], ", ") + " or " + names[last]
 }

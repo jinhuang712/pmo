@@ -101,6 +101,7 @@ func (p *parser) finish() {
 		p.cur.Body = NormalizeBody(strings.Join(p.body, "\n"))
 		p.cur.Was = sortedStrings(p.cur.Was)
 		p.cur.Tags = sortedStrings(p.cur.Tags)
+		p.cur.Files = sortedStrings(p.cur.Files)
 		p.cur.Extra = sortedKVs(p.cur.Extra)
 		p.cur.Links = sortedLinks(p.cur.Links)
 	}
@@ -204,6 +205,10 @@ func scalarOf(it *Item, key string) *string {
 		return &it.Summary
 	case "status":
 		return &it.Status
+	case "from":
+		return &it.From
+	case "proof":
+		return &it.Proof
 	case "priority":
 		return &it.Priority
 	case "class":
@@ -220,7 +225,7 @@ func scalarOf(it *Item, key string) *string {
 	return nil
 }
 
-// parseRepeated reads a key that may appear many times: was, link, or one the reader does not know.
+// parseRepeated reads a key that may appear many times: was, tag, file, link, or one the reader does not know.
 func parseRepeated(it *Item, key, val string) error {
 	switch key {
 	case "was":
@@ -233,6 +238,11 @@ func parseRepeated(it *Item, key, val string) error {
 			return fmt.Errorf("a tag must follow the rules of an ID: %s", IDRules)
 		}
 		it.Tags = append(it.Tags, val)
+	case "file":
+		if !ValidPath(val) {
+			return fmt.Errorf("file %q: %s", val, PathRules)
+		}
+		it.Files = append(it.Files, val)
 	case "link":
 		f := strings.Fields(val)
 		if len(f) != 2 {
@@ -284,6 +294,8 @@ func fieldLines(it *Item) []string {
 	add("title", it.Title)
 	add("summary", it.Summary)
 	add("status", it.Status)
+	add("from", it.From)
+	add("proof", it.Proof)
 	add("priority", it.Priority)
 	add("class", it.Class)
 	add("effort", it.Effort)
@@ -295,6 +307,9 @@ func fieldLines(it *Item) []string {
 	}
 	for _, t := range sortedStrings(it.Tags) {
 		add("tag", t)
+	}
+	for _, f := range sortedStrings(it.Files) {
+		add("file", f)
 	}
 	for _, kv := range sortedKVs(it.Extra) {
 		add(kv.Key, kv.Value)

@@ -355,7 +355,7 @@ func TestTagsMergeLikeLinksAndClassIsAScalar(t *testing.T) {
 	}
 	got, cs = run(t, withClass("magical"), withClass("must-have"), withClass("magical"))
 	wantClean(t, got, cs, withClass("must-have"))
-	_, cs = run(t, withClass("magical"), withClass("must-have"), withClass("invalid"))
+	_, cs = run(t, withClass("magical"), withClass("must-have"), withClass("normal"))
 	if len(cs) != 1 || cs[0].Field != "class" {
 		t.Errorf("conflicts: %v", cs)
 	}

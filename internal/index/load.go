@@ -14,7 +14,7 @@ const schema = `
 CREATE TABLE items (
   id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL,
   status TEXT NOT NULL, priority TEXT NOT NULL, parent TEXT NOT NULL, rank TEXT NOT NULL,
-  filepath TEXT NOT NULL, class TEXT NOT NULL, effort TEXT NOT NULL,
+  filepath TEXT NOT NULL, class TEXT NOT NULL, effort TEXT NOT NULL, stage TEXT NOT NULL, proof TEXT NOT NULL,
   eparent TEXT, ord INTEGER NOT NULL, kn INTEGER NOT NULL
 );
 CREATE TABLE tags (id TEXT NOT NULL, tag TEXT NOT NULL, PRIMARY KEY (id, tag));
@@ -109,11 +109,12 @@ type inserter struct {
 	item, items, tag, former, link *sql.Stmt
 	pending                        []any // the columns of the items that wait for a batch to fill
 	bodies                         map[string]string
+	files                          map[string][]string
 }
 
 // The items go in many to a statement, which is much faster than one by one.
 const (
-	itemCols  = 14
+	itemCols  = 16
 	itemBatch = 64
 )
 
@@ -153,7 +154,7 @@ func (x *Index) insertAll(ctx context.Context, m *store.Model) error {
 		return err
 	}
 	defer closeAll(st)
-	in := &inserter{ctx: ctx, item: st[0], items: st[1], tag: st[2], former: st[3], link: st[4], bodies: map[string]string{}}
+	in := &inserter{ctx: ctx, item: st[0], items: st[1], tag: st[2], former: st[3], link: st[4], bodies: map[string]string{}, files: map[string][]string{}}
 	pos := siblingPositions(m)
 	for _, id := range m.IDs() {
 		if err := in.insert(m.Items[id], pos[id]); err != nil {
@@ -168,7 +169,7 @@ func (x *Index) insertAll(ctx context.Context, m *store.Model) error {
 	if err := tx.Commit(); err != nil {
 		return err
 	}
-	x.bodies = in.bodies
+	x.bodies, x.files = in.bodies, in.files
 	return nil
 }
 
@@ -215,8 +216,11 @@ func (in *inserter) insert(it *store.Item, pos position) error {
 	if it.Body != "" {
 		in.bodies[it.ID] = it.Body // bodies stay out of the tables: they are large and few queries ask for them
 	}
+	if len(it.Files) > 0 {
+		in.files[it.ID] = it.Files
+	}
 	in.pending = append(in.pending, it.ID, it.Kind, it.Title, it.Summary, it.Status, it.Priority, it.Parent, it.Rank,
-		it.Path, it.Class, it.Effort, pos.parent, pos.ord, pos.kn)
+		it.Path, it.Class, it.Effort, it.From, it.Proof, pos.parent, pos.ord, pos.kn)
 	if len(in.pending) == itemCols*itemBatch {
 		if _, err := in.items.ExecContext(in.ctx, in.pending...); err != nil {
 			return err

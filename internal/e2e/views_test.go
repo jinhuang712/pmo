@@ -15,7 +15,7 @@ add feature "Push back" --in app --priority P0 --class must-have --effort S --st
 add feature "Keep the context" --in app --priority P1 --class magical --effort M --status agreed
 add feature "Merge docs" --in app --class magical --effort S --status idea --body @merge.md
 add feature "Old thing" --in app --class must-have --effort L --status verified
-add feature "Lib feature" --in lib --priority P1 --class better-to-have --effort XL --status specced
+add feature "Lib feature" --in lib --priority P1 --class good-to-have --effort XL --status specced
 add feature "Unrated" --status idea
 add checkpoint "First checkpoint" --in app --status verified
 add checkpoint "Second checkpoint" --in app --status building
@@ -39,7 +39,7 @@ func viewsProject(t *testing.T) *project {
 
 func TestBoard(t *testing.T) {
 	p := viewsProject(t)
-	closed := "1 items at verified or not-planned are not shown; --all shows them\n"
+	closed := "1 items at verified, not-planned or archived are not shown; --all shows them\n"
 	want := "💭 idea (3)\n  it-is-slow  P0  It is slow\n  merge-docs  -  Merge docs\n  unrated  -  Unrated\n" +
 		"⬜ agreed (2)\n  keep-the-context  P1  Keep the context\n  write-tests  P2  Write tests\n" +
 		"📐 specced (1)\n  lib-feature  P1  Lib feature\n" +
@@ -64,7 +64,7 @@ func TestBoard(t *testing.T) {
 	if strings.Contains(byClass, "not shown") {
 		t.Error("with --all nothing is hidden, and no line says so")
 	}
-	if got := p.pmoOK("board", "bug", "issue"); got != "💭 idea (1)\n  it-is-slow  P0  It is slow\n🟨 building (1)\n  it-crashes  P1  It crashes\n0 items at verified or not-planned are not shown; --all shows them\n" {
+	if got := p.pmoOK("board", "bug", "issue"); got != "💭 idea (1)\n  it-is-slow  P0  It is slow\n🟨 building (1)\n  it-crashes  P1  It crashes\n0 items at verified, not-planned or archived are not shown; --all shows them\n" {
 		t.Errorf("board bug issue:\n%s", got)
 	}
 	inApp := p.pmoOK("board", "--in", "app", "--all")
@@ -134,19 +134,17 @@ func TestSummary(t *testing.T) {
 
 func TestMatrix(t *testing.T) {
 	p := viewsProject(t)
-	want := "                    S           M                 L  XL           (none)\n" +
-		"------------------  ----------  ----------------  -  -----------  -------\n" +
-		"must-have           push-back   ·                 ·  ·            ·\n" +
-		"magical             merge-docs  keep-the-context  ·  ·            ·\n" +
-		"better-to-have      ·           ·                 ·  lib-feature  ·\n" +
-		"invalid             ·           ·                 ·  ·            ·\n" +
-		"better-not-to-have  ·           ·                 ·  ·            ·\n" +
-		"(none)              ·           ·                 ·  ·            unrated\n" +
-		"5 open features, 4 with class and effort\n"
+	want := "              S           M                 L  XL           (none)\n" +
+		"------------  ----------  ----------------  -  -----------  -------\n" +
+		"magical       merge-docs  keep-the-context  ·  ·            ·\n" +
+		"must-have     push-back   ·                 ·  ·            ·\n" +
+		"good-to-have  ·           ·                 ·  lib-feature  ·\n" +
+		"normal        ·           ·                 ·  ·            unrated\n" +
+		"5 open features, 4 with an effort\n"
 	if got := p.pmoOK("matrix"); got != want {
 		t.Errorf("matrix:\n%s\nwant:\n%s", got, want)
 	}
-	if got := p.pmoOK("matrix", "--in", "app"); !strings.HasSuffix(got, "3 open features, 3 with class and effort\n") || strings.Contains(got, "lib-feature") {
+	if got := p.pmoOK("matrix", "--in", "app"); !strings.HasSuffix(got, "3 open features, 3 with an effort\n") || strings.Contains(got, "lib-feature") {
 		t.Errorf("matrix --in app:\n%s", got)
 	}
 	var m struct {
@@ -166,9 +164,9 @@ func TestMatrixWrapsAWideCellAndLinesUp(t *testing.T) {
 	p.add("feature", "Other", "--class", "magical", "--effort", "S")
 	got := p.pmoOK("matrix")
 	wantRows := []string{
-		"magical             other  aaaaaaaaaaaa-1, aaaaaaaaaaaa-2,  ·  ·   ·",
-		"                           aaaaaaaaaaaa-3, aaaaaaaaaaaa-4,",
-		"                           aaaaaaaaaaaa-5",
+		"magical       other  aaaaaaaaaaaa-1, aaaaaaaaaaaa-2,  ·  ·   ·",
+		"                     aaaaaaaaaaaa-3, aaaaaaaaaaaa-4,",
+		"                     aaaaaaaaaaaa-5",
 	}
 	for _, w := range wantRows {
 		if !strings.Contains(got, w+"\n") {
@@ -182,7 +180,7 @@ func TestMatrixWrapsAWideCellAndLinesUp(t *testing.T) {
 			t.Errorf("a line is wider than the grid: %q", l)
 		}
 	}
-	if !strings.HasSuffix(got, "6 open features, 6 with class and effort\n") {
+	if !strings.HasSuffix(got, "6 open features, 6 with an effort\n") {
 		t.Errorf("last line:\n%s", got)
 	}
 }

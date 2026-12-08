@@ -2,7 +2,7 @@
 
 # Features
 
-Status: 💭 idea · ⬜ agreed · 📐 specced · 🟨 building · ❔ claimed · ✅ verified · 🚫 not planned.
+Status: 💭 idea · ⬜ agreed · 📐 specced · 🟨 building · ❔ claimed · ⏸️ on hold · 🟥 halted · ✅ verified · 🚫 not planned · 📦 archived.
 
 ## Summary
 
@@ -53,11 +53,11 @@ Features
 │   ├── ⬜ 5.7 Phases of a checkpoint — a checkpoint moves through a life of its own, such as planning, implementation, testing and delivery  [checkpoint-phases]
 │   ├── ⬜ 5.8 Milestones — a bar the project has to clear, such as a POC or an MVP, which works together with the checkpoints  [milestones]
 │   ├── ⬜ 5.9 Releases — a release tag, and what was delivered with it  [releases]
-│   ├── ⬜ 5.10 The life of an item — a state machine with one main line and the states beside it: on hold, halted, not planned and archived  [item-life]
+│   ├── 🟨 5.10 The life of an item — a state machine with one main line and the states beside it: on hold, halted, not planned and archived  [item-life]
 │   ├── ⬜ 5.11 UI and UX — what a person sees: each screen with its pictures, its prototype, the options that were tried and the verdict on each  [uiux]
 │   ├── ⬜ 5.12 Decisions — why the product works as it does: the choice, the reason and what was not chosen  [decisions]
 │   ├── ⬜ 5.13 Design rules — what all later work must follow, such as: open items come before completed ones  [design-rules]
-│   └── ⬜ 5.14 Feature types — magical, must-have, good-to-have and normal, in place of the five classes of today, and shown wherever a feature is shown  [feature-types]
+│   └── 🟨 5.14 Feature types — magical, must-have, good-to-have and normal, in place of the five classes of today, and shown wherever a feature is shown  [feature-types]
 └── ⬜ 6 The pmo plugin — a skill named `pmo` that tells an agent the project is managed by pmo, and a skill that opens the pmo dashboard  [pmo-plugin]
 ```
 
@@ -482,7 +482,7 @@ what a feature is worth and how large it is, for a view that weighs one against 
 
 **Relates** (1):
 
-- ⬜ [5.14 Feature types](#feature-types)
+- 🟨 [5.14 Feature types](#feature-types)
 
 ### 5.4 Tags
 <a id="tags"></a>
@@ -537,7 +537,7 @@ a release tag, and what was delivered with it
 ### 5.10 The life of an item
 <a id="item-life"></a>
 
-`item-life` · ⬜ agreed
+`item-life` · 🟨 building
 
 a state machine with one main line and the states beside it: on hold, halted, not planned and archived
 
@@ -603,7 +603,7 @@ A design is a rule that stays in force until it is changed. Its reason lives in 
 ### 5.14 Feature types
 <a id="feature-types"></a>
 
-`feature-types` · ⬜ agreed · P1
+`feature-types` · 🟨 building · P1
 
 magical, must-have, good-to-have and normal, in place of the five classes of today, and shown wherever a feature is shown
 

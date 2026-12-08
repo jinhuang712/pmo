@@ -2,7 +2,7 @@
 
 # Issues
 
-Status: 💭 idea · ⬜ agreed · 📐 specced · 🟨 building · ❔ claimed · ✅ verified · 🚫 not planned.
+Status: 💭 idea · ⬜ agreed · 📐 specced · 🟨 building · ❔ claimed · ⏸️ on hold · 🟥 halted · ✅ verified · 🚫 not planned · 📦 archived.
 
 ## Issues
 
@@ -202,7 +202,7 @@ a feature that is paused or stuck looks the same as one under way, and a closed 
 
 **Relates** (1):
 
-- ⬜ [5.10 The life of an item](FEATURES.md#item-life)
+- 🟨 [5.10 The life of an item](FEATURES.md#item-life)
 
 ---
 

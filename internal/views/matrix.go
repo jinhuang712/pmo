@@ -1,6 +1,7 @@
 package views
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -10,14 +11,14 @@ import (
 	"github.com/jinhuang712/pmo/internal/preset"
 )
 
-// Matrix is the open items that have a class, as a grid of class against effort.
+// Matrix is the open items of the kinds that have a class, as a grid of class against effort.
 type Matrix struct {
-	Classes []string `json:"classes"` // the rows, with "" for none last
+	Classes []string `json:"classes"` // the rows
 	Efforts []string `json:"efforts"` // the columns, with "" for none last
 	// Cells holds the IDs for each class and effort, by class and then by effort.
 	Cells map[string]map[string][]string `json:"cells"`
 	Open  int                            `json:"open"`  // how many open items there are
-	Rated int                            `json:"rated"` // how many of them have a class and an effort
+	Rated int                            `json:"rated"` // how many of them have an effort
 }
 
 // MakeMatrix collects the open items of the kinds that have a class.
@@ -27,7 +28,7 @@ func MakeMatrix(x *index.Index, p *preset.Preset, in string) (*Matrix, error) {
 		return nil, err
 	}
 	m := &Matrix{
-		Classes: append(slices.Clone(p.Classes), ""),
+		Classes: slices.Clone(p.Classes),
 		Efforts: append(slices.Clone(p.Efforts), ""),
 		Cells:   map[string]map[string][]string{},
 	}
@@ -36,18 +37,19 @@ func MakeMatrix(x *index.Index, p *preset.Preset, in string) (*Matrix, error) {
 			continue
 		}
 		m.Open++
-		if r.Class != "" && r.Effort != "" {
+		if r.Effort != "" {
 			m.Rated++
 		}
-		if m.Cells[r.Class] == nil {
-			m.Cells[r.Class] = map[string][]string{}
+		class := cmp.Or(r.Class, p.DefaultClass)
+		if m.Cells[class] == nil {
+			m.Cells[class] = map[string][]string{}
 		}
-		m.Cells[r.Class][r.Effort] = append(m.Cells[r.Class][r.Effort], r.ID)
+		m.Cells[class][r.Effort] = append(m.Cells[class][r.Effort], r.ID)
 	}
 	return m, nil
 }
 
-// none is the heading of the row and the column of the items that have no class and no effort.
+// none is the heading of the column of the items that have no effort.
 const none = "(none)"
 
 // cellWidth is the widest a cell is written before its IDs go on to the next line.
@@ -120,7 +122,7 @@ func (m *Matrix) Text() string {
 	for i, c := range m.Classes {
 		out.WriteString(g.rowLines(labelOr(c), g.cells[i]))
 	}
-	fmt.Fprintf(&out, "%d open features, %d with class and effort\n", m.Open, m.Rated)
+	fmt.Fprintf(&out, "%d open features, %d with an effort\n", m.Open, m.Rated)
 	return out.String()
 }
 

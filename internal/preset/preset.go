@@ -61,6 +61,8 @@ type Status struct {
 	Means string
 	// Closed says that an item at this status is done with: nothing more is to be done about it.
 	Closed bool
+	// Side says that the status lies beside the main line. An item there keeps the stage it left.
+	Side bool
 }
 
 // LinkType is a relation between two items.
@@ -92,9 +94,11 @@ type Preset struct {
 	Statuses   []Status
 	Priorities []string
 	Classes    []string
-	Efforts    []string
-	LinkTypes  []LinkType
-	Docs       []Doc
+	// DefaultClass is the class that an item with none counts as.
+	DefaultClass string
+	Efforts      []string
+	LinkTypes    []LinkType
+	Docs         []Doc
 	// DeliveryLink is the link type by which a milestone delivers an item.
 	DeliveryLink string
 	// DoneStatus is the status of an item that has been proven.
@@ -116,17 +120,21 @@ var V1 = &Preset{
 		{Name: "task", AnyParent: true, Except: []string{"module", "doc", "section"}, Status: true, Board: true},
 	},
 	Statuses: []Status{
-		{"idea", "💭", "raised and not yet agreed", false},
-		{"agreed", "⬜", "we will do it", false},
-		{"specced", "📐", "how it works is written down", false},
-		{"building", "🟨", "work has started", false},
-		{"claimed", "❔", "said to be done and not yet proven", false},
-		{"verified", "✅", "proven", true},
-		{"not-planned", "🚫", "we will not do it", true},
+		{Name: "idea", Mark: "💭", Means: "raised and not yet agreed"},
+		{Name: "agreed", Mark: "⬜", Means: "we will do it"},
+		{Name: "specced", Mark: "📐", Means: "how it works is written down"},
+		{Name: "building", Mark: "🟨", Means: "work has started"},
+		{Name: "claimed", Mark: "❔", Means: "said to be done and not yet proven"},
+		{Name: "on-hold", Mark: "⏸️", Means: "we chose to wait", Side: true},
+		{Name: "halted", Mark: "🟥", Means: "something stopped it, and it cannot go on until that is solved", Side: true},
+		{Name: "verified", Mark: "✅", Means: "proven", Closed: true},
+		{Name: "not-planned", Mark: "🚫", Means: "we will not do it", Closed: true, Side: true},
+		{Name: "archived", Mark: "📦", Means: "done with, and out of the daily views", Closed: true, Side: true},
 	},
-	Priorities: []string{"P0", "P1", "P2", "P3"},
-	Classes:    []string{"must-have", "magical", "better-to-have", "invalid", "better-not-to-have"},
-	Efforts:    []string{"S", "M", "L", "XL"},
+	Priorities:   []string{"P0", "P1", "P2", "P3"},
+	Classes:      []string{"magical", "must-have", "good-to-have", "normal"},
+	DefaultClass: "normal",
+	Efforts:      []string{"S", "M", "L", "XL"},
 	LinkTypes: []LinkType{
 		{Name: "delivers", Inverse: "delivered-by", From: []string{"checkpoint"}, ToNot: []string{"module", "doc", "section"}},
 		{Name: "blocks", Inverse: "blocked-by"},
@@ -186,6 +194,23 @@ func (p *Preset) FirstStatus() string { return p.Statuses[0].Name }
 func (p *Preset) IsClosed(status string) bool {
 	s, ok := p.Status(status)
 	return ok && s.Closed
+}
+
+// SideNames lists the statuses beside the main line.
+func (p *Preset) SideNames() []string {
+	var out []string
+	for _, s := range p.Statuses {
+		if s.Side {
+			out = append(out, s.Name)
+		}
+	}
+	return out
+}
+
+// IsSide reports whether the status lies beside the main line.
+func (p *Preset) IsSide(status string) bool {
+	s, ok := p.Status(status)
+	return ok && s.Side
 }
 
 // BoardKinds lists the kinds that the board shows when no kind is asked for.

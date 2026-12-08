@@ -59,7 +59,21 @@ func (x checker) presetPaths(items []heldPath) map[string]bool {
 	return taken
 }
 
-// attributeProblems checks the priority, the class and the effort of an item against what its kind may have.
+// sideProblems checks the stage that an item left: it is kept only beside the main line, and it names a stage of that line.
+func (x checker) sideProblems(f itemFacts) []codeMsg {
+	switch {
+	case f.from == "":
+	case !x.p.IsSide(f.status):
+		return []codeMsg{{CodeBadField, "from is kept only while the status is one of: " + strings.Join(x.p.SideNames(), ", ")}}
+	default:
+		if s, ok := x.p.Status(f.from); !ok || s.Side {
+			return []codeMsg{{CodeStatus, fmt.Sprintf("from %q is not a stage of the main line", f.from)}}
+		}
+	}
+	return nil
+}
+
+// attributeProblems checks the proof, the priority, the class and the effort of an item against what its kind may have.
 func (x checker) attributeProblems(kind preset.Kind, f itemFacts) []codeMsg {
 	var out []codeMsg
 	check := func(name, value string, allowed bool, valid bool, code string, values []string) {
@@ -71,6 +85,7 @@ func (x checker) attributeProblems(kind preset.Kind, f itemFacts) []codeMsg {
 			out = append(out, codeMsg{code, fmt.Sprintf("%s %q is not one of: %s", name, value, strings.Join(values, ", "))})
 		}
 	}
+	check("proof", f.proof, kind.Status, true, CodeBadField, nil)
 	check("priority", f.priority, kind.Status, x.p.ValidPriority(f.priority), CodePriority, x.p.Priorities)
 	check("class", f.class, kind.Class, x.p.ValidClass(f.class), CodeClass, x.p.Classes)
 	check("effort", f.effort, kind.Status, x.p.ValidEffort(f.effort), CodeEffort, x.p.Efforts)

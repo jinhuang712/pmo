@@ -28,6 +28,8 @@ type Item struct {
 	Title    string
 	Summary  string
 	Status   string
+	From     string // the stage the item left, while its status lies beside the main line
+	Proof    string // what proved it
 	Priority string
 	Class    string // what the item is worth, such as magical
 	Effort   string // how large the work is, such as M
@@ -36,6 +38,7 @@ type Item struct {
 	Path     string   // where the item is written as a doc; set for the kinds that have one
 	Was      []string // former IDs, each one an ID this item had
 	Tags     []string // free labels that follow the rules of an ID
+	Files    []string // pictures and other files that hang on the item, by path
 	Extra    []KV
 	Links    []Link
 	Body     string

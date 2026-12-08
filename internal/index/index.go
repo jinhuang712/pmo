@@ -21,23 +21,30 @@ type Index struct {
 	p        *preset.Preset
 	tagCount int
 	bodies   map[string]string // the body of each item that has one, by ID
+	files    map[string][]string
 	refsOnce sync.Once
 	refsErr  error
 }
 
 // Row is an item as the read commands show it.
 type Row struct {
-	ID       string `json:"id"`
-	Number   string `json:"number"`
-	Kind     string `json:"kind"`
-	Title    string `json:"title"`
-	Summary  string `json:"summary,omitempty"`
-	Status   string `json:"status,omitempty"`
+	ID      string `json:"id"`
+	Number  string `json:"number"`
+	Kind    string `json:"kind"`
+	Title   string `json:"title"`
+	Summary string `json:"summary,omitempty"`
+	Status  string `json:"status,omitempty"`
+	// From is the stage the item left, while its status lies beside the main line.
+	From string `json:"from,omitempty"`
+	// Proof says what proved the item.
+	Proof    string `json:"proof,omitempty"`
 	Priority string `json:"priority,omitempty"`
 	Class    string `json:"class,omitempty"`
 	Effort   string `json:"effort,omitempty"`
 	// Tags are the labels of the item, in order. List fills them.
-	Tags   []string `json:"tags,omitempty"`
+	Tags []string `json:"tags,omitempty"`
+	// Files are the paths of the files that hang on the item, in order.
+	Files  []string `json:"files,omitempty"`
 	Parent string   `json:"parent,omitempty"`
 	Rank   string   `json:"rank"`
 	// Path is where the item is written as a doc, for a kind that has a path.
@@ -66,11 +73,11 @@ func (r Row) NumberOrMark() string {
 
 // targets lists where a query puts the columns of rowCols.
 func (r *Row) targets() []any {
-	return []any{&r.ID, &r.Number, &r.Kind, &r.Title, &r.Summary, &r.Status, &r.Priority, &r.Class, &r.Effort, &r.Parent, &r.Rank, &r.Path,
+	return []any{&r.ID, &r.Number, &r.Kind, &r.Title, &r.Summary, &r.Status, &r.From, &r.Proof, &r.Priority, &r.Class, &r.Effort, &r.Parent, &r.Rank, &r.Path,
 		&r.EParent, &r.Depth, &r.Module, &r.KDepth, &r.Order}
 }
 
-const rowCols = `i.id, COALESCE(l.num,''), i.kind, i.title, i.summary, i.status, i.priority, i.class, i.effort, i.parent, i.rank, i.filepath,
+const rowCols = `i.id, COALESCE(l.num,''), i.kind, i.title, i.summary, i.status, i.stage, i.proof, i.priority, i.class, i.effort, i.parent, i.rank, i.filepath,
  COALESCE(l.parent,''), COALESCE(l.depth,0), COALESCE(l.module,''), COALESCE(l.kdepth,0), COALESCE(l.path,'')`
 
 const rowFrom = ` FROM items i LEFT JOIN layout l ON l.id = i.id`
@@ -95,6 +102,7 @@ func (x *Index) query(q string, args ...any) ([]Row, error) {
 		if err != nil {
 			return nil, err
 		}
+		r.Files = x.files[r.ID]
 		out = append(out, r)
 	}
 	if err := rs.Err(); err != nil {
@@ -247,7 +255,7 @@ func (x *Index) edges(q string, args ...any) ([]Edge, error) {
 }
 
 const edgeCols = `COALESCE(i.id,''), COALESCE(l.num,''), COALESCE(i.kind,''), COALESCE(i.title,''), COALESCE(i.summary,''),
- COALESCE(i.status,''), COALESCE(i.priority,''), COALESCE(i.class,''), COALESCE(i.effort,''), COALESCE(i.parent,''), COALESCE(i.rank,''), COALESCE(i.filepath,''),
+ COALESCE(i.status,''), COALESCE(i.stage,''), COALESCE(i.proof,''), COALESCE(i.priority,''), COALESCE(i.class,''), COALESCE(i.effort,''), COALESCE(i.parent,''), COALESCE(i.rank,''), COALESCE(i.filepath,''),
  COALESCE(l.parent,''), COALESCE(l.depth,0), COALESCE(l.module,''), COALESCE(l.kdepth,0), COALESCE(l.path,'')`
 
 // LinksOut returns the links that start at id, in tree order of their targets.

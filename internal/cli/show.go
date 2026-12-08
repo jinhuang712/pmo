@@ -168,11 +168,14 @@ func (c *call) printFields(it *showItem) {
 	status := ""
 	if it.Status != "" {
 		status = c.p.Mark(it.Status) + " " + it.Status
+		if it.From != "" {
+			status += ", after " + it.From
+		}
 	}
 	for _, f := range []struct{ label, value string }{
 		{"title:    ", it.Title}, {"was:      ", strings.Join(it.Was, ", ")}, {"summary:  ", it.Summary},
-		{"status:   ", status}, {"path:     ", it.Path}, {"priority: ", it.Priority}, {"class:    ", it.Class},
-		{"effort:   ", it.Effort}, {"tags:     ", strings.Join(it.Tags, " ")},
+		{"status:   ", status}, {"proof:    ", it.Proof}, {"path:     ", it.Path}, {"priority: ", it.Priority}, {"class:    ", it.Class},
+		{"effort:   ", it.Effort}, {"tags:     ", strings.Join(it.Tags, " ")}, {"files:    ", strings.Join(it.Files, ", ")},
 	} {
 		if f.value != "" {
 			c.printf("%s%s\n", f.label, f.value)

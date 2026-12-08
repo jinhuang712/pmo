@@ -2,7 +2,7 @@
 
 # Roadmap
 
-Status: 💭 idea · ⬜ agreed · 📐 specced · 🟨 building · ❔ claimed · ✅ verified · 🚫 not planned.
+Status: 💭 idea · ⬜ agreed · 📐 specced · 🟨 building · ❔ claimed · ⏸️ on hold · 🟥 halted · ✅ verified · 🚫 not planned · 📦 archived.
 
 ## Summary
 

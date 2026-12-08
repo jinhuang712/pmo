@@ -250,7 +250,15 @@ rank: i
 | `building` | 🟨 | work has started |
 | `claimed` | ❔ | said to be done and not yet proven |
 | `verified` | ✅ | proven |
-| `not-planned` | 🚫 | we will not do it |
+
+Four statuses lie beside this main line. An item there keeps the stage it left in its `from` field, so going on needs no guess about where it was.
+
+| Status | Mark | Means | Open |
+|---|---|---|---|
+| `on-hold` | ⏸️ | we chose to wait | yes |
+| `halted` | 🟥 | something stopped it, and it cannot go on until that is solved | yes |
+| `not-planned` | 🚫 | we will not do it | no |
+| `archived` | 📦 | done with, and out of the daily views | no |
 
 Any status may follow any other. Priorities are `P0` to `P3`.
 
@@ -317,7 +325,7 @@ Called by an agent or a person. Creates an item with the first status of the pre
 | `--id <id>` | gives it that ID. Without it, the ID is made from the title: lowercase words joined by hyphens, cut at a word to at most 40 characters. A `section` or a `lead` gets the ID of its doc in front, as `import` gives it |
 | `--in <id>` | puts it under that item. Without it, the item sits at the root |
 | `--before <id>` · `--after <id>` | puts it next to that sibling. Without either, it goes last |
-| `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--summary <text>` · `--path <p>` | set the field |
+| `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--proof <text>` · `--summary <text>` · `--path <p>` | set the field |
 | `--tag <t>` | adds a tag. The flag may repeat |
 | `--body -` · `--body @<file>` | read the body from stdin or from a file |
 
@@ -357,7 +365,7 @@ Prints the items by stage: one block for each status of the preset that has item
 |---|---|
 | `--in <id>` | keeps that item's descendants, such as one module |
 | `--by <field>` | splits each block by `priority`, `class`, `effort`, `kind` or `module` |
-| `--all` | also prints `verified` and `not-planned`, which are left out otherwise |
+| `--all` | also prints `verified`, `not-planned` and `archived`, which are left out otherwise |
 
 == cli-pmo-check
 kind: section
@@ -502,7 +510,7 @@ parent: cli-commands
 rank: tk
 
 ---
-Prints the open features as a grid of class against effort, so that what is worth much and costs little stands out. Each cell lists the IDs in it. Features with no class or no effort are counted in a last row and a last column. `--in <id>` narrows it.
+Prints the open features as a grid of class against effort, so that what is worth much and costs little stands out. Each cell lists the IDs in it. A feature with no class counts as `normal`, and one with no effort stands in a last column. `--in <id>` narrows it.
 
 == cli-pmo-merge-doc-base-ours-theirs-path
 kind: section
@@ -603,7 +611,9 @@ parent: cli-commands
 rank: k
 
 ---
-Changes one or more of `title`, `summary`, `status`, `priority`, `class`, `effort`, `path` and `kind`. An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
+Changes one or more of `title`, `summary`, `status`, `proof`, `priority`, `class`, `effort`, `path` and `kind`. An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
+
+Two fields follow the status by themselves. An item that goes to a status beside the main line keeps the stage it left, and drops it on the way back. A verified item that goes back to an open stage loses its proof, since the work is no longer proven.
 
 Prints `<id>  <status>  <title>`.
 
@@ -629,7 +639,7 @@ parent: cli-commands
 rank: tj
 
 ---
-Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is neither `verified` nor `not-planned`, with how many of the items it delivers are verified; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module.
+Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with how many of the items it delivers are verified; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module.
 
 == cli-pmo-tag
 kind: section
@@ -700,11 +710,13 @@ A kind with no status takes none, and a kind with a `path` needs one. `set` take
 | Field | Values | For |
 |---|---|---|
 | `priority` | `P0` · `P1` · `P2` · `P3` | every kind with a status |
-| `class` | `must-have` · `magical` · `better-to-have` · `invalid` · `better-not-to-have` | `feature` |
+| `class` | `magical` · `must-have` · `good-to-have` · `normal` | `feature` |
+| `proof` | what proved the item, in one line | every kind with a status |
+| `file` | the path of a file that hangs on the item | every kind |
 | `effort` | `S` · `M` · `L` · `XL` | every kind with a status |
 | `tag` | any label that follows the rules of an ID | every kind |
 
-The classes follow the Kano model: with a `must-have` the product holds, a `magical` one changes it in kind, a `better-to-have` makes it better, an `invalid` one makes no difference and a `better-not-to-have` makes it worse. None of the four fields is required.
+The class is the type of a feature: a `magical` one is why people choose the product, the product does not hold without a `must-have`, a `good-to-have` makes it better, and the rest is `normal`, which is also what a feature with no class counts as. None of the fields is required.
 
 == clone-setup
 kind: feature
@@ -956,7 +968,7 @@ title: Feature types
 
 summary: magical, must-have, good-to-have and normal, in place of the five classes of today, and shown wherever a feature is shown
 
-status: agreed
+status: building
 
 priority: P1
 
@@ -1014,10 +1026,13 @@ rank: k
 | `title` | the name a reader sees | yes |
 | `summary` | what it is in a few words | no |
 | `status` | the stage it is at, for a kind that has stages | no |
+| `from` | the stage the item left, while its status lies beside the main line | no |
+| `proof` | what proved the item, such as the name of a test | no |
 | `priority` | `P0` to `P3` | no |
 | `class` | what the item is worth, such as `magical` | no |
 | `effort` | how large the work is, such as `M` | no |
 | `tag` | a free label. The key may repeat. A tag follows the rules of an ID | no |
+| `file` | the path of a picture or another file that hangs on the item. It follows the rules of `path`, and the key may repeat. The file itself stays in the repository and not in the store | no |
 | `parent` | the ID of the item it sits under | no |
 | `rank` | its place among the items with the same parent | yes |
 | `link` | `<type> <id>`: a relation to another item. The key may repeat | no |
@@ -1077,7 +1092,7 @@ pmo merges two versions of the file against their common ancestor, item by item 
 | a field is changed to different values | ours, and reported as a conflict |
 | a field is removed on one side | counts as a change to no value, and follows the three rows above |
 | an unknown key is changed | all its values count as one field, and follow the same rows |
-| a `link`, a `was` or a `tag` is added or removed on either side | each addition and removal is applied |
+| a `link`, a `was`, a `tag` or a `file` is added or removed on either side | each addition and removal is applied |
 | an item is renamed on one side | the item has its new ID, and what the other side pointed at the old ID points at the item |
 | the body is changed on both sides | merged line by line, with merge markers and a conflict where both changed the same lines |
 
@@ -1173,7 +1188,7 @@ rank: a0
 - A field is a line `<key>: <value>`. A key is lowercase letters and hyphens. A value is one line with no space at either end, and it is never empty.
 - One empty line stands between two fields, before `---` and between two items. The empty lines let git merge changes to two neighbouring fields.
 - Items are sorted by ID in byte order.
-- Fields are written in this order: `kind`, `title`, `summary`, `status`, `priority`, `class`, `effort`, `parent`, `rank`, `path`, then every `was` sorted by value, then every `tag` sorted by value, then every unknown key sorted by key and value, then every `link` sorted by type and target.
+- Fields are written in this order: `kind`, `title`, `summary`, `status`, `from`, `proof`, `priority`, `class`, `effort`, `parent`, `rank`, `path`, then every `was` sorted by value, then every `tag` sorted by value, then every `file` sorted by value, then every unknown key sorted by key and value, then every `link` sorted by type and target.
 - A field with no value is left out.
 - A key the reader does not know is kept and written back unchanged, so an older pmo does not destroy what a newer one wrote.
 
@@ -1307,7 +1322,7 @@ title: The life of an item
 
 summary: a state machine with one main line and the states beside it: on hold, halted, not planned and archived
 
-status: agreed
+status: building
 
 parent: method
 

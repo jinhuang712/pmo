@@ -58,7 +58,7 @@ Called by an agent or a person. Creates an item with the first status of the pre
 | `--id <id>` | gives it that ID. Without it, the ID is made from the title: lowercase words joined by hyphens, cut at a word to at most 40 characters. A `section` or a `lead` gets the ID of its doc in front, as `import` gives it |
 | `--in <id>` | puts it under that item. Without it, the item sits at the root |
 | `--before <id>` · `--after <id>` | puts it next to that sibling. Without either, it goes last |
-| `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--summary <text>` · `--path <p>` | set the field |
+| `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--proof <text>` · `--summary <text>` · `--path <p>` | set the field |
 | `--tag <t>` | adds a tag. The flag may repeat |
 | `--body -` · `--body @<file>` | read the body from stdin or from a file |
 
@@ -69,7 +69,9 @@ Prints `<id>  <status>  <title>`.
 ### ✅ `pmo set <id> <field>=<value>...`
 <a id="cli-pmo-set-id-field-value"></a>
 
-Changes one or more of `title`, `summary`, `status`, `priority`, `class`, `effort`, `path` and `kind`. An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
+Changes one or more of `title`, `summary`, `status`, `proof`, `priority`, `class`, `effort`, `path` and `kind`. An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
+
+Two fields follow the status by themselves. An item that goes to a status beside the main line keeps the stage it left, and drops it on the way back. A verified item that goes back to an open stage loses its proof, since the work is no longer proven.
 
 Prints `<id>  <status>  <title>`.
 
@@ -184,17 +186,17 @@ Prints the items by stage: one block for each status of the preset that has item
 |---|---|
 | `--in <id>` | keeps that item's descendants, such as one module |
 | `--by <field>` | splits each block by `priority`, `class`, `effort`, `kind` or `module` |
-| `--all` | also prints `verified` and `not-planned`, which are left out otherwise |
+| `--all` | also prints `verified`, `not-planned` and `archived`, which are left out otherwise |
 
 ### ✅ `pmo summary`
 <a id="cli-pmo-summary"></a>
 
-Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is neither `verified` nor `not-planned`, with how many of the items it delivers are verified; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module.
+Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with how many of the items it delivers are verified; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module.
 
 ### ✅ `pmo matrix`
 <a id="cli-pmo-matrix"></a>
 
-Prints the open features as a grid of class against effort, so that what is worth much and costs little stands out. Each cell lists the IDs in it. Features with no class or no effort are counted in a last row and a last column. `--in <id>` narrows it.
+Prints the open features as a grid of class against effort, so that what is worth much and costs little stands out. Each cell lists the IDs in it. A feature with no class counts as `normal`, and one with no effort stands in a last column. `--in <id>` narrows it.
 
 ### ✅ `pmo html`
 <a id="cli-pmo-html"></a>
@@ -260,11 +262,13 @@ A kind with no status takes none, and a kind with a `path` needs one. `set` take
 | Field | Values | For |
 |---|---|---|
 | `priority` | `P0` · `P1` · `P2` · `P3` | every kind with a status |
-| `class` | `must-have` · `magical` · `better-to-have` · `invalid` · `better-not-to-have` | `feature` |
+| `class` | `magical` · `must-have` · `good-to-have` · `normal` | `feature` |
+| `proof` | what proved the item, in one line | every kind with a status |
+| `file` | the path of a file that hangs on the item | every kind |
 | `effort` | `S` · `M` · `L` · `XL` | every kind with a status |
 | `tag` | any label that follows the rules of an ID | every kind |
 
-The classes follow the Kano model: with a `must-have` the product holds, a `magical` one changes it in kind, a `better-to-have` makes it better, an `invalid` one makes no difference and a `better-not-to-have` makes it worse. None of the four fields is required.
+The class is the type of a feature: a `magical` one is why people choose the product, the product does not hold without a `must-have`, a `good-to-have` makes it better, and the rest is `normal`, which is also what a feature with no class counts as. None of the fields is required.
 
 ### Docs
 <a id="cli-docs"></a>
@@ -289,7 +293,15 @@ The classes follow the Kano model: with a `must-have` the product holds, a `magi
 | `building` | 🟨 | work has started |
 | `claimed` | ❔ | said to be done and not yet proven |
 | `verified` | ✅ | proven |
-| `not-planned` | 🚫 | we will not do it |
+
+Four statuses lie beside this main line. An item there keeps the stage it left in its `from` field, so going on needs no guess about where it was.
+
+| Status | Mark | Means | Open |
+|---|---|---|---|
+| `on-hold` | ⏸️ | we chose to wait | yes |
+| `halted` | 🟥 | something stopped it, and it cannot go on until that is solved | yes |
+| `not-planned` | 🚫 | we will not do it | no |
+| `archived` | 📦 | done with, and out of the daily views | no |
 
 Any status may follow any other. Priorities are `P0` to `P3`.
 

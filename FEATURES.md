@@ -54,8 +54,10 @@ Features
 │   ├── ⬜ 5.8 Milestones — a bar the project has to clear, such as a POC or an MVP, which works together with the checkpoints  [milestones]
 │   ├── ⬜ 5.9 Releases — a release tag, and what was delivered with it  [releases]
 │   ├── ⬜ 5.10 The life of an item — a state machine with one main line and the states beside it: on hold, halted, not planned and archived  [item-life]
-│   ├── ⬜ 5.11 Designs and prototypes — a design question, its options and the verdict on each, with a reminder when a feature with an interface is built without one  [designs]
-│   └── ⬜ 5.12 Feature types — magical, must-have, good-to-have and normal, in place of the five classes of today, and shown wherever a feature is shown  [feature-types]
+│   ├── ⬜ 5.11 UI and UX — what a person sees: each screen with its pictures, its prototype, the options that were tried and the verdict on each  [uiux]
+│   ├── ⬜ 5.12 Decisions — why the product works as it does: the choice, the reason and what was not chosen  [decisions]
+│   ├── ⬜ 5.13 Design rules — what all later work must follow, such as: open items come before completed ones  [design-rules]
+│   └── ⬜ 5.14 Feature types — magical, must-have, good-to-have and normal, in place of the five classes of today, and shown wherever a feature is shown  [feature-types]
 └── ⬜ 6 The pmo plugin — a skill named `pmo` that tells an agent the project is managed by pmo, and a skill that opens the pmo dashboard  [pmo-plugin]
 ```
 
@@ -480,7 +482,7 @@ what a feature is worth and how large it is, for a view that weighs one against 
 
 **Relates** (1):
 
-- ⬜ [5.12 Feature types](#feature-types)
+- ⬜ [5.14 Feature types](#feature-types)
 
 ### 5.4 Tags
 <a id="tags"></a>
@@ -558,18 +560,18 @@ The page does not draw the whole machine. It draws the main line, and a state be
 
 - ⬜ [14 There is no status for work on hold, halted or archived](ISSUES.md#no-hold-status)
 
-### 5.11 Designs and prototypes
-<a id="designs"></a>
+### 5.11 UI and UX
+<a id="uiux"></a>
 
-`designs` · ⬜ agreed · P1
+`uiux` · ⬜ agreed · P1
 
-a design question, its options and the verdict on each, with a reminder when a feature with an interface is built without one
+what a person sees: each screen with its pictures, its prototype, the options that were tried and the verdict on each
 
-A design is an item of its own: the question, the feature it draws, its options, and a verdict on each option in the words of the person who gave it. An option is a file in the repository. The store holds the text and the paths, and no picture, since git merges the store line by line.
+The owner agreed on 2026-12-08 that three things are kept apart: a decision says why, a design is a rule that later work must follow, and UI and UX is what a person sees. A screen is an item of its own: the feature it draws, its options, and a verdict on each option in the words of the person who gave it. An option is a file in the repository. The store holds the text and the paths, and no picture, since git merges the store line by line.
 
 Its life is question, options, picked, built.
 
-The owner decided on 2026-12-08 that pmo reminds and does not refuse: `pmo check` lists a feature with an interface that is being built while no design is picked for it. A refusal would stand in the way of a small change, and an agent would learn to write a false record to get past it.
+The owner decided on 2026-12-08 that pmo reminds and does not refuse: `pmo check` lists a feature with an interface that is being built while no option is picked for its screen. A refusal would stand in the way of a small change, and an agent would learn to write a false record to get past it.
 
 Why it is needed: in the redesign of the dashboard, the rejected drawings and the reasons lived only in a conversation, so the brief for the next designer was copied by hand.
 
@@ -578,7 +580,27 @@ Why it is needed: in the redesign of the dashboard, the rejected drawings and th
 - ⬜ [11 pmo does not manage designs and prototypes](ISSUES.md#designs-unmanaged)
 - 💭 [17 Nothing shows what waits for a person](ISSUES.md#decisions-unseen)
 
-### 5.12 Feature types
+### 5.12 Decisions
+<a id="decisions"></a>
+
+`decisions` · ⬜ agreed · P1
+
+why the product works as it does: the choice, the reason and what was not chosen
+
+A decision is a choice that shapes what the product does, such as "checkpoints have one level". A choice about the day's work, such as "do not push yet", is not one. The owner drew this line on 2026-12-08.
+
+The look of one screen stays with that screen in [5.11 UI and UX](#uiux). A rule that follows from a decision is a design, in [5.13 Design rules](#design-rules), and points back at it, so the reason is written once.
+
+### 5.13 Design rules
+<a id="design-rules"></a>
+
+`design-rules` · ⬜ agreed · P1
+
+what all later work must follow, such as: open items come before completed ones
+
+A design is a rule that stays in force until it is changed. Its reason lives in the decision it follows from, in [5.12 Decisions](#decisions), and its look lives in [5.11 UI and UX](#uiux).
+
+### 5.14 Feature types
 <a id="feature-types"></a>
 
 `feature-types` · ⬜ agreed · P1

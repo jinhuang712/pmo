@@ -163,7 +163,7 @@ a design question, its options and its prototype files have no kind, so they liv
 
 **Relates** (1):
 
-- ⬜ [5.11 Designs and prototypes](FEATURES.md#designs)
+- ⬜ [5.11 UI and UX](FEATURES.md#uiux)
 
 ---
 
@@ -237,7 +237,7 @@ a question to the owner, its options and the answer live only in a conversation
 
 **Relates** (1):
 
-- ⬜ [5.11 Designs and prototypes](FEATURES.md#designs)
+- ⬜ [5.11 UI and UX](FEATURES.md#uiux)
 
 ---
 

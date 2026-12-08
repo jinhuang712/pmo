@@ -18,7 +18,7 @@ window.PMO_PLAN = { note: "Sample data: the milestones, the tasks, the release, 
   // The types of a feature. One with no type is normal.
   P.classes = ["magical", "must-have", "good-to-have", "normal"];
   const TYPES = {
-    magical: { "merge-by-item": "L", "docs-never-conflict": "M", designs: "L", "clear-references": "M", "rename-everywhere": "S" },
+    magical: { "merge-by-item": "L", "docs-never-conflict": "M", uiux: "L", "clear-references": "M", "rename-everywhere": "S" },
     "must-have": { "html-page": "XL", modules: "L", milestones: "M", releases: "M", "delivery-tasks": "S", "item-life": "M", "feature-types": "S", "item-times": "M", "pmo-plugin": "S", "one-text-file": "L", "add-item": "S", "change-item": "S", "show-item": "S" },
     "good-to-have": { "saved-queries": "M", "custom-preset": "XL", "checkpoint-phases": "S", "item-files": "M", "edit-body": "S", tags: "S" },
   };

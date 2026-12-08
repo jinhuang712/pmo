@@ -747,6 +747,26 @@ rank: zy
 
 link: blocks views
 
+== decisions
+kind: feature
+
+title: Decisions
+
+summary: why the product works as it does: the choice, the reason and what was not chosen
+
+status: agreed
+
+priority: P1
+
+parent: method
+
+rank: si
+
+---
+A decision is a choice that shapes what the product does, such as "checkpoints have one level". A choice about the day's work, such as "do not push yet", is not one. The owner drew this line on 2026-12-08.
+
+The look of one screen stays with that screen in [[uiux]]. A rule that follows from a decision is a design, in [[design-rules]], and points back at it, so the reason is written once.
+
 == decisions-unseen
 kind: issue
 
@@ -760,7 +780,7 @@ priority: P1
 
 rank: zz
 
-link: relates designs
+link: relates uiux
 
 == delivery-tasks
 kind: feature
@@ -775,12 +795,12 @@ parent: method
 
 rank: n
 
-== designs
+== design-rules
 kind: feature
 
-title: Designs and prototypes
+title: Design rules
 
-summary: a design question, its options and the verdict on each, with a reminder when a feature with an interface is built without one
+summary: what all later work must follow, such as: open items come before completed ones
 
 status: agreed
 
@@ -788,18 +808,10 @@ priority: P1
 
 parent: method
 
-rank: s
-
-link: relates designs-unmanaged
+rank: sj
 
 ---
-A design is an item of its own: the question, the feature it draws, its options, and a verdict on each option in the words of the person who gave it. An option is a file in the repository. The store holds the text and the paths, and no picture, since git merges the store line by line.
-
-Its life is question, options, picked, built.
-
-The owner decided on 2026-12-08 that pmo reminds and does not refuse: `pmo check` lists a feature with an interface that is being built while no design is picked for it. A refusal would stand in the way of a small change, and an agent would learn to write a false record to get past it.
-
-Why it is needed: in the redesign of the dashboard, the rejected drawings and the reasons lived only in a conversation, so the brief for the next designer was copied by hand.
+A design is a rule that stays in force until it is changed. Its reason lives in the decision it follows from, in [[decisions]], and its look lives in [[uiux]].
 
 == designs-unmanaged
 kind: issue
@@ -2180,6 +2192,34 @@ status: verified
 parent: method
 
 rank: l
+
+== uiux
+kind: feature
+
+title: UI and UX
+
+summary: what a person sees: each screen with its pictures, its prototype, the options that were tried and the verdict on each
+
+status: agreed
+
+priority: P1
+
+parent: method
+
+rank: s
+
+was: designs
+
+link: relates designs-unmanaged
+
+---
+The owner agreed on 2026-12-08 that three things are kept apart: a decision says why, a design is a rule that later work must follow, and UI and UX is what a person sees. A screen is an item of its own: the feature it draws, its options, and a verdict on each option in the words of the person who gave it. An option is a file in the repository. The store holds the text and the paths, and no picture, since git merges the store line by line.
+
+Its life is question, options, picked, built.
+
+The owner decided on 2026-12-08 that pmo reminds and does not refuse: `pmo check` lists a feature with an interface that is being built while no option is picked for its screen. A refusal would stand in the way of a small change, and an agent would learn to write a false record to get past it.
+
+Why it is needed: in the redesign of the dashboard, the rejected drawings and the reasons lived only in a conversation, so the brief for the next designer was copied by hand.
 
 == views
 kind: checkpoint

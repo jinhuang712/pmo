@@ -13,7 +13,8 @@ Designs
 ├── 5 A status is a square, drawn the same everywhere — the box stays, and what is drawn in it says how far the item has come  [square-status]
 ├── 6 A checkpoint is a solid square with its number, and a milestone is a small square in brackets — the two stand on one line, and a person has to tell them apart at a glance  [road-symbols]
 ├── 7 The dashboard is one file that loads nothing — it can be sent to anyone, and it still opens in ten years  [one-file-page]
-└── 8 A look in doubt is drawn as three options before it is built — the owner judges a picture in seconds, and a built page that misses costs a day  [three-options-first]
+├── 8 A look in doubt is drawn as three options before it is built — the owner judges a picture in seconds, and a built page that misses costs a day  [three-options-first]
+└── 9 An opened item takes more than half of the page — the list has the room until something is opened, and then the text has it  [opened-item-wide]
 ```
 
 ---
@@ -91,3 +92,14 @@ it can be sent to anyone, and it still opens in ten years
 `three-options-first`
 
 the owner judges a picture in seconds, and a built page that misses costs a day
+
+---
+
+## 9 An opened item takes more than half of the page
+<a id="opened-item-wide"></a>
+
+`opened-item-wide`
+
+the list has the room until something is opened, and then the text has it
+
+The owner asked for it on 2026-12-08, after reading the dashboard of a real project: most items hold large blocks of text, and a narrow pane made them hard to read. Beside an opened item the list keeps its symbols and titles only.

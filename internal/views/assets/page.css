@@ -51,10 +51,10 @@ pre code { background: none; padding: 0; }
 .is-dark .theme-sun { display: block; }
 .is-dark .theme-moon { display: none; }
 
-/* ---- the two panes ---- */
+/* ---- the two panes. Until an item is opened the list has the room. An opened item is mostly text, so it takes three fifths of the page. ---- */
 .app { display: grid; grid-template-columns: minmax(0, 1fr) 440px; height: calc(100vh - 52px); }
 .app[data-shape="wide"] { grid-template-columns: minmax(0, 1fr); }
-.app[data-shape="wide"][data-open] { grid-template-columns: minmax(0, 1fr) 440px; }
+.app[data-open], .app[data-shape="wide"][data-open] { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 .app[data-shape="read"] { grid-template-columns: 340px minmax(0, 1fr); }
 .list, .detail { overflow: auto; min-height: 0; padding: 44px 32px 72px; }
 .list { padding-right: max(32px, calc(100% - 912px)); }
@@ -88,7 +88,7 @@ pre code { background: none; padding: 0; }
 .held::after { right: 0; border-left: 0; border-radius: 0 2px 2px 0; }
 .way-on { flex: 1 0 0; min-width: 10px; height: var(--w); background: var(--rail); }
 .way-done { display: block; height: 100%; background: var(--verified); }
-/* A name takes the room of its leg and never widens it. Only the last one, which has no line after it, keeps its own width. */
+/* A name takes the room of its leg, and widens it only for a long word. The last one, which has no line after it, keeps its own width. */
 .leg-name { display: block; width: min-content; min-width: 100%; margin-top: 10px; padding-right: 12px; font-size: 13px; line-height: 18px; color: var(--ink-3); text-wrap: balance; }
 .is-end .leg-name { width: auto; max-width: 110px; padding-right: 0; }
 .is-gate .leg-name, .is-aim .leg-name { font-weight: 600; }
@@ -283,6 +283,14 @@ pre code { background: none; padding: 0; }
 .ch-0 { font-size: 26px; line-height: 32px; letter-spacing: -.022em; margin: 8px 0 20px; }
 .ch-1 { font-size: 19px; line-height: 26px; margin-top: 44px; }
 .ch-num { color: var(--ink-3); font-weight: 400; font-variant-numeric: tabular-nums; margin-right: 10px; }
+
+/* ---- beside an opened item the list is there to move by: its symbols and titles stay, and the words around them go ---- */
+@media (min-width: 901px) {
+  .app[data-open]:not([data-shape="read"]) .list :is(.row-note, .row-rel, .gate-bar, .phase-name, .type-name, .leg:not(.is-gate.is-aim) .leg-name) { display: none; }
+  .app[data-open]:not([data-shape="read"]) .detail { padding-inline: 48px; }
+  .app[data-open] .detail .prose { max-width: 76ch; font-size: 15px; line-height: 25px; }
+  .app[data-open] .d-title { font-size: 24px; line-height: 31px; }
+}
 
 /* ---- eight panels need the room of their symbols on a small laptop ---- */
 @media (max-width: 1240px) {

@@ -2043,6 +2043,18 @@ summary: a person looks for what is left to do. Completed items stay in sight, l
 
 rank: zzz
 
+== opened-item-wide
+kind: design
+
+title: An opened item takes more than half of the page
+
+summary: the list has the room until something is opened, and then the text has it
+
+rank: zzzzk
+
+---
+The owner asked for it on 2026-12-08, after reading the dashboard of a real project: most items hold large blocks of text, and a narrow pane made them hard to read. Beside an opened item the list keeps its symbols and titles only.
+
 == orphan-doc-after-merge
 kind: issue
 

@@ -38,15 +38,9 @@ func evilProject(t *testing.T) *project {
 	return p
 }
 
-func TestDashboardPageIsOneSelfContainedFile(t *testing.T) {
-	p := evilProject(t)
-	out := p.pmoOK("dashboard")
-	want := filepath.Join(p.dir, "pmo.html")
-	if resolved, _ := filepath.EvalSymlinks(p.dir); strings.TrimSpace(out) != want && strings.TrimSpace(out) != filepath.Join(resolved, "pmo.html") {
-		t.Fatalf("dashboard printed %q, want %q", out, want)
-	}
-	page := p.read("pmo.html")
-	data, rest := splitPage(t, page)
+// checkPageCode looks at the page outside its data for what must never be there.
+func checkPageCode(t *testing.T, rest string) {
+	t.Helper()
 	// it loads nothing from a network: no URL outside the data, no tag that fetches a file
 	for _, bad := range []string{"http://", "https://", "//cdn", "<link", "@import", "url(", " src=", "<iframe", "<img"} {
 		if strings.Contains(rest, bad) {
@@ -57,6 +51,24 @@ func TestDashboardPageIsOneSelfContainedFile(t *testing.T) {
 	if m := regexp.MustCompile(`pmo (add|set|import|init|link|render|dashboard)\b`).FindString(rest); m != "" {
 		t.Errorf("the page tells its reader to run %q", m)
 	}
+	// nothing in the code builds markup out of text
+	for _, bad := range []string{"innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "setTimeout(\""} {
+		if strings.Contains(rest, bad) {
+			t.Errorf("the code uses %s", bad)
+		}
+	}
+}
+
+func TestDashboardPageIsOneSelfContainedFile(t *testing.T) {
+	p := evilProject(t)
+	out := p.pmoOK("dashboard")
+	want := filepath.Join(p.dir, "pmo.html")
+	if resolved, _ := filepath.EvalSymlinks(p.dir); strings.TrimSpace(out) != want && strings.TrimSpace(out) != filepath.Join(resolved, "pmo.html") {
+		t.Fatalf("dashboard printed %q, want %q", out, want)
+	}
+	page := p.read("pmo.html")
+	data, rest := splitPage(t, page)
+	checkPageCode(t, rest)
 	// the data is one JSON value that holds every item, and no < can end the script
 	if strings.Contains(data, "<") || strings.Contains(data, "</script") {
 		t.Error("the data holds a <, which could end the script")
@@ -86,12 +98,6 @@ func TestDashboardPageIsOneSelfContainedFile(t *testing.T) {
 	// every script closes where the page says: the data and the code, and nothing a body wrote
 	if got, want := strings.Count(page, "</script>"), strings.Count(page, "<script"); got != want {
 		t.Errorf("%d script tags open and %d close", want, got)
-	}
-	// nothing in the code builds markup out of text
-	for _, bad := range []string{"innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "setTimeout(\""} {
-		if strings.Contains(rest, bad) {
-			t.Errorf("the code uses %s", bad)
-		}
 	}
 	if !strings.Contains(rest, "prefers-color-scheme: dark") || !strings.Contains(rest, "max-width: 900px") || !strings.Contains(rest, `"/": () => search.focus()`) || !strings.Contains(rest, `"Escape"`) {
 		t.Error("the page lacks dark mode, the narrow layout or its keys")

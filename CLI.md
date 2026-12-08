@@ -8,8 +8,8 @@ Status: ✅ built · ⬜ planned.
 
 ---
 
-## Global rules
 <a id="cli-global-rules"></a>
+## Global rules
 
 - pmo looks for `project.pmo` in the current directory and then in each directory above it. `-C <dir>` starts the search in `<dir>`.
 - An ID is an item's name, such as `push-back`: a short phrase in lowercase that people read and say. `specs/FORMAT.md` gives its rules.
@@ -21,8 +21,8 @@ Status: ✅ built · ⬜ planned.
 - A change that the preset rules out is refused, and stderr says which rule.
 - pmo never writes over a file that it did not write. A change that would put a doc in the place of one is refused, and stderr names the file.
 
-## Exit codes
 <a id="cli-exit-codes"></a>
+## Exit codes
 
 | Code | Means |
 |---|---|
@@ -33,25 +33,25 @@ Status: ✅ built · ⬜ planned.
 
 ---
 
-## Commands
 <a id="cli-commands"></a>
+## Commands
 
-### ✅ `pmo init`
 <a id="cli-pmo-init"></a>
+### ✅ `pmo init`
 
 Called by an agent, once per clone. Creates `project.pmo` when there is none. In a git repository it also does 4 things, so that git merges the store and the docs with pmo:
 
 - writes `*.pmo merge=pmo` to `.gitattributes`, and the block that names every doc, as `render` does
 - sets `merge.pmo.driver` and `merge.pmo-doc.driver` in the repository's git config
 - adds the lock file to `.gitignore`
-- writes the git hooks `post-merge` and `post-rewrite`. A merge or a rebase can leave a doc one step behind the store, and the hooks write such a doc again and name it on stderr, so that it gets committed. A hook that somebody else wrote is left alone, and with `core.hooksPath` set no hook is written
+- writes the git hooks `post-merge` and `post-rewrite`. A merge or a rebase can leave a doc one step behind the store, and the hooks write such a doc again and name it on stderr, so that it gets committed. They keep to the stores that `init` set up. A hook that somebody else wrote is left alone, and with `core.hooksPath` set no hook is written
 
 A driver calls `pmo` by name when the `pmo` on the `PATH` is the program that runs `init`, and by its full path otherwise. Running `init` again changes nothing that is already right, and repairs a driver whose path no longer exists.
 
 Prints one line for each thing it did.
 
-### ✅ `pmo add <kind> <title>`
 <a id="cli-pmo-add-kind-title"></a>
+### ✅ `pmo add <kind> <title>`
 
 Creates an item with the first status of the preset.
 
@@ -69,8 +69,8 @@ It fails when the ID is taken or when no ID can be made from the title, such as 
 
 Prints `<id>  <status>  <title>`.
 
-### ✅ `pmo set <id> <field>=<value>...`
 <a id="cli-pmo-set-id-field-value"></a>
+### ✅ `pmo set <id> <field>=<value>...`
 
 Changes one or more of `title`, `summary`, `status`, `proof`, `priority`, `class`, `effort`, `target`, `value`, `result`, `path` and `kind`. An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
 
@@ -80,15 +80,15 @@ The result of an `eval` judges one value against one target. So a new `value` dr
 
 Prints `<id>  <status>  <title>`.
 
-### ✅ `pmo edit <id> --old <text> --new <text>`
 <a id="cli-pmo-edit-id-old-text-new-text"></a>
+### ✅ `pmo edit <id> --old <text> --new <text>`
 
 Changes part of a body: it replaces the one place where `<text>` of `--old` stands with the text of `--new`. It fails when the old text is not in the body or is there more than once, so a change never lands in the wrong place. A caller sends only the part that changes, and not the whole body. `--old -` or `--new -` reads that text from stdin.
 
 Prints `<id>  <title>`.
 
-### ✅ `pmo import <file>`
 <a id="cli-pmo-import-file"></a>
+### ✅ `pmo import <file>`
 
 Called once for each doc that was written by hand. Reads a Markdown file and makes a `doc` item from it, with one `section` item for each heading, nested as the headings are. The text before the first section is the body.
 
@@ -108,15 +108,15 @@ A section's ID is the doc's ID, a hyphen and the ID made from its title, cut to 
 
 Prints `<id>  <n> sections  <path>`.
 
-### ✅ `pmo rename <id> <new-id>`
 <a id="cli-pmo-rename-id-new-id"></a>
+### ✅ `pmo rename <id> <new-id>`
 
 Gives an item a new ID, for a name that no longer fits. In the same step it rewrites every `parent`, `link` and reference that points at the item, and keeps the old ID on the item as a former ID, so the old name still finds it. `--forget` keeps no former ID, which suits an item that no other clone has seen, such as one renamed to settle two items that were given the same ID. It fails when the new ID is taken or breaks the rules for an ID.
 
 Prints `<old-id> -> <new-id>  <title>`.
 
-### ✅ `pmo move <id>`
 <a id="cli-pmo-move-id"></a>
+### ✅ `pmo move <id>`
 
 Changes where an item sits and changes no other item.
 
@@ -128,22 +128,22 @@ Changes where an item sits and changes no other item.
 
 An item cannot move under itself or under one of its own descendants. Prints `<id>  <number>  <title>` with the item's new number.
 
-### ✅ `pmo link <id> <type> <id>` · `pmo unlink <id> <type> <id>`
 <a id="cli-pmo-link-id-type-id-pmo-unlink-id"></a>
+### ✅ `pmo link <id> <type> <id>` · `pmo unlink <id> <type> <id>`
 
 Adds or removes a relation. Adding one that exists, or removing one that does not, changes nothing and is not a failure.
 
 Prints `<id> <type> <id>`.
 
-### ✅ `pmo tag <id> <tag>...` · `pmo untag <id> <tag>...`
 <a id="cli-pmo-tag"></a>
+### ✅ `pmo tag <id> <tag>...` · `pmo untag <id> <tag>...`
 
 Adds or removes tags. Adding one the item has, or removing one it lacks, changes nothing. When a tag is new to the project and another tag is close to it, stderr names the close one, so a slip does not make a second tag.
 
 Prints `<id>  <tags in order>`.
 
-### ✅ `pmo attach <id> <file>...` · `pmo detach <id> <file>...`
 <a id="cli-pmo-attach"></a>
+### ✅ `pmo attach <id> <file>...` · `pmo detach <id> <file>...`
 
 Hangs pictures or other files on an item, or takes them off. A file is named from the folder the command runs in, and it must lie under the folder of the store. The store keeps only its path, so commit the file with the item. The doc of the item shows its pictures, and so does the dashboard. The last picture of a `screen` is its cover there, so name the pictures in the order they were made, such as `1-options.jpg` and `2-now.jpg`.
 
@@ -151,8 +151,8 @@ Hangs pictures or other files on an item, or takes them off. A file is named fro
 
 Prints `<id>  <files in order>`.
 
-### ✅ `pmo batch`
 <a id="cli-pmo-batch"></a>
+### ✅ `pmo batch`
 
 Runs several commands in one step. It reads stdin, one command a line, written as on a command line without the word `pmo` and with the same quoting as a shell. An empty line and a line that starts with `#` are skipped. The commands are those that change the store: `add`, `set`, `edit`, `move`, `link`, `unlink`, `tag`, `untag`, `attach`, `detach`, `rename` and `rm`. A body comes from `--body @<file>`, since stdin is taken.
 
@@ -160,20 +160,20 @@ The store is locked, read and written once, and the docs are written once. When 
 
 Prints the line each command would print, in order.
 
-### ✅ `pmo rm <id>`
 <a id="cli-pmo-rm-id"></a>
+### ✅ `pmo rm <id>`
 
 Removes an item. It is refused while the item has children, or while another item links to it or refers to it in a body; stderr lists them. `--force` removes it anyway and leaves the links and references for `check` to report.
 
 Prints `removed <id>  <title>`.
 
-### ✅ `pmo show <id>`
 <a id="cli-pmo-show-id"></a>
+### ✅ `pmo show <id>`
 
 Prints the item in full: its ID, its former IDs, number, kind, title, summary, status and priority, its parent and children, its links in both directions with the title of the other item, the items that refer to it, and its body.
 
-### ✅ `pmo list`
 <a id="cli-pmo-list"></a>
+### ✅ `pmo list`
 
 Prints one line for each item, `<id>  <number>  <status>  <priority>  <kind>  <title>`, in tree order.
 
@@ -182,18 +182,18 @@ Prints one line for each item, `<id>  <number>  <status>  <priority>  <kind>  <t
 | `--kind <k>` · `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--tag <t>` | items with that value. A flag may repeat, and a comma separates several values |
 | `--in <id>` | that item's descendants |
 
-### ✅ `pmo find <text>`
 <a id="cli-pmo-find"></a>
+### ✅ `pmo find <text>`
 
 Searches titles, summaries and bodies for the words of `<text>`. Prints two lines for each item found, best first: `<id>  <kind>  <title>`, and the place where the words stand, with a few words around it. `--kind <k>` and `--in <id>` narrow it as in `list`. Finding nothing is not a failure.
 
-### ✅ `pmo tree [<kind>]`
 <a id="cli-pmo-tree-kind"></a>
+### ✅ `pmo tree [<kind>]`
 
 Prints the items as an outline, each line with the status mark, the number, the title, the summary and the ID. With a kind, only that kind's tree. `--in <id>` prints one branch. `--full` prints the body of each item under its line, so `pmo tree design --full` gives every rule in one call.
 
-### ✅ `pmo board [<kind>...]`
 <a id="cli-pmo-board"></a>
+### ✅ `pmo board [<kind>...]`
 
 Prints the items by stage: one block for each status of the preset that has items, in the order of the pipeline, headed by the mark, the status and the count. Under it, one line for each item, `<id>  <priority>  <title>`, by priority and then in tree order. Without a kind it takes every kind that has a status but `checkpoint`.
 
@@ -203,8 +203,8 @@ Prints the items by stage: one block for each status of the preset that has item
 | `--by <field>` | splits each block by `priority`, `class`, `effort`, `kind` or `module` |
 | `--all` | also prints `verified`, `not-planned` and `archived`, which are left out otherwise |
 
-### ✅ `pmo summary`
 <a id="cli-pmo-summary"></a>
+### ✅ `pmo summary`
 
 Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with its phase and how many of the items it delivers are verified; the next milestone that is not cleared; how many design rules there are, with the advice to read them in full before any work; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
 
@@ -220,13 +220,13 @@ The phase of a checkpoint is read from its work, so nobody has to keep it up to 
 
 An item that is `not-planned` or `archived` is not owed and does not count. One that is `on-hold` or `halted` counts by the stage it left.
 
-### ✅ `pmo matrix`
 <a id="cli-pmo-matrix"></a>
+### ✅ `pmo matrix`
 
 Prints the open features as a grid of class against effort, so that what is worth much and costs little stands out. Each cell lists the IDs in it. A feature with no class counts as `normal`, and one with no effort stands in a last column. `--in <id>` narrows it.
 
-### ✅ `pmo dashboard`
 <a id="cli-pmo-dashboard"></a>
+### ✅ `pmo dashboard`
 
 Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the goals, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. Contents on the left of a panel name its groups and go to them. An opened item takes their place, and a board or a matrix has none. Symbols stand with no word beside them, and a legend at the bottom of the page says what each symbol on it means. The docs stand by the folder they are in. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. The goals have two views: each objective with its evals, and each task set with the evals that run on it. A checkpoint names the evals that must pass and those it only watches. The features, the tasks and the issues open with a bar and its numbers: how many items there are of each priority, type and status. A press on a number filters by it, and the other numbers follow. The priority and the type count what is open. A button for each field groups the items: priority, type, status, checkpoint, effort and tag, as far as the items of the panel differ in them. A short menu sorts them by priority, status, effort, last change or title. A list and a board both follow, the matrix follows the filter only, and the address of the page keeps the choice. At first the features stand in their tree, the tasks by checkpoint and the issues by class, with the discussions first. In every list the priority and the type of an item stand before its title, and the titles stand under one another. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
 
@@ -246,8 +246,8 @@ To be quick, pmo keeps the times it has read in `pmo-times.json` in the git fold
 
 Prints the path of the file. pmo never opens it.
 
-### ✅ `pmo render`
 <a id="cli-pmo-render"></a>
+### ✅ `pmo render`
 
 Writes every doc of the project: the docs the preset makes from the items of a kind, and one file for each `doc` item. *Docs* below says where each one goes. Each doc starts with a comment that says it is generated and must not be edited. A reference in a body becomes the item's number, title and link. Prints one line for each file it wrote or left unchanged.
 
@@ -257,8 +257,8 @@ Writes every doc of the project: the docs the preset makes from the items of a k
 
 An agent runs `render` after a git merge or rebase, and commits the result. `render --check` belongs in CI, where it catches a doc that was edited by hand or left behind by a merge.
 
-### ✅ `pmo check`
 <a id="cli-pmo-check"></a>
+### ✅ `pmo check`
 
 Lists the problems the store holds, one per line, and exits with `4` when there is one. The problems are the 4 kinds in `specs/FORMAT.md`, and every item that breaks a rule of the preset.
 
@@ -274,25 +274,25 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 
 The first two leave alone what has been `verified` since the store was first committed: a project that moves to pmo brings it along. Git tells them, so before that commit, and outside git, they know no past and remind of all of it.
 
-### ✅ `pmo merge-file <base> <ours> <theirs>`
 <a id="cli-pmo-merge-file-base-ours-theirs"></a>
+### ✅ `pmo merge-file <base> <ours> <theirs>`
 
 Called by git, never by a person. Merges the three files as `specs/FORMAT.md` says and writes the result to `<ours>`. Exits with `1` on a conflict.
 
-### ✅ `pmo merge-doc <base> <ours> <theirs> <path>`
 <a id="cli-pmo-merge-doc-base-ours-theirs-path"></a>
+### ✅ `pmo merge-doc <base> <ours> <theirs> <path>`
 
 Called by git, never by a person. Merges a generated doc line by line and writes the result to `<ours>`. Where both sides changed the same lines it keeps ours and says on stderr that `<path>` is out of date until `pmo render` writes it again, which the hooks of `pmo init` do. It always exits with `0`: a doc can be written again from the store, so it is never a conflict a person has to settle.
 
-### ✅ `pmo version`
 <a id="cli-pmo-version"></a>
+### ✅ `pmo version`
 
 Prints the version of pmo and the format version it writes.
 
 ---
 
-## The preset
 <a id="cli-the-preset"></a>
+## The preset
 
 One preset is built in. It is data in one place of the code, and no command reads a kind, a status or a link type from anywhere else.
 
@@ -346,8 +346,8 @@ What the less common kinds are for:
 
 The class is the type of a feature: a `magical` one is why people choose the product, the product does not hold without a `must-have`, a `good-to-have` makes it better, and the rest is `normal`, which is also what a feature with no class counts as. The class of an issue says who it waits for: a `discussion` needs a word from a person, and a `todo` is work for an agent, which is also what an issue with no class counts as. A `bug` is a kind of its own. The class of an eval says who or what judges it: a person gives a `verdict`, a `benchmark` is a score on a task set, a `comparison` stands against another tool or model, a `threshold` is a limit on a number, a `constraint` holds always, and a `measure` is recorded with no target. None of the fields is required.
 
-### Docs
 <a id="cli-docs"></a>
+### Docs
 
 - **A module is a unit of management**: a part of the project with its own features, roadmap and issues. An item belongs to the module it sits under, directly or through its parents, and to none when it sits under none. `pmo move <id> --in <module>` moves it to another one. A link or a reference may point at any item of any module.
 - **Each module has its own docs.** The docs of a module, such as its `FEATURES.md`, are written into the folder at its `path`. Those of the items under no module are written next to the store. Numbers start again in each module.
@@ -355,6 +355,7 @@ The class is the type of a feature: a `magical` one is why people choose the pro
 - **`GOALS.md` has one part for the objectives**, each with its evals, and one for the task sets. The mark of an eval is its result: ✅ met, ❌ missed, 📊 recorded, ⬜ not measured.
 - **`ISSUES.md` has one part for issues and one for bugs**, each numbered on its own and ordered by rank.
 - **A `doc` item is a doc someone wrote**: its title is the heading of level 1, its body is the text under it, and each `section` under it is a heading with its own body, one level deeper for each level of nesting. A section shows no ID line and no status. It carries an anchor with its ID, so a reference can point at it.
+- **An anchor stands above its heading**, so that a jump on a GitHub page shows the heading under the bar that GitHub keeps on top.
 - **A `page` is a doc with no title heading**, such as a README that opens with a banner. Its title is its name in a list and is not written. Its body comes first, and its sections start at level 2.
 - **A `lead` is the text before the title of a doc**, such as a comment. It has no heading.
 - **Front matter stays first.** When a file's first text is a block between two `---` lines, the generated comment is written after that block and not before it.

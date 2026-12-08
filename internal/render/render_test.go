@@ -126,15 +126,15 @@ Features
 
 ---
 
-## 1 Writing the docs with you
 <a id="gp1xf"></a>
+## 1 Writing the docs with you
 
 ` + "`gp1xf` · ✅ verified · P1" + `
 
 the first thing
 
-### 1.1 Push back
 <a id="a48w8"></a>
+### 1.1 Push back
 
 ` + "`a48w8` · ✅ verified · P1" + `
 
@@ -158,8 +158,8 @@ Also 1.1.1 Write it (` + "`m2222`" + `), a task, and ` + "`zzzzz` (missing)" + `
 
 ---
 
-## 2 Keeping the context
 <a id="k7f3q"></a>
+## 2 Keeping the context
 
 ` + "`k7f3q` · ⬜ agreed" + `
 
@@ -185,7 +185,7 @@ func TestRoadmapDoc(t *testing.T) {
 	for _, want := range []string{
 		"# Roadmap",
 		"└── 🟨 1 First [beta]  [c1111]",
-		"## 1 First [beta]\n<a id=\"c1111\"></a>",
+		"<a id=\"c1111\"></a>\n## 1 First [beta]",
 		"**Delivers** (2):\n\n- ✅ [1.1 Push back](FEATURES.md#a48w8)\n- ⬜ [2 Keeping the context](FEATURES.md#k7f3q)",
 	} {
 		if !strings.Contains(got, want) {

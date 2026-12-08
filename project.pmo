@@ -125,7 +125,9 @@ title: Filter, group and sort the work
 
 summary: a person picks the fields that a list or a board follows
 
-status: claimed
+status: verified
+
+proof: TestDashboardArrangesAList, TestDashboardFiltersByItsNumbers
 
 priority: P1
 
@@ -377,6 +379,7 @@ rank: i
 - **`GOALS.md` has one part for the objectives**, each with its evals, and one for the task sets. The mark of an eval is its result: ✅ met, ❌ missed, 📊 recorded, ⬜ not measured.
 - **`ISSUES.md` has one part for issues and one for bugs**, each numbered on its own and ordered by rank.
 - **A `doc` item is a doc someone wrote**: its title is the heading of level 1, its body is the text under it, and each `section` under it is a heading with its own body, one level deeper for each level of nesting. A section shows no ID line and no status. It carries an anchor with its ID, so a reference can point at it.
+- **An anchor stands above its heading**, so that a jump on a GitHub page shows the heading under the bar that GitHub keeps on top.
 - **A `page` is a doc with no title heading**, such as a README that opens with a banner. Its title is its name in a list and is not written. Its body comes first, and its sections start at level 2.
 - **A `lead` is the text before the title of a doc**, such as a comment. It has no heading.
 - **Front matter stays first.** When a file's first text is a block between two `---` lines, the generated comment is written after that block and not before it.
@@ -660,7 +663,7 @@ Called by an agent, once per clone. Creates `project.pmo` when there is none. In
 - writes `*.pmo merge=pmo` to `.gitattributes`, and the block that names every doc, as `render` does
 - sets `merge.pmo.driver` and `merge.pmo-doc.driver` in the repository's git config
 - adds the lock file to `.gitignore`
-- writes the git hooks `post-merge` and `post-rewrite`. A merge or a rebase can leave a doc one step behind the store, and the hooks write such a doc again and name it on stderr, so that it gets committed. A hook that somebody else wrote is left alone, and with `core.hooksPath` set no hook is written
+- writes the git hooks `post-merge` and `post-rewrite`. A merge or a rebase can leave a doc one step behind the store, and the hooks write such a doc again and name it on stderr, so that it gets committed. They keep to the stores that `init` set up. A hook that somebody else wrote is left alone, and with `core.hooksPath` set no hook is written
 
 A driver calls `pmo` by name when the `pmo` on the `PATH` is the program that runs `init`, and by its full path otherwise. Running `init` again changes nothing that is already right, and repairs a driver whose path no longer exists.
 
@@ -1062,13 +1065,22 @@ kind: task
 
 title: Open the dashboard in Safari, in Firefox and on a phone
 
-summary: only Chrome has drawn it, with no window
+summary: three engines have drawn it with no window; a real Safari and a real phone have not
 
-status: agreed
+status: claimed
 
 priority: P2
 
 rank: zzo
+
+---
+On 2026-12-08 all 13 panels of a real project with about 600 items were drawn with no error and no sideways scrolling, and the filter, the groups and the sort menu were clicked:
+
+- WebKit 26.6, the engine of Safari, at 1440 pixels and with the size and touch of an iPhone 15
+- Firefox 156, in a Linux container
+- Chrome 158
+
+None of these runs had a window. A real Safari and a real phone are still to be tried.
 
 == dashboard-too-much
 kind: bug
@@ -1199,7 +1211,9 @@ title: Links in the docs are not proven on GitHub
 
 summary: whether a link to an item jumps to it on a GitHub page
 
-status: agreed
+status: verified
+
+proof: headless Chrome on a public repository with the same anchors, 2026-12-08: opened by address, inside a file and from another file. A heading over its anchor was half hidden, so the anchor now stands above it
 
 priority: P2
 
@@ -1658,7 +1672,9 @@ title: Goals
 
 summary: what the project wants, the evals that say whether it is reached, and the task sets they run on
 
-status: claimed
+status: verified
+
+proof: TestDashboardShowsTheGoalsAndTheTaskSets, TestACheckpointWaitsForTheEvalsThatMustPass, TestANewValueDropsTheOldResult
 
 priority: P1
 
@@ -1701,7 +1717,9 @@ title: A goal with a number has no kind
 
 summary: a measured target, its last value and the checkpoints it guards are text in a doc
 
-status: claimed
+status: verified
+
+proof: TestAnEvalSaysItsTargetItsValueAndItsResult
 
 priority: P1
 
@@ -2411,6 +2429,25 @@ rank: zu
 
 link: blocks views
 
+== page-test-flaked
+kind: bug
+
+title: A page test failed once on Linux
+
+summary: the mark in the contents was missing in 1 of 4 full runs on 2026-12-08, and the cause is not proven
+
+status: agreed
+
+priority: P2
+
+rank: zzzzz
+
+---
+`TestDashboardOfALargePlanShowsOneThingAtATime` did not find `aria-current="location"` in the contents of the decisions, in a container on arm64 with Chromium 156.
+
+- **Guess**: the mark was set at the next frame, and the browser gave the page out before it. The mark is now set with the draw itself.
+- **What speaks against it**: the old code then passed 20 times in a row under load, and so did the new code. So the failure was not seen again, with or without the change.
+
 == page-tree-mixes-kinds
 kind: issue
 
@@ -2435,7 +2472,9 @@ title: Contents on the left of a long panel
 
 summary: every group is in sight, and a press goes there
 
-status: claimed
+status: verified
+
+proof: TestDashboardOfALargePlanShowsOneThingAtATime
 
 priority: P1
 
@@ -2584,9 +2623,11 @@ kind: task
 
 title: Try both skills of the plugin in a fresh session
 
-summary: the pmo skill was tried with a small model, and the dashboard skill was not
+summary: both skills, with a small model and nothing else loaded
 
-status: agreed
+status: verified
+
+proof: two sessions of a small model with this plugin alone, 2026-12-08: one wrote the page and called open, which was not allowed to run, and one recorded a bug and a question of the owner, each as its kind
 
 priority: P2
 

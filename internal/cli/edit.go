@@ -253,6 +253,9 @@ func assign(it *store.Item, field, value string) error {
 		value = clean
 	}
 	dst, required, ok := fieldOf(it, field)
+	if field == "body" {
+		return usageErr("body is not set as a field; pass --body - to read it from stdin, or --body @<file>")
+	}
 	if !ok {
 		return usageErr("%q cannot be set; set changes title, summary, status, proof, priority, class, effort, target, value, result, path and kind (use move for the place)", field)
 	}

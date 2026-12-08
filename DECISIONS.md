@@ -21,8 +21,8 @@ Decisions
 
 ---
 
-## 1 The store is one text file in the repository
 <a id="text-file-not-server"></a>
+## 1 The store is one text file in the repository
 
 `text-file-not-server`
 
@@ -37,8 +37,8 @@ Not chosen: a server with accounts, and a database file, which git cannot merge.
 
 ---
 
-## 2 An ID is a name that people can read
 <a id="readable-ids"></a>
+## 2 An ID is a name that people can read
 
 `readable-ids`
 
@@ -53,8 +53,8 @@ Not chosen: random IDs, which never clash and never mean anything. `pmo rename` 
 
 ---
 
-## 3 Milestones stand on the same road as the checkpoints
 <a id="one-road"></a>
+## 3 Milestones stand on the same road as the checkpoints
 
 `one-road`
 
@@ -69,8 +69,8 @@ Not chosen: a milestone that picks features across checkpoints.
 
 ---
 
-## 4 Checkpoints have one level
 <a id="one-level"></a>
+## 4 Checkpoints have one level
 
 `one-level`
 
@@ -87,8 +87,8 @@ Not chosen: two levels, such as 1.1 and 1.2. A second level can be allowed again
 
 ---
 
-## 5 pmo reminds and does not block
 <a id="remind-not-block"></a>
+## 5 pmo reminds and does not block
 
 `remind-not-block`
 
@@ -104,8 +104,8 @@ Not chosen: a status that cannot be set before its conditions are met.
 
 ---
 
-## 6 The phase of a checkpoint is read from its work
 <a id="phase-from-work"></a>
+## 6 The phase of a checkpoint is read from its work
 
 `phase-from-work`
 
@@ -119,8 +119,8 @@ Not chosen: a field for the phase.
 
 ---
 
-## 7 Times come from git and are not stored
 <a id="times-from-git"></a>
+## 7 Times come from git and are not stored
 
 `times-from-git`
 
@@ -134,8 +134,8 @@ Not chosen: fields for when an item was added and changed. The cost is that a pr
 
 ---
 
-## 8 The why, the rules and the looks are three kinds
 <a id="why-rules-looks"></a>
+## 8 The why, the rules and the looks are three kinds
 
 `why-rules-looks`
 
@@ -153,8 +153,8 @@ Not chosen: one kind for all three, where a search for a rule would return pictu
 
 ---
 
-## 9 Only agents run the pmo command
 <a id="agents-run-pmo"></a>
+## 9 Only agents run the pmo command
 
 `agents-run-pmo`
 
@@ -177,8 +177,8 @@ Not chosen: a command line that is also pleasant to use by hand.
 
 ---
 
-## 10 Goals are objectives, evals and task sets
 <a id="goals-have-evals"></a>
+## 10 Goals are objectives, evals and task sets
 
 `goals-have-evals`
 
@@ -193,12 +193,12 @@ Decided by the owner on 2026-12-08, after the goals of a real project came into 
 
 **Shapes** (1):
 
-- ❔ [5.15 Goals](FEATURES.md#goals)
+- ✅ [5.15 Goals](FEATURES.md#goals)
 
 ---
 
-## 11 A view is a choice of fields and not a page
 <a id="views-from-fields"></a>
+## 11 A view is a choice of fields and not a page
 
 `views-from-fields`
 
@@ -210,4 +210,4 @@ The list, the board and the matrix stay as three shapes. What they show follows 
 
 **Shapes** (1):
 
-- ❔ [3.9 Filter, group and sort the work](FEATURES.md#arrange-work)
+- ✅ [3.9 Filter, group and sort the work](FEATURES.md#arrange-work)

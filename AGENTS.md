@@ -4,8 +4,8 @@
 
 pmo keeps a project's context as items in `project.pmo` and writes the docs from it. This repository is managed by pmo itself, so the rules below are also how a user of pmo is meant to work. When a rule is awkward to follow, that is a finding about pmo: record it as an item.
 
-## Where things are
 <a id="agents-where-things-are"></a>
+## Where things are
 
 | What | Where | Changed by |
 |---|---|---|
@@ -17,8 +17,8 @@ pmo keeps a project's context as items in `project.pmo` and writes the docs from
 
 Every file in this table is written by pmo from `project.pmo`. `pmo tree doc` lists the docs and their sections with the ID of each, and `pmo show <id>` prints one section.
 
-## Rules
 <a id="agents-rules"></a>
+## Rules
 
 - **Read every design rule in full before you start, with `pmo tree design --full`.** A rule holds for all work, and one that was not read is broken without anyone knowing. `pmo tree design` gives the titles alone, and `pmo show <id>` the text of one when you need it again.
 - **Ask pmo, and do not read the store.** `pmo tree`, `pmo list` and `pmo show <id>` answer in a few lines. `project.pmo` grows with the project, and reading it costs what the old docs cost. Start with `pmo help`.
@@ -32,8 +32,8 @@ Every file in this table is written by pmo from `project.pmo`. `pmo tree doc` li
 - **Change a contract in the same commit as the code.** `CLI.md` and `specs/FORMAT.md` are what users and other tools rely on, so the program must never be ahead of them. Change them with `pmo edit`, which sends only the text that changes.
 - **After a merge or a rebase, commit the docs that pmo wrote again.** git can leave a doc one step behind the store. The hooks of `pmo init` write it again and name it. Where there are no hooks, run `pmo render`, and `pmo render --check` says whether a doc is behind.
 
-## Build and check
 <a id="agents-build-and-check"></a>
+## Build and check
 
 ```
 go build -o bin/pmo ./cmd/pmo

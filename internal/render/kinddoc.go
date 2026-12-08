@@ -141,7 +141,7 @@ func (g *gen) section(n *node, depth, extra int) ([]string, error) {
 	r := n.row
 	level := min(depth+1+extra, maxHeading)
 	blocks := []string{
-		strings.Repeat("#", level) + " " + asText(r.Label()) + "\n" + `<a id="` + r.ID + `"></a>`,
+		heading(level, asText(r.Label()), r.ID),
 		g.facts(r),
 	}
 	if r.Summary != "" {

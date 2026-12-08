@@ -89,6 +89,7 @@
     side.scrollTop = 0;
     PMO.legend(app);
     settle(at);
+    PMO.follow();
     document.documentElement.dataset.ready = DATA.items.length;
   }
 

@@ -41,6 +41,33 @@ func TestGitHooksWriteTheDocsAfterAMergeAndARebase(t *testing.T) {
 	}
 }
 
+// A project may keep a store as the data of a test, and one project of a repository may sit in a folder of it.
+func TestGitHooksKeepToTheStoresThatInitSetUp(t *testing.T) {
+	p := newProject(t)
+	for _, dir := range []string{"app", "testdata"} {
+		if err := os.Mkdir(filepath.Join(p.dir, dir), 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
+	app := &project{t: t, dir: filepath.Join(p.dir, "app")}
+	app.pmoOK("init")
+	app.add("feature", "In the app", "--id", "in-app")
+	p.write("testdata/project.pmo", app.read("project.pmo"))
+	p.git("add", "-A")
+	p.git("commit", "-qm", "base")
+	p.git("checkout", "-qb", "side")
+	p.git("rm", "-q", "app/FEATURES.md")
+	p.git("commit", "-qm", "a doc is gone")
+	p.git("checkout", "-q", "-")
+	r := run(p.dir, "", "git", "merge", "-q", "side")
+	if want := "pmo: wrote app/FEATURES.md after the merge; commit it\n"; r.code != 0 || r.err != want {
+		t.Errorf("git merge: exit %d\n%swant %s", r.code, r.err, want)
+	}
+	if _, err := os.Stat(filepath.Join(p.dir, "testdata", "FEATURES.md")); err == nil {
+		t.Error("the hook wrote docs for the data of a test")
+	}
+}
+
 // A hook of somebody else stays as it is, and so does a folder of hooks that belongs to the project.
 func TestInitLeavesOtherHooksAlone(t *testing.T) {
 	p := &project{t: t, dir: t.TempDir()}

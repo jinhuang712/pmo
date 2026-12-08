@@ -37,7 +37,7 @@ pmo show <id>        one item in full, with its links in both directions
 
 ## Write
 
-- **Record what you learn when you learn it.** A bug, a gap, an idea or a decision that stays in a conversation is lost with it. Search with `pmo find` first, since the item may exist. Give an issue that needs a word from the user `--class discussion`: the dashboard shows those first.
+- **Record what you learn when you learn it.** A bug, a gap, an idea or a decision that stays in a conversation is lost with it. Search with `pmo find` first, since the item may exist. Something that is broken is a `bug`: `pmo add bug "<title>" --summary "<what happens>"`. A gap or an open question is an `issue`, and one that needs a word from the user gets `--class discussion`: the dashboard shows those first. A longer text goes into the body, with `--body @<file>` or `--body -` for stdin.
 - **Move the status in the commit that earns it.** `claimed` means the work is said to be done. `verified` means a run proved it, and `--proof` or `proof=` says which run. `on-hold` means we chose to wait, and `halted` means something stopped it: link what stopped it with `blocks`.
 - **Keep the why, the rules and the looks.** They are three kinds:
   - A `decision` says why: a choice that shapes what the product does, its reason, and what was not chosen. Link it with `shapes`. "No second level of checkpoints" is one, and "do not push yet" is not.

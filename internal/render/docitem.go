@@ -40,7 +40,7 @@ func (g *gen) docSections(parent string, level int, seen map[string]bool) []stri
 			continue
 		}
 		seen[s.ID] = true
-		blocks = append(blocks, strings.Repeat("#", min(level, maxHeading))+" "+s.Title+"\n"+`<a id="`+s.ID+`"></a>`)
+		blocks = append(blocks, heading(min(level, maxHeading), s.Title, s.ID))
 		if body := g.bodies[s.ID]; body != "" {
 			blocks = append(blocks, g.expandRefs(body))
 		}

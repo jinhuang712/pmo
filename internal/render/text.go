@@ -74,3 +74,9 @@ func entity(s string) bool {
 	name, _, ok := strings.Cut(s, ";")
 	return ok && name != "" && !strings.ContainsFunc(name, func(r rune) bool { return !inWord(r) && r != '#' })
 }
+
+// heading is the heading of an item with its anchor. The anchor stands above it: a page that jumps to an anchor puts it
+// at the top, and the bar that GitHub keeps there would hide a heading that stands over its anchor.
+func heading(level int, title, id string) string {
+	return `<a id="` + id + `"></a>` + "\n" + strings.Repeat("#", level) + " " + title
+}

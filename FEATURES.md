@@ -37,8 +37,8 @@ Features
 │   ├── ❔ 3.5 The pmo dashboard — a page that shows the same items to a person  [html-page]
 │   ├── ✅ 3.6 A doc for issues and bugs — issues and bugs are in the store and in no doc, so a reader without pmo cannot see them  [issue-doc]
 │   ├── ✅ 3.7 Bring in a doc written by hand — `pmo import` makes a doc item and its sections from a Markdown file  [import-doc]
-│   ├── ❔ 3.8 Contents on the left of a long panel — every group is in sight, and a press goes there  [panel-contents]
-│   └── ❔ 3.9 Filter, group and sort the work — a person picks the fields that a list or a board follows  [arrange-work]
+│   ├── ✅ 3.8 Contents on the left of a long panel — every group is in sight, and a press goes there  [panel-contents]
+│   └── ✅ 3.9 Filter, group and sort the work — a person picks the fields that a list or a board follows  [arrange-work]
 ├── ✅ 4 Working with git — the store is text that git can merge  [working-with-git]
 │   ├── ✅ 4.1 One text file as the store — `project.pmo`, where the same items always give the same bytes  [one-text-file]
 │   ├── ✅ 4.2 Merge item by item — two people who change different fields of one item both keep their change  [merge-by-item]
@@ -60,14 +60,14 @@ Features
 │   ├── ✅ 5.12 Decisions — why the product works as it does: the choice, the reason and what was not chosen  [decisions]
 │   ├── ✅ 5.13 Design rules — what all later work must follow, such as: open items come before completed ones  [design-rules]
 │   ├── ✅ 5.14 Feature types — magical, must-have, good-to-have and normal, in place of the five classes of today, and shown wherever a feature is shown  [feature-types]
-│   └── ❔ 5.15 Goals — what the project wants, the evals that say whether it is reached, and the task sets they run on  [goals]
+│   └── ✅ 5.15 Goals — what the project wants, the evals that say whether it is reached, and the task sets they run on  [goals]
 └── ❔ 6 The pmo plugin — a skill named `pmo` that tells an agent the project is managed by pmo, and a skill that opens the pmo dashboard  [pmo-plugin]
 ```
 
 ---
 
-## 1 Keeping items
 <a id="keeping-items"></a>
+## 1 Keeping items
 
 `keeping-items` · ✅ verified
 
@@ -75,8 +75,8 @@ every item lives once, in one store
 
 **Proof**: every item under it is verified
 
-### 1.1 Add an item
 <a id="add-item"></a>
+### 1.1 Add an item
 
 `add-item` · ✅ verified · must-have · S
 
@@ -92,8 +92,8 @@ every item lives once, in one store
 
 - [2 An ID is a name that people can read](DECISIONS.md#readable-ids)
 
-### 1.2 Change an item
 <a id="change-item"></a>
+### 1.2 Change an item
 
 `change-item` · ✅ verified · must-have · S
 
@@ -105,8 +105,8 @@ every item lives once, in one store
 
 - ✅ [1 The store works](ROADMAP.md#store-works)
 
-### 1.3 Place an item
 <a id="place-item"></a>
+### 1.3 Place an item
 
 `place-item` · ✅ verified
 
@@ -118,8 +118,8 @@ every item lives once, in one store
 
 - ✅ [1 The store works](ROADMAP.md#store-works)
 
-### 1.4 Relate two items
 <a id="relate-items"></a>
+### 1.4 Relate two items
 
 `relate-items` · ✅ verified
 
@@ -131,8 +131,8 @@ every item lives once, in one store
 
 - ✅ [1 The store works](ROADMAP.md#store-works)
 
-### 1.5 Remove an item
 <a id="remove-item"></a>
+### 1.5 Remove an item
 
 `remove-item` · ✅ verified
 
@@ -144,8 +144,8 @@ every item lives once, in one store
 
 - ✅ [1 The store works](ROADMAP.md#store-works)
 
-### 1.6 Refer to an item in text
 <a id="refer-in-text"></a>
+### 1.6 Refer to an item in text
 
 `refer-in-text` · ✅ verified
 
@@ -165,8 +165,8 @@ A `[[id]]` inside code is left alone.
 
 - [2 An ID is a name that people can read](DECISIONS.md#readable-ids)
 
-### 1.7 Name an item by the start of its ID
 <a id="id-by-its-start"></a>
+### 1.7 Name an item by the start of its ID
 
 `id-by-its-start` · ✅ verified
 
@@ -178,8 +178,8 @@ any start that fits one item only
 
 - ✅ [1 The store works](ROADMAP.md#store-works)
 
-### 1.8 Several changes in one call
 <a id="batch-changes"></a>
+### 1.8 Several changes in one call
 
 `batch-changes` · ✅ verified · P2
 
@@ -189,8 +189,8 @@ Loading this project took 85 calls, and each one wrote the store and both docs a
 
 **Proof**: TestBatchOfThirtyLandsAtomicallyAndEqualsOneByOne
 
-### 1.9 Change part of a body
 <a id="edit-body"></a>
+### 1.9 Change part of a body
 
 `edit-body` · ✅ verified · good-to-have · S
 
@@ -204,8 +204,8 @@ Proven on 2026-12-08: the working rules of this project were changed with `pmo e
 
 - ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
-### 1.10 When things happened
 <a id="item-times"></a>
+### 1.10 When things happened
 
 `item-times` · ✅ verified · P1 · must-have · M
 
@@ -221,8 +221,8 @@ when an item was added and last changed, and when it reached each stage
 
 - [7 Times come from git and are not stored](DECISIONS.md#times-from-git)
 
-### 1.11 Files on an item
 <a id="item-files"></a>
+### 1.11 Files on an item
 
 `item-files` · ✅ verified · P1 · good-to-have · M
 
@@ -236,15 +236,15 @@ pictures and other files can be attached to an item
 
 ---
 
-## 2 Asking
 <a id="asking"></a>
+## 2 Asking
 
 `asking` · 🟨 building
 
 an answer from one call, with no file to read
 
-### 2.1 See one item
 <a id="show-item"></a>
+### 2.1 See one item
 
 `show-item` · ✅ verified · must-have · S
 
@@ -256,8 +256,8 @@ an answer from one call, with no file to read
 
 - ✅ [1 The store works](ROADMAP.md#store-works)
 
-### 2.2 List items
 <a id="list-items"></a>
+### 2.2 List items
 
 `list-items` · ✅ verified
 
@@ -269,8 +269,8 @@ an answer from one call, with no file to read
 
 - ✅ [1 The store works](ROADMAP.md#store-works)
 
-### 2.3 See the tree
 <a id="see-tree"></a>
+### 2.3 See the tree
 
 `see-tree` · ✅ verified
 
@@ -282,8 +282,8 @@ an answer from one call, with no file to read
 
 - ✅ [1 The store works](ROADMAP.md#store-works)
 
-### 2.4 Search the text
 <a id="search-text"></a>
+### 2.4 Search the text
 
 `search-text` · ✅ verified · P2
 
@@ -295,8 +295,8 @@ full-text search over titles and bodies
 
 - 🟨 [5 Views](ROADMAP.md#views)
 
-### 2.5 A board by stage
 <a id="board"></a>
+### 2.5 A board by stage
 
 `board` · ✅ verified · P2
 
@@ -308,8 +308,8 @@ one column for each stage of the pipeline
 
 - 🟨 [5 Views](ROADMAP.md#views)
 
-### 2.6 A summary
 <a id="summary"></a>
+### 2.6 A summary
 
 `summary` · ✅ verified
 
@@ -321,8 +321,8 @@ counts by kind, stage and module
 
 - 🟨 [5 Views](ROADMAP.md#views)
 
-### 2.7 Saved queries
 <a id="saved-queries"></a>
+### 2.7 Saved queries
 
 `saved-queries` · 💭 idea · good-to-have · M
 
@@ -334,8 +334,8 @@ The commands are the contract and the tables are not. A saved query lets a proje
 
 - 🟨 [5 Views](ROADMAP.md#views)
 
-### 2.8 References a person can follow
 <a id="clear-references"></a>
+### 2.8 References a person can follow
 
 `clear-references` · ❔ claimed · P1 · magical · M
 
@@ -347,15 +347,15 @@ the dashboard shows what an item belongs to, needs, blocks and is mentioned by, 
 
 ---
 
-## 3 Docs from the store
 <a id="docs-from-store"></a>
+## 3 Docs from the store
 
 `docs-from-store` · 🟨 building
 
 every doc is a view that pmo writes
 
-### 3.1 The feature and roadmap docs
 <a id="feature-and-roadmap-docs"></a>
+### 3.1 The feature and roadmap docs
 
 `feature-and-roadmap-docs` · ✅ verified
 
@@ -367,8 +367,8 @@ every doc is a view that pmo writes
 
 - ✅ [1 The store works](ROADMAP.md#store-works)
 
-### 3.2 Docs follow every write
 <a id="docs-follow-writes"></a>
+### 3.2 Docs follow every write
 
 `docs-follow-writes` · ✅ verified
 
@@ -380,8 +380,8 @@ a command that changes the store writes the docs again
 
 - ✅ [1 The store works](ROADMAP.md#store-works)
 
-### 3.3 A check for a doc out of date
 <a id="stale-doc-check"></a>
+### 3.3 A check for a doc out of date
 
 `stale-doc-check` · ✅ verified
 
@@ -393,8 +393,8 @@ a command that changes the store writes the docs again
 
 - ✅ [1 The store works](ROADMAP.md#store-works)
 
-### 3.4 Narrative docs in the store
 <a id="narrative-docs"></a>
+### 3.4 Narrative docs in the store
 
 `narrative-docs` · ✅ verified · P1
 
@@ -412,8 +412,8 @@ Proven on 2026-12-08: this project's five hand-written docs (`PROPOSAL.md`, `REA
 
 - ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
-### 3.5 The pmo dashboard
 <a id="html-page"></a>
+### 3.5 The pmo dashboard
 
 `html-page` · ❔ claimed · magical · XL
 
@@ -439,8 +439,8 @@ a page that shows the same items to a person
 - ✅ [6 The dashboard misread a large plan](ISSUES.md#dashboard-at-scale)
 - ✅ [26 The dashboard goes stale until an agent writes it again](ISSUES.md#dashboard-goes-stale)
 
-### 3.6 A doc for issues and bugs
 <a id="issue-doc"></a>
+### 3.6 A doc for issues and bugs
 
 `issue-doc` · ✅ verified · P1
 
@@ -454,8 +454,8 @@ Proven on 2026-12-08: `ISSUES.md` of this project is written from its issues and
 
 - ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
-### 3.7 Bring in a doc written by hand
 <a id="import-doc"></a>
+### 3.7 Bring in a doc written by hand
 
 `import-doc` · ✅ verified
 
@@ -467,10 +467,10 @@ Proven on 2026-12-08: `ISSUES.md` of this project is written from its issues and
 
 - ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
-### 3.8 Contents on the left of a long panel
 <a id="panel-contents"></a>
+### 3.8 Contents on the left of a long panel
 
-`panel-contents` · ❔ claimed · P1 · must-have
+`panel-contents` · ✅ verified · P1 · must-have
 
 every group is in sight, and a press goes there
 
@@ -481,14 +481,16 @@ The owner said on 2026-12-08 that the roadmap, the features and the other panels
 - **What went for them**: the pane that showed an item before one was opened. Beside the contents it left the list about 600 pixels.
 - **How they look**, as the owner asked: no line beside them, the list close to them, one line for each name, and a long name that fades out with no dots.
 
+**Proof**: TestDashboardOfALargePlanShowsOneThingAtATime
+
 **Delivered by** (1):
 
 - 🟨 [5 Views](ROADMAP.md#views)
 
-### 3.9 Filter, group and sort the work
 <a id="arrange-work"></a>
+### 3.9 Filter, group and sort the work
 
-`arrange-work` · ❔ claimed · P1 · must-have
+`arrange-work` · ✅ verified · P1 · must-have
 
 a person picks the fields that a list or a board follows
 
@@ -503,6 +505,8 @@ The owner asked for it on 2026-12-08, with the bar of a Lark table as the exampl
 
 A choice lives in the address of the page. It cannot be saved under a name.
 
+**Proof**: TestDashboardArrangesAList, TestDashboardFiltersByItsNumbers
+
 **Delivered by** (1):
 
 - 🟨 [5 Views](ROADMAP.md#views)
@@ -513,8 +517,8 @@ A choice lives in the address of the page. It cannot be saved under a name.
 
 ---
 
-## 4 Working with git
 <a id="working-with-git"></a>
+## 4 Working with git
 
 `working-with-git` · ✅ verified
 
@@ -526,8 +530,8 @@ the store is text that git can merge
 
 - [1 The store is one text file in the repository](DECISIONS.md#text-file-not-server)
 
-### 4.1 One text file as the store
 <a id="one-text-file"></a>
+### 4.1 One text file as the store
 
 `one-text-file` · ✅ verified · must-have · L
 
@@ -543,8 +547,8 @@ the store is text that git can merge
 
 - [1 The store is one text file in the repository](DECISIONS.md#text-file-not-server)
 
-### 4.2 Merge item by item
 <a id="merge-by-item"></a>
+### 4.2 Merge item by item
 
 `merge-by-item` · ✅ verified · magical · L
 
@@ -556,8 +560,8 @@ two people who change different fields of one item both keep their change
 
 - ✅ [1 The store works](ROADMAP.md#store-works)
 
-### 4.3 Docs are never a conflict
 <a id="docs-never-conflict"></a>
+### 4.3 Docs are never a conflict
 
 `docs-never-conflict` · ✅ verified · magical · M
 
@@ -569,8 +573,8 @@ git merges a generated doc with pmo, and a doc it cannot merge is written again
 
 - ✅ [1 The store works](ROADMAP.md#store-works)
 
-### 4.4 Set up a clone
 <a id="clone-setup"></a>
+### 4.4 Set up a clone
 
 `clone-setup` · ✅ verified
 
@@ -582,8 +586,8 @@ git merges a generated doc with pmo, and a doc it cannot merge is written again
 
 - ✅ [1 The store works](ROADMAP.md#store-works)
 
-### 4.5 A check for the store
 <a id="store-check"></a>
+### 4.5 A check for the store
 
 `store-check` · ✅ verified
 
@@ -601,15 +605,15 @@ git merges a generated doc with pmo, and a doc it cannot merge is written again
 
 ---
 
-## 5 The method
 <a id="method"></a>
+## 5 The method
 
 `method` · 🟨 building
 
 which kinds, stages and docs exist is data on top of the engine
 
-### 5.1 A built-in preset
 <a id="built-in-preset"></a>
+### 5.1 A built-in preset
 
 `built-in-preset` · ✅ verified
 
@@ -621,8 +625,8 @@ the kinds, the stages, the relations and the docs that pmo ships with
 
 - ✅ [1 The store works](ROADMAP.md#store-works)
 
-### 5.2 Modules
 <a id="modules"></a>
+### 5.2 Modules
 
 `modules` · ❔ claimed · P1 · must-have · L
 
@@ -634,8 +638,8 @@ Built, and covered by end-to-end tests with two modules: nine docs in the right 
 
 - ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
-### 5.3 Class and effort
 <a id="class-and-effort"></a>
+### 5.3 Class and effort
 
 `class-and-effort` · ✅ verified
 
@@ -647,8 +651,8 @@ what a feature is worth and how large it is, for a view that weighs one against 
 
 - ✅ [5.14 Feature types](#feature-types)
 
-### 5.4 Tags
 <a id="tags"></a>
+### 5.4 Tags
 
 `tags` · ✅ verified · good-to-have · S
 
@@ -656,8 +660,8 @@ a free label a person adds with a command
 
 **Proof**: TestTagAndUntag
 
-### 5.5 A preset others can write
 <a id="custom-preset"></a>
+### 5.5 A preset others can write
 
 `custom-preset` · 💭 idea · good-to-have · XL
 
@@ -667,8 +671,8 @@ another method on the same engine
 
 - 💭 [6 Others can use it](ROADMAP.md#others-can-use)
 
-### 5.6 Tasks before delivery
 <a id="delivery-tasks"></a>
+### 5.6 Tasks before delivery
 
 `delivery-tasks` · ✅ verified · must-have · S
 
@@ -680,8 +684,8 @@ work a delivery needs that is neither a feature nor an issue, such as CI, e2e te
 
 - ❔ [4 The whole plan is in the store](ROADMAP.md#plan-in-store)
 
-### 5.7 Phases of a checkpoint
 <a id="checkpoint-phases"></a>
+### 5.7 Phases of a checkpoint
 
 `checkpoint-phases` · ✅ verified · good-to-have · S
 
@@ -703,8 +707,8 @@ a checkpoint moves through a life of its own, such as planning, implementation, 
 - 💭 [21 A large checkpoint has no parts](ISSUES.md#checkpoint-parts)
 - ✅ [22 New work under an old feature makes a reached checkpoint look unfinished](ISSUES.md#reached-then-reopened)
 
-### 5.8 Milestones
 <a id="milestones"></a>
+### 5.8 Milestones
 
 `milestones` · ✅ verified · must-have · M
 
@@ -727,8 +731,8 @@ A milestone is a gate on the same road as the checkpoints, and not a second plan
 
 - ❔ [1 The line on top of the roadmap](UIUX.md#roadmap-line)
 
-### 5.9 Releases
 <a id="releases"></a>
+### 5.9 Releases
 
 `releases` · ✅ verified · must-have · M
 
@@ -740,8 +744,8 @@ a release tag, and what was delivered with it
 
 - ❔ [4 The whole plan is in the store](ROADMAP.md#plan-in-store)
 
-### 5.10 The life of an item
 <a id="item-life"></a>
+### 5.10 The life of an item
 
 `item-life` · ✅ verified · must-have · M
 
@@ -772,8 +776,8 @@ The page does not draw the whole machine. It draws the main line, and a state be
 
 - ✅ [14 There is no status for work on hold, halted or archived](ISSUES.md#no-hold-status)
 
-### 5.11 UI and UX
 <a id="uiux"></a>
+### 5.11 UI and UX
 
 `uiux` · ✅ verified · P1 · magical · L
 
@@ -806,8 +810,8 @@ Why it is needed: in the redesign of the dashboard, the rejected drawings and th
 - ✅ [11 pmo does not manage designs and prototypes](ISSUES.md#designs-unmanaged)
 - 💭 [17 Nothing shows what waits for a person](ISSUES.md#decisions-unseen)
 
-### 5.12 Decisions
 <a id="decisions"></a>
+### 5.12 Decisions
 
 `decisions` · ✅ verified · P1 · must-have · S
 
@@ -831,8 +835,8 @@ The look of one screen stays with that screen in [5.11 UI and UX](#uiux). A rule
 
 - ❔ [5 Decisions and designs](UIUX.md#why-panels)
 
-### 5.13 Design rules
 <a id="design-rules"></a>
+### 5.13 Design rules
 
 `design-rules` · ✅ verified · P1 · must-have · S
 
@@ -850,8 +854,8 @@ A design is a rule that stays in force until it is changed. Its reason lives in 
 
 - [8 The why, the rules and the looks are three kinds](DECISIONS.md#why-rules-looks)
 
-### 5.14 Feature types
 <a id="feature-types"></a>
+### 5.14 Feature types
 
 `feature-types` · ✅ verified · P1 · must-have · S
 
@@ -867,16 +871,18 @@ magical, must-have, good-to-have and normal, in place of the five classes of tod
 
 - ✅ [5.3 Class and effort](#class-and-effort)
 
-### 5.15 Goals
 <a id="goals"></a>
+### 5.15 Goals
 
-`goals` · ❔ claimed · P1 · must-have
+`goals` · ✅ verified · P1 · must-have
 
 what the project wants, the evals that say whether it is reached, and the task sets they run on
 
 - **What a checkpoint says of them**: the evals that must pass, and those it only watches. One that must pass and is not met keeps the checkpoint in testing, and `pmo check` reminds when the checkpoint is called verified all the same.
 - **What a result is worth**: a new value drops the result and the proof of the old one, so no result outlives its run.
 - **Tried on a real project**: 20 evals, 7 objectives and 7 task sets. One checkpoint that was called verified turned out to need an eval that is missed.
+
+**Proof**: TestDashboardShowsTheGoalsAndTheTaskSets, TestACheckpointWaitsForTheEvalsThatMustPass, TestANewValueDropsTheOldResult
 
 **Delivered by** (1):
 
@@ -892,12 +898,12 @@ what the project wants, the evals that say whether it is reached, and the task s
 
 **Relates** (1):
 
-- ❔ [23 A goal with a number has no kind](ISSUES.md#goals-have-no-kind)
+- ✅ [23 A goal with a number has no kind](ISSUES.md#goals-have-no-kind)
 
 ---
 
-## 6 The pmo plugin
 <a id="pmo-plugin"></a>
+## 6 The pmo plugin
 
 `pmo-plugin` · ❔ claimed · P1 · must-have · S
 

@@ -216,7 +216,7 @@ func TestIssuesDocHasPartsAndGoesWithItsLastItem(t *testing.T) {
 	p.add("bug", "A bug", "--priority", "P0")
 	issues := p.read("ISSUES.md")
 	for _, want := range []string{"# Issues\n\nStatus: ", "## Issues\n\n```\nIssues\n├── 💭 1 First issue  [first-issue]\n└── 💭 2 Second issue  [second-issue]\n```",
-		"## Bugs\n\n```\nBugs\n└── 💭 1 A bug  [a-bug]\n```", "### 1 A bug\n<a id=\"a-bug\"></a>\n\n`a-bug` · 💭 idea · P0"} {
+		"## Bugs\n\n```\nBugs\n└── 💭 1 A bug  [a-bug]\n```", "<a id=\"a-bug\"></a>\n### 1 A bug\n\n`a-bug` · 💭 idea · P0"} {
 		if !strings.Contains(issues, want) {
 			t.Errorf("ISSUES.md lacks %q:\n%s", want, issues)
 		}

@@ -20,8 +20,8 @@ UI and UX
 
 ---
 
-## 1 The line on top of the roadmap
 <a id="roadmap-line"></a>
+## 1 The line on top of the roadmap
 
 `roadmap-line` · ❔ claimed
 
@@ -50,8 +50,8 @@ What is built: a checkpoint is a solid square with its number, and a milestone i
 
 ---
 
-## 2 The roadmap
 <a id="roadmap-panel"></a>
+## 2 The roadmap
 
 `roadmap-panel` · ❔ claimed
 
@@ -71,8 +71,8 @@ Features, tasks, blockers and what stands still each have a block with an edge, 
 
 ---
 
-## 3 The features
 <a id="features-panel"></a>
+## 3 The features
 
 `features-panel` · ❔ claimed
 
@@ -91,8 +91,8 @@ Open work comes first in every group. The bar on top is cut by stage, the larges
 
 ---
 
-## 4 One item in full
 <a id="item-pane"></a>
+## 4 One item in full
 
 `item-pane` · ❔ claimed
 
@@ -110,8 +110,8 @@ The life of an item is drawn as one line. The full state machine was drawn first
 
 ---
 
-## 5 Decisions and designs
 <a id="why-panels"></a>
+## 5 Decisions and designs
 
 `why-panels` · ❔ claimed
 
@@ -134,8 +134,8 @@ On 2026-12-08 the owner found the first version plain beside the features and th
 
 ---
 
-## 6 The dashboard on a phone
 <a id="phone-page"></a>
+## 6 The dashboard on a phone
 
 `phone-page` · ❔ claimed
 
@@ -153,8 +153,8 @@ Looked at in a narrow Chrome window only, and not on a phone.
 
 ---
 
-## 7 The screens
 <a id="uiux-panel"></a>
+## 7 The screens
 
 `uiux-panel` · ❔ claimed
 
@@ -172,8 +172,8 @@ Drawn on 2026-12-08 with no options beside it. The owner has not seen it yet.
 
 ---
 
-## 8 The goals
 <a id="goals-panel"></a>
+## 8 The goals
 
 `goals-panel` · ❔ claimed
 
@@ -187,4 +187,4 @@ Three options were drawn on 2026-12-08 with the goals of a real project: a list 
 
 **Draws** (1):
 
-- ❔ [5.15 Goals](FEATURES.md#goals)
+- ✅ [5.15 Goals](FEATURES.md#goals)

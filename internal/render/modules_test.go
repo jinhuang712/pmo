@@ -109,9 +109,9 @@ func TestDocItemIsWrittenAsItsPath(t *testing.T) {
 	if !strings.HasPrefix(got, Banner+"\n\n# Notes: **the app**\n\nIntro text with ") {
 		t.Errorf("head:\n%s", got)
 	}
-	want := "## Intro `code` here\n<a id=\"notes-intro\"></a>\n\nBody of intro, refers [Deep](#notes-deep) and [Notes: **the app**](NOTES.md).\n\n" +
-		"### Deep\n<a id=\"notes-deep\"></a>\n\nDeep body.\n\n" +
-		"## More\n<a id=\"notes-more\"></a>\n\nMore body.\n"
+	want := "<a id=\"notes-intro\"></a>\n## Intro `code` here\n\nBody of intro, refers [Deep](#notes-deep) and [Notes: **the app**](NOTES.md).\n\n" +
+		"<a id=\"notes-deep\"></a>\n### Deep\n\nDeep body.\n\n" +
+		"<a id=\"notes-more\"></a>\n## More\n\nMore body.\n"
 	if !strings.HasSuffix(got, want) {
 		t.Errorf("sections:\n%s\nwant suffix:\n%s", got, want)
 	}
@@ -126,7 +126,7 @@ func TestIssuesDocHasPartsForIssuesAndBugs(t *testing.T) {
 	docs := renderAll(t, modulesStore())
 	app := docs["docs/app/ISSUES.md"]
 	for _, w := range []string{"# Issues\n\nStatus: ", "## Issues\n\n```\nIssues\n├── 💭 1 App issue  [i-app]\n└── 💭 2 Second issue  [i-app-2]\n```",
-		"## Bugs\n\n```\nBugs\n└── 🟨 1 App bug  [b-app]\n```", "### 1 App bug\n<a id=\"b-app\"></a>\n\n`b-app` · 🟨 building · P0\n\nCrashes, see [1 App feature \\[x\\]](FEATURES.md#f-app)."} {
+		"## Bugs\n\n```\nBugs\n└── 🟨 1 App bug  [b-app]\n```", "<a id=\"b-app\"></a>\n### 1 App bug\n\n`b-app` · 🟨 building · P0\n\nCrashes, see [1 App feature \\[x\\]](FEATURES.md#f-app)."} {
 		if !strings.Contains(app, w) {
 			t.Errorf("docs/app/ISSUES.md lacks %q:\n%s", w, app)
 		}

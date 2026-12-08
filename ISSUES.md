@@ -12,7 +12,7 @@ Issues
 ├── ⬜ 2 GitHub's merge button does not run the pmo merge — a pull request that git cannot merge line by line has to be merged on a machine  [github-merge-button]
 ├── ✅ 3 A doc can be left out of date by a merge — when both branches changed the same lines of a doc, one side is kept until the next `pmo render`  [doc-stale-after-merge]
 ├── ✅ 4 Linux is not tested — every run so far was on macOS  [linux-untested]
-├── ⬜ 5 Links in the docs are not proven on GitHub — whether a link to an item jumps to it on a GitHub page  [doc-links-on-github]
+├── ✅ 5 Links in the docs are not proven on GitHub — whether a link to an item jumps to it on a GitHub page  [doc-links-on-github]
 ├── ⬜ 6 There is no way to install pmo but to build it — a contributor needs Go  [no-install-path]
 ├── ✅ 7 People had to read random IDs — an ID such as erwmv says nothing, and it shows in every doc line and in what an agent tells a person  [random-ids]
 ├── ✅ 8 A file can be left behind by a merge — when one branch removes a doc and the other changes it, the old file can stay on disk until the next render  [orphan-doc-after-merge]
@@ -30,7 +30,7 @@ Issues
 ├── ✅ 20 Agreed features can sit outside the roadmap — 11 open features of the new model are delivered by no checkpoint, and pmo check does not say so  [features-off-road]
 ├── 💭 21 A large checkpoint has no parts — a real roadmap has two levels, and pmo keeps one  [checkpoint-parts]
 ├── ✅ 22 New work under an old feature makes a reached checkpoint look unfinished — a feature goes back to building when a part is added to it, and the checkpoint that delivered it long ago is told so  [reached-then-reopened]
-├── ❔ 23 A goal with a number has no kind — a measured target, its last value and the checkpoints it guards are text in a doc  [goals-have-no-kind]
+├── ✅ 23 A goal with a number has no kind — a measured target, its last value and the checkpoints it guards are text in a doc  [goals-have-no-kind]
 ├── ✅ 24 A long list of decisions has no order to read it by — 98 decisions stand in one flat list, with no groups and no dates  [long-decision-list]
 ├── ✅ 25 A project that moves to pmo is reminded of every old proof — work that was done before pmo has no proof field, and the reminder counts all of it  [proof-reminder-floods]
 ├── ✅ 26 The dashboard goes stale until an agent writes it again — a person cannot refresh the page, and no change of the store does it for them  [dashboard-goes-stale]
@@ -42,8 +42,8 @@ Issues
 
 ---
 
-### 1 A command is slow on a large store
 <a id="slow-on-large-store"></a>
+### 1 A command is slow on a large store
 
 `slow-on-large-store` · ✅ verified · P1
 
@@ -55,8 +55,8 @@ Measured on 2026-12-08 with a real project of 5,591 items and 527 docs in a stor
 
 ---
 
-### 2 GitHub's merge button does not run the pmo merge
 <a id="github-merge-button"></a>
+### 2 GitHub's merge button does not run the pmo merge
 
 `github-merge-button` · ⬜ agreed · P2
 
@@ -70,8 +70,8 @@ This limits [4.2 Merge item by item](FEATURES.md#merge-by-item) to merges done w
 
 ---
 
-### 3 A doc can be left out of date by a merge
 <a id="doc-stale-after-merge"></a>
+### 3 A doc can be left out of date by a merge
 
 `doc-stale-after-merge` · ✅ verified · P2
 
@@ -83,8 +83,8 @@ See [4.3 Docs are never a conflict](FEATURES.md#docs-never-conflict). `pmo rende
 
 ---
 
-### 4 Linux is not tested
 <a id="linux-untested"></a>
+### 4 Linux is not tested
 
 `linux-untested` · ✅ verified · P1
 
@@ -98,12 +98,14 @@ every run so far was on macOS
 
 ---
 
-### 5 Links in the docs are not proven on GitHub
 <a id="doc-links-on-github"></a>
+### 5 Links in the docs are not proven on GitHub
 
-`doc-links-on-github` · ⬜ agreed · P2
+`doc-links-on-github` · ✅ verified · P2
 
 whether a link to an item jumps to it on a GitHub page
+
+**Proof**: headless Chrome on a public repository with the same anchors, 2026-12-08: opened by address, inside a file and from another file. A heading over its anchor was half hidden, so the anchor now stands above it
 
 **Blocks** (1):
 
@@ -111,8 +113,8 @@ whether a link to an item jumps to it on a GitHub page
 
 ---
 
-### 6 There is no way to install pmo but to build it
 <a id="no-install-path"></a>
+### 6 There is no way to install pmo but to build it
 
 `no-install-path` · ⬜ agreed · P1
 
@@ -124,8 +126,8 @@ a contributor needs Go
 
 ---
 
-### 7 People had to read random IDs
 <a id="random-ids"></a>
+### 7 People had to read random IDs
 
 `random-ids` · ✅ verified · P0
 
@@ -141,8 +143,8 @@ Proven on 2026-12-08: all 49 items of this project were renamed with `pmo rename
 
 ---
 
-### 8 A file can be left behind by a merge
 <a id="orphan-doc-after-merge"></a>
+### 8 A file can be left behind by a merge
 
 `orphan-doc-after-merge` · ✅ verified · P3
 
@@ -152,8 +154,8 @@ when one branch removes a doc and the other changes it, the old file can stay on
 
 ---
 
-### 9 Two paths that differ only in case are not caught
 <a id="path-case"></a>
+### 9 Two paths that differ only in case are not caught
 
 `path-case` · ✅ verified · P3
 
@@ -163,8 +165,8 @@ on a file system that ignores case they are one file
 
 ---
 
-### 10 No person has used the dashboard yet
 <a id="html-page-unseen"></a>
+### 10 No person has used the dashboard yet
 
 `html-page-unseen` · ⬜ agreed · P1
 
@@ -176,8 +178,8 @@ headless Chrome drew it and clicked through it, and the owner has seen the proto
 
 ---
 
-### 11 pmo does not manage designs and prototypes
 <a id="designs-unmanaged"></a>
+### 11 pmo does not manage designs and prototypes
 
 `designs-unmanaged` · ✅ verified · P1
 
@@ -191,8 +193,8 @@ a design question, its options and its prototype files have no kind, so they liv
 
 ---
 
-### 12 The page shows every kind in one tree
 <a id="page-tree-mixes-kinds"></a>
+### 12 The page shows every kind in one tree
 
 `page-tree-mixes-kinds` · ✅ verified · P1
 
@@ -206,8 +208,8 @@ the tree should show the roadmap only, and features and issues each need a panel
 
 ---
 
-### 13 The page's design did not pass its first reader
 <a id="page-design-rejected"></a>
+### 13 The page's design did not pass its first reader
 
 `page-design-rejected` · ❔ claimed · P1
 
@@ -219,8 +221,8 @@ read by the owner on 2026-12-08 and found poor; drawn again step by step with th
 
 ---
 
-### 14 There is no status for work on hold, halted or archived
 <a id="no-hold-status"></a>
+### 14 There is no status for work on hold, halted or archived
 
 `no-hold-status` · ✅ verified · P1
 
@@ -234,8 +236,8 @@ a feature that is paused or stuck looks the same as one under way, and a closed 
 
 ---
 
-### 15 A reference card once did not show in a test
 <a id="peek-card-flake"></a>
+### 15 A reference card once did not show in a test
 
 `peek-card-flake` · ✅ verified · P3
 
@@ -245,8 +247,8 @@ the test server reset a connection, so a script was missing; with a longer queue
 
 ---
 
-### 16 The dashboard draws 1.1 as a stop beside 1
 <a id="dashboard-flat-checkpoints"></a>
+### 16 The dashboard draws 1.1 as a stop beside 1
 
 `dashboard-flat-checkpoints` · 🚫 not planned · P1
 
@@ -258,8 +260,8 @@ checkpoints have one level since 2026-12-08, so there is no 1.1 to draw
 
 ---
 
-### 17 Nothing shows what waits for a person
 <a id="decisions-unseen"></a>
+### 17 Nothing shows what waits for a person
 
 `decisions-unseen` · 💭 idea · P1 · discussion
 
@@ -273,8 +275,8 @@ grafical keeps 22 open questions for its owner and 3 ideas in a list of their ow
 
 ---
 
-### 18 A verified item need not say what proved it
 <a id="proof-missing"></a>
+### 18 A verified item need not say what proved it
 
 `proof-missing` · ✅ verified · P1
 
@@ -284,8 +286,8 @@ on 2026-12-08, 24 of 33 verified features, issues and bugs had no text on their 
 
 ---
 
-### 19 The dashboard shows one branch
 <a id="one-branch-seen"></a>
+### 19 The dashboard shows one branch
 
 `one-branch-seen` · 💭 idea · P2 · discussion
 
@@ -293,8 +295,8 @@ work in another worktree is invisible: on 2026-12-08 main lacked 17 items of thi
 
 ---
 
-### 20 Agreed features can sit outside the roadmap
 <a id="features-off-road"></a>
+### 20 Agreed features can sit outside the roadmap
 
 `features-off-road` · ✅ verified · P1
 
@@ -304,8 +306,8 @@ work in another worktree is invisible: on 2026-12-08 main lacked 17 items of thi
 
 ---
 
-### 21 A large checkpoint has no parts
 <a id="checkpoint-parts"></a>
+### 21 A large checkpoint has no parts
 
 `checkpoint-parts` · 💭 idea · P1 · discussion
 
@@ -321,8 +323,8 @@ The owner chose one level of checkpoints before this was seen on a real project.
 
 ---
 
-### 22 New work under an old feature makes a reached checkpoint look unfinished
 <a id="reached-then-reopened"></a>
+### 22 New work under an old feature makes a reached checkpoint look unfinished
 
 `reached-then-reopened` · ✅ verified · P1
 
@@ -338,10 +340,10 @@ Found on 2026-12-08 by loading the plan of grafical into a trial store. Two chec
 
 ---
 
-### 23 A goal with a number has no kind
 <a id="goals-have-no-kind"></a>
+### 23 A goal with a number has no kind
 
-`goals-have-no-kind` · ❔ claimed · P1
+`goals-have-no-kind` · ✅ verified · P1
 
 a measured target, its last value and the checkpoints it guards are text in a doc
 
@@ -353,14 +355,16 @@ The owner missed them on the dashboard the same day and called the objectives an
 - **What ties them together**: each names the want of the proposal that it serves, so the project already has two levels, 7 wants and the checks under them. Two goals watch a risk in place of a want.
 - **What the owner decided on 2026-12-08**: goals have two levels, an objective and the evals that check it. Evals are sorted by type, and the goals also keep the task sets that the evals run on.
 
+**Proof**: TestAnEvalSaysItsTargetItsValueAndItsResult
+
 **Relates** (1):
 
-- ❔ [5.15 Goals](FEATURES.md#goals)
+- ✅ [5.15 Goals](FEATURES.md#goals)
 
 ---
 
-### 24 A long list of decisions has no order to read it by
 <a id="long-decision-list"></a>
+### 24 A long list of decisions has no order to read it by
 
 `long-decision-list` · ✅ verified · P2
 
@@ -372,8 +376,8 @@ Found on 2026-12-08 by loading the plan of grafical into a trial store. Its own 
 
 ---
 
-### 25 A project that moves to pmo is reminded of every old proof
 <a id="proof-reminder-floods"></a>
+### 25 A project that moves to pmo is reminded of every old proof
 
 `proof-reminder-floods` · ✅ verified · P3
 
@@ -385,8 +389,8 @@ Found on 2026-12-08 by loading the plan of grafical into a trial store. `pmo che
 
 ---
 
-### 26 The dashboard goes stale until an agent writes it again
 <a id="dashboard-goes-stale"></a>
+### 26 The dashboard goes stale until an agent writes it again
 
 `dashboard-goes-stale` · ✅ verified · P1
 
@@ -408,8 +412,8 @@ Left open: after a landing in git, the page of that checkout follows at the next
 
 ---
 
-### 27 An agent at work on a feature is not told which rules hold for it
 <a id="rules-unseen-at-work"></a>
+### 27 An agent at work on a feature is not told which rules hold for it
 
 `rules-unseen-at-work` · ✅ verified · P1
 
@@ -428,8 +432,8 @@ The owner settled it on 2026-12-08: pmo advises an agent to read every design in
 
 ---
 
-### 28 A phone has no contents
 <a id="phone-no-contents"></a>
+### 28 A phone has no contents
 
 `phone-no-contents` · 💭 idea · P3
 
@@ -437,8 +441,8 @@ a long panel on a phone is read by scrolling alone
 
 ---
 
-### 29 The issues show no class
 <a id="issues-show-no-class"></a>
+### 29 The issues show no class
 
 `issues-show-no-class` · ✅ verified · P1
 
@@ -450,8 +454,8 @@ The owner named the classes: todo, bug and discussion. Three ways to show them w
 
 ---
 
-### 30 The symbols of the feature types look alike
 <a id="type-symbols-alike"></a>
+### 30 The symbols of the feature types look alike
 
 `type-symbols-alike` · ✅ verified · P2
 
@@ -470,13 +474,14 @@ Bugs
 ├── ✅ 5 The end-to-end tests could pass on an old result — go's test cache did not see the built program  [e2e-cached]
 ├── ✅ 6 The dashboard misread a large plan — issues were counted as features, names on the line ran into each other, and titles showed raw backticks  [dashboard-at-scale]
 ├── ✅ 7 The dashboard shows too much of a large project at once — everything stood open, so what matters now was hard to find  [dashboard-too-much]
-└── 💭 8 Three test binaries are in the history of the repository — cli.test, index.test and store.test, 29 MB that every clone downloads  [test-binaries-tracked]
+├── 💭 8 Three test binaries are in the history of the repository — cli.test, index.test and store.test, 29 MB that every clone downloads  [test-binaries-tracked]
+└── ⬜ 9 A page test failed once on Linux — the mark in the contents was missing in 1 of 4 full runs on 2026-12-08, and the cause is not proven  [page-test-flaked]
 ```
 
 ---
 
-### 1 A title with Markdown characters can break a doc
 <a id="markdown-in-titles"></a>
+### 1 A title with Markdown characters can break a doc
 
 `markdown-in-titles` · ✅ verified · P3
 
@@ -486,8 +491,8 @@ only `[` and `]` are escaped
 
 ---
 
-### 2 A title with letters outside ASCII gives a poor ID
 <a id="non-ascii-titles"></a>
+### 2 A title with letters outside ASCII gives a poor ID
 
 `non-ascii-titles` · ✅ verified · P3
 
@@ -497,8 +502,8 @@ only `[` and `]` are escaped
 
 ---
 
-### 3 Import changes a file that does not start with its title
 <a id="import-odd-files"></a>
+### 3 Import changes a file that does not start with its title
 
 `import-odd-files` · ✅ verified · P1
 
@@ -510,8 +515,8 @@ Found on 2026-12-08 by importing the 528 Markdown files of a real project: 92 ca
 
 ---
 
-### 4 A hand-written file was written over
 <a id="hand-file-lost"></a>
+### 4 A hand-written file was written over
 
 `hand-file-lost` · ✅ verified · P0
 
@@ -521,8 +526,8 @@ the first item of a kind replaced a file such as ISSUES.md that pmo had not writ
 
 ---
 
-### 5 The end-to-end tests could pass on an old result
 <a id="e2e-cached"></a>
+### 5 The end-to-end tests could pass on an old result
 
 `e2e-cached` · ✅ verified
 
@@ -532,8 +537,8 @@ go's test cache did not see the built program
 
 ---
 
-### 6 The dashboard misread a large plan
 <a id="dashboard-at-scale"></a>
+### 6 The dashboard misread a large plan
 
 `dashboard-at-scale` · ✅ verified · P1
 
@@ -549,8 +554,8 @@ Found on 2026-12-08 by loading the plan of grafical into a trial store. Issues a
 
 ---
 
-### 7 The dashboard shows too much of a large project at once
 <a id="dashboard-too-much"></a>
+### 7 The dashboard shows too much of a large project at once
 
 `dashboard-too-much` · ✅ verified · P2
 
@@ -562,11 +567,25 @@ Found on 2026-12-08 on the dashboard of grafical, and fixed the same day: the wo
 
 ---
 
-### 8 Three test binaries are in the history of the repository
 <a id="test-binaries-tracked"></a>
+### 8 Three test binaries are in the history of the repository
 
 `test-binaries-tracked` · 💭 idea · P2
 
 cli.test, index.test and store.test, 29 MB that every clone downloads
 
 The files left the tree on 2026-12-08, and `.gitignore` keeps new ones out. The history still holds them since `e32d0d1`. Taking them out rewrites every commit after that one, which is cheapest before the first push and needs the owner's word.
+
+---
+
+<a id="page-test-flaked"></a>
+### 9 A page test failed once on Linux
+
+`page-test-flaked` · ⬜ agreed · P2
+
+the mark in the contents was missing in 1 of 4 full runs on 2026-12-08, and the cause is not proven
+
+`TestDashboardOfALargePlanShowsOneThingAtATime` did not find `aria-current="location"` in the contents of the decisions, in a container on arm64 with Chromium 156.
+
+- **Guess**: the mark was set at the next frame, and the browser gave the page out before it. The mark is now set with the draw itself.
+- **What speaks against it**: the old code then passed 20 times in a row under load, and so did the new code. So the failure was not seen again, with or without the change.

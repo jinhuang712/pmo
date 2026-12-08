@@ -11,16 +11,20 @@ import (
 // hookMark is in every hook that init wrote, and tells it from one of somebody else.
 const hookMark = "Written by pmo init."
 
-// hookText is a hook that writes the docs of every store in the repository again. Git merges a doc before it knows how
+// hookText is a hook that writes the docs of the stores in the repository again. It keeps to those that init set up, since
+// another one may be the data of a test. Git merges a doc before it knows how
 // the store comes out, so a doc can be one step behind after a merge. The hook names what it wrote, and an agent commits it:
 // git has fixed the tree of a merge commit before any hook runs, so no hook can put a file into it.
-// A hook runs at the top of the worktree. It never fails, since the merge is done by then.
+// A hook runs at the top of the worktree, with variables that would point the git of a store in a subfolder elsewhere.
+// It never fails, since the merge is done by then.
 const hookText = `#!/bin/sh
 # ` + hookMark + ` It writes the generated docs again, since a merge can leave one behind the store.
 [ "$1" = amend ] && exit 0
 command -v {{PMO}} >/dev/null || exit 0
+unset $(git rev-parse --local-env-vars)
 git ls-files project.pmo '*/project.pmo' | while IFS= read -r store; do
   dir=$(dirname "$store")
+  grep -qsxF '` + attrLine + `' "$dir/.gitattributes" || continue
   {{PMO}} -C "$dir" render | while read -r action file; do
     [ "$action" = unchanged ] || echo "pmo: $action $dir/$file after the merge; commit it" >&2
   done

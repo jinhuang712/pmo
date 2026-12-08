@@ -21,8 +21,8 @@ Roadmap
 
 ---
 
-## 1 The store works
 <a id="store-works"></a>
+## 1 The store works
 
 `store-works` · ✅ verified
 
@@ -54,8 +54,8 @@ Proven on 2026-12-08 with the feature tree and the roadmap of a real project of 
 
 ---
 
-## 2 pmo manages itself
 <a id="manages-itself"></a>
+## 2 pmo manages itself
 
 `manages-itself` · ✅ verified
 
@@ -65,8 +65,8 @@ Proven on 2026-12-08: this project's features, checkpoints, issues and bugs were
 
 ---
 
-## POC
 <a id="poc"></a>
+## POC
 
 `poc` · ✅ verified
 
@@ -78,8 +78,8 @@ The owner agreed to this bar on 2026-12-08.
 
 ---
 
-## 3 The whole doc set is in the store
 <a id="docs-in-store"></a>
+## 3 The whole doc set is in the store
 
 `docs-in-store` · ❔ claimed
 
@@ -106,8 +106,8 @@ On 2026-12-08 a trial store took in all of the plan of grafical and 22 of its do
 
 ---
 
-## 4 The whole plan is in the store
 <a id="plan-in-store"></a>
+## 4 The whole plan is in the store
 
 `plan-in-store` · ❔ claimed
 
@@ -131,8 +131,8 @@ Built on 2026-12-08. It is reached when the owner has read this project's plan o
 
 ---
 
-## 5 Views
 <a id="views"></a>
+## 5 Views
 
 `views` · 🟨 building
 
@@ -146,10 +146,10 @@ a board, a summary, search and the dashboard over the same items
 - 💭 [2.7 Saved queries](FEATURES.md#saved-queries)
 - ❔ [2.8 References a person can follow](FEATURES.md#clear-references)
 - ❔ [3.5 The pmo dashboard](FEATURES.md#html-page)
-- ❔ [3.8 Contents on the left of a long panel](FEATURES.md#panel-contents)
-- ❔ [3.9 Filter, group and sort the work](FEATURES.md#arrange-work)
-- ❔ [5.15 Goals](FEATURES.md#goals)
-- ⬜ 2 Open the dashboard in Safari, in Firefox and on a phone (`dashboard-other-browsers`)
+- ✅ [3.8 Contents on the left of a long panel](FEATURES.md#panel-contents)
+- ✅ [3.9 Filter, group and sort the work](FEATURES.md#arrange-work)
+- ✅ [5.15 Goals](FEATURES.md#goals)
+- ❔ 2 Open the dashboard in Safari, in Firefox and on a phone (`dashboard-other-browsers`)
 
 **Blocked by** (4):
 
@@ -160,8 +160,8 @@ a board, a summary, search and the dashboard over the same items
 
 ---
 
-## MVP
 <a id="mvp"></a>
+## MVP
 
 `mvp` · ⬜ agreed
 
@@ -171,8 +171,8 @@ The owner agreed to this bar on 2026-12-08.
 
 ---
 
-## 6 Others can use it
 <a id="others-can-use"></a>
+## 6 Others can use it
 
 `others-can-use` · 💭 idea
 
@@ -182,20 +182,20 @@ a contributor installs it and works in a shared repository
 
 - 💭 [5.5 A preset others can write](FEATURES.md#custom-preset)
 - ❔ [6 The pmo plugin](FEATURES.md#pmo-plugin)
-- ⬜ 3 Try both skills of the plugin in a fresh session (`plugin-fresh-session`)
+- ✅ 3 Try both skills of the plugin in a fresh session (`plugin-fresh-session`)
 - ❔ 4 Run the six checks in CI on macOS and Linux (`ci-checks`)
 
 **Blocked by** (4):
 
 - ⬜ [2 GitHub's merge button does not run the pmo merge](ISSUES.md#github-merge-button)
 - ✅ [4 Linux is not tested](ISSUES.md#linux-untested)
-- ⬜ [5 Links in the docs are not proven on GitHub](ISSUES.md#doc-links-on-github)
+- ✅ [5 Links in the docs are not proven on GitHub](ISSUES.md#doc-links-on-github)
 - ⬜ [6 There is no way to install pmo but to build it](ISSUES.md#no-install-path)
 
 ---
 
-## 1.0
 <a id="v1"></a>
+## 1.0
 
 `v1` · ⬜ agreed
 

@@ -22,8 +22,8 @@ Designs
 
 ---
 
-## 1 Open items come before completed ones
 <a id="open-first"></a>
+## 1 Open items come before completed ones
 
 `open-first`
 
@@ -31,8 +31,8 @@ a person looks for what is left to do. Completed items stay in sight, lower down
 
 ---
 
-## 2 An item that stands still has a block of its own
 <a id="side-states-apart"></a>
+## 2 An item that stands still has a block of its own
 
 `side-states-apart`
 
@@ -40,8 +40,8 @@ on hold and halted each get a block, dropped and archived start folded, and none
 
 ---
 
-## 3 Colour says a stage or a priority, and nothing else
 <a id="colour-has-meaning"></a>
+## 3 Colour says a stage or a priority, and nothing else
 
 `colour-has-meaning`
 
@@ -49,8 +49,8 @@ a colour that only decorates hides the ones that mean something
 
 ---
 
-## 4 A symbol or a place says what it can, and words are kept for names
 <a id="form-before-words"></a>
+## 4 A symbol or a place says what it can, and words are kept for names
 
 `form-before-words`
 
@@ -67,8 +67,8 @@ The owner said on 2026-12-08: let the layout, the UI and the logos do the explai
 
 ---
 
-## 5 A status is a square, drawn the same everywhere
 <a id="square-status"></a>
+## 5 A status is a square, drawn the same everywhere
 
 `square-status`
 
@@ -76,8 +76,8 @@ the box stays, and what is drawn in it says how far the item has come
 
 ---
 
-## 6 A checkpoint is a solid square with its number, and a milestone is a small square in brackets
 <a id="road-symbols"></a>
+## 6 A checkpoint is a solid square with its number, and a milestone is a small square in brackets
 
 `road-symbols`
 
@@ -89,8 +89,8 @@ the two stand on one line, and a person has to tell them apart at a glance
 
 ---
 
-## 7 The dashboard is one file that loads nothing but itself
 <a id="one-file-page"></a>
+## 7 The dashboard is one file that loads nothing but itself
 
 `one-file-page`
 
@@ -100,8 +100,8 @@ An open page may look at its own file on this machine, to see whether pmo has wr
 
 ---
 
-## 8 A look in doubt is drawn as three options before it is built
 <a id="three-options-first"></a>
+## 8 A look in doubt is drawn as three options before it is built
 
 `three-options-first`
 
@@ -109,8 +109,8 @@ the owner judges a picture in seconds, and a built page that misses costs a day
 
 ---
 
-## 9 An opened item takes more than half of the page
 <a id="opened-item-wide"></a>
+## 9 An opened item takes more than half of the page
 
 `opened-item-wide`
 
@@ -120,8 +120,8 @@ The owner asked for it on 2026-12-08, after reading the dashboard of a real proj
 
 ---
 
-## 10 Away from its own panel, an item says in a word what it is
 <a id="kind-in-words"></a>
+## 10 Away from its own panel, an item says in a word what it is
 
 `kind-in-words`
 
@@ -137,8 +137,8 @@ This is the exception to [4 A symbol or a place says what it can, and words are 
 
 ---
 
-## 11 Labels stand before the title, and titles stand under one another
 <a id="labels-first"></a>
+## 11 Labels stand before the title, and titles stand under one another
 
 `labels-first`
 
@@ -153,8 +153,8 @@ The owner asked for it on 2026-12-08: a label hangs in front and is no suffix, a
 
 ---
 
-## 12 Choices lie open on the page, and a menu is short
 <a id="choices-lie-open"></a>
+## 12 Choices lie open on the page, and a menu is short
 
 `choices-lie-open`
 

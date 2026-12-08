@@ -95,7 +95,7 @@ func TestReorderAndRenameSectionsFollowInTheDoc(t *testing.T) {
 	if len(removed) != 1 || len(added) != 1 || removed[0] != "title: One" || added[0] != "title: First, renamed **bold**" {
 		t.Errorf("a rename changes one line: removed %q added %q", removed, added)
 	}
-	if doc := p.read("GUIDE.md"); !strings.Contains(doc, "## First, renamed **bold**\n<a id=\"guide-one\"></a>") {
+	if doc := p.read("GUIDE.md"); !strings.Contains(doc, "<a id=\"guide-one\"></a>\n## First, renamed **bold**") {
 		t.Errorf("the title is written as it is:\n%s", doc)
 	}
 	p.pmoOK("render", "--check")
@@ -172,7 +172,7 @@ func TestGitMergeOfTwoEditsInOneDoc(t *testing.T) {
 		}
 	}
 	doc := p.read("GUIDE.md")
-	for _, want := range []string{"Changed on the other branch.", "Third section, changed on main.", "## Four\n<a id=\"guide-four\"></a>"} {
+	for _, want := range []string{"Changed on the other branch.", "Third section, changed on main.", "<a id=\"guide-four\"></a>\n## Four"} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("the merged doc lacks %q:\n%s", want, doc)
 		}

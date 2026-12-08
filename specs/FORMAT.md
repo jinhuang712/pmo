@@ -11,8 +11,8 @@ The format has two aims, and each rule below serves one of them:
 
 ---
 
-## The file
 <a id="format-the-file"></a>
+## The file
 
 ```
 pmo 1
@@ -62,8 +62,8 @@ rank: a0
 
 ---
 
-## IDs
 <a id="format-ids"></a>
+## IDs
 
 An ID is the name of an item: a short phrase in lowercase such as `push-back`. People read it, say it and type it, so it is chosen to mean something.
 
@@ -79,8 +79,8 @@ Two people can choose the same ID for two different items on two branches. The m
 
 ---
 
-## Fields
 <a id="format-fields"></a>
+## Fields
 
 | Key | Holds | Required |
 |---|---|---|
@@ -110,8 +110,8 @@ Which kinds, statuses and link types exist is the preset's business and not the 
 
 ---
 
-## The body
 <a id="format-the-body"></a>
+## The body
 
 The body is Markdown. It starts after the first line `---` of the item. Empty lines at its start and end are dropped. An item with no body has no `---` line.
 
@@ -121,8 +121,8 @@ A body line that starts with `== `, or with backslashes followed by `== `, is wr
 
 ---
 
-## Problems a file may hold
 <a id="format-problems-a-file-may-hold"></a>
+## Problems a file may hold
 
 A file that follows the rules above always loads. After a merge it may still hold 5 kinds of problem, which `pmo check` lists:
 
@@ -134,8 +134,8 @@ A file that follows the rules above always loads. After a merge it may still hol
 
 ---
 
-## Merging
 <a id="format-merging"></a>
+## Merging
 
 pmo merges two versions of the file against their common ancestor, item by item and field by field.
 

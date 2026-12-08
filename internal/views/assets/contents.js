@@ -29,7 +29,7 @@
     if (line.sub) { reveal(line.group.part, line.button); } else { line.group.part.scrollTop = 0; }
     reveal(side, line.button);
   }
-  // The line being read is the last one whose place has reached the top, and of places side by side the first.
+  // The draw calls it too, so that the page never shows without its mark. The line being read is the last one whose place has reached the top, and of places side by side the first.
   function follow() {
     waits = false;
     if (!side && shown !== mid) { shown = mid; fit(); }
@@ -69,7 +69,7 @@
     const places = Array.from(body.querySelectorAll(".place"));
     side = shown = null;
     lines = [];
-    soon();
+    quiet = 0;
     if (!places.length) { return body; }
     side = h("nav", { class: "contents", "aria-label": "Contents" }, h("p", { class: "contents-label", text: label }), groupsOf(places).map((g) => [g.top, g.part.firstChild ? g.part : null]));
     return h("div", { class: "with-contents" }, side, body);
@@ -77,5 +77,5 @@
 
   mid.addEventListener("scroll", soon, { passive: true });
   window.addEventListener("resize", () => { shown = null; soon(); });
-  Object.assign(PMO, { place, withContents });
+  Object.assign(PMO, { place, withContents, follow });
 })();

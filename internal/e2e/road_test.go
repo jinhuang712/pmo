@@ -31,7 +31,7 @@ func roadProject(t *testing.T) *project {
 func TestMilestonesStandBetweenCheckpoints(t *testing.T) {
 	p := roadProject(t)
 	want := "Roadmap\n├── ✅ 1 First step  [first-step]\n├── ✅ POC  [poc]\n├── 💭 2 Second step  [second-step]\n└── 💭 MVP — one real project runs on it  [mvp]\n"
-	if doc := p.read("ROADMAP.md"); !strings.Contains(doc, want) || !strings.Contains(doc, "## MVP\n<a id=\"mvp\"></a>\n") {
+	if doc := p.read("ROADMAP.md"); !strings.Contains(doc, want) || !strings.Contains(doc, "<a id=\"mvp\"></a>\n## MVP\n") {
 		t.Errorf("ROADMAP.md:\n%s", doc)
 	}
 	wantLines(t, p.read("RELEASES.md"), "└── ✅ v0.1.0  [release-0-1-0]", "- ✅ [1 First step](ROADMAP.md#first-step)")

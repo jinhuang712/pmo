@@ -6,8 +6,8 @@
 
 ---
 
-## In short
 <a id="proposal-in-short"></a>
+## In short
 
 You rename one feature. Its title sits in a file name, in the feature tree, in the roadmap and in every link that points at it. You or your agent spend the next ten minutes finding them all, and one is still missed.
 
@@ -15,8 +15,8 @@ pmo keeps each fact once, in a small local database, and writes the docs from it
 
 ---
 
-## Why it should exist
 <a id="proposal-why-it-should-exist"></a>
+## Why it should exist
 
 A project's context is why it exists, what it does, what comes next and what is broken. Today it is written in Markdown, because people and agents can both read Markdown.
 
@@ -24,13 +24,13 @@ But the Markdown does two jobs: it is the store and it is the view. It is a good
 
 ---
 
-### Pain points
 <a id="proposal-pain-points"></a>
+### Pain points
 
 ---
 
-#### A rename touches everything
 <a id="proposal-a-rename-touches-everything"></a>
+#### A rename touches everything
 
 In one project of 76 Markdown files, the docs mention 37 item IDs 219 times and link to each other 191 times. An item's title is part of its file name and of every link to it. Its ID follows its place in the tree, so a reorder renumbers it and every mention of it.
 
@@ -38,15 +38,15 @@ That project's own rule says what this costs: "A rename fixes every link and men
 
 ---
 
-#### A question means reading a file
 <a id="proposal-a-question-means-reading-a-file"></a>
+#### A question means reading a file
 
 "Which bugs are open?" has no answer short of reading the whole issue list. An agent pays for that reading in tokens, in every session, and the price follows the size of the docs. One monorepo holds 526 Markdown files and 7.3 MB of them.
 
 ---
 
-#### One fact lives in several places
 <a id="proposal-one-fact-lives-in-several"></a>
+#### One fact lives in several places
 
 That monorepo has three product lines, each with its own roadmap. Its root roadmap is a table kept by hand: each line's current state, its open issues and its open discussions. Every cell could be counted from the other docs, and every cell goes stale when they change.
 
@@ -54,22 +54,22 @@ In the same repo, the feature index was changed 371 times in three months and th
 
 ---
 
-#### An idea moves house as it grows
 <a id="proposal-an-idea-moves-house-as-it-grows"></a>
+#### An idea moves house as it grows
 
 An idea starts as a line in the to-do list. When it is agreed, it is cut from there and pasted into the feature list. When it is scheduled, it is written into the roadmap as well. It is one thing the whole time, and it is rewritten at each step.
 
 ---
 
-#### A doc has one order
 <a id="proposal-a-doc-has-one-order"></a>
+#### A doc has one order
 
 A feature list is ordered as a tree. To see the same items by stage, by priority or by product line, someone has to write another doc, and then keep it true.
 
 ---
 
-## Why now
 <a id="proposal-why-now"></a>
+## Why now
 
 Agents now write most of these docs. To an agent, a command is as easy as an edit, so the old reason to keep everything in prose, that people will not fill in forms, is gone.
 
@@ -77,8 +77,8 @@ A model also reads prose well. So only what is filtered, sorted or counted needs
 
 ---
 
-## The idea
 <a id="proposal-the-idea"></a>
+## The idea
 
 Keep the project's context as items in a database, and treat every doc as a view of it.
 
@@ -86,8 +86,8 @@ An item has an ID that never changes. Other items point at the ID. The title, th
 
 ---
 
-## What we want
 <a id="proposal-what-we-want"></a>
+## What we want
 
 8 wants:
 
@@ -102,8 +102,8 @@ An item has an ID that never changes. Other items point at the ID. The title, th
 
 ---
 
-## What we don't want
 <a id="proposal-what-we-don-t-want"></a>
+## What we don't want
 
 5 things the project refuses to become:
 
@@ -115,8 +115,8 @@ An item has an ID that never changes. Other items point at the ID. The title, th
 
 ---
 
-## Who it is for
 <a id="proposal-who-it-is-for"></a>
+## Who it is for
 
 3 kinds of user:
 
@@ -126,8 +126,8 @@ An item has an ID that never changes. Other items point at the ID. The title, th
 
 ---
 
-## Risks
 <a id="proposal-risks"></a>
+## Risks
 
 5 risks:
 

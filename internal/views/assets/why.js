@@ -1,17 +1,14 @@
 // The three panels that keep what the work rests on. A decision says why, a design is a rule, and a screen is what a person sees.
 (function () {
   "use strict";
-  const { h, add, hashFor, ofKind, out, into, openFirst, isAway, isClosed, ticks, icon, statusIcon, block, awayBlocks, empty } = PMO;
+  const { h, add, hashFor, ofKind, into, openFirst, isAway, isClosed, ticks, icon, statusIcon, block, awayBlocks, empty } = PMO;
 
   /* ---- Decisions and Designs: the choice or the rule, and under it the reason in full, since the reason is what is looked up ---- */
   function isReplaced(it) { return into(it, "replaces").length > 0; }
   function addedAt(it) { return it.time ? it.time.added || it.time.changed : 0; }
-  // Where it lands: the number of items that a decision shapes, or the decision behind a rule.
   function say(it) {
-    const shaped = out(it, "shapes").length;
     return h("a", { class: "say" + (isReplaced(it) ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
-      PMO.kindIcon(it), h("span", { class: "say-title" }, ticks(it.title)),
-      h("span", { class: "row-meta" }, shaped ? h("span", { title: "shapes " + PMO.plural(shaped, "item", "items"), text: shaped }) : null, PMO.when(it)),
+      h("span", { class: "say-title" }, ticks(it.title)), h("span", { class: "row-meta" }, PMO.when(it)),
       it.summary ? h("span", { class: "say-why" }, ticks(it.summary)) : null);
   }
   function sayings(root, items) {
@@ -30,9 +27,12 @@
   }
 
   /* ---- UI/UX: each screen as its picture ---- */
+  // A picture much wider than the frame, such as one line of a page, is shown whole. Any other fills the frame from its top left.
+  const STRIP = 2.5;
+  function fit(e) { e.target.classList.toggle("is-strip", e.target.naturalWidth > STRIP * e.target.naturalHeight); }
   function cover(it) {
     const shot = it.files.findLast((f) => f.src);
-    return h("span", { class: "cover" }, shot ? h("img", { class: "cover-img", src: shot.src, alt: "" }) : icon("uiux", { cls: "is-quiet" }));
+    return h("span", { class: "cover" }, shot ? h("img", { class: "cover-img", src: shot.src, alt: "", onload: fit }) : icon("uiux", { cls: "is-quiet" }));
   }
   function card(it) {
     return h("a", { class: "screen" + (isClosed(it.status) ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },

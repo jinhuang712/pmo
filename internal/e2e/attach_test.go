@@ -57,7 +57,8 @@ func TestCheckRemindsAndDoesNotFail(t *testing.T) {
 add checkpoint "First" --status verified
 add feature "Big" --status building
 add feature "Part" --in big --status building
-add feature "Raised"
+add feature "Group" --status agreed
+add feature "Raised" --in group
 add feature "Waiting" --status on-hold
 add feature "Proven" --status verified
 add screen "Look"

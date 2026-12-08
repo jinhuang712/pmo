@@ -17,17 +17,17 @@ Issues
 ├── ✅ 7 People had to read random IDs — an ID such as erwmv says nothing, and it shows in every doc line and in what an agent tells a person  [random-ids]
 ├── ⬜ 8 A file can be left behind by a merge — when one branch removes a doc and the other changes it, the old file can stay on disk until the next render  [orphan-doc-after-merge]
 ├── ⬜ 9 Two paths that differ only in case are not caught — on a file system that ignores case they are one file  [path-case]
-├── ⬜ 10 The HTML page is not proven by a person — only Chrome screenshots in dark mode were looked at; light mode, clicking, typing, Safari and Firefox are untried  [html-page-unseen]
-├── ⬜ 11 pmo does not manage designs and prototypes — a design question, its options and its prototype files have no kind, so they live in a conversation or in a loose file  [designs-unmanaged]
-├── ⬜ 12 The page shows every kind in one tree — the tree should show the roadmap only, and features and issues each need a panel of their own  [page-tree-mixes-kinds]
-├── ⬜ 13 The page's design did not pass its first reader — read by the owner on 2026-12-08 and found poor; the owner picked the workbench of three directions, rejected its first drawing as stock dashboard parts, and it is drawn again in design/page-prototype  [page-design-rejected]
-├── ⬜ 14 There is no status for work on hold, halted or archived — a feature that is paused or stuck looks the same as one under way, and a closed item can never leave the daily views  [no-hold-status]
+├── ⬜ 10 No person has used the dashboard yet — headless Chrome drew it and clicked through it, and the owner has seen the prototype only  [html-page-unseen]
+├── ✅ 11 pmo does not manage designs and prototypes — a design question, its options and its prototype files have no kind, so they live in a conversation or in a loose file  [designs-unmanaged]
+├── ✅ 12 The page shows every kind in one tree — the tree should show the roadmap only, and features and issues each need a panel of their own  [page-tree-mixes-kinds]
+├── ❔ 13 The page's design did not pass its first reader — read by the owner on 2026-12-08 and found poor; drawn again step by step with the owner, and now built into `pmo dashboard`  [page-design-rejected]
+├── ✅ 14 There is no status for work on hold, halted or archived — a feature that is paused or stuck looks the same as one under way, and a closed item can never leave the daily views  [no-hold-status]
 ├── ✅ 15 A reference card once did not show in a test — the test server reset a connection, so a script was missing; with a longer queue 400 of 400 loads were drawn  [peek-card-flake]
 ├── 🚫 16 The dashboard draws 1.1 as a stop beside 1 — checkpoints have one level since 2026-12-08, so there is no 1.1 to draw  [dashboard-flat-checkpoints]
 ├── 💭 17 Nothing shows what waits for a person — a question to the owner, its options and the answer live only in a conversation  [decisions-unseen]
-├── 💭 18 A verified item need not say what proved it — on 2026-12-08, 24 of 33 verified features, issues and bugs had no text on their proof  [proof-missing]
+├── ✅ 18 A verified item need not say what proved it — on 2026-12-08, 24 of 33 verified features, issues and bugs had no text on their proof  [proof-missing]
 ├── 💭 19 The dashboard shows one branch — work in another worktree is invisible: on 2026-12-08 main lacked 17 items of this branch  [one-branch-seen]
-└── 💭 20 Agreed features can sit outside the roadmap — 11 open features of the new model are delivered by no checkpoint, and pmo check does not say so  [features-off-road]
+└── ✅ 20 Agreed features can sit outside the roadmap — 11 open features of the new model are delivered by no checkpoint, and pmo check does not say so  [features-off-road]
 ```
 
 ---
@@ -40,6 +40,8 @@ Issues
 about 0.2 s with 5,800 items, against 0.01 s on a small one
 
 Measured on 2026-12-08 with a real project of 5,591 items and 527 docs in a store of 7.9 MB: a read takes 90 ms, a write 830 ms, and `render --check` 360 ms. A write is slow because it compares every doc with the file on disk. A small project of 479 items takes 11 ms for a read and 53 ms for a write.
+
+**Proof**: TestLargeStoreHasTheSizeOfARealProject builds the store that was measured
 
 ---
 
@@ -54,7 +56,7 @@ This limits [4.2 Merge item by item](FEATURES.md#merge-by-item) to merges done w
 
 **Blocks** (1):
 
-- 💭 [5 Others can use it](ROADMAP.md#others-can-use)
+- 💭 [6 Others can use it](ROADMAP.md#others-can-use)
 
 ---
 
@@ -78,7 +80,7 @@ every run so far was on macOS
 
 **Blocks** (1):
 
-- 💭 [5 Others can use it](ROADMAP.md#others-can-use)
+- 💭 [6 Others can use it](ROADMAP.md#others-can-use)
 
 ---
 
@@ -91,7 +93,7 @@ whether a link to an item jumps to it on a GitHub page
 
 **Blocks** (1):
 
-- 💭 [5 Others can use it](ROADMAP.md#others-can-use)
+- 💭 [6 Others can use it](ROADMAP.md#others-can-use)
 
 ---
 
@@ -104,7 +106,7 @@ a contributor needs Go
 
 **Blocks** (1):
 
-- 💭 [5 Others can use it](ROADMAP.md#others-can-use)
+- 💭 [6 Others can use it](ROADMAP.md#others-can-use)
 
 ---
 
@@ -120,6 +122,8 @@ Found on 2026-12-08, the first time an agent reported on this project: it called
 An ID is now a name such as `docs-in-store`, chosen when the item is made. `pmo rename` changes one that no longer fits, and the item keeps its former names.
 
 Proven on 2026-12-08: all 49 items of this project were renamed with `pmo rename`, and `pmo check` and `pmo render --check` both pass.
+
+**Proof**: all 49 items of this project were renamed on 2026-12-08, and both checks passed
 
 ---
 
@@ -141,68 +145,74 @@ on a file system that ignores case they are one file
 
 ---
 
-### 10 The HTML page is not proven by a person
+### 10 No person has used the dashboard yet
 <a id="html-page-unseen"></a>
 
 `html-page-unseen` · ⬜ agreed · P1
 
-only Chrome screenshots in dark mode were looked at; light mode, clicking, typing, Safari and Firefox are untried
+headless Chrome drew it and clicked through it, and the owner has seen the prototype only
 
 **Blocks** (1):
 
-- ❔ [4 Views](ROADMAP.md#views)
+- 🟨 [5 Views](ROADMAP.md#views)
 
 ---
 
 ### 11 pmo does not manage designs and prototypes
 <a id="designs-unmanaged"></a>
 
-`designs-unmanaged` · ⬜ agreed · P1
+`designs-unmanaged` · ✅ verified · P1
 
 a design question, its options and its prototype files have no kind, so they live in a conversation or in a loose file
 
+**Proof**: TestDecisionsDesignsAndScreens
+
 **Relates** (1):
 
-- 🟨 [5.11 UI and UX](FEATURES.md#uiux)
+- ✅ [5.11 UI and UX](FEATURES.md#uiux)
 
 ---
 
 ### 12 The page shows every kind in one tree
 <a id="page-tree-mixes-kinds"></a>
 
-`page-tree-mixes-kinds` · ⬜ agreed · P1
+`page-tree-mixes-kinds` · ✅ verified · P1
 
 the tree should show the roadmap only, and features and issues each need a panel of their own
 
+**Proof**: each kind has a panel of its own: TestDashboardPageRunsInABrowserAndRunsNothingFromTheStore
+
 **Blocks** (1):
 
-- ❔ [4 Views](ROADMAP.md#views)
+- 🟨 [5 Views](ROADMAP.md#views)
 
 ---
 
 ### 13 The page's design did not pass its first reader
 <a id="page-design-rejected"></a>
 
-`page-design-rejected` · ⬜ agreed · P1
+`page-design-rejected` · ❔ claimed · P1
 
-read by the owner on 2026-12-08 and found poor; the owner picked the workbench of three directions, rejected its first drawing as stock dashboard parts, and it is drawn again in design/page-prototype
+read by the owner on 2026-12-08 and found poor; drawn again step by step with the owner, and now built into `pmo dashboard`
 
 **Blocks** (1):
 
-- ❔ [4 Views](ROADMAP.md#views)
+- 🟨 [5 Views](ROADMAP.md#views)
 
 ---
 
 ### 14 There is no status for work on hold, halted or archived
 <a id="no-hold-status"></a>
 
-`no-hold-status` · ⬜ agreed · P1
+`no-hold-status` · ✅ verified · P1
 
 a feature that is paused or stuck looks the same as one under way, and a closed item can never leave the daily views
 
+**Proof**: TestAnItemBesideTheLineKeepsTheStageItLeft
+
 **Relates** (1):
 
-- 🟨 [5.10 The life of an item](FEATURES.md#item-life)
+- ✅ [5.10 The life of an item](FEATURES.md#item-life)
 
 ---
 
@@ -212,6 +222,8 @@ a feature that is paused or stuck looks the same as one under way, and a closed 
 `peek-card-flake` · ✅ verified · P3
 
 the test server reset a connection, so a script was missing; with a longer queue 400 of 400 loads were drawn
+
+**Proof**: 400 of 400 loads were drawn once the test server had a longer queue
 
 ---
 
@@ -224,7 +236,7 @@ checkpoints have one level since 2026-12-08, so there is no 1.1 to draw
 
 **Blocks** (1):
 
-- ❔ [4 Views](ROADMAP.md#views)
+- 🟨 [5 Views](ROADMAP.md#views)
 
 ---
 
@@ -237,16 +249,18 @@ a question to the owner, its options and the answer live only in a conversation
 
 **Relates** (1):
 
-- 🟨 [5.11 UI and UX](FEATURES.md#uiux)
+- ✅ [5.11 UI and UX](FEATURES.md#uiux)
 
 ---
 
 ### 18 A verified item need not say what proved it
 <a id="proof-missing"></a>
 
-`proof-missing` · 💭 idea · P1
+`proof-missing` · ✅ verified · P1
 
 on 2026-12-08, 24 of 33 verified features, issues and bugs had no text on their proof
+
+**Proof**: TestCheckRemindsAndDoesNotFail
 
 ---
 
@@ -262,9 +276,11 @@ work in another worktree is invisible: on 2026-12-08 main lacked 17 items of thi
 ### 20 Agreed features can sit outside the roadmap
 <a id="features-off-road"></a>
 
-`features-off-road` · 💭 idea · P1
+`features-off-road` · ✅ verified · P1
 
 11 open features of the new model are delivered by no checkpoint, and pmo check does not say so
+
+**Proof**: TestCheckRemindsAndDoesNotFail
 
 ## Bugs
 
@@ -305,6 +321,8 @@ only `[` and `]` are escaped
 a file with no level-1 heading gets one, and text before the title moves below it
 
 Found on 2026-12-08 by importing the 528 Markdown files of a real project: 92 came back different. 44 had no level-1 heading, such as a README that opens with an HTML banner, and got a title they did not have. 37 had text before the title, such as a comment. 7 had front matter, which must stay the first lines of the file and did not.
+
+**Proof**: TestImportKeepsEveryLineOfEachKindOfFile
 
 ---
 

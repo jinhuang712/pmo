@@ -1,6 +1,6 @@
 /* One page: a bar on top, a list on the left, and the selected item on the right.
-   Four rules hold everywhere. Colour says a stage or a priority, and nothing else. Open comes before completed, and completed goes quiet.
-   A symbol or a place says what it can, and words are kept for names. Nothing has a box unless it can be pressed. */
+   Three rules hold everywhere. Colour says a stage or a priority, and nothing else. Open comes before completed, and completed goes quiet.
+   A symbol or a place says what it can, and words are kept for names. */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
@@ -244,10 +244,11 @@ pre code { background: none; padding: 0; }
 .proof { min-width: 0; overflow-wrap: anywhere; }
 
 /* ---- Decisions and Designs: the choice or the rule, and its reason under it ---- */
-.say { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; margin: 0 -10px 4px; padding: 9px 10px; border-radius: 6px; }
+.say { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; margin: 0 -10px 4px; padding: 9px 10px; border-radius: 6px; }
 .say:hover, .say[aria-current] { background: var(--wash); }
 .say-title { font-weight: 600; }
-.say-why { grid-column: 2; color: var(--ink-2); max-width: 70ch; text-wrap: pretty; }
+.say-why { display: block; color: var(--ink-2); max-width: 70ch; text-wrap: pretty; }
+.say-why::first-letter { text-transform: uppercase; }
 .is-done .say-title, .is-done .say-why { color: var(--ink-3); }
 
 /* ---- UI/UX: each screen as its picture ---- */
@@ -257,6 +258,7 @@ pre code { background: none; padding: 0; }
 .screen:hover .cover { border-color: var(--ink-3); }
 .screen[aria-current] .cover { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .cover-img { width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+.cover-img.is-strip { object-fit: contain; object-position: center; background: #FFFFFF; }
 .screen-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .screen-count { margin-left: auto; color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
 
@@ -266,8 +268,9 @@ pre code { background: none; padding: 0; }
 .prose ul, .prose ol { padding-left: 20px; }
 .prose li { margin-bottom: 2px; }
 .prose pre { background: var(--wash); padding: 12px 14px; border-radius: 6px; overflow: auto; }
-.prose table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 13px; line-height: 20px; }
+.prose table { display: block; overflow-x: auto; overflow-wrap: normal; border-collapse: collapse; font-size: 13px; line-height: 20px; }
 .prose th { font-weight: 400; color: var(--ink-3); }
+.prose td code { white-space: nowrap; }
 .prose th, .prose td { text-align: left; vertical-align: top; padding: 7px 18px 7px 0; border-bottom: 1px solid var(--line); }
 .prose blockquote { color: var(--ink-2); padding-left: 14px; border-left: 1px solid var(--ink-3); }
 .prose h3, .prose h4, .prose h5, .prose h6 { font-size: 14px; line-height: 20px; font-weight: 600; margin: 20px 0 6px; }

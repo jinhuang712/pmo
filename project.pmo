@@ -9,6 +9,12 @@ summary: `pmo add` creates it with a new ID
 
 status: verified
 
+proof: TestAddSetMoveLinkAndReads
+
+class: must-have
+
+effort: S
+
 parent: keeping-items
 
 rank: i
@@ -105,6 +111,8 @@ summary: many adds, sets and links in one step, written once
 
 status: verified
 
+proof: TestBatchOfThirtyLandsAtomicallyAndEqualsOneByOne
+
 priority: P2
 
 parent: keeping-items
@@ -123,6 +131,8 @@ summary: one column for each stage of the pipeline
 
 status: verified
 
+proof: TestBoard
+
 priority: P2
 
 parent: asking
@@ -134,9 +144,11 @@ kind: feature
 
 title: A built-in preset
 
-summary: features, checkpoints, issues, bugs and tasks, with 7 stages
+summary: the kinds, the stages, the relations and the docs that pmo ships with
 
 status: verified
+
+proof: TestV1IsConsistent
 
 parent: method
 
@@ -151,6 +163,12 @@ summary: `pmo set` changes its fields or its body
 
 status: verified
 
+proof: TestAddSetMoveLinkAndReads
+
+class: must-have
+
+effort: S
+
 parent: keeping-items
 
 rank: j
@@ -162,11 +180,30 @@ title: Phases of a checkpoint
 
 summary: a checkpoint moves through a life of its own, such as planning, implementation, testing and delivery
 
-status: building
+status: verified
+
+proof: TestThePhaseOfACheckpointFollowsItsWork
+
+class: good-to-have
+
+effort: S
 
 parent: method
 
 rank: o
+
+== ci-checks
+kind: task
+
+title: Run the six checks in CI on macOS and Linux
+
+summary: the checks run by hand today
+
+status: agreed
+
+priority: P1
+
+rank: zzq
 
 == class-and-effort
 kind: feature
@@ -176,6 +213,8 @@ title: Class and effort
 summary: what a feature is worth and how large it is, for a view that weighs one against the other
 
 status: verified
+
+proof: TestMatrix
 
 parent: method
 
@@ -188,9 +227,13 @@ title: References a person can follow
 
 summary: the dashboard shows what an item belongs to, needs, blocks and is mentioned by, in one place
 
-status: agreed
+status: claimed
 
 priority: P1
+
+class: magical
+
+effort: M
 
 parent: asking
 
@@ -349,7 +392,7 @@ parent: cli-commands
 rank: pii
 
 ---
-Hangs pictures or other files on an item, or takes them off. A file is named from the folder the command runs in, and it must lie under the folder of the store. The store keeps only its path, so commit the file with the item. The doc of the item shows its pictures, and so does the dashboard.
+Hangs pictures or other files on an item, or takes them off. A file is named from the folder the command runs in, and it must lie under the folder of the store. The store keeps only its path, so commit the file with the item. The doc of the item shows its pictures, and so does the dashboard. The last picture of a `screen` is its cover there, so name the pictures in the order they were made, such as `1-options.jpg` and `2-now.jpg`.
 
 `attach` needs a file that is there, and one the item has already changes nothing. `detach` also takes off a file that is gone.
 
@@ -405,7 +448,7 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 
 - a `feature`, `issue`, `bug`, `task` or `screen` is `verified` and has no `proof`
 - a checkpoint is `verified` and something it delivers is not
-- a feature is agreed on and open, and no checkpoint delivers it or an item it sits under
+- a feature is agreed on and open, and no checkpoint delivers it or an item it sits under. A feature with features under it is a group, and its parts are looked at one by one
 - a feature is being built, and a screen that draws it has no picked option
 - a file that hangs on an item is missing
 
@@ -790,9 +833,20 @@ summary: `pmo init` tells git to merge the store and the docs with pmo
 
 status: verified
 
+proof: TestInitInGitRepo
+
 parent: working-with-git
 
 rank: l
+
+== colour-has-meaning
+kind: design
+
+title: Colour says a stage or a priority, and nothing else
+
+summary: a colour that only decorates hides the ones that mean something
+
+rank: zzzj
 
 == custom-preset
 kind: feature
@@ -802,6 +856,10 @@ title: A preset others can write
 summary: another method on the same engine
 
 status: idea
+
+class: good-to-have
+
+effort: XL
 
 parent: method
 
@@ -822,6 +880,19 @@ rank: zy
 
 link: blocks views
 
+== dashboard-other-browsers
+kind: task
+
+title: Open the dashboard in Safari, in Firefox and on a phone
+
+summary: only Chrome has drawn it, with no window
+
+status: agreed
+
+priority: P2
+
+rank: zzo
+
 == decisions
 kind: feature
 
@@ -829,9 +900,15 @@ title: Decisions
 
 summary: why the product works as it does: the choice, the reason and what was not chosen
 
-status: building
+status: verified
+
+proof: TestDecisionsDesignsAndScreens
 
 priority: P1
+
+class: must-have
+
+effort: S
 
 parent: method
 
@@ -862,9 +939,15 @@ kind: feature
 
 title: Tasks before delivery
 
-summary: work a delivery needs that is neither a feature nor an issue, such as CI, e2e testing and evals; the kind `task` exists, and no doc or page shows it
+summary: work a delivery needs that is neither a feature nor an issue, such as CI, e2e testing and evals
 
-status: agreed
+status: verified
+
+proof: TestThePhaseOfACheckpointFollowsItsWork, and the Tasks panel draws in TestDashboardPageRunsInABrowserAndRunsNothingFromTheStore
+
+class: must-have
+
+effort: S
 
 parent: method
 
@@ -877,9 +960,15 @@ title: Design rules
 
 summary: what all later work must follow, such as: open items come before completed ones
 
-status: building
+status: verified
+
+proof: TestDecisionsDesignsAndScreens
 
 priority: P1
+
+class: must-have
+
+effort: S
 
 parent: method
 
@@ -895,7 +984,9 @@ title: pmo does not manage designs and prototypes
 
 summary: a design question, its options and its prototype files have no kind, so they live in a conversation or in a loose file
 
-status: agreed
+status: verified
+
+proof: TestDecisionsDesignsAndScreens
 
 priority: P1
 
@@ -941,6 +1032,8 @@ summary: a command that changes the store writes the docs again
 
 status: verified
 
+proof: TestWritesRenderTheDocs
+
 parent: docs-from-store
 
 rank: j
@@ -975,6 +1068,8 @@ link: delivers issue-doc
 
 link: delivers modules
 
+link: delivers modules-real-project
+
 link: delivers narrative-docs
 
 ---
@@ -990,6 +1085,12 @@ title: Docs are never a conflict
 summary: git merges a generated doc with pmo, and a doc it cannot merge is written again
 
 status: verified
+
+proof: TestGitMergeOfTheSameDocLinesLeavesTheDocStaleNotUnmerged
+
+class: magical
+
+effort: M
 
 parent: working-with-git
 
@@ -1017,6 +1118,12 @@ summary: `pmo edit` replaces one place in a body, so a caller sends only what ch
 
 status: verified
 
+proof: TestEditReplacesOneOccurrence
+
+class: good-to-have
+
+effort: S
+
 parent: keeping-items
 
 rank: q
@@ -1033,6 +1140,8 @@ summary: `pmo render` writes `FEATURES.md` and `ROADMAP.md`
 
 status: verified
 
+proof: TestFeaturesDoc and TestRoadmapDoc
+
 parent: docs-from-store
 
 rank: i
@@ -1044,9 +1153,15 @@ title: Feature types
 
 summary: magical, must-have, good-to-have and normal, in place of the five classes of today, and shown wherever a feature is shown
 
-status: building
+status: verified
+
+proof: TestMatrix and TestClassEffortAndTagsOnAnItem
 
 priority: P1
+
+class: must-have
+
+effort: S
 
 parent: method
 
@@ -1061,11 +1176,42 @@ title: Agreed features can sit outside the roadmap
 
 summary: 11 open features of the new model are delivered by no checkpoint, and pmo check does not say so
 
-status: idea
+status: verified
+
+proof: TestCheckRemindsAndDoesNotFail
 
 priority: P1
 
 rank: zzk
+
+== features-panel
+kind: screen
+
+title: The features
+
+summary: a tree, a board by stage and a matrix of type against effort
+
+status: claimed
+
+rank: zzzr
+
+file: design/screens/features-board.jpg
+
+file: design/screens/features.jpg
+
+link: draws html-page
+
+---
+Open work comes first in every group. The bar on top is cut by stage, the largest part first, and it took the place of a sentence that the owner found to be words again.
+
+== form-before-words
+kind: design
+
+title: A symbol or a place says what it can, and words are kept for names
+
+summary: a shape is seen at once, and a word has to be read
+
+rank: zzzk
 
 == format
 kind: doc
@@ -1310,7 +1456,11 @@ title: The pmo dashboard
 
 summary: a page that shows the same items to a person
 
-status: building
+status: claimed
+
+class: magical
+
+effort: XL
 
 parent: docs-from-store
 
@@ -1319,9 +1469,9 @@ rank: m
 == html-page-unseen
 kind: issue
 
-title: The HTML page is not proven by a person
+title: No person has used the dashboard yet
 
-summary: only Chrome screenshots in dark mode were looked at; light mode, clicking, typing, Safari and Firefox are untried
+summary: headless Chrome drew it and clicked through it, and the owner has seen the prototype only
 
 status: agreed
 
@@ -1340,6 +1490,8 @@ summary: any start that fits one item only
 
 status: verified
 
+proof: TestIDPrefixes
+
 parent: keeping-items
 
 rank: o
@@ -1353,6 +1505,8 @@ summary: `pmo import` makes a doc item and its sections from a Markdown file
 
 status: verified
 
+proof: TestImportMakesAStoreTreeAndTheSameDoc
+
 parent: docs-from-store
 
 rank: o
@@ -1365,6 +1519,8 @@ title: Import changes a file that does not start with its title
 summary: a file with no level-1 heading gets one, and text before the title moves below it
 
 status: verified
+
+proof: TestImportKeepsEveryLineOfEachKindOfFile
 
 priority: P1
 
@@ -1382,6 +1538,8 @@ summary: issues and bugs are in the store and in no doc, so a reader without pmo
 
 status: verified
 
+proof: TestIssuesDocHasPartsForIssuesAndBugs
+
 priority: P1
 
 parent: docs-from-store
@@ -1398,9 +1556,15 @@ title: Files on an item
 
 summary: pictures and other files can be attached to an item
 
-status: building
+status: verified
+
+proof: TestFilesHangOnAnItem
 
 priority: P1
+
+class: good-to-have
+
+effort: M
 
 parent: keeping-items
 
@@ -1413,7 +1577,13 @@ title: The life of an item
 
 summary: a state machine with one main line and the states beside it: on hold, halted, not planned and archived
 
-status: building
+status: verified
+
+proof: TestAnItemBesideTheLineKeepsTheStageItLeft
+
+class: must-have
+
+effort: M
 
 parent: method
 
@@ -1435,6 +1605,24 @@ An item beside the line keeps the stage it left, so going on needs no guess abou
 
 The page does not draw the whole machine. It draws the main line, and a state beside it only when the item is there, hanging from the stage it left.
 
+== item-pane
+kind: screen
+
+title: One item in full
+
+summary: its life, its facts, its text, its files and what it is tied to
+
+status: claimed
+
+rank: zzzs
+
+file: design/screens/item.jpg
+
+link: draws html-page
+
+---
+The life of an item is drawn as one line. The full state machine was drawn first, and the owner found it ugly and unclear. A state beside the line shows only when the item is in it.
+
 == item-times
 kind: feature
 
@@ -1442,9 +1630,15 @@ title: When things happened
 
 summary: when an item was added and last changed, and when it reached each stage
 
-status: building
+status: verified
+
+proof: TestTimesComeFromGit
 
 priority: P1
+
+class: must-have
+
+effort: M
 
 parent: keeping-items
 
@@ -1458,6 +1652,8 @@ title: Keeping items
 summary: every item lives once, in one store
 
 status: verified
+
+proof: every item under it is verified
 
 rank: i
 
@@ -1484,6 +1680,8 @@ title: List items
 summary: `pmo list` filters by kind, status, priority and branch
 
 status: verified
+
+proof: TestListIsInTreeOrderWithNumbers
 
 parent: asking
 
@@ -1525,6 +1723,12 @@ summary: two people who change different fields of one item both keep their chan
 
 status: verified
 
+proof: TestBothSidesChangeDifferentFieldsOfTheSameItem
+
+class: magical
+
+effort: L
+
 parent: working-with-git
 
 rank: j
@@ -1547,16 +1751,20 @@ title: Milestones
 
 summary: a bar the project has to clear, such as a POC or an MVP, which works together with the checkpoints
 
-status: building
+status: verified
+
+proof: TestMilestonesStandBetweenCheckpoints
+
+class: must-have
+
+effort: M
 
 parent: method
 
 rank: p
 
 ---
-A milestone is a gate on the same road as the checkpoints, and not a second plan. It is cleared when every checkpoint before it is reached and its own bar is met. The owner chose this on 2026-12-08 over a milestone that picks features across checkpoints, which would be a second plan to keep in step with the first.
-
-Checkpoints have one level since 2026-12-08, which the owner agreed to. Five of the owner's 14 other roadmaps had a second level, and it held mostly features and clean-up tasks, which have kinds of their own here. Where it held real checkpoints, the first level was a larger goal, which is a milestone now. A second level can be allowed again later without harm, while taking one away would mean moving items in every store.
+A milestone is a gate on the same road as the checkpoints, and not a second plan. It is cleared when every checkpoint before it is reached and its own bar is met. The reasons are in [[one-road]] and [[one-level]].
 
 == modules
 kind: feature
@@ -1569,12 +1777,43 @@ status: claimed
 
 priority: P1
 
+class: must-have
+
+effort: L
+
 parent: method
 
 rank: j
 
 ---
 Built, and covered by end-to-end tests with two modules: nine docs in the right folders, numbers that start again in each module, a move between modules and a link across them. Not yet used on a real project with several modules, which is what would prove it.
+
+== modules-real-project
+kind: task
+
+title: Run pmo on a real project with modules
+
+summary: modules are proven on test projects only
+
+status: agreed
+
+priority: P1
+
+rank: zzn
+
+== mvp
+kind: milestone
+
+title: MVP
+
+summary: the owner plans a project without opening a Markdown file
+
+status: idea
+
+rank: qi
+
+---
+The bar is a proposal, and the owner has not agreed to it yet.
 
 == narrative-docs
 kind: feature
@@ -1584,6 +1823,8 @@ title: Narrative docs in the store
 summary: the proposal, the philosophy and the design notes as items
 
 status: verified
+
+proof: every doc of this repository is written by pmo since 2026-12-08
 
 priority: P1
 
@@ -1603,7 +1844,9 @@ title: There is no status for work on hold, halted or archived
 
 summary: a feature that is paused or stuck looks the same as one under way, and a closed item can never leave the daily views
 
-status: agreed
+status: verified
+
+proof: TestAnItemBesideTheLineKeepsTheStageItLeft
 
 priority: P1
 
@@ -1652,6 +1895,49 @@ priority: P2
 
 rank: zzj
 
+== one-file-page
+kind: design
+
+title: The dashboard is one file that loads nothing
+
+summary: it can be sent to anyone, and it still opens in ten years
+
+rank: zzzn
+
+== one-level
+kind: decision
+
+title: Checkpoints have one level
+
+summary: the second level of older roadmaps held mostly features and clean-up tasks, which have kinds of their own here
+
+rank: zzu
+
+link: shapes checkpoint-phases
+
+link: shapes milestones
+
+---
+Five of the owner's 14 other roadmaps had a second level. Where it held real checkpoints, the first level was a larger goal, which is a milestone now.
+
+Not chosen: two levels, such as 1.1 and 1.2. A second level can be allowed again later without harm, while taking one away would mean moving items in every store.
+
+== one-road
+kind: decision
+
+title: Milestones stand on the same road as the checkpoints
+
+summary: a second plan would have to be kept in step with the first
+
+rank: zzt
+
+link: shapes milestones
+
+link: shapes road-symbols
+
+---
+Not chosen: a milestone that picks features across checkpoints.
+
 == one-text-file
 kind: feature
 
@@ -1661,9 +1947,24 @@ summary: `project.pmo`, where the same items always give the same bytes
 
 status: verified
 
+proof: TestCanonicalProperty
+
+class: must-have
+
+effort: L
+
 parent: working-with-git
 
 rank: i
+
+== open-first
+kind: design
+
+title: Open items come before completed ones
+
+summary: a person looks for what is left to do. Completed items stay in sight, lower down and quieter
+
+rank: zzz
 
 == orphan-doc-after-merge
 kind: issue
@@ -1689,16 +1990,22 @@ status: idea
 
 rank: r
 
+link: delivers ci-checks
+
 link: delivers custom-preset
+
+link: delivers plugin-fresh-session
+
+link: delivers pmo-plugin
 
 == page-design-rejected
 kind: issue
 
 title: The page's design did not pass its first reader
 
-summary: read by the owner on 2026-12-08 and found poor; the owner picked the workbench of three directions, rejected its first drawing as stock dashboard parts, and it is drawn again in design/page-prototype
+summary: read by the owner on 2026-12-08 and found poor; drawn again step by step with the owner, and now built into `pmo dashboard`
 
-status: agreed
+status: claimed
 
 priority: P1
 
@@ -1713,7 +2020,9 @@ title: The page shows every kind in one tree
 
 summary: the tree should show the roadmap only, and features and issues each need a panel of their own
 
-status: agreed
+status: verified
+
+proof: each kind has a panel of its own: TestDashboardPageRunsInABrowserAndRunsNothingFromTheStore
 
 priority: P1
 
@@ -1743,9 +2052,43 @@ summary: the test server reset a connection, so a script was missing; with a lon
 
 status: verified
 
+proof: 400 of 400 loads were drawn once the test server had a longer queue
+
 priority: P3
 
 rank: zx
+
+== phase-from-work
+kind: decision
+
+title: The phase of a checkpoint is read from its work
+
+summary: a phase that someone has to set goes stale, and the work already says it
+
+rank: zzw
+
+link: shapes checkpoint-phases
+
+---
+Not chosen: a field for the phase.
+
+== phone-page
+kind: screen
+
+title: The dashboard on a phone
+
+summary: one column, and an item covers the list
+
+status: claimed
+
+rank: zzzu
+
+file: design/screens/phone.jpg
+
+link: draws html-page
+
+---
+Looked at in a narrow Chrome window only, and not on a phone.
 
 == place-item
 kind: feature
@@ -1756,9 +2099,60 @@ summary: `pmo move` changes its parent or its place and touches no other item
 
 status: verified
 
+proof: TestMoveChangesOnlyTheMovedItem
+
 parent: keeping-items
 
 rank: k
+
+== plan-in-store
+kind: checkpoint
+
+title: The whole plan is in the store
+
+summary: milestones, releases, decisions, design rules and screens are items, with their states, files and proofs
+
+status: claimed
+
+rank: pi
+
+link: delivers checkpoint-phases
+
+link: delivers decisions
+
+link: delivers delivery-tasks
+
+link: delivers design-rules
+
+link: delivers feature-types
+
+link: delivers item-files
+
+link: delivers item-life
+
+link: delivers item-times
+
+link: delivers milestones
+
+link: delivers releases
+
+link: delivers uiux
+
+---
+Built on 2026-12-08. It is reached when the owner has read this project's plan on the dashboard and found it right.
+
+== plugin-fresh-session
+kind: task
+
+title: Try both skills of the plugin in a fresh session
+
+summary: the pmo skill was tried with a small model, and the dashboard skill was not
+
+status: agreed
+
+priority: P2
+
+rank: zzp
 
 == pmo-plugin
 kind: feature
@@ -1767,11 +2161,29 @@ title: The pmo plugin
 
 summary: a skill named `pmo` that tells an agent the project is managed by pmo, and a skill that opens the pmo dashboard
 
-status: agreed
+status: claimed
 
 priority: P1
 
+class: must-have
+
+effort: S
+
 rank: zw
+
+== poc
+kind: milestone
+
+title: POC
+
+summary: one real project runs on it for a day
+
+status: idea
+
+rank: oi
+
+---
+The bar is a proposal, and the owner has not agreed to it yet.
 
 == proof-missing
 kind: issue
@@ -1780,7 +2192,9 @@ title: A verified item need not say what proved it
 
 summary: on 2026-12-08, 24 of 33 verified features, issues and bugs had no text on their proof
 
-status: idea
+status: verified
+
+proof: TestCheckRemindsAndDoesNotFail
 
 priority: P1
 
@@ -2038,6 +2452,8 @@ summary: an ID such as erwmv says nothing, and it shows in every doc line and in
 
 status: verified
 
+proof: all 49 items of this project were renamed on 2026-12-08, and both checks passed
+
 priority: P0
 
 rank: z
@@ -2048,6 +2464,22 @@ Found on 2026-12-08, the first time an agent reported on this project: it called
 An ID is now a name such as `docs-in-store`, chosen when the item is made. `pmo rename` changes one that no longer fits, and the item keeps its former names.
 
 Proven on 2026-12-08: all 49 items of this project were renamed with `pmo rename`, and `pmo check` and `pmo render --check` both pass.
+
+== readable-ids
+kind: decision
+
+title: An ID is a name that people can read
+
+summary: an ID shows in every doc line and in what an agent tells a person, and `erwmv` says nothing
+
+rank: zzs
+
+link: shapes add-item
+
+link: shapes refer-in-text
+
+---
+Not chosen: random IDs, which never clash and never mean anything. `pmo rename` changes a name that no longer fits, and the old one keeps working.
 
 == readme
 kind: doc
@@ -2063,7 +2495,8 @@ A project's context kept as items in one file (`project.pmo`), with every doc ge
 
 - Build: `go build -o bin/pmo ./cmd/pmo` (Go 1.27, darwin or linux; needs `git` for the merge driver).
 - Test: `go test ./...` (the end-to-end tests build the binary and use real git repositories), then `go vet ./...` and `gofmt -l .`.
-- Use: `pmo init` once per clone, then `pmo help`.
+- Use: `go install ./cmd/pmo` once, `pmo init` once per clone, then `pmo help`. `pmo dashboard` writes a page for a person to read.
+- Agents: the plugin in this repository teaches Claude Code to use pmo. Run `claude plugin marketplace add <path of this repository>`, then `claude plugin install pmo@pmo`.
 
 == refer-in-text
 kind: feature
@@ -2073,6 +2506,8 @@ title: Refer to an item in text
 summary: `[[id]]` in a body, checked on write and shown as number, title and link
 
 status: verified
+
+proof: TestReferencesAreRelativeLinksBetweenFiles
 
 parent: keeping-items
 
@@ -2092,6 +2527,8 @@ summary: `pmo link` and `pmo unlink`, with each relation readable from both ends
 
 status: verified
 
+proof: TestLinkAndUnlinkAreIdempotent
+
 parent: keeping-items
 
 rank: l
@@ -2103,11 +2540,33 @@ title: Releases
 
 summary: a release tag, and what was delivered with it
 
-status: building
+status: verified
+
+proof: TestMilestonesStandBetweenCheckpoints
+
+class: must-have
+
+effort: M
 
 parent: method
 
 rank: q
+
+== remind-not-block
+kind: decision
+
+title: pmo reminds and does not block
+
+summary: a person may have a reason that the tool cannot see, and a tool that blocks is worked around
+
+rank: zzv
+
+link: shapes store-check
+
+---
+`pmo check` names a verified item with no proof and an agreed feature that no checkpoint delivers, and it still passes. Only what breaks the store or the method is refused.
+
+Not chosen: a status that cannot be set before its conditions are met.
 
 == remove-item
 kind: feature
@@ -2118,9 +2577,71 @@ summary: `pmo rm` refuses while something still points at it
 
 status: verified
 
+proof: TestRmIsRefusedWhileReferenced
+
 parent: keeping-items
 
 rank: m
+
+== road-symbols
+kind: design
+
+title: A checkpoint is a solid square with its number, and a milestone is a small square in brackets
+
+summary: the two stand on one line, and a person has to tell them apart at a glance
+
+rank: zzzm
+
+== roadmap-line
+kind: screen
+
+title: The line on top of the roadmap
+
+summary: the whole road in one look: where we are, what is behind, what is ahead and how far the next milestone is
+
+status: claimed
+
+rank: zzzp
+
+file: design/road-line/1-three-ideas.jpg
+
+file: design/road-line/2-milestones.jpg
+
+file: design/road-line/3-now.jpg
+
+link: draws milestones
+
+---
+| Tried | The owner's verdict on 2026-12-08 |
+|---|---|
+| dots, pies and diamonds with uneven gaps | a bit ugly |
+| numbered circles on a green line, the current one with a halo | AI slop |
+| a bare hairline with dots and posts | so ugly |
+| three ideas side by side: A bars of work, B squares on a line, C words first | B, with a thicker line, better milestones and a number in each checkpoint |
+| milestones as flags | ugly |
+| milestones as three kinds of box | C, changed to a small square in brackets, so that a milestone is not read as a checkpoint |
+
+What is built: a checkpoint is a solid square with its number, and a milestone is a small square in brackets. The line after a checkpoint fills as its work is verified. Green is reached, ink is where we are, and pale is ahead.
+
+== roadmap-panel
+kind: screen
+
+title: The roadmap
+
+summary: the open road first, and under each checkpoint what it delivers, what blocks it and what stands still
+
+status: claimed
+
+rank: zzzq
+
+file: design/screens/roadmap.jpg
+
+link: draws html-page
+
+---
+The whole page was drawn in three directions first: A a line of stations, B a workbench with a list beside the selected item, and C a briefing in sentences. The owner picked B on 2026-12-08, and then found its first drawing to be stock dashboard parts. It was drawn again with fewer boxes, squares for the status and a symbol wherever one will do.
+
+Features, tasks, blockers and what stands still each have a block with an edge, since the owner could not tell a problem from a feature without one.
 
 == saved-queries
 kind: feature
@@ -2130,6 +2651,10 @@ title: Saved queries
 summary: a named question that comes back as a command
 
 status: idea
+
+class: good-to-have
+
+effort: M
 
 parent: asking
 
@@ -2147,6 +2672,8 @@ summary: full-text search over titles and bodies
 
 status: verified
 
+proof: TestFind
+
 priority: P2
 
 parent: asking
@@ -2162,6 +2689,8 @@ summary: `pmo tree` prints the outline with status marks
 
 status: verified
 
+proof: TestAddSetMoveLinkAndReads
+
 parent: asking
 
 rank: k
@@ -2175,9 +2704,24 @@ summary: `pmo show` prints its fields, its links in both directions and what ref
 
 status: verified
 
+proof: TestAddSetMoveLinkAndReads
+
+class: must-have
+
+effort: S
+
 parent: asking
 
 rank: i
+
+== side-states-apart
+kind: design
+
+title: An item that stands still has a block of its own
+
+summary: on hold and halted each get a block, dropped and archived start folded, and none of them shows while it is empty
+
+rank: zzzi
 
 == slow-on-large-store
 kind: issue
@@ -2188,12 +2732,23 @@ summary: about 0.2 s with 5,800 items, against 0.01 s on a small one
 
 status: verified
 
+proof: TestLargeStoreHasTheSizeOfARealProject builds the store that was measured
+
 priority: P1
 
 rank: s
 
 ---
 Measured on 2026-12-08 with a real project of 5,591 items and 527 docs in a store of 7.9 MB: a read takes 90 ms, a write 830 ms, and `render --check` 360 ms. A write is slow because it compares every doc with the file on disk. A small project of 479 items takes 11 ms for a read and 53 ms for a write.
+
+== square-status
+kind: design
+
+title: A status is a square, drawn the same everywhere
+
+summary: the box stays, and what is drawn in it says how far the item has come
+
+rank: zzzl
 
 == stale-doc-check
 kind: feature
@@ -2203,6 +2758,8 @@ title: A check for a doc out of date
 summary: `pmo render --check`, made for CI
 
 status: verified
+
+proof: TestRenderAndCheck
 
 parent: docs-from-store
 
@@ -2216,6 +2773,8 @@ title: A check for the store
 summary: `pmo check` lists what a merge left broken
 
 status: verified
+
+proof: TestProblemsOfTheFile
 
 parent: working-with-git
 
@@ -2282,6 +2841,8 @@ summary: counts by kind, stage and module
 
 status: verified
 
+proof: TestSummary
+
 parent: asking
 
 rank: n
@@ -2295,9 +2856,54 @@ summary: a free label a person adds with a command
 
 status: verified
 
+proof: TestTagAndUntag
+
+class: good-to-have
+
+effort: S
+
 parent: method
 
 rank: l
+
+== text-file-not-server
+kind: decision
+
+title: The store is one text file in the repository
+
+summary: a repository is already the place a team shares, and a local tool has nothing to host, pay for or log in to
+
+rank: zzr
+
+link: shapes one-text-file
+
+link: shapes working-with-git
+
+---
+Not chosen: a server with accounts, and a database file, which git cannot merge.
+
+== three-options-first
+kind: design
+
+title: A look in doubt is drawn as three options before it is built
+
+summary: the owner judges a picture in seconds, and a built page that misses costs a day
+
+rank: zzzo
+
+== times-from-git
+kind: decision
+
+title: Times come from git and are not stored
+
+summary: git has them already, and a time in the store would conflict at every merge
+
+rank: zzx
+
+link: shapes item-times
+
+---
+Not chosen: fields for when an item was added and changed. The cost is that a project outside git has no times.
 
 == uiux
 kind: feature
@@ -2306,9 +2912,15 @@ title: UI and UX
 
 summary: what a person sees: each screen with its pictures, its prototype, the options that were tried and the verdict on each
 
-status: building
+status: verified
+
+proof: TestDashboardShowsTheNewKindsWithTheirPicturesAndTimes
 
 priority: P1
+
+class: magical
+
+effort: L
 
 parent: method
 
@@ -2327,18 +2939,54 @@ The owner decided on 2026-12-08 that pmo reminds and does not refuse: `pmo check
 
 Why it is needed: in the redesign of the dashboard, the rejected drawings and the reasons lived only in a conversation, so the brief for the next designer was copied by hand.
 
+== uiux-panel
+kind: screen
+
+title: The screens
+
+summary: each screen as its picture, with the options that were tried behind it
+
+status: claimed
+
+rank: zzzv
+
+file: design/screens/uiux.jpg
+
+link: draws uiux
+
+---
+Drawn on 2026-12-08 with no options beside it. The owner has not seen it yet.
+
+== v1
+kind: milestone
+
+title: 1.0
+
+summary: someone else uses it without help
+
+status: idea
+
+rank: ri
+
+---
+The bar is a proposal, and the owner has not agreed to it yet.
+
 == views
 kind: checkpoint
 
 title: Views
 
-summary: a board, a summary and search over the same items
+summary: a board, a summary, search and the dashboard over the same items
 
-status: claimed
+status: building
 
 rank: q
 
 link: delivers board
+
+link: delivers clear-references
+
+link: delivers dashboard-other-browsers
 
 link: delivers html-page
 
@@ -2348,6 +2996,44 @@ link: delivers search-text
 
 link: delivers summary
 
+== why-panels
+kind: screen
+
+title: Decisions and designs
+
+summary: the choice or the rule, with its reason under it
+
+status: claimed
+
+rank: zzzt
+
+file: design/screens/decisions.jpg
+
+link: draws decisions
+
+---
+Drawn on 2026-12-08 with no options beside it, since it follows the other lists. The owner has not seen it yet.
+
+== why-rules-looks
+kind: decision
+
+title: The why, the rules and the looks are three kinds
+
+summary: each is looked up at another moment: the why when a choice is questioned, the rules before work starts, and the looks when a screen changes
+
+rank: zzy
+
+link: shapes decisions
+
+link: shapes design-rules
+
+link: shapes uiux
+
+---
+A decision is a choice that shapes what the product does. "Checkpoints have one level" is one, and "do not push yet" is not. A design is a rule that later work must follow. A screen is what a person sees.
+
+Not chosen: one kind for all three, where a search for a rule would return pictures and old arguments.
+
 == working-with-git
 kind: feature
 
@@ -2356,5 +3042,7 @@ title: Working with git
 summary: the store is text that git can merge
 
 status: verified
+
+proof: every item under it is verified
 
 rank: l

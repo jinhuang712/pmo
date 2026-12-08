@@ -6,4 +6,5 @@ A project's context kept as items in one file (`project.pmo`), with every doc ge
 
 - Build: `go build -o bin/pmo ./cmd/pmo` (Go 1.27, darwin or linux; needs `git` for the merge driver).
 - Test: `go test ./...` (the end-to-end tests build the binary and use real git repositories), then `go vet ./...` and `gofmt -l .`.
-- Use: `pmo init` once per clone, then `pmo help`.
+- Use: `go install ./cmd/pmo` once, `pmo init` once per clone, then `pmo help`. `pmo dashboard` writes a page for a person to read.
+- Agents: the plugin in this repository teaches Claude Code to use pmo. Run `claude plugin marketplace add <path of this repository>`, then `claude plugin install pmo@pmo`.

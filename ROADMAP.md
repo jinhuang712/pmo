@@ -10,9 +10,13 @@ Status: 💭 idea · ⬜ agreed · 📐 specced · 🟨 building · ❔ claimed 
 Roadmap
 ├── ✅ 1 The store works — features and the roadmap of a real project load, rename, reorder and merge  [store-works]
 ├── ✅ 2 pmo manages itself — this project's features, roadmap and open problems live in its own store  [manages-itself]
+├── 💭 POC — one real project runs on it for a day  [poc]
 ├── ❔ 3 The whole doc set is in the store — no doc of a project is written by hand  [docs-in-store]
-├── ❔ 4 Views — a board, a summary and search over the same items  [views]
-└── 💭 5 Others can use it — a contributor installs it and works in a shared repository  [others-can-use]
+├── ❔ 4 The whole plan is in the store — milestones, releases, decisions, design rules and screens are items, with their states, files and proofs  [plan-in-store]
+├── 🟨 5 Views — a board, a summary, search and the dashboard over the same items  [views]
+├── 💭 MVP — the owner plans a project without opening a Markdown file  [mvp]
+├── 💭 6 Others can use it — a contributor installs it and works in a shared repository  [others-can-use]
+└── 💭 1.0 — someone else uses it without help  [v1]
 ```
 
 ---
@@ -61,6 +65,17 @@ Proven on 2026-12-08: this project's features, checkpoints, issues and bugs were
 
 ---
 
+## POC
+<a id="poc"></a>
+
+`poc` · 💭 idea
+
+one real project runs on it for a day
+
+The bar is a proposal, and the owner has not agreed to it yet.
+
+---
+
 ## 3 The whole doc set is in the store
 <a id="docs-in-store"></a>
 
@@ -72,13 +87,14 @@ Every doc of this project is written by pmo from the store since 2026-12-08, and
 
 Not yet proven: [5.2 Modules](FEATURES.md#modules) on a real project, and [3 Import changes a file that does not start with its title](ISSUES.md#import-odd-files) for files that do not start with their title.
 
-**Delivers** (5):
+**Delivers** (6):
 
 - ✅ [1.9 Change part of a body](FEATURES.md#edit-body)
 - ✅ [3.4 Narrative docs in the store](FEATURES.md#narrative-docs)
 - ✅ [3.6 A doc for issues and bugs](FEATURES.md#issue-doc)
 - ✅ [3.7 Bring in a doc written by hand](FEATURES.md#import-doc)
 - ❔ [5.2 Modules](FEATURES.md#modules)
+- ⬜ 1 Run pmo on a real project with modules (`modules-real-project`)
 
 **Blocked by** (1):
 
@@ -86,40 +102,81 @@ Not yet proven: [5.2 Modules](FEATURES.md#modules) on a real project, and [3 Imp
 
 ---
 
-## 4 Views
+## 4 The whole plan is in the store
+<a id="plan-in-store"></a>
+
+`plan-in-store` · ❔ claimed
+
+milestones, releases, decisions, design rules and screens are items, with their states, files and proofs
+
+Built on 2026-12-08. It is reached when the owner has read this project's plan on the dashboard and found it right.
+
+**Delivers** (11):
+
+- ✅ [1.10 When things happened](FEATURES.md#item-times)
+- ✅ [1.11 Files on an item](FEATURES.md#item-files)
+- ✅ [5.6 Tasks before delivery](FEATURES.md#delivery-tasks)
+- ✅ [5.7 Phases of a checkpoint](FEATURES.md#checkpoint-phases)
+- ✅ [5.8 Milestones](FEATURES.md#milestones)
+- ✅ [5.9 Releases](FEATURES.md#releases)
+- ✅ [5.10 The life of an item](FEATURES.md#item-life)
+- ✅ [5.11 UI and UX](FEATURES.md#uiux)
+- ✅ [5.12 Decisions](FEATURES.md#decisions)
+- ✅ [5.13 Design rules](FEATURES.md#design-rules)
+- ✅ [5.14 Feature types](FEATURES.md#feature-types)
+
+---
+
+## 5 Views
 <a id="views"></a>
 
-`views` · ❔ claimed
+`views` · 🟨 building
 
-a board, a summary and search over the same items
+a board, a summary, search and the dashboard over the same items
 
-**Delivers** (5):
+**Delivers** (7):
 
 - ✅ [2.4 Search the text](FEATURES.md#search-text)
 - ✅ [2.5 A board by stage](FEATURES.md#board)
 - ✅ [2.6 A summary](FEATURES.md#summary)
 - 💭 [2.7 Saved queries](FEATURES.md#saved-queries)
-- 🟨 [3.5 The pmo dashboard](FEATURES.md#html-page)
+- ❔ [2.8 References a person can follow](FEATURES.md#clear-references)
+- ❔ [3.5 The pmo dashboard](FEATURES.md#html-page)
+- ⬜ 2 Open the dashboard in Safari, in Firefox and on a phone (`dashboard-other-browsers`)
 
 **Blocked by** (4):
 
-- ⬜ [10 The HTML page is not proven by a person](ISSUES.md#html-page-unseen)
-- ⬜ [12 The page shows every kind in one tree](ISSUES.md#page-tree-mixes-kinds)
-- ⬜ [13 The page's design did not pass its first reader](ISSUES.md#page-design-rejected)
+- ⬜ [10 No person has used the dashboard yet](ISSUES.md#html-page-unseen)
+- ✅ [12 The page shows every kind in one tree](ISSUES.md#page-tree-mixes-kinds)
+- ❔ [13 The page's design did not pass its first reader](ISSUES.md#page-design-rejected)
 - 🚫 [16 The dashboard draws 1.1 as a stop beside 1](ISSUES.md#dashboard-flat-checkpoints)
 
 ---
 
-## 5 Others can use it
+## MVP
+<a id="mvp"></a>
+
+`mvp` · 💭 idea
+
+the owner plans a project without opening a Markdown file
+
+The bar is a proposal, and the owner has not agreed to it yet.
+
+---
+
+## 6 Others can use it
 <a id="others-can-use"></a>
 
 `others-can-use` · 💭 idea
 
 a contributor installs it and works in a shared repository
 
-**Delivers** (1):
+**Delivers** (4):
 
 - 💭 [5.5 A preset others can write](FEATURES.md#custom-preset)
+- ❔ [6 The pmo plugin](FEATURES.md#pmo-plugin)
+- ⬜ 3 Try both skills of the plugin in a fresh session (`plugin-fresh-session`)
+- ⬜ 4 Run the six checks in CI on macOS and Linux (`ci-checks`)
 
 **Blocked by** (4):
 
@@ -127,3 +184,14 @@ a contributor installs it and works in a shared repository
 - ⬜ [4 Linux is not tested](ISSUES.md#linux-untested)
 - ⬜ [5 Links in the docs are not proven on GitHub](ISSUES.md#doc-links-on-github)
 - ⬜ [6 There is no way to install pmo but to build it](ISSUES.md#no-install-path)
+
+---
+
+## 1.0
+<a id="v1"></a>
+
+`v1` · 💭 idea
+
+someone else uses it without help
+
+The bar is a proposal, and the owner has not agreed to it yet.

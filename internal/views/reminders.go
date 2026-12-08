@@ -76,11 +76,18 @@ func (r *road) early(row index.Row) bool {
 }
 
 // offRoad finds the open features that were agreed on and that no checkpoint delivers, on their own or through the
-// item they sit under. A project with no checkpoint has no road to be off.
+// item they sit under. A feature with features under it is a group, and its parts are looked at one by one.
+// A project with no checkpoint has no road to be off.
 func (r *road) offRoad(rows []index.Row) func(index.Row) bool {
 	hasRoad := slices.ContainsFunc(rows, func(row index.Row) bool { return row.Kind == r.p.CheckpointKind() })
+	group := map[string]bool{}
+	for _, row := range rows {
+		if slices.Contains(r.p.ClassKinds(), row.Kind) {
+			group[row.EParent] = true
+		}
+	}
 	return func(row index.Row) bool {
-		return hasRoad && r.openFeature(row) && r.reached(row, stageAgreed) && !r.delivered(row)
+		return hasRoad && !group[row.ID] && r.openFeature(row) && r.reached(row, stageAgreed) && !r.delivered(row)
 	}
 }
 

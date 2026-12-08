@@ -140,7 +140,7 @@ Prints `<id>  <tags in order>`.
 ### ✅ `pmo attach <id> <file>...` · `pmo detach <id> <file>...`
 <a id="cli-pmo-attach"></a>
 
-Hangs pictures or other files on an item, or takes them off. A file is named from the folder the command runs in, and it must lie under the folder of the store. The store keeps only its path, so commit the file with the item. The doc of the item shows its pictures, and so does the dashboard.
+Hangs pictures or other files on an item, or takes them off. A file is named from the folder the command runs in, and it must lie under the folder of the store. The store keeps only its path, so commit the file with the item. The doc of the item shows its pictures, and so does the dashboard. The last picture of a `screen` is its cover there, so name the pictures in the order they were made, such as `1-options.jpg` and `2-now.jpg`.
 
 `attach` needs a file that is there, and one the item has already changes nothing. `detach` also takes off a file that is gone.
 
@@ -254,7 +254,7 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 
 - a `feature`, `issue`, `bug`, `task` or `screen` is `verified` and has no `proof`
 - a checkpoint is `verified` and something it delivers is not
-- a feature is agreed on and open, and no checkpoint delivers it or an item it sits under
+- a feature is agreed on and open, and no checkpoint delivers it or an item it sits under. A feature with features under it is a group, and its parts are looked at one by one
 - a feature is being built, and a screen that draws it has no picked option
 - a file that hangs on an item is missing
 

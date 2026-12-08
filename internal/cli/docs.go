@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/jinhuang712/pmo/internal/history"
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/render"
 	"github.com/jinhuang712/pmo/internal/store"
@@ -275,7 +276,7 @@ func (c *call) check() error {
 		if problems, err = x.Problems(); err != nil {
 			return err
 		}
-		reminders, err = views.Reminders(x, c.p, filepath.Dir(path))
+		reminders, err = views.Reminders(x, c.p, filepath.Dir(path), func() map[string]*history.Times { return timesOf(path) })
 		return err
 	})
 	if err != nil {

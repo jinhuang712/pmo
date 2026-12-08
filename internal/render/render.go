@@ -141,6 +141,7 @@ func (g *gen) partsOf(d preset.Doc, scope string, all []index.Row) []part {
 
 // node is an item in the tree of one doc.
 type node struct {
+	name     string // what a group is called, which has no row
 	row      index.Row
 	children []*node
 }

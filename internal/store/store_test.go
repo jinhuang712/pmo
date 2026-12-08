@@ -152,7 +152,10 @@ func TestSlug(t *testing.T) {
 		{"A", "a", false},
 		{"", "", false},
 		{"!!!", "", false},
-		{"Café menu", "caf-menu", true},
+		{"Café menu", "cafe-menu", true},
+		{"Cafe\u0301 menu", "cafe-menu", true},
+		{"Straße nach Łódź", "strasse-nach-lodz", true},
+		{"İstanbul Œuvre", "istanbul-oeuvre", true},
 	}
 	for _, c := range cases {
 		got, ok := Slug(c.title)

@@ -11,12 +11,12 @@ Issues
 ├── ✅ 1 A command is slow on a large store — about 0.2 s with 5,800 items, against 0.01 s on a small one  [slow-on-large-store]
 ├── ⬜ 2 GitHub's merge button does not run the pmo merge — a pull request that git cannot merge line by line has to be merged on a machine  [github-merge-button]
 ├── ⬜ 3 A doc can be left out of date by a merge — when both branches changed the same lines of a doc, one side is kept until the next `pmo render`  [doc-stale-after-merge]
-├── ⬜ 4 Linux is not tested — every run so far was on macOS  [linux-untested]
+├── ✅ 4 Linux is not tested — every run so far was on macOS  [linux-untested]
 ├── ⬜ 5 Links in the docs are not proven on GitHub — whether a link to an item jumps to it on a GitHub page  [doc-links-on-github]
 ├── ⬜ 6 There is no way to install pmo but to build it — a contributor needs Go  [no-install-path]
 ├── ✅ 7 People had to read random IDs — an ID such as erwmv says nothing, and it shows in every doc line and in what an agent tells a person  [random-ids]
 ├── ⬜ 8 A file can be left behind by a merge — when one branch removes a doc and the other changes it, the old file can stay on disk until the next render  [orphan-doc-after-merge]
-├── ⬜ 9 Two paths that differ only in case are not caught — on a file system that ignores case they are one file  [path-case]
+├── ✅ 9 Two paths that differ only in case are not caught — on a file system that ignores case they are one file  [path-case]
 ├── ⬜ 10 No person has used the dashboard yet — headless Chrome drew it and clicked through it, and the owner has seen the prototype only  [html-page-unseen]
 ├── ✅ 11 pmo does not manage designs and prototypes — a design question, its options and its prototype files have no kind, so they live in a conversation or in a loose file  [designs-unmanaged]
 ├── ✅ 12 The page shows every kind in one tree — the tree should show the roadmap only, and features and issues each need a panel of their own  [page-tree-mixes-kinds]
@@ -29,10 +29,10 @@ Issues
 ├── 💭 19 The dashboard shows one branch — work in another worktree is invisible: on 2026-12-08 main lacked 17 items of this branch  [one-branch-seen]
 ├── ✅ 20 Agreed features can sit outside the roadmap — 11 open features of the new model are delivered by no checkpoint, and pmo check does not say so  [features-off-road]
 ├── 💭 21 A large checkpoint has no parts — a real roadmap has two levels, and pmo keeps one  [checkpoint-parts]
-├── ⬜ 22 New work under an old feature makes a reached checkpoint look unfinished — a feature goes back to building when a part is added to it, and the checkpoint that delivered it long ago is told so  [reached-then-reopened]
+├── ✅ 22 New work under an old feature makes a reached checkpoint look unfinished — a feature goes back to building when a part is added to it, and the checkpoint that delivered it long ago is told so  [reached-then-reopened]
 ├── ❔ 23 A goal with a number has no kind — a measured target, its last value and the checkpoints it guards are text in a doc  [goals-have-no-kind]
-├── ⬜ 24 A long list of decisions has no order to read it by — 98 decisions stand in one flat list, with no groups and no dates  [long-decision-list]
-├── ⬜ 25 A project that moves to pmo is reminded of every old proof — work that was done before pmo has no proof field, and the reminder counts all of it  [proof-reminder-floods]
+├── ✅ 24 A long list of decisions has no order to read it by — 98 decisions stand in one flat list, with no groups and no dates  [long-decision-list]
+├── ✅ 25 A project that moves to pmo is reminded of every old proof — work that was done before pmo has no proof field, and the reminder counts all of it  [proof-reminder-floods]
 ├── ✅ 26 The dashboard goes stale until an agent writes it again — a person cannot refresh the page, and no change of the store does it for them  [dashboard-goes-stale]
 ├── ✅ 27 An agent at work on a feature is not told which rules hold for it — a design is not tied to the features it rules, so showing a feature leaves it out  [rules-unseen-at-work]
 ├── 💭 28 A phone has no contents — a long panel on a phone is read by scrolling alone  [phone-no-contents]
@@ -84,9 +84,11 @@ See [4.3 Docs are never a conflict](FEATURES.md#docs-never-conflict). `pmo rende
 ### 4 Linux is not tested
 <a id="linux-untested"></a>
 
-`linux-untested` · ⬜ agreed · P1
+`linux-untested` · ✅ verified · P1
 
 every run so far was on macOS
+
+**Proof**: all six checks and every test, those in a browser too, in a Debian container on arm64 with Go 1.27.4 and Chromium 156, 2026-12-08
 
 **Blocks** (1):
 
@@ -149,9 +151,11 @@ when one branch removes a doc and the other changes it, the old file can stay on
 ### 9 Two paths that differ only in case are not caught
 <a id="path-case"></a>
 
-`path-case` · ⬜ agreed · P3
+`path-case` · ✅ verified · P3
 
 on a file system that ignores case they are one file
+
+**Proof**: TestPathsAreRefusedWhenTheyCollideOrAreNotPaths
 
 ---
 
@@ -316,11 +320,13 @@ The owner chose one level of checkpoints before this was seen on a real project.
 ### 22 New work under an old feature makes a reached checkpoint look unfinished
 <a id="reached-then-reopened"></a>
 
-`reached-then-reopened` · ⬜ agreed · P1
+`reached-then-reopened` · ✅ verified · P1
 
 a feature goes back to building when a part is added to it, and the checkpoint that delivered it long ago is told so
 
 Found on 2026-12-08 by loading the plan of grafical into a trial store. Two checkpoints ended weeks ago, and 6 of 48 and 5 of 52 of the items they deliver are not verified. Each is a feature that was delivered and later got more planned under it or a gap found in it. `pmo check` reminds of both checkpoints, though nothing is wrong.
+
+**Proof**: TestAReachedCheckpointOutlivesNewWorkUnderItsFeature
 
 **Relates** (1):
 
@@ -352,22 +358,26 @@ The owner missed them on the dashboard the same day and called the objectives an
 ### 24 A long list of decisions has no order to read it by
 <a id="long-decision-list"></a>
 
-`long-decision-list` · ⬜ agreed · P2
+`long-decision-list` · ✅ verified · P2
 
 98 decisions stand in one flat list, with no groups and no dates
 
 Found on 2026-12-08 by loading the plan of grafical into a trial store. Its own index sorts the 98 decisions into 10 groups, such as places, edges and answers, and gives the date of each. pmo keeps the groups as tags. The dashboard groups by them since 2026-12-08, and `DECISIONS.md` does not. `DECISIONS.md` is 242 KB.
+
+**Proof**: TestDecisionsStandByTagInTheirDoc
 
 ---
 
 ### 25 A project that moves to pmo is reminded of every old proof
 <a id="proof-reminder-floods"></a>
 
-`proof-reminder-floods` · ⬜ agreed · P3
+`proof-reminder-floods` · ✅ verified · P3
 
 work that was done before pmo has no proof field, and the reminder counts all of it
 
 Found on 2026-12-08 by loading the plan of grafical into a trial store. `pmo check` reminds of 141 verified items with no proof. A person cannot tell a new slip from the old ones.
+
+**Proof**: TestCheckLeavesAloneWhatCameInVerified
 
 ---
 
@@ -449,14 +459,14 @@ a star, an asterisk and a plus, which the owner wants replaced
 
 ```
 Bugs
-├── ⬜ 1 A title with Markdown characters can break a doc — only `[` and `]` are escaped  [markdown-in-titles]
-├── ⬜ 2 A title with letters outside ASCII gives a poor ID — "Café menu" becomes caf-menu, and a title with no Latin letters gives none  [non-ascii-titles]
+├── ✅ 1 A title with Markdown characters can break a doc — only `[` and `]` are escaped  [markdown-in-titles]
+├── ✅ 2 A title with letters outside ASCII gives a poor ID — "Café menu" becomes caf-menu, and a title with no Latin letters gives none  [non-ascii-titles]
 ├── ✅ 3 Import changes a file that does not start with its title — a file with no level-1 heading gets one, and text before the title moves below it  [import-odd-files]
 ├── ✅ 4 A hand-written file was written over — the first item of a kind replaced a file such as ISSUES.md that pmo had not written  [hand-file-lost]
 ├── ✅ 5 The end-to-end tests could pass on an old result — go's test cache did not see the built program  [e2e-cached]
 ├── ✅ 6 The dashboard misread a large plan — issues were counted as features, names on the line ran into each other, and titles showed raw backticks  [dashboard-at-scale]
 ├── ✅ 7 The dashboard shows too much of a large project at once — everything stood open, so what matters now was hard to find  [dashboard-too-much]
-└── 💭 8 Three test binaries are in the repository — cli.test, index.test and store.test, 29 MB that every clone downloads  [test-binaries-tracked]
+└── 💭 8 Three test binaries are in the history of the repository — cli.test, index.test and store.test, 29 MB that every clone downloads  [test-binaries-tracked]
 ```
 
 ---
@@ -464,18 +474,22 @@ Bugs
 ### 1 A title with Markdown characters can break a doc
 <a id="markdown-in-titles"></a>
 
-`markdown-in-titles` · ⬜ agreed · P3
+`markdown-in-titles` · ✅ verified · P3
 
 only `[` and `]` are escaped
+
+**Proof**: TestATitleReadsInTheDocsAsItWasTyped
 
 ---
 
 ### 2 A title with letters outside ASCII gives a poor ID
 <a id="non-ascii-titles"></a>
 
-`non-ascii-titles` · ⬜ agreed · P3
+`non-ascii-titles` · ✅ verified · P3
 
 "Café menu" becomes caf-menu, and a title with no Latin letters gives none
+
+**Proof**: TestSlug: Café menu becomes cafe-menu. A title with no Latin letters asks for --id, since no ID can be read out of it
 
 ---
 
@@ -544,9 +558,11 @@ Found on 2026-12-08 on the dashboard of grafical, and fixed the same day: the wo
 
 ---
 
-### 8 Three test binaries are in the repository
+### 8 Three test binaries are in the history of the repository
 <a id="test-binaries-tracked"></a>
 
 `test-binaries-tracked` · 💭 idea · P2
 
 cli.test, index.test and store.test, 29 MB that every clone downloads
+
+The files left the tree on 2026-12-08, and `.gitignore` keeps new ones out. The history still holds them since `e32d0d1`. Taking them out rewrites every commit after that one, which is cheapest before the first push and needs the owner's word.

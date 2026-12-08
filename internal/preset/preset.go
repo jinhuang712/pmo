@@ -90,6 +90,8 @@ type Part struct {
 	// With is a second kind that stands among the items of the first, in their order, such as the milestones between checkpoints.
 	With  string
 	Title string
+	// ByTag says that the summary of the part stands by tag, since its items have no tree and no stage to find one by.
+	ByTag bool
 }
 
 // Shows reports whether the part shows items of the kind.
@@ -189,8 +191,8 @@ var V1 = &Preset{
 		{File: "ROADMAP.md", Title: "Roadmap", Parts: []Part{{Kind: "checkpoint", With: "milestone"}}},
 		{File: "RELEASES.md", Title: "Releases", Parts: []Part{{Kind: "release"}}},
 		{File: "ISSUES.md", Title: "Issues", Parts: []Part{{Kind: "issue", Title: "Issues"}, {Kind: "bug", Title: "Bugs"}}},
-		{File: "DECISIONS.md", Title: "Decisions", Parts: []Part{{Kind: "decision"}}},
-		{File: "DESIGNS.md", Title: "Designs", Parts: []Part{{Kind: "design"}}},
+		{File: "DECISIONS.md", Title: "Decisions", Parts: []Part{{Kind: "decision", ByTag: true}}},
+		{File: "DESIGNS.md", Title: "Designs", Parts: []Part{{Kind: "design", ByTag: true}}},
 		{File: "UIUX.md", Title: "UI and UX", Parts: []Part{{Kind: "screen"}}},
 	},
 }

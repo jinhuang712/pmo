@@ -701,7 +701,7 @@ a checkpoint moves through a life of its own, such as planning, implementation, 
 **Relates** (2):
 
 - 💭 [21 A large checkpoint has no parts](ISSUES.md#checkpoint-parts)
-- ⬜ [22 New work under an old feature makes a reached checkpoint look unfinished](ISSUES.md#reached-then-reopened)
+- ✅ [22 New work under an old feature makes a reached checkpoint look unfinished](ISSUES.md#reached-then-reopened)
 
 ### 5.8 Milestones
 <a id="milestones"></a>

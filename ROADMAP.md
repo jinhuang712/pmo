@@ -188,7 +188,7 @@ a contributor installs it and works in a shared repository
 **Blocked by** (4):
 
 - ⬜ [2 GitHub's merge button does not run the pmo merge](ISSUES.md#github-merge-button)
-- ⬜ [4 Linux is not tested](ISSUES.md#linux-untested)
+- ✅ [4 Linux is not tested](ISSUES.md#linux-untested)
 - ⬜ [5 Links in the docs are not proven on GitHub](ISSUES.md#doc-links-on-github)
 - ⬜ [6 There is no way to install pmo but to build it](ISSUES.md#no-install-path)
 

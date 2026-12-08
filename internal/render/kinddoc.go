@@ -24,7 +24,11 @@ func (g *gen) kindDoc(d preset.Doc, parts []part) (string, error) {
 			label = pt.Title
 			blocks = append(blocks, "## "+pt.Title)
 		}
-		blocks = append(blocks, g.summary(label, roots))
+		outline := roots
+		if pt.ByTag {
+			outline = byTag(roots)
+		}
+		blocks = append(blocks, g.summary(label, outline))
 		for _, n := range roots {
 			blocks = append(blocks, "---")
 			sec, err := g.section(n, 1, headingOffset(d))
@@ -82,12 +86,42 @@ func (g *gen) summary(label string, roots []*node) string {
 			if i == len(ns)-1 {
 				branch, next = "└── ", "    "
 			}
-			lines = append(lines, prefix+branch+g.treeLine(n.row))
+			line := n.name
+			if line == "" {
+				line = g.treeLine(n.row)
+			}
+			lines = append(lines, prefix+branch+line)
 			walk(n.children, prefix+next)
 		}
 	}
 	walk(roots, "")
 	return "```\n" + strings.Join(lines, "\n") + "\n```"
+}
+
+// byTag puts the items under their first tag, in the order in which the tags come up, and those with no tag last.
+// The items keep their numbers. Items with no tag at all stay as they are.
+func byTag(roots []*node) []*node {
+	var tags []*node
+	groups, bare := map[string]*node{}, &node{name: "no tag"}
+	for _, n := range roots {
+		group := bare
+		if len(n.row.Tags) > 0 {
+			tag := n.row.Tags[0]
+			if groups[tag] == nil {
+				groups[tag] = &node{name: "#" + tag}
+				tags = append(tags, groups[tag])
+			}
+			group = groups[tag]
+		}
+		group.children = append(group.children, n)
+	}
+	if len(tags) == 0 {
+		return roots
+	}
+	if len(bare.children) > 0 {
+		tags = append(tags, bare)
+	}
+	return tags
 }
 
 // treeLine is the line of an item in the summary tree.
@@ -107,11 +141,11 @@ func (g *gen) section(n *node, depth, extra int) ([]string, error) {
 	r := n.row
 	level := min(depth+1+extra, maxHeading)
 	blocks := []string{
-		strings.Repeat("#", level) + " " + r.Label() + "\n" + `<a id="` + r.ID + `"></a>`,
+		strings.Repeat("#", level) + " " + asText(r.Label()) + "\n" + `<a id="` + r.ID + `"></a>`,
 		g.facts(r),
 	}
 	if r.Summary != "" {
-		blocks = append(blocks, r.Summary)
+		blocks = append(blocks, asText(r.Summary))
 	}
 	if body := g.bodies[r.ID]; body != "" {
 		blocks = append(blocks, g.expandRefs(body))
@@ -152,7 +186,7 @@ func (g *gen) measured(r index.Row) []string {
 func (g *gen) proofAndFiles(r index.Row) []string {
 	var blocks []string
 	if r.Proof != "" {
-		blocks = append(blocks, "**Proof**: "+r.Proof)
+		blocks = append(blocks, "**Proof**: "+asText(r.Proof))
 	}
 	if len(r.Files) == 0 {
 		return blocks

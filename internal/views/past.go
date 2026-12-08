@@ -1,0 +1,71 @@
+package views
+
+import (
+	"sync"
+
+	"github.com/jinhuang712/pmo/internal/history"
+)
+
+// Past reads the times of the items from git. It is asked only when a reminder depends on them, since git takes its time.
+type Past func() map[string]*history.Times
+
+// past answers what was so at an earlier moment. With no times, as outside git, it knows nothing and says no.
+type past struct {
+	times func() map[string]*history.Times
+	start func() int64 // when the store was first committed
+}
+
+func newPast(read Past) past {
+	times := sync.OnceValue(read)
+	return past{times: times, start: sync.OnceValue(func() int64 { return first(times()) })}
+}
+
+// first is the moment of the oldest item. An item that is older than what was read has no moment.
+func first(times map[string]*history.Times) int64 {
+	var at int64
+	for _, t := range times {
+		if t.Added != 0 && (at == 0 || t.Added < at) {
+			at = t.Added
+		}
+	}
+	return at
+}
+
+// cameIn reports whether the item has had this status since the store was first committed. A project that moves to pmo
+// brings such items along, and what was done before pmo is not a slip of today.
+func (p past) cameIn(id, status string) bool {
+	t := p.times()[id]
+	switch {
+	case t == nil:
+		return false
+	case t.Added == 0:
+		return len(t.Moves) == 0
+	}
+	return t.Added <= p.start() && len(t.Moves) == 1 && t.Moves[0].Status == status
+}
+
+// since is when the item last came to the status, or 0.
+func (p past) since(id, status string) int64 {
+	var at int64
+	if t := p.times()[id]; t != nil {
+		for _, m := range t.Moves {
+			if m.Status == status {
+				at = m.At
+			}
+		}
+	}
+	return at
+}
+
+// had reports whether the item had the status at a moment.
+func (p past) had(id, status string, at int64) bool {
+	was := ""
+	if t := p.times()[id]; t != nil {
+		for _, m := range t.Moves {
+			if m.At <= at {
+				was = m.Status
+			}
+		}
+	}
+	return was == status
+}

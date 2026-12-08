@@ -252,6 +252,8 @@ func TestPathsAreRefusedWhenTheyCollideOrAreNotPaths(t *testing.T) {
 		want string
 	}{
 		{"a path another doc holds", []string{"add", "doc", "Second", "--path", "docs/first.md"}, "held by"},
+		{"a path that differs from another only in case", []string{"add", "doc", "Loud", "--path", "docs/FIRST.md"}, "held by"},
+		{"the features doc in lowercase", []string{"add", "doc", "Quiet", "--path", "features.md"}, "where a doc of the preset is written"},
 		{"a path a module holds", []string{"add", "doc", "Third", "--path", "docs/app"}, "held by"},
 		{"a module path another module holds", []string{"add", "module", "Other", "--path", "docs/app"}, "held by"},
 		{"the features doc at the root", []string{"add", "doc", "Features", "--path", "FEATURES.md"}, "where a doc of the preset is written"},

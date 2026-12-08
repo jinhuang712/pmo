@@ -30,7 +30,7 @@ func (r Reminder) String() string {
 }
 
 // Reminders lists what is worth a look. dir is the folder of the store, where the files of the items are.
-func Reminders(x *index.Index, p *preset.Preset, dir string) ([]Reminder, error) {
+func Reminders(x *index.Index, p *preset.Preset, dir string, read Past) ([]Reminder, error) {
 	rows, err := x.List(index.Filter{})
 	if err != nil {
 		return nil, err
@@ -41,7 +41,7 @@ func Reminders(x *index.Index, p *preset.Preset, dir string) ([]Reminder, error)
 	}
 	r := newRoad(p, rows, links)
 	var out []Reminder
-	for _, rule := range r.rules(rows, dir) {
+	for _, rule := range r.rules(rows, dir, newPast(read)) {
 		var ids []string
 		for _, row := range rows {
 			if rule.test(row) {
@@ -61,10 +61,10 @@ type rule struct {
 	test func(index.Row) bool
 }
 
-func (r *road) rules(rows []index.Row, dir string) []rule {
+func (r *road) rules(rows []index.Row, dir string, was past) []rule {
 	return []rule{
-		{"verified with no proof", r.unproven},
-		{"a checkpoint is verified and something it delivers is not", r.early},
+		{"verified with no proof", func(row index.Row) bool { return r.unproven(row) && !was.cameIn(row.ID, r.p.DoneStatus) }},
+		{"a checkpoint is verified and something it delivers is not", func(row index.Row) bool { return r.early(row, was) }},
 		{"verified while an eval that must pass has not", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.unmet(row.ID) }},
 		{"an eval has a result and no proof", func(row index.Row) bool { return row.Result != "" && row.Proof == "" }},
 		{"a feature is agreed and no checkpoint delivers it", r.offRoad(rows)},
@@ -78,10 +78,15 @@ func (r *road) unproven(row index.Row) bool {
 	return row.Status == r.p.DoneStatus && row.Proof == "" && slices.Contains(r.p.BoardKinds(), row.Kind)
 }
 
-// early reports whether a checkpoint is called verified before its work is.
-func (r *road) early(row index.Row) bool {
-	owed := r.owed(row.ID)
-	return row.Kind == r.p.CheckpointKind() && row.Status == r.p.DoneStatus && r.proven(owed) < len(owed)
+// early reports whether a checkpoint was called verified before its work was. What it delivered may be open again by
+// now, since a feature goes back to building when more is planned under it, and that takes nothing from the checkpoint.
+func (r *road) early(row index.Row, was past) bool {
+	done, owed := r.p.DoneStatus, r.owed(row.ID)
+	if row.Kind != r.p.CheckpointKind() || row.Status != done || r.proven(owed) == len(owed) || was.cameIn(row.ID, done) {
+		return false
+	}
+	at := was.since(row.ID, done)
+	return slices.ContainsFunc(owed, func(o index.Row) bool { return o.Status != done && !was.had(o.ID, done, at) })
 }
 
 // offRoad finds the open features that were agreed on and that no checkpoint delivers, on their own or through the

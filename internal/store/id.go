@@ -21,8 +21,8 @@ func ValidID(s string) bool {
 	return len(s) >= MinIDLen && len(s) <= MaxIDLen && idRe.MatchString(s)
 }
 
-// Slug makes an ID from a title: lowercase, every run of characters outside
-// a-z and 0-9 becomes one hyphen, hyphens are trimmed at both ends, and a long
+// Slug makes an ID from a title: lowercase, accents dropped, every run of characters
+// that are then outside a-z and 0-9 becomes one hyphen, hyphens are trimmed at both ends, and a long
 // result is cut at a word to at most MaxIDLen characters. It reports false when
 // the result is not a valid ID, for example when the title has no Latin letters
 // or starts with a digit.
@@ -31,21 +31,25 @@ func Slug(title string) (string, bool) {
 	return s, ValidID(s)
 }
 
-// Words makes the words of a title lowercase, and joins them with single hyphens: every run of
-// characters outside a-z and 0-9 is one hyphen, and none stands at either end.
+// Words makes the words of a title lowercase and drops their accents, and joins them with single hyphens: every run of
+// characters that are then outside a-z and 0-9 is one hyphen, and none stands at either end.
 func Words(title string) string {
 	var b strings.Builder
 	pendingHyphen := false
 	for _, r := range strings.ToLower(title) {
-		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
-			if pendingHyphen && b.Len() > 0 {
-				b.WriteByte('-')
-			}
-			pendingHyphen = false
-			b.WriteRune(r)
-		} else {
+		s, ok := plainLetter(r)
+		if !ok {
 			pendingHyphen = true
+			continue
 		}
+		if s == "" {
+			continue
+		}
+		if pendingHyphen && b.Len() > 0 {
+			b.WriteByte('-')
+		}
+		pendingHyphen = false
+		b.WriteString(s)
 	}
 	return b.String()
 }

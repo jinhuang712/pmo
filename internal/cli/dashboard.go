@@ -90,8 +90,22 @@ func (c *call) makePage(path string) ([]byte, error) {
 	}
 	defer x.Close()
 	dir, now := filepath.Dir(path), time.Now()
-	git := func(args ...string) *exec.Cmd { return gitCmd(dir, args...) }
-	return views.Page(x, c.p, views.PageInput{Project: projectName(dir), Dir: dir, Now: now, Stamp: stamp, Times: history.Read(git, path, m, now)})
+	return views.Page(x, c.p, views.PageInput{Project: projectName(dir), Dir: dir, Now: now, Stamp: stamp, Times: readTimes(path, m, now)})
+}
+
+// readTimes reads from git when each item of the store was added, changed and moved.
+func readTimes(path string, m *store.Model, now time.Time) map[string]*history.Times {
+	git := func(args ...string) *exec.Cmd { return gitCmd(filepath.Dir(path), args...) }
+	return history.Read(git, path, m, now)
+}
+
+// timesOf is readTimes for a store that is not at hand. A store that cannot be read has no times.
+func timesOf(path string) map[string]*history.Times {
+	m, err := store.Load(path)
+	if err != nil {
+		return nil
+	}
+	return readTimes(path, m, time.Now())
 }
 
 // pagePath says where the page goes: the file asked for, taken from the folder the command runs in, or the default next to the store.

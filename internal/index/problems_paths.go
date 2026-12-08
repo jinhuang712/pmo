@@ -97,7 +97,8 @@ func (x checker) attributeProblems(kind preset.Kind, f itemFacts) []codeMsg {
 	return out
 }
 
-// pathProblems finds a path that two items hold, and a path that a doc of the preset would use.
+// pathProblems finds a path that two items hold, and a path that a doc of the preset would use. Two paths that differ
+// only in case count as one, since they are one file on macOS and on Windows.
 func (x checker) pathProblems() ([]Problem, error) {
 	items, err := x.heldPaths()
 	if err != nil {
@@ -105,16 +106,20 @@ func (x checker) pathProblems() ([]Problem, error) {
 	}
 	byPath := map[string][]string{}
 	for _, h := range items {
-		byPath[h.path] = append(byPath[h.path], h.id)
+		key := strings.ToLower(h.path)
+		byPath[key] = append(byPath[key], h.id)
 	}
-	taken := x.presetPaths(items)
+	taken := map[string]bool{}
+	for p := range x.presetPaths(items) {
+		taken[strings.ToLower(p)] = true
+	}
 	var out []Problem
 	for _, h := range items {
-		if taken[h.path] {
+		if taken[strings.ToLower(h.path)] {
 			out = append(out, Problem{ID: h.id, Code: CodePathCollides, Preset: true,
 				Message: fmt.Sprintf("path %s is where a doc of the preset is written", h.path)})
 		}
-		if ids := byPath[h.path]; len(ids) > 1 {
+		if ids := byPath[strings.ToLower(h.path)]; len(ids) > 1 {
 			out = append(out, Problem{ID: h.id, Code: CodePathTaken, Preset: true,
 				Message: fmt.Sprintf("path %s is held by %s", h.path, strings.Join(ids, ", "))})
 		}

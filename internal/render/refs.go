@@ -27,18 +27,19 @@ func (g *gen) expandRefs(body string) string {
 func (g *gen) itemRef(r index.Row) string {
 	k, _ := g.p.Kind(r.Kind)
 	if k.Role == preset.RoleModule {
-		return r.Title
+		return asText(r.Title)
 	}
 	file := g.fileOf(r)
-	label := r.Label()
+	label := asLabel(r.Label())
 	switch {
 	case k.Role == preset.RoleSection || k.IsDocFile() || k.Role == preset.RoleLead:
-		label = r.Title
+		// a title in a doc is Markdown already
+		label = escapeLabel(r.Title)
 	case file == "":
 		return label + " (`" + r.ID + "`)"
 	}
 	if file == "" {
-		return escapeLabel(label)
+		return label
 	}
 	target := g.relative(file)
 	if (k.IsDocFile() || k.Role == preset.RoleLead) && target == "" {
@@ -47,7 +48,7 @@ func (g *gen) itemRef(r index.Row) string {
 	if k.Role == preset.RoleSection || (!k.IsDocFile() && k.Role != preset.RoleLead) {
 		target += "#" + r.ID
 	}
-	return "[" + escapeLabel(label) + "](" + target + ")"
+	return "[" + label + "](" + target + ")"
 }
 
 // fileOf is the file that holds an item, or "" when none does.

@@ -56,7 +56,7 @@ Creates an item with the first status of the preset.
 
 | Flag | Does |
 |---|---|
-| `--id <id>` | gives it that ID. Without it, the ID is made from the title: lowercase words joined by hyphens, cut at a word to at most 40 characters. A `section` or a `lead` gets the ID of its doc in front, as `import` gives it |
+| `--id <id>` | gives it that ID. Without it, the ID is made from the title: lowercase words without their accents, joined by hyphens, cut at a word to at most 40 characters. A `section` or a `lead` gets the ID of its doc in front, as `import` gives it |
 | `--in <id>` | puts it under that item. Without it, the item sits at the root |
 | `--before <id>` · `--after <id>` | puts it next to that sibling. Without either, it goes last |
 | `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--proof <text>` · `--summary <text>` · `--path <p>` | set the field |
@@ -264,12 +264,14 @@ Lists the problems the store holds, one per line, and exits with `4` when there 
 It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:`. It breaks no rule, so it changes neither stdout nor the exit code. pmo reminds of these:
 
 - a `feature`, `issue`, `bug`, `task` or `screen` is `verified` and has no `proof`
-- a checkpoint is `verified` and something it delivers is not
+- a checkpoint is `verified` and something it delivers was not at that moment. A feature that was opened again later takes nothing from it
 - a checkpoint, milestone or release is `verified` and an `eval` that must pass for it is not `met`
 - an `eval` has a `result` and no `proof`
 - a feature is agreed on and open, and no checkpoint delivers it or an item it sits under. A feature with features under it is a group, and its parts are looked at one by one
 - a feature is being built, and a screen that draws it has no picked option
 - a file that hangs on an item is missing
+
+The first two leave alone what has been `verified` since the store was first committed: a project that moves to pmo brings it along. Git tells them, so before that commit, and outside git, they know no past and remind of all of it.
 
 ### ✅ `pmo merge-file <base> <ours> <theirs>`
 <a id="cli-pmo-merge-file-base-ours-theirs"></a>
@@ -356,8 +358,10 @@ The class is the type of a feature: a `magical` one is why people choose the pro
 - **A `lead` is the text before the title of a doc**, such as a comment. It has no heading.
 - **Front matter stays first.** When a file's first text is a block between two `---` lines, the generated comment is written after that block and not before it.
 - **An item's line under its heading** shows its ID, status, priority, class, effort and tags, each only when it has one.
+- **A title, a summary and a proof are text.** What looks like Markdown in them is shown as it was typed, and a part between backticks is code. The title of a `doc` or a `section` is Markdown, as its body is.
+- **The summary of `DECISIONS.md` and `DESIGNS.md` stands by tag**, once an item there has one: each item under its first tag, and those with no tag last.
 - **A reference becomes a link** from the doc it is written in to the doc that holds the target, as a relative path: `[[push-back]]` in `docs/app/PROPOSAL.md` becomes `[1.4 Push back](FEATURES.md#push-back)` when that feature is in the same module, and `[1.4 Push back](../../FEATURES.md#push-back)` when it is under none. A reference to a section shows the section's title, and one to a doc shows the doc's title.
-- **Two docs never share a file.** A `path` that another item holds, or that a doc of the preset would use, is refused.
+- **Two docs never share a file.** A `path` that another item holds, or that a doc of the preset would use, is refused. Two paths that differ only in case count as one.
 
 | Status | Mark | Means |
 |---|---|---|

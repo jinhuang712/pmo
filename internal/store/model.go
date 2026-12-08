@@ -33,6 +33,9 @@ type Item struct {
 	Priority string
 	Class    string // what the item is worth, such as magical
 	Effort   string // how large the work is, such as M
+	Target   string // what a check must come to
+	Value    string // what a check came to when it was last run
+	Result   string // whether that passes
 	Parent   string
 	Rank     string
 	Path     string   // where the item is written as a doc; set for the kinds that have one

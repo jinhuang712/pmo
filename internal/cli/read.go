@@ -63,7 +63,7 @@ func (lf listFlags) validate(p *preset.Preset) error {
 		checkValues("kind", lf.kinds, p.KindNames()),
 		checkValues("status", lf.statuses, p.StatusNames()),
 		checkValues("priority", lf.priorities, p.Priorities),
-		checkValues("class", lf.classes, p.Classes),
+		checkValues("class", lf.classes, p.AllClasses()),
 		checkValues("effort", lf.efforts, p.Efforts),
 	} {
 		if chk != nil {
@@ -221,8 +221,8 @@ func buildTree(rows []index.Row) []*treeNode {
 
 func (c *call) treeLine(r index.Row) string {
 	s := r.Label()
-	if r.Status != "" {
-		s = c.p.Mark(r.Status) + " " + s
+	if mark := r.Mark(c.p); mark != "" {
+		s = mark + " " + s
 	}
 	if r.Summary != "" {
 		s += " — " + r.Summary

@@ -2,6 +2,7 @@ package index
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/preset"
@@ -73,7 +74,7 @@ func (x checker) sideProblems(f itemFacts) []codeMsg {
 	return nil
 }
 
-// attributeProblems checks the proof, the priority, the class and the effort of an item against what its kind may have.
+// attributeProblems checks the proof, the priority, the class and the effort of an item, and what a check came to, against what its kind may have.
 func (x checker) attributeProblems(kind preset.Kind, f itemFacts) []codeMsg {
 	var out []codeMsg
 	check := func(name, value string, allowed bool, valid bool, code string, values []string) {
@@ -85,10 +86,14 @@ func (x checker) attributeProblems(kind preset.Kind, f itemFacts) []codeMsg {
 			out = append(out, codeMsg{code, fmt.Sprintf("%s %q is not one of: %s", name, value, strings.Join(values, ", "))})
 		}
 	}
-	check("proof", f.proof, kind.Status, true, CodeBadField, nil)
+	classes := x.p.ClassesOf(kind)
+	check("proof", f.proof, kind.Status || kind.Eval, true, CodeBadField, nil)
 	check("priority", f.priority, kind.Status, x.p.ValidPriority(f.priority), CodePriority, x.p.Priorities)
-	check("class", f.class, kind.Class, x.p.ValidClass(f.class), CodeClass, x.p.Classes)
+	check("class", f.class, len(classes) > 0, slices.Contains(classes, f.class), CodeClass, classes)
 	check("effort", f.effort, kind.Status, x.p.ValidEffort(f.effort), CodeEffort, x.p.Efforts)
+	check("target", f.target, kind.Eval, true, CodeBadField, nil)
+	check("value", f.value, kind.Eval, true, CodeBadField, nil)
+	check("result", f.result, kind.Eval, slices.Contains(x.p.Results, f.result), CodeResult, x.p.Results)
 	return out
 }
 

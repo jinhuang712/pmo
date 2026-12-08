@@ -60,6 +60,7 @@ Creates an item with the first status of the preset.
 | `--in <id>` | puts it under that item. Without it, the item sits at the root |
 | `--before <id>` · `--after <id>` | puts it next to that sibling. Without either, it goes last |
 | `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--proof <text>` · `--summary <text>` · `--path <p>` | set the field |
+| `--target <text>` · `--value <text>` · `--result <r>` | set the field of an `eval` |
 | `--tag <t>` | adds a tag. The flag may repeat |
 | `--body -` · `--body @<file>` | read the body from stdin or from a file |
 
@@ -70,9 +71,11 @@ Prints `<id>  <status>  <title>`.
 ### ✅ `pmo set <id> <field>=<value>...`
 <a id="cli-pmo-set-id-field-value"></a>
 
-Changes one or more of `title`, `summary`, `status`, `proof`, `priority`, `class`, `effort`, `path` and `kind`. An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
+Changes one or more of `title`, `summary`, `status`, `proof`, `priority`, `class`, `effort`, `target`, `value`, `result`, `path` and `kind`. An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
 
 Two fields follow the status by themselves. An item that goes to a status beside the main line keeps the stage it left, and drops it on the way back. A verified item that goes back to an open stage loses its proof, since the work is no longer proven.
+
+The result of an `eval` judges one value against one target. So a new `value` drops the old `result` and the old `proof`, and a new `target` drops the old `result`, each unless the same command gives it anew.
 
 Prints `<id>  <status>  <title>`.
 
@@ -120,6 +123,7 @@ Changes where an item sits and changes no other item.
 |---|---|
 | `--in <id>` · `--root` | gives it a new parent, or none |
 | `--before <id>` · `--after <id>` · `--first` · `--last` | places it among its siblings |
+| `--kind <k>` | makes it an item of that kind on the way, such as a `section` of an imported doc that becomes a `feature`. An item that had no status starts at the first one when its new kind has a status |
 
 An item cannot move under itself or under one of its own descendants. Prints `<id>  <number>  <title>` with the item's new number.
 
@@ -209,7 +213,7 @@ The phase of a checkpoint is read from its work, so nobody has to keep it up to 
 |---|---|
 | `planning` | no work has started |
 | `implementation` | some feature is not yet `claimed` |
-| `testing` | something is not yet `verified`, or an open item blocks the checkpoint |
+| `testing` | something is not yet `verified`, an open item blocks the checkpoint, or an `eval` that must pass is not `met` |
 | `delivery` | all of it is proven, and no release has shipped it |
 | `delivered` | a `verified` release ships it |
 
@@ -223,7 +227,7 @@ Prints the open features as a grid of class against effort, so that what is wort
 ### ✅ `pmo dashboard`
 <a id="cli-pmo-dashboard"></a>
 
-Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. Contents on the left of a panel name its groups and go to them. An opened item takes their place, and a board or a matrix has none. The docs stand by the folder they are in. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
+Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the goals, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. Contents on the left of a panel name its groups and go to them. An opened item takes their place, and a board or a matrix has none. The docs stand by the folder they are in. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. The goals have two views: each objective with its evals, and each task set with the evals that run on it. A checkpoint names the evals that must pass and those it only watches. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
 
 The file holds everything it needs, loads nothing but itself and is read with any browser:
 
@@ -261,6 +265,8 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 
 - a `feature`, `issue`, `bug`, `task` or `screen` is `verified` and has no `proof`
 - a checkpoint is `verified` and something it delivers is not
+- a checkpoint, milestone or release is `verified` and an `eval` that must pass for it is not `met`
+- an `eval` has a `result` and no `proof`
 - a feature is agreed on and open, and no checkpoint delivers it or an item it sits under. A feature with features under it is a group, and its parts are looked at one by one
 - a feature is being built, and a screen that draws it has no picked option
 - a file that hangs on an item is missing
@@ -294,6 +300,9 @@ One preset is built in. It is data in one place of the code, and no command read
 | `page` | a `module`, or nothing | a `path` | the file at its `path`, with no title heading |
 | `lead` | a `doc`, one for each | | the text before the title of its doc |
 | `section` | a `doc`, a `page` or a `section`, to 5 levels | | a heading in its doc |
+| `objective` | a `module`, or nothing | | `GOALS.md` |
+| `eval` | an `objective`, a `module` or nothing | a target, a value and a result | `GOALS.md`, under its objective |
+| `taskset` | a `module`, or nothing | | `GOALS.md` |
 | `feature` | a `feature`, to 3 levels, or a `module` | a status | `FEATURES.md` |
 | `checkpoint` | a `module` | a status | `ROADMAP.md` |
 | `issue` · `bug` | a `module`, or nothing | a status | `ISSUES.md` |
@@ -308,9 +317,12 @@ A kind with no status takes none, and a kind with a `path` needs one. `set` take
 
 What the less common kinds are for:
 
+- **`objective`**: what the project wants, in words. It has no number to reach: its evals say whether it is reached.
+- **`eval`**: a check that says whether an objective is reached, or that watches a risk. It is `met` or `missed`. One with a value and no result is recorded, and one with no value is not measured.
+- **`taskset`**: the work that evals are run on, such as a brief, fixtures or reference pictures. What it is for is the evals it `serves`.
 - **`milestone`**: a bar on the road, such as a POC or an MVP. It stands between two checkpoints by its place, and it is cleared once every checkpoint before it is reached and its own bar is met. It has no number.
 - **`release`**: a version that people can get, with its tag as the title. It is `verified` once the tag is out, and it `ships` checkpoints or other items. It has no number.
-- **`task`**: work that has to be done before a delivery and that no user sees, such as CI, an end-to-end run or an eval.
+- **`task`**: work that has to be done before a delivery and that no user sees, such as CI, an end-to-end run or building an eval. What an eval found is the `eval` itself.
 - **`decision`**: why the product works as it does. It is a choice that shapes what the product does, with its reason and what was not chosen. A choice about the day's work is not one.
 - **`design`**: a rule that all later work must follow. The decision behind it `shapes` it.
 - **`screen`**: what a person sees in one place, with its pictures, the options that were tried and the verdict on each. It is `specced` once an option is picked.
@@ -319,12 +331,16 @@ What the less common kinds are for:
 |---|---|---|
 | `priority` | `P0` · `P1` · `P2` · `P3` | every kind with a status |
 | `class` | `magical` · `must-have` · `good-to-have` · `normal` | `feature` |
-| `proof` | what proved the item, in one line | every kind with a status |
+| `class` | `verdict` · `benchmark` · `comparison` · `threshold` · `constraint` · `measure` | `eval` |
+| `target` | what the eval must come to, in one line | `eval` |
+| `value` | what it came to when it was last run, in one line | `eval` |
+| `result` | `met` · `missed` | `eval` |
+| `proof` | what proved the item, or the run that gave an eval its value, in one line | every kind with a status, and `eval` |
 | `file` | the path of a file that hangs on the item | every kind |
 | `effort` | `S` · `M` · `L` · `XL` | every kind with a status |
 | `tag` | any label that follows the rules of an ID | every kind |
 
-The class is the type of a feature: a `magical` one is why people choose the product, the product does not hold without a `must-have`, a `good-to-have` makes it better, and the rest is `normal`, which is also what a feature with no class counts as. None of the fields is required.
+The class is the type of a feature: a `magical` one is why people choose the product, the product does not hold without a `must-have`, a `good-to-have` makes it better, and the rest is `normal`, which is also what a feature with no class counts as. The class of an eval says who or what judges it: a person gives a `verdict`, a `benchmark` is a score on a task set, a `comparison` stands against another tool or model, a `threshold` is a limit on a number, a `constraint` holds always, and a `measure` is recorded with no target. None of the fields is required.
 
 ### Docs
 <a id="cli-docs"></a>
@@ -332,6 +348,7 @@ The class is the type of a feature: a `magical` one is why people choose the pro
 - **A module is a unit of management**: a part of the project with its own features, roadmap and issues. An item belongs to the module it sits under, directly or through its parents, and to none when it sits under none. `pmo move <id> --in <module>` moves it to another one. A link or a reference may point at any item of any module.
 - **Each module has its own docs.** The docs of a module, such as its `FEATURES.md`, are written into the folder at its `path`. Those of the items under no module are written next to the store. Numbers start again in each module.
 - **A doc with no item is not written.** The command that removes the last item of a doc, or that changes a `path`, also removes the file it leaves behind.
+- **`GOALS.md` has one part for the objectives**, each with its evals, and one for the task sets. The mark of an eval is its result: ✅ met, ❌ missed, 📊 recorded, ⬜ not measured.
 - **`ISSUES.md` has one part for issues and one for bugs**, each numbered on its own and ordered by rank.
 - **A `doc` item is a doc someone wrote**: its title is the heading of level 1, its body is the text under it, and each `section` under it is a heading with its own body, one level deeper for each level of nesting. A section shows no ID line and no status. It carries an anchor with its ID, so a reference can point at it.
 - **A `page` is a doc with no title heading**, such as a README that opens with a banner. Its title is its name in a list and is not written. Its body comes first, and its sections start at level 2.
@@ -369,6 +386,10 @@ Any status may follow any other. Priorities are `P0` to `P3`.
 | `shapes` | `decision` | any item | `shaped-by` |
 | `replaces` | `decision` · `design` | `decision` · `design` | `replaced-by` |
 | `draws` | `screen` | `feature` | `drawn-by` |
+| `must-pass` | `checkpoint` · `milestone` · `release` | `eval` | `must-pass-for` |
+| `watches` | `checkpoint` · `milestone` · `release` | `eval` | `watched-by` |
+| `checks` | `eval` | any item | `checked-by` |
+| `serves` | `taskset` | `eval` | `runs-on` |
 | `relates` | any item | any item | `relates` |
 
 A number is an item's place in its tree, such as `1.4`. Each part counts the item among the siblings of its own kind, so the first feature and the first checkpoint are both `1`. It is shown and never taken as input, since it changes when items move.

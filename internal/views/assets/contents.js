@@ -18,7 +18,7 @@
   }
   // Only a name that is too long for its line fades out at its end. The whole name shows under the pointer.
   function fit() {
-    const names = Array.from(mid.querySelectorAll(".toc-name")), long = names.map((n) => n.scrollWidth > n.clientWidth);
+    const names = Array.from(mid.querySelectorAll(".toc-name, .fades")), long = names.map((n) => n.scrollWidth > n.clientWidth);
     names.forEach((n, i) => n.classList.toggle("is-long", long[i]));
   }
   // Marks one line and shows the parts of its group only. They scroll in their own room, so that every group stays in sight.

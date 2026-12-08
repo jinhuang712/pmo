@@ -30,7 +30,7 @@ Issues
 ├── ✅ 20 Agreed features can sit outside the roadmap — 11 open features of the new model are delivered by no checkpoint, and pmo check does not say so  [features-off-road]
 ├── 💭 21 A large checkpoint has no parts — a real roadmap has two levels, and pmo keeps one  [checkpoint-parts]
 ├── ⬜ 22 New work under an old feature makes a reached checkpoint look unfinished — a feature goes back to building when a part is added to it, and the checkpoint that delivered it long ago is told so  [reached-then-reopened]
-├── 💭 23 A goal with a number has no kind — a measured target, its last value and the checkpoints it guards are text in a doc  [goals-have-no-kind]
+├── ❔ 23 A goal with a number has no kind — a measured target, its last value and the checkpoints it guards are text in a doc  [goals-have-no-kind]
 ├── ⬜ 24 A long list of decisions has no order to read it by — 98 decisions stand in one flat list, with no groups and no dates  [long-decision-list]
 ├── ⬜ 25 A project that moves to pmo is reminded of every old proof — work that was done before pmo has no proof field, and the reminder counts all of it  [proof-reminder-floods]
 ├── ✅ 26 The dashboard goes stale until an agent writes it again — a person cannot refresh the page, and no change of the store does it for them  [dashboard-goes-stale]
@@ -331,7 +331,7 @@ Found on 2026-12-08 by loading the plan of grafical into a trial store. Two chec
 ### 23 A goal with a number has no kind
 <a id="goals-have-no-kind"></a>
 
-`goals-have-no-kind` · 💭 idea · P1
+`goals-have-no-kind` · ❔ claimed · P1
 
 a measured target, its last value and the checkpoints it guards are text in a doc
 
@@ -342,6 +342,10 @@ The owner missed them on the dashboard the same day and called the objectives an
 - **What the 20 hold**: 6 are met, 1 is not met, 8 are not measured and 5 record a value with no target.
 - **What ties them together**: each names the want of the proposal that it serves, so the project already has two levels, 7 wants and the checks under them. Two goals watch a risk in place of a want.
 - **What the owner decided on 2026-12-08**: goals have two levels, an objective and the evals that check it. Evals are sorted by type, and the goals also keep the task sets that the evals run on.
+
+**Relates** (1):
+
+- ❔ [5.15 Goals](FEATURES.md#goals)
 
 ---
 
@@ -441,7 +445,8 @@ Bugs
 ├── ✅ 4 A hand-written file was written over — the first item of a kind replaced a file such as ISSUES.md that pmo had not written  [hand-file-lost]
 ├── ✅ 5 The end-to-end tests could pass on an old result — go's test cache did not see the built program  [e2e-cached]
 ├── ✅ 6 The dashboard misread a large plan — issues were counted as features, names on the line ran into each other, and titles showed raw backticks  [dashboard-at-scale]
-└── ✅ 7 The dashboard shows too much of a large project at once — everything stood open, so what matters now was hard to find  [dashboard-too-much]
+├── ✅ 7 The dashboard shows too much of a large project at once — everything stood open, so what matters now was hard to find  [dashboard-too-much]
+└── 💭 8 Three test binaries are in the repository — cli.test, index.test and store.test, 29 MB that every clone downloads  [test-binaries-tracked]
 ```
 
 ---
@@ -526,3 +531,12 @@ everything stood open, so what matters now was hard to find
 Found on 2026-12-08 on the dashboard of grafical, and fixed the same day: the work of all checkpoints stood open at once, every section of 22 docs was listed, a doc showed the Markdown of a picture in place of the picture, the search put docs before the work, dates broke over two lines, and an item opened from a link was out of sight in the list.
 
 **Proof**: TestDashboardOfALargePlanShowsOneThingAtATime
+
+---
+
+### 8 Three test binaries are in the repository
+<a id="test-binaries-tracked"></a>
+
+`test-binaries-tracked` · 💭 idea · P2
+
+cli.test, index.test and store.test, 29 MB that every clone downloads

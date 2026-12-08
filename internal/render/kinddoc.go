@@ -1,6 +1,7 @@
 package render
 
 import (
+	"cmp"
 	"fmt"
 	"path"
 	"strings"
@@ -11,10 +12,7 @@ import (
 
 // kindDoc writes a doc that shows the trees of kinds: FEATURES.md, ROADMAP.md or ISSUES.md.
 func (g *gen) kindDoc(d preset.Doc, parts []part) (string, error) {
-	blocks := []string{Banner, "# " + d.Title}
-	if g.p.HasStatus(d.Parts[0].Kind) {
-		blocks = append(blocks, g.legend())
-	}
+	blocks := append([]string{Banner, "# " + d.Title}, g.legends(d.Parts[0])...)
 	multi := len(d.Parts) > 1
 	if !multi {
 		blocks = append(blocks, "## Summary")
@@ -47,6 +45,26 @@ func headingOffset(d preset.Doc) int {
 	return 0
 }
 
+// legends says what the marks in a doc mean, by what its first part shows.
+func (g *gen) legends(first preset.Part) []string {
+	var out []string
+	if k, ok := g.p.Kind(first.With); ok && k.Eval {
+		out = append(out, evalLegend())
+	}
+	if g.p.HasStatus(first.Kind) {
+		out = append(out, g.legend())
+	}
+	return out
+}
+
+func evalLegend() string {
+	parts := make([]string, len(preset.EvalStates))
+	for i, s := range preset.EvalStates {
+		parts[i] = s.Mark + " " + s.Name
+	}
+	return "Result: " + strings.Join(parts, " · ") + "."
+}
+
 func (g *gen) legend() string {
 	var parts []string
 	for _, s := range g.p.Statuses {
@@ -75,8 +93,8 @@ func (g *gen) summary(label string, roots []*node) string {
 // treeLine is the line of an item in the summary tree.
 func (g *gen) treeLine(r index.Row) string {
 	s := r.Label()
-	if r.Status != "" {
-		s = g.p.Mark(r.Status) + " " + s
+	if mark := r.Mark(g.p); mark != "" {
+		s = mark + " " + s
 	}
 	if r.Summary != "" {
 		s += " — " + r.Summary
@@ -98,6 +116,7 @@ func (g *gen) section(n *node, depth, extra int) ([]string, error) {
 	if body := g.bodies[r.ID]; body != "" {
 		blocks = append(blocks, g.expandRefs(body))
 	}
+	blocks = append(blocks, g.measured(r)...)
 	blocks = append(blocks, g.proofAndFiles(r)...)
 	blocks = append(blocks, g.linkBlocks(r.ID)...)
 	for _, c := range n.children {
@@ -116,6 +135,17 @@ func leftStage(r index.Row) string {
 		return ""
 	}
 	return ", after " + preset.Display(r.From)
+}
+
+// measured writes what a check must come to, what it last came to and whether that passes.
+func (g *gen) measured(r index.Row) []string {
+	if k, ok := g.p.Kind(r.Kind); !ok || !k.Eval {
+		return nil
+	}
+	lines := []string{"| Target | Last value | Result |", "|---|---|---|"}
+	cell := func(s string) string { return strings.ReplaceAll(cmp.Or(s, "none"), "|", `\|`) }
+	lines = append(lines, fmt.Sprintf("| %s | %s | %s %s |", cell(r.Target), cell(r.Value), r.Mark(g.p), cell(r.Result)))
+	return []string{strings.Join(lines, "\n")}
 }
 
 // proofAndFiles writes what proved an item and the files that hang on it. A picture is shown.

@@ -46,6 +46,10 @@ type Kind struct {
 	Path bool
 	// Class says that items of the kind may have a class.
 	Class bool
+	// Classes are the classes that only items of this kind have, such as the types of an eval.
+	Classes []string
+	// Eval says that items of the kind are checks: each may have a target, the value that was measured last, and a result.
+	Eval bool
 	// OnePerParent allows at most one item of the kind under each parent.
 	OnePerParent bool
 	// Board puts the kind on the board when no kind is asked for.
@@ -106,11 +110,14 @@ type Preset struct {
 	// DefaultClass is the class that an item with none counts as.
 	DefaultClass string
 	Efforts      []string
-	LinkTypes    []LinkType
-	Docs         []Doc
+	// Results are what a check came to: the first is the one that passes.
+	Results   []string
+	LinkTypes []LinkType
+	Docs      []Doc
 	// DeliveryLink is the link type by which a checkpoint delivers an item, ShipLink the one by which a release ships one,
-	// BlockLink the one by which an item stops another, and DrawLink the one by which a screen draws a feature.
-	DeliveryLink, ShipLink, BlockLink, DrawLink string
+	// BlockLink the one by which an item stops another, DrawLink the one by which a screen draws a feature, and PassLink the one
+	// by which a point on the road names an eval that must pass.
+	DeliveryLink, ShipLink, BlockLink, DrawLink, PassLink string
 	// DoneStatus is the status of an item that has been proven.
 	DoneStatus string
 }
@@ -123,6 +130,10 @@ var V1 = &Preset{
 		{Name: "page", Role: RolePage, Under: []string{"module"}, Path: true},
 		{Name: "lead", Role: RoleLead, Under: []string{"doc"}, NeedsParent: true, OnePerParent: true},
 		{Name: "section", Role: RoleSection, Under: []string{"doc", "page", "section"}, NeedsParent: true, MaxDepth: 5},
+		{Name: "objective", Under: []string{"module"}, Unnumbered: true},
+		{Name: "eval", Under: []string{"objective", "module"}, Unnumbered: true, Eval: true,
+			Classes: []string{"verdict", "benchmark", "comparison", "threshold", "constraint", "measure"}},
+		{Name: "taskset", Under: []string{"module"}, Unnumbered: true},
 		{Name: "feature", Under: []string{"feature", "module"}, MaxDepth: 3, Status: true, Class: true, Board: true},
 		{Name: "checkpoint", Under: []string{"module"}, Status: true, Checkpoint: true},
 		{Name: "milestone", Under: []string{"module"}, Status: true, Gate: true, Unnumbered: true},
@@ -150,6 +161,7 @@ var V1 = &Preset{
 	Classes:      []string{"magical", "must-have", "good-to-have", "normal"},
 	DefaultClass: "normal",
 	Efforts:      []string{"S", "M", "L", "XL"},
+	Results:      []string{"met", "missed"},
 	LinkTypes: []LinkType{
 		{Name: "delivers", Inverse: "delivered-by", From: []string{"checkpoint"}, ToNot: []string{"module", "doc", "section"}},
 		{Name: "ships", Inverse: "shipped-by", From: []string{"release"}, ToNot: []string{"module", "doc", "section"}},
@@ -157,14 +169,20 @@ var V1 = &Preset{
 		{Name: "shapes", Inverse: "shaped-by", From: []string{"decision"}},
 		{Name: "replaces", Inverse: "replaced-by", From: []string{"decision", "design"}, To: []string{"decision", "design"}},
 		{Name: "draws", Inverse: "drawn-by", From: []string{"screen"}, To: []string{"feature"}},
+		{Name: "must-pass", Inverse: "must-pass-for", From: []string{"checkpoint", "milestone", "release"}, To: []string{"eval"}},
+		{Name: "watches", Inverse: "watched-by", From: []string{"checkpoint", "milestone", "release"}, To: []string{"eval"}},
+		{Name: "checks", Inverse: "checked-by", From: []string{"eval"}},
+		{Name: "serves", Inverse: "runs-on", From: []string{"taskset"}, To: []string{"eval"}},
 		{Name: "relates", Inverse: "relates"},
 	},
 	DeliveryLink: "delivers",
 	ShipLink:     "ships",
 	BlockLink:    "blocks",
 	DrawLink:     "draws",
+	PassLink:     "must-pass",
 	DoneStatus:   "verified",
 	Docs: []Doc{
+		{File: "GOALS.md", Title: "Goals", Parts: []Part{{Kind: "objective", With: "eval", Title: "Objectives"}, {Kind: "taskset", Title: "Task sets"}}},
 		{File: "FEATURES.md", Title: "Features", Parts: []Part{{Kind: "feature"}}},
 		{File: "ROADMAP.md", Title: "Roadmap", Parts: []Part{{Kind: "checkpoint", With: "milestone"}}},
 		{File: "RELEASES.md", Title: "Releases", Parts: []Part{{Kind: "release"}}},
@@ -284,7 +302,7 @@ func (p *Preset) StageIndex(status string) int {
 	return -1
 }
 
-// ClassKinds lists the kinds whose items may have a class.
+// ClassKinds lists the kinds whose items may have a class that says what they are worth.
 func (p *Preset) ClassKinds() []string {
 	var out []string
 	for _, k := range p.Kinds {
@@ -303,8 +321,44 @@ func (p *Preset) Mark(status string) string {
 	return "?"
 }
 
-// ValidClass reports whether the preset has the class.
-func (p *Preset) ValidClass(v string) bool { return slices.Contains(p.Classes, v) }
+// ClassesOf lists the classes that items of the kind may have.
+func (p *Preset) ClassesOf(k Kind) []string {
+	if k.Class {
+		return p.Classes
+	}
+	return k.Classes
+}
+
+// AllClasses lists every class of the preset: those that say what an item is worth, and those of one kind only.
+func (p *Preset) AllClasses() []string {
+	out := slices.Clone(p.Classes)
+	for _, k := range p.Kinds {
+		out = append(out, k.Classes...)
+	}
+	return out
+}
+
+// Passes reports whether a result is the one that passes.
+func (p *Preset) Passes(result string) bool { return len(p.Results) > 0 && result == p.Results[0] }
+
+// EvalState is what is known of a check.
+type EvalState struct{ Name, Mark string }
+
+// EvalStates are the states of a check, from what passes to what nobody has measured.
+var EvalStates = []EvalState{{"met", "✅"}, {"missed", "❌"}, {"recorded", "📊"}, {"not measured", "⬜"}}
+
+// EvalState reads the state of a check from its last value and its result. A value with no result is recorded, and nothing judges it.
+func (p *Preset) EvalState(value, result string) EvalState {
+	switch {
+	case p.Passes(result):
+		return EvalStates[0]
+	case result != "":
+		return EvalStates[1]
+	case value != "":
+		return EvalStates[2]
+	}
+	return EvalStates[3]
+}
 
 // ValidEffort reports whether the preset has the effort.
 func (p *Preset) ValidEffort(v string) bool { return slices.Contains(p.Efforts, v) }

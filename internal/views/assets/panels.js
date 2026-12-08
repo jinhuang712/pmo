@@ -121,7 +121,7 @@
   // A section says which doc it is in.
   function found(it, words) {
     const doc = it.kind === "section" ? PMO.docOf(it) : null;
-    return row(it, { lead: it.status ? PMO.markOf(it) : PMO.kindIcon(it), note: around(it, words[0]), meta: doc ? h("span", { text: doc.path.split("/").pop() }) : null });
+    return row(it, { lead: PMO.leadOf(it), note: around(it, words[0]), meta: doc ? h("span", { text: doc.path.split("/").pop() }) : null });
   }
   function search(root) {
     const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -132,7 +132,8 @@
     const named = (it) => words.every((w) => it.title.toLowerCase().indexOf(w) >= 0), kinds = P.kinds.map((k) => k.name);
     kinds.filter((k) => DOCS.indexOf(k) < 0).concat(DOCS).forEach((k) => {
       const rows = openFirst(hits.filter((it) => it.kind === k)).toSorted((a, b) => named(b) - named(a));
-      if (rows.length) { add(root, [place(head(plural(rows.length, k, k + "s")), { name: k[0].toUpperCase() + k.slice(1) + "s", count: rows.length }), rows.map((it) => found(it, words))]); }
+      const name = k === "taskset" ? "task set" : k;
+      if (rows.length) { add(root, [place(head(plural(rows.length, name, name + "s")), { name: name[0].toUpperCase() + name.slice(1) + "s", count: rows.length }), rows.map((it) => found(it, words))]); }
     });
   }
 

@@ -55,6 +55,7 @@
     const wrong = (f) => f.kind === "issue" || f.kind === "bug", of = (kind, test) => rows(openFirst(moving.filter(test)), kind);
     return [
       block(cp.id + ":blockers", icon("issues"), rows(blockers(cp)), look("blocker", "blockers")),
+      PMO.goalBlocks(cp),
       block(cp.id + ":halted", statusIcon("halted"), rows(still("halted")), look("halted")),
       block(cp.id + ":on-hold", statusIcon("on-hold"), rows(still("on-hold")), look("on hold")),
       block(cp.id + ":features", icon("features"), of("feature", (f) => f.kind !== "task" && !wrong(f)), look("feature", "features")),
@@ -63,7 +64,7 @@
       awayBlocks(cp.id, gone, (it) => row(it, { kind: true }), { cls: "head-block", box: true })];
   }
   // The checkpoint the project is at shows its work, and so does one that the reader opened, itself or through something it holds. The others wait folded.
-  function isShut(cp, here) { return cp !== here && ![cp].concat(out(cp, "delivers"), blockers(cp)).some((it) => it.id === state.id); }
+  function isShut(cp, here) { return cp !== here && ![cp].concat(out(cp, "delivers"), out(cp, "must-pass"), out(cp, "watches"), blockers(cp)).some((it) => it.id === state.id); }
   function stop(cp, here) {
     const shut = isShut(cp, here);
     const box = h("section", { class: stopClass(cp, here) }, node(cp), parent(cp, { note: cp.summary, meta: phaseMark(cp), shut }));
@@ -93,11 +94,13 @@
   }
 
   // The symbol of an item in any list. A checkpoint shows how full it is, and a milestone whether it is cleared.
-  const MARKS = { checkpoint: (it) => ring(share(it), 1, SMALL, it.phase), milestone: (it) => gateMark(it), release: () => icon("tag") };
+  const MARKS = { checkpoint: (it) => ring(share(it), 1, SMALL, it.phase), milestone: (it) => gateMark(it), release: () => icon("tag"), eval: (it) => PMO.evalMark(it), objective: (it) => PMO.objectiveMark(it), taskset: () => PMO.taskSetMark() };
   function markOf(it) { return MARKS[it.kind] ? MARKS[it.kind](it) : statusIcon(it.status); }
+  // An item with no stage and no symbol of its own, such as a decision, goes by the symbol of its kind.
+  function leadOf(it) { return it.status || MARKS[it.kind] ? markOf(it) : PMO.kindIcon(it); }
   // The checkpoints a milestone stands behind.
   function before(m) { const road = roadOf(m.module); return road.slice(0, road.indexOf(m)).filter((it) => it.kind === "checkpoint"); }
 
-  Object.assign(PMO, { progress, share, markOf, before });
+  Object.assign(PMO, { progress, share, markOf, leadOf, before });
   PMO.panels.roadmap = { render: roadmap, contents: "Checkpoints" };
 })();

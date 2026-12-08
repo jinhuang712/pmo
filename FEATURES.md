@@ -58,7 +58,8 @@ Features
 │   ├── ✅ 5.11 UI and UX — what a person sees: each screen with its pictures, its prototype, the options that were tried and the verdict on each  [uiux]
 │   ├── ✅ 5.12 Decisions — why the product works as it does: the choice, the reason and what was not chosen  [decisions]
 │   ├── ✅ 5.13 Design rules — what all later work must follow, such as: open items come before completed ones  [design-rules]
-│   └── ✅ 5.14 Feature types — magical, must-have, good-to-have and normal, in place of the five classes of today, and shown wherever a feature is shown  [feature-types]
+│   ├── ✅ 5.14 Feature types — magical, must-have, good-to-have and normal, in place of the five classes of today, and shown wherever a feature is shown  [feature-types]
+│   └── ❔ 5.15 Goals — what the project wants, the evals that say whether it is reached, and the task sets they run on  [goals]
 └── ❔ 6 The pmo plugin — a skill named `pmo` that tells an agent the project is managed by pmo, and a skill that opens the pmo dashboard  [pmo-plugin]
 ```
 
@@ -838,6 +839,33 @@ magical, must-have, good-to-have and normal, in place of the five classes of tod
 **Relates** (1):
 
 - ✅ [5.3 Class and effort](#class-and-effort)
+
+### 5.15 Goals
+<a id="goals"></a>
+
+`goals` · ❔ claimed · P1 · must-have
+
+what the project wants, the evals that say whether it is reached, and the task sets they run on
+
+- **What a checkpoint says of them**: the evals that must pass, and those it only watches. One that must pass and is not met keeps the checkpoint in testing, and `pmo check` reminds when the checkpoint is called verified all the same.
+- **What a result is worth**: a new value drops the result and the proof of the old one, so no result outlives its run.
+- **Tried on a real project**: 20 evals, 7 objectives and 7 task sets. One checkpoint that was called verified turned out to need an eval that is missed.
+
+**Delivered by** (1):
+
+- 🟨 [5 Views](ROADMAP.md#views)
+
+**Shaped by** (1):
+
+- [10 Goals are objectives, evals and task sets](DECISIONS.md#goals-have-evals)
+
+**Drawn by** (1):
+
+- ❔ [8 The goals](UIUX.md#goals-panel)
+
+**Relates** (1):
+
+- ❔ [23 A goal with a number has no kind](ISSUES.md#goals-have-no-kind)
 
 ---
 

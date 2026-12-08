@@ -4,7 +4,7 @@
   const { h, state, hashFor, DATA } = PMO;
   const app = document.getElementById("app"), top = document.getElementById("top"), mid = document.getElementById("mid"), side = document.getElementById("side");
   const narrow = window.matchMedia("(max-width: 900px)"), dark = window.matchMedia("(prefers-color-scheme: dark)");
-  const PANELS = { roadmap: "Roadmap", features: "Features", tasks: "Tasks", issues: "Issues", decisions: "Decisions", designs: "Designs", uiux: "UI/UX", docs: "Docs" };
+  const PANELS = { roadmap: "Roadmap", goals: "Goals", features: "Features", tasks: "Tasks", issues: "Issues", decisions: "Decisions", designs: "Designs", uiux: "UI/UX", docs: "Docs" };
   const FRESH = { id: "", view: "", q: "", open: "" };
   // HEAD is the height of a group's name, which may lie over the top of the list.
   const HEAD = 40;
@@ -53,7 +53,7 @@
   }
   function foot() {
     return h("p", { class: "foot" }, h("span", { text: "Written from project.pmo on " + DATA.generated }),
-      h("span", { text: "j and k move, / searches, 1 to 8 switch the panel, t changes the theme" }));
+      h("span", { text: "j and k move, / searches, 1 to 9 switch the panel, t changes the theme" }));
   }
   // Where the list stands before it is drawn again: how far it is scrolled, and the height of the row that the reader opens or closes.
   // The line of the roadmap names a checkpoint too, so the last row with the ID is the one in the list.
@@ -91,7 +91,7 @@
     document.documentElement.dataset.ready = DATA.items.length;
   }
 
-  /* ---- keys: j and k move, / searches, 1 to 8 switch the panel, t changes the theme, Esc closes ---- */
+  /* ---- keys: j and k move, / searches, 1 to 9 switch the panel, t changes the theme, Esc closes ---- */
   function step(by) {
     const rows = Array.from(mid.querySelectorAll("[data-id]")).filter((a) => a.offsetParent);
     const at = rows.findIndex((a) => a.getAttribute("aria-current")), next = rows[Math.max(0, Math.min(rows.length - 1, at + by))];

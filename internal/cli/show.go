@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 
@@ -172,9 +173,13 @@ func (c *call) printFields(it *showItem) {
 			status += ", after " + it.From
 		}
 	}
+	result := ""
+	if k, ok := c.p.Kind(it.Kind); ok && k.Eval {
+		result = it.Mark(c.p) + " " + cmp.Or(it.Result, "none")
+	}
 	for _, f := range []struct{ label, value string }{
 		{"title:    ", it.Title}, {"was:      ", strings.Join(it.Was, ", ")}, {"summary:  ", it.Summary},
-		{"status:   ", status}, {"proof:    ", it.Proof}, {"path:     ", it.Path}, {"priority: ", it.Priority}, {"class:    ", it.Class},
+		{"status:   ", status}, {"target:   ", it.Target}, {"value:    ", it.Value}, {"result:   ", result}, {"proof:    ", it.Proof}, {"path:     ", it.Path}, {"priority: ", it.Priority}, {"class:    ", it.Class},
 		{"effort:   ", it.Effort}, {"tags:     ", strings.Join(it.Tags, " ")}, {"files:    ", strings.Join(it.Files, ", ")},
 	} {
 		if f.value != "" {

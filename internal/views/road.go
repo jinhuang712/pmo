@@ -11,7 +11,7 @@ import (
 const (
 	PhasePlanning       = "planning"       // no work has started
 	PhaseImplementation = "implementation" // some feature is not yet said to be done
-	PhaseTesting        = "testing"        // something is not yet proven, or something blocks it
+	PhaseTesting        = "testing"        // something is not yet proven, something blocks it, or an eval that must pass has not
 	PhaseDelivery       = "delivery"       // all of it is proven, and no release has shipped it
 	PhaseDelivered      = "delivered"      // a release that is out ships it
 )
@@ -37,11 +37,12 @@ type road struct {
 	ship map[string][]string // the releases that ship an item
 	in   map[string][]string // the checkpoints that deliver an item
 	drew map[string][]string // the screens that draw a feature
+	pass map[string][]string // the evals that must pass for a point on the road
 }
 
 func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 	r := &road{p: p, byID: map[string]index.Row{}, out: map[string][]string{}, stop: map[string][]string{}, ship: map[string][]string{},
-		in: map[string][]string{}, drew: map[string][]string{}}
+		in: map[string][]string{}, drew: map[string][]string{}, pass: map[string][]string{}}
 	for _, row := range rows {
 		r.byID[row.ID] = row
 	}
@@ -56,6 +57,8 @@ func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 			r.ship[l.Dst] = append(r.ship[l.Dst], l.Src)
 		case p.DrawLink:
 			r.drew[l.Dst] = append(r.drew[l.Dst], l.Src)
+		case p.PassLink:
+			r.pass[l.Src] = append(r.pass[l.Src], l.Dst)
 		}
 	}
 	return r
@@ -95,6 +98,11 @@ func (r *road) blocked(id string) bool {
 	return slices.ContainsFunc(r.stop[id], func(src string) bool { return !r.p.IsClosed(r.byID[src].Status) })
 }
 
+// unmet reports whether an eval that must pass for a point on the road has not passed.
+func (r *road) unmet(id string) bool {
+	return slices.ContainsFunc(r.pass[id], func(eval string) bool { return !r.p.Passes(r.byID[eval].Result) })
+}
+
 func (r *road) shipped(id string) bool {
 	return slices.ContainsFunc(r.ship[id], func(src string) bool { return r.byID[src].Status == r.p.DoneStatus })
 }
@@ -113,7 +121,7 @@ func (r *road) phase(cp index.Row) string {
 		return PhasePlanning
 	case slices.ContainsFunc(owed, unclaimed):
 		return PhaseImplementation
-	case r.proven(owed) < len(owed) || r.blocked(cp.ID):
+	case r.proven(owed) < len(owed) || r.blocked(cp.ID) || r.unmet(cp.ID):
 		return PhaseTesting
 	}
 	return PhaseDelivery

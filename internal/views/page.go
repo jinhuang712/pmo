@@ -79,6 +79,9 @@ type pageItem struct {
 	Priority string     `json:"priority"`
 	Class    string     `json:"class"`
 	Effort   string     `json:"effort"`
+	Target   string     `json:"target,omitempty"`
+	Value    string     `json:"value,omitempty"`
+	Result   string     `json:"result,omitempty"`
 	Tags     []string   `json:"tags"`
 	Parent   string     `json:"parent"`
 	Module   string     `json:"module"`
@@ -173,7 +176,7 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 	d.Pictures = album.shown
 	for _, r := range rows {
 		it := pageItem{ID: r.ID, Kind: r.Kind, Title: r.Title, Summary: r.Summary, Status: r.Status, From: r.From, Proof: r.Proof, Priority: r.Priority,
-			Class: r.Class, Effort: r.Effort, Tags: nonNil(r.Tags), Parent: r.EParent, Module: r.Module, Number: r.NumberOrMark(),
+			Class: r.Class, Effort: r.Effort, Target: r.Target, Value: r.Value, Result: r.Result, Tags: nonNil(r.Tags), Parent: r.EParent, Module: r.Module, Number: r.NumberOrMark(),
 			Path: r.Path, Body: bodies[r.ID], Links: nonNil(edges[r.ID]), Was: []string{}, Files: album.files(r.Files), Time: timeOf(in.Times[r.ID]),
 			Pictures: album.inBody(bodies[r.ID], folders[r.ID])}
 		if r.Kind == p.CheckpointKind() {

@@ -13,7 +13,7 @@ pmo keeps a project's context as items in `project.pmo` and writes the docs from
 | The store's file format and the merge rules | `specs/FORMAT.md` | `pmo edit` on a section of the doc `format` |
 | Every command and what it prints | `CLI.md` | `pmo edit` on a section of the doc `cli` |
 | These rules | `AGENTS.md` | `pmo edit` on a section of the doc `agents` |
-| Features, the roadmap, issues, bugs, tasks | `FEATURES.md`, `ROADMAP.md`, `ISSUES.md` | `pmo add`, `pmo set`, `pmo move`, `pmo link` |
+| Goals, features, the roadmap, issues, bugs, tasks | `GOALS.md`, `FEATURES.md`, `ROADMAP.md`, `ISSUES.md` | `pmo add`, `pmo set`, `pmo move`, `pmo link` |
 
 Every file in this table is written by pmo from `project.pmo`. `pmo tree doc` lists the docs and their sections with the ID of each, and `pmo show <id>` prints one section.
 
@@ -26,6 +26,7 @@ Every file in this table is written by pmo from `project.pmo`. `pmo tree doc` li
 - **Call an item by its title, and add its ID where the reader may act on it**, such as "The store works (`store-works`)". An ID is a name people read, so choose one that says what the item is, and pass `--id` when the title would make a poor one. A number such as `1.4` changes when items move, so it never stands alone.
 - **Move an item's status in the commit that earns it.** `claimed` means the work is said to be done, and `verified` means a run proved it. The `proof` of a verified item says what proved it, such as the name of a test.
 - **Keep the why, the rules and the looks.** A choice that shapes what the product does is a `decision`, a rule that later work must follow is a `design`, and what a person sees is a `screen` with its pictures.
+- **Give an eval its value, its result and its proof in one command, after the run.** The proof names the run, so a reader can tell how old a result is.
 - **Record a finding when it is found.** A bug, a gap or an idea becomes an item with `pmo add` at once, since a finding kept in a conversation is lost with it.
 - **Change a contract in the same commit as the code.** `CLI.md` and `specs/FORMAT.md` are what users and other tools rely on, so the program must never be ahead of them. Change them with `pmo edit`, which sends only the text that changes.
 - **After a merge or a rebase, run `pmo render` and commit the result.** git can leave a doc one step behind the store, and `pmo render --check` says whether it did.

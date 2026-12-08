@@ -32,6 +32,7 @@ const (
 	CodePathTaken    = "path-taken"
 	CodeClass        = "unknown-class"
 	CodeEffort       = "unknown-effort"
+	CodeResult       = "unknown-result"
 	CodeOnePerParent = "more-than-one"
 	CodePathCollides = "path-collides"
 )
@@ -168,13 +169,13 @@ func (x checker) loopProblems() ([]Problem, error) {
 }
 
 type itemFacts struct {
-	id, kind, title, status, from, proof, priority, class, effort, rank, path, parentKind string
-	kdepth                                                                                int
-	hasParent                                                                             bool
+	id, kind, title, status, from, proof, priority, class, effort, target, value, result, rank, path, parentKind string
+	kdepth                                                                                                       int
+	hasParent                                                                                                    bool
 }
 
 func (x checker) itemProblems() ([]Problem, error) {
-	rs, err := x.db.QueryContext(context.Background(), `SELECT i.id, i.kind, i.title, i.status, i.stage, i.proof, i.priority, i.class, i.effort, i.rank, i.filepath,
+	rs, err := x.db.QueryContext(context.Background(), `SELECT i.id, i.kind, i.title, i.status, i.stage, i.proof, i.priority, i.class, i.effort, i.target, i.value, i.result, i.rank, i.filepath,
 	  COALESCE(p.kind, ''), COALESCE(l.kdepth, 0), p.id IS NOT NULL
 	  FROM items i LEFT JOIN items p ON p.id = i.parent LEFT JOIN layout l ON l.id = i.id`)
 	if err != nil {
@@ -184,7 +185,7 @@ func (x checker) itemProblems() ([]Problem, error) {
 	var out []Problem
 	for rs.Next() {
 		var f itemFacts
-		if err := rs.Scan(&f.id, &f.kind, &f.title, &f.status, &f.from, &f.proof, &f.priority, &f.class, &f.effort, &f.rank, &f.path, &f.parentKind, &f.kdepth, &f.hasParent); err != nil {
+		if err := rs.Scan(&f.id, &f.kind, &f.title, &f.status, &f.from, &f.proof, &f.priority, &f.class, &f.effort, &f.target, &f.value, &f.result, &f.rank, &f.path, &f.parentKind, &f.kdepth, &f.hasParent); err != nil {
 			return nil, err
 		}
 		out = append(out, x.checkItem(f)...)

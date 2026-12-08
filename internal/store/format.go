@@ -215,6 +215,12 @@ func scalarOf(it *Item, key string) *string {
 		return &it.Class
 	case "effort":
 		return &it.Effort
+	case "target":
+		return &it.Target
+	case "value":
+		return &it.Value
+	case "result":
+		return &it.Result
 	case "parent":
 		return &it.Parent
 	case "rank":
@@ -299,6 +305,9 @@ func fieldLines(it *Item) []string {
 	add("priority", it.Priority)
 	add("class", it.Class)
 	add("effort", it.Effort)
+	add("target", it.Target)
+	add("value", it.Value)
+	add("result", it.Result)
 	add("parent", it.Parent)
 	add("rank", it.Rank)
 	add("path", it.Path)

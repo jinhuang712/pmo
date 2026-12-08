@@ -10,9 +10,10 @@
   // Such a text as a sentence: it starts with a capital, unless it starts with code, which keeps its letters.
   function sentence(tag, cls, text) { return h(tag, { class: cls + (text[0] === "`" ? " is-code" : "") }, ticks(text)); }
   // What an item is, in a word: outside its own panel a symbol alone does not tell an issue from a feature. A feature at the top that holds others is a group.
+  const KINDS = { taskset: "task set" };
   function kindName(it) {
     const top = it.kind === "feature" && !(byId[it.parent] && byId[it.parent].kind === "feature");
-    return top && (kids[it.id] || []).some((k) => k.kind === "feature") ? "feature group" : it.kind;
+    return top && (kids[it.id] || []).some((k) => k.kind === "feature") ? "feature group" : KINDS[it.kind] || it.kind;
   }
   function kindWord(it) { return h("span", { class: "kind", text: kindName(it) + ": " }); }
   // Each stage has its own drawing and its own colour, and each priority its own colour: red is the soonest.
@@ -24,7 +25,7 @@
   }
 
   // The type of a feature, in a symbol and a word.
-  function typeMark(it) { return it.class && it.class !== P.plainClass ? h("span", { class: "type", title: it.class }, icon("t-" + it.class), h("span", { class: "type-name", text: it.class })) : null; }
+  function typeMark(it) { return P.classes.indexOf(it.class) >= 0 && it.class !== P.plainClass ? h("span", { class: "type", title: it.class }, icon("t-" + it.class), h("span", { class: "type-name", text: it.class })) : null; }
   // A project outside git has no times, and then no row keeps room for one.
   function when(it) {
     if (!TIMED) { return null; }

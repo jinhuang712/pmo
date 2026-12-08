@@ -41,16 +41,7 @@ func Reminders(x *index.Index, p *preset.Preset, dir string) ([]Reminder, error)
 	}
 	r := newRoad(p, rows, links)
 	var out []Reminder
-	for _, rule := range []struct {
-		text string
-		test func(index.Row) bool
-	}{
-		{"verified with no proof", r.unproven},
-		{"a checkpoint is verified and something it delivers is not", r.early},
-		{"a feature is agreed and no checkpoint delivers it", r.offRoad(rows)},
-		{"a feature is being built and its screen has no picked option", r.unpicked},
-		{"a file that hangs on the item is missing", func(row index.Row) bool { return fileGone(dir, row.Files) }},
-	} {
+	for _, rule := range r.rules(rows, dir) {
 		var ids []string
 		for _, row := range rows {
 			if rule.test(row) {
@@ -62,6 +53,24 @@ func Reminders(x *index.Index, p *preset.Preset, dir string) ([]Reminder, error)
 		}
 	}
 	return out, nil
+}
+
+// rule is a reminder in words, and the test that an item it is about passes.
+type rule struct {
+	text string
+	test func(index.Row) bool
+}
+
+func (r *road) rules(rows []index.Row, dir string) []rule {
+	return []rule{
+		{"verified with no proof", r.unproven},
+		{"a checkpoint is verified and something it delivers is not", r.early},
+		{"verified while an eval that must pass has not", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.unmet(row.ID) }},
+		{"an eval has a result and no proof", func(row index.Row) bool { return row.Result != "" && row.Proof == "" }},
+		{"a feature is agreed and no checkpoint delivers it", r.offRoad(rows)},
+		{"a feature is being built and its screen has no picked option", r.unpicked},
+		{"a file that hangs on the item is missing", func(row index.Row) bool { return fileGone(dir, row.Files) }},
+	}
 }
 
 // unproven reports whether an item of the board is verified and does not say what proved it.

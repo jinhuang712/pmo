@@ -28,6 +28,13 @@
   // The two states of an item that has no life of its own: a milestone and a release.
   const REACHED = { milestone: ["not cleared yet", "cleared"], release: ["not out yet", "out"] };
   function stateName(it) { return (REACHED[it.kind] || ["open", "closed"])[Number(PMO.isClosed(it.status))]; }
+  // What an eval must come to, and what it last came to.
+  function evalFacts(dl, it) {
+    if (it.kind !== "eval") { return; }
+    fact(dl, "Result", [PMO.evalMark(it), PMO.evalState(it)]);
+    fact(dl, "Target", it.target && ticks(it.target));
+    fact(dl, "Last value", it.value && ticks(it.value));
+  }
   // How far the item is, and what proved it. The map of its life says the status of an item, so only one without a map needs the word.
   function progressFacts(dl, it) {
     const group = PMO.progress(it).fs;
@@ -50,7 +57,7 @@
   }
   function facts(it) {
     const dl = h("dl", { class: "facts" });
-    [progressFacts, sortFacts, originFacts].forEach((part) => part(dl, it));
+    [evalFacts, progressFacts, sortFacts, originFacts].forEach((part) => part(dl, it));
     return dl;
   }
 

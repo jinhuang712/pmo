@@ -41,6 +41,11 @@
     "t-must-have": [path("M8 3.2v9.6M3.9 5.6l8.2 4.8M12.1 5.6l-8.2 4.8")],
     "t-good-to-have": [path("M8 3.8v8.4M3.8 8h8.4")],
     clip: [path("M12.8 7.4l-5 5a3 3 0 0 1-4.2-4.2l5.4-5.4a2 2 0 0 1 2.8 2.8l-5.3 5.3a1 1 0 0 1-1.4-1.4l4.7-4.7")],
+    // A goal is a target, an eval is a gauge, and a task set is a stack of cards. A value that nothing judges is a short line.
+    goals: [circle(RING), circle(2.6), circle(0.5, SOLID)],
+    eval: [path("M2.6 11.6a5.9 5.9 0 1 1 10.8 0M8 10.2l2.6-3.6")],
+    taskset: [rect(2.5, 6.5, 11, 7, { rx: 1.5 }), path("M4.2 4.3h7.6M5.8 2.2h4.4")],
+    recorded: [path("M4.5 8h7", { "stroke-width": 2.4 })],
     // The panels.
     tasks: [path("M2.5 4.6l1.3 1.3 2.2-2.6M2.5 11.1l1.3 1.3L6 9.8M8.8 4.8h4.7M8.8 11.3h4.7")],
     roadmap: [circle(1.6, { cx: 3.6, cy: 12.4 }), circle(1.6, { cx: 12.4, cy: 3.6 }), path("M5.2 12.4H10a2.2 2.2 0 0 0 0-4.4H6a2.2 2.2 0 0 1 0-4.4h4.8")],

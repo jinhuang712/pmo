@@ -7,7 +7,9 @@ import (
 
 func planMove(c *call) (*step, error) {
 	var pf placeFlags
+	var kind string
 	c.flags()
+	c.fs.StringVar(&kind, "kind", "", "make it an item of this kind on the way")
 	c.addPlaceFlags(&pf)
 	c.addMoveFlags(&pf)
 	pos, err := c.parse()
@@ -20,7 +22,7 @@ func planMove(c *call) (*step, error) {
 	if err := pf.check("move"); err != nil {
 		return nil, err
 	}
-	if pf.in == "" && pf.before == "" && pf.after == "" && !pf.first && !pf.last && !pf.root {
+	if pf.empty() {
 		return nil, usageErr("move: say where to: --in, --root, --before, --after, --first or --last")
 	}
 	var id string
@@ -30,7 +32,7 @@ func planMove(c *call) (*step, error) {
 			if id, err = x.Resolve(pos[0]); err != nil {
 				return fail("%v", err)
 			}
-			return c.moveItem(m, x, id, pf)
+			return c.moveAs(m, x, id, kind, pf)
 		},
 		show: func(x *index.Index) (string, any, error) {
 			r, ok, err := x.Get(id)
@@ -40,6 +42,31 @@ func planMove(c *call) (*step, error) {
 			return r.ID + "  " + r.NumberOrMark() + "  " + r.Title + "\n", r, nil
 		},
 	}, nil
+}
+
+// empty reports whether no flag says where the item goes.
+func (pf *placeFlags) empty() bool { return *pf == placeFlags{} }
+
+// changeKind makes an item one of another kind, or leaves it as it is when kind is "". A section has no status, so one that becomes a feature or a task starts at the first.
+func (c *call) changeKind(it *store.Item, kind string) error {
+	if kind == "" {
+		return nil
+	}
+	if err := assign(it, "kind", kind); err != nil {
+		return err
+	}
+	if k, ok := c.p.Kind(kind); ok && k.Status && it.Status == "" {
+		it.Status = c.p.FirstStatus()
+	}
+	return nil
+}
+
+// moveAs moves an item and then makes it one of the kind.
+func (c *call) moveAs(m *store.Model, x *index.Index, id, kind string, pf placeFlags) error {
+	if err := c.moveItem(m, x, id, pf); err != nil {
+		return err
+	}
+	return c.changeKind(m.Items[id], kind)
 }
 
 func (c *call) moveItem(m *store.Model, x *index.Index, id string, pf placeFlags) error {

@@ -135,7 +135,7 @@ pre code { background: none; padding: 0; }
 .toc-num { flex: none; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 /* The fade is on the name and not on the line, whose ground stays whole. */
 .toc-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
-.toc-name.is-long { mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+.is-long { mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
 .toc-name code { background: none; padding: 0; font-size: .92em; }
 .toc-item[aria-current], .is-read { color: var(--ink); }
 .is-read { font-weight: 600; }
@@ -296,6 +296,20 @@ pre code { background: none; padding: 0; }
 .why-tie:hover { text-decoration: underline; text-underline-offset: 3px; }
 .is-done .why-title, .is-done .why-brief { color: var(--ink-3); }
 
+/* ---- Goals: the two ways to look are named, since a symbol would not tell a goal from a task set. An eval is a row in columns. ---- */
+.tabs { display: flex; gap: 22px; margin: -8px 0 22px; }
+.tab-view { padding-bottom: 5px; border-bottom: 2px solid transparent; color: var(--ink-3); }
+.tab-view:hover { color: var(--ink); }
+.tab-view[aria-current] { color: var(--ink); font-weight: 600; border-color: var(--ink); }
+.goal { display: grid; grid-template-columns: 16px minmax(0, 5fr) minmax(0, 6fr) minmax(0, 5.5fr); }
+.goal.has-type { grid-template-columns: 16px minmax(0, 6fr) 84px minmax(0, 7fr) minmax(0, 4fr); }
+.goal-type, .goal-of { color: var(--ink-3); }
+.goal-measure { display: flex; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; }
+.goal-ties { display: grid; min-width: 0; color: var(--ink-2); font-size: 13px; }
+.goal-tie { display: flex; gap: 7px; align-items: center; min-width: 0; }
+.goal-tie .icon { flex: none; width: 14px; height: 14px; color: var(--ink-3); }
+.goal-name { min-width: 0; white-space: nowrap; overflow: hidden; }
+
 /* ---- UI/UX: each screen as its picture ---- */
 .screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 24px 20px; margin-bottom: 26px; }
 .screen { display: grid; gap: 9px; min-width: 0; }
@@ -335,9 +349,10 @@ pre code { background: none; padding: 0; }
 
 /* ---- beside an opened item the list is there to move by: its symbols and titles stay, and the words around them go ---- */
 @media (min-width: 901px) {
-  .app[data-open]:not([data-shape="read"]) .list :is(.row-note, .row-rel, .why-brief, .why-tree, .gate-bar, .phase-name, .type-name, .leg:not(.is-gate.is-aim) .leg-name) { display: none; }
+  .app[data-open]:not([data-shape="read"]) .list :is(.row-note, .row-rel, .goal-type, .goal-ties, .goal-of, .why-brief, .why-tree, .gate-bar, .phase-name, .type-name, .leg:not(.is-gate.is-aim) .leg-name) { display: none; }
   .app[data-open]:not([data-shape="read"]) .detail { padding-inline: 48px; }
   .app[data-open] .detail .prose { --text: 76ch; font-size: 15px; line-height: 25px; }
+  .app[data-open] .goal.row { grid-template-columns: 16px minmax(0, 1fr) auto; }
   .app[data-open] .contents { display: none; }
   .app[data-open] .with-contents { display: block; }
   .app[data-open] .list .why { margin: 0 -10px; padding: 7px 10px; }
@@ -352,8 +367,8 @@ pre code { background: none; padding: 0; }
   .is-found { animation-timing-function: step-end; }
 }
 
-/* ---- eight panels need the room of their symbols on a small laptop ---- */
-@media (max-width: 1240px) {
+/* ---- nine panels need the room of their symbols on a small laptop ---- */
+@media (max-width: 1280px) {
   .tab > .icon { display: none; }
   .with-contents { grid-template-columns: 248px minmax(0, 1fr); }
 }
@@ -368,7 +383,8 @@ pre code { background: none; padding: 0; }
   .list, .app[data-shape] .list { padding: 28px 16px 72px; overflow: visible; }
   .lead { font-size: 21px; line-height: 27px; }
   .leg-name { margin-top: 7px; padding-right: 0; font-size: 12px; }
-  .row-note, .row-rel, .gate-bar, .phase-name, .type-name, .leg:not(.is-gate) .leg-name { display: none; }
+  .goal.row { grid-template-columns: 16px minmax(0, 1fr) auto; }
+  .row-note, .row-rel, .goal-type, .goal-ties, .goal-of, .gate-bar, .phase-name, .type-name, .leg:not(.is-gate) .leg-name { display: none; }
   .contents { display: none; }
   .with-contents { display: block; }
   .toc-item { height: 36px; font-size: 14px; line-height: 36px; }

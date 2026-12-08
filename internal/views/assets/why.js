@@ -28,7 +28,7 @@
     return uniq(tops).toSorted((a, b) => count(b) - count(a))[0];
   }
 
-  function leaf(t) { return h("li", { class: "why-leaf" }, h("a", { class: "why-tie", href: hashFor({ id: t.id }), "data-peek": t.id }, t.status ? PMO.markOf(t) : PMO.kindIcon(t), h("span", null, PMO.kindWord(t), ticks(t.title)))); }
+  function leaf(t) { return h("li", { class: "why-leaf" }, h("a", { class: "why-tie", href: hashFor({ id: t.id }), "data-peek": t.id }, PMO.leadOf(t), h("span", null, PMO.kindWord(t), ticks(t.title)))); }
   function entry(it) {
     const ties = affects(it).flat(), title = h("a", { class: "why-title", href: hashFor({ id: it.id }), "data-id": it.id }, ticks(it.title));
     if (!isReplaced(it)) { place(title, { name: ticks(it.title), sub: true }); }

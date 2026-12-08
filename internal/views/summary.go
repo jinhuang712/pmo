@@ -179,8 +179,28 @@ func (s *summarizer) progress(r index.Row) *CheckpointState {
 		Phase: s.road.phase(r), Delivered: len(owed), Done: s.road.proven(owed)}
 }
 
+// evalCounts says how many checks are met, missed, recorded and not measured.
+func (s *summarizer) evalCounts(k preset.Kind, rows []index.Row) []StatusCount {
+	n := map[string]int{}
+	for _, r := range rows {
+		if r.Kind == k.Name {
+			n[s.p.EvalState(r.Value, r.Result).Name]++
+		}
+	}
+	var out []StatusCount
+	for _, st := range preset.EvalStates {
+		if n[st.Name] > 0 {
+			out = append(out, StatusCount{Status: st.Name, Count: n[st.Name]})
+		}
+	}
+	return out
+}
+
 // counts says how many items of a kind are at each status, in the order of the pipeline.
 func (s *summarizer) counts(k preset.Kind, rows []index.Row) []StatusCount {
+	if k.Eval {
+		return s.evalCounts(k, rows)
+	}
 	if !k.Status {
 		return nil
 	}

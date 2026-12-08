@@ -88,6 +88,7 @@ type addSpec struct {
 	kind, title, body         string
 	status, priority, summary string
 	class, effort, proof      string
+	target, value, result     string
 	tags                      stringList
 	bodyFlag, id, path        string
 	place                     placeFlags
@@ -100,7 +101,10 @@ func planAdd(c *call) (*step, error) {
 	c.fs.StringVar(&sp.priority, "priority", "", "priority of the item")
 	c.fs.StringVar(&sp.class, "class", "", "class of the item: what it is worth")
 	c.fs.StringVar(&sp.effort, "effort", "", "effort of the item: how large the work is")
-	c.fs.StringVar(&sp.proof, "proof", "", "what proved the item")
+	c.fs.StringVar(&sp.proof, "proof", "", "what proved the item, or the run that gave an eval its value")
+	c.fs.StringVar(&sp.target, "target", "", "what an eval must come to")
+	c.fs.StringVar(&sp.value, "value", "", "what an eval came to when it was last run")
+	c.fs.StringVar(&sp.result, "result", "", "whether that passes: met or missed")
 	c.fs.Var(&sp.tags, "tag", "a tag of the item; the flag may repeat")
 	c.fs.StringVar(&sp.summary, "summary", "", "summary of the item")
 	c.fs.StringVar(&sp.bodyFlag, "body", "", "body: - for stdin or @<file>")
@@ -171,7 +175,8 @@ func (c *call) newItem(m *store.Model, x *index.Index, sp addSpec, parent string
 	if c.p.HasStatus(sp.kind) {
 		it.Status = c.p.FirstStatus()
 	}
-	for _, f := range []struct{ name, val string }{{"status", sp.status}, {"priority", sp.priority}, {"class", sp.class}, {"effort", sp.effort}, {"proof", sp.proof}, {"summary", sp.summary}, {"path", sp.path}} {
+	for _, f := range []struct{ name, val string }{{"status", sp.status}, {"priority", sp.priority}, {"class", sp.class}, {"effort", sp.effort}, {"proof", sp.proof},
+		{"target", sp.target}, {"value", sp.value}, {"result", sp.result}, {"summary", sp.summary}, {"path", sp.path}} {
 		if f.val == "" {
 			continue
 		}
@@ -222,6 +227,12 @@ func fieldOf(it *store.Item, field string) (dst *string, required bool, ok bool)
 		return &it.Class, false, true
 	case "effort":
 		return &it.Effort, false, true
+	case "target":
+		return &it.Target, false, true
+	case "value":
+		return &it.Value, false, true
+	case "result":
+		return &it.Result, false, true
 	case "kind":
 		return &it.Kind, true, true
 	}
@@ -243,103 +254,13 @@ func assign(it *store.Item, field, value string) error {
 	}
 	dst, required, ok := fieldOf(it, field)
 	if !ok {
-		return usageErr("%q cannot be set; set changes title, summary, status, proof, priority, class, effort, path and kind (use move for the place)", field)
+		return usageErr("%q cannot be set; set changes title, summary, status, proof, priority, class, effort, target, value, result, path and kind (use move for the place)", field)
 	}
 	if value == "" && required {
 		return fail("%s is required and cannot be empty", field)
 	}
 	*dst = value
 	return nil
-}
-
-// setSpec is what set was asked to change.
-type setSpec struct {
-	ref      string
-	assigns  [][2]string
-	bodyFlag string
-	body     string
-}
-
-func planSet(c *call) (*step, error) {
-	var sp setSpec
-	c.flags()
-	c.fs.StringVar(&sp.bodyFlag, "body", "", "replace the body: - for stdin or @<file>")
-	pos, err := c.parse()
-	if err != nil {
-		return nil, err
-	}
-	if err := c.need(pos, 1, -1, "<id> <field>=<value>... or --body"); err != nil {
-		return nil, err
-	}
-	if len(pos) == 1 && sp.bodyFlag == "" {
-		return nil, usageErr("set: nothing to change; give <field>=<value> or --body")
-	}
-	sp.ref = pos[0]
-	if sp.assigns, err = parseAssigns(pos[1:]); err != nil {
-		return nil, err
-	}
-	if sp.bodyFlag != "" {
-		if sp.body, err = c.readBody(sp.bodyFlag); err != nil {
-			return nil, err
-		}
-	}
-	var id string
-	return &step{
-		apply: func(m *store.Model, x *index.Index) error {
-			var err error
-			id, err = c.applySet(m, x, sp)
-			return err
-		},
-		show: itemLine(&id),
-	}, nil
-}
-
-func (c *call) applySet(m *store.Model, x *index.Index, sp setSpec) (string, error) {
-	id, err := x.Resolve(sp.ref)
-	if err != nil {
-		return "", fail("%v", err)
-	}
-	it := m.Items[id]
-	was := *it
-	for _, a := range sp.assigns {
-		if err := assign(it, a[0], a[1]); err != nil {
-			return "", err
-		}
-	}
-	followStatus(c.p, it, was)
-	if sp.bodyFlag != "" {
-		if it.Body, err = resolveRefs(x, sp.body); err != nil {
-			return "", err
-		}
-	}
-	return id, nil
-}
-
-// followStatus keeps the fields that depend on the status in step with it. An item that goes beside the main line keeps
-// the stage it left, and one that comes back drops it. Work that is taken up again is no longer proven, so its old proof goes.
-func followStatus(p *preset.Preset, it *store.Item, was store.Item) {
-	switch {
-	case !p.IsSide(it.Status):
-		it.From = ""
-	case it.From == "" && !p.IsSide(was.Status):
-		it.From = was.Status
-	}
-	reopened := was.Status == p.DoneStatus && it.Status != p.DoneStatus && !p.IsSide(it.Status)
-	if reopened && it.Proof == was.Proof {
-		it.Proof = ""
-	}
-}
-
-func parseAssigns(words []string) ([][2]string, error) {
-	var out [][2]string
-	for _, w := range words {
-		field, value, ok := strings.Cut(w, "=")
-		if !ok || field == "" {
-			return nil, usageErr("set: expected <field>=<value>, found %q", w)
-		}
-		out = append(out, [2]string{field, value})
-	}
-	return out, nil
 }
 
 // chooseItemID gives an item its ID. A section and a lead get the ID of their doc in front, as import gives it,

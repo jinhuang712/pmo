@@ -14,7 +14,8 @@ UI and UX
 ├── ❔ 4 One item in full — its life, its facts, its text, its files and what it is tied to  [item-pane]
 ├── ❔ 5 Decisions and designs — one open column by category, with what each decision or rule affects as a tree  [why-panels]
 ├── ❔ 6 The dashboard on a phone — one column, and an item covers the list  [phone-page]
-└── ❔ 7 The screens — each screen as its picture, with the options that were tried behind it  [uiux-panel]
+├── ❔ 7 The screens — each screen as its picture, with the options that were tried behind it  [uiux-panel]
+└── ❔ 8 The goals — each objective with its evals, and each task set with the evals that run on it  [goals-panel]
 ```
 
 ---
@@ -168,3 +169,22 @@ Drawn on 2026-12-08 with no options beside it. The owner has not seen it yet.
 **Draws** (1):
 
 - ✅ [5.11 UI and UX](FEATURES.md#uiux)
+
+---
+
+## 8 The goals
+<a id="goals-panel"></a>
+
+`goals-panel` · ❔ claimed
+
+each objective with its evals, and each task set with the evals that run on it
+
+Three options were drawn on 2026-12-08 with the goals of a real project: a list by objective, a card with a gauge for each eval, and a map of objectives against types.
+
+- Picked: the list. The owner then asked for two tabs, the list and the task sets, since a task set is in essence the goals it is tied to.
+- Both tabs use the same line for an eval: its mark, its name, its value against its target, and at the end what the other tab groups by.
+- What needs a look comes first in a group: missed, then not measured, then recorded, then met.
+
+**Draws** (1):
+
+- ❔ [5.15 Goals](FEATURES.md#goals)

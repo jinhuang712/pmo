@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const { h, add, byId, kids, hashFor, out, into, openFirst, ticks, icon, isOpen, isAway, P } = PMO;
-  const KIND_ICONS = { feature: "features", task: "tasks", issue: "issues", bug: "bug", checkpoint: "roadmap", milestone: "gate", release: "tag", decision: "decisions", design: "designs", screen: "uiux" };
+  const KIND_ICONS = { feature: "features", task: "tasks", issue: "issues", bug: "bug", checkpoint: "roadmap", milestone: "gate", release: "tag", decision: "decisions", design: "designs", screen: "uiux", objective: "goals", eval: "eval", taskset: "taskset" };
   const REF = /\[\[([0-9a-z]+(?:-[0-9a-z]+)*)\]\]/g, AROUND = 70;
 
   function kindIcon(it) { return icon(KIND_ICONS[it.kind] || "docs", { title: it.kind, cls: "is-quiet" }); }
@@ -26,7 +26,7 @@
   /* ---- the block ---- */
   function refRow(it, quote) {
     return h("a", { class: "tie" + (isOpen(it) || !it.status ? "" : " is-done"), href: hashFor({ id: it.id }), "data-peek": it.id },
-      it.status || it.kind === "release" ? PMO.markOf(it) : kindIcon(it), h("span", { class: "tie-title" }, PMO.kindWord(it), ticks(it.title)),
+      PMO.leadOf(it), h("span", { class: "tie-title" }, PMO.kindWord(it), ticks(it.title)),
       quote ? h("span", { class: "tie-quote", text: quote }) : null);
   }
   function relations(it) {
@@ -37,14 +37,14 @@
       list.push({ name: l.name, items: l.inverse === l.name ? out(it, l.name).concat(into(it, l.name)) : out(it, l.name) });
     });
     return list.concat([
-      { name: "holds", items: (kids[it.id] || []).filter((k) => k.kind === it.kind) },
+      { name: "holds", items: (kids[it.id] || []).filter((k) => k.kind === it.kind || k.kind === "eval") },
       { name: "mentions", items: mentions(it) },
       { name: "mentioned in", items: mentionedBy(it), quote: (o) => said(o, it) }]).toSorted((a, b) => first(a) - first(b));
   }
   // An open blocker is the one relation that stops work, so its name wears the colour of a halt.
   function group(r) {
     const stops = r.name === "blocked-by" && r.items.some(isOpen);
-    return [h("dt", { class: "ties-name" + (stops ? " st-halted" : "") }, r.name.replace("-", " "), h("span", { class: "ties-count", text: r.items.length })),
+    return [h("dt", { class: "ties-name" + (stops ? " st-halted" : "") }, r.name.replaceAll("-", " "), h("span", { class: "ties-count", text: r.items.length })),
       h("dd", { class: "ties-items" }, openFirst(r.items).map((x) => refRow(x, r.quote && r.quote(x))))];
   }
   function refs(root, it) {
@@ -56,14 +56,18 @@
   function trail(it) {
     const steps = [];
     for (let up = byId[it.parent]; up; up = byId[up.parent]) { steps.unshift(up); }
-    return h("span", { class: "trail" }, kindIcon(it), it.kind, steps.map((s) => [h("span", { class: "trail-in", text: "in" }), h("a", { class: "trail-up", href: hashFor({ id: s.id }), "data-peek": s.id }, ticks(s.title))]));
+    return h("span", { class: "trail" }, kindIcon(it), PMO.kindName(it), steps.map((s) => [h("span", { class: "trail-in", text: "in" }), h("a", { class: "trail-up", href: hashFor({ id: s.id }), "data-peek": s.id }, ticks(s.title))]));
   }
 
   /* ---- the card: what a reference leads to, shown while the pointer rests on it ---- */
   const card = h("div", { class: "peek", role: "tooltip", hidden: "" }), GAP = 8, EDGE = 12;
+  function peekState(it) {
+    if (it.kind === "eval") { return [PMO.markOf(it), PMO.evalState(it)]; }
+    return it.status ? [PMO.markOf(it), it.status] : null;
+  }
   function fill(it) {
     PMO.clear(card);
-    add(card, [h("p", { class: "peek-kind" }, kindIcon(it), it.kind, h("span", { class: "peek-state" }, it.status ? [PMO.markOf(it), it.status] : null)),
+    add(card, [h("p", { class: "peek-kind" }, kindIcon(it), PMO.kindName(it), h("span", { class: "peek-state" }, peekState(it))),
       h("p", { class: "peek-title" }, ticks(it.title)), it.summary ? h("p", { class: "peek-say" }, ticks(it.summary)) : null]);
   }
   function show(e) {

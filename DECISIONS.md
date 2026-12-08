@@ -14,7 +14,8 @@ Decisions
 ├── 6 The phase of a checkpoint is read from its work — a phase that someone has to set goes stale, and the work already says it  [phase-from-work]
 ├── 7 Times come from git and are not stored — git has them already, and a time in the store would conflict at every merge  [times-from-git]
 ├── 8 The why, the rules and the looks are three kinds — each is looked up at another moment: the why when a choice is questioned, the rules before work starts, and the looks when a screen changes  [why-rules-looks]
-└── 9 Only agents run the pmo command — a person reads the dashboard and talks to an agent, so no command is theirs to learn  [agents-run-pmo]
+├── 9 Only agents run the pmo command — a person reads the dashboard and talks to an agent, so no command is theirs to learn  [agents-run-pmo]
+└── 10 Goals are objectives, evals and task sets — what we want, what says whether we have it, and what that is run on are looked up and changed at different moments  [goals-have-evals]
 ```
 
 ---
@@ -172,3 +173,23 @@ Not chosen: a command line that is also pleasant to use by hand.
 
 - ❔ [3.5 The pmo dashboard](FEATURES.md#html-page)
 - ❔ [6 The pmo plugin](FEATURES.md#pmo-plugin)
+
+---
+
+## 10 Goals are objectives, evals and task sets
+<a id="goals-have-evals"></a>
+
+`goals-have-evals`
+
+what we want, what says whether we have it, and what that is run on are looked up and changed at different moments
+
+Decided by the owner on 2026-12-08, after the goals of a real project came into pmo as plain text.
+
+- **What was chosen**: an objective says what we want, the evals under it say whether it is reached, and a task set is tied to the evals that run on it. Evals are sorted by type. The roadmap and other items can point at them.
+- **Why two levels**: the project on trial already had them, 7 wants and 20 checks.
+- **Not chosen**: a status for an eval. A check is never done: it is met until the next run says otherwise, so it holds its last value and whether that passes.
+- **Not chosen**: a third kind for a risk. An eval that watches a risk sits under no objective.
+
+**Shapes** (1):
+
+- ❔ [5.15 Goals](FEATURES.md#goals)

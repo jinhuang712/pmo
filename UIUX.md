@@ -12,7 +12,7 @@ UI and UX
 ├── ❔ 2 The roadmap — the open road first, and under each checkpoint what it delivers, what blocks it and what stands still  [roadmap-panel]
 ├── ❔ 3 The features — a tree, a board by stage and a matrix of type against effort  [features-panel]
 ├── ❔ 4 One item in full — its life, its facts, its text, its files and what it is tied to  [item-pane]
-├── ❔ 5 Decisions and designs — a list by category, with what each decision or rule affects, that drops down  [why-panels]
+├── ❔ 5 Decisions and designs — one open column by category, with what each decision or rule affects as a tree  [why-panels]
 ├── ❔ 6 The dashboard on a phone — one column, and an item covers the list  [phone-page]
 └── ❔ 7 The screens — each screen as its picture, with the options that were tried behind it  [uiux-panel]
 ```
@@ -114,13 +114,14 @@ The life of an item is drawn as one line. The full state machine was drawn first
 
 `why-panels` · ❔ claimed
 
-a list by category, with what each decision or rule affects, that drops down
+one open column by category, with what each decision or rule affects as a tree
 
-On 2026-12-08 the owner found the first version plain beside the features and the issues, which have groups and labels. Nine options were drawn over three rounds.
+On 2026-12-08 the owner found the first version plain beside the features and the issues, which have groups and labels. Twelve options were drawn over four rounds.
 
-- What the owner asked for: what was decided, what it affects, which category it belongs to and one sentence to read, said by the picture first, since people take in little plain text. What was not chosen belongs in the detail.
-- Picked: a list with a symbol for each thing a decision affects, which drops down to show the names.
-- Passed over, with no word on why: lines to what was not chosen, a map of ties, names at the end of each line, a table of names, bands by subject, a map of the product, and a small drawing for each decision.
+- What the owner asked for: what was decided, what it affects, which category it belongs to and one sentence to read. What was not chosen belongs in the detail.
+- Built first: a list with a column of symbols for each kind, which dropped down into names. The owner did not like the half with the symbols.
+- Picked: one column with no right half. Everything is open, and there is no button to fold it. What a decision affects stands under it as a tree that names each kind.
+- Passed over, with no word on why: lines to what was not chosen, a map of ties, a table of names, bands by subject, a map of the product, a small drawing for each decision, a bar for each decision, and one large drawing of the picked decision.
 
 **Files** (1):
 

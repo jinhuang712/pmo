@@ -1,10 +1,10 @@
 // The three panels that keep what the work rests on. A decision says why, a design is a rule, and a screen is what a person sees.
 (function () {
   "use strict";
-  const { h, add, state, byId, hashFor, ofKind, out, into, openFirst, isAway, isClosed, folded, isFolded, ticks, icon, statusIcon, block, awayBlocks, empty, P } = PMO;
+  const { h, add, byId, hashFor, ofKind, out, into, openFirst, isAway, isClosed, ticks, icon, statusIcon, block, awayBlocks, empty, P } = PMO;
 
-  /* ---- Decisions and Designs: a list that drops down. A line says what was chosen, and its symbols are what it affects. Pressed, it shows them as a tree of names. ---- */
-  const WHOLE = "The whole product", MANY = 30, SYMBOLS = 6, CELLS = 3;
+  /* ---- Decisions and Designs: one column to read. Under each is one sentence, and what it affects as a tree. Nothing folds. ---- */
+  const WHOLE = "The whole product";
   const uniq = (items) => Array.from(new Set(items)), known = new Map();
   function isReplaced(it) { return into(it, "replaces").length > 0; }
   function addedAt(it) { return it.time ? it.time.added || it.time.changed : 0; }
@@ -28,50 +28,20 @@
     return uniq(tops).toSorted((a, b) => count(b) - count(a))[0];
   }
 
-  function mark(t) { return t.status ? PMO.markOf(t) : PMO.kindIcon(t); }
-  function tree(it) { return h("ul", { class: "why-tree" }, affects(it).flat().map((t) => h("li", { class: "why-leaf" }, h("a", { class: "why-tie", href: hashFor({ id: t.id }), "data-peek": t.id }, mark(t), h("span", null, PMO.kindWord(t), ticks(t.title)))))); }
-  // Symbols of one look say no more than their number, so items with no status are one symbol and a count.
-  function symbols(items, i) {
-    if (!items.length) { return h("span", { class: "why-cell is-" + i }); }
-    const one = items[0].kind === "bug" ? "issue" : items[0].kind, word = h("span", { class: "why-word", text: items.length === 1 ? one : one + "s" });
-    const some = items.slice(0, items[0].status ? SYMBOLS : 1), more = items.length - some.length;
-    const count = some.length < SYMBOLS ? items.length : "+" + more;
-    return h("span", { class: "why-cell is-" + i }, word, some.map((t) => h("span", { class: "why-mark", "data-peek": more && !t.status ? null : t.id }, mark(t))), more ? h("span", { class: "ties-count", text: count }) : null);
+  function leaf(t) { return h("li", { class: "why-leaf" }, h("a", { class: "why-tie", href: hashFor({ id: t.id }), "data-peek": t.id }, t.status ? PMO.markOf(t) : PMO.kindIcon(t), h("span", null, PMO.kindWord(t), ticks(t.title)))); }
+  function entry(it) {
+    const ties = affects(it).flat();
+    return h("div", { class: "why" + (isReplaced(it) ? " is-done" : "") }, h("a", { class: "why-title", href: hashFor({ id: it.id }), "data-id": it.id }, ticks(it.title)),
+      it.summary ? PMO.sentence("div", "why-brief", it.summary) : null, ties.length ? h("ul", { class: "why-tree" }, ties.map(leaf)) : null);
   }
-  // With no item open, a press drops the line down. Beside an open item the list is there to move by, so a press opens the next one.
-  function press(it, key, shut) {
-    return (e) => {
-      const link = e.target.closest("a");
-      if (e.metaKey || e.ctrlKey || (link && (state.id || !link.classList.contains("why-title")))) { return; }
-      e.preventDefault();
-      if (state.id) { PMO.go({ id: it.id }); return; }
-      folded[key] = !shut;
-      PMO.redraw();
-    };
-  }
-  function line(it) {
-    const key = "why:" + it.id, shut = isFolded(key, true);
-    return h("div", { class: "why" + (shut ? "" : " is-down") + (isReplaced(it) ? " is-done" : ""), onclick: press(it, key, shut) },
-      h("span", { class: "why-arrow" }, icon("chevron")),
-      h("div", { class: "why-main" }, h("a", { class: "why-title", href: hashFor({ id: it.id }), "data-id": it.id, "aria-expanded": String(!shut) }, ticks(it.title)),
-        it.summary ? PMO.sentence("div", "why-brief", it.summary) : null,
-        shut ? null : [tree(it), h("a", { class: "why-open", href: hashFor({ id: it.id }) }, icon("docs"), "Read in full")]),
-      shut ? affects(it).slice(0, CELLS).map(symbols) : null);
-  }
-  // A long list starts with its groups shut, so that all of them are seen at once, each with what its items affect together.
-  function group(top, items, shut) {
-    const key = "why-group:" + items[0].kind + ":" + (top ? top.id : ""), now = isFolded(key, shut && !items.some((it) => it.id === state.id));
+  function group(top, items) {
     return h("section", { class: "why-group" },
-      h("button", { class: "why-head", type: "button", "aria-expanded": String(!now), onclick: () => { folded[key] = !now; PMO.redraw(); } },
-        h("span", { class: "why-arrow" }, icon("chevron")), h("span", { class: "why-group-name" }, top ? PMO.kindWord(top) : null, top ? ticks(top.title) : WHOLE, h("span", { class: "ties-count", text: PMO.plural(items.length, items[0].kind, items[0].kind + "s") })),
-        now ? [0, 1, 2].map((i) => symbols(openFirst(uniq(items.flatMap((it) => affects(it)[i]))), i)) : null),
-      now ? null : items.map(line));
+      h("h2", { class: "why-head" }, top ? PMO.kindWord(top) : null, top ? ticks(top.title) : WHOLE, h("span", { class: "ties-count", text: PMO.plural(items.length, items[0].kind, items[0].kind + "s") })),
+      items.map(entry));
   }
   function list(root, items) {
-    const live = items.filter((it) => !isReplaced(it)), gone = items.filter(isReplaced);
-    const tops = uniq(live.map(groupOf)).toSorted((a, b) => (a ? a.pos : Infinity) - (b ? b.pos : Infinity));
-    add(root, [tops.map((t) => group(t, live.filter((it) => groupOf(it) === t), live.length > MANY)),
-      block(items[0].kind + ":replaced", null, gone.map(line), { one: "replaced", shut: true })]);
+    const live = items.filter((it) => !isReplaced(it)), tops = uniq(live.map(groupOf)).toSorted((a, b) => (a ? a.pos : Infinity) - (b ? b.pos : Infinity));
+    add(root, h("div", { class: "why-all" }, tops.map((t) => group(t, live.filter((it) => groupOf(it) === t))), block("replaced", null, items.filter(isReplaced).map(entry), { one: "replaced" })));
   }
   function decisions(root) {
     const all = ofKind("decision");

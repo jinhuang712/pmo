@@ -509,7 +509,7 @@ rank: tl
 was: cli-pmo-html
 
 ---
-Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each is a line with its summary and a symbol for every feature, design or decision, and issue it is tied to, and it drops down to show their names. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
+Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
 
 The file holds everything it needs, loads nothing but itself and is read with any browser:
 
@@ -3244,7 +3244,7 @@ kind: screen
 
 title: Decisions and designs
 
-summary: a list by category, with what each decision or rule affects, that drops down
+summary: one open column by category, with what each decision or rule affects as a tree
 
 status: claimed
 
@@ -3255,11 +3255,12 @@ file: design/screens/decisions.jpg
 link: draws decisions
 
 ---
-On 2026-12-08 the owner found the first version plain beside the features and the issues, which have groups and labels. Nine options were drawn over three rounds.
+On 2026-12-08 the owner found the first version plain beside the features and the issues, which have groups and labels. Twelve options were drawn over four rounds.
 
-- What the owner asked for: what was decided, what it affects, which category it belongs to and one sentence to read, said by the picture first, since people take in little plain text. What was not chosen belongs in the detail.
-- Picked: a list with a symbol for each thing a decision affects, which drops down to show the names.
-- Passed over, with no word on why: lines to what was not chosen, a map of ties, names at the end of each line, a table of names, bands by subject, a map of the product, and a small drawing for each decision.
+- What the owner asked for: what was decided, what it affects, which category it belongs to and one sentence to read. What was not chosen belongs in the detail.
+- Built first: a list with a column of symbols for each kind, which dropped down into names. The owner did not like the half with the symbols.
+- Picked: one column with no right half. Everything is open, and there is no button to fold it. What a decision affects stands under it as a tree that names each kind.
+- Passed over, with no word on why: lines to what was not chosen, a map of ties, a table of names, bands by subject, a map of the product, a small drawing for each decision, a bar for each decision, and one large drawing of the picked decision.
 
 == why-rules-looks
 kind: decision

@@ -259,8 +259,8 @@ link facts shapes edges
 	for _, c := range []struct{ hash, want, not string }{
 		{"", `data-id="far-ahead"`, `data-id="far-task"`},
 		{"id=far-task", `data-id="far-task"`, ""},
-		{"panel=decisions", `<span class="why-group-name"><span class="kind">feature group: </span>Drawing<span class="ties-count">1 decision</span>`, ""},
-		{"panel=decisions", `<span class="why-mark" data-peek="edges">`, `class="why-tie"`},
+		{"panel=decisions", `<h2 class="why-head"><span class="kind">feature group: </span>Drawing<span class="ties-count">1 decision</span>`, ""},
+		{"panel=decisions", `<span class="kind">feature: </span>Edges`, `class="fold"`},
 		{"panel=decisions&id=facts", `<span class="tie-title"><span class="kind">feature: </span>Edges</span>`, ""},
 		{"panel=docs&id=guide", `<img class="figure" src="data:image/png;base64,iVBORw0KGgo=" alt="The flow">`, "Second part</"},
 		{"panel=docs&id=guide", "<em>a badge</em>", `src="https:`},

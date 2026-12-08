@@ -251,42 +251,27 @@ pre code { background: none; padding: 0; }
 .is-wide .is-large .shot-img { max-height: none; }
 .proof { min-width: 0; overflow-wrap: anywhere; }
 
-/* ---- Decisions and Designs: a line for each, and beside it three columns with what it affects ---- */
-.why, .why-head { display: grid; grid-template-columns: 16px minmax(0, 1fr) 236px 110px 196px; gap: 0 14px; }
-.why-word { color: var(--ink-3); font-size: 13px; margin-right: 3px; }
-.is-0 .why-word { width: 52px; }
-.is-2 .why-word { width: 40px; }
-.why-group:has(> .why) { margin-bottom: 18px; }
-.why-head { align-items: center; width: calc(100% + 20px); min-height: 40px; margin: 0 -10px; padding: 0 10px; border-radius: 6px; text-align: left; }
-.why-head:hover { background: var(--wash); }
-.why-group-name { font-weight: 600; }
-.why-group-name .ties-count { font-weight: 400; }
-.why-arrow { display: flex; color: var(--ink-3); transform: rotate(-90deg); }
-[aria-expanded="true"] > .why-arrow, .is-down > .why-arrow { transform: none; }
-.why > .why-arrow { height: 20px; align-items: center; }
-:is(.why-head, .why):hover > .why-arrow { color: var(--ink); }
-.why { align-items: start; margin: 0 -10px; padding: 8px 10px; border-radius: 6px; cursor: pointer; }
-.why:hover, .why.is-down, .why:has(> .why-main > [aria-current]) { background: var(--wash); }
-.why.is-down { grid-template-columns: 16px minmax(0, 1fr); margin-block: 4px; padding-block: 12px 14px; }
-.is-down .why-title { font-weight: 600; }
-.why-brief { color: var(--ink-3); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.why-brief code { background: none; padding: 0; font-size: 12px; }
-.is-down .why-brief { margin-top: 2px; color: var(--ink-2); font-size: 14px; white-space: normal; max-width: 66ch; text-wrap: pretty; }
-.why-open { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--ink-3); font-size: 13px; }
-.why-open:hover { color: var(--ink); }
-.why-cell { display: flex; align-items: center; gap: 5px; min-height: 20px; min-width: 0; }
-.why-cell .ties-count { margin-left: 3px; }
-/* The tree under a line: a stem, and a branch to each name. The stem ends at the last branch. */
-.why-tree { list-style: none; margin: 10px 0 0 6px; padding: 0; }
+/* ---- Decisions and Designs: one column in the middle of the page. The name of the group stays on top while its items pass under it. ---- */
+.why-all { max-width: 720px; margin: -9px auto 0; }
+.why-group { margin-bottom: 34px; }
+/* A sticky place is counted from inside the padding of the list, so the padding is taken off. */
+.why-head { position: sticky; top: -44px; z-index: 1; padding: 9px 0; font-size: 14px; line-height: 20px; font-weight: 600; background: var(--bg); }
+.why-head .ties-count { font-weight: 400; margin-left: 10px; }
+.why { margin: 0 -14px; padding: 10px 14px 14px; border-radius: 8px; }
+.why-title { display: block; font-weight: 600; scroll-margin: 48px 0 24px; }
+.why-title:hover { text-decoration: underline; text-underline-offset: 3px; }
+.why-brief { margin-top: 2px; color: var(--ink-2); text-wrap: pretty; }
+.why-brief code { background: none; padding: 0; }
+/* The tree under an item: a stem, and a branch to each name. The stem ends at the last branch. */
+.why-tree { list-style: none; margin: 8px 0 0 6px; padding: 0; }
 .why-leaf { position: relative; padding: 3px 0 3px 24px; }
-.why-leaf::before { content: ""; position: absolute; left: 0; top: 0; width: 16px; height: 13px; border: solid var(--ink-3); border-width: 0 0 1px 1px; }
-.why-leaf:not(:last-child)::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--ink-3); }
-.why-mark { display: flex; }
+.why-leaf::before { content: ""; position: absolute; left: 0; top: 0; width: 16px; height: 13px; border: solid var(--rail); border-width: 0 0 1px 1px; }
+.why-leaf:not(:last-child)::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--rail); }
 .why-tie { display: inline-flex; gap: 8px; max-width: 100%; text-wrap: pretty; }
 .why-tie .icon { margin-top: 2px; }
 .why-tie code { background: none; padding: 0; }
 .why-tie:hover { text-decoration: underline; text-underline-offset: 3px; }
-.why.is-done .why-title { color: var(--ink-3); }
+.is-done .why-title, .is-done .why-brief { color: var(--ink-3); }
 
 /* ---- UI/UX: each screen as its picture ---- */
 .screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 24px 20px; margin-bottom: 26px; }
@@ -327,11 +312,11 @@ pre code { background: none; padding: 0; }
 
 /* ---- beside an opened item the list is there to move by: its symbols and titles stay, and the words around them go ---- */
 @media (min-width: 901px) {
-  .app[data-open]:not([data-shape="read"]) .list :is(.row-note, .row-rel, .why-cell, .why-brief, .why-tree, .why-open, .why > .why-arrow, .gate-bar, .phase-name, .type-name, .leg:not(.is-gate.is-aim) .leg-name) { display: none; }
+  .app[data-open]:not([data-shape="read"]) .list :is(.row-note, .row-rel, .why-brief, .why-tree, .gate-bar, .phase-name, .type-name, .leg:not(.is-gate.is-aim) .leg-name) { display: none; }
   .app[data-open]:not([data-shape="read"]) .detail { padding-inline: 48px; }
   .app[data-open] .detail .prose { --text: 76ch; font-size: 15px; line-height: 25px; }
-  .app[data-open] .list .why { grid-template-columns: minmax(0, 1fr); margin-block: 0; padding: 7px 10px 7px 30px; }
-  .app[data-open] .list .why-head { grid-template-columns: 16px minmax(0, 1fr); }
+  .app[data-open] .list .why { margin: 0 -10px; padding: 7px 10px; }
+  .app[data-open] .list .why:has(> [aria-current]) { background: var(--wash); }
   .app[data-open] .list .why-title { font-weight: 400; }
   .app[data-open] .line { --tall: 28px; margin-bottom: 24px; }
   .app[data-open] .way-on { min-width: 6px; }
@@ -354,8 +339,7 @@ pre code { background: none; padding: 0; }
   .lead { font-size: 21px; line-height: 27px; }
   .leg-name { margin-top: 7px; padding-right: 0; font-size: 12px; }
   .row-note, .gate-bar, .phase-name, .type-name, .leg:not(.is-gate) .leg-name { display: none; }
-  .why-cell { display: none; }
-  .why, .why-head { grid-template-columns: 16px minmax(0, 1fr); }
+  .why-head { position: static; }
   .line { --tall: 28px; }
   .held-in { width: 10px; height: 10px; border-radius: 3px; }
   .node { border-radius: 8px; font-size: 14px; }

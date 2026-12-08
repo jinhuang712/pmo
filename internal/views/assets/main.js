@@ -6,6 +6,8 @@
   const narrow = window.matchMedia("(max-width: 900px)"), dark = window.matchMedia("(prefers-color-scheme: dark)");
   const PANELS = { roadmap: "Roadmap", features: "Features", tasks: "Tasks", issues: "Issues", decisions: "Decisions", designs: "Designs", uiux: "UI/UX", docs: "Docs" };
   const FRESH = { id: "", view: "", q: "", open: "" };
+  // HEAD is the height of a group's name, which may lie over the top of the list.
+  const HEAD = 40;
   // kept: the panel and the view on the page, which say whether the list stays where the reader left it.
   let search = null, theme = null, scope = null, kept = "";
 
@@ -61,7 +63,8 @@
   // The line of the roadmap names a checkpoint too, so the last row with the ID is the one in the list.
   function rowOf(id) { return Array.from(mid.querySelectorAll("[data-id]")).findLast((a) => a.dataset.id === id); }
   function whereNow() {
-    const row = rowOf(state.id) || mid.querySelector("[aria-current=true][data-id]");
+    const edge = mid.getBoundingClientRect().top + HEAD, inSight = (a) => a.getBoundingClientRect().top >= edge;
+    const row = rowOf(state.id) || mid.querySelector("[aria-current=true][data-id]") || Array.from(mid.querySelectorAll("[data-id]")).find(inSight);
     return { scroll: mid.scrollTop, id: row ? row.dataset.id : "", top: row ? row.getBoundingClientRect().top : 0 };
   }
   // That row stays under the pointer while the rest of the list changes round it, and an item opened from elsewhere is brought into sight.

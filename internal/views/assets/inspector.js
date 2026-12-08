@@ -67,24 +67,25 @@
   function item(root, it) {
     top(root, PMO.trail(it), it.id);
     root.appendChild(h("h1", { class: "d-title" }, ticks(it.title)));
-    if (it.summary) { root.appendChild(h("p", { class: "d-lead" }, ticks(it.summary))); }
+    if (it.summary) { root.appendChild(PMO.sentence("p", "d-lead", it.summary)); }
     if (PMO.hasLife(it)) { root.appendChild(PMO.life(it)); }
     root.appendChild(facts(it));
-    if (it.body) { root.appendChild(h("div", { class: "prose" }, PMO.markdown(it.body))); }
+    if (it.body) { root.appendChild(h("div", { class: "prose" }, PMO.markdown(it))); }
     files(root, it);
     PMO.refs(root, it);
   }
 
+  // The place of a section in its own doc.
+  function sectionNumber(it) { return it.number.split(".").slice(1).join("."); }
   // A doc is read whole: the picked section and everything under it, in the order of the file.
   function chapter(it, depth) {
-    const parts = [h("h" + Math.min(6, depth + 1), { class: "ch ch-" + Math.min(2, depth) }, depth ? h("span", { class: "ch-num", text: it.number }) : null, ticks(it.title))];
-    if (it.body) { parts.push(h("div", { class: "prose" }, PMO.markdown(it.body))); }
+    const parts = [h("h" + Math.min(6, depth + 1), { class: "ch ch-" + Math.min(2, depth) }, depth ? h("span", { class: "ch-num", text: sectionNumber(it) }) : null, ticks(it.title))];
+    if (it.body) { parts.push(h("div", { class: "prose" }, PMO.markdown(it))); }
     return parts.concat((kids[it.id] || []).flatMap((k) => chapter(k, depth + 1)));
   }
   function doc(root, it) {
-    let whole = it;
-    while (byId[whole.parent]) { whole = byId[whole.parent]; }
-    top(root, (whole.path || whole.title) + (whole === it ? "" : ", section " + it.number), it.id);
+    const whole = PMO.docOf(it);
+    top(root, (whole.path || whole.title) + (whole === it ? "" : ", section " + sectionNumber(it)), it.id);
     root.appendChild(h("article", { class: "paper" }, chapter(it, 0)));
   }
 
@@ -94,5 +95,5 @@
     if (["doc", "page", "section", "lead"].indexOf(it.kind) >= 0) { doc(root, it); } else { item(root, it); }
   }
 
-  PMO.inspector = inspector;
+  Object.assign(PMO, { inspector, sectionNumber });
 })();

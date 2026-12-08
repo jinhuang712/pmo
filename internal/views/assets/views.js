@@ -13,7 +13,7 @@
   // The columns follow the stages, so the open ones come first and the closed ones last and quiet. A column of what is put away starts shut.
   function column(s, rows) {
     const key = "board:" + s.name, shuts = PMO.isAway({ status: s.name }) && rows.length > 0;
-    return h("section", { class: "col" },
+    return h("section", { class: "col" + (rows.length ? "" : " is-bare") },
       h("h2", { class: "col-head" + (s.closed ? " is-quiet" : "") }, statusIcon(s.name), s.name, h("span", { class: "col-count", text: rows.length || "" }), shuts ? PMO.arrow(key, true) : null),
       shuts && PMO.isFolded(key, true) ? null : rows.map(tile));
   }
@@ -42,18 +42,20 @@
     if (rated.length < rows.length) { root.appendChild(h("p", { class: "aside aside-after", text: plural(rows.length - rated.length, "open feature without an effort is", "open features without an effort are") + " left out." })); }
   }
 
-  /* ---- Docs: the docs of the project and their sections ---- */
-  function tocRows(it, depth) {
-    const line = h("a", { class: "toc" + (depth ? "" : " toc-top"), href: hashFor({ id: it.id }), "data-id": it.id, style: "padding-left:" + (10 + 16 * Math.max(0, depth - 1)) + "px" },
-      depth ? h("span", { class: "toc-num", text: it.number }) : icon("docs"), h("span", { class: "row-title" }, ticks(it.title)));
-    return [line].concat((kids[it.id] || []).flatMap((k) => tocRows(k, depth + 1)));
+  /* ---- Docs: the docs of the project, and the sections of the one that is read ---- */
+  function tocLine(it, depth) {
+    return h("a", { class: "toc" + (depth ? "" : " toc-top"), href: hashFor({ id: it.id }), "data-id": it.id, style: "padding-left:" + (10 + 16 * Math.max(0, depth - 1)) + "px" },
+      depth ? h("span", { class: "toc-num", text: PMO.sectionNumber(it) }) : icon("docs"), h("span", { class: "row-title" }, ticks(it.title)));
   }
+  function tocRows(it, depth) { return [tocLine(it, depth)].concat((kids[it.id] || []).flatMap((k) => tocRows(k, depth + 1))); }
+  function docOf(it) { return it && PMO.byId[it.parent] && it.kind !== "doc" && it.kind !== "page" ? docOf(PMO.byId[it.parent]) : it; }
   function docs(root) {
     const list = ofKind("doc", "page");
     if (!list.length) { root.appendChild(empty("No doc is in the store. Bring one in:", "pmo import <file.md>")); return; }
-    list.forEach((d) => root.appendChild(h("section", { class: "tree" }, tocRows(d, 0))));
+    const now = docOf(PMO.byId[PMO.state.id]), read = list.indexOf(now) < 0 ? list[0] : now;
+    list.forEach((d) => root.appendChild(d === read ? h("section", { class: "toc-doc" }, tocRows(d, 0)) : tocLine(d, 0)));
   }
 
-  Object.assign(PMO, { board, matrix });
+  Object.assign(PMO, { board, matrix, docOf });
   PMO.panels.docs = { render: docs, read: true };
 })();

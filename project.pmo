@@ -484,11 +484,11 @@ rank: tl
 was: cli-pmo-html
 
 ---
-Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
+Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. Decisions and designs stand under their first tag. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
 
 The file holds everything it needs, loads nothing from a network and is read with any browser:
 
-- **Pictures** that hang on items are inside the file, up to 2 MB each and 16 MB in all. Any other file is named with its path and size.
+- **Pictures** that hang on items, and those of the project that a text shows, are inside the file, up to 2 MB each and 16 MB in all. Any other file is named with its path and size.
 - **Times** come from the git history of the store on the current branch, since the store keeps none. A change that is not committed counts as made now, and outside git there are no times.
 
 `--out <file>` names the file. Without it, the file is `pmo.html` next to the store, which `init` adds to `.gitignore`: it is a view for one moment and not a doc of the project.
@@ -932,6 +932,24 @@ status: agreed
 priority: P2
 
 rank: zzo
+
+== dashboard-too-much
+kind: bug
+
+title: The dashboard shows too much of a large project at once
+
+summary: everything stood open, so what matters now was hard to find
+
+status: verified
+
+proof: TestDashboardOfALargePlanShowsOneThingAtATime
+
+priority: P2
+
+rank: zzzzl
+
+---
+Found on 2026-12-08 on the dashboard of grafical, and fixed the same day: the work of all checkpoints stood open at once, every section of 22 docs was listed, a doc showed the Markdown of a picture in place of the picture, the search put docs before the work, dates broke over two lines, and an item opened from a link was out of sight in the list.
 
 == decisions
 kind: feature
@@ -1762,7 +1780,7 @@ priority: P2
 rank: zzzz
 
 ---
-Found on 2026-12-08 by loading the plan of grafical into a trial store. Its own index sorts the 98 decisions into 10 groups, such as places, edges and answers, and gives the date of each. pmo keeps the groups as tags, and neither `DECISIONS.md` nor the dashboard uses them. `DECISIONS.md` is 242 KB.
+Found on 2026-12-08 by loading the plan of grafical into a trial store. Its own index sorts the 98 decisions into 10 groups, such as places, edges and answers, and gives the date of each. pmo keeps the groups as tags. The dashboard groups by them since 2026-12-08, and `DECISIONS.md` does not. `DECISIONS.md` is 242 KB.
 
 == manages-itself
 kind: checkpoint

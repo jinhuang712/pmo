@@ -1,8 +1,11 @@
 // A small Markdown renderer that builds nodes and never markup.
 (function () {
   "use strict";
-  const { h, byId, hashFor } = PMO;
-  const INLINE = /(`+[^`]+`+|\[\[[0-9a-z]+(?:-[0-9a-z]+)*\]\]|\[[^\]\n]+\]\([^)\s]+\)|\*\*[^*\n]+\*\*|(?<![A-Za-z0-9])__[^_\n]+__(?![A-Za-z0-9])|\*[^*\n]+\*|(?<![A-Za-z0-9])_[^_\n]+_(?![A-Za-z0-9]))/;
+  const { h, byId, hashFor, dated } = PMO;
+  // The pictures that the text being drawn may show, by the address it gives them. SHORT is the longest code that is kept on one line.
+  let pictures = {};
+  const SHORT = 30, IMAGE = /^\[?!\[([^\]]*)\]\(([^)\s]+)\)(?:\]\(([^)\s]+)\))?$/;
+  const INLINE = /(`+[^`]+`+|\[!\[[^\]\n]*\]\([^)\s]+\)\]\([^)\s]+\)|!\[[^\]\n]*\]\([^)\s]+\)|\[\[[0-9a-z]+(?:-[0-9a-z]+)*\]\]|\[[^\]\n]+\]\([^)\s]+\)|\*\*[^*\n]+\*\*|(?<![A-Za-z0-9])__[^_\n]+__(?![A-Za-z0-9])|\*[^*\n]+\*|(?<![A-Za-z0-9])_[^_\n]+_(?![A-Za-z0-9]))/;
   const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/, HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/, RULE = /^ {0,3}([-*_])( ?\1){2,}\s*$/;
   const QUOTE = /^\s*>/, ITEM = /^\s*([-*+]|\d+[.)])\s+/, TABLE_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 
@@ -10,9 +13,20 @@
     const it = byId[id];
     return it ? h("a", { class: "ref", href: hashFor({ id: it.id }), "data-peek": it.id }, it.status ? PMO.markOf(it) : null, PMO.ticks(it.title)) : h("code", { text: id + " (missing)" });
   }
+  // A picture that the page holds is drawn. Any other is named, since the page loads nothing.
+  function image([, alt, src, href]) {
+    if (pictures[src]) { return h("img", { class: "figure", src: PMO.DATA.pictures[pictures[src]], alt: alt }); }
+    return href ? h("a", { class: "ref", href: href, text: alt, rel: "noopener" }) : h("em", { text: alt });
+  }
+  function code(text) { return h("code", { class: text.length > SHORT ? null : "is-short", text: text }); }
   function piece(src) {
+    const pic = IMAGE.exec(src);
+    if (pic) { return image(pic); }
+    return words(src);
+  }
+  function words(src) {
     const m = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(src);
-    if (src[0] === "`") { return h("code", { text: src.replace(/^`+|`+$/g, "") }); }
+    if (src[0] === "`") { return code(src.replace(/^`+|`+$/g, "")); }
     if (src.slice(0, 2) === "[[") { return ref(src.slice(2, -2)); }
     if (m) { return h("a", { class: "ref", href: m[2], text: m[1], rel: "noopener" }); }
     if (src.slice(0, 2) === "**" || src.slice(0, 2) === "__") { return h("strong", null, inline(src.slice(2, -2))); }
@@ -21,7 +35,7 @@
   // split puts plain text at the even places and a marked piece at the odd ones.
   function part(s, i) {
     if (!s) { return null; }
-    return i % 2 === 0 ? document.createTextNode(s) : piece(s);
+    return i % 2 === 0 ? dated(s) : piece(s);
   }
   function inline(src) { return src.split(INLINE).map(part).filter(Boolean); }
   function cells(line) { return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim()); }
@@ -95,5 +109,6 @@
     return frag;
   }
 
-  PMO.markdown = markdown;
+  // The body of an item.
+  PMO.markdown = (it) => { pictures = it.pictures || {}; return markdown(it.body); };
 })();

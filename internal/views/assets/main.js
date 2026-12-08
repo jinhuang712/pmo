@@ -6,7 +6,8 @@
   const narrow = window.matchMedia("(max-width: 900px)"), dark = window.matchMedia("(prefers-color-scheme: dark)");
   const PANELS = { roadmap: "Roadmap", features: "Features", tasks: "Tasks", issues: "Issues", decisions: "Decisions", designs: "Designs", uiux: "UI/UX", docs: "Docs" };
   const FRESH = { id: "", view: "", q: "", open: "" };
-  let search = null, theme = null, scope = null;
+  // kept: the panel and the view on the page, which say whether the list stays where the reader left it.
+  let search = null, theme = null, scope = null, kept = "";
 
   function isDark() { return state.theme ? state.theme === "dark" : dark.matches; }
   // A project with modules can be read one module at a time.
@@ -56,9 +57,16 @@
     return h("p", { class: "foot" }, h("span", { text: "Written from project.pmo on " + DATA.generated }),
       h("span", { text: "j and k move, / searches, 1 to 8 switch the panel, t changes the theme" }));
   }
+  // The list stays where it was while the reader moves in it, and an item opened from elsewhere is brought into sight.
+  function settle(at) {
+    const now = [state.panel, state.view, state.q, state.module].join(" "), row = mid.querySelector("[aria-current=true][data-id]");
+    mid.scrollTop = now === kept ? at : 0;
+    kept = now;
+    if (state.id && row && !narrow.matches) { row.scrollIntoView({ block: "nearest" }); }
+  }
   function draw() {
     PMO.readHash();
-    const panel = PMO.panels[state.panel] || PMO.panels.roadmap, shape = shapeOf(panel);
+    const panel = PMO.panels[state.panel] || PMO.panels.roadmap, shape = shapeOf(panel), at = mid.scrollTop;
     app.dataset.shape = shape;
     app.toggleAttribute("data-open", !!state.id);
     markTop();
@@ -70,6 +78,7 @@
     PMO.clear(side);
     PMO.inspector(side, id);
     side.scrollTop = 0;
+    settle(at);
     document.documentElement.dataset.ready = DATA.items.length;
   }
 

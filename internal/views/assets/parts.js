@@ -2,10 +2,13 @@
 // A symbol or a place says what it can, and words are kept for names. Open always comes before completed, and completed goes quiet.
 (function () {
   "use strict";
-  const { h, state, hashFor, isClosed, isOpen, isAway, icon, P } = PMO;
+  const { h, state, hashFor, isClosed, isOpen, isAway, dated, icon, P } = PMO;
+  const TIMED = PMO.DATA.items.some((it) => it.time);
 
   // A summary may name a command between backquotes: show it as code, and everything else as text.
-  function ticks(text) { return text.split("`").map((s, i) => (i % 2 ? h("code", { text: s }) : s)); }
+  function ticks(text) { return text.split("`").map((s, i) => (i % 2 ? h("code", { text: s }) : dated(s))); }
+  // Such a text as a sentence: it starts with a capital, unless it starts with code, which keeps its letters.
+  function sentence(tag, cls, text) { return h(tag, { class: cls + (text[0] === "`" ? " is-code" : "") }, ticks(text)); }
   // Each stage has its own drawing and its own colour, and each priority its own colour: red is the soonest.
   function statusIcon(status) { return status ? icon("s-" + status, { title: status, cls: "st-" + status }) : h("span", { class: "icon" }); }
   function prioMark(p) { return icon(p.toLowerCase(), { title: p, cls: "pr-" + p.toLowerCase() }); }
@@ -16,7 +19,11 @@
 
   // The type of a feature, in a symbol and a word.
   function typeMark(it) { return it.class && it.class !== P.plainClass ? h("span", { class: "type", title: it.class }, icon("t-" + it.class), h("span", { class: "type-name", text: it.class })) : null; }
-  function when(it) { return it.time ? h("time", { class: "when", title: "changed " + PMO.moment(it.time.changed), text: PMO.ago(it.time.changed) }) : h("span", { class: "when" }); }
+  // A project outside git has no times, and then no row keeps room for one.
+  function when(it) {
+    if (!TIMED) { return null; }
+    return it.time ? h("time", { class: "when", title: "changed " + PMO.moment(it.time.changed), text: PMO.ago(it.time.changed) }) : h("span", { class: "when" });
+  }
   function clip(it) { return it.files.length ? h("span", { class: "type", title: PMO.plural(it.files.length, "file", "files") }, icon("clip"), it.files.length) : null; }
 
   /* ---- a row: one item on one line ---- */
@@ -45,12 +52,12 @@
     return h("button", { class: "fold" + (now ? " is-folded" : ""), type: "button", "aria-expanded": String(!now), "aria-label": now ? "Unfold" : "Fold",
       onclick: () => { folded[id] = !now; PMO.redraw(); } }, icon("chevron"));
   }
-  // opts: lead, note, meta, cls. The title opens the item, and the arrow folds its rows.
+  // opts: lead, note, meta, cls, and shut for one that starts folded. The title opens the item, and the arrow folds its rows.
   function parent(it, opts) {
     return h("div", { class: rowClass(it, "is-parent" + (opts.cls ? " " + opts.cls : "")) },
       opts.lead,
       h("a", { class: "row-title", href: hashFor({ id: it.id }), "data-id": it.id }, ticks(it.title)), note(opts.note),
-      h("span", { class: "row-meta" }, opts.meta, prioIcon(it), arrow(it.id)));
+      h("span", { class: "row-meta" }, opts.meta, prioIcon(it), arrow(it.id, opts.shut)));
   }
 
   /* ---- a block: rows under a quiet line that says how many there are, and of what ---- */
@@ -98,5 +105,5 @@
   function head(nodes, cls) { return h("h2", { class: "head" + (cls ? " " + cls : "") }, nodes); }
   function empty(text, cmd) { return h("div", { class: "empty" }, h("p", { text: text }), cmd ? h("code", { class: "empty-cmd", text: cmd }) : null); }
 
-  Object.assign(PMO, { ticks, typeMark, rowClass, when, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, bar, head, empty });
+  Object.assign(PMO, { ticks, sentence, typeMark, rowClass, when, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, bar, head, empty });
 })();

@@ -2,7 +2,7 @@
 // The road starts where the project stands now and runs on to what is ahead, on a broken line. What is reached follows, quieter.
 (function () {
   "use strict";
-  const { h, add, hashFor, isClosed, isOpen, isAway, ofKind, out, into, openFirst, plural, P } = PMO;
+  const { h, add, state, hashFor, isClosed, isOpen, isAway, ofKind, out, into, openFirst, plural, P } = PMO;
   const { row, parent, block, awayBlocks, icon, statusIcon, ring, empty, verified } = PMO;
   const NODE = 28, SMALL = 16;
   const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
@@ -62,16 +62,19 @@
       block(cp.id + ":tasks", icon("tasks"), of((f) => f.kind === "task"), look("task", "tasks")),
       awayBlocks(cp.id, gone, (it) => row(it), { cls: "head-block", box: true })];
   }
+  // The checkpoint the project is at shows its work, and so does one that the reader opened, itself or through something it holds. The others wait folded.
+  function isShut(cp, here) { return cp !== here && ![cp].concat(out(cp, "delivers"), blockers(cp)).some((it) => it.id === state.id); }
   function stop(cp, here) {
-    const box = h("section", { class: stopClass(cp, here) }, node(cp), parent(cp, { note: cp.summary, meta: phaseMark(cp) }));
-    if (!PMO.isFolded(cp.id)) { add(box, blocks(cp)); }
+    const shut = isShut(cp, here);
+    const box = h("section", { class: stopClass(cp, here) }, node(cp), parent(cp, { note: cp.summary, meta: phaseMark(cp), shut }));
+    if (!PMO.isFolded(cp.id, shut)) { add(box, blocks(cp)); }
     return box;
   }
   // A milestone is a gate across the road: its symbol, its name, its bar and a line to the edge.
   function gate(m) {
     return h("section", { class: "stop" + (isClosed(m.status) ? " is-reached" : "") }, h("span", { class: "stop-node" }, gateMark(m, " gate-mark")),
       h("a", { class: "row" + (isClosed(m.status) ? " is-done" : ""), href: hashFor({ id: m.id }), "data-id": m.id },
-        h("span", { class: "row-title gate-name", text: m.title }), h("span", { class: "gate-bar", text: m.summary }), h("span", { class: "gate-line" })));
+        h("span", { class: "row-title gate-name" }, PMO.ticks(m.title)), h("span", { class: "gate-bar" }, PMO.ticks(m.summary)), h("span", { class: "gate-line" })));
   }
   function drawRoad(root, road) {
     const cps = road.filter((it) => it.kind === "checkpoint"), here = PMO.current(road), draw = (it) => (it.kind === "milestone" ? gate(it) : stop(it, here));

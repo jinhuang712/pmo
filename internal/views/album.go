@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/render"
@@ -30,6 +31,31 @@ type pageFile struct {
 type album struct {
 	dir   string // the folder of the store
 	taken int
+	shown map[string]string // the pictures that bodies show, by their path from the store
+}
+
+// bodyPicture finds a picture in a body, such as ![How it works](images/flow.png).
+var bodyPicture = regexp.MustCompile(`!\[[^\]\n]*\]\(([^)\s]+)\)`)
+
+// inBody takes in the pictures that a body shows, and gives the path of each one by the address the body has for it.
+// folder is where the doc of the body lies. A picture outside the folder of the store is left out.
+func (a *album) inBody(body, folder string) map[string]string {
+	out := map[string]string{}
+	for _, m := range bodyPicture.FindAllStringSubmatch(body, -1) {
+		p := path.Join(folder, m[1])
+		if !filepath.IsLocal(p) {
+			continue
+		}
+		if a.shown[p] == "" {
+			a.shown[p] = a.file(p).Src
+		}
+		if a.shown[p] == "" {
+			delete(a.shown, p)
+			continue
+		}
+		out[m[1]] = p
+	}
+	return out
 }
 
 func (a *album) files(paths []string) []pageFile {

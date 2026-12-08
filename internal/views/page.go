@@ -4,6 +4,7 @@ import (
 	"embed"
 	"encoding/json"
 	"html"
+	"path"
 	"regexp"
 	"strings"
 	"time"
@@ -32,6 +33,8 @@ type pageData struct {
 	Generated string     `json:"generated"`
 	Preset    pagePreset `json:"preset"`
 	Items     []pageItem `json:"items"`
+	// The pictures that the bodies show, by their path from the store.
+	Pictures map[string]string `json:"pictures"`
 }
 
 type pagePreset struct {
@@ -84,6 +87,8 @@ type pageItem struct {
 	Was      []string   `json:"was"`
 	Files    []pageFile `json:"files"`
 	Time     *pageTime  `json:"time,omitempty"`
+	// The pictures in the body: the path of each one, by the address the body has for it.
+	Pictures map[string]string `json:"pictures,omitempty"`
 }
 
 type pageEdge struct {
@@ -161,17 +166,35 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 	for _, l := range links {
 		edges[l.Src] = append(edges[l.Src], pageEdge{Type: l.Type, Target: l.Dst})
 	}
-	road, album := newRoad(p, rows, links), &album{dir: in.Dir}
+	road, album, folders := newRoad(p, rows, links), &album{dir: in.Dir, shown: map[string]string{}}, foldersOf(rows)
+	d.Pictures = album.shown
 	for _, r := range rows {
 		it := pageItem{ID: r.ID, Kind: r.Kind, Title: r.Title, Summary: r.Summary, Status: r.Status, From: r.From, Proof: r.Proof, Priority: r.Priority,
 			Class: r.Class, Effort: r.Effort, Tags: nonNil(r.Tags), Parent: r.EParent, Module: r.Module, Number: r.NumberOrMark(),
-			Path: r.Path, Body: bodies[r.ID], Links: nonNil(edges[r.ID]), Was: []string{}, Files: album.files(r.Files), Time: timeOf(in.Times[r.ID])}
+			Path: r.Path, Body: bodies[r.ID], Links: nonNil(edges[r.ID]), Was: []string{}, Files: album.files(r.Files), Time: timeOf(in.Times[r.ID]),
+			Pictures: album.inBody(bodies[r.ID], folders[r.ID])}
 		if r.Kind == p.CheckpointKind() {
 			it.Phase = road.phase(r)
 		}
 		d.Items = append(d.Items, it)
 	}
 	return d, fillWas(x, d)
+}
+
+// foldersOf gives the folder of the doc that each item is written in. An item comes after the one it sits under.
+func foldersOf(rows []index.Row) map[string]string {
+	out := map[string]string{}
+	for _, r := range rows {
+		out[r.ID] = out[r.EParent]
+		switch {
+		case r.Path == "":
+		case r.Kind == "module":
+			out[r.ID] = r.Path
+		default:
+			out[r.ID] = path.Dir(r.Path)
+		}
+	}
+	return out
 }
 
 func timeOf(t *history.Times) *pageTime {

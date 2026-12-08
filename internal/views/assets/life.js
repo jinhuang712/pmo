@@ -45,7 +45,8 @@
   function life(it) {
     const w = where(it), gap = (RIGHT - LEFT) / (w.line.length - 1), xs = w.line.map((_, i) => LEFT + gap * i);
     const said = w.side ? w.side.replace("-", " ") + ", after " + w.line[w.at] : w.line[w.at];
-    const map = svg("svg", { viewBox: "0 0 " + WIDTH + " " + (w.side ? TALL : SHORT), class: "life", role: "img", "aria-label": "Status: " + said });
+    const short = w.line.some((name) => dateOf(it, name)) ? SHORT : SHORT - DATE;
+    const map = svg("svg", { viewBox: "0 0 " + WIDTH + " " + (w.side ? TALL : short), class: "life", role: "img", "aria-label": "Status: " + said });
     const line = xs.slice(1).map((x, i) => way("M" + (xs[i] + CLEAR) + " " + LINE_Y + "H" + (x - CLEAR), i < w.at ? "is-lit" : "is-ahead"));
     const stages = w.line.map((name, i) => state({ name, status: w.mark(name), look: lookOf(i, w), date: i > w.at ? "" : dateOf(it, name) }, xs[i], LINE_Y));
     line.concat(stages, branch(it, w, xs[w.at])).forEach((x) => map.appendChild(x));

@@ -81,6 +81,8 @@
     if (!step) { return day(at); }
     return step[2] ? Math.floor(gone / step[1]) + step[2] : "now";
   }
+  // A date in a text stays on one line.
+  function dated(text) { return text.split(/(\d{4}-\d{2}-\d{2})/).map((s, i) => (i % 2 ? h("span", { class: "date", text: s }) : s)); }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
   // How far along an item is: the place of its status among the stages, and -1 for an item with no status.
   function stage(it) { const i = statusIdx[it.status]; return i === undefined ? -1 : i; }
@@ -92,6 +94,6 @@
 
   window.PMO = {
     DATA, P, byId, kids, inverse, state, h, add, clear, readHash, hashFor, go,
-    LINE, isClosed, isOpen, isAway, prio, ofKind, out, into, current, openFirst, plural, day, moment, ago, stage, byStage, panels: {},
+    LINE, isClosed, isOpen, isAway, prio, ofKind, out, into, current, openFirst, dated, plural, day, moment, ago, stage, byStage, panels: {},
   };
 })();

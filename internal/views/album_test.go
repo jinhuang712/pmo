@@ -27,6 +27,11 @@ func TestTheAlbumTakesPicturesOnly(t *testing.T) {
 			t.Errorf("%s: %q, want no bytes and the size %q", f.Name, f.Size, size)
 		}
 	}
+	a.shown = map[string]string{}
+	body := "![a](../look.png) [![b](../look.png)](x) ![c](../../look.png) ![d](/look.png) ![e](https://example.com/look.png) ![f](../secret.png)"
+	if got := a.inBody(body, "docs"); len(got) != 1 || got["../look.png"] != "look.png" || len(a.shown) != 1 {
+		t.Errorf("a body shows the pictures of the project only: %v, %d taken in", got, len(a.shown))
+	}
 	a.taken = maxPictures
 	if f := a.file("look.png"); f.Src != "" {
 		t.Error("a full album takes no more")

@@ -341,7 +341,7 @@ Found on 2026-12-08 by loading the plan of grafical into a trial store. It has 2
 
 98 decisions stand in one flat list, with no groups and no dates
 
-Found on 2026-12-08 by loading the plan of grafical into a trial store. Its own index sorts the 98 decisions into 10 groups, such as places, edges and answers, and gives the date of each. pmo keeps the groups as tags, and neither `DECISIONS.md` nor the dashboard uses them. `DECISIONS.md` is 242 KB.
+Found on 2026-12-08 by loading the plan of grafical into a trial store. Its own index sorts the 98 decisions into 10 groups, such as places, edges and answers, and gives the date of each. pmo keeps the groups as tags. The dashboard groups by them since 2026-12-08, and `DECISIONS.md` does not. `DECISIONS.md` is 242 KB.
 
 ---
 
@@ -363,7 +363,8 @@ Bugs
 ├── ✅ 3 Import changes a file that does not start with its title — a file with no level-1 heading gets one, and text before the title moves below it  [import-odd-files]
 ├── ✅ 4 A hand-written file was written over — the first item of a kind replaced a file such as ISSUES.md that pmo had not written  [hand-file-lost]
 ├── ✅ 5 The end-to-end tests could pass on an old result — go's test cache did not see the built program  [e2e-cached]
-└── ✅ 6 The dashboard misread a large plan — issues were counted as features, names on the line ran into each other, and titles showed raw backticks  [dashboard-at-scale]
+├── ✅ 6 The dashboard misread a large plan — issues were counted as features, names on the line ran into each other, and titles showed raw backticks  [dashboard-at-scale]
+└── ✅ 7 The dashboard shows too much of a large project at once — everything stood open, so what matters now was hard to find  [dashboard-too-much]
 ```
 
 ---
@@ -435,3 +436,16 @@ Found on 2026-12-08 by loading the plan of grafical into a trial store. Issues a
 **Relates** (1):
 
 - ❔ [3.5 The pmo dashboard](FEATURES.md#html-page)
+
+---
+
+### 7 The dashboard shows too much of a large project at once
+<a id="dashboard-too-much"></a>
+
+`dashboard-too-much` · ✅ verified · P2
+
+everything stood open, so what matters now was hard to find
+
+Found on 2026-12-08 on the dashboard of grafical, and fixed the same day: the work of all checkpoints stood open at once, every section of 22 docs was listed, a doc showed the Markdown of a picture in place of the picture, the search put docs before the work, dates broke over two lines, and an item opened from a link was out of sight in the list.
+
+**Proof**: TestDashboardOfALargePlanShowsOneThingAtATime

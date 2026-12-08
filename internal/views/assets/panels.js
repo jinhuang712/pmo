@@ -3,7 +3,8 @@
   "use strict";
   const { h, add, state, isClosed, isOpen, isAway, prio, ofKind, out, into, openFirst, plural, byStage, kids, P } = PMO;
   const { row, parent, block, awayBlocks, icon, statusIcon, prioMark, ring, lead, meter, bar, head, empty } = PMO;
-  const SMALL = 16;
+  // BEFORE and AFTER are how much of a body the search shows around the word it found.
+  const SMALL = 16, BEFORE = 30, AFTER = 120, DOCS = ["doc", "page", "lead", "section"];
 
   function verified(items) { return items.filter((it) => it.status === "verified").length; }
   // One part of the bar for each stage. A stage that holds nothing gets no part.
@@ -108,8 +109,13 @@
   function around(it, word) {
     const at = it.body.toLowerCase().indexOf(word);
     if (it.summary || at < 0) { return it.summary; }
-    const cut = it.body.slice(Math.max(0, at - 30), at + 90).replace(/[`*|#>]/g, "").replace(/\s+/g, " ");
-    return (at > 30 ? "…" : "") + cut;
+    const start = at > BEFORE ? it.body.indexOf(" ", at - BEFORE) + 1 : 0;
+    return (start ? "…" : "") + PMO.plain(it.body.slice(Math.min(start, at), at + AFTER));
+  }
+  // A section says which doc it is in.
+  function found(it, words) {
+    const doc = it.kind === "section" ? PMO.docOf(it) : null;
+    return row(it, { lead: it.status ? PMO.markOf(it) : PMO.kindIcon(it), note: around(it, words[0]), meta: doc ? h("span", { text: doc.path.split("/").pop() }) : null });
   }
   function search(root) {
     const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -117,9 +123,10 @@
     if (!words.length) { lead(root, "Search every title, summary, body and #tag.", "Type in the box above."); return; }
     if (!hits.length) { lead(root, "Nothing mentions “" + state.q + "”.", "Try fewer words."); return; }
     lead(root, plural(hits.length, "item mentions", "items mention") + " “" + state.q + "”.");
-    P.kinds.forEach((k) => {
-      const rows = hits.filter((it) => it.kind === k.name);
-      if (rows.length) { root.appendChild(head(k.name)); openFirst(rows).forEach((it) => root.appendChild(row(it, { lead: PMO.markOf(it), note: around(it, words[0]) }))); }
+    const named = (it) => words.every((w) => it.title.toLowerCase().indexOf(w) >= 0), kinds = P.kinds.map((k) => k.name);
+    kinds.filter((k) => DOCS.indexOf(k) < 0).concat(DOCS).forEach((k) => {
+      const rows = openFirst(hits.filter((it) => it.kind === k)).toSorted((a, b) => named(b) - named(a));
+      if (rows.length) { add(root, [head(plural(rows.length, k, k + "s")), rows.map((it) => found(it, words))]); }
     });
   }
 

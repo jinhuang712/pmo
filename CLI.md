@@ -223,11 +223,11 @@ Prints the open features as a grid of class against effort, so that what is wort
 ### ✅ `pmo dashboard`
 <a id="cli-pmo-dashboard"></a>
 
-Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
+Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. Decisions and designs stand under their first tag. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
 
 The file holds everything it needs, loads nothing from a network and is read with any browser:
 
-- **Pictures** that hang on items are inside the file, up to 2 MB each and 16 MB in all. Any other file is named with its path and size.
+- **Pictures** that hang on items, and those of the project that a text shows, are inside the file, up to 2 MB each and 16 MB in all. Any other file is named with its path and size.
 - **Times** come from the git history of the store on the current branch, since the store keeps none. A change that is not committed counts as made now, and outside git there are no times.
 
 `--out <file>` names the file. Without it, the file is `pmo.html` next to the store, which `init` adds to `.gitignore`: it is a view for one moment and not a doc of the project.

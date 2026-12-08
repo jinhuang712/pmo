@@ -225,6 +225,38 @@ attach the-roadmap look.png
 	}
 }
 
+func TestDashboardOfALargePlanShowsOneThingAtATime(t *testing.T) {
+	p := roadProject(t)
+	if err := os.Mkdir(filepath.Join(p.dir, "docs"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	p.write("docs/flow.png", "\x89PNG\r\n\x1a\n")
+	p.write("docs/GUIDE.md", "# Guide\n\n![The flow](flow.png) and ![a badge](https://example.com/badge.png)\n\n## First part\n\nText.\n")
+	p.write("docs/OTHER.md", "# Other\n\n## Second part\n\nText.\n")
+	p.pmoOK("import", "docs/GUIDE.md")
+	p.pmoOK("import", "docs/OTHER.md")
+	p.pmoInOK(`
+add checkpoint "Far ahead" --id far-ahead
+add task "A far task" --id far-task
+link far-ahead delivers far-task
+add decision "Facts over places" --tag how-it-draws
+`, "batch")
+	p.pmoOK("dashboard")
+	page := filepath.Join(p.dir, "pmo.html")
+	for _, c := range []struct{ hash, want, not string }{
+		{"", `data-id="far-ahead"`, `data-id="far-task"`},
+		{"id=far-task", `data-id="far-task"`, ""},
+		{"panel=decisions", "How it draws", ""},
+		{"panel=docs&id=guide", `<img class="figure" src="data:image/png;base64,iVBORw0KGgo=" alt="The flow">`, "Second part</"},
+		{"panel=docs&id=guide", "<em>a badge</em>", `src="https:`},
+	} {
+		dom := dumpDOM(t, page, c.hash)
+		if !strings.Contains(dom, c.want) || (c.not != "" && strings.Contains(dom, c.not)) {
+			t.Errorf("#%s: want %q and not %q", c.hash, c.want, c.not)
+		}
+	}
+}
+
 func TestAWorktreeHasTheNameOfItsRepository(t *testing.T) {
 	p := roadProject(t)
 	p.git("add", "-A")

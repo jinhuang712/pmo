@@ -10,12 +10,15 @@
   /* ---- mentions: an item named in the text of another ---- */
   function mentions(it) { return Array.from(it.body.matchAll(REF), (m) => byId[m[1]]).filter((x, i, all) => x && all.indexOf(x) === i); }
   function mentionedBy(it) { return PMO.DATA.items.filter((o) => o !== it && o.body.indexOf("[[" + it.id + "]]") >= 0); }
-  // The words around the mention, with the names that the IDs stand for.
+  // A piece of a body as plain words: an ID becomes the name it stands for, and the marks of Markdown go.
+  function plain(cut) {
+    return cut.replace(REF, (_, id) => (byId[id] ? byId[id].title : id)).replace(/\[\[[^\]]*$|^[^[]*\]\]/, "").replace(/!?\[([^\]]*)\]\([^)]*\)?/g, "$1").replace(/[`*|#>]|-{3,}|^\s*- | - (?=[A-Z])/g, " ").replace(/\s+/g, " ").trim();
+  }
+  // The words around the mention.
   function said(from, it) {
     const at = from.body.indexOf("[[" + it.id + "]]"), start = from.body.lastIndexOf(" ", Math.max(0, at - AROUND)) + 1;
     const cut = from.body.slice(start, from.body.lastIndexOf(" ", at + AROUND));
-    const named = cut.replace(REF, (_, id) => (byId[id] ? byId[id].title : id)).replace(/\[\[[^\]]*$|^[^[]*\]\]/, "").replace(/[`*|#>]/g, "").replace(/\s+/g, " ").trim();
-    return (start ? "…" : "") + named + "…";
+    return (start ? "…" : "") + plain(cut) + "…";
   }
 
   /* ---- the block ---- */
@@ -74,5 +77,5 @@
   if (window.matchMedia("(hover: hover)").matches) { document.addEventListener("mouseover", show); }
   window.addEventListener("hashchange", () => { card.hidden = true; });
 
-  Object.assign(PMO, { refs, trail, kindIcon });
+  Object.assign(PMO, { refs, trail, kindIcon, plain });
 })();

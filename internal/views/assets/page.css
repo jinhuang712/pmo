@@ -117,6 +117,8 @@ pre code { background: none; padding: 0; }
 .row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 36px; margin: 0 calc(-1 * var(--reach, 10px)); padding: 0 var(--reach, 10px); border-radius: 6px; }
 .row:hover, .row[aria-current], .row:has(.row-title[aria-current]) { background: var(--wash); }
 .row-title { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* What is done stays in sight and takes less room. */
+.row.is-done:not(.is-parent) { min-height: 30px; }
 .is-done .row-title { color: var(--ink-3); }
 .is-dropped .row-title { color: var(--ink-3); text-decoration: line-through; }
 .is-parent .row-title { font-weight: 600; }
@@ -130,6 +132,8 @@ pre code { background: none; padding: 0; }
 .fold:hover { color: var(--ink); }
 .is-folded { transform: rotate(-90deg); }
 .toc { display: flex; gap: 10px; align-items: center; min-height: 30px; margin: 0 -10px; padding: 0 10px; border-radius: 6px; }
+.toc-doc { margin-bottom: 14px; }
+.toc-doc:not(:first-child) { margin-top: 14px; }
 .toc:hover, .toc[aria-current] { background: var(--wash); }
 .toc-top { font-weight: 600; }
 .toc-num { flex: none; color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -163,7 +167,9 @@ pre code { background: none; padding: 0; }
 .block { --reach: 5px; margin: 8px -10px 0; padding: 3px 9px; border: 1px solid var(--line); border-radius: 8px; }
 
 /* ---- Board and Matrix ---- */
-.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 24px; align-items: start; overflow-x: auto; }
+.board { display: flex; gap: 24px; align-items: flex-start; overflow-x: auto; }
+.col { flex: 1 0 170px; min-width: 0; }
+.is-bare { flex: none; }
 .col-head { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; font-weight: 400; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
 .col-count { margin-left: auto; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 /* A tile can be pressed, so it has a box: its edge is what tells one item from the next when a title runs to two lines. */
@@ -179,7 +185,7 @@ pre code { background: none; padding: 0; }
 
 /* ---- the right pane: one item in full. Here a symbol sits beside its word, so this pane is also where the symbols are learned. ---- */
 .d-back { display: none; width: fit-content; padding: 6px; margin: -6px -6px 14px; color: var(--ink-2); }
-.d-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; color: var(--ink-3); font-size: 13px; }
+.d-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--ink-3); font-size: 13px; }
 .d-id { display: inline-flex; flex: none; align-items: center; gap: 7px; white-space: nowrap; font: 12px/18px var(--mono); color: var(--ink-3); }
 .d-id:hover { color: var(--ink); }
 .d-id-copy, .d-id-done { display: flex; }
@@ -188,7 +194,9 @@ pre code { background: none; padding: 0; }
 .is-copied .d-id-done { display: flex; }
 .d-title { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -.016em; margin: 8px 0; text-wrap: balance; }
 .d-lead { font-size: 15px; line-height: 23px; color: var(--ink-2); margin-bottom: 22px; }
-.d-lead::first-letter { text-transform: uppercase; }
+:is(.d-lead, .say-why):not(.is-code)::first-letter { text-transform: uppercase; }
+:is(.d-title, .ch) code { font-size: .88em; }
+.date, .is-short { white-space: nowrap; }
 .d-head { font-size: 13px; line-height: 20px; font-weight: 400; color: var(--ink-3); margin: 28px 0 4px; }
 /* The life of an item: the way it took is solid, and what is ahead is dotted. */
 .life { display: block; width: 100%; max-width: 384px; margin: 0 -8px 18px; font-size: 11.5px; }
@@ -248,7 +256,10 @@ pre code { background: none; padding: 0; }
 .say:hover, .say[aria-current] { background: var(--wash); }
 .say-title { font-weight: 600; }
 .say-why { display: block; color: var(--ink-2); max-width: 70ch; text-wrap: pretty; }
-.say-why::first-letter { text-transform: uppercase; }
+.is-subject:first-child { margin-top: 0; }
+/* With no reason under it, a saying is one line of a list. */
+.say:not(:has(.say-why)) { margin-bottom: 0; padding-block: 7px; }
+.say:not(:has(.say-why)) .say-title { font-weight: 400; }
 .is-done .say-title, .is-done .say-why { color: var(--ink-3); }
 
 /* ---- UI/UX: each screen as its picture ---- */
@@ -263,7 +274,12 @@ pre code { background: none; padding: 0; }
 .screen-count { margin-left: auto; color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
 
 /* ---- text that came from Markdown ---- */
-.prose { line-height: 22px; max-width: 68ch; overflow-wrap: anywhere; }
+/* Text keeps a length the eye can follow. Code, a table or a picture may use the whole pane. */
+.prose { --text: 68ch; line-height: 22px; overflow-wrap: anywhere; }
+.prose > * { max-width: var(--text); }
+.prose > :is(pre, table) { width: fit-content; min-width: min(100%, var(--text)); max-width: 100%; }
+.figure { display: block; max-width: 100%; border-radius: 6px; background: #FFFFFF; }
+.prose > p:has(> .figure:only-child) { max-width: 900px; }
 .prose p, .prose ul, .prose ol, .prose pre, .prose table, .prose blockquote { margin: 0 0 12px; }
 .prose ul, .prose ol { padding-left: 20px; }
 .prose li { margin-bottom: 2px; }
@@ -277,8 +293,7 @@ pre code { background: none; padding: 0; }
 .prose hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 
 /* ---- a doc, read whole ---- */
-.paper { max-width: 70ch; }
-.paper .prose { font-size: 15px; line-height: 25px; }
+.paper .prose { --text: 76ch; font-size: 15px; line-height: 25px; }
 .ch { font-size: 16px; line-height: 22px; font-weight: 600; letter-spacing: -.012em; margin: 34px 0 10px; }
 .ch-0 { font-size: 26px; line-height: 32px; letter-spacing: -.022em; margin: 8px 0 20px; }
 .ch-1 { font-size: 19px; line-height: 26px; margin-top: 44px; }
@@ -288,7 +303,9 @@ pre code { background: none; padding: 0; }
 @media (min-width: 901px) {
   .app[data-open]:not([data-shape="read"]) .list :is(.row-note, .row-rel, .gate-bar, .phase-name, .type-name, .leg:not(.is-gate.is-aim) .leg-name) { display: none; }
   .app[data-open]:not([data-shape="read"]) .detail { padding-inline: 48px; }
-  .app[data-open] .detail .prose { max-width: 76ch; font-size: 15px; line-height: 25px; }
+  .app[data-open] .detail .prose { --text: 76ch; font-size: 15px; line-height: 25px; }
+  .app[data-open] .line { --tall: 28px; margin-bottom: 24px; }
+  .app[data-open] .way-on { min-width: 6px; }
   .app[data-open] .d-title { font-size: 24px; line-height: 31px; }
 }
 

@@ -27,7 +27,12 @@ Issues
 ├── 💭 17 Nothing shows what waits for a person — a question to the owner, its options and the answer live only in a conversation  [decisions-unseen]
 ├── ✅ 18 A verified item need not say what proved it — on 2026-12-08, 24 of 33 verified features, issues and bugs had no text on their proof  [proof-missing]
 ├── 💭 19 The dashboard shows one branch — work in another worktree is invisible: on 2026-12-08 main lacked 17 items of this branch  [one-branch-seen]
-└── ✅ 20 Agreed features can sit outside the roadmap — 11 open features of the new model are delivered by no checkpoint, and pmo check does not say so  [features-off-road]
+├── ✅ 20 Agreed features can sit outside the roadmap — 11 open features of the new model are delivered by no checkpoint, and pmo check does not say so  [features-off-road]
+├── 💭 21 A large checkpoint has no parts — a real roadmap has two levels, and pmo keeps one  [checkpoint-parts]
+├── ⬜ 22 New work under an old feature makes a reached checkpoint look unfinished — a feature goes back to building when a part is added to it, and the checkpoint that delivered it long ago is told so  [reached-then-reopened]
+├── 💭 23 A goal with a number has no kind — a measured target, its last value and the checkpoints it guards are text in a doc  [goals-have-no-kind]
+├── ⬜ 24 A long list of decisions has no order to read it by — 98 decisions stand in one flat list, with no groups and no dates  [long-decision-list]
+└── ⬜ 25 A project that moves to pmo is reminded of every old proof — work that was done before pmo has no proof field, and the reminder counts all of it  [proof-reminder-floods]
 ```
 
 ---
@@ -247,6 +252,8 @@ checkpoints have one level since 2026-12-08, so there is no 1.1 to draw
 
 a question to the owner, its options and the answer live only in a conversation
 
+grafical keeps 22 open questions for its owner and 3 ideas in a list of their own. In the trial store of 2026-12-08 they became issues at `idea` or `on-hold` with a tag, where they stand among the work.
+
 **Relates** (1):
 
 - ✅ [5.11 UI and UX](FEATURES.md#uiux)
@@ -282,6 +289,71 @@ work in another worktree is invisible: on 2026-12-08 main lacked 17 items of thi
 
 **Proof**: TestCheckRemindsAndDoesNotFail
 
+---
+
+### 21 A large checkpoint has no parts
+<a id="checkpoint-parts"></a>
+
+`checkpoint-parts` · 💭 idea · P1
+
+a real roadmap has two levels, and pmo keeps one
+
+Found on 2026-12-08 by loading the plan of grafical into a trial store. Its 10 checkpoints hold 52 parts, such as "The default look" and "More shapes" in "A good picture with nothing tuned". Each part has its own work, its own order and its own exit criteria. In pmo the parts became text in the body of the checkpoint, and the 35 items of that checkpoint lie in one list with nothing that says which part comes first.
+
+The owner chose one level of checkpoints before this was seen on a real project.
+
+**Relates** (1):
+
+- ✅ [5.7 Phases of a checkpoint](FEATURES.md#checkpoint-phases)
+
+---
+
+### 22 New work under an old feature makes a reached checkpoint look unfinished
+<a id="reached-then-reopened"></a>
+
+`reached-then-reopened` · ⬜ agreed · P1
+
+a feature goes back to building when a part is added to it, and the checkpoint that delivered it long ago is told so
+
+Found on 2026-12-08 by loading the plan of grafical into a trial store. Two checkpoints ended weeks ago, and 6 of 48 and 5 of 52 of the items they deliver are not verified. Each is a feature that was delivered and later got more planned under it or a gap found in it. `pmo check` reminds of both checkpoints, though nothing is wrong.
+
+**Relates** (1):
+
+- ✅ [5.7 Phases of a checkpoint](FEATURES.md#checkpoint-phases)
+
+---
+
+### 23 A goal with a number has no kind
+<a id="goals-have-no-kind"></a>
+
+`goals-have-no-kind` · 💭 idea · P2
+
+a measured target, its last value and the checkpoints it guards are text in a doc
+
+Found on 2026-12-08 by loading the plan of grafical into a trial store. It has 20 goals, such as a command under 400 ms, each with a status and a last measurement, and most of its checkpoints name the goals that must pass. They came in as sections of a doc, so no view shows which goal is not met or what it holds up.
+
+---
+
+### 24 A long list of decisions has no order to read it by
+<a id="long-decision-list"></a>
+
+`long-decision-list` · ⬜ agreed · P2
+
+98 decisions stand in one flat list, with no groups and no dates
+
+Found on 2026-12-08 by loading the plan of grafical into a trial store. Its own index sorts the 98 decisions into 10 groups, such as places, edges and answers, and gives the date of each. pmo keeps the groups as tags, and neither `DECISIONS.md` nor the dashboard uses them. `DECISIONS.md` is 242 KB.
+
+---
+
+### 25 A project that moves to pmo is reminded of every old proof
+<a id="proof-reminder-floods"></a>
+
+`proof-reminder-floods` · ⬜ agreed · P3
+
+work that was done before pmo has no proof field, and the reminder counts all of it
+
+Found on 2026-12-08 by loading the plan of grafical into a trial store. `pmo check` reminds of 141 verified items with no proof. A person cannot tell a new slip from the old ones.
+
 ## Bugs
 
 ```
@@ -290,7 +362,8 @@ Bugs
 ├── ⬜ 2 A title with letters outside ASCII gives a poor ID — "Café menu" becomes caf-menu, and a title with no Latin letters gives none  [non-ascii-titles]
 ├── ✅ 3 Import changes a file that does not start with its title — a file with no level-1 heading gets one, and text before the title moves below it  [import-odd-files]
 ├── ✅ 4 A hand-written file was written over — the first item of a kind replaced a file such as ISSUES.md that pmo had not written  [hand-file-lost]
-└── ✅ 5 The end-to-end tests could pass on an old result — go's test cache did not see the built program  [e2e-cached]
+├── ✅ 5 The end-to-end tests could pass on an old result — go's test cache did not see the built program  [e2e-cached]
+└── ✅ 6 The dashboard misread a large plan — issues were counted as features, names on the line ran into each other, and titles showed raw backticks  [dashboard-at-scale]
 ```
 
 ---
@@ -345,3 +418,20 @@ the first item of a kind replaced a file such as ISSUES.md that pmo had not writ
 go's test cache did not see the built program
 
 **Proof**: go test ./... runs internal/e2e again after a change of internal/cli
+
+---
+
+### 6 The dashboard misread a large plan
+<a id="dashboard-at-scale"></a>
+
+`dashboard-at-scale` · ✅ verified · P1
+
+issues were counted as features, names on the line ran into each other, and titles showed raw backticks
+
+Found on 2026-12-08 by loading the plan of grafical into a trial store. Issues and bugs that a checkpoint delivers have a block of their own now, a name on the line is at least as wide as its longest word, and code in a title is drawn as code everywhere.
+
+**Proof**: offscreen pictures of the dashboard of a project of 457 items
+
+**Relates** (1):
+
+- ❔ [3.5 The pmo dashboard](FEATURES.md#html-page)

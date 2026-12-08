@@ -24,7 +24,7 @@
     const gate = it.kind === "milestone", now = it === at.here, end = gate && it === at.last;
     return h("div", { class: "leg" + look(it, at) + (gate ? " is-gate" : "") + (end ? " is-end" : ""), style: now ? "flex-grow:" + NOW_ROOM : null },
       h("div", { class: "run" }, gate ? held(it, at) : node(it, at), end ? null : way(it)),
-      h("a", { class: "leg-name", href: hashFor({ id: it.id }), "data-peek": it.id, tabindex: "-1", text: it.title }));
+      h("a", { class: "leg-name", href: hashFor({ id: it.id }), "data-peek": it.id, tabindex: "-1" }, PMO.ticks(it.title)));
   }
   // road: the checkpoints and milestones in order. here: the checkpoint the project is at.
   function line(root, said, { road, here }) {

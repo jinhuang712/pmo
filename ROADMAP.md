@@ -87,7 +87,9 @@ no doc of a project is written by hand
 
 Every doc of this project is written by pmo from the store since 2026-12-08, and `CLAUDE.md`, a one-line loader, is the only file still kept by hand.
 
-Not yet proven: [5.2 Modules](FEATURES.md#modules) on a real project, and [3 Import changes a file that does not start with its title](ISSUES.md#import-odd-files) for files that do not start with their title.
+Not yet proven: [5.2 Modules](FEATURES.md#modules) on a real project.
+
+On 2026-12-08 a trial store took in all of the plan of grafical and 22 of its docs. It has one roadmap and no modules, so it does not prove [5.2 Modules](FEATURES.md#modules).
 
 **Delivers** (6):
 

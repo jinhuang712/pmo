@@ -173,6 +173,26 @@ parent: keeping-items
 
 rank: j
 
+== checkpoint-parts
+kind: issue
+
+title: A large checkpoint has no parts
+
+summary: a real roadmap has two levels, and pmo keeps one
+
+status: idea
+
+priority: P1
+
+rank: zzzw
+
+link: relates checkpoint-phases
+
+---
+Found on 2026-12-08 by loading the plan of grafical into a trial store. Its 10 checkpoints hold 52 parts, such as "The default look" and "More shapes" in "A good picture with nothing tuned". Each part has its own work, its own order and its own exit criteria. In pmo the parts became text in the body of the checkpoint, and the 35 items of that checkpoint lie in one list with nothing that says which part comes first.
+
+The owner chose one level of checkpoints before this was seen on a real project.
+
 == checkpoint-phases
 kind: feature
 
@@ -865,6 +885,26 @@ parent: method
 
 rank: m
 
+== dashboard-at-scale
+kind: bug
+
+title: The dashboard misread a large plan
+
+summary: issues were counted as features, names on the line ran into each other, and titles showed raw backticks
+
+status: verified
+
+proof: offscreen pictures of the dashboard of a project of 457 items
+
+priority: P1
+
+rank: zzzzj
+
+link: relates html-page
+
+---
+Found on 2026-12-08 by loading the plan of grafical into a trial store. Issues and bugs that a checkpoint delivers have a block of their own now, a name on the line is at least as wide as its longest word, and code in a title is drawn as code everywhere.
+
 == dashboard-flat-checkpoints
 kind: issue
 
@@ -933,6 +973,9 @@ priority: P1
 rank: zz
 
 link: relates uiux
+
+---
+grafical keeps 22 open questions for its owner and 3 ideas in a list of their own. In the trial store of 2026-12-08 they became issues at `idea` or `on-hold` with a tag, where they stand among the work.
 
 == delivery-tasks
 kind: feature
@@ -1075,7 +1118,9 @@ link: delivers narrative-docs
 ---
 Every doc of this project is written by pmo from the store since 2026-12-08, and `CLAUDE.md`, a one-line loader, is the only file still kept by hand.
 
-Not yet proven: [[modules]] on a real project, and [[import-odd-files]] for files that do not start with their title.
+Not yet proven: [[modules]] on a real project.
+
+On 2026-12-08 a trial store took in all of the plan of grafical and 22 of its docs. It has one roadmap and no modules, so it does not prove [[modules]].
 
 == docs-never-conflict
 kind: feature
@@ -1434,6 +1479,22 @@ link: blocks others-can-use
 ---
 This limits [[merge-by-item]] to merges done where pmo is installed.
 
+== goals-have-no-kind
+kind: issue
+
+title: A goal with a number has no kind
+
+summary: a measured target, its last value and the checkpoints it guards are text in a doc
+
+status: idea
+
+priority: P2
+
+rank: zzzy
+
+---
+Found on 2026-12-08 by loading the plan of grafical into a trial store. It has 20 goals, such as a command under 400 ms, each with a status and a last measurement, and most of its checkpoints name the goals that must pass. They came in as sections of a doc, so no view shows which goal is not met or what it holds up.
+
 == hand-file-lost
 kind: bug
 
@@ -1686,6 +1747,22 @@ proof: TestListIsInTreeOrderWithNumbers
 parent: asking
 
 rank: j
+
+== long-decision-list
+kind: issue
+
+title: A long list of decisions has no order to read it by
+
+summary: 98 decisions stand in one flat list, with no groups and no dates
+
+status: agreed
+
+priority: P2
+
+rank: zzzz
+
+---
+Found on 2026-12-08 by loading the plan of grafical into a trial store. Its own index sorts the 98 decisions into 10 groups, such as places, edges and answers, and gives the date of each. pmo keeps the groups as tags, and neither `DECISIONS.md` nor the dashboard uses them. `DECISIONS.md` is 242 KB.
 
 == manages-itself
 kind: checkpoint
@@ -2202,6 +2279,22 @@ priority: P1
 
 rank: zzi
 
+== proof-reminder-floods
+kind: issue
+
+title: A project that moves to pmo is reminded of every old proof
+
+summary: work that was done before pmo has no proof field, and the reminder counts all of it
+
+status: agreed
+
+priority: P3
+
+rank: zzzzi
+
+---
+Found on 2026-12-08 by loading the plan of grafical into a trial store. `pmo check` reminds of 141 verified items with no proof. A person cannot tell a new slip from the old ones.
+
 == proposal
 kind: doc
 
@@ -2466,6 +2559,24 @@ Found on 2026-12-08, the first time an agent reported on this project: it called
 An ID is now a name such as `docs-in-store`, chosen when the item is made. `pmo rename` changes one that no longer fits, and the item keeps its former names.
 
 Proven on 2026-12-08: all 49 items of this project were renamed with `pmo rename`, and `pmo check` and `pmo render --check` both pass.
+
+== reached-then-reopened
+kind: issue
+
+title: New work under an old feature makes a reached checkpoint look unfinished
+
+summary: a feature goes back to building when a part is added to it, and the checkpoint that delivered it long ago is told so
+
+status: agreed
+
+priority: P1
+
+rank: zzzx
+
+link: relates checkpoint-phases
+
+---
+Found on 2026-12-08 by loading the plan of grafical into a trial store. Two checkpoints ended weeks ago, and 6 of 48 and 5 of 52 of the items they deliver are not verified. Each is a feature that was delivered and later got more planned under it or a gap found in it. `pmo check` reminds of both checkpoints, though nothing is wrong.
 
 == readable-ids
 kind: decision

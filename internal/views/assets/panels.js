@@ -54,7 +54,7 @@
     const hide = PMO.openOnly(), shown = all.filter((t) => !isAway(t) && (!hide || isOpen(t))), owner = (t) => into(t, "delivers")[0];
     openFirst(ofKind("checkpoint")).concat([undefined]).forEach((cp) => {
       const rows = openFirst(shown.filter((t) => owner(t) === cp));
-      if (rows.length) { add(root, [head(cp ? [PMO.markOf(cp), cp.title] : "No checkpoint"), rows.map((t) => row(t, { note: t.summary }))]); }
+      if (rows.length) { add(root, [head(cp ? [PMO.markOf(cp), PMO.ticks(cp.title)] : "No checkpoint"), rows.map((t) => row(t, { note: t.summary }))]); }
     });
     if (!hide) { add(root, awayBlocks("tasks", all, (t) => row(t, { note: t.summary }))); }
   }
@@ -69,7 +69,7 @@
   /* ---- Issues: the open problems, the worst first. What is closed follows, and what is put away starts shut. ---- */
   // An issue that blocks a checkpoint says which, behind the symbol of the roadmap.
   function issueRow(it) {
-    const blocks = out(it, "blocks").map((t) => h("span", { class: "row-rel" }, icon("roadmap", { title: "blocks" }), t.title));
+    const blocks = out(it, "blocks").map((t) => h("span", { class: "row-rel" }, icon("roadmap", { title: "blocks" }), PMO.ticks(t.title)));
     return row(it, { note: it.summary, meta: [blocks, it.kind === "bug" ? icon("bug", { title: "bug", cls: "is-quiet" }) : null] });
   }
   function issueList(root, all) {

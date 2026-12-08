@@ -427,6 +427,10 @@ a page that shows the same items to a person
 - ❔ [4 One item in full](UIUX.md#item-pane)
 - ❔ [6 The dashboard on a phone](UIUX.md#phone-page)
 
+**Relates** (1):
+
+- ✅ [6 The dashboard misread a large plan](ISSUES.md#dashboard-at-scale)
+
 ### 3.6 A doc for issues and bugs
 <a id="issue-doc"></a>
 
@@ -641,6 +645,11 @@ a checkpoint moves through a life of its own, such as planning, implementation, 
 
 - [4 Checkpoints have one level](DECISIONS.md#one-level)
 - [6 The phase of a checkpoint is read from its work](DECISIONS.md#phase-from-work)
+
+**Relates** (2):
+
+- 💭 [21 A large checkpoint has no parts](ISSUES.md#checkpoint-parts)
+- ⬜ [22 New work under an old feature makes a reached checkpoint look unfinished](ISSUES.md#reached-then-reopened)
 
 ### 5.8 Milestones
 <a id="milestones"></a>

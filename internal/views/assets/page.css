@@ -257,10 +257,11 @@ pre code { background: none; padding: 0; }
 .contents-label { margin: 0 0 6px -10px; color: var(--ink-3); font-size: 13px; }
 .contents .toc { flex: none; width: calc(100% + 20px); text-align: left; }
 .contents .ties-count { margin-left: auto; font-weight: 400; font-size: 13px; }
-.contents-part { flex: none; margin: 0 -10px 8px; padding: 0 10px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--rail) transparent; }
+/* A list that is cut at its end fades there, over the room under its last line. */
+.contents-part { flex: none; margin: 0 -10px; padding: 0 10px 12px; overflow: auto; mask-image: linear-gradient(#000 calc(100% - 12px), transparent); scrollbar-width: thin; scrollbar-color: var(--rail) transparent; }
 /* On a low screen a long list of items gives way and the groups do not. A few lines of it stay. */
 .contents-part:has(> :nth-child(4)) { flex-shrink: 1; min-height: 96px; }
-.contents .toc-item { display: block; padding: 5px 10px 5px 24px; font-size: 13px; line-height: 18px; color: var(--ink-2); text-wrap: pretty; }
+.contents .toc-item { display: block; height: 28px; min-height: 0; padding: 0 10px 0 24px; font-size: 13px; line-height: 28px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .toc-item[aria-current] { color: var(--ink); }
 .contents code { background: none; padding: 0; font-size: .92em; }
 

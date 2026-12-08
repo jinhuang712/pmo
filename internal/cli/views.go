@@ -139,7 +139,7 @@ func (c *call) summary() error {
 		if err != nil {
 			return err
 		}
-		s, err := views.MakeSummary(x, c.p, filepath.Base(filepath.Dir(path)), id)
+		s, err := views.MakeSummary(x, c.p, projectName(filepath.Dir(path)), id)
 		if err != nil {
 			return err
 		}

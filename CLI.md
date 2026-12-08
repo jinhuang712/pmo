@@ -201,7 +201,7 @@ Prints the items by stage: one block for each status of the preset that has item
 ### ✅ `pmo summary`
 <a id="cli-pmo-summary"></a>
 
-Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with its phase and how many of the items it delivers are verified; the next milestone that is not cleared; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module.
+Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with its phase and how many of the items it delivers are verified; the next milestone that is not cleared; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
 
 The phase of a checkpoint is read from its work, so nobody has to keep it up to date:
 
@@ -220,10 +220,15 @@ An item that is `not-planned` or `archived` is not owed and does not count. One 
 
 Prints the open features as a grid of class against effort, so that what is worth much and costs little stands out. Each cell lists the IDs in it. A feature with no class counts as `normal`, and one with no effort stands in a last column. `--in <id>` narrows it.
 
-### ✅ `pmo html`
-<a id="cli-pmo-html"></a>
+### ✅ `pmo dashboard`
+<a id="cli-pmo-dashboard"></a>
 
-Writes one HTML file that shows the project to a person: the summary, the board, the tree of each kind and each item in full. The file holds everything it needs, loads nothing from a network and is read with any browser. It can filter by module, kind, status, priority, class, effort and tag, and search the text.
+Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
+
+The file holds everything it needs, loads nothing from a network and is read with any browser:
+
+- **Pictures** that hang on items are inside the file, up to 2 MB each and 16 MB in all. Any other file is named with its path and size.
+- **Times** come from the git history of the store on the current branch, since the store keeps none. A change that is not committed counts as made now, and outside git there are no times.
 
 `--out <file>` names the file. Without it, the file is `pmo.html` next to the store, which `init` adds to `.gitignore`: it is a view for one moment and not a doc of the project.
 

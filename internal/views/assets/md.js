@@ -1,5 +1,4 @@
 // A small Markdown renderer that builds nodes and never markup.
-// It is the renderer of the current page (internal/views/assets/page.html), cut into smaller functions.
 (function () {
   "use strict";
   const { h, byId, hashFor } = PMO;

@@ -1,0 +1,220 @@
+// Package history reads from git when each item of a store was added, last changed and moved from stage to stage.
+// The store keeps no times of its own: git has them, and a time in the store would conflict at every merge.
+package history
+
+import (
+	"bufio"
+	"bytes"
+	"fmt"
+	"io"
+	"os/exec"
+	"path/filepath"
+	"reflect"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jinhuang712/pmo/internal/store"
+)
+
+// Move is the moment at which an item came to a status.
+type Move struct {
+	Status string
+	At     int64
+}
+
+// Times are the moments of one item, in seconds since 1970. Added is 0 when the item is older than what was read.
+type Times struct {
+	Added, Changed int64
+	Moves          []Move
+}
+
+// maxBytes is how much of the past is read. The oldest versions are left out first, since the page has to be made in seconds.
+const maxBytes = 256 * 1024 * 1024
+
+// version is the store as one commit left it.
+type version struct {
+	blob string // the name that git has for it: <commit>:<path>
+	at   int64
+	size int
+}
+
+// Git makes a git command that runs in the folder of the store.
+type Git func(args ...string) *exec.Cmd
+
+// Read gives the times of the items of cur, the store as it is on disk at path. What is not committed yet counts as changed now.
+// Outside git, and when git cannot answer, there are no times.
+func Read(git Git, path string, cur *store.Model, now time.Time) map[string]*Times {
+	versions, whole, err := list(git, filepath.Base(path))
+	if err != nil || len(versions) == 0 {
+		return nil
+	}
+	w := &walk{times: map[string]*Times{}, last: store.New()}
+	err = readAll(git, versions, func(v version, m *store.Model) {
+		w.step(m, v.at)
+		if !whole {
+			w.forgetAdded()
+			whole = true
+		}
+	})
+	if err != nil {
+		return nil
+	}
+	w.step(cur, now.Unix())
+	return w.times
+}
+
+// list names the versions of the store on this branch, the oldest first, and says whether they are all of them.
+// A merge counts as one step, at the time it was made, since that is when its changes came to this branch.
+func list(git Git, file string) (versions []version, whole bool, err error) {
+	out, err := git("log", "--first-parent", "--format=%H %at", "--", file).Output()
+	if err != nil {
+		return nil, false, err
+	}
+	prefix, err := git("rev-parse", "--show-prefix").Output()
+	if err != nil {
+		return nil, false, err
+	}
+	var all []version
+	for line := range strings.Lines(string(out)) {
+		sha, at, _ := strings.Cut(strings.TrimSpace(line), " ")
+		seconds, err := strconv.ParseInt(at, 10, 64)
+		if err != nil {
+			return nil, false, err
+		}
+		all = append(all, version{blob: sha + ":" + strings.TrimSpace(string(prefix)) + file, at: seconds})
+	}
+	return newest(git, all)
+}
+
+// newest keeps the versions that fit in maxBytes, and turns them round so that the oldest comes first.
+func newest(git Git, all []version) (kept []version, whole bool, err error) {
+	if len(all) == 0 {
+		return nil, true, nil
+	}
+	cmd := git("cat-file", "--batch-check=%(objectsize)")
+	cmd.Stdin = strings.NewReader(names(all))
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, false, err
+	}
+	sizes := strings.Split(string(out), "\n")
+	total := 0
+	for i, v := range all {
+		// A commit that removed the store has no version of it, and git says so in place of a size.
+		size, err := strconv.Atoi(sizes[i])
+		if err != nil {
+			continue
+		}
+		if total += size; total > maxBytes {
+			return kept, false, nil
+		}
+		v.size = size
+		kept = append([]version{v}, kept...)
+	}
+	return kept, true, nil
+}
+
+func names(versions []version) string {
+	var b strings.Builder
+	for _, v := range versions {
+		b.WriteString(v.blob)
+		b.WriteByte('\n')
+	}
+	return b.String()
+}
+
+// readAll reads every version through one git process and gives each to fn. A version that does not parse, such as
+// one with merge markers, is passed over.
+func readAll(git Git, versions []version, fn func(version, *store.Model)) error {
+	cmd := git("cat-file", "--batch")
+	cmd.Stdin = strings.NewReader(names(versions))
+	pipe, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	in := bufio.NewReader(pipe)
+	for _, v := range versions {
+		data, err := readBlob(in, v.size)
+		if err != nil {
+			_ = cmd.Process.Kill()
+			_ = cmd.Wait()
+			return err
+		}
+		if m, err := store.Parse(data); err == nil {
+			fn(v, m)
+		}
+	}
+	return cmd.Wait()
+}
+
+// readBlob reads one answer of git cat-file: a line about the blob, its bytes, and the end of a line.
+func readBlob(in *bufio.Reader, size int) ([]byte, error) {
+	head, err := in.ReadString('\n')
+	if err != nil {
+		return nil, err
+	}
+	if !strings.HasSuffix(strings.TrimSpace(head), " "+strconv.Itoa(size)) {
+		return nil, fmt.Errorf("git cat-file said %q", head)
+	}
+	data := make([]byte, size+1)
+	if _, err := io.ReadFull(in, data); err != nil {
+		return nil, err
+	}
+	return bytes.TrimSuffix(data, []byte("\n")), nil
+}
+
+// walk goes from one version of the store to the next and notes what changed.
+type walk struct {
+	times map[string]*Times
+	last  *store.Model
+}
+
+func (w *walk) step(m *store.Model, at int64) {
+	next := make(map[string]*Times, len(m.Items))
+	for id, it := range m.Items {
+		was, old := w.before(it)
+		t := w.times[was]
+		switch {
+		case old == nil || t == nil:
+			t, old = &Times{Added: at, Changed: at}, &store.Item{}
+		case !same(old, it):
+			t.Changed = at
+		}
+		if it.Status != "" && it.Status != old.Status {
+			t.Moves = append(t.Moves, Move{it.Status, at})
+		}
+		next[id] = t
+	}
+	w.times, w.last = next, m
+}
+
+// before finds an item in the version before, also under an ID that it had then.
+func (w *walk) before(it *store.Item) (string, *store.Item) {
+	if old := w.last.Items[it.ID]; old != nil {
+		return it.ID, old
+	}
+	for _, id := range it.Was {
+		if old := w.last.Items[id]; old != nil {
+			return id, old
+		}
+	}
+	return "", nil
+}
+
+// same reports whether nothing of an item changed. Its rank does not count: it changes when a neighbour moves.
+func same(a, b *store.Item) bool {
+	x, y := *a, *b
+	x.Rank, y.Rank = "", ""
+	return reflect.DeepEqual(x, y)
+}
+
+// forgetAdded drops what the first version says when older ones were left out: an item in it may be older than it.
+func (w *walk) forgetAdded() {
+	for _, t := range w.times {
+		t.Added, t.Moves = 0, nil
+	}
+}

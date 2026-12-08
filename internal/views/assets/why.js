@@ -1,0 +1,49 @@
+// The three panels that keep what the work rests on. A decision says why, a design is a rule, and a screen is what a person sees.
+(function () {
+  "use strict";
+  const { h, add, hashFor, ofKind, out, into, openFirst, isAway, isClosed, ticks, icon, statusIcon, block, awayBlocks, empty } = PMO;
+
+  /* ---- Decisions and Designs: the choice or the rule, and under it the reason in full, since the reason is what is looked up ---- */
+  function isReplaced(it) { return into(it, "replaces").length > 0; }
+  function addedAt(it) { return it.time ? it.time.added || it.time.changed : 0; }
+  // Where it lands: the number of items that a decision shapes, or the decision behind a rule.
+  function say(it) {
+    const shaped = out(it, "shapes").length;
+    return h("a", { class: "say" + (isReplaced(it) ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
+      PMO.kindIcon(it), h("span", { class: "say-title" }, ticks(it.title)),
+      h("span", { class: "row-meta" }, shaped ? h("span", { title: "shapes " + PMO.plural(shaped, "item", "items"), text: shaped }) : null, PMO.when(it)),
+      it.summary ? h("span", { class: "say-why" }, ticks(it.summary)) : null);
+  }
+  function sayings(root, items) {
+    const replaced = items.filter(isReplaced);
+    add(root, [items.filter((it) => !isReplaced(it)).map(say), block(root.id + ":" + items[0].kind, null, replaced.map(say), { one: "replaced", shut: true })]);
+  }
+  function decisions(root) {
+    const all = ofKind("decision");
+    if (!all.length) { root.appendChild(empty("No decision is kept yet. Keep a choice that shapes what the product does, with its reason:", "pmo add decision \"<what was chosen>\" --summary \"<why>\"")); return; }
+    sayings(root, all.toSorted((a, b) => addedAt(b) - addedAt(a) || b.pos - a.pos));
+  }
+  function designs(root) {
+    const all = ofKind("design");
+    if (!all.length) { root.appendChild(empty("No rule is kept yet. Keep a rule that all later work must follow:", "pmo add design \"<the rule>\" --summary \"<why>\"")); return; }
+    sayings(root, all);
+  }
+
+  /* ---- UI/UX: each screen as its picture ---- */
+  function cover(it) {
+    const shot = it.files.findLast((f) => f.src);
+    return h("span", { class: "cover" }, shot ? h("img", { class: "cover-img", src: shot.src, alt: "" }) : icon("uiux", { cls: "is-quiet" }));
+  }
+  function card(it) {
+    return h("a", { class: "screen" + (isClosed(it.status) ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
+      cover(it), h("span", { class: "screen-name" }, statusIcon(it.status), h("span", { class: "row-title" }, ticks(it.title)), it.files.length > 1 ? h("span", { class: "screen-count", text: it.files.length }) : null));
+  }
+  function uiux(root) {
+    const all = ofKind("screen"), live = all.filter((it) => !isAway(it) && !(PMO.openOnly() && isClosed(it.status)));
+    if (!all.length) { root.appendChild(empty("No screen is kept yet. Keep what a person sees, with its pictures and the options that were tried:", "pmo add screen \"<the place in the product>\"")); return; }
+    root.appendChild(h("div", { class: "screens" }, openFirst(live).map(card)));
+    if (!PMO.openOnly()) { add(root, awayBlocks("uiux", all, (it) => PMO.row(it, { note: it.summary }))); }
+  }
+
+  Object.assign(PMO.panels, { decisions: { render: decisions }, designs: { render: designs }, uiux: { render: uiux } });
+})();

@@ -409,6 +409,29 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 - a feature is being built, and a screen that draws it has no picked option
 - a file that hangs on an item is missing
 
+== cli-pmo-dashboard
+kind: section
+
+title: ✅ `pmo dashboard`
+
+parent: cli-commands
+
+rank: tl
+
+was: cli-pmo-html
+
+---
+Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
+
+The file holds everything it needs, loads nothing from a network and is read with any browser:
+
+- **Pictures** that hang on items are inside the file, up to 2 MB each and 16 MB in all. Any other file is named with its path and size.
+- **Times** come from the git history of the store on the current branch, since the store keeps none. A change that is not committed counts as made now, and outside git there are no times.
+
+`--out <file>` names the file. Without it, the file is `pmo.html` next to the store, which `init` adds to `.gitignore`: it is a view for one moment and not a doc of the project.
+
+Prints the path of the file. pmo never opens it.
+
 == cli-pmo-edit-id-old-text-new-text
 kind: section
 
@@ -434,22 +457,6 @@ rank: si
 
 ---
 Searches titles, summaries and bodies for the words of `<text>`. Prints two lines for each item found, best first: `<id>  <kind>  <title>`, and the place where the words stand, with a few words around it. `--kind <k>` and `--in <id>` narrow it as in `list`. Finding nothing is not a failure.
-
-== cli-pmo-html
-kind: section
-
-title: ✅ `pmo html`
-
-parent: cli-commands
-
-rank: tl
-
----
-Writes one HTML file that shows the project to a person: the summary, the board, the tree of each kind and each item in full. The file holds everything it needs, loads nothing from a network and is read with any browser. It can filter by module, kind, status, priority, class, effort and tag, and search the text.
-
-`--out <file>` names the file. Without it, the file is `pmo.html` next to the store, which `init` adds to `.gitignore`: it is a view for one moment and not a doc of the project.
-
-Prints the path of the file. pmo never opens it.
 
 == cli-pmo-import-file
 kind: section
@@ -669,7 +676,7 @@ parent: cli-commands
 rank: tj
 
 ---
-Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with its phase and how many of the items it delivers are verified; the next milestone that is not cleared; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module.
+Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with its phase and how many of the items it delivers are verified; the next milestone that is not cleared; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
 
 The phase of a checkpoint is read from its work, so nobody has to keep it up to date:
 
@@ -1435,7 +1442,7 @@ title: When things happened
 
 summary: when an item was added and last changed, and when it reached each stage
 
-status: agreed
+status: building
 
 priority: P1
 

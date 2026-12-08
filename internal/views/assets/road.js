@@ -2,7 +2,7 @@
 // The road starts where the project stands now and runs on to what is ahead, on a broken line. What is reached follows, quieter.
 (function () {
   "use strict";
-  const { h, add, hashFor, isClosed, isOpen, isAway, ofKind, out, into, openFirst, plural } = PMO;
+  const { h, add, hashFor, isClosed, isOpen, isAway, ofKind, out, into, openFirst, plural, P } = PMO;
   const { row, parent, block, awayBlocks, icon, statusIcon, ring, empty, verified } = PMO;
   const NODE = 28, SMALL = 16;
   const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
@@ -17,35 +17,24 @@
     return fs.length ? done / fs.length : 0;
   }
 
-  /* ---- the phase of a checkpoint: read from its work, so nobody has to keep it up to date ---- */
-  const PHASES = ["planning", "implementation", "testing", "delivery", "delivered"];
-  function past(it, stage) { return PMO.LINE.indexOf(it.from || it.status) >= PMO.LINE.indexOf(stage); }
-  function proven(cp, fs) { return verified(fs) === fs.length && !blockers(cp).length; }
-  // Planning until work starts, implementation until every feature is said to be done, testing until all of it is proven,
-  // and delivery until a release ships it.
-  function phase(cp) {
-    const { fs } = progress(cp), features = fs.filter((f) => f.kind !== "task");
-    if (into(cp, "ships").length) { return "delivered"; }
-    if (!fs.some((f) => past(f, "building"))) { return "planning"; }
-    if (!features.every((f) => past(f, "claimed"))) { return "implementation"; }
-    return proven(cp, fs) ? "delivery" : "testing";
-  }
+  /* ---- the phase of a checkpoint, which pmo reads from its work ---- */
   // Four marks, full up to the phase the checkpoint is in, and its name. Once it is delivered, the tag that shipped it.
   function phaseMark(cp) {
-    const tags = into(cp, "ships"), now = phase(cp), at = PHASES.indexOf(now);
+    const tags = into(cp, "ships").filter((t) => isClosed(t.status)), now = cp.phase, at = P.phases.indexOf(now);
     if (tags.length) { return tags.map((t) => h("a", { class: "tag", href: hashFor({ id: t.id }) }, icon("tag"), t.title)); }
-    return h("span", { class: "phase", title: now }, PHASES.slice(0, -1).map((_, i) => h("span", { class: "pip" + (i > at ? "" : " is-on") })), h("span", { class: "phase-name", text: now }));
+    return h("span", { class: "phase", title: now }, P.phases.slice(0, -1).map((_, i) => h("span", { class: "pip" + (i > at ? "" : " is-on") })), h("span", { class: "phase-name", text: now }));
   }
 
   /* ---- the road: checkpoints and milestones in one order ---- */
-  function road() { return ofKind("checkpoint", "milestone"); }
+  // Each module has a road of its own, and so do the items in no module.
+  function roadOf(module) { return PMO.DATA.items.filter((it) => (it.kind === "checkpoint" || it.kind === "milestone") && it.module === module); }
   function gateMark(m, cls) { const done = isClosed(m.status); return icon("gate", { title: done ? "cleared" : "not cleared yet", cls: (done ? "st-verified" : "is-quiet") + (cls || "") }); }
   // What line.js draws on top, as a sentence for a reader who cannot see it.
   function roadmapSaid(cps, here) {
     const reached = cps.filter((c) => isClosed(c.status)).length;
     if (reached === cps.length) { return "Every checkpoint is reached."; }
     const { fs, done } = progress(here), bl = blockers(here).length;
-    const where = "The " + (ORDINALS[cps.indexOf(here)] || "next") + " is in " + phase(here) + ", with " + done + " of its " + plural(fs.length, "feature or task", "features and tasks") + " verified";
+    const where = "The " + (ORDINALS[cps.indexOf(here)] || "next") + " is in " + here.phase + ", with " + done + " of its " + plural(fs.length, "feature or task", "features and tasks") + " verified";
     return reached + " of " + cps.length + " checkpoints are reached. " + where + (bl ? ", and " + plural(bl, "open item blocks", "open items block") + " it." : ".");
   }
 
@@ -82,20 +71,27 @@
       h("a", { class: "row" + (isClosed(m.status) ? " is-done" : ""), href: hashFor({ id: m.id }), "data-id": m.id },
         h("span", { class: "row-title gate-name", text: m.title }), h("span", { class: "gate-bar", text: m.summary }), h("span", { class: "gate-line" })));
   }
+  function drawRoad(root, road) {
+    const cps = road.filter((it) => it.kind === "checkpoint"), here = PMO.current(road), draw = (it) => (it.kind === "milestone" ? gate(it) : stop(it, here));
+    PMO.line(root, roadmapSaid(cps, here), { road, here });
+    root.appendChild(h("div", { class: "road" }, road.filter(isOpen).map(draw)));
+    root.appendChild(h("div", { class: "road road-behind" }, road.filter((it) => !isOpen(it)).map(draw)));
+  }
   function roadmap(root) {
-    const cps = ofKind("checkpoint"), here = PMO.current(), draw = (it) => (it.kind === "milestone" ? gate(it) : stop(it, here));
-    if (!cps.length) { root.appendChild(empty("This project has no checkpoint yet. Add the first one:", "pmo add checkpoint \"<what is true when it is reached>\"")); return; }
-    PMO.line(root, roadmapSaid(cps, here));
-    root.appendChild(h("div", { class: "road" }, road().filter(isOpen).map(draw)));
-    root.appendChild(h("div", { class: "road road-behind" }, road().filter((it) => !isOpen(it)).map(draw)));
+    const modules = Array.from(new Set(ofKind("checkpoint").map((cp) => cp.module)));
+    if (!modules.length) { root.appendChild(empty("This project has no checkpoint yet. Add the first one:", "pmo add checkpoint \"<what is true when it is reached>\"")); return; }
+    modules.forEach((m) => {
+      if (modules.length > 1) { root.appendChild(h("h2", { class: "road-name", text: (PMO.byId[m] || { title: PMO.DATA.project }).title })); }
+      drawRoad(root, roadOf(m));
+    });
   }
 
   // The symbol of an item in any list. A checkpoint shows how full it is, and a milestone whether it is cleared.
-  const MARKS = { checkpoint: (it) => ring(share(it), 1, SMALL, phase(it)), milestone: (it) => gateMark(it), release: () => icon("tag") };
+  const MARKS = { checkpoint: (it) => ring(share(it), 1, SMALL, it.phase), milestone: (it) => gateMark(it), release: () => icon("tag") };
   function markOf(it) { return MARKS[it.kind] ? MARKS[it.kind](it) : statusIcon(it.status); }
   // The checkpoints a milestone stands behind.
-  function before(m) { return road().slice(0, road().indexOf(m)).filter((it) => it.kind === "checkpoint"); }
+  function before(m) { const road = roadOf(m.module); return road.slice(0, road.indexOf(m)).filter((it) => it.kind === "checkpoint"); }
 
-  Object.assign(PMO, { progress, share, PHASES, phase, markOf, before });
-  PMO.panels.roadmap = { render: roadmap, pick: () => (PMO.current() || {}).id };
+  Object.assign(PMO, { progress, share, markOf, before });
+  PMO.panels.roadmap = { render: roadmap, pick: () => (PMO.current(ofKind("checkpoint")) || {}).id };
 })();

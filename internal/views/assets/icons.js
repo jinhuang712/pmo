@@ -1,7 +1,8 @@
 // The symbols of the page, drawn here so that the page loads nothing. A symbol says what a word would say, in less room.
 (function () {
   "use strict";
-  const NS = "http://www.w3.org/2000/svg";
+  // The name of the SVG language, read from the empty drawing in the page.
+  const NS = document.getElementById("blank").namespaceURI;
   const GRID = 16, CORNER = 0.27;
   const SOLID = { fill: "currentColor", stroke: "none" };
 
@@ -45,7 +46,10 @@
     roadmap: [circle(1.6, { cx: 3.6, cy: 12.4 }), circle(1.6, { cx: 12.4, cy: 3.6 }), path("M5.2 12.4H10a2.2 2.2 0 0 0 0-4.4H6a2.2 2.2 0 0 1 0-4.4h4.8")],
     features: [path("M8 2.5l5.5 3-5.5 3-5.5-3z"), path("M2.5 9.5l5.5 3 5.5-3")],
     issues: [circle(RING), path("M8 5v3.4M8 10.9h.01")],
-    designs: [path("M5 2.5v11M11 2.5v11M2.5 5h11M2.5 11h11")],
+    // A decision is a fork where one way is taken, a design is a ruler, and a screen is a window.
+    decisions: [path("M8 14V9.2M8 9.2L4 5.2V2.6M2.2 4.4L4 2.6l1.8 1.8"), path("M8 9.2l4-4V2.6", { opacity: 0.4 })],
+    designs: [path("M2.3 10.4l8.1-8.1 3.3 3.3-8.1 8.1zM5 7.7l1.4 1.4M7.1 5.6l1.9 1.9M9.2 3.5l1.4 1.4")],
+    uiux: [rect(2, 3, 12, 10, { rx: 1.5 }), path("M2 6.2h12M6.2 6.2V13")],
     docs: [path("M4 2.5h5l3 3v8H4z"), path("M9 2.5v3h3M6.2 9h3.6M6.2 11.3h3.6")],
     // The ways to look, and the small controls.
     list: [path("M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01")],

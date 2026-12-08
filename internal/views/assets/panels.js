@@ -104,7 +104,7 @@
   }
 
   /* ---- Search: every word must be in the title, the summary, the body or the ID ---- */
-  function haystack(it) { if (it.lc === undefined) { it.lc = (it.title + "\n" + it.summary + "\n" + it.body + "\n" + it.id).toLowerCase(); } return it.lc; }
+  function haystack(it) { if (it.lc === undefined) { it.lc = (it.title + "\n" + it.summary + "\n" + it.body + "\n" + it.id + "\n" + it.tags.map((t) => "#" + t).join(" ")).toLowerCase(); } return it.lc; }
   function around(it, word) {
     const at = it.body.toLowerCase().indexOf(word);
     if (it.summary || at < 0) { return it.summary; }
@@ -114,7 +114,7 @@
   function search(root) {
     const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
     const hits = words.length ? PMO.DATA.items.filter((it) => words.every((w) => haystack(it).indexOf(w) >= 0)) : [];
-    if (!words.length) { lead(root, "Search every title, summary and body.", "Type in the box above."); return; }
+    if (!words.length) { lead(root, "Search every title, summary, body and #tag.", "Type in the box above."); return; }
     if (!hits.length) { lead(root, "Nothing mentions “" + state.q + "”.", "Try fewer words."); return; }
     lead(root, plural(hits.length, "item mentions", "items mention") + " “" + state.q + "”.");
     P.kinds.forEach((k) => {

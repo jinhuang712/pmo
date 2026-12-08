@@ -18,7 +18,7 @@ Features
 │   ├── ✅ 1.7 Name an item by the start of its ID — any start that fits one item only  [id-by-its-start]
 │   ├── ✅ 1.8 Several changes in one call — many adds, sets and links in one step, written once  [batch-changes]
 │   ├── ✅ 1.9 Change part of a body — `pmo edit` replaces one place in a body, so a caller sends only what changes  [edit-body]
-│   ├── ⬜ 1.10 When things happened — when an item was added and last changed, and when it reached each stage  [item-times]
+│   ├── 🟨 1.10 When things happened — when an item was added and last changed, and when it reached each stage  [item-times]
 │   └── 🟨 1.11 Files on an item — pictures and other files can be attached to an item  [item-files]
 ├── 🟨 2 Asking — an answer from one call, with no file to read  [asking]
 │   ├── ✅ 2.1 See one item — `pmo show` prints its fields, its links in both directions and what refers to it  [show-item]
@@ -176,7 +176,7 @@ Proven on 2026-12-08: the working rules of this project were changed with `pmo e
 ### 1.10 When things happened
 <a id="item-times"></a>
 
-`item-times` · ⬜ agreed · P1
+`item-times` · 🟨 building · P1
 
 when an item was added and last changed, and when it reached each stage
 

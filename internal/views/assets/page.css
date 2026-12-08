@@ -2,6 +2,7 @@
    Four rules hold everywhere. Colour says a stage or a priority, and nothing else. Open comes before completed, and completed goes quiet.
    A symbol or a place says what it can, and words are kept for names. Nothing has a box unless it can be pressed. */
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--ink); font: 14px/20px var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 a { color: inherit; text-decoration: none; }
@@ -33,7 +34,8 @@ pre code { background: none; padding: 0; }
 /* ---- the bar on top ---- */
 .top { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 28px; height: 52px; padding: 0 32px; background: var(--bg); border-bottom: 1px solid var(--line); }
 .top-name { font-weight: 650; letter-spacing: -.01em; }
-.top-nav { display: flex; gap: 22px; }
+.scope { max-width: 160px; margin-left: -16px; font: inherit; color: var(--ink-2); background: transparent; border: 0; }
+.top-nav { display: flex; gap: 22px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .tab { display: flex; align-items: center; gap: 7px; color: var(--ink-3); }
 .tab:hover { color: var(--ink); }
 .tab[aria-current] { color: var(--ink); font-weight: 550; }
@@ -135,6 +137,8 @@ pre code { background: none; padding: 0; }
 /* ---- the road: from where the project stands now to what is ahead, on a broken line. What is reached follows on a solid one.
    The ring of a checkpoint closes as its features are verified, so the ring says what "4 of 5" would say. ---- */
 .road-behind { margin-top: 12px; }
+.road-name { font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -.012em; margin-bottom: 28px; }
+.road + .road-name { margin-top: 40px; }
 .stop { position: relative; padding: 0 0 18px 46px; }
 .stop::before { content: ""; position: absolute; left: 13.25px; top: 36px; bottom: -2px; border-left: 1.5px dotted var(--ink-3); }
 .is-reached::before { border-left: 1.5px solid var(--line); }
@@ -219,7 +223,6 @@ pre code { background: none; padding: 0; }
 .tie-quote { grid-column: 2 / -1; color: var(--ink-3); font-size: 12px; line-height: 17px; }
 /* The card that shows where a reference leads. */
 .peek { position: fixed; z-index: 9; width: 290px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); box-shadow: 0 6px 24px rgb(0 0 0 / .1); pointer-events: none; font-size: 13px; line-height: 19px; }
-.peek[hidden] { display: none; }
 .peek-kind, .peek-state { display: flex; align-items: center; gap: 6px; color: var(--ink-3); }
 .peek-state { margin-left: auto; }
 .peek-title { margin-top: 6px; font-size: 14px; font-weight: 600; }
@@ -234,11 +237,28 @@ pre code { background: none; padding: 0; }
 .file { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .file-size { color: var(--ink-3); }
 .ref .icon { width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; }
-.screens { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; }
-.opt { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 0 12px; align-items: center; padding: 9px 10px; margin: 0 -10px; border-radius: 6px; }
-.opt:hover { background: var(--wash); }
-.opt-name { font-weight: 550; }
-.opt-line { grid-column: 2; color: var(--ink-3); font-size: 13px; }
+/* The pictures of a screen are what the screen is, so each one takes the width of the pane. */
+.is-wide .shot { grid-column: 1 / -1; }
+.is-wide .shot-img { height: auto; max-height: 260px; object-position: top left; }
+.is-wide .is-large .shot-img { max-height: none; }
+.proof { min-width: 0; overflow-wrap: anywhere; }
+
+/* ---- Decisions and Designs: the choice or the rule, and its reason under it ---- */
+.say { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; margin: 0 -10px 4px; padding: 9px 10px; border-radius: 6px; }
+.say:hover, .say[aria-current] { background: var(--wash); }
+.say-title { font-weight: 600; }
+.say-why { grid-column: 2; color: var(--ink-2); max-width: 70ch; text-wrap: pretty; }
+.is-done .say-title, .is-done .say-why { color: var(--ink-3); }
+
+/* ---- UI/UX: each screen as its picture ---- */
+.screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 24px 20px; margin-bottom: 26px; }
+.screen { display: grid; gap: 9px; min-width: 0; }
+.cover { display: grid; place-items: center; aspect-ratio: 16 / 10; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--wash); }
+.screen:hover .cover { border-color: var(--ink-3); }
+.screen[aria-current] .cover { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.cover-img { width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+.screen-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.screen-count { margin-left: auto; color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
 
 /* ---- text that came from Markdown ---- */
 .prose { line-height: 22px; max-width: 68ch; overflow-wrap: anywhere; }
@@ -260,6 +280,11 @@ pre code { background: none; padding: 0; }
 .ch-0 { font-size: 26px; line-height: 32px; letter-spacing: -.022em; margin: 8px 0 20px; }
 .ch-1 { font-size: 19px; line-height: 26px; margin-top: 44px; }
 .ch-num { color: var(--ink-3); font-weight: 400; font-variant-numeric: tabular-nums; margin-right: 10px; }
+
+/* ---- eight panels need the room of their symbols on a small laptop ---- */
+@media (max-width: 1240px) {
+  .tab > .icon { display: none; }
+}
 
 /* ---- a narrow screen: the bar wraps, and the item covers the list ---- */
 @media (max-width: 900px) {

@@ -2,7 +2,7 @@
 // Green is reached, ink is the checkpoint the project is at and the milestone it works towards, and pale is ahead.
 (function () {
   "use strict";
-  const { h, hashFor, isClosed, ofKind } = PMO;
+  const { h, hashFor, isClosed } = PMO;
   // The checkpoint the project is at gets more of the line, since its progress and its name are read most.
   const NOW_ROOM = 1.45;
 
@@ -26,8 +26,9 @@
       h("div", { class: "run" }, gate ? held(it, at) : node(it, at), end ? null : way(it)),
       h("a", { class: "leg-name", href: hashFor({ id: it.id }), "data-peek": it.id, tabindex: "-1", text: it.title }));
   }
-  function line(root, said) {
-    const road = ofKind("checkpoint", "milestone"), at = { here: PMO.current(), next: ofKind("milestone").find((m) => !isClosed(m.status)), last: road[road.length - 1] };
+  // road: the checkpoints and milestones in order. here: the checkpoint the project is at.
+  function line(root, said, { road, here }) {
+    const at = { here, next: road.find((it) => it.kind === "milestone" && !isClosed(it.status)), last: road[road.length - 1] };
     const el = root.appendChild(h("div", { class: "line", role: "group", "aria-label": said }, road.map((it) => leg(it, at)))), now = el.children[road.indexOf(at.here)];
     // A road too long for the screen scrolls, and starts at the place where the project is.
     if (now) { el.scrollLeft = now.offsetLeft - el.offsetWidth / 2; }

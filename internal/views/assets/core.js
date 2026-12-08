@@ -1,12 +1,12 @@
 // The data of the page, the state kept in the URL, and safe building of nodes.
 (function () {
   "use strict";
-  const DATA = window.PMO_DATA, P = DATA.preset;
+  const DATA = JSON.parse(document.getElementById("pmo-data").textContent), P = DATA.preset;
   const byId = {}, kids = {}, incoming = {}, statusIdx = {}, inverse = {};
-  const state = { panel: "", view: "", id: "", q: "", open: "", theme: "" };
+  const state = { panel: "", view: "", id: "", q: "", open: "", theme: "", module: "" };
   const DEFAULTS = { panel: "roadmap" };
 
-  DATA.items.forEach((it, i) => { it.pos = i; it.time = it.time || window.PMO_HISTORY[it.id]; it.files = it.files || []; byId[it.id] = it; });
+  DATA.items.forEach((it, i) => { it.pos = i; byId[it.id] = it; });
   DATA.items.forEach((it) => {
     if (it.parent && byId[it.parent]) { (kids[it.parent] = kids[it.parent] || []).push(it); }
     it.links.forEach((l) => { (incoming[l.target] = incoming[l.target] || []).push({ type: l.type, from: it.id }); });
@@ -57,15 +57,18 @@
 
   function isClosed(status) { const s = P.statuses[statusIdx[status]]; return !!(s && s.closed); }
   function isOpen(it) { return !!it.status && !isClosed(it.status); }
-  // Away: dropped or archived. Such an item is kept, out of the way.
-  function isAway(it) { return it.status === "not-planned" || it.status === "archived"; }
+  // Away: closed and beside the main line, which is dropped or archived. Such an item is kept, out of the way.
+  const AWAY = P.statuses.filter((s) => s.side && s.closed).map((s) => s.name);
+  function isAway(it) { return AWAY.indexOf(it.status) >= 0; }
   // The main line of an item. The other states lie beside it.
-  const LINE = ["idea", "agreed", "specced", "building", "claimed", "verified"];
+  const LINE = P.statuses.filter((s) => !s.side).map((s) => s.name);
   function prio(it) { const i = P.priorities.indexOf(it.priority); return i < 0 ? P.priorities.length : i; }
-  function ofKind(...names) { return DATA.items.filter((it) => names.indexOf(it.kind) >= 0); }
+  // The items of these kinds, in the module that the reader picked, or in all of them.
+  function ofKind(...names) { return DATA.items.filter((it) => names.indexOf(it.kind) >= 0 && (!state.module || it.module === state.module)); }
   function out(it, type) { return it.links.filter((l) => l.type === type).map((l) => byId[l.target]).filter(Boolean); }
   function into(it, type) { return (incoming[it.id] || []).filter((l) => l.type === type).map((l) => byId[l.from]).filter(Boolean); }
-  function current() { const cps = ofKind("checkpoint"); return cps.find(isOpen) || cps.at(-1); }
+  // The checkpoint that a road is at: the first one that is open, or the last one when all are reached.
+  function current(road) { const cps = road.filter((it) => it.kind === "checkpoint"); return cps.find(isOpen) || cps.at(-1); }
   // Open first, then what is done, and what is put away last.
   function openFirst(items) { return items.toSorted((a, b) => isClosed(a.status) - isClosed(b.status) || isAway(a) - isAway(b) || a.pos - b.pos); }
   /* ---- times, kept in seconds ---- */

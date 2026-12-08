@@ -1,0 +1,221 @@
+package views
+
+import (
+	"embed"
+	"encoding/json"
+	"html"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/jinhuang712/pmo/internal/history"
+	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/preset"
+)
+
+// pageFiles are the page: index.html, and the styles and the code that it names.
+//
+//go:embed assets
+var pageFiles embed.FS
+
+// PageInput is what the page shows besides the items.
+type PageInput struct {
+	Project string
+	Dir     string // the folder of the store, where the files of the items are
+	Now     time.Time
+	Times   map[string]*history.Times // when each item changed, by ID; nil outside git
+}
+
+// pageData is everything the page shows. It is written into the page as JSON, and the page builds itself from it.
+type pageData struct {
+	Project   string     `json:"project"`
+	Generated string     `json:"generated"`
+	Preset    pagePreset `json:"preset"`
+	Items     []pageItem `json:"items"`
+}
+
+type pagePreset struct {
+	Statuses   []pageStatus `json:"statuses"`
+	Kinds      []pageKind   `json:"kinds"`
+	Priorities []string     `json:"priorities"`
+	Classes    []string     `json:"classes"`
+	Plain      string       `json:"plainClass"` // the class that an item with none counts as
+	Efforts    []string     `json:"efforts"`
+	ClassKinds []string     `json:"classKinds"`
+	Phases     []string     `json:"phases"`
+	LinkTypes  []pageLink   `json:"linkTypes"`
+}
+
+type pageStatus struct {
+	Name   string `json:"name"`
+	Closed bool   `json:"closed"`
+	Side   bool   `json:"side"`
+}
+
+type pageKind struct {
+	Name string `json:"name"`
+	Role string `json:"role"`
+}
+
+type pageLink struct {
+	Name    string `json:"name"`
+	Inverse string `json:"inverse"`
+}
+
+type pageItem struct {
+	ID       string     `json:"id"`
+	Kind     string     `json:"kind"`
+	Title    string     `json:"title"`
+	Summary  string     `json:"summary"`
+	Status   string     `json:"status"`
+	From     string     `json:"from"`
+	Phase    string     `json:"phase,omitempty"` // of a checkpoint
+	Proof    string     `json:"proof"`
+	Priority string     `json:"priority"`
+	Class    string     `json:"class"`
+	Effort   string     `json:"effort"`
+	Tags     []string   `json:"tags"`
+	Parent   string     `json:"parent"`
+	Module   string     `json:"module"`
+	Number   string     `json:"number"`
+	Path     string     `json:"path"`
+	Body     string     `json:"body"`
+	Links    []pageEdge `json:"links"`
+	Was      []string   `json:"was"`
+	Files    []pageFile `json:"files"`
+	Time     *pageTime  `json:"time,omitempty"`
+}
+
+type pageEdge struct {
+	Type   string `json:"type"`
+	Target string `json:"target"`
+}
+
+// pageTime is when an item was added, last changed and came to each status, in seconds.
+type pageTime struct {
+	Added   int64    `json:"added,omitempty"`
+	Changed int64    `json:"changed"`
+	Moves   [][2]any `json:"moves"`
+}
+
+// pageParts finds the tags of index.html that name a style or a script of the page.
+var pageParts = regexp.MustCompile(`<link rel="stylesheet" href="([a-z]+\.css)">|<script src="([a-z]+\.js)"></script>`)
+
+// Page makes the page: one file with its style, its code and its data, which loads nothing from a network.
+// Everything that comes from the store is data, and the page puts it in as text.
+func Page(x *index.Index, p *preset.Preset, in PageInput) ([]byte, error) {
+	data, err := makePageData(x, p, in)
+	if err != nil {
+		return nil, err
+	}
+	// json.Marshal writes < > and & as \u003c \u003e and \u0026, so that no text in the data can end the script.
+	raw, err := json.Marshal(data)
+	if err != nil {
+		return nil, err
+	}
+	shell, err := pageShell()
+	if err != nil {
+		return nil, err
+	}
+	out := strings.Replace(shell, "{{TITLE}}", html.EscapeString(in.Project+" · pmo"), 1)
+	return []byte(strings.Replace(out, "{{DATA}}", string(raw), 1)), nil
+}
+
+// pageShell is the page without its data: index.html with each style and script written in the place of its tag.
+func pageShell() (string, error) {
+	index, err := pageFiles.ReadFile("assets/index.html")
+	if err != nil {
+		return "", err
+	}
+	var failed error
+	out := pageParts.ReplaceAllStringFunc(string(index), func(tag string) string {
+		m := pageParts.FindStringSubmatch(tag)
+		name, element := m[1], "style"
+		if name == "" {
+			name, element = m[2], "script"
+		}
+		text, err := pageFiles.ReadFile("assets/" + name)
+		if err != nil {
+			failed = err
+		}
+		return "<" + element + ">\n" + string(text) + "</" + element + ">"
+	})
+	return out, failed
+}
+
+func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, error) {
+	rows, err := x.List(index.Filter{})
+	if err != nil {
+		return nil, err
+	}
+	bodies, err := x.Bodies()
+	if err != nil {
+		return nil, err
+	}
+	links, err := x.Links()
+	if err != nil {
+		return nil, err
+	}
+	d := &pageData{Project: in.Project, Generated: in.Now.Format("2006-01-02 15:04"), Preset: presetData(p)}
+	edges := map[string][]pageEdge{}
+	for _, l := range links {
+		edges[l.Src] = append(edges[l.Src], pageEdge{Type: l.Type, Target: l.Dst})
+	}
+	road, album := newRoad(p, rows, links), &album{dir: in.Dir}
+	for _, r := range rows {
+		it := pageItem{ID: r.ID, Kind: r.Kind, Title: r.Title, Summary: r.Summary, Status: r.Status, From: r.From, Proof: r.Proof, Priority: r.Priority,
+			Class: r.Class, Effort: r.Effort, Tags: nonNil(r.Tags), Parent: r.EParent, Module: r.Module, Number: r.NumberOrMark(),
+			Path: r.Path, Body: bodies[r.ID], Links: nonNil(edges[r.ID]), Was: []string{}, Files: album.files(r.Files), Time: timeOf(in.Times[r.ID])}
+		if r.Kind == p.CheckpointKind() {
+			it.Phase = road.phase(r)
+		}
+		d.Items = append(d.Items, it)
+	}
+	return d, fillWas(x, d)
+}
+
+func timeOf(t *history.Times) *pageTime {
+	if t == nil {
+		return nil
+	}
+	out := &pageTime{Added: t.Added, Changed: t.Changed, Moves: [][2]any{}}
+	for _, m := range t.Moves {
+		out.Moves = append(out.Moves, [2]any{m.Status, m.At})
+	}
+	return out
+}
+
+func fillWas(x *index.Index, d *pageData) error {
+	for i := range d.Items {
+		was, err := x.Was(d.Items[i].ID)
+		if err != nil {
+			return err
+		}
+		if len(was) > 0 {
+			d.Items[i].Was = was
+		}
+	}
+	return nil
+}
+
+func presetData(p *preset.Preset) pagePreset {
+	d := pagePreset{Priorities: p.Priorities, Classes: p.Classes, Plain: p.DefaultClass, Efforts: p.Efforts, ClassKinds: p.ClassKinds(), Phases: Phases}
+	for _, s := range p.Statuses {
+		d.Statuses = append(d.Statuses, pageStatus{Name: s.Name, Closed: s.Closed, Side: s.Side})
+	}
+	for _, k := range p.Kinds {
+		d.Kinds = append(d.Kinds, pageKind{Name: k.Name, Role: string(k.Role)})
+	}
+	for _, l := range p.LinkTypes {
+		d.LinkTypes = append(d.LinkTypes, pageLink{Name: l.Name, Inverse: l.Inverse})
+	}
+	return d
+}
+
+// nonNil gives an empty list for none, since the page expects a list.
+func nonNil[T any](s []T) []T {
+	if s == nil {
+		return []T{}
+	}
+	return s
+}

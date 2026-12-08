@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const { h, add, byId, kids, hashFor, out, into, openFirst, ticks, icon, isOpen, isAway, P } = PMO;
-  const KIND_ICONS = { feature: "features", task: "tasks", issue: "issues", bug: "bug", checkpoint: "roadmap", milestone: "gate", release: "tag" };
+  const KIND_ICONS = { feature: "features", task: "tasks", issue: "issues", bug: "bug", checkpoint: "roadmap", milestone: "gate", release: "tag", decision: "decisions", design: "designs", screen: "uiux" };
   const REF = /\[\[([0-9a-z]+(?:-[0-9a-z]+)*)\]\]/g, AROUND = 70;
 
   function kindIcon(it) { return icon(KIND_ICONS[it.kind] || "docs", { title: it.kind, cls: "is-quiet" }); }
@@ -74,5 +74,5 @@
   if (window.matchMedia("(hover: hover)").matches) { document.addEventListener("mouseover", show); }
   window.addEventListener("hashchange", () => { card.hidden = true; });
 
-  Object.assign(PMO, { refs, trail });
+  Object.assign(PMO, { refs, trail, kindIcon });
 })();

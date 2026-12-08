@@ -2,7 +2,7 @@
 // A symbol or a place says what it can, and words are kept for names. Open always comes before completed, and completed goes quiet.
 (function () {
   "use strict";
-  const { h, state, hashFor, isClosed, isOpen, isAway, icon } = PMO;
+  const { h, state, hashFor, isClosed, isOpen, isAway, icon, P } = PMO;
 
   // A summary may name a command between backquotes: show it as code, and everything else as text.
   function ticks(text) { return text.split("`").map((s, i) => (i % 2 ? h("code", { text: s }) : s)); }
@@ -15,9 +15,9 @@
   }
 
   // The type of a feature, in a symbol and a word.
-  function typeMark(it) { return it.class ? h("span", { class: "type", title: it.class }, icon("t-" + it.class), h("span", { class: "type-name", text: it.class })) : null; }
+  function typeMark(it) { return it.class && it.class !== P.plainClass ? h("span", { class: "type", title: it.class }, icon("t-" + it.class), h("span", { class: "type-name", text: it.class })) : null; }
   function when(it) { return it.time ? h("time", { class: "when", title: "changed " + PMO.moment(it.time.changed), text: PMO.ago(it.time.changed) }) : h("span", { class: "when" }); }
-  function clip(it) { return it.files.length ? h("span", { class: "type", title: it.files.length + " files" }, icon("clip"), it.files.length) : null; }
+  function clip(it) { return it.files.length ? h("span", { class: "type", title: PMO.plural(it.files.length, "file", "files") }, icon("clip"), it.files.length) : null; }
 
   /* ---- a row: one item on one line ---- */
   function rowClass(it, extra) {
@@ -98,5 +98,5 @@
   function head(nodes, cls) { return h("h2", { class: "head" + (cls ? " " + cls : "") }, nodes); }
   function empty(text, cmd) { return h("div", { class: "empty" }, h("p", { text: text }), cmd ? h("code", { class: "empty-cmd", text: cmd }) : null); }
 
-  Object.assign(PMO, { ticks, typeMark, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, bar, head, empty });
+  Object.assign(PMO, { ticks, typeMark, rowClass, when, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, bar, head, empty });
 })();

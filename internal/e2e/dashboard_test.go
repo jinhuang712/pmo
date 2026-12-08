@@ -38,12 +38,12 @@ func evilProject(t *testing.T) *project {
 	return p
 }
 
-func TestHTMLPageIsOneSelfContainedFile(t *testing.T) {
+func TestDashboardPageIsOneSelfContainedFile(t *testing.T) {
 	p := evilProject(t)
-	out := p.pmoOK("html")
+	out := p.pmoOK("dashboard")
 	want := filepath.Join(p.dir, "pmo.html")
 	if resolved, _ := filepath.EvalSymlinks(p.dir); strings.TrimSpace(out) != want && strings.TrimSpace(out) != filepath.Join(resolved, "pmo.html") {
-		t.Fatalf("html printed %q, want %q", out, want)
+		t.Fatalf("dashboard printed %q, want %q", out, want)
 	}
 	page := p.read("pmo.html")
 	data, rest := splitPage(t, page)
@@ -63,8 +63,7 @@ func TestHTMLPageIsOneSelfContainedFile(t *testing.T) {
 			ID, Title, Body string
 			Tags            []string
 		}
-		Summary struct{ Scopes []any }
-		Preset  struct{ Statuses []struct{ Name string } }
+		Preset struct{ Statuses []struct{ Name string } }
 	}
 	if err := json.Unmarshal([]byte(data), &d); err != nil {
 		t.Fatalf("the data is not JSON: %v", err)
@@ -72,8 +71,8 @@ func TestHTMLPageIsOneSelfContainedFile(t *testing.T) {
 	if n := strings.Count(p.pmoOK("list"), "\n"); len(d.Items) != n {
 		t.Errorf("the data holds %d items, the store %d", len(d.Items), n)
 	}
-	if len(d.Summary.Scopes) != 3 || len(d.Preset.Statuses) != 10 || d.Project != filepath.Base(p.dir) {
-		t.Errorf("summary %d scopes, %d statuses, project %q", len(d.Summary.Scopes), len(d.Preset.Statuses), d.Project)
+	if len(d.Preset.Statuses) != 10 || d.Project != filepath.Base(p.dir) {
+		t.Errorf("%d statuses, project %q", len(d.Preset.Statuses), d.Project)
 	}
 	for _, it := range d.Items {
 		if it.ID == "evil" && (!strings.Contains(it.Body, "</script><img src=x onerror=") || !strings.HasPrefix(it.Title, "<img")) {
@@ -90,15 +89,15 @@ func TestHTMLPageIsOneSelfContainedFile(t *testing.T) {
 			t.Errorf("the code uses %s", bad)
 		}
 	}
-	if !strings.Contains(rest, "prefers-color-scheme: dark") || !strings.Contains(rest, "max-width: 720px") || !strings.Contains(rest, "key === \"/\"") || !strings.Contains(rest, `"Escape"`) {
+	if !strings.Contains(rest, "prefers-color-scheme: dark") || !strings.Contains(rest, "max-width: 900px") || !strings.Contains(rest, `"/": () => search.focus()`) || !strings.Contains(rest, `"Escape"`) {
 		t.Error("the page lacks dark mode, the narrow layout or its keys")
 	}
 }
 
-func TestHTMLGitignoreOutAndRepeat(t *testing.T) {
+func TestDashboardGitignoreOutAndRepeat(t *testing.T) {
 	p := viewsProject(t)
-	p.pmoOK("html")
-	p.pmoOK("html")
+	p.pmoOK("dashboard")
+	p.pmoOK("dashboard")
 	if got := p.read(".gitignore"); strings.Count(got, "pmo.html\n") != 1 {
 		t.Errorf(".gitignore:\n%s", got)
 	}
@@ -113,7 +112,7 @@ func TestHTMLGitignoreOutAndRepeat(t *testing.T) {
 		t.Errorf("the page shows in git status:\n%s", st)
 	}
 	// --out names the file, from the folder the command runs in, and does not touch .gitignore
-	r := p.pmoOK("html", "--out", "out/view.html")
+	r := p.pmoOK("dashboard", "--out", "out/view.html")
 	if _, err := os.Stat(filepath.Join(p.dir, "out", "view.html")); err != nil || !strings.HasSuffix(strings.TrimSpace(r), "out/view.html") {
 		t.Errorf("--out: %v %q", err, r)
 	}
@@ -121,12 +120,12 @@ func TestHTMLGitignoreOutAndRepeat(t *testing.T) {
 	nogit := &project{t: t, dir: t.TempDir()}
 	nogit.pmoOK("init")
 	nogit.add("feature", "A feature")
-	nogit.pmoOK("html")
+	nogit.pmoOK("dashboard")
 	if _, err := os.Stat(filepath.Join(nogit.dir, ".gitignore")); err == nil {
 		t.Error("no .gitignore outside git")
 	}
-	if r := nogit.pmo("html", "extra"); r.code != 2 {
-		t.Errorf("html with an argument: exit %d", r.code)
+	if r := nogit.pmo("dashboard", "extra"); r.code != 2 {
+		t.Errorf("dashboard with an argument: exit %d", r.code)
 	}
 }
 
@@ -156,11 +155,11 @@ func dumpDOM(t *testing.T, page, hash string) string {
 	return r.out
 }
 
-func TestHTMLPageRunsInABrowserAndRunsNothingFromTheStore(t *testing.T) {
+func TestDashboardPageRunsInABrowserAndRunsNothingFromTheStore(t *testing.T) {
 	p := evilProject(t)
-	p.pmoOK("html")
+	p.pmoOK("dashboard")
 	page := filepath.Join(p.dir, "pmo.html")
-	dom := dumpDOM(t, page, "view=tree&id=evil")
+	dom := dumpDOM(t, page, "id=evil")
 	if !regexp.MustCompile(`data-ready="\d+"`).MatchString(dom) {
 		t.Error("the page did not draw")
 	}
@@ -182,13 +181,57 @@ func TestHTMLPageRunsInABrowserAndRunsNothingFromTheStore(t *testing.T) {
 		t.Error("links in a body")
 	}
 	// each view draws, and a hash selects the filters
-	for _, hash := range []string{"", "view=board", "view=matrix", "view=board&kind=feature&q=merge&status=idea", "view=tree&tag=ux"} {
+	for _, hash := range []string{"", "panel=features", "panel=features&view=board", "panel=features&view=matrix", "panel=tasks", "panel=issues", "panel=decisions", "panel=designs", "panel=uiux", "panel=docs", "panel=search&q=ux"} {
 		if dom := dumpDOM(t, page, hash); !regexp.MustCompile(`data-ready="\d+"`).MatchString(dom) {
 			t.Errorf("view %q did not draw", hash)
 		}
 	}
-	filtered := dumpDOM(t, page, "view=board&kind=feature&q=merge&status=idea")
-	if !strings.Contains(filtered, ">merge-docs<") || strings.Contains(filtered, ">push-back<") {
-		t.Error("the filters in the hash were not applied")
+	found := dumpDOM(t, page, "panel=search&q=merge")
+	if !strings.Contains(found, `data-id="merge-docs"`) || strings.Contains(found, `data-id="push-back"`) {
+		t.Error("the search in the hash was not made")
+	}
+	inLib := dumpDOM(t, page, "panel=features&module=lib")
+	if !strings.Contains(inLib, `data-id="lib-feature"`) || strings.Contains(inLib, `data-id="push-back"`) {
+		t.Error("the module in the hash was not applied")
+	}
+}
+
+func TestDashboardShowsTheNewKindsWithTheirPicturesAndTimes(t *testing.T) {
+	p := roadProject(t)
+	p.write("look.png", "\x89PNG\r\n\x1a\n")
+	p.pmoInOK(`
+add decision "One level only" --summary "a second level held features"
+add design "Open comes first"
+add screen "The roadmap" --status specced
+attach the-roadmap look.png
+`, "batch")
+	p.git("add", "-A")
+	p.git("commit", "-q", "-m", "x")
+	p.pmoOK("dashboard")
+	page := filepath.Join(p.dir, "pmo.html")
+	for hash, want := range map[string]string{
+		"":                        `aria-label="MVP, not cleared yet"`,
+		"id=second-step":          `aria-label="Status: implementation"`,
+		"id=push-back":            `<span class="proof">TestPushBack</span>`,
+		"panel=decisions":         `<span class="say-why">a second level held features</span>`,
+		"panel=designs":           `data-id="open-comes-first"`,
+		"panel=uiux":              `<img class="cover-img" src="data:image/png;base64,iVBORw0KGgo="`,
+		"id=release-0-1-0":        `<time class="when" title="changed `,
+		"panel=decisions&id=gone": "No item has the ID gone.",
+	} {
+		if dom := dumpDOM(t, page, hash); !strings.Contains(dom, want) {
+			t.Errorf("#%s lacks %q", hash, want)
+		}
+	}
+}
+
+func TestAWorktreeHasTheNameOfItsRepository(t *testing.T) {
+	p := roadProject(t)
+	p.git("add", "-A")
+	p.git("commit", "-q", "-m", "x")
+	tree := &project{t: t, dir: filepath.Join(t.TempDir(), "some-branch")}
+	p.git("worktree", "add", "-q", tree.dir)
+	if want, got := filepath.Base(p.dir)+"\n", tree.pmoOK("summary"); !strings.HasPrefix(got, want) {
+		t.Errorf("summary starts with %.30q, want %q", got, want)
 	}
 }

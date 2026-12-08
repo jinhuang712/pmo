@@ -4,11 +4,19 @@
   const { h, state, hashFor, DATA } = PMO;
   const app = document.getElementById("app"), top = document.getElementById("top"), mid = document.getElementById("mid"), side = document.getElementById("side");
   const narrow = window.matchMedia("(max-width: 900px)"), dark = window.matchMedia("(prefers-color-scheme: dark)");
-  const PANELS = ["roadmap", "features", "tasks", "issues", "designs", "docs"];
+  const PANELS = { roadmap: "Roadmap", features: "Features", tasks: "Tasks", issues: "Issues", decisions: "Decisions", designs: "Designs", uiux: "UI/UX", docs: "Docs" };
   const FRESH = { id: "", view: "", q: "", open: "" };
-  let search = null, theme = null;
+  let search = null, theme = null, scope = null;
 
   function isDark() { return state.theme ? state.theme === "dark" : dark.matches; }
+  // A project with modules can be read one module at a time.
+  function buildScope() {
+    const modules = DATA.items.filter((it) => it.kind === "module");
+    if (!modules.length) { return; }
+    scope = h("select", { class: "scope", "aria-label": "Module", onchange: () => PMO.go({ module: scope.value, id: "" }) },
+      h("option", { value: "", text: "every module" }), modules.map((m) => h("option", { value: m.id, text: m.title })));
+    top.appendChild(scope);
+  }
   function buildTop() {
     search = h("input", { class: "search-box", type: "search", placeholder: "Search", "aria-label": "Search every item", oninput: () => {
       history.replaceState(null, "", hashFor(Object.assign({}, FRESH, { panel: search.value ? "search" : "roadmap", q: search.value })));
@@ -16,7 +24,8 @@
     } });
     theme = h("button", { class: "top-theme", type: "button", onclick: () => PMO.go({ theme: isDark() ? "light" : "dark" }) }, PMO.icon("sun", { cls: "theme-sun" }), PMO.icon("moon", { cls: "theme-moon" }));
     top.appendChild(h("a", { class: "top-name", href: "#", text: DATA.project }));
-    top.appendChild(h("nav", { class: "top-nav", "aria-label": "Panels" }, PANELS.map((p) => h("a", { class: "tab", "data-nav": p }, PMO.icon(p), p[0].toUpperCase() + p.slice(1)))));
+    buildScope();
+    top.appendChild(h("nav", { class: "top-nav", "aria-label": "Panels" }, Object.keys(PANELS).map((p) => h("a", { class: "tab", "data-nav": p }, PMO.icon(p), PANELS[p]))));
     top.appendChild(h("label", { class: "search" }, PMO.icon("search", { cls: "search-icon" }), search, h("kbd", { class: "search-key", text: "/" })));
     top.appendChild(theme);
   }
@@ -27,6 +36,7 @@
       if (a.dataset.nav === state.panel) { a.setAttribute("aria-current", "page"); } else { a.removeAttribute("aria-current"); }
     });
     if (document.activeElement !== search) { search.value = state.q; }
+    if (scope) { scope.value = state.module; }
     theme.setAttribute("aria-label", isDark() ? "Use the light theme" : "Use the dark theme");
     theme.classList.toggle("is-dark", isDark());
     if (state.theme) { document.documentElement.dataset.theme = state.theme; } else { delete document.documentElement.dataset.theme; }
@@ -44,7 +54,7 @@
   }
   function foot() {
     return h("p", { class: "foot" }, h("span", { text: "Written from project.pmo on " + DATA.generated }),
-      h("span", { text: "j and k move, / searches, 1 to 6 switch the panel, t changes the theme" }), h("span", { text: window.PMO_PLAN.note }));
+      h("span", { text: "j and k move, / searches, 1 to 8 switch the panel, t changes the theme" }));
   }
   function draw() {
     PMO.readHash();
@@ -60,9 +70,10 @@
     PMO.clear(side);
     PMO.inspector(side, id);
     side.scrollTop = 0;
+    document.documentElement.dataset.ready = DATA.items.length;
   }
 
-  /* ---- keys: j and k move, / searches, 1 to 6 switch the panel, t changes the theme, Esc closes ---- */
+  /* ---- keys: j and k move, / searches, 1 to 8 switch the panel, t changes the theme, Esc closes ---- */
   function step(by) {
     const rows = Array.from(mid.querySelectorAll("[data-id]")).filter((a) => a.offsetParent);
     const at = rows.findIndex((a) => a.getAttribute("aria-current")), next = rows[Math.max(0, Math.min(rows.length - 1, at + by))];
@@ -71,7 +82,7 @@
   const MOVES = { j: 1, ArrowDown: 1, k: -1, ArrowUp: -1 };
   // What a key does, or nothing when the key has no meaning here.
   function keyAction(key) {
-    const panel = PANELS[Number(key) - 1];
+    const panel = Object.keys(PANELS)[Number(key) - 1];
     if (MOVES[key]) { return () => step(MOVES[key]); }
     if (panel) { return () => PMO.go(Object.assign({}, FRESH, { panel: panel })); }
     return { "/": () => search.focus(), t: () => theme.click(), Escape: () => PMO.go({ id: "" }) }[key];

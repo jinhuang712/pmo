@@ -1,4 +1,4 @@
-// The board and the matrix, which Features and Issues share, and the two panels that are not lists of work: Designs and Docs.
+// The board and the matrix, which the panels of work share, and the docs.
 (function () {
   "use strict";
   const { h, hashFor, isOpen, isClosed, prio, ofKind, plural, kids, P } = PMO;
@@ -8,7 +8,7 @@
   function tile(it) {
     return h("a", { class: "tile" + (isClosed(it.status) ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
       h("span", { class: "tile-title" }, ticks(it.title)),
-      h("span", { class: "tile-meta" }, it.class ? icon("t-" + it.class, { title: it.class }) : null, it.kind === "bug" ? icon("bug", { title: "bug", cls: "is-quiet" }) : null, prioIcon(it)));
+      h("span", { class: "tile-meta" }, it.class && it.class !== P.plainClass ? icon("t-" + it.class, { title: it.class }) : null, it.kind === "bug" ? icon("bug", { title: "bug", cls: "is-quiet" }) : null, prioIcon(it)));
   }
   // The columns follow the stages, so the open ones come first and the closed ones last and quiet. A column of what is put away starts shut.
   function column(s, rows) {
@@ -27,7 +27,7 @@
 
   /* ---- Matrix: what an open feature is worth against how large it is ---- */
   function cell(rows, cls, effort) {
-    return h("td", { class: "matrix-cell" }, rows.filter((it) => (it.class || "normal") === cls && it.effort === effort).map(tile));
+    return h("td", { class: "matrix-cell" }, rows.filter((it) => (it.class || P.plainClass) === cls && it.effort === effort).map(tile));
   }
   function matrix(root) {
     const rows = ofKind(...P.classKinds).filter(isOpen), rated = rows.filter((it) => it.effort);
@@ -42,31 +42,6 @@
     if (rated.length < rows.length) { root.appendChild(h("p", { class: "aside aside-after", text: plural(rows.length - rated.length, "open feature without an effort is", "open features without an effort are") + " left out." })); }
   }
 
-  /* ---- Designs: a design question, its options and the prototype that draws the picked one ---- */
-  // A design moves like any item, so it wears the same symbols: a question is an idea, and a built design is verified.
-  const DESIGN_STAGE = { question: "idea", options: "building", picked: "claimed", built: "verified" };
-  function stageIcon(stage) { return icon("s-" + DESIGN_STAGE[stage], { title: stage, cls: "st-" + DESIGN_STAGE[stage] }); }
-  function designIcon(d) { return stageIcon(d.stage); }
-  function designSegs(list) {
-    return Object.keys(DESIGN_STAGE).map((s) => {
-      const n = list.filter((d) => d.stage === s).length;
-      return { n, cls: "st-" + DESIGN_STAGE[s], mark: stageIcon(s), name: s, title: n + " at " + s };
-    });
-  }
-  function designRow(d) {
-    const picked = d.options.find((o) => o.picked);
-    return h("a", { class: "row" + (d.stage === "built" ? " is-done" : ""), href: hashFor({ id: d.id }), "data-id": d.id },
-      designIcon(d), h("span", { class: "row-title", text: d.title }),
-      h("span", { class: "row-note", text: picked ? picked.name : d.question }));
-  }
-  function designs(root) {
-    const list = window.PMO_DESIGNS.designs;
-    if (!list.length) { root.appendChild(empty("No design question is open. Ask one when a choice needs to be seen before it is built:", "pmo add design \"<the question>\"")); return; }
-    PMO.meter(root, plural(list.length, "design question.", "design questions.") + " " + designSegs(list).filter((s) => s.n).map((s) => s.title).join(", ") + ".", designSegs(list));
-    root.appendChild(h("p", { class: "aside", text: window.PMO_DESIGNS.note }));
-    list.toSorted((a, b) => (a.stage === "built") - (b.stage === "built")).forEach((d) => root.appendChild(designRow(d)));
-  }
-
   /* ---- Docs: the docs of the project and their sections ---- */
   function tocRows(it, depth) {
     const line = h("a", { class: "toc" + (depth ? "" : " toc-top"), href: hashFor({ id: it.id }), "data-id": it.id, style: "padding-left:" + (10 + 16 * Math.max(0, depth - 1)) + "px" },
@@ -79,9 +54,6 @@
     list.forEach((d) => root.appendChild(h("section", { class: "tree" }, tocRows(d, 0))));
   }
 
-  Object.assign(PMO, { board, matrix, designIcon });
-  Object.assign(PMO.panels, {
-    designs: { render: designs },
-    docs: { render: docs, read: true },
-  });
+  Object.assign(PMO, { board, matrix });
+  PMO.panels.docs = { render: docs, read: true };
 })();

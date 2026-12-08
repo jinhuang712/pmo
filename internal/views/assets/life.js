@@ -2,14 +2,14 @@
 // a reader needs the main line, and a state beside it only when the item is there.
 (function () {
   "use strict";
-  const { icon, svg } = PMO;
+  const { icon, svg, P } = PMO;
   const WIDTH = 384, LEFT = 28, RIGHT = 354;
   // Heights: the main line, where a branch leaves it, where the branch lands, and the state at its end.
   const LINE_Y = 15, LEAVE_Y = 61, LAND_Y = 73, SIDE_Y = 88, SHORT = 60, TALL = 132, DATE = 14;
   const HALF = 8, CLEAR = 13, LABEL = 26, ROUND = 7;
-  const SIDES = ["on-hold", "halted", "not-planned", "archived"];
+  const SIDES = P.statuses.filter((s) => s.side).map((s) => s.name);
   const PHASE_MARKS = { planning: "specced", implementation: "building", testing: "claimed", delivery: "agreed", delivered: "verified" };
-  const KINDS = ["feature", "task", "issue", "bug", "checkpoint"];
+  const KINDS = ["feature", "task", "issue", "bug", "checkpoint", "screen"];
 
   function way(d, cls) { return svg("path", { d: d, class: "way " + cls }); }
   // what: name, status (its symbol), date, and look, which is now, past or ahead. Only what the item has been through wears its colour.
@@ -32,8 +32,8 @@
 
   // Where an item is: the stages of its line, the place it has reached on it, and the state beside the line it went to, if any.
   function where(it) {
-    const cp = it.kind === "checkpoint", line = cp ? PMO.PHASES : PMO.LINE;
-    const at = line.indexOf(cp ? PMO.phase(it) : it.from || it.status);
+    const cp = it.kind === "checkpoint", line = cp ? P.phases : PMO.LINE;
+    const at = line.indexOf(cp ? it.phase : it.from || it.status);
     return { line, at: Math.max(0, at), side: SIDES.find((s) => s === it.status) || "", mark: (name) => (cp ? PHASE_MARKS[name] : name) };
   }
   function lookOf(i, w) {

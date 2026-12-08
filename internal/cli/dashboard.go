@@ -2,18 +2,20 @@ package cli
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"time"
 
+	"github.com/jinhuang712/pmo/internal/history"
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/store"
 	"github.com/jinhuang712/pmo/internal/views"
 )
 
-// pageName is the name of the page that html writes next to the store when it is not told another.
+// pageName is the name of the page that dashboard writes next to the store when it is not told another.
 const pageName = "pmo.html"
 
-func (c *call) html() error {
+func (c *call) dashboard() error {
 	var out string
 	c.flags()
 	c.fs.StringVar(&out, "out", "", "the file to write; "+pageName+" next to the store when it is not given")
@@ -26,7 +28,7 @@ func (c *call) html() error {
 	}
 	return c.read(func(path string, x *index.Index) error {
 		dir := filepath.Dir(path)
-		file, err := c.writePage(x, dir, out)
+		file, err := c.writePage(x, path, out)
 		if err != nil {
 			return err
 		}
@@ -41,7 +43,7 @@ func (c *call) html() error {
 	})
 }
 
-// ignorePage keeps the page that html writes by default out of git, since it is a view for one moment and not a doc.
+// ignorePage keeps the page that dashboard writes by default out of git, since it is a view for one moment and not a doc.
 func ignorePage(dir, out string) error {
 	if out != "" || !inGitRepo(dir) {
 		return nil
@@ -53,8 +55,14 @@ func ignorePage(dir, out string) error {
 }
 
 // writePage makes the page and writes it, and says where.
-func (c *call) writePage(x *index.Index, dir, out string) (string, error) {
-	page, err := views.Page(x, c.p, filepath.Base(dir), time.Now())
+func (c *call) writePage(x *index.Index, path, out string) (string, error) {
+	m, err := store.Load(path)
+	if err != nil {
+		return "", fail("%v", err)
+	}
+	dir, now := filepath.Dir(path), time.Now()
+	git := func(args ...string) *exec.Cmd { return gitCmd(dir, args...) }
+	page, err := views.Page(x, c.p, views.PageInput{Project: projectName(dir), Dir: dir, Now: now, Times: history.Read(git, path, m, now)})
 	if err != nil {
 		return "", err
 	}

@@ -319,6 +319,15 @@ Found on 2026-12-08 by loading the plan of grafical into a trial store. Its 10 c
 
 The owner chose one level of checkpoints before this was seen on a real project.
 
+On 2026-12-09 the move of grafical to pmo came down to this: the text of the 52 parts is there, and which of the items belongs to which part is the one thing of its plan that has no place.
+
+- **A second level**: a checkpoint may hold parts, each with its items and its order. The line of the roadmap keeps its 10 stops, and the parts show in an opened checkpoint. Recommended.
+- **As it is**: the parts stay text in the checkpoint, and its items lie in one list.
+
+**Blocks** (1):
+
+- 🟨 5 Move a real project to pmo (`real-project-switch`)
+
 **Relates** (1):
 
 - ✅ [5.7 Phases of a checkpoint](FEATURES.md#checkpoint-phases)
@@ -477,7 +486,8 @@ Bugs
 ├── ✅ 6 The dashboard misread a large plan — issues were counted as features, names on the line ran into each other, and titles showed raw backticks  [dashboard-at-scale]
 ├── ✅ 7 The dashboard shows too much of a large project at once — everything stood open, so what matters now was hard to find  [dashboard-too-much]
 ├── 💭 8 Three test binaries are in the history of the repository — cli.test, index.test and store.test, 29 MB that every clone downloads  [test-binaries-tracked]
-└── ⬜ 9 A page test failed once on Linux — the mark in the contents was missing in 1 of 4 full runs on 2026-12-08, and the cause is not proven  [page-test-flaked]
+├── ⬜ 9 A page test failed once on Linux — the mark in the contents was missing in 1 of 4 full runs on 2026-12-08, and the cause is not proven  [page-test-flaked]
+└── ⬜ 10 A link to a file breaks when its item moves to another doc — a link in a body is relative to the doc, and a section that became an eval is written in another folder  [moved-link-breaks]
 ```
 
 ---
@@ -591,3 +601,14 @@ the mark in the contents was missing in 1 of 4 full runs on 2026-12-08, and the 
 
 - **Guess**: the mark was set at the next frame, and the browser gave the page out before it. The mark is now set with the draw itself.
 - **What speaks against it**: the old code then passed 20 times in a row under load, and so did the new code. So the failure was not seen again, with or without the change.
+
+---
+
+<a id="moved-link-breaks"></a>
+### 10 A link to a file breaks when its item moves to another doc
+
+`moved-link-breaks` · ⬜ agreed · P2
+
+a link in a body is relative to the doc, and a section that became an eval is written in another folder
+
+Found on 2026-12-09 by a test of grafical: two pictures were linked as `evidence/…` from `plan/GOALS.md`, and the item is now written in `GOALS.md` at the root. `pmo check` said nothing.

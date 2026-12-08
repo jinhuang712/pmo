@@ -268,12 +268,19 @@ class: discussion
 
 rank: zzzw
 
+link: blocks real-project-switch
+
 link: relates checkpoint-phases
 
 ---
 Found on 2026-12-08 by loading the plan of grafical into a trial store. Its 10 checkpoints hold 52 parts, such as "The default look" and "More shapes" in "A good picture with nothing tuned". Each part has its own work, its own order and its own exit criteria. In pmo the parts became text in the body of the checkpoint, and the 35 items of that checkpoint lie in one list with nothing that says which part comes first.
 
 The owner chose one level of checkpoints before this was seen on a real project.
+
+On 2026-12-09 the move of grafical to pmo came down to this: the text of the 52 parts is there, and which of the items belongs to which part is the one thing of its plan that has no place.
+
+- **A second level**: a checkpoint may hold parts, each with its items and its order. The line of the roadmap keeps its 10 stops, and the parts show in an opened checkpoint. Recommended.
+- **As it is**: the parts stay text in the checkpoint, and its items lie in one list.
 
 == checkpoint-phases
 kind: feature
@@ -2222,6 +2229,22 @@ priority: P1
 
 rank: zzn
 
+== moved-link-breaks
+kind: bug
+
+title: A link to a file breaks when its item moves to another doc
+
+summary: a link in a body is relative to the doc, and a section that became an eval is written in another folder
+
+status: agreed
+
+priority: P2
+
+rank: zzzzzk
+
+---
+Found on 2026-12-09 by a test of grafical: two pictures were linked as `evidence/…` from `plan/GOALS.md`, and the item is now written in `GOALS.md` at the root. `pmo check` said nothing.
+
 == mvp
 kind: milestone
 
@@ -3043,6 +3066,29 @@ A project's context kept as items in one file (`project.pmo`), with every doc ge
 - Use: an agent runs pmo, and a person reads the dashboard and talks to the agent. For the agent: `go install ./cmd/pmo` once, `pmo init` once per clone, then `pmo help`. `pmo dashboard` writes the page.
 - Agents: the plugin in this repository teaches Claude Code to use pmo. Run `claude plugin marketplace add <path of this repository>`, then `claude plugin install pmo@pmo`.
 
+== real-project-switch
+kind: task
+
+title: Move a real project to pmo
+
+summary: grafical is planned through pmo alone, and its hand-written plan is gone
+
+status: building
+
+priority: P1
+
+rank: zzzzzj
+
+---
+Agreed by the owner on 2026-12-09. The trial tree stands ready, and nothing of it is committed.
+
+- Every document but those of the benchmarks is written by pmo, and 113 files written by hand are gone.
+- The rules for agents and contributors go through pmo, in place of the `what-we-build` skill.
+- All 1099 tests, the sweeps, the type check and the lint pass.
+- Four tests that compared names between documents went, since a name is now stated once.
+- 841 comments in the code cite `DECISIONS.md` in place of the old folder.
+- Of about 7000 lines, what did not come along are the opening words of 5 documents, about 30 tasks that repeated a feature, and which part of a checkpoint an item belongs to.
+
 == refer-in-text
 kind: feature
 
@@ -3596,6 +3642,8 @@ link: delivers goals
 link: delivers html-page
 
 link: delivers panel-contents
+
+link: delivers real-project-switch
 
 link: delivers saved-queries
 

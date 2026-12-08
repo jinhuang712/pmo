@@ -99,7 +99,17 @@
   }
   // sym is the name of the drawing, and word what it says here. The legend reads both.
   function named(s, sym, word) { s.dataset.sym = sym; if (word) { s.dataset.word = word; } return s; }
-  function icon(name, opts) { return named(frame(GRID, opts || {}, ICONS[name] || []), name, opts && opts.title); }
+  // A name that has no drawing yet, such as a type that was added later, is drawn as the first letter of its title. The legend says the rest.
+  function letter(word) {
+    const e = el("text", { x: 8, y: 12, "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: "currentColor", stroke: "none" });
+    e.textContent = word[0].toUpperCase();
+    return e;
+  }
+  function icon(name, opts) {
+    const s = frame(GRID, opts || {}, ICONS[name] || []), word = opts && opts.title;
+    if (!ICONS[name] && word) { s.appendChild(letter(word)); }
+    return named(s, name, word);
+  }
 
   // A square whose edge closes as the parts of a whole are verified: 4 of 5 is four fifths of the way round.
   // The length of the edge is set to 1, so a part of the whole is the same part of the edge.

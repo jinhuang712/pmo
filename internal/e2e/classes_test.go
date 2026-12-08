@@ -118,3 +118,19 @@ func TestDashboardFiltersByItsNumbers(t *testing.T) {
 		}
 	}
 }
+
+// A type that the page does not know, such as one of a later pmo, is shown like the others, with a letter as its symbol.
+func TestDashboardShowsATypeItDoesNotKnow(t *testing.T) {
+	p := newProject(t)
+	p.pmoInOK(classesSetup, "batch")
+	p.pmoOK("set", "no-hurry", "class=todo")
+	p.write("project.pmo", strings.Replace(p.read("project.pmo"), "class: todo", "class: question", 1))
+	p.pmoOK("dashboard")
+	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "panel=issues")
+	if got, want := issueOrder(dom), "Todo: | Write it down | Question: | No hurry"; !strings.Contains(got, want) {
+		t.Errorf("got %s\nwant %s in it", got, want)
+	}
+	if !strings.Contains(dom, `data-means="t-question"`) || !regexp.MustCompile(`<text [^>]*>Q</text>`).MatchString(dom) {
+		t.Error("the type has no symbol, or the legend does not say what it means")
+	}
+}

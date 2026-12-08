@@ -30,11 +30,10 @@
     if (it.kind === "issue") { return it.class || "todo"; }
     return it.kind === "bug" ? "bug" : it.class;
   }
-  function typeMark(it) {
-    const name = classOf(it);
-    if (it.kind === "issue" || it.kind === "bug") { return icon(name, { title: name, cls: "is-quiet" }); }
-    return P.classes.indexOf(name) >= 0 && name !== P.plainClass ? icon("t-" + name, { title: name, cls: "is-quiet" }) : null;
-  }
+  // The plain type has no symbol. Only a feature, an issue and a bug have a type here: the class of an eval is another thing.
+  const ISSUE_CLASSES = ["discussion", "bug", "todo"], TYPED = P.classKinds.concat(["issue", "bug"]);
+  function typeIcon(name) { return name && name !== P.plainClass ? icon(ISSUE_CLASSES.indexOf(name) >= 0 ? name : "t-" + name, { title: name, cls: "is-quiet" }) : null; }
+  function typeMark(it) { return TYPED.indexOf(it.kind) >= 0 ? typeIcon(classOf(it)) : null; }
   // How soon and what it is worth stand first in a row, and the status stands beside the title. Each has a place of its own, also where a row has none, so that the titles stand under one another.
   // said: what the groups of the list say already. Where they say the type, a closed item has its type in the place of the priority that it no longer has.
   function labels(it, said) {
@@ -137,5 +136,5 @@
   // A person reads this page and never runs pmo, so an empty panel names no command.
   function empty(text) { return h("div", { class: "empty" }, h("p", { text: text })); }
 
-  Object.assign(PMO, { folded, kindName, kindWord, ticks, sentence, classOf, typeMark, labels, rowClass, when, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, choice, bar, head, empty });
+  Object.assign(PMO, { folded, kindName, kindWord, ticks, sentence, classOf, ISSUE_CLASSES, typeIcon, typeMark, labels, rowClass, when, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, choice, bar, head, empty });
 })();

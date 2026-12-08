@@ -1413,7 +1413,7 @@ The owner said on 2026-12-08: let the layout, the UI and the logos do the explai
 - Where a symbol says it, no word stands beside it: in a row, over a column of the board and under the bar that opens a panel.
 - A legend at the bottom of the page names every symbol that is on the page. It is read from the page itself, so it is never out of date. It stays in sight while the list scrolls, and on a phone it stands at the end.
 - An item in full says the word too, since it is there to be read.
-- A symbol has to be told apart at 16 pixels. The type of a feature is a wand, a pin or a thumb up, in place of a star, an asterisk and a plus.
+- A symbol has to be told apart at 16 pixels. The type of a feature is a wand, a pin or a thumb up, in place of a star, an asterisk and a plus. A type that has no drawing yet shows its first letter, so a new one needs no work on the page.
 
 [[kind-in-words]] is the exception: what sort of thing an item is.
 

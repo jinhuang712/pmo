@@ -2,9 +2,9 @@
 // The choice is kept in the URL, so a page that is loaded again or sent to someone shows the same list.
 (function () {
   "use strict";
-  const { h, add, state, hashFor, byId, isOpen, isClosed, isAway, prio, stage, into, out, openFirst, icon, statusIcon, prioMark, classOf, place, choice, openOnly, P } = PMO;
+  const { h, add, state, hashFor, byId, isOpen, isClosed, isAway, prio, stage, into, out, openFirst, icon, statusIcon, prioMark, classOf, typeIcon, ISSUE_CLASSES, place, choice, openOnly, P } = PMO;
   // PICKED are the fields that filter: each value of theirs has a symbol. They stand in the order that a row has them in.
-  const ISSUE_CLASSES = ["discussion", "bug", "todo"], PICKED = ["priority", "type", "status"], GROUPS = ["tree"].concat(PICKED, ["checkpoint", "effort", "tag"]);
+  const PICKED = ["priority", "type", "status"], GROUPS = ["tree"].concat(PICKED, ["checkpoint", "effort", "tag"]);
 
   /* ---- the fields of an item ---- */
   function capital(s) { return s && s[0].toUpperCase() + s.slice(1); }
@@ -15,15 +15,14 @@
     return own || (byId[it.parent] ? checkpointOf(byId[it.parent]) : null);
   }
   function checkpoints(items) { return openFirst(Array.from(new Set(items.map(checkpointOf).filter(Boolean)))).map((cp) => cp.id).concat([""]); }
-  function typesOf(items) { return items.some((it) => it.kind === "feature") ? P.classes : ISSUE_CLASSES; }
-  // The plain type has no symbol, in a row or over a group.
-  function typeMark(c) { return c === P.plainClass ? statusIcon("") : icon(ISSUE_CLASSES.indexOf(c) >= 0 ? c : "t-" + c, { title: c, cls: "is-quiet" }); }
+  // The types in their order, and after them any that the page does not know, so that no item is left out.
+  function typesOf(items) { return Array.from(new Set((items.some((it) => it.kind === "feature") ? P.classes : ISSUE_CLASSES).concat(items.map(classOf).filter(Boolean)))); }
   // many: the name of the groups. values: the groups in order. of: the groups an item is in. mark and name: how a group is shown. word: the group has no symbol that says it.
   // apart: a closed item has no place in these groups, since nothing is left to act on, so the closed ones follow in a block of their own.
   const FIELDS = {
     status: { one: "status", many: "Stages", values: () => P.statuses.map((s) => s.name), of: (it) => [it.status], mark: statusIcon, name: (s) => capital(s.replace("-", " ")) },
     priority: { one: "priority", many: "Priorities", values: () => P.priorities.concat([""]), of: (it) => (isOpen(it) ? [it.priority] : []), mark: (p) => (p ? prioMark(p) : noPrio()), name: (p) => p || "No priority", apart: true, said: "prio" },
-    type: { one: "type", many: "Types", values: typesOf, of: (it) => [classOf(it) || P.plainClass], mark: typeMark, name: capital, apart: true, said: "type" },
+    type: { one: "type", many: "Types", values: typesOf, of: (it) => [classOf(it) || P.plainClass], mark: (c) => typeIcon(c) || statusIcon(""), name: capital, apart: true, said: "type" },
     checkpoint: { one: "checkpoint", many: "Checkpoints", values: checkpoints, of: (it) => [(checkpointOf(it) || { id: "" }).id], mark: (id) => (id ? PMO.markOf(byId[id]) : statusIcon("")), name: (id) => (id ? PMO.ticks(byId[id].title) : "No checkpoint"), word: true, said: "checkpoint" },
     effort: { one: "effort", many: "Efforts", values: () => P.efforts.concat([""]), of: (it) => [it.effort], mark: () => statusIcon(""), name: (e) => e || "No effort", word: true },
     tag: { one: "tag", many: "Tags", values: (items) => Array.from(new Set(items.flatMap((it) => it.tags))).toSorted().concat([""]), of: (it) => (it.tags.length ? it.tags : [""]), mark: () => statusIcon(""), name: (t) => t || "No tag", word: true },

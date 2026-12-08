@@ -11,7 +11,7 @@
   function stageSegs(items) {
     return P.statuses.map((s) => {
       const n = items.filter((it) => it.status === s.name).length;
-      return { n, cls: "st-" + s.name, mark: statusIcon(s.name), name: s.name, title: n + " at " + s.name };
+      return { n, cls: "st-" + s.name, mark: statusIcon(s.name), title: n + " at " + s.name };
     });
   }
 
@@ -98,9 +98,9 @@
     const open = all.filter(isOpen), bare = open.filter((it) => !it.priority).length;
     const byPrio = P.priorities.map((p) => {
       const n = open.filter((it) => it.priority === p).length;
-      return { n, cls: "pr-" + p.toLowerCase(), mark: prioMark(p), name: p, title: n + " open at " + p };
+      return { n, cls: "pr-" + p.toLowerCase(), mark: prioMark(p), title: n + " open at " + p };
     });
-    return byPrio.concat([{ n: bare, cls: "is-quiet", name: "no priority", title: bare + " open with no priority" }], stageSegs(all.filter((it) => !isOpen(it))));
+    return byPrio.concat([{ n: bare, cls: "is-quiet", mark: icon("p9", { title: "no priority", cls: "is-quiet" }), title: bare + " open with no priority" }], stageSegs(all.filter((it) => !isOpen(it))));
   }
   function issues(root) {
     const all = ofKind("issue", "bug"), view = state.view || "list";

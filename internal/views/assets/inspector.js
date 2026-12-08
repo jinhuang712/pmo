@@ -44,7 +44,7 @@
   }
   function sortFacts(dl, it) {
     fact(dl, "Priority", it.priority && [PMO.prioIcon(it), it.priority]);
-    fact(dl, "Type", PMO.typeMark(it) || it.class);
+    fact(dl, "Type", it.class && [PMO.typeMark(it), it.class]);
     fact(dl, "Effort", it.effort);
     fact(dl, "Tags", it.tags.join(", "));
   }

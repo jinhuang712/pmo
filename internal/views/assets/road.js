@@ -18,11 +18,11 @@
   }
 
   /* ---- the phase of a checkpoint, which pmo reads from its work ---- */
-  // Four marks, full up to the phase the checkpoint is in, and its name. Once it is delivered, the tag that shipped it.
+  // Four marks, full up to the phase the checkpoint is in. Once it is delivered, the tag that shipped it.
   function phaseMark(cp) {
     const tags = into(cp, "ships").filter((t) => isClosed(t.status)), now = cp.phase, at = P.phases.indexOf(now);
     if (tags.length) { return tags.map((t) => h("a", { class: "tag", href: hashFor({ id: t.id }) }, icon("tag"), t.title)); }
-    return h("span", { class: "phase", title: now }, P.phases.slice(0, -1).map((_, i) => h("span", { class: "pip" + (i > at ? "" : " is-on") })), h("span", { class: "phase-name", text: now }));
+    return h("span", { class: "phase", role: "img", title: now, "aria-label": now, "data-sym": now, "data-word": now }, P.phases.slice(0, -1).map((_, i) => h("span", { class: "pip" + (i > at ? "" : " is-on") })));
   }
 
   /* ---- the road: checkpoints and milestones in one order ---- */

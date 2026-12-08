@@ -59,7 +59,7 @@
   function goals(root) {
     const evals = ofKind("eval");
     if (!evals.length && !ofKind("objective", "taskset").length) { root.appendChild(PMO.empty("No goal is kept yet. A goal is an objective, with the evals that say whether it is reached.")); return; }
-    if (evals.length) { PMO.meter(root, said(evals), ORDER.map((s) => ({ n: count(evals, s), cls: STATES[s].cls, mark: icon(STATES[s].mark, { cls: STATES[s].cls }), name: s, title: count(evals, s) + " " + s }))); }
+    if (evals.length) { PMO.meter(root, said(evals), ORDER.map((s) => ({ n: count(evals, s), cls: STATES[s].cls, mark: icon(STATES[s].mark, { title: s, cls: STATES[s].cls }), title: count(evals, s) + " " + s }))); }
     add(root, h("nav", { class: "tabs", "aria-label": "View" }, tab("Goals", ""), tab("Task sets", "tasksets")));
     add(root, view() ? taskSets(evals) : list(evals));
   }

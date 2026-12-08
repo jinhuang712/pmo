@@ -37,7 +37,7 @@ Issues
 ├── 💭 27 An agent at work on a feature is not told which rules hold for it — a design is not tied to the features it rules, so showing a feature leaves it out  [rules-unseen-at-work]
 ├── 💭 28 A phone has no contents — a long panel on a phone is read by scrolling alone  [phone-no-contents]
 ├── 💭 29 The issues show no class — a bug, a discussion and a todo look alike in the list, and the tags that say so are not shown  [issues-show-no-class]
-└── ⬜ 30 The symbols of the feature types look alike — a star, an asterisk and a plus, which the owner wants replaced  [type-symbols-alike]
+└── ✅ 30 The symbols of the feature types look alike — a star, an asterisk and a plus, which the owner wants replaced  [type-symbols-alike]
 ```
 
 ---
@@ -431,9 +431,11 @@ a bug, a discussion and a todo look alike in the list, and the tags that say so 
 ### 30 The symbols of the feature types look alike
 <a id="type-symbols-alike"></a>
 
-`type-symbols-alike` · ⬜ agreed · P2
+`type-symbols-alike` · ✅ verified · P2
 
 a star, an asterisk and a plus, which the owner wants replaced
+
+**Proof**: TestDashboardHasALegendOfItsSymbols, and pictures of 14 views
 
 ## Bugs
 

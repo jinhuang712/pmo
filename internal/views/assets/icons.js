@@ -27,7 +27,7 @@
     "s-claimed": [box(), path("M5.5 8.2l1.8 1.8 3.3-3.8")],
     "s-verified": [box(SOLID), box(), path("M5.5 8.2l1.8 1.8 3.3-3.8", { stroke: "var(--bg)" })],
     "s-not-planned": [box(), path("M5.6 10.4l4.8-4.8")],
-    p0: bars(3), p1: bars(3), p2: bars(2), p3: bars(1),
+    p0: bars(3), p1: bars(3), p2: bars(2), p3: bars(1), p9: bars(0),
     bug: [path("M5.5 7a2.5 2.5 0 0 1 5 0v2.5a2.5 2.5 0 0 1-5 0z"), path("M5.5 8H3M13 8h-2.5M5.6 10.6L3.6 12M10.4 10.6l2 1.4M5.9 5.3L4.6 3.6M10.1 5.3l1.3-1.7")],
     // Beside the main line: on hold is a pause, halted is a cross, and archived is a box with a lid.
     "s-on-hold": [box(), path("M6.4 6v4M9.6 6v4")],
@@ -36,10 +36,10 @@
     // On the road: a milestone is a square in brackets, and a release is a tag.
     gate: [path("M3.7 3H1.8v10h1.9M12.3 3h1.9v10h-1.9"), rect(5.5, 5.5, 5, 5, Object.assign({ rx: 1.5 }, SOLID))],
     tag: [path("M2.5 2.5h5.2l5.8 5.8-5.2 5.2-5.8-5.8z"), path("M5.4 5.4h.01")],
-    // The type of a feature: a spark, the star of a field that must be filled in, and a plus. A file has a clip.
-    "t-magical": [path("M8 1.8l1.6 4.6L14.2 8l-4.6 1.6L8 14.2l-1.6-4.6L1.8 8l4.6-1.6z", SOLID)],
-    "t-must-have": [path("M8 3.2v9.6M3.9 5.6l8.2 4.8M12.1 5.6l-8.2 4.8")],
-    "t-good-to-have": [path("M8 3.8v8.4M3.8 8h8.4")],
+    // The type of a feature: a wand, a pin for what must stay, and a thumb up. A file has a clip.
+    "t-magical": [path("M2.4 13.6L8.8 7.2M4.6 3.2v2M3.6 4.2h2M13 10.8v2M12 11.8h2"), path("M11.2 1l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1z", SOLID)],
+    "t-must-have": [path("M5.4 2.2h5.2M6.3 2.2v4.3L4.2 9.2h7.6L9.7 6.5V2.2M8 9.2v4.8")],
+    "t-good-to-have": [path("M5 7v6.7M10 3.9L9.4 6.8h3.8a1.3 1.3 0 0 1 1.3 1.7l-1.5 4.3a1.3 1.3 0 0 1-1.3.9H2.9a1.2 1.2 0 0 1-1.2-1.2V8.2A1.2 1.2 0 0 1 2.9 7h1.9a1.3 1.3 0 0 0 1.2-.7L8 1.9a2 2 0 0 1 2 2z")],
     clip: [path("M12.8 7.4l-5 5a3 3 0 0 1-4.2-4.2l5.4-5.4a2 2 0 0 1 2.8 2.8l-5.3 5.3a1 1 0 0 1-1.4-1.4l4.7-4.7")],
     // A goal is a target, an eval is a gauge, and a task set is a stack of cards. A value that nothing judges is a short line.
     goals: [circle(RING), circle(2.6), circle(0.5, SOLID)],
@@ -83,7 +83,9 @@
     shapes.forEach((shape) => s.appendChild(el(shape[0], shape[1])));
     return s;
   }
-  function icon(name, opts) { return frame(GRID, opts || {}, ICONS[name] || []); }
+  // sym is the name of the drawing, and word what it says here. The legend reads both.
+  function named(s, sym, word) { s.dataset.sym = sym; if (word) { s.dataset.word = word; } return s; }
+  function icon(name, opts) { return named(frame(GRID, opts || {}, ICONS[name] || []), name, opts && opts.title); }
 
   // A square whose edge closes as the parts of a whole are verified: 4 of 5 is four fifths of the way round.
   // The length of the edge is set to 1, so a part of the whole is the same part of the edge.
@@ -91,7 +93,7 @@
     const part = total ? done / total : 0, edge = { x: 1, y: 1, width: size - 2, height: size - 2, rx: size * CORNER, pathLength: 1 };
     const track = ["rect", Object.assign({ class: "ring-track" }, edge)], arc = ["rect", Object.assign({ class: "ring-arc", "stroke-dasharray": part + " 1" }, edge)];
     // A round line of no length is still a dot, so an empty square gets no line at all.
-    return frame(size, { title: title, cls: "ring" }, part ? [track, arc] : [track]);
+    return named(frame(size, { title: title, cls: "ring" }, part ? [track, arc] : [track]), "ring");
   }
 
   Object.assign(PMO, { svg: el, icon, ring });

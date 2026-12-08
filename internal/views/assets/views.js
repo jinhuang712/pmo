@@ -4,7 +4,7 @@
   const { h, hashFor, isOpen, isClosed, prio, ofKind, plural, kids, P } = PMO;
   const { empty, ticks, icon, statusIcon, prioIcon } = PMO;
 
-  /* ---- Board: one column for each stage. The column says the stage, so a tile is a title and what else is worth a symbol. ---- */
+  /* ---- Board: one column for each stage, headed by its symbol. The column says the stage, so a tile is a title and what else is worth a symbol. ---- */
   function tile(it) {
     return h("a", { class: "tile" + (isClosed(it.status) ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
       h("span", { class: "tile-title" }, ticks(it.title)),
@@ -14,7 +14,7 @@
   function column(s, rows) {
     const key = "board:" + s.name, shuts = PMO.isAway({ status: s.name }) && rows.length > 0;
     return h("section", { class: "col" + (rows.length ? "" : " is-bare") },
-      h("h2", { class: "col-head" + (s.closed ? " is-quiet" : "") }, statusIcon(s.name), s.name, h("span", { class: "col-count", text: rows.length || "" }), shuts ? PMO.arrow(key, true) : null),
+      h("h2", { class: "col-head" + (s.closed ? " is-quiet" : "") }, statusIcon(s.name), h("span", { class: "col-count", text: rows.length || "" }), shuts ? PMO.arrow(key, true) : null),
       shuts && PMO.isFolded(key, true) ? null : rows.map(tile));
   }
   function board(root, kinds) {

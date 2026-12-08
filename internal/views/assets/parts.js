@@ -17,15 +17,15 @@
   }
   function kindWord(it) { return h("span", { class: "kind", text: kindName(it) + ": " }); }
   // Each stage has its own drawing and its own colour, and each priority its own colour: red is the soonest.
-  function statusIcon(status) { return status ? icon("s-" + status, { title: status, cls: "st-" + status }) : h("span", { class: "icon" }); }
+  function statusIcon(status) { return status ? icon("s-" + status, { title: status.replace("-", " "), cls: "st-" + status }) : h("span", { class: "icon" }); }
   function prioMark(p) { return icon(p.toLowerCase(), { title: p, cls: "pr-" + p.toLowerCase() }); }
   // A closed item shows no priority: there is nothing left to act on.
   function prioIcon(it) {
     return it.priority && isOpen(it) ? prioMark(it.priority) : null;
   }
 
-  // The type of a feature, in a symbol and a word.
-  function typeMark(it) { return P.classes.indexOf(it.class) >= 0 && it.class !== P.plainClass ? h("span", { class: "type", title: it.class }, icon("t-" + it.class), h("span", { class: "type-name", text: it.class })) : null; }
+  // The type of a feature. A row shows the symbol, and the item in full says the word too.
+  function typeMark(it) { return P.classes.indexOf(it.class) >= 0 && it.class !== P.plainClass ? icon("t-" + it.class, { title: it.class }) : null; }
   // A project outside git has no times, and then no row keeps room for one.
   function when(it) {
     if (!TIMED) { return null; }
@@ -64,7 +64,7 @@
     return h("div", { class: rowClass(it, "is-parent" + (opts.cls ? " " + opts.cls : "")) },
       opts.lead,
       h("a", { class: "row-title", href: hashFor({ id: it.id }), "data-id": it.id }, ticks(it.title)), note(opts.note),
-      h("span", { class: "row-meta" }, opts.meta, prioIcon(it), arrow(it.id, opts.shut)));
+      h("span", { class: "row-meta" }, opts.meta, typeMark(it), prioIcon(it), arrow(it.id, opts.shut)));
   }
 
   /* ---- a block: rows under a quiet line that says how many there are, and of what ---- */
@@ -91,12 +91,12 @@
   /* ---- what opens a panel: a bar cut into parts, then the ways to look ---- */
   // said: the sentence that the bar stands for, for a reader who cannot see the bar.
   // A part is as wide as the items it holds, and wears the colour of their stage or priority. The largest comes first.
-  // The names stand in a line of their own, in the same order, so a thin part keeps its name. seg: n, cls, mark, name, title.
+  // The symbols stand in a line of their own, in the same order, so a thin part keeps its symbol. seg: n, cls, mark, title.
   function meter(root, said, segs) {
     const shown = segs.filter((s) => s.n).toSorted((a, b) => b.n - a.n);
     root.appendChild(h("div", { class: "meter", role: "img", "aria-label": said },
       h("div", { class: "meter-bar" }, shown.map((s) => h("span", { class: "part " + s.cls, title: s.title, style: "flex-grow:" + s.n }))),
-      h("div", { class: "meter-key" }, shown.map((s) => h("span", { class: "key" }, s.mark, h("b", { class: "key-num", text: s.n }), s.name)))));
+      h("div", { class: "meter-key" }, shown.map((s) => h("span", { class: "key" }, s.mark, h("b", { class: "key-num", text: s.n }))))));
   }
   // A panel with no bar opens with a sentence: the search does, since it has to say what it looked for.
   function lead(root, first, more) {

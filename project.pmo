@@ -518,7 +518,7 @@ rank: tl
 was: cli-pmo-html
 
 ---
-Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the goals, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. Contents on the left of a panel name its groups and go to them. An opened item takes their place, and a board or a matrix has none. The docs stand by the folder they are in. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. The goals have two views: each objective with its evals, and each task set with the evals that run on it. A checkpoint names the evals that must pass and those it only watches. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
+Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the goals, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. Contents on the left of a panel name its groups and go to them. An opened item takes their place, and a board or a matrix has none. Symbols stand with no word beside them, and a legend at the bottom of the page says what each symbol on it means. The docs stand by the folder they are in. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. The goals have two views: each objective with its evals, and each task set with the evals that run on it. A checkpoint names the evals that must pass and those it only watches. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
 
 The file holds everything it needs, loads nothing but itself and is read with any browser:
 
@@ -1355,6 +1355,16 @@ title: A symbol or a place says what it can, and words are kept for names
 summary: a shape is seen at once, and a word has to be read
 
 rank: zzzk
+
+---
+The owner said on 2026-12-08: let the layout, the UI and the logos do the explaining.
+
+- Where a symbol says it, no word stands beside it: in a row, over a column of the board and under the bar that opens a panel.
+- A legend at the bottom of the page names every symbol that is on the page. It is read from the page itself, so it is never out of date. It stays in sight while the list scrolls, and on a phone it stands at the end.
+- An item in full says the word too, since it is there to be read.
+- A symbol has to be told apart at 16 pixels. The type of a feature is a wand, a pin or a thumb up, in place of a star, an asterisk and a plus.
+
+[[kind-in-words]] is the exception: what sort of thing an item is.
 
 == format
 kind: doc
@@ -3313,7 +3323,9 @@ title: The symbols of the feature types look alike
 
 summary: a star, an asterisk and a plus, which the owner wants replaced
 
-status: agreed
+status: verified
+
+proof: TestDashboardHasALegendOfItsSymbols, and pictures of 14 views
 
 priority: P2
 

@@ -53,7 +53,7 @@ pre code { background: none; padding: 0; }
 .is-dark .theme-moon { display: none; }
 
 /* ---- the two panes. Until an item is opened the panel has the page. An opened item is mostly text, so it takes three fifths of it. ---- */
-.app { display: grid; grid-template-columns: minmax(0, 1fr); height: calc(100vh - 52px); }
+.app { display: grid; grid-template-columns: minmax(0, 1fr); height: calc(100vh - 52px - var(--legend, 0px)); }
 .app[data-open] { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 .app[data-shape="read"] { grid-template-columns: 340px minmax(0, 1fr); }
 .list, .detail { overflow: auto; min-height: 0; padding: 44px 32px 72px; }
@@ -107,6 +107,13 @@ pre code { background: none; padding: 0; }
 /* A block under a checkpoint or under a feature sits closer to what it belongs to. */
 .head-block { min-height: 32px; margin: 0; }
 .head-in { padding-left: 28px; }
+/* ---- the legend: what each symbol on the page means, always in sight ---- */
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 9px 32px; background: var(--wash); color: var(--ink-2); font-size: 12px; line-height: 18px; list-style: none; }
+.legend[hidden] { display: none; }
+.means { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.means > svg { width: 14px; height: 14px; }
+.means .pip { width: 6px; }
+
 .foot { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: 64px; color: var(--ink-3); font-size: 12px; }
 .tree { margin-bottom: 20px; }
 
@@ -124,7 +131,6 @@ pre code { background: none; padding: 0; }
 .row-meta { flex: none; display: flex; align-items: center; gap: 14px; margin-left: auto; color: var(--ink-3); font-size: 13px; white-space: nowrap; }
 .row-rel, .type { display: inline-flex; align-items: center; gap: 6px; }
 .when { width: 40px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
-.fact-value .type { color: var(--ink); }
 .fold { position: relative; z-index: 1; display: flex; padding: 4px; margin: -4px; border-radius: 4px; color: var(--ink-3); }
 .fold:hover { color: var(--ink); }
 .is-folded { transform: rotate(-90deg); }
@@ -161,7 +167,6 @@ pre code { background: none; padding: 0; }
 .phase { display: inline-flex; align-items: center; gap: 3px; }
 .pip { width: 12px; height: 4px; border-radius: 2px; background: var(--line); }
 .is-on { background: var(--ink-2); }
-.phase-name { margin-left: 5px; }
 .tag { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); }
 .tag:hover { color: var(--ink); }
 /* A milestone is a gate across the road. */
@@ -176,7 +181,7 @@ pre code { background: none; padding: 0; }
 .col { flex: 1 0 170px; min-width: 0; }
 .is-bare { flex: none; }
 .col-head { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; font-weight: 400; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
-.col-count { margin-left: auto; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.col-count { min-height: 20px; margin-right: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
 /* A tile can be pressed, so it has a box: its edge is what tells one item from the next when a title runs to two lines. */
 .tile { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; margin-bottom: 6px; border-radius: 6px; background: var(--wash); }
 .tile:hover { background: var(--line); }
@@ -262,7 +267,7 @@ pre code { background: none; padding: 0; }
 .place { scroll-margin-top: 20px; }
 .is-found { border-radius: 6px; animation: found 1.2s ease-out; }
 @keyframes found { from { background: var(--wash); box-shadow: 0 0 0 6px var(--wash); } }
-.contents { position: sticky; top: -44px; align-self: start; display: flex; flex-direction: column; height: calc(100vh - 52px); margin: -44px 0 -72px; padding: 44px 32px 24px 10px; overflow: auto; scrollbar-width: none; }
+.contents { position: sticky; top: -44px; align-self: start; display: flex; flex-direction: column; height: calc(100vh - 52px - var(--legend, 0px)); margin: -44px 0 -72px; padding: 44px 32px 24px 10px; overflow: auto; scrollbar-width: none; }
 .contents-label { margin: 0 0 6px -10px; color: var(--ink-3); font-size: 13px; }
 .contents .toc { flex: none; width: calc(100% + 20px); text-align: left; }
 :is(.contents, .folder-name) .ties-count { margin-left: auto; font-weight: 400; font-size: 13px; }
@@ -349,7 +354,7 @@ pre code { background: none; padding: 0; }
 
 /* ---- beside an opened item the list is there to move by: its symbols and titles stay, and the words around them go ---- */
 @media (min-width: 901px) {
-  .app[data-open]:not([data-shape="read"]) .list :is(.row-note, .row-rel, .goal-type, .goal-ties, .goal-of, .why-brief, .why-tree, .gate-bar, .phase-name, .type-name, .leg:not(.is-gate.is-aim) .leg-name) { display: none; }
+  .app[data-open]:not([data-shape="read"]) .list :is(.row-note, .row-rel, .goal-type, .goal-ties, .goal-of, .why-brief, .why-tree, .gate-bar, .leg:not(.is-gate.is-aim) .leg-name) { display: none; }
   .app[data-open]:not([data-shape="read"]) .detail { padding-inline: 48px; }
   .app[data-open] .detail .prose { --text: 76ch; font-size: 15px; line-height: 25px; }
   .app[data-open] .goal.row { grid-template-columns: 16px minmax(0, 1fr) auto; }
@@ -384,9 +389,10 @@ pre code { background: none; padding: 0; }
   .lead { font-size: 21px; line-height: 27px; }
   .leg-name { margin-top: 7px; padding-right: 0; font-size: 12px; }
   .goal.row { grid-template-columns: 16px minmax(0, 1fr) auto; }
-  .row-note, .row-rel, .goal-type, .goal-ties, .goal-of, .gate-bar, .phase-name, .type-name, .leg:not(.is-gate) .leg-name { display: none; }
+  .row-note, .row-rel, .goal-type, .goal-ties, .goal-of, .gate-bar, .leg:not(.is-gate) .leg-name { display: none; }
   .contents { display: none; }
   .with-contents { display: block; }
+  .legend { padding: 12px 16px; }
   .toc-item { height: 36px; font-size: 14px; line-height: 36px; }
   .why-head { position: static; }
   .line { --tall: 28px; }

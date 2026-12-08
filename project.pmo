@@ -332,7 +332,7 @@ priority: P1
 rank: zzq
 
 ---
-`.github/workflows/check.yml` runs the six checks on Ubuntu and on macOS. It has not run yet, since the repository was never pushed. The same checks passed in a Linux container on 2026-12-08.
+`.github/workflows/check.yml` runs the six checks on Ubuntu and on macOS. The first push, on 2026-12-09, started it. Ubuntu passed in 3 minutes. The job on macOS never started: GitHub gave it no machine, and cancelled it after 15 minutes, twice. The tests passed on the Mac of the owner the same day.
 
 == class-and-effort
 kind: feature

@@ -268,6 +268,7 @@ link facts shapes edges
 		{"panel=decisions&id=facts", `<span class="tie-title"><span class="kind">feature: </span>Edges</span>`, ""},
 		{"panel=docs&id=guide", `<img class="figure" src="data:image/png;base64,iVBORw0KGgo=" alt="The flow">`, "Second part</"},
 		{"panel=docs&id=guide", "<em>a badge</em>", `src="https:`},
+		{"panel=docs", `<h2 class="folder-name">Docs<span class="ties-count">2</span></h2>`, ""},
 	} {
 		dom := dumpDOM(t, page, c.hash)
 		if !strings.Contains(dom, c.want) || (c.not != "" && strings.Contains(dom, c.not)) {

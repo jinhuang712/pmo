@@ -509,7 +509,7 @@ rank: tl
 was: cli-pmo-html
 
 ---
-Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. Contents on the left of a panel name its groups and go to them. An opened item takes their place, and a board or a matrix has none. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
+Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. Contents on the left of a panel name its groups and go to them. An opened item takes their place, and a board or a matrix has none. The docs stand by the folder they are in. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
 
 The file holds everything it needs, loads nothing but itself and is read with any browser:
 
@@ -2237,7 +2237,7 @@ rank: p
 The owner said on 2026-12-08 that the roadmap, the features and the other panels all need contents on their left as their items grow in number.
 
 - **What they name**: the groups of a panel, and under the group that is being read its parts. A row of one line is not named, since the contents would only repeat the list beside them.
-- **Where they are**: every panel and the search. The docs had a list of their own already. A board and a matrix need the whole width and have none.
+- **Where they are**: every panel and the search. The docs keep a list of their own, which stands by folder since the owner asked for classes: the folder is the class the project gave a doc itself, and nobody has to keep it up. A board and a matrix need the whole width and have none.
 - **What went for them**: the pane that showed an item before one was opened. Beside the contents it left the list about 600 pixels.
 - **How they look**, as the owner asked: no line beside them, the list close to them, one line for each name, and a long name that fades out with no dots.
 

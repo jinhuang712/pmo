@@ -129,11 +129,19 @@ pre code { background: none; padding: 0; }
 .fold:hover { color: var(--ink); }
 .is-folded { transform: rotate(-90deg); }
 .toc { display: flex; gap: 10px; align-items: center; min-height: 30px; margin: 0 -10px; padding: 0 10px; border-radius: 6px; }
-.toc-doc { margin-bottom: 14px; }
-.toc-doc:not(:first-child) { margin-top: 14px; }
 .toc:hover, .toc[aria-current] { background: var(--wash); }
 .toc-top { font-weight: 600; }
-.toc-num { flex: none; color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
+.toc-item { height: 28px; min-height: 0; padding: 0 4px 0 24px; font-size: 13px; line-height: 28px; color: var(--ink-2); }
+.toc-num { flex: none; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+/* The fade is on the name and not on the line, whose ground stays whole. */
+.toc-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+.toc-name.is-long { mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+.toc-name code { background: none; padding: 0; font-size: .92em; }
+.toc-item[aria-current], .is-read { color: var(--ink); }
+.is-read { font-weight: 600; }
+/* The docs of one folder, under its name. */
+.folder { margin-bottom: 18px; padding-left: 10px; }
+.folder-name { display: flex; align-items: center; min-height: 30px; font-size: 14px; line-height: 20px; font-weight: 600; }
 
 /* ---- the road: from where the project stands now to what is ahead, on a broken line. What is reached follows on a solid one.
    The ring of a checkpoint closes as its features are verified, so the ring says what "4 of 5" would say. ---- */
@@ -257,20 +265,14 @@ pre code { background: none; padding: 0; }
 .contents { position: sticky; top: -44px; align-self: start; display: flex; flex-direction: column; height: calc(100vh - 52px); margin: -44px 0 -72px; padding: 44px 32px 24px 10px; overflow: auto; scrollbar-width: none; }
 .contents-label { margin: 0 0 6px -10px; color: var(--ink-3); font-size: 13px; }
 .contents .toc { flex: none; width: calc(100% + 20px); text-align: left; }
-.contents .ties-count { margin-left: auto; font-weight: 400; font-size: 13px; }
+:is(.contents, .folder-name) .ties-count { margin-left: auto; font-weight: 400; font-size: 13px; }
 /* A list that is cut at its end fades there, over the room under its last line. */
 .contents-part { flex: none; margin: 0 -10px; padding: 0 10px 12px; overflow: auto; mask-image: linear-gradient(#000 calc(100% - 12px), transparent); scrollbar-width: thin; scrollbar-color: var(--rail) transparent; }
 /* On a low screen a long list of items gives way and the groups do not. A few lines of it stay. */
 .contents-part:has(> :nth-child(4)) { flex-shrink: 1; min-height: 96px; }
-.contents .toc-item { display: block; height: 28px; min-height: 0; padding: 0 4px 0 24px; font-size: 13px; line-height: 28px; color: var(--ink-2); }
 /* A part starts under the name of its group, and at the edge when it has no group. */
 .contents-label + .contents-part .toc-item { padding-left: 10px; }
 .toc-top:has(> .icon) + .contents-part .toc-item { padding-left: 36px; }
-/* The fade is on the name and not on the line, whose ground stays whole. */
-.toc-name { display: block; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
-.toc-name.is-long { mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
-.toc-item[aria-current] { color: var(--ink); }
-.contents code { background: none; padding: 0; font-size: .92em; }
 
 /* ---- Decisions and Designs: one column beside the contents. The name of the group stays on top while its items pass under it. ---- */
 .why-all { max-width: 720px; margin-top: -9px; }
@@ -369,6 +371,7 @@ pre code { background: none; padding: 0; }
   .row-note, .row-rel, .gate-bar, .phase-name, .type-name, .leg:not(.is-gate) .leg-name { display: none; }
   .contents { display: none; }
   .with-contents { display: block; }
+  .toc-item { height: 36px; font-size: 14px; line-height: 36px; }
   .why-head { position: static; }
   .line { --tall: 28px; }
   .held-in { width: 10px; height: 10px; border-radius: 3px; }

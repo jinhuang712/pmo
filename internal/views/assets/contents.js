@@ -4,7 +4,7 @@
   const { h } = PMO;
   // HEAD is how far under the top of the list a place still counts as reached. After a press the line that was pressed stays marked for QUIET_MS, also where the list ends before its place can reach the top.
   const mid = document.getElementById("mid"), HEAD = 50, QUIET_MS = 250, said = new WeakMap();
-  // shown: the group whose parts are in sight.
+  // shown: the group whose parts are in sight, or the list itself where a panel has no contents.
   let side = null, lines = [], quiet = 0, waits = false, shown = null;
 
   // A panel names its places as it draws them. say: name, mark, count, done for one that is quiet, and sub for a part of the group before it.
@@ -18,8 +18,8 @@
   }
   // Only a name that is too long for its line fades out at its end. The whole name shows under the pointer.
   function fit() {
-    const long = lines.map((l) => l.name.scrollWidth > l.name.clientWidth);
-    lines.forEach((l, i) => l.name.classList.toggle("is-long", long[i]));
+    const names = Array.from(mid.querySelectorAll(".toc-name")), long = names.map((n) => n.scrollWidth > n.clientWidth);
+    names.forEach((n, i) => n.classList.toggle("is-long", long[i]));
   }
   // Marks one line and shows the parts of its group only. They scroll in their own room, so that every group stays in sight.
   function mark(line) {
@@ -32,6 +32,7 @@
   // The line being read is the last one whose place has reached the top, and of places side by side the first.
   function follow() {
     waits = false;
+    if (!side && shown !== mid) { shown = mid; fit(); }
     if (!side || !side.offsetParent || performance.now() < quiet) { return; }
     const tops = lines.map((l) => l.place.getBoundingClientRect().top), edge = mid.getBoundingClientRect().top + HEAD;
     mark(lines[tops.indexOf(tops.findLast((t) => t <= edge))] || lines[0]);
@@ -46,7 +47,7 @@
     if (line.place.getBoundingClientRect().top > mid.getBoundingClientRect().top + HEAD) { requestAnimationFrame(() => line.place.classList.add("is-found")); }
   }
   function addLine(group, e) {
-    const say = said.get(e), name = h("span", { class: "toc-name" }, say.name), line = { group, name, place: e, sub: say.sub };
+    const say = said.get(e), name = h("span", { class: "toc-name" }, say.name), line = { group, place: e, sub: say.sub };
     line.button = h("button", { class: "toc " + (say.sub ? "toc-item" : "toc-top") + (say.done ? " is-quiet" : ""), type: "button", title: name.textContent, onclick: () => goTo(line) },
       say.mark, name, say.count ? h("span", { class: "ties-count", text: say.count }) : null);
     lines.push(line);
@@ -68,9 +69,9 @@
     const places = Array.from(body.querySelectorAll(".place"));
     side = shown = null;
     lines = [];
+    soon();
     if (!places.length) { return body; }
     side = h("nav", { class: "contents", "aria-label": "Contents" }, h("p", { class: "contents-label", text: label }), groupsOf(places).map((g) => [g.top, g.part.firstChild ? g.part : null]));
-    soon();
     return h("div", { class: "with-contents" }, side, body);
   }
 

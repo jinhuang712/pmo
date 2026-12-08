@@ -475,7 +475,7 @@ every group is in sight, and a press goes there
 The owner said on 2026-12-08 that the roadmap, the features and the other panels all need contents on their left as their items grow in number.
 
 - **What they name**: the groups of a panel, and under the group that is being read its parts. A row of one line is not named, since the contents would only repeat the list beside them.
-- **Where they are**: every panel and the search. The docs had a list of their own already. A board and a matrix need the whole width and have none.
+- **Where they are**: every panel and the search. The docs keep a list of their own, which stands by folder since the owner asked for classes: the folder is the class the project gave a doc itself, and nobody has to keep it up. A board and a matrix need the whole width and have none.
 - **What went for them**: the pane that showed an item before one was opened. Beside the contents it left the list about 600 pixels.
 - **How they look**, as the owner asked: no line beside them, the list close to them, one line for each name, and a long name that fades out with no dots.
 

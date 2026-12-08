@@ -42,18 +42,28 @@
     if (rated.length < rows.length) { root.appendChild(h("p", { class: "aside aside-after", text: plural(rows.length - rated.length, "open feature without an effort is", "open features without an effort are") + " left out." })); }
   }
 
-  /* ---- Docs: the docs of the project, and the sections of the one that is read ---- */
-  function tocLine(it, depth) {
-    return h("a", { class: "toc" + (depth ? "" : " toc-top"), href: hashFor({ id: it.id }), "data-id": it.id, style: "padding-left:" + (10 + 16 * Math.max(0, depth - 1)) + "px" },
-      depth ? h("span", { class: "toc-num", text: PMO.sectionNumber(it) }) : icon("docs"), h("span", { class: "row-title" }, ticks(it.title)));
+  /* ---- Docs: the docs of the project by folder, and the sections of the one that is read. They look like the contents of the other panels. ---- */
+  // INDENT is where the name of a doc starts, and STEP how far each level under it goes in.
+  const INDENT = 24, STEP = 16;
+  function tocLine(it, depth, cls) {
+    const name = h("span", { class: "toc-name" }, ticks(it.title));
+    return h("a", { class: "toc toc-item" + (cls || ""), href: hashFor({ id: it.id }), "data-id": it.id, title: name.textContent, style: depth ? "padding-left:" + (INDENT + STEP * depth) + "px" : null },
+      depth ? h("span", { class: "toc-num", text: PMO.sectionNumber(it) }) : null, name);
   }
-  function tocRows(it, depth) { return [tocLine(it, depth)].concat((kids[it.id] || []).flatMap((k) => tocRows(k, depth + 1))); }
+  function sections(it, depth) { return (kids[it.id] || []).flatMap((k) => [tocLine(k, depth)].concat(sections(k, depth + 1))); }
+  // The folder of a doc is the class that the project itself gave it. The docs next to the store come first.
+  function byFolder(list) {
+    const folderOf = (d) => d.path.split("/").slice(0, -1).join(" / "), names = Array.from(new Set([""].concat(list.map(folderOf))));
+    return names.map((name) => ({ name: name ? name[0].toUpperCase() + name.slice(1) : "Project", docs: list.filter((d) => folderOf(d) === name) })).filter((f) => f.docs.length);
+  }
   function docOf(it) { return it && PMO.byId[it.parent] && it.kind !== "doc" && it.kind !== "page" ? docOf(PMO.byId[it.parent]) : it; }
   function docs(root) {
     const list = ofKind("doc", "page");
     if (!list.length) { root.appendChild(empty("This project keeps no doc here yet.")); return; }
-    const now = docOf(PMO.byId[PMO.state.id]), read = list.indexOf(now) < 0 ? list[0] : now;
-    list.forEach((d) => root.appendChild(d === read ? h("section", { class: "toc-doc" }, tocRows(d, 0)) : tocLine(d, 0)));
+    const folders = byFolder(list), now = docOf(PMO.byId[PMO.state.id]), read = list.indexOf(now) < 0 ? folders[0].docs[0] : now;
+    folders.forEach((f) => root.appendChild(h("section", { class: "folder" },
+      h("h2", { class: "folder-name" }, f.name, h("span", { class: "ties-count", text: f.docs.length })),
+      f.docs.map((d) => (d === read ? [tocLine(d, 0, " is-read"), sections(d, 1)] : tocLine(d, 0))))));
   }
 
   Object.assign(PMO, { board, matrix, docOf });

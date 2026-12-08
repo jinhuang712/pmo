@@ -732,6 +732,21 @@ parent: method
 
 rank: m
 
+== dashboard-flat-checkpoints
+kind: issue
+
+title: The dashboard draws 1.1 as a stop beside 1
+
+summary: the store nests checkpoints to 2 levels, and the prototype's roadmap shows them flat
+
+status: agreed
+
+priority: P1
+
+rank: zy
+
+link: blocks views
+
 == delivery-tasks
 kind: feature
 

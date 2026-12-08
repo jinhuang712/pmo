@@ -1,0 +1,22 @@
+{
+  "name": "pmo",
+  "owner": {
+    "name": "Jin Huang"
+  },
+  "metadata": {
+    "description": "A project's context kept as items in one file, with every doc generated from it",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "pmo",
+      "source": "./",
+      "description": "Work in a project that pmo manages, and open the pmo dashboard: /pmo:pmo and /pmo:dashboard",
+      "category": "productivity",
+      "tags": [
+        "project-management",
+        "dashboard"
+      ]
+    }
+  ]
+}

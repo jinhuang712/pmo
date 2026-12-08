@@ -180,6 +180,21 @@ parent: method
 
 rank: k
 
+== clear-references
+kind: feature
+
+title: References a person can follow
+
+summary: the dashboard shows what an item belongs to, needs, blocks and is mentioned by, in one place
+
+status: agreed
+
+priority: P1
+
+parent: asking
+
+rank: p
+
 == cli
 kind: doc
 
@@ -730,6 +745,32 @@ parent: method
 
 rank: n
 
+== designs
+kind: feature
+
+title: Designs and prototypes
+
+summary: a design question, its options and the verdict on each, with a reminder when a feature with an interface is built without one
+
+status: agreed
+
+priority: P1
+
+parent: method
+
+rank: s
+
+link: relates designs-unmanaged
+
+---
+A design is an item of its own: the question, the feature it draws, its options, and a verdict on each option in the words of the person who gave it. An option is a file in the repository. The store holds the text and the paths, and no picture, since git merges the store line by line.
+
+Its life is question, options, picked, built.
+
+The owner decided on 2026-12-08 that pmo reminds and does not refuse: `pmo check` lists a feature with an interface that is being built while no design is picked for it. A refusal would stand in the way of a small change, and an agent would learn to write a false record to get past it.
+
+Why it is needed: in the redesign of the dashboard, the rejected drawings and the reasons lived only in a conversation, so the brief for the next designer was copied by hand.
+
 == designs-unmanaged
 kind: issue
 
@@ -865,6 +906,23 @@ status: verified
 parent: docs-from-store
 
 rank: i
+
+== feature-types
+kind: feature
+
+title: Feature types
+
+summary: magical, must-have, good-to-have and normal, in place of the five classes of today, and shown wherever a feature is shown
+
+status: agreed
+
+priority: P1
+
+parent: method
+
+rank: t
+
+link: relates class-and-effort
 
 == format
 kind: doc
@@ -1087,9 +1145,9 @@ This limits [[merge-by-item]] to merges done where pmo is installed.
 == html-page
 kind: feature
 
-title: A page to look at
+title: The pmo dashboard
 
-summary: an HTML view of the same items
+summary: a page that shows the same items to a person
 
 status: building
 
@@ -1172,6 +1230,21 @@ rank: n
 ---
 Proven on 2026-12-08: `ISSUES.md` of this project is written from its issues and bugs.
 
+== item-files
+kind: feature
+
+title: Files on an item
+
+summary: pictures and other files can be attached to an item
+
+status: agreed
+
+priority: P1
+
+parent: keeping-items
+
+rank: s
+
 == item-life
 kind: feature
 
@@ -1200,6 +1273,21 @@ Four states lie beside the line:
 An item beside the line keeps the stage it left, so going on needs no guess about where it was.
 
 The page does not draw the whole machine. It draws the main line, and a state beside it only when the item is there, hanging from the stage it left.
+
+== item-times
+kind: feature
+
+title: When things happened
+
+summary: when an item was added and last changed, and when it reached each stage
+
+status: agreed
+
+priority: P1
+
+parent: keeping-items
+
+rank: r
 
 == keeping-items
 kind: feature
@@ -1483,6 +1571,19 @@ parent: keeping-items
 
 rank: k
 
+== pmo-plugin
+kind: feature
+
+title: The pmo plugin
+
+summary: a skill named `pmo` that tells an agent the project is managed by pmo, and a skill that opens the pmo dashboard
+
+status: agreed
+
+priority: P1
+
+rank: zw
+
 == proposal
 kind: doc
 
@@ -1663,9 +1764,10 @@ parent: proposal
 rank: m
 
 ---
-7 wants:
+8 wants:
 
 - **Change a thing in one place**: a rename, a reorder or a move is one command, and nothing else has to be found and fixed.
+- **Written by agents, read by both**: an agent does most of the writing, and a person and an agent both read, so every item has to serve an eye on the dashboard and a command that answers in a few lines.
 - **Ask and not read**: what is open, what a checkpoint delivers and what points at an item each come back from one call.
 - **One item from idea to proof**: an item keeps its identity while it moves through its stages, and no doc has to hand it to another.
 - **Docs that are still there**: the repo keeps readable Markdown, so a reader needs no tool.

@@ -1,0 +1,17 @@
+{
+  "name": "pmo",
+  "description": "Tells an agent that a project is managed by pmo, and opens the pmo dashboard for a person.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Jin Huang"
+  },
+  "keywords": [
+    "project-management",
+    "roadmap",
+    "features",
+    "issues",
+    "dashboard"
+  ],
+  "homepage": "https://github.com/jinhuang712/pmo",
+  "repository": "https://github.com/jinhuang712/pmo"
+}

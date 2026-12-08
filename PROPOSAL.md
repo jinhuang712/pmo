@@ -89,9 +89,10 @@ An item has an ID that never changes. Other items point at the ID. The title, th
 ## What we want
 <a id="proposal-what-we-want"></a>
 
-7 wants:
+8 wants:
 
 - **Change a thing in one place**: a rename, a reorder or a move is one command, and nothing else has to be found and fixed.
+- **Written by agents, read by both**: an agent does most of the writing, and a person and an agent both read, so every item has to serve an eye on the dashboard and a command that answers in a few lines.
 - **Ask and not read**: what is open, what a checkpoint delivers and what points at an item each come back from one call.
 - **One item from idea to proof**: an item keeps its identity while it moves through its stages, and no doc has to hand it to another.
 - **Docs that are still there**: the repo keeps readable Markdown, so a reader needs no tool.

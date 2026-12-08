@@ -17,7 +17,9 @@ Features
 │   ├── ✅ 1.6 Refer to an item in text — `[[id]]` in a body, checked on write and shown as number, title and link  [refer-in-text]
 │   ├── ✅ 1.7 Name an item by the start of its ID — any start that fits one item only  [id-by-its-start]
 │   ├── ✅ 1.8 Several changes in one call — many adds, sets and links in one step, written once  [batch-changes]
-│   └── ✅ 1.9 Change part of a body — `pmo edit` replaces one place in a body, so a caller sends only what changes  [edit-body]
+│   ├── ✅ 1.9 Change part of a body — `pmo edit` replaces one place in a body, so a caller sends only what changes  [edit-body]
+│   ├── ⬜ 1.10 When things happened — when an item was added and last changed, and when it reached each stage  [item-times]
+│   └── ⬜ 1.11 Files on an item — pictures and other files can be attached to an item  [item-files]
 ├── 🟨 2 Asking — an answer from one call, with no file to read  [asking]
 │   ├── ✅ 2.1 See one item — `pmo show` prints its fields, its links in both directions and what refers to it  [show-item]
 │   ├── ✅ 2.2 List items — `pmo list` filters by kind, status, priority and branch  [list-items]
@@ -25,13 +27,14 @@ Features
 │   ├── ✅ 2.4 Search the text — full-text search over titles and bodies  [search-text]
 │   ├── ✅ 2.5 A board by stage — one column for each stage of the pipeline  [board]
 │   ├── ✅ 2.6 A summary — counts by kind, stage and module  [summary]
-│   └── 💭 2.7 Saved queries — a named question that comes back as a command  [saved-queries]
+│   ├── 💭 2.7 Saved queries — a named question that comes back as a command  [saved-queries]
+│   └── ⬜ 2.8 References a person can follow — the dashboard shows what an item belongs to, needs, blocks and is mentioned by, in one place  [clear-references]
 ├── 🟨 3 Docs from the store — every doc is a view that pmo writes  [docs-from-store]
 │   ├── ✅ 3.1 The feature and roadmap docs — `pmo render` writes `FEATURES.md` and `ROADMAP.md`  [feature-and-roadmap-docs]
 │   ├── ✅ 3.2 Docs follow every write — a command that changes the store writes the docs again  [docs-follow-writes]
 │   ├── ✅ 3.3 A check for a doc out of date — `pmo render --check`, made for CI  [stale-doc-check]
 │   ├── ✅ 3.4 Narrative docs in the store — the proposal, the philosophy and the design notes as items  [narrative-docs]
-│   ├── 🟨 3.5 A page to look at — an HTML view of the same items  [html-page]
+│   ├── 🟨 3.5 The pmo dashboard — a page that shows the same items to a person  [html-page]
 │   ├── ✅ 3.6 A doc for issues and bugs — issues and bugs are in the store and in no doc, so a reader without pmo cannot see them  [issue-doc]
 │   └── ✅ 3.7 Bring in a doc written by hand — `pmo import` makes a doc item and its sections from a Markdown file  [import-doc]
 ├── ✅ 4 Working with git — the store is text that git can merge  [working-with-git]
@@ -40,17 +43,20 @@ Features
 │   ├── ✅ 4.3 Docs are never a conflict — git merges a generated doc with pmo, and a doc it cannot merge is written again  [docs-never-conflict]
 │   ├── ✅ 4.4 Set up a clone — `pmo init` tells git to merge the store and the docs with pmo  [clone-setup]
 │   └── ✅ 4.5 A check for the store — `pmo check` lists what a merge left broken  [store-check]
-└── 🟨 5 The method — which kinds, stages and docs exist is data on top of the engine  [method]
-    ├── ✅ 5.1 A built-in preset — features, checkpoints, issues, bugs and tasks, with 7 stages  [built-in-preset]
-    ├── ❔ 5.2 Modules — a unit of management with its own roadmap, which items may point across  [modules]
-    ├── ✅ 5.3 Class and effort — what a feature is worth and how large it is, for a view that weighs one against the other  [class-and-effort]
-    ├── ✅ 5.4 Tags — a free label a person adds with a command  [tags]
-    ├── 💭 5.5 A preset others can write — another method on the same engine  [custom-preset]
-    ├── ⬜ 5.6 Tasks before delivery — work a delivery needs that is neither a feature nor an issue, such as CI, e2e testing and evals; the kind `task` exists, and no doc or page shows it  [delivery-tasks]
-    ├── ⬜ 5.7 Phases of a checkpoint — a checkpoint moves through a life of its own, such as planning, implementation, testing and delivery  [checkpoint-phases]
-    ├── ⬜ 5.8 Milestones — a bar the project has to clear, such as a POC or an MVP, which works together with the checkpoints  [milestones]
-    ├── ⬜ 5.9 Releases — a release tag, and what was delivered with it  [releases]
-    └── ⬜ 5.10 The life of an item — a state machine with one main line and the states beside it: on hold, halted, not planned and archived  [item-life]
+├── 🟨 5 The method — which kinds, stages and docs exist is data on top of the engine  [method]
+│   ├── ✅ 5.1 A built-in preset — features, checkpoints, issues, bugs and tasks, with 7 stages  [built-in-preset]
+│   ├── ❔ 5.2 Modules — a unit of management with its own roadmap, which items may point across  [modules]
+│   ├── ✅ 5.3 Class and effort — what a feature is worth and how large it is, for a view that weighs one against the other  [class-and-effort]
+│   ├── ✅ 5.4 Tags — a free label a person adds with a command  [tags]
+│   ├── 💭 5.5 A preset others can write — another method on the same engine  [custom-preset]
+│   ├── ⬜ 5.6 Tasks before delivery — work a delivery needs that is neither a feature nor an issue, such as CI, e2e testing and evals; the kind `task` exists, and no doc or page shows it  [delivery-tasks]
+│   ├── ⬜ 5.7 Phases of a checkpoint — a checkpoint moves through a life of its own, such as planning, implementation, testing and delivery  [checkpoint-phases]
+│   ├── ⬜ 5.8 Milestones — a bar the project has to clear, such as a POC or an MVP, which works together with the checkpoints  [milestones]
+│   ├── ⬜ 5.9 Releases — a release tag, and what was delivered with it  [releases]
+│   ├── ⬜ 5.10 The life of an item — a state machine with one main line and the states beside it: on hold, halted, not planned and archived  [item-life]
+│   ├── ⬜ 5.11 Designs and prototypes — a design question, its options and the verdict on each, with a reminder when a feature with an interface is built without one  [designs]
+│   └── ⬜ 5.12 Feature types — magical, must-have, good-to-have and normal, in place of the five classes of today, and shown wherever a feature is shown  [feature-types]
+└── ⬜ 6 The pmo plugin — a skill named `pmo` that tells an agent the project is managed by pmo, and a skill that opens the pmo dashboard  [pmo-plugin]
 ```
 
 ---
@@ -165,6 +171,20 @@ Proven on 2026-12-08: the working rules of this project were changed with `pmo e
 
 - ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
+### 1.10 When things happened
+<a id="item-times"></a>
+
+`item-times` · ⬜ agreed · P1
+
+when an item was added and last changed, and when it reached each stage
+
+### 1.11 Files on an item
+<a id="item-files"></a>
+
+`item-files` · ⬜ agreed · P1
+
+pictures and other files can be attached to an item
+
 ---
 
 ## 2 Asking
@@ -253,6 +273,13 @@ The commands are the contract and the tables are not. A saved query lets a proje
 
 - ❔ [4 Views](ROADMAP.md#views)
 
+### 2.8 References a person can follow
+<a id="clear-references"></a>
+
+`clear-references` · ⬜ agreed · P1
+
+the dashboard shows what an item belongs to, needs, blocks and is mentioned by, in one place
+
 ---
 
 ## 3 Docs from the store
@@ -312,12 +339,12 @@ Proven on 2026-12-08: this project's five hand-written docs (`PROPOSAL.md`, `REA
 
 - ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
-### 3.5 A page to look at
+### 3.5 The pmo dashboard
 <a id="html-page"></a>
 
 `html-page` · 🟨 building
 
-an HTML view of the same items
+a page that shows the same items to a person
 
 **Delivered by** (1):
 
@@ -451,6 +478,10 @@ Built, and covered by end-to-end tests with two modules: nine docs in the right 
 
 what a feature is worth and how large it is, for a view that weighs one against the other
 
+**Relates** (1):
+
+- ⬜ [5.12 Feature types](#feature-types)
+
 ### 5.4 Tags
 <a id="tags"></a>
 
@@ -524,3 +555,42 @@ The page does not draw the whole machine. It draws the main line, and a state be
 **Relates** (1):
 
 - ⬜ [14 There is no status for work on hold, halted or archived](ISSUES.md#no-hold-status)
+
+### 5.11 Designs and prototypes
+<a id="designs"></a>
+
+`designs` · ⬜ agreed · P1
+
+a design question, its options and the verdict on each, with a reminder when a feature with an interface is built without one
+
+A design is an item of its own: the question, the feature it draws, its options, and a verdict on each option in the words of the person who gave it. An option is a file in the repository. The store holds the text and the paths, and no picture, since git merges the store line by line.
+
+Its life is question, options, picked, built.
+
+The owner decided on 2026-12-08 that pmo reminds and does not refuse: `pmo check` lists a feature with an interface that is being built while no design is picked for it. A refusal would stand in the way of a small change, and an agent would learn to write a false record to get past it.
+
+Why it is needed: in the redesign of the dashboard, the rejected drawings and the reasons lived only in a conversation, so the brief for the next designer was copied by hand.
+
+**Relates** (1):
+
+- ⬜ [11 pmo does not manage designs and prototypes](ISSUES.md#designs-unmanaged)
+
+### 5.12 Feature types
+<a id="feature-types"></a>
+
+`feature-types` · ⬜ agreed · P1
+
+magical, must-have, good-to-have and normal, in place of the five classes of today, and shown wherever a feature is shown
+
+**Relates** (1):
+
+- ✅ [5.3 Class and effort](#class-and-effort)
+
+---
+
+## 6 The pmo plugin
+<a id="pmo-plugin"></a>
+
+`pmo-plugin` · ⬜ agreed · P1
+
+a skill named `pmo` that tells an agent the project is managed by pmo, and a skill that opens the pmo dashboard

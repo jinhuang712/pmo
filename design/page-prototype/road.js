@@ -3,8 +3,8 @@
 (function () {
   "use strict";
   const { h, add, hashFor, isClosed, isOpen, isAway, ofKind, out, into, openFirst, plural } = PMO;
-  const { row, parent, block, awayBlocks, icon, statusIcon, ring, dot, steps, empty, verified } = PMO;
-  const NODE = 28;
+  const { row, parent, block, awayBlocks, icon, statusIcon, ring, empty, verified } = PMO;
+  const NODE = 28, SMALL = 16;
   const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
 
   /* ---- what a checkpoint holds, and how far it is ---- */
@@ -37,14 +37,10 @@
     return h("span", { class: "phase", title: now }, PHASES.slice(0, -1).map((_, i) => h("span", { class: "pip" + (i > at ? "" : " is-on") })), h("span", { class: "phase-name", text: now }));
   }
 
-  /* ---- the line on top: dots for checkpoints and diamonds for milestones, in the order of the road ---- */
+  /* ---- the road: checkpoints and milestones in one order ---- */
   function road() { return ofKind("checkpoint", "milestone"); }
-  function gateMark(m, cls) { const done = isClosed(m.status); return icon(done ? "gate-done" : "gate", { title: done ? "cleared" : "not cleared yet", cls: (done ? "st-verified" : "is-quiet") + (cls || "") }); }
-  function roadStep(it, here) {
-    const isGate = it.kind === "milestone";
-    return { gate: isGate, mark: isGate ? gateMark(it) : dot(share(it)), done: isClosed(it.status), num: isGate ? "" : it.number, name: it.title, href: hashFor({ id: it.id }), now: it === here };
-  }
-  // The line says this in dots. The sentence is kept for a reader who cannot see it.
+  function gateMark(m, cls) { const done = isClosed(m.status); return icon("gate", { title: done ? "cleared" : "not cleared yet", cls: (done ? "st-verified" : "is-quiet") + (cls || "") }); }
+  // What line.js draws on top, as a sentence for a reader who cannot see it.
   function roadmapSaid(cps, here) {
     const reached = cps.filter((c) => isClosed(c.status)).length;
     if (reached === cps.length) { return "Every checkpoint is reached."; }
@@ -80,7 +76,7 @@
     if (!PMO.isFolded(cp.id)) { add(box, blocks(cp)); }
     return box;
   }
-  // A milestone is a gate across the road: a diamond, its name, its bar and a line to the edge.
+  // A milestone is a gate across the road: its symbol, its name, its bar and a line to the edge.
   function gate(m) {
     return h("section", { class: "stop" + (isClosed(m.status) ? " is-reached" : "") }, h("span", { class: "stop-node" }, gateMark(m, " gate-mark")),
       h("a", { class: "row" + (isClosed(m.status) ? " is-done" : ""), href: hashFor({ id: m.id }), "data-id": m.id },
@@ -89,17 +85,17 @@
   function roadmap(root) {
     const cps = ofKind("checkpoint"), here = PMO.current(), draw = (it) => (it.kind === "milestone" ? gate(it) : stop(it, here));
     if (!cps.length) { root.appendChild(empty("This project has no checkpoint yet. Add the first one:", "pmo add checkpoint \"<what is true when it is reached>\"")); return; }
-    steps(root, roadmapSaid(cps, here), road().map((it) => roadStep(it, here)));
+    PMO.line(root, roadmapSaid(cps, here));
     root.appendChild(h("div", { class: "road" }, road().filter(isOpen).map(draw)));
     root.appendChild(h("div", { class: "road road-behind" }, road().filter((it) => !isOpen(it)).map(draw)));
   }
 
   // The symbol of an item in any list. A checkpoint shows how full it is, and a milestone whether it is cleared.
-  const MARKS = { checkpoint: (it) => dot(share(it), phase(it)), milestone: (it) => gateMark(it), release: () => icon("tag") };
+  const MARKS = { checkpoint: (it) => ring(share(it), 1, SMALL, phase(it)), milestone: (it) => gateMark(it), release: () => icon("tag") };
   function markOf(it) { return MARKS[it.kind] ? MARKS[it.kind](it) : statusIcon(it.status); }
   // The checkpoints a milestone stands behind.
   function before(m) { return road().slice(0, road().indexOf(m)).filter((it) => it.kind === "checkpoint"); }
 
-  Object.assign(PMO, { progress, PHASES, phase, markOf, before });
+  Object.assign(PMO, { progress, share, PHASES, phase, markOf, before });
   PMO.panels.roadmap = { render: roadmap, pick: () => (PMO.current() || {}).id };
 })();

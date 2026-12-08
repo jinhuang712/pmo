@@ -68,21 +68,30 @@ pre code { background: none; padding: 0; }
 .meter-key { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 10px; font-size: 13px; line-height: 20px; color: var(--ink-2); }
 .key { display: inline-flex; align-items: center; gap: 6px; }
 .key-num { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-/* Dots on a line: the line after a full dot is solid, and the road ahead is dotted. */
-.steps { display: flex; }
-.step { flex: 1 1 0; min-width: 0; }
-.is-gate { flex: .62 1 0; }
-.step.is-now { flex: 1.5 1 0; }
+/* The line that opens the roadmap. --w is the weight of the line and of the brackets. The padding leaves room for the focus ring. */
+.line { --w: 3px; --tall: 34px; position: relative; display: flex; margin: -12px -4px 40px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
+.leg { --on: var(--rail); flex: 1 0 0; min-width: min-content; }
+.leg.is-past { --on: var(--verified); }
+.leg.is-aim { --on: var(--ink); }
+.leg.is-end { flex: none; }
+.run { display: flex; align-items: center; height: var(--tall); }
+.node, .held { flex: none; display: grid; place-items: center; width: var(--tall); height: var(--tall); }
+.node { border-radius: 10px; background: var(--on); color: var(--ink-2); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.node.is-past, .node.is-aim { color: var(--bg); }
+/* Brackets are two boxes with one side open. Their arms stay short: long ones nearly meet, and then they read as a camera frame. */
+.held { position: relative; width: calc(var(--tall) + 6px); }
+.held-in { width: 13px; height: 13px; border-radius: 4px; background: var(--on); }
+.held::before, .held::after { content: ""; position: absolute; top: 3px; bottom: 3px; width: 7px; border: var(--w) solid var(--on); }
+.held::before { left: 0; border-right: 0; border-radius: 2px 0 0 2px; }
+.held::after { right: 0; border-left: 0; border-radius: 0 2px 2px 0; }
+.way-on { flex: 1 0 0; min-width: 10px; height: var(--w); background: var(--rail); }
+.way-done { display: block; height: 100%; background: var(--verified); }
+/* A name takes the room of its leg and never widens it. Only the last one, which has no line after it, keeps its own width. */
+.leg-name { display: block; width: 0; min-width: 100%; margin-top: 10px; padding-right: 12px; font-size: 13px; line-height: 18px; color: var(--ink-3); text-wrap: balance; }
+.is-end .leg-name { width: auto; max-width: 110px; padding-right: 0; }
+.is-gate .leg-name, .is-aim .leg-name { font-weight: 600; }
+.is-aim .leg-name, .leg-name:hover { color: var(--ink); }
 .gate-name { font-weight: 600; color: var(--ink); }
-.step:last-child { flex: none; }
-.step-dot { display: flex; align-items: center; }
-.step-dot::after { content: ""; flex: 1; margin: 0 8px; border-top: 2px dotted var(--ink-3); }
-.is-full .step-dot::after { border-top: 2px solid var(--verified); }
-.step:last-child .step-dot::after { display: none; }
-.step-say { display: flex; gap: 6px; margin-top: 8px; padding-right: 16px; font-size: 13px; line-height: 20px; color: var(--ink-3); }
-.step-name { min-width: 0; text-wrap: balance; }
-.is-now .step-name { color: var(--ink); font-weight: 600; }
-.step:hover .step-name { color: var(--ink); }
 .lead { font-size: 24px; line-height: 31px; font-weight: 600; letter-spacing: -.022em; max-width: 34em; margin-bottom: 32px; }
 .lead-more { display: block; color: var(--ink-3); }
 .bar { display: flex; align-items: center; gap: 4px; margin: -12px -6px 20px; }
@@ -261,9 +270,11 @@ pre code { background: none; padding: 0; }
   .app, .app[data-shape] { display: block; height: auto; }
   .list, .app[data-shape] .list { padding: 28px 16px 72px; overflow: visible; }
   .lead { font-size: 21px; line-height: 27px; }
-  .row-note, .step-name, .gate-bar, .phase-name, .type-name { display: none; }
-  .is-gate, .step.is-now { flex: 1 1 0; }
-  .step-say { padding-right: 0; }
+  .leg-name { margin-top: 7px; padding-right: 0; font-size: 12px; }
+  .row-note, .gate-bar, .phase-name, .type-name, .leg:not(.is-gate) .leg-name { display: none; }
+  .line { --tall: 28px; }
+  .held-in { width: 10px; height: 10px; border-radius: 3px; }
+  .node { border-radius: 8px; font-size: 14px; }
   .stop { padding-left: 40px; }
   .detail, .app[data-shape] .detail { display: none; position: fixed; inset: 0; z-index: 5; background: var(--bg); border: 0; padding: 20px 16px 72px; }
   .app[data-open] .detail, .app[data-shape][data-open] .detail { display: block; }

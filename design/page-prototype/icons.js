@@ -32,9 +32,8 @@
     "s-on-hold": [box(), path("M6.4 6v4M9.6 6v4")],
     "s-halted": [box(), path("M6 6l4 4M10 6l-4 4")],
     "s-archived": [path("M2.5 3.2h11v3h-11zM3.5 6.2v6.6h9V6.2M6.6 8.9h2.8")],
-    // On the road: a milestone is a diamond, and a release is a tag.
-    gate: [path("M8 2l6 6-6 6-6-6z")],
-    "gate-done": [path("M8 2l6 6-6 6-6-6z", { fill: "currentColor" })],
+    // On the road: a milestone is a square in brackets, and a release is a tag.
+    gate: [path("M3.7 3H1.8v10h1.9M12.3 3h1.9v10h-1.9"), rect(5.5, 5.5, 5, 5, Object.assign({ rx: 1.5 }, SOLID))],
     tag: [path("M2.5 2.5h5.2l5.8 5.8-5.2 5.2-5.8-5.8z"), path("M5.4 5.4h.01")],
     // The type of a feature: a spark, the star of a field that must be filled in, and a plus. A file has a clip.
     "t-magical": [path("M8 1.8l1.6 4.6L14.2 8l-4.6 1.6L8 14.2l-1.6-4.6L1.8 8l4.6-1.6z", SOLID)],
@@ -86,13 +85,5 @@
     return frame(size, { title: title, cls: "ring" }, part ? [track, arc] : [track]);
   }
 
-  // A dot that fills like a clock: hollow at 0, part of a disc on the way, and a full disc at 1.
-  // The part is a thick line round a small circle, as wide as the circle's own diameter, so it reaches the middle.
-  function dot(part, title) {
-    const slice = circle(2, { pathLength: 1, "stroke-width": 4, "stroke-linecap": "butt", "stroke-dasharray": part + " 1", transform: "rotate(-90 8 8)" });
-    const going = part ? [circle(6.25), slice] : [circle(6.25)];
-    return frame(GRID, { title: title, cls: part ? "st-verified" : "is-quiet" }, part < 1 ? going : [circle(7, SOLID)]);
-  }
-
-  Object.assign(PMO, { svg: el, icon, ring, dot });
+  Object.assign(PMO, { svg: el, icon, ring });
 })();

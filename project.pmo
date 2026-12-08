@@ -1558,6 +1558,19 @@ priority: P3
 
 rank: zq
 
+== peek-card-flake
+kind: issue
+
+title: A reference card once did not show in a test
+
+summary: seen once in the dashboard prototype on 2026-12-08, then 36 repeats passed; the cause is not known
+
+status: idea
+
+priority: P3
+
+rank: zx
+
 == place-item
 kind: feature
 

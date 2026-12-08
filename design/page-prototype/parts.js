@@ -79,16 +79,6 @@
       h("div", { class: "meter-bar" }, shown.map((s) => h("span", { class: "part " + s.cls, title: s.title, style: "flex-grow:" + s.n }))),
       h("div", { class: "meter-key" }, shown.map((s) => h("span", { class: "key" }, s.mark, h("b", { class: "key-num", text: s.n }), s.name)))));
   }
-  // The steps of a road in their own order: dots on a line. A dot is as full as its step is done, and the line is solid behind a full one.
-  // step: mark, done, num, name, href, now, and gate for a milestone.
-  function step(s) {
-    return h("a", { class: "step" + (s.now ? " is-now" : "") + (s.done ? " is-full" : "") + (s.gate ? " is-gate" : ""), href: s.href, title: s.name },
-      h("span", { class: "step-dot" }, s.mark),
-      h("span", { class: "step-say" }, s.gate ? null : h("b", { class: "key-num", text: s.num }), h("span", { class: s.gate ? "gate-name" : "step-name" }, ticks(s.name))));
-  }
-  function steps(root, said, list) {
-    root.appendChild(h("div", { class: "meter steps", role: "group", "aria-label": said }, list.map(step)));
-  }
   // A panel with no bar opens with a sentence: the search does, since it has to say what it looked for.
   function lead(root, first, more) {
     root.appendChild(h("p", { class: "lead" }, first, more ? [" ", h("span", { class: "lead-more", text: more })] : null));
@@ -108,5 +98,5 @@
   function head(nodes, cls) { return h("h2", { class: "head" + (cls ? " " + cls : "") }, nodes); }
   function empty(text, cmd) { return h("div", { class: "empty" }, h("p", { text: text }), cmd ? h("code", { class: "empty-cmd", text: cmd }) : null); }
 
-  Object.assign(PMO, { ticks, typeMark, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, steps, openOnly, bar, head, empty });
+  Object.assign(PMO, { ticks, typeMark, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, bar, head, empty });
 })();

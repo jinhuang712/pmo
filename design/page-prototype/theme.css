@@ -7,6 +7,7 @@
   --ink-3: light-dark(#76767E, #7C7C86);
   --line: light-dark(#E7E7EA, #28282D);
   --wash: light-dark(#F4F4F5, #1C1C20);
+  --rail: light-dark(#D9D9DE, #3A3A41);
   /* The stages that have a colour: a written spec is blue, work under way is yellow, a claim that waits for proof is violet, and proof is green. */
   --specced: light-dark(#2F6FEB, #6EA0FF);
   --building: light-dark(#C58B00, #F2C230);

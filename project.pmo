@@ -154,6 +154,19 @@ parent: keeping-items
 
 rank: j
 
+== checkpoint-phases
+kind: feature
+
+title: Phases of a checkpoint
+
+summary: a checkpoint moves through a life of its own, such as planning, implementation, testing and delivery
+
+status: idea
+
+parent: method
+
+rank: o
+
 == class-and-effort
 kind: feature
 
@@ -704,6 +717,19 @@ parent: method
 
 rank: m
 
+== delivery-tasks
+kind: feature
+
+title: Tasks before delivery
+
+summary: work a delivery needs that is neither a feature nor an issue, such as CI, e2e testing and evals; the kind `task` exists, and no doc or page shows it
+
+status: idea
+
+parent: method
+
+rank: n
+
 == designs-unmanaged
 kind: issue
 
@@ -1236,6 +1262,19 @@ status: building
 
 rank: m
 
+== milestones
+kind: feature
+
+title: Milestones
+
+summary: a bar the project has to clear, such as a POC or an MVP, which works together with the checkpoints
+
+status: idea
+
+parent: method
+
+rank: p
+
 == modules
 kind: feature
 
@@ -1718,6 +1757,19 @@ status: verified
 parent: keeping-items
 
 rank: l
+
+== releases
+kind: feature
+
+title: Releases
+
+summary: a release tag, and what was delivered with it
+
+status: idea
+
+parent: method
+
+rank: q
 
 == remove-item
 kind: feature

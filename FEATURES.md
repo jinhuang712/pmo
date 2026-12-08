@@ -45,7 +45,11 @@ Features
     ├── ❔ 5.2 Modules — a unit of management with its own roadmap, which items may point across  [modules]
     ├── ✅ 5.3 Class and effort — what a feature is worth and how large it is, for a view that weighs one against the other  [class-and-effort]
     ├── ✅ 5.4 Tags — a free label a person adds with a command  [tags]
-    └── 💭 5.5 A preset others can write — another method on the same engine  [custom-preset]
+    ├── 💭 5.5 A preset others can write — another method on the same engine  [custom-preset]
+    ├── 💭 5.6 Tasks before delivery — work a delivery needs that is neither a feature nor an issue, such as CI, e2e testing and evals; the kind `task` exists, and no doc or page shows it  [delivery-tasks]
+    ├── 💭 5.7 Phases of a checkpoint — a checkpoint moves through a life of its own, such as planning, implementation, testing and delivery  [checkpoint-phases]
+    ├── 💭 5.8 Milestones — a bar the project has to clear, such as a POC or an MVP, which works together with the checkpoints  [milestones]
+    └── 💭 5.9 Releases — a release tag, and what was delivered with it  [releases]
 ```
 
 ---
@@ -463,3 +467,31 @@ another method on the same engine
 **Delivered by** (1):
 
 - 💭 [5 Others can use it](ROADMAP.md#others-can-use)
+
+### 5.6 Tasks before delivery
+<a id="delivery-tasks"></a>
+
+`delivery-tasks` · 💭 idea
+
+work a delivery needs that is neither a feature nor an issue, such as CI, e2e testing and evals; the kind `task` exists, and no doc or page shows it
+
+### 5.7 Phases of a checkpoint
+<a id="checkpoint-phases"></a>
+
+`checkpoint-phases` · 💭 idea
+
+a checkpoint moves through a life of its own, such as planning, implementation, testing and delivery
+
+### 5.8 Milestones
+<a id="milestones"></a>
+
+`milestones` · 💭 idea
+
+a bar the project has to clear, such as a POC or an MVP, which works together with the checkpoints
+
+### 5.9 Releases
+<a id="releases"></a>
+
+`releases` · 💭 idea
+
+a release tag, and what was delivered with it

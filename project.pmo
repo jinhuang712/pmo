@@ -260,7 +260,9 @@ title: A large checkpoint has no parts
 
 summary: a real roadmap has two levels, and pmo keeps one
 
-status: idea
+status: verified
+
+proof: the owner, 2026-12-09: checkpoints keep one level
 
 priority: P1
 
@@ -279,8 +281,7 @@ The owner chose one level of checkpoints before this was seen on a real project.
 
 On 2026-12-09 the move of grafical to pmo came down to this: the text of the 52 parts is there, and which of the items belongs to which part is the one thing of its plan that has no place.
 
-- **A second level**: a checkpoint may hold parts, each with its items and its order. The line of the roadmap keeps its 10 stops, and the parts show in an opened checkpoint. Recommended.
-- **As it is**: the parts stay text in the checkpoint, and its items lie in one list.
+The owner kept one level, as [[one-level]] says. The parts became tags: each of the 269 items that the checkpoints of grafical deliver carries the name of its old part, such as `default-look`, and the panels group by tag.
 
 == checkpoint-phases
 kind: feature
@@ -2371,6 +2372,8 @@ link: shapes milestones
 ---
 Five of the owner's 14 other roadmaps had a second level. Where it held real checkpoints, the first level was a larger goal, which is a milestone now.
 
+The owner held to it on 2026-12-09, after a real roadmap with 52 smaller checkpoints came in. A tag says which part of a large checkpoint an item belongs to.
+
 Not chosen: two levels, such as 1.1 and 1.2. A second level can be allowed again later without harm, while taking one away would mean moving items in every store.
 
 == one-road
@@ -3087,7 +3090,7 @@ Agreed by the owner on 2026-12-09. The trial tree stands ready, and nothing of i
 - All 1099 tests, the sweeps, the type check and the lint pass.
 - Four tests that compared names between documents went, since a name is now stated once.
 - 841 comments in the code cite `DECISIONS.md` in place of the old folder.
-- Of about 7000 lines, what did not come along are the opening words of 5 documents, about 30 tasks that repeated a feature, and which part of a checkpoint an item belongs to.
+- Of about 7000 lines, what did not come along are the opening words of 5 documents and 22 tasks that repeated a feature. The smaller checkpoints became tags.
 
 == refer-in-text
 kind: feature

@@ -28,7 +28,7 @@ Issues
 ├── ✅ 18 A verified item need not say what proved it — on 2026-12-08, 24 of 33 verified features, issues and bugs had no text on their proof  [proof-missing]
 ├── 💭 19 The dashboard shows one branch — work in another worktree is invisible: on 2026-12-08 main lacked 17 items of this branch  [one-branch-seen]
 ├── ✅ 20 Agreed features can sit outside the roadmap — 11 open features of the new model are delivered by no checkpoint, and pmo check does not say so  [features-off-road]
-├── 💭 21 A large checkpoint has no parts — a real roadmap has two levels, and pmo keeps one  [checkpoint-parts]
+├── ✅ 21 A large checkpoint has no parts — a real roadmap has two levels, and pmo keeps one  [checkpoint-parts]
 ├── ✅ 22 New work under an old feature makes a reached checkpoint look unfinished — a feature goes back to building when a part is added to it, and the checkpoint that delivered it long ago is told so  [reached-then-reopened]
 ├── ✅ 23 A goal with a number has no kind — a measured target, its last value and the checkpoints it guards are text in a doc  [goals-have-no-kind]
 ├── ✅ 24 A long list of decisions has no order to read it by — 98 decisions stand in one flat list, with no groups and no dates  [long-decision-list]
@@ -311,7 +311,7 @@ work in another worktree is invisible: on 2026-12-08 main lacked 17 items of thi
 <a id="checkpoint-parts"></a>
 ### 21 A large checkpoint has no parts
 
-`checkpoint-parts` · 💭 idea · P1 · discussion
+`checkpoint-parts` · ✅ verified · P1 · discussion
 
 a real roadmap has two levels, and pmo keeps one
 
@@ -321,8 +321,9 @@ The owner chose one level of checkpoints before this was seen on a real project.
 
 On 2026-12-09 the move of grafical to pmo came down to this: the text of the 52 parts is there, and which of the items belongs to which part is the one thing of its plan that has no place.
 
-- **A second level**: a checkpoint may hold parts, each with its items and its order. The line of the roadmap keeps its 10 stops, and the parts show in an opened checkpoint. Recommended.
-- **As it is**: the parts stay text in the checkpoint, and its items lie in one list.
+The owner kept one level, as [4 Checkpoints have one level](DECISIONS.md#one-level) says. The parts became tags: each of the 269 items that the checkpoints of grafical deliver carries the name of its old part, such as `default-look`, and the panels group by tag.
+
+**Proof**: the owner, 2026-12-09: checkpoints keep one level
 
 **Blocks** (1):
 

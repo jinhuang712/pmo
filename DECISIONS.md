@@ -79,6 +79,8 @@ the second level of older roadmaps held mostly features and clean-up tasks, whic
 
 Five of the owner's 14 other roadmaps had a second level. Where it held real checkpoints, the first level was a larger goal, which is a milestone now.
 
+The owner held to it on 2026-12-09, after a real roadmap with 52 smaller checkpoints came in. A tag says which part of a large checkpoint an item belongs to.
+
 Not chosen: two levels, such as 1.1 and 1.2. A second level can be allowed again later without harm, while taking one away would mean moving items in every store.
 
 **Shapes** (2):

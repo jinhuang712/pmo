@@ -1,131 +1,135 @@
-// The panels that list items of the store: the roadmap, the features, the issues, the questions and the search.
+// The panels that list work: the roadmap, the features, the issues and the search.
 (function () {
   "use strict";
-  const { h, state, isClosed, isOpen, prio, ofKind, out, into, openFirst, plural, row, head, group, empty, shown, kids, P } = PMO;
+  const { h, state, isClosed, isOpen, prio, ofKind, out, into, openFirst, plural, byStage, kids, P } = PMO;
+  const { row, parent, icon, ring, lead, bar, head, empty } = PMO;
+  const NODE = 28, SMALL = 16;
 
-  /* ---- Roadmap: the checkpoints in order, each with what it delivers and what blocks it ---- */
-  function progress(cp) { const fs = out(cp, "delivers"); return { fs, done: fs.filter((f) => f.status === "verified").length }; }
+  function verified(items) { return items.filter((it) => it.status === "verified").length; }
+
+  /* ---- Roadmap: a road from the top down. It starts where the project stands now and runs on to what is ahead, on a broken line.
+     What is reached follows on a solid line, quieter. The ring of a checkpoint closes as its features are verified. ---- */
+  const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+  function progress(cp) { const fs = out(cp, "delivers"); return { fs, done: verified(fs) }; }
   function blockers(cp) { return into(cp, "blocks").filter(isOpen); }
-  // A checkpoint is reached (done), still an idea, or open. The line to the next stop is drawn by what the next one is.
-  function reach(cp) {
-    if (isClosed(cp.status)) { return "done"; }
-    return cp.status === "idea" ? "idea" : "open";
+  function roadmapLead(cps, here) {
+    const reached = cps.filter((c) => isClosed(c.status)).length;
+    if (reached === cps.length) { return ["Every checkpoint is reached.", ""]; }
+    const first = reached + " of " + cps.length + " checkpoints are reached.";
+    const { fs, done } = progress(here), bl = blockers(here).length;
+    const name = "The " + (ORDINALS[cps.indexOf(here)] || "next");
+    const where = fs.length ? " has " + done + " of its " + plural(fs.length, "feature", "features") + " verified" : " is " + here.status;
+    return [first, name + where + (bl ? ", and " + plural(bl, "open item blocks", "open items block") + " it." : ".")];
   }
-  function stopClass(cp, next, here) {
-    const cls = ["stop", reach(cp)];
-    if (next) { cls.push("to-" + reach(next)); }
-    if (cp === here) { cls.push("here"); }
-    return cls.join(" ");
+  // A checkpoint with no feature of its own is a whole ring once it is reached, and an empty one before.
+  function node(cp, fs, done) {
+    const full = fs.length ? done : Number(isClosed(cp.status)), of = fs.length || 1;
+    const said = fs.length ? done + " of " + fs.length + " verified" : cp.status;
+    return h("span", { class: "stop-node" }, ring(full, of, NODE, said), h("span", { class: "stop-num", text: cp.number }));
   }
-  function stop(cp, next, here) {
-    const { fs, done } = progress(cp), bl = blockers(cp);
-    return h("a", { class: stopClass(cp, next, here), href: PMO.hashFor({ id: cp.id }) },
-      h("span", { class: "disc", text: cp.number }),
-      h("b", { text: cp.title }),
-      fs.length ? h("span", { text: done + " of " + fs.length + " verified" }) : h("span", { text: cp.status }),
-      bl.length ? h("span", { class: "bad", text: plural(bl.length, "item blocks it", "items block it") }) : null);
+  function stopClass(cp, here) {
+    if (cp === here) { return "stop is-here"; }
+    return isClosed(cp.status) ? "stop is-reached" : "stop";
   }
-  function checkpoint(cp) {
-    const { fs, done } = progress(cp), bl = blockers(cp);
-    const box = h("section", { class: "cp" }, row(cp, { cls: "cprow", meta: fs.length && isOpen(cp) ? PMO.pips(done, fs.length) : null }));
-    if (fs.length && isClosed(cp.status)) {
-      box.appendChild(h("details", { class: "kids" }, h("summary", { text: plural(fs.length, "feature", "features") + ", all verified" }), fs.map((f) => row(f))));
-    } else if (fs.length) {
-      box.appendChild(h("div", { class: "kids" }, openFirst(fs).map((f) => row(f))));
-    }
-    if (bl.length) {
-      box.appendChild(h("div", { class: "blockers" }, h("p", { class: "sub", text: plural(bl.length, "open item blocks", "open items block") + " this checkpoint" }),
-        bl.map((b) => row(b, { lead: b.kind }))));
-    }
+  // The priority bars alone wear the signal colour, so the symbol for a blocker stays in ink.
+  function blockerRow(b) { return row(b, { lead: icon("ban", { title: "blocks this checkpoint" }) }); }
+  function stop(cp, here) {
+    const { fs, done } = progress(cp);
+    const box = h("section", { class: stopClass(cp, here) }, node(cp, fs, done), parent(cp, { note: cp.summary }));
+    if (PMO.isFolded(cp.id)) { return box; }
+    blockers(cp).forEach((b) => box.appendChild(blockerRow(b)));
+    openFirst(fs).forEach((f) => box.appendChild(row(f)));
     return box;
   }
   function roadmap(root) {
     const cps = ofKind("checkpoint"), here = PMO.current();
-    head(root, "Roadmap", h("p", { class: "where", text: here ? "Checkpoint " + here.number + " of " + cps.length : null }));
     if (!cps.length) { root.appendChild(empty("This project has no checkpoint yet. Add the first one:", "pmo add checkpoint \"<what is true when it is reached>\"")); return; }
-    root.appendChild(h("nav", { class: "strip", "aria-label": "The checkpoints in order" }, cps.map((cp, i) => stop(cp, cps[i + 1], here))));
-    cps.forEach((cp) => root.appendChild(checkpoint(cp)));
+    lead(root, ...roadmapLead(cps, here));
+    root.appendChild(h("div", { class: "road" }, cps.filter(isOpen).map((cp) => stop(cp, here))));
+    root.appendChild(h("div", { class: "road road-behind" }, cps.filter((cp) => !isOpen(cp)).map((cp) => stop(cp, here))));
   }
 
   /* ---- Features: the tree of what the project does ---- */
   function hasOpen(it) { return isOpen(it) || (kids[it.id] || []).some(hasOpen); }
-  function branch(it, depth, openOnly) {
-    if (openOnly && !hasOpen(it)) { return []; }
-    const sub = (kids[it.id] || []).filter((k) => k.kind === "feature");
-    return [row(it, { depth: depth, note: it.summary, cls: depth ? "" : "top", meta: [chip(it.class), chip(it.effort)] })]
-      .concat(sub.flatMap((k) => branch(k, depth + 1, openOnly)));
+  function openWorkFirst(items) { return items.toSorted((a, b) => hasOpen(b) - hasOpen(a) || a.pos - b.pos); }
+  function subFeatures(it) { return openWorkFirst((kids[it.id] || []).filter((k) => k.kind === "feature")); }
+  function branch(it, depth, hide) {
+    if (hide && !hasOpen(it)) { return []; }
+    return [row(it, { depth: depth, note: it.summary })].concat(subFeatures(it).flatMap((k) => branch(k, depth + 1, hide)));
   }
-  function chip(label) { return label ? h("span", { class: "chip", text: label }) : null; }
+  function featureGroup(top, hide) {
+    const subs = subFeatures(top);
+    const mark = subs.length ? ring(verified(subs), subs.length, SMALL, verified(subs) + " of " + subs.length + " verified") : PMO.statusIcon(top.status);
+    return h("section", { class: "tree" }, parent(top, { lead: mark, note: top.summary }),
+      PMO.isFolded(top.id) ? null : subs.flatMap((k) => branch(k, 1, hide)));
+  }
   function featureList(root) {
-    const all = ofKind("feature"), roots = all.filter((f) => !f.parent || PMO.byId[f.parent].kind !== "feature");
-    const rows = roots.map((r) => h("section", { class: "tree" }, branch(r, 0, PMO.openOnly(false)))).filter((s) => s.firstChild);
-    root.appendChild(rows.length ? h("div", null, rows) : empty("Every feature is verified."));
+    const all = ofKind("feature"), hide = PMO.openOnly();
+    const tops = all.filter((f) => !PMO.byId[f.parent] || PMO.byId[f.parent].kind !== "feature").filter((t) => !hide || hasOpen(t));
+    root.appendChild(tops.length ? h("div", null, openWorkFirst(tops).map((t) => featureGroup(t, hide))) : empty("Every feature is verified."));
   }
   function features(root) {
-    const view = state.view || "list";
-    head(root, "Features", PMO.seg(["list", "board", "matrix"]), view === "matrix" ? null : PMO.openToggle(view !== "list"));
+    const all = ofKind("feature"), open = all.filter(isOpen), view = state.view || "list";
+    if (!all.length) { root.appendChild(empty("This project has no feature yet. Add the first one:", "pmo add feature \"<what the project does>\"")); return; }
+    lead(root, verified(all) + " of " + plural(all.length, "feature is", "features are") + " verified.", open.length ? plural(open.length, "is", "are") + " open: " + byStage(open) + "." : "");
+    bar(root, ["list", "board", "matrix"], view !== "matrix");
     ({ list: featureList, board: (r) => PMO.board(r, ["feature"]), matrix: PMO.matrix })[view](root);
   }
 
   /* ---- Issues: the open problems, the worst first ---- */
   function issueRow(it) {
-    const cps = out(it, "blocks").map((t) => h("span", { class: "chip", title: t.title, text: "blocks " + t.kind + " " + t.number }));
-    return row(it, { lead: it.kind, note: it.summary, meta: cps });
+    const blocks = out(it, "blocks").map((t) => h("span", { class: "row-rel" }, icon("ban", { title: "blocks" }), t.title));
+    return row(it, { note: it.summary, meta: [blocks, it.kind === "bug" ? icon("bug", { title: "bug", cls: "is-quiet" }) : null] });
   }
-  function issueList(root) {
-    const all = ofKind("issue", "bug"), open = all.filter(isOpen), closed = all.filter((it) => !isOpen(it));
-    if (!all.length) { root.appendChild(empty("No issue and no bug is recorded. Record one when it is found:", "pmo add issue \"<what is wrong>\"")); return; }
+  function issueList(root, all) {
+    const open = all.filter(isOpen), closed = all.filter((it) => !isOpen(it));
     P.priorities.concat([""]).forEach((p) => {
       const rows = open.filter((it) => it.priority === p);
-      if (rows.length) { root.appendChild(group(p || "No priority", rows.map(issueRow))); }
+      if (rows.length) { root.appendChild(head(p || "No priority")); rows.forEach((it) => root.appendChild(issueRow(it))); }
     });
-    if (closed.length && !PMO.openOnly(false)) {
-      root.appendChild(h("details", { class: "group" }, h("summary", { text: plural(closed.length, "closed item", "closed items") }), closed.map(issueRow)));
+    if (closed.length && !PMO.openOnly()) {
+      root.appendChild(head("Closed"));
+      closed.forEach((it) => root.appendChild(issueRow(it)));
     }
   }
+  function issuesLead(open) {
+    const urgent = open.filter((it) => prio(it) <= 1).length, blocking = open.filter((it) => out(it, "blocks").length).length;
+    if (!open.length) { return ["No issue and no bug is open.", ""]; }
+    return [plural(open.length, "issue or bug is", "issues and bugs are") + " open.", urgent + " at P0 or P1, and " + plural(blocking, "blocks", "block") + " a checkpoint."];
+  }
   function issues(root) {
-    const view = state.view || "list";
-    head(root, "Issues", PMO.seg(["list", "board"]), PMO.openToggle(view !== "list"));
-    if (view === "board") { PMO.board(root, ["issue", "bug"]); } else { issueList(root); }
+    const all = ofKind("issue", "bug"), view = state.view || "list";
+    if (!all.length) { root.appendChild(empty("No issue and no bug is recorded. Record one when it is found:", "pmo add issue \"<what is wrong>\"")); return; }
+    lead(root, ...issuesLead(all.filter(isOpen)));
+    bar(root, ["list", "board"], true);
+    if (view === "board") { PMO.board(root, ["issue", "bug"]); } else { issueList(root, all); }
   }
 
-  /* ---- Questions: a few lists that cut across the kinds ---- */
-  const QUESTIONS = {
-    p1: { title: "Open at P0 or P1", test: (it) => isOpen(it) && prio(it) <= 1 },
-    proof: { title: "Waiting for proof", test: (it) => it.status === "claimed" },
-    blocking: { title: "Blocking a checkpoint", test: (it) => isOpen(it) && out(it, "blocks").some((t) => t.kind === "checkpoint") },
-  };
-  function answer(key) { return shown(PMO.DATA.items.filter(QUESTIONS[key].test), false).toSorted((a, b) => prio(a) - prio(b) || a.pos - b.pos); }
-  function ask(root) {
-    const key = QUESTIONS[state.view] ? state.view : "p1", rows = answer(key);
-    head(root, QUESTIONS[key].title);
-    root.appendChild(rows.length ? h("div", null, rows.map((it) => row(it, { lead: it.kind, note: it.summary }))) : empty("Nothing matches. That is good news."));
-  }
-
-  /* ---- Search: every word must be in the title, the summary or the body ---- */
-  function text(it) { if (it.lc === undefined) { it.lc = (it.title + "\n" + it.summary + "\n" + it.body + "\n" + it.id).toLowerCase(); } return it.lc; }
+  /* ---- Search: every word must be in the title, the summary, the body or the ID ---- */
+  function haystack(it) { if (it.lc === undefined) { it.lc = (it.title + "\n" + it.summary + "\n" + it.body + "\n" + it.id).toLowerCase(); } return it.lc; }
   function around(it, word) {
     const at = it.body.toLowerCase().indexOf(word);
     if (it.summary || at < 0) { return it.summary; }
-    return (at > 30 ? "…" : "") + it.body.slice(Math.max(0, at - 30), at + 90).replace(/\s+/g, " ");
+    const cut = it.body.slice(Math.max(0, at - 30), at + 90).replace(/[`*|#>]/g, "").replace(/\s+/g, " ");
+    return (at > 30 ? "…" : "") + cut;
   }
   function search(root) {
     const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
-    const hits = words.length ? PMO.DATA.items.filter((it) => words.every((w) => text(it).indexOf(w) >= 0)) : [];
-    head(root, words.length ? plural(hits.length, "item", "items") + " for “" + state.q + "”" : "Search");
-    if (!hits.length) { root.appendChild(empty(words.length ? "No title, summary or body has these words. Try fewer words." : "Type in the search box to look through every title, summary and body.")); return; }
+    const hits = words.length ? PMO.DATA.items.filter((it) => words.every((w) => haystack(it).indexOf(w) >= 0)) : [];
+    if (!words.length) { lead(root, "Search every title, summary and body.", "Type in the box above."); return; }
+    if (!hits.length) { lead(root, "Nothing mentions “" + state.q + "”.", "Try fewer words."); return; }
+    lead(root, plural(hits.length, "item mentions", "items mention") + " “" + state.q + "”.");
     P.kinds.forEach((k) => {
       const rows = hits.filter((it) => it.kind === k.name);
-      if (rows.length) { root.appendChild(group(k.name, rows.map((it) => row(it, { note: around(it, words[0]) })))); }
+      if (rows.length) { root.appendChild(head(k.name)); openFirst(rows).forEach((it) => root.appendChild(row(it, { note: around(it, words[0]) }))); }
     });
   }
 
-  Object.assign(PMO, { QUESTIONS, answer, progress, blockers });
+  Object.assign(PMO, { progress, blockers, verified });
   Object.assign(PMO.panels, {
     roadmap: { render: roadmap, pick: () => (PMO.current() || {}).id },
     features: { render: features, wide: () => state.view === "board" || state.view === "matrix" },
     issues: { render: issues, wide: () => state.view === "board" },
-    ask: { render: ask },
     search: { render: search },
   });
 })();

@@ -20,7 +20,7 @@ Issues
 ├── ⬜ 10 The HTML page is not proven by a person — only Chrome screenshots in dark mode were looked at; light mode, clicking, typing, Safari and Firefox are untried  [html-page-unseen]
 ├── ⬜ 11 pmo does not manage designs and prototypes — a design question, its options and its prototype files have no kind, so they live in a conversation or in a loose file  [designs-unmanaged]
 ├── ⬜ 12 The page shows every kind in one tree — the tree should show the roadmap only, and features and issues each need a panel of their own  [page-tree-mixes-kinds]
-└── ⬜ 13 The page's design did not pass its first reader — read by the owner on 2026-12-08 and found poor; of three directions in design/page-options.html the owner picked the workbench, drawn in design/page-prototype  [page-design-rejected]
+└── ⬜ 13 The page's design did not pass its first reader — read by the owner on 2026-12-08 and found poor; the owner picked the workbench of three directions, rejected its first drawing as stock dashboard parts, and it is drawn again in design/page-prototype  [page-design-rejected]
 ```
 
 ---
@@ -174,7 +174,7 @@ the tree should show the roadmap only, and features and issues each need a panel
 
 `page-design-rejected` · ⬜ agreed · P1
 
-read by the owner on 2026-12-08 and found poor; of three directions in design/page-options.html the owner picked the workbench, drawn in design/page-prototype
+read by the owner on 2026-12-08 and found poor; the owner picked the workbench of three directions, rejected its first drawing as stock dashboard parts, and it is drawn again in design/page-prototype
 
 **Blocks** (1):
 

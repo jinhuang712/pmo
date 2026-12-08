@@ -3,8 +3,8 @@
   "use strict";
   const DATA = window.PMO_DATA, P = DATA.preset;
   const byId = {}, kids = {}, incoming = {}, statusIdx = {}, inverse = {};
-  const state = { panel: "", view: "", id: "", q: "", skin: "", open: "" };
-  const DEFAULTS = { panel: "roadmap", skin: "enamel" };
+  const state = { panel: "", view: "", id: "", q: "", open: "", theme: "" };
+  const DEFAULTS = { panel: "roadmap" };
 
   DATA.items.forEach((it, i) => { it.pos = i; byId[it.id] = it; });
   DATA.items.forEach((it) => {
@@ -64,9 +64,16 @@
   function current() { const cps = ofKind("checkpoint"); return cps.find(isOpen) || cps.at(-1); }
   function openFirst(items) { return items.toSorted((a, b) => isClosed(a.status) - isClosed(b.status) || a.pos - b.pos); }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  // How far along an item is: the place of its status among the stages, and -1 for an item with no status.
+  function stage(it) { const i = statusIdx[it.status]; return i === undefined ? -1 : i; }
+  // "4 at building, 1 at claimed": how many of the items sit at each stage, in the order of the stages.
+  function byStage(items) {
+    return P.statuses.map((s) => ({ name: s.name, n: items.filter((it) => it.status === s.name).length }))
+      .filter((s) => s.n).map((s) => s.n + " at " + s.name).join(", ");
+  }
 
   window.PMO = {
     DATA, P, byId, kids, inverse, state, h, add, clear, readHash, hashFor, go,
-    isClosed, isOpen, prio, ofKind, out, into, current, openFirst, plural, panels: {},
+    isClosed, isOpen, prio, ofKind, out, into, current, openFirst, plural, stage, byStage, panels: {},
   };
 })();

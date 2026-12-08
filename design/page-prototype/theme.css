@@ -1,0 +1,17 @@
+/* The page is ink on paper. One colour, the signal, means one thing: an open item at P0 or P1. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#FFFFFF, #121214);
+  --ink: light-dark(#111113, #EDEDEF);
+  --ink-2: light-dark(#52525B, #A3A3AD);
+  --ink-3: light-dark(#76767E, #7C7C86);
+  --line: light-dark(#E7E7EA, #28282D);
+  --wash: light-dark(#F4F4F5, #1C1C20);
+  --signal: light-dark(#F2590D, #FF7A33);
+  --signal-ink: light-dark(#C2410C, #FF9257);
+  /* The typeface of the system: it costs no bytes, and its Latin and its Chinese are drawn to sit together. */
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }

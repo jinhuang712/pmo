@@ -1,29 +1,30 @@
 // The board and the matrix, which Features and Issues share, and the two panels that are not lists of work: Designs and Docs.
 (function () {
   "use strict";
-  const { h, hashFor, isOpen, prio, ofKind, plural, mark, prioTag, head, empty, kids, P } = PMO;
+  const { h, hashFor, isOpen, isClosed, prio, ofKind, plural, kids, P } = PMO;
+  const { lead, empty, ticks, icon, statusIcon, prioIcon } = PMO;
 
-  /* ---- Board: one column for each stage ---- */
-  function card(it) {
-    return h("a", { class: "card", href: hashFor({ id: it.id }), "data-id": it.id },
-      h("span", { class: "num", text: it.kind === "feature" ? it.number : it.kind }),
-      h("span", { class: "t", text: it.title }),
-      h("span", { class: "meta" }, prioTag(it), it.class ? h("span", { class: "chip", text: it.class }) : null, it.effort ? h("span", { class: "chip", text: it.effort }) : null));
+  /* ---- Board: one column for each stage. The column says the stage, so a tile is a title and what else is worth a symbol. ---- */
+  function tile(it) {
+    const said = [it.class, it.effort].filter(Boolean).join(", ");
+    return h("a", { class: "tile" + (isClosed(it.status) ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
+      h("span", { class: "tile-title" }, ticks(it.title)),
+      h("span", { class: "tile-meta" }, said, it.kind === "bug" ? icon("bug", { title: "bug", cls: "is-quiet" }) : null, prioIcon(it)));
   }
+  // The columns follow the stages, so the open ones come first and the closed ones last and quiet.
   function board(root, kinds) {
-    const items = ofKind(...kinds).filter((it) => it.status), openOnly = PMO.openOnly(true);
-    const cols = P.statuses.filter((s) => !(openOnly && s.closed)).map((s) => {
+    const items = ofKind(...kinds).filter((it) => it.status), hide = PMO.openOnly();
+    const cols = P.statuses.filter((s) => !(hide && s.closed)).map((s) => {
       const rows = items.filter((it) => it.status === s.name).toSorted((a, b) => prio(a) - prio(b) || a.pos - b.pos);
-      return h("section", { class: "col" + (rows.length ? "" : " none") },
-        h("h2", null, mark(s.name), s.name, h("small", { text: String(rows.length) })), rows.map(card));
+      return h("section", { class: "col" },
+        h("h2", { class: "col-head" + (s.closed ? " is-quiet" : "") }, statusIcon(s.name), s.name, h("span", { class: "col-count", text: rows.length || "" })), rows.map(tile));
     });
     root.appendChild(h("div", { class: "board" }, cols));
   }
 
   /* ---- Matrix: what an open feature is worth against how large it is ---- */
   function cell(rows, cls, effort) {
-    return h("td", null, rows.filter((it) => it.class === cls && it.effort === effort).map((it) =>
-      h("a", { class: "pill", href: hashFor({ id: it.id }), "data-id": it.id }, mark(it.status), it.title)));
+    return h("td", { class: "matrix-cell" }, rows.filter((it) => it.class === cls && it.effort === effort).map(tile));
   }
   function matrix(root) {
     const rows = ofKind(...P.classKinds).filter(isOpen), rated = rows.filter((it) => it.class && it.effort);
@@ -31,46 +32,49 @@
       root.appendChild(empty("None of the " + plural(rows.length, "open feature", "open features") + " has both a class and an effort, so there is nothing to weigh yet. Give a feature both:", "pmo set <id> class=must-have effort=M"));
       return;
     }
+    const th = (text) => h("th", { class: "matrix-head", text: text });
     root.appendChild(h("table", { class: "matrix" },
-      h("thead", null, h("tr", null, h("th"), P.efforts.map((e) => h("th", { text: e })))),
-      h("tbody", null, P.classes.map((c) => h("tr", null, h("th", { text: c }), P.efforts.map((e) => cell(rated, c, e)))))));
-    if (rated.length < rows.length) { root.appendChild(h("p", { class: "sub", text: (rows.length - rated.length) + " open features have no class or no effort and are not shown." })); }
+      h("thead", null, h("tr", null, th(""), P.efforts.map(th))),
+      h("tbody", null, P.classes.map((c) => h("tr", null, th(c), P.efforts.map((e) => cell(rated, c, e)))))));
+    if (rated.length < rows.length) { root.appendChild(h("p", { class: "aside", text: plural(rows.length - rated.length, "open feature has", "open features have") + " no class or no effort, and is left out." })); }
   }
 
   /* ---- Designs: a design question, its options and the prototype that draws the picked one ---- */
-  const STAGES = ["question", "options", "picked", "built"];
-  function steps(stage) {
-    const at = STAGES.indexOf(stage);
-    return h("span", { class: "steps", title: stage }, STAGES.map((_stage, i) => h("i", { class: i <= at ? "on" : null })));
+  // A design moves like any item, so it wears the same symbols: a question is an idea, and a built design is verified.
+  const DESIGN_STAGE = { question: "idea", options: "building", picked: "claimed", built: "verified" };
+  function designIcon(d) { return icon("s-" + DESIGN_STAGE[d.stage], { title: d.stage, cls: d.stage === "built" ? "is-quiet" : "" }); }
+  function designStages(list) {
+    return Object.keys(DESIGN_STAGE).map((s) => ({ s, n: list.filter((d) => d.stage === s).length }))
+      .filter((x) => x.n).map((x) => x.n + " at " + x.s).join(", ") + ".";
   }
   function designRow(d) {
     const picked = d.options.find((o) => o.picked);
-    return h("a", { class: "row design", href: hashFor({ id: d.id }), "data-id": d.id },
-      steps(d.stage), h("span", { class: "num" }),
-      h("span", { class: "title" }, d.title, h("small", { class: "note", text: picked ? "picked: " + picked.name : d.question })),
-      h("span", { class: "meta" }, d.options.length ? h("span", { text: plural(d.options.length, "option", "options") }) : null, h("span", { class: "st", text: d.stage })));
+    return h("a", { class: "row" + (d.stage === "built" ? " is-done" : ""), href: hashFor({ id: d.id }), "data-id": d.id },
+      designIcon(d), h("span", { class: "row-title", text: d.title }),
+      h("span", { class: "row-note", text: picked ? picked.name : d.question }));
   }
   function designs(root) {
     const list = window.PMO_DESIGNS.designs;
-    head(root, "Designs");
-    root.appendChild(h("p", { class: "sample", text: window.PMO_DESIGNS.note }));
-    root.appendChild(list.length ? h("div", null, list.map(designRow)) : empty("No design question is open. Ask one when a choice needs to be seen before it is built:", "pmo add design \"<the question>\""));
+    if (!list.length) { root.appendChild(empty("No design question is open. Ask one when a choice needs to be seen before it is built:", "pmo add design \"<the question>\"")); return; }
+    lead(root, plural(list.length, "design question.", "design questions."), designStages(list));
+    root.appendChild(h("p", { class: "aside", text: window.PMO_DESIGNS.note }));
+    list.toSorted((a, b) => (a.stage === "built") - (b.stage === "built")).forEach((d) => root.appendChild(designRow(d)));
   }
 
   /* ---- Docs: the docs of the project and their sections ---- */
-  function docTree(it, depth) {
-    const sub = kids[it.id] || [];
-    const line = h("a", { class: "row doc" + (depth ? "" : " top"), href: hashFor({ id: it.id }), "data-id": it.id, style: "padding-left:" + (12 + 16 * depth) + "px" },
-      h("span", { class: "num", text: depth ? it.number : "" }), h("span", { class: "title" }, PMO.ticks(it.title), !depth && it.path ? h("small", { class: "note", text: it.path }) : null));
-    return [line].concat(sub.flatMap((k) => docTree(k, depth + 1)));
+  function tocRows(it, depth) {
+    const line = h("a", { class: "toc" + (depth ? "" : " toc-top"), href: hashFor({ id: it.id }), "data-id": it.id, style: "padding-left:" + (10 + 16 * Math.max(0, depth - 1)) + "px" },
+      depth ? h("span", { class: "toc-num", text: it.number }) : icon("docs"), h("span", { class: "row-title" }, ticks(it.title)));
+    return [line].concat((kids[it.id] || []).flatMap((k) => tocRows(k, depth + 1)));
   }
   function docs(root) {
-    const list = ofKind("doc", "page");
-    head(root, "Docs");
-    root.appendChild(list.length ? h("div", { class: "doctree" }, list.map((d) => h("section", { class: "tree" }, docTree(d, 0)))) : empty("No doc is in the store. Bring one in:", "pmo import <file.md>"));
+    const list = ofKind("doc", "page"), sections = ofKind("section", "lead").length;
+    if (!list.length) { root.appendChild(empty("No doc is in the store. Bring one in:", "pmo import <file.md>")); return; }
+    lead(root, plural(list.length, "doc is", "docs are") + " written from the store.", plural(sections, "section", "sections") + " in all.");
+    list.forEach((d) => root.appendChild(h("section", { class: "tree" }, tocRows(d, 0))));
   }
 
-  Object.assign(PMO, { board, matrix, steps, STAGES });
+  Object.assign(PMO, { board, matrix, designIcon });
   Object.assign(PMO.panels, {
     designs: { render: designs },
     docs: { render: docs, read: true },

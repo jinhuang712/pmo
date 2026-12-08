@@ -82,9 +82,9 @@
     return parts.concat((kids[it.id] || []).flatMap((k) => chapter(k, depth + 1)));
   }
   function doc(root, it) {
-    let file = it;
-    while (byId[file.parent]) { file = byId[file.parent]; }
-    top(root, (file.path || file.title) + (file === it ? "" : ", section " + it.number), it.id);
+    let whole = it;
+    while (byId[whole.parent]) { whole = byId[whole.parent]; }
+    top(root, (whole.path || whole.title) + (whole === it ? "" : ", section " + it.number), it.id);
     root.appendChild(h("article", { class: "paper" }, chapter(it, 0)));
   }
 

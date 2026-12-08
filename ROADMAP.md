@@ -150,7 +150,7 @@ a board, a summary, search and the dashboard over the same items
 - ✅ [3.9 Filter, group and sort the work](FEATURES.md#arrange-work)
 - ✅ [5.15 Goals](FEATURES.md#goals)
 - ❔ 2 Open the dashboard in Safari, in Firefox and on a phone (`dashboard-other-browsers`)
-- 🟨 5 Move a real project to pmo (`real-project-switch`)
+- ✅ 5 Move a real project to pmo (`real-project-switch`)
 
 **Blocked by** (4):
 

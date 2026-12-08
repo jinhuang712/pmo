@@ -3076,14 +3076,16 @@ title: Move a real project to pmo
 
 summary: grafical is planned through pmo alone, and its hand-written plan is gone
 
-status: building
+status: verified
+
+proof: landed on the main of grafical as 41f97060 on 2026-12-09 with 1099 tests passing; a fresh session with the rules of the project alone read pmo, split a bundled question and asked one, with options
 
 priority: P1
 
 rank: zzzzzj
 
 ---
-Agreed by the owner on 2026-12-09. The trial tree stands ready, and nothing of it is committed.
+Agreed by the owner on 2026-12-09. It landed the same day, on the machine of the owner alone.
 
 - Every document but those of the benchmarks is written by pmo, and 113 files written by hand are gone.
 - The rules for agents and contributors go through pmo, in place of the `what-we-build` skill.

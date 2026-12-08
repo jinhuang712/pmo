@@ -327,7 +327,7 @@ The owner kept one level, as [4 Checkpoints have one level](DECISIONS.md#one-lev
 
 **Blocks** (1):
 
-- 🟨 5 Move a real project to pmo (`real-project-switch`)
+- ✅ 5 Move a real project to pmo (`real-project-switch`)
 
 **Relates** (1):
 

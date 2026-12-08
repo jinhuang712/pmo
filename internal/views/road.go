@@ -1,0 +1,112 @@
+package views
+
+import (
+	"slices"
+
+	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/preset"
+)
+
+// The phases of a checkpoint. A phase is read from the work of the checkpoint, so nobody has to keep it up to date.
+const (
+	PhasePlanning       = "planning"       // no work has started
+	PhaseImplementation = "implementation" // some feature is not yet said to be done
+	PhaseTesting        = "testing"        // something is not yet proven, or something blocks it
+	PhaseDelivery       = "delivery"       // all of it is proven, and no release has shipped it
+	PhaseDelivered      = "delivered"      // a release that is out ships it
+)
+
+// Phases are the phases in order.
+var Phases = []string{PhasePlanning, PhaseImplementation, PhaseTesting, PhaseDelivery, PhaseDelivered}
+
+// The stages at which work has started and is said to be done.
+const (
+	stageStarted = "building"
+	stageClaimed = "claimed"
+	kindTask     = "task"
+)
+
+// road knows what each checkpoint delivers, what blocks it and what ships it.
+type road struct {
+	p    *preset.Preset
+	byID map[string]index.Row
+	out  map[string][]string // what a checkpoint delivers
+	stop map[string][]string // what blocks an item
+	ship map[string][]string // the releases that ship an item
+}
+
+func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
+	r := &road{p: p, byID: map[string]index.Row{}, out: map[string][]string{}, stop: map[string][]string{}, ship: map[string][]string{}}
+	for _, row := range rows {
+		r.byID[row.ID] = row
+	}
+	for _, l := range links {
+		switch l.Type {
+		case p.DeliveryLink:
+			r.out[l.Src] = append(r.out[l.Src], l.Dst)
+		case p.BlockLink:
+			r.stop[l.Dst] = append(r.stop[l.Dst], l.Src)
+		case p.ShipLink:
+			r.ship[l.Dst] = append(r.ship[l.Dst], l.Src)
+		}
+	}
+	return r
+}
+
+// owed lists what a checkpoint still has to deliver or has delivered. An item that was put away is not owed.
+func (r *road) owed(id string) []index.Row {
+	var out []index.Row
+	for _, dst := range r.out[id] {
+		if row, ok := r.byID[dst]; ok && !r.p.IsAway(row.Status) {
+			out = append(out, row)
+		}
+	}
+	return out
+}
+
+func (r *road) proven(rows []index.Row) int {
+	n := 0
+	for _, row := range rows {
+		if row.Status == r.p.DoneStatus {
+			n++
+		}
+	}
+	return n
+}
+
+// reached reports whether an item has come as far as a stage. An item beside the main line counts by the stage it left.
+func (r *road) reached(row index.Row, stage string) bool {
+	at := row.Status
+	if row.From != "" {
+		at = row.From
+	}
+	return r.p.StageIndex(at) >= r.p.StageIndex(stage)
+}
+
+func (r *road) blocked(id string) bool {
+	return slices.ContainsFunc(r.stop[id], func(src string) bool { return !r.p.IsClosed(r.byID[src].Status) })
+}
+
+func (r *road) shipped(id string) bool {
+	return slices.ContainsFunc(r.ship[id], func(src string) bool { return r.byID[src].Status == r.p.DoneStatus })
+}
+
+// phase reads the phase of a checkpoint from its work.
+func (r *road) phase(cp index.Row) string {
+	owed := r.owed(cp.ID)
+	started := func(row index.Row) bool { return r.reached(row, stageStarted) }
+	unclaimed := func(row index.Row) bool { return row.Kind != kindTask && !r.reached(row, stageClaimed) }
+	switch {
+	case r.shipped(cp.ID):
+		return PhaseDelivered
+	case r.p.IsClosed(cp.Status):
+		return PhaseDelivery
+	case !slices.ContainsFunc(owed, started):
+		return PhasePlanning
+	case slices.ContainsFunc(owed, unclaimed):
+		return PhaseImplementation
+	case r.proven(owed) < len(owed) || r.blocked(cp.ID):
+		return PhaseTesting
+	}
+	return PhaseDelivery
+}

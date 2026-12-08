@@ -10,6 +10,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	// The tests run the built program, which go cannot see. Importing its code makes a change to it run them again.
+	_ "github.com/jinhuang712/pmo/internal/cli"
 )
 
 var pmoBin string

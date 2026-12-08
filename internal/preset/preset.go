@@ -50,8 +50,12 @@ type Kind struct {
 	OnePerParent bool
 	// Board puts the kind on the board when no kind is asked for.
 	Board bool
-	// Milestone says that the kind is a point on the road that other items are delivered by.
-	Milestone bool
+	// Checkpoint says that the kind is a point on the road that other items are delivered by.
+	Checkpoint bool
+	// Gate says that the kind is a bar across the road: it is cleared once every checkpoint before it is reached and its own bar is met.
+	Gate bool
+	// Unnumbered says that items of the kind go by their title alone.
+	Unnumbered bool
 }
 
 // Status is a stage of an item.
@@ -76,9 +80,14 @@ type LinkType struct {
 
 // Part is one kind of item that a doc shows. A doc with one part has no heading for it.
 type Part struct {
-	Kind  string
+	Kind string
+	// With is a second kind that stands among the items of the first, in their order, such as the milestones between checkpoints.
+	With  string
 	Title string
 }
+
+// Shows reports whether the part shows items of the kind.
+func (p Part) Shows(kind string) bool { return kind != "" && (kind == p.Kind || kind == p.With) }
 
 // Doc is a generated Markdown file that shows the trees of one or more kinds.
 // Each module has one, in the folder at its path, and the items under no module have one next to the store.
@@ -99,8 +108,9 @@ type Preset struct {
 	Efforts      []string
 	LinkTypes    []LinkType
 	Docs         []Doc
-	// DeliveryLink is the link type by which a milestone delivers an item.
-	DeliveryLink string
+	// DeliveryLink is the link type by which a checkpoint delivers an item, ShipLink the one by which a release ships one,
+	// BlockLink the one by which an item stops another, and DrawLink the one by which a screen draws a feature.
+	DeliveryLink, ShipLink, BlockLink, DrawLink string
 	// DoneStatus is the status of an item that has been proven.
 	DoneStatus string
 }
@@ -114,10 +124,15 @@ var V1 = &Preset{
 		{Name: "lead", Role: RoleLead, Under: []string{"doc"}, NeedsParent: true, OnePerParent: true},
 		{Name: "section", Role: RoleSection, Under: []string{"doc", "page", "section"}, NeedsParent: true, MaxDepth: 5},
 		{Name: "feature", Under: []string{"feature", "module"}, MaxDepth: 3, Status: true, Class: true, Board: true},
-		{Name: "checkpoint", Under: []string{"module"}, Status: true, Milestone: true},
+		{Name: "checkpoint", Under: []string{"module"}, Status: true, Checkpoint: true},
+		{Name: "milestone", Under: []string{"module"}, Status: true, Gate: true, Unnumbered: true},
+		{Name: "release", Under: []string{"module"}, Status: true, Unnumbered: true},
 		{Name: "issue", Under: []string{"module"}, Status: true, Board: true},
 		{Name: "bug", Under: []string{"module"}, Status: true, Board: true},
 		{Name: "task", AnyParent: true, Except: []string{"module", "doc", "section"}, Status: true, Board: true},
+		{Name: "decision", Under: []string{"module"}},
+		{Name: "design", Under: []string{"module"}},
+		{Name: "screen", Under: []string{"module"}, Status: true, Board: true},
 	},
 	Statuses: []Status{
 		{Name: "idea", Mark: "💭", Means: "raised and not yet agreed"},
@@ -137,15 +152,26 @@ var V1 = &Preset{
 	Efforts:      []string{"S", "M", "L", "XL"},
 	LinkTypes: []LinkType{
 		{Name: "delivers", Inverse: "delivered-by", From: []string{"checkpoint"}, ToNot: []string{"module", "doc", "section"}},
+		{Name: "ships", Inverse: "shipped-by", From: []string{"release"}, ToNot: []string{"module", "doc", "section"}},
 		{Name: "blocks", Inverse: "blocked-by"},
+		{Name: "shapes", Inverse: "shaped-by", From: []string{"decision"}},
+		{Name: "replaces", Inverse: "replaced-by", From: []string{"decision", "design"}, To: []string{"decision", "design"}},
+		{Name: "draws", Inverse: "drawn-by", From: []string{"screen"}, To: []string{"feature"}},
 		{Name: "relates", Inverse: "relates"},
 	},
 	DeliveryLink: "delivers",
+	ShipLink:     "ships",
+	BlockLink:    "blocks",
+	DrawLink:     "draws",
 	DoneStatus:   "verified",
 	Docs: []Doc{
 		{File: "FEATURES.md", Title: "Features", Parts: []Part{{Kind: "feature"}}},
-		{File: "ROADMAP.md", Title: "Roadmap", Parts: []Part{{Kind: "checkpoint"}}},
+		{File: "ROADMAP.md", Title: "Roadmap", Parts: []Part{{Kind: "checkpoint", With: "milestone"}}},
+		{File: "RELEASES.md", Title: "Releases", Parts: []Part{{Kind: "release"}}},
 		{File: "ISSUES.md", Title: "Issues", Parts: []Part{{Kind: "issue", Title: "Issues"}, {Kind: "bug", Title: "Bugs"}}},
+		{File: "DECISIONS.md", Title: "Decisions", Parts: []Part{{Kind: "decision"}}},
+		{File: "DESIGNS.md", Title: "Designs", Parts: []Part{{Kind: "design"}}},
+		{File: "UIUX.md", Title: "UI and UX", Parts: []Part{{Kind: "screen"}}},
 	},
 }
 
@@ -224,14 +250,38 @@ func (p *Preset) BoardKinds() []string {
 	return out
 }
 
-// MilestoneKind is the kind that delivers other items, or "" when none does.
-func (p *Preset) MilestoneKind() string {
-	for _, k := range p.Kinds {
-		if k.Milestone {
-			return k.Name
-		}
+// kindWith is the first kind that passes the test, or "" when none does.
+func (p *Preset) kindWith(test func(Kind) bool) string {
+	if i := slices.IndexFunc(p.Kinds, test); i >= 0 {
+		return p.Kinds[i].Name
 	}
 	return ""
+}
+
+// CheckpointKind is the kind that delivers other items, or "" when none does.
+func (p *Preset) CheckpointKind() string {
+	return p.kindWith(func(k Kind) bool { return k.Checkpoint })
+}
+
+// GateKind is the kind that is a bar across the road, or "" when none is.
+func (p *Preset) GateKind() string { return p.kindWith(func(k Kind) bool { return k.Gate }) }
+
+// IsAway reports whether the status puts an item away: it is done with and beside the main line, so it is no longer owed.
+func (p *Preset) IsAway(status string) bool { return p.IsClosed(status) && p.IsSide(status) }
+
+// StageIndex is how far along the main line a status is, or -1 for one beside it.
+func (p *Preset) StageIndex(status string) int {
+	n := 0
+	for _, s := range p.Statuses {
+		switch {
+		case s.Side:
+			continue
+		case s.Name == status:
+			return n
+		}
+		n++
+	}
+	return -1
 }
 
 // ClassKinds lists the kinds whose items may have a class.
@@ -288,7 +338,7 @@ func (p *Preset) LinkTypeNames() []string {
 func (p *Preset) DocOf(kind string) (Doc, Part, bool) {
 	for _, d := range p.Docs {
 		for _, part := range d.Parts {
-			if part.Kind == kind {
+			if part.Shows(kind) {
 				return d, part, true
 			}
 		}
@@ -298,12 +348,7 @@ func (p *Preset) DocOf(kind string) (Doc, Part, bool) {
 
 // KindOfRole returns the kind that has the role, or "" when none has.
 func (p *Preset) KindOfRole(r Role) string {
-	for _, k := range p.Kinds {
-		if k.Role == r {
-			return k.Name
-		}
-	}
-	return ""
+	return p.kindWith(func(k Kind) bool { return k.Role == r })
 }
 
 // HasStatus reports whether items of the kind have a status. An unknown kind is taken to have one.

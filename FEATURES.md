@@ -50,13 +50,13 @@ Features
 │   ├── ✅ 5.4 Tags — a free label a person adds with a command  [tags]
 │   ├── 💭 5.5 A preset others can write — another method on the same engine  [custom-preset]
 │   ├── ⬜ 5.6 Tasks before delivery — work a delivery needs that is neither a feature nor an issue, such as CI, e2e testing and evals; the kind `task` exists, and no doc or page shows it  [delivery-tasks]
-│   ├── ⬜ 5.7 Phases of a checkpoint — a checkpoint moves through a life of its own, such as planning, implementation, testing and delivery  [checkpoint-phases]
-│   ├── ⬜ 5.8 Milestones — a bar the project has to clear, such as a POC or an MVP, which works together with the checkpoints  [milestones]
-│   ├── ⬜ 5.9 Releases — a release tag, and what was delivered with it  [releases]
+│   ├── 🟨 5.7 Phases of a checkpoint — a checkpoint moves through a life of its own, such as planning, implementation, testing and delivery  [checkpoint-phases]
+│   ├── 🟨 5.8 Milestones — a bar the project has to clear, such as a POC or an MVP, which works together with the checkpoints  [milestones]
+│   ├── 🟨 5.9 Releases — a release tag, and what was delivered with it  [releases]
 │   ├── 🟨 5.10 The life of an item — a state machine with one main line and the states beside it: on hold, halted, not planned and archived  [item-life]
-│   ├── ⬜ 5.11 UI and UX — what a person sees: each screen with its pictures, its prototype, the options that were tried and the verdict on each  [uiux]
-│   ├── ⬜ 5.12 Decisions — why the product works as it does: the choice, the reason and what was not chosen  [decisions]
-│   ├── ⬜ 5.13 Design rules — what all later work must follow, such as: open items come before completed ones  [design-rules]
+│   ├── 🟨 5.11 UI and UX — what a person sees: each screen with its pictures, its prototype, the options that were tried and the verdict on each  [uiux]
+│   ├── 🟨 5.12 Decisions — why the product works as it does: the choice, the reason and what was not chosen  [decisions]
+│   ├── 🟨 5.13 Design rules — what all later work must follow, such as: open items come before completed ones  [design-rules]
 │   └── 🟨 5.14 Feature types — magical, must-have, good-to-have and normal, in place of the five classes of today, and shown wherever a feature is shown  [feature-types]
 └── ⬜ 6 The pmo plugin — a skill named `pmo` that tells an agent the project is managed by pmo, and a skill that opens the pmo dashboard  [pmo-plugin]
 ```
@@ -512,14 +512,14 @@ work a delivery needs that is neither a feature nor an issue, such as CI, e2e te
 ### 5.7 Phases of a checkpoint
 <a id="checkpoint-phases"></a>
 
-`checkpoint-phases` · ⬜ agreed
+`checkpoint-phases` · 🟨 building
 
 a checkpoint moves through a life of its own, such as planning, implementation, testing and delivery
 
 ### 5.8 Milestones
 <a id="milestones"></a>
 
-`milestones` · ⬜ agreed
+`milestones` · 🟨 building
 
 a bar the project has to clear, such as a POC or an MVP, which works together with the checkpoints
 
@@ -530,7 +530,7 @@ Checkpoints have one level since 2026-12-08, which the owner agreed to. Five of 
 ### 5.9 Releases
 <a id="releases"></a>
 
-`releases` · ⬜ agreed
+`releases` · 🟨 building
 
 a release tag, and what was delivered with it
 
@@ -563,7 +563,7 @@ The page does not draw the whole machine. It draws the main line, and a state be
 ### 5.11 UI and UX
 <a id="uiux"></a>
 
-`uiux` · ⬜ agreed · P1
+`uiux` · 🟨 building · P1
 
 what a person sees: each screen with its pictures, its prototype, the options that were tried and the verdict on each
 
@@ -583,7 +583,7 @@ Why it is needed: in the redesign of the dashboard, the rejected drawings and th
 ### 5.12 Decisions
 <a id="decisions"></a>
 
-`decisions` · ⬜ agreed · P1
+`decisions` · 🟨 building · P1
 
 why the product works as it does: the choice, the reason and what was not chosen
 
@@ -594,7 +594,7 @@ The look of one screen stays with that screen in [5.11 UI and UX](#uiux). A rule
 ### 5.13 Design rules
 <a id="design-rules"></a>
 
-`design-rules` · ⬜ agreed · P1
+`design-rules` · 🟨 building · P1
 
 what all later work must follow, such as: open items come before completed ones
 

@@ -63,6 +63,24 @@ type Row struct {
 // Placed reports whether the item is reached from the root.
 func (r Row) Placed() bool { return r.Order != "" }
 
+// NoNumber stands for the number of an item whose kind has none.
+const NoNumber = "-"
+
+// Label names the item for a reader: its number and its title, or the title alone for a kind with no numbers.
+func (r Row) Label() string {
+	if r.Number == NoNumber {
+		return r.Title
+	}
+	return r.NumberOrMark() + " " + r.Title
+}
+
+// unnumber takes the number off an item whose kind has none.
+func (x *Index) unnumber(r *Row) {
+	if k, ok := x.p.Kind(r.Kind); ok && k.Unnumbered {
+		r.Number = NoNumber
+	}
+}
+
 // NumberOrMark is the number of the item, or "?" when it is on a parent loop.
 func (r Row) NumberOrMark() string {
 	if r.Number == "" {
@@ -103,6 +121,7 @@ func (x *Index) query(q string, args ...any) ([]Row, error) {
 			return nil, err
 		}
 		r.Files = x.files[r.ID]
+		x.unnumber(&r)
 		out = append(out, r)
 	}
 	if err := rs.Err(); err != nil {
@@ -248,6 +267,7 @@ func (x *Index) edges(q string, args ...any) ([]Edge, error) {
 		if err != nil {
 			return nil, err
 		}
+		x.unnumber(&r)
 		e.Other = r
 		out = append(out, e)
 	}

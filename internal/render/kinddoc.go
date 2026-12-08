@@ -9,7 +9,10 @@ import (
 
 // kindDoc writes a doc that shows the trees of kinds: FEATURES.md, ROADMAP.md or ISSUES.md.
 func (g *gen) kindDoc(d preset.Doc, parts []part) (string, error) {
-	blocks := []string{Banner, "# " + d.Title, g.legend()}
+	blocks := []string{Banner, "# " + d.Title}
+	if g.p.HasStatus(d.Parts[0].Kind) {
+		blocks = append(blocks, g.legend())
+	}
 	multi := len(d.Parts) > 1
 	if !multi {
 		blocks = append(blocks, "## Summary")
@@ -69,7 +72,10 @@ func (g *gen) summary(label string, roots []*node) string {
 
 // treeLine is the line of an item in the summary tree.
 func (g *gen) treeLine(r index.Row) string {
-	s := g.p.Mark(r.Status) + " " + r.NumberOrMark() + " " + r.Title
+	s := r.Label()
+	if r.Status != "" {
+		s = g.p.Mark(r.Status) + " " + s
+	}
 	if r.Summary != "" {
 		s += " — " + r.Summary
 	}
@@ -81,7 +87,7 @@ func (g *gen) section(n *node, depth, extra int) ([]string, error) {
 	r := n.row
 	level := min(depth+1+extra, maxHeading)
 	blocks := []string{
-		strings.Repeat("#", level) + " " + r.NumberOrMark() + " " + r.Title + "\n" + `<a id="` + r.ID + `"></a>`,
+		strings.Repeat("#", level) + " " + r.Label() + "\n" + `<a id="` + r.ID + `"></a>`,
 		g.facts(r),
 	}
 	if r.Summary != "" {

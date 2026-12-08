@@ -209,47 +209,10 @@ func (c *call) applyChange(storePath string, m *store.Model, ch change) (*index.
 	if ch.guard == guarded {
 		err = c.refuseNewSince(after, before)
 		if err == nil {
-			err = c.refuseHandWritten(filepath.Dir(storePath), before, after, ch.allowFile)
+			err = fileGuard{p: c.p, dir: filepath.Dir(storePath)}.check(before, after, files, ch.allowFile)
 		}
 	}
 	return after, render.Names(files), err
-}
-
-// refuseHandWritten fails when a doc item has taken a path that holds a file pmo did not write.
-func (c *call) refuseHandWritten(dir string, before, after *index.Index, allow string) error {
-	old, err := c.docRows(before)
-	if err != nil {
-		return err
-	}
-	was := map[string]string{}
-	for _, r := range old {
-		was[r.ID] = r.Path
-	}
-	now, err := c.docRows(after)
-	if err != nil {
-		return err
-	}
-	for _, r := range now {
-		if r.Path == "" || r.Path == allow || was[r.ID] == r.Path {
-			continue
-		}
-		file := filepath.Join(dir, filepath.FromSlash(r.Path))
-		if _, err := os.Stat(file); err == nil && !generated(file) {
-			return fail("refused: %s: %s is a file that pmo did not write; `pmo import %s` makes a doc of it, or give the doc another path", r.ID, r.Path, r.Path)
-		}
-	}
-	return nil
-}
-
-// docRows lists the items that are written as the file at their path: the docs and the pages.
-func (c *call) docRows(x *index.Index) ([]index.Row, error) {
-	var kinds []string
-	for _, k := range c.p.Kinds {
-		if k.IsDocFile() {
-			kinds = append(kinds, k.Name)
-		}
-	}
-	return x.List(index.Filter{Kinds: kinds})
 }
 
 func presetProblems(x *index.Index) (map[string]bool, error) {

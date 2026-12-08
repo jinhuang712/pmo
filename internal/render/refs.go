@@ -30,7 +30,7 @@ func (g *gen) itemRef(r index.Row) string {
 		return r.Title
 	}
 	file := g.fileOf(r)
-	label := r.NumberOrMark() + " " + r.Title
+	label := r.Label()
 	switch {
 	case k.Role == preset.RoleSection || k.IsDocFile() || k.Role == preset.RoleLead:
 		label = r.Title

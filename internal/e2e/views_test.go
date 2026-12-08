@@ -95,7 +95,7 @@ func TestBoard(t *testing.T) {
 func TestSummary(t *testing.T) {
 	p := viewsProject(t)
 	want := filepath.Base(p.dir) + "\n  checkpoint: no checkpoints\n  feature: 1 idea\n  bug: 1 building\n  task: 1 agreed\n  open P0/P1:\n    it-crashes  P1  building  It crashes\n\n" +
-		"App [app]\n  checkpoint: 🟨 2 Second checkpoint [second-checkpoint] — 1 of 3 delivered items verified\n" +
+		"App [app]\n  checkpoint: 🟨 2 Second checkpoint [second-checkpoint] — implementation, 1 of 3 delivered items verified\n" +
 		"  feature: 1 idea · 1 agreed · 1 building · 1 verified\n  checkpoint: 1 building · 1 verified\n  issue: 1 idea\n  open P0/P1:\n" +
 		"    push-back  P0  building  Push back\n    it-is-slow  P0  idea  It is slow\n    keep-the-context  P1  agreed  Keep the context\n\n" +
 		"Lib [lib]\n  checkpoint: none open\n  feature: 1 specced\n  checkpoint: 1 verified\n  open P0/P1:\n    lib-feature  P1  specced  Lib feature\n"

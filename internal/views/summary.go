@@ -21,9 +21,11 @@ type Scope struct {
 	Module string `json:"module,omitempty"` // the ID of the module
 	// Checkpoint is the first checkpoint that is not closed, and State says what there is when it is none.
 	Checkpoint *CheckpointState `json:"checkpoint,omitempty"`
-	State      string           `json:"state"` // "open", "none open" or "none"
-	Kinds      []KindCounts     `json:"kinds"`
-	Open       []OpenItem       `json:"open"`
+	// Milestone is the next bar on the road that is not cleared.
+	Milestone *MilestoneState `json:"milestone,omitempty"`
+	State     string          `json:"state"` // "open", "none open" or "none"
+	Kinds     []KindCounts    `json:"kinds"`
+	Open      []OpenItem      `json:"open"`
 }
 
 // CheckpointState is a checkpoint and how far its delivery is.
@@ -32,8 +34,17 @@ type CheckpointState struct {
 	Number    string `json:"number"`
 	Mark      string `json:"mark"`
 	Title     string `json:"title"`
+	Phase     string `json:"phase"`
 	Delivered int    `json:"delivered"`
 	Done      int    `json:"done"`
+}
+
+// MilestoneState is a milestone and how many checkpoints still stand before it.
+type MilestoneState struct {
+	ID    string `json:"id"`
+	Mark  string `json:"mark"`
+	Title string `json:"title"`
+	Left  int    `json:"left"`
 }
 
 // KindCounts is how many items of a kind are at each status.
@@ -84,14 +95,9 @@ func newSummarizer(x *index.Index, p *preset.Preset, rows []index.Row) (*summari
 	if err != nil {
 		return nil, err
 	}
-	s := &summarizer{p: p, byID: map[string]index.Row{}, delivers: map[string][]string{}}
+	s := &summarizer{p: p, byID: map[string]index.Row{}, road: newRoad(p, rows, links)}
 	for _, r := range rows {
 		s.byID[r.ID] = r
-	}
-	for _, l := range links {
-		if l.Type == p.DeliveryLink {
-			s.delivers[l.Src] = append(s.delivers[l.Src], l.Dst)
-		}
 	}
 	return s, nil
 }
@@ -103,9 +109,9 @@ func (s *Summary) add(sc *Scope) {
 }
 
 type summarizer struct {
-	p        *preset.Preset
-	byID     map[string]index.Row
-	delivers map[string][]string
+	p    *preset.Preset
+	byID map[string]index.Row
+	road *road
 }
 
 // scope summarizes the items of one module, or the items under none; it is nil when there are none.
@@ -121,6 +127,7 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 	}
 	sc := &Scope{Name: name, Module: module, Kinds: []KindCounts{}, Open: []OpenItem{}}
 	sc.State, sc.Checkpoint = s.checkpoint(rows)
+	sc.Milestone = s.milestone(rows)
 	for _, k := range s.p.Kinds {
 		if counts := s.counts(k, rows); len(counts) > 0 {
 			sc.Kinds = append(sc.Kinds, KindCounts{Kind: k.Name, Counts: counts})
@@ -139,7 +146,7 @@ func (s *summarizer) isModule(r index.Row) bool {
 func (s *summarizer) checkpoint(rows []index.Row) (string, *CheckpointState) {
 	state := "none"
 	for _, r := range rows {
-		if r.Kind != s.p.MilestoneKind() {
+		if r.Kind != s.p.CheckpointKind() {
 			continue
 		}
 		state = "none open"
@@ -150,22 +157,26 @@ func (s *summarizer) checkpoint(rows []index.Row) (string, *CheckpointState) {
 	return state, nil
 }
 
-// progress says how many of the items that a checkpoint delivers have been proven.
-func (s *summarizer) progress(r index.Row) *CheckpointState {
-	cp := &CheckpointState{ID: r.ID, Number: r.NumberOrMark(), Mark: s.p.Mark(r.Status), Title: r.Title}
-	seen := map[string]bool{}
-	for _, dst := range s.delivers[r.ID] {
-		t, ok := s.byID[dst]
-		if !ok || seen[dst] {
-			continue
-		}
-		seen[dst] = true
-		cp.Delivered++
-		if t.Status == s.p.DoneStatus {
-			cp.Done++
+// milestone finds the next milestone that is not cleared, and counts the open checkpoints before it.
+func (s *summarizer) milestone(rows []index.Row) *MilestoneState {
+	left := 0
+	for _, r := range rows {
+		switch {
+		case s.p.IsClosed(r.Status):
+		case r.Kind == s.p.CheckpointKind():
+			left++
+		case r.Kind == s.p.GateKind():
+			return &MilestoneState{ID: r.ID, Mark: s.p.Mark(r.Status), Title: r.Title, Left: left}
 		}
 	}
-	return cp
+	return nil
+}
+
+// progress says how many of the items that a checkpoint delivers have been proven.
+func (s *summarizer) progress(r index.Row) *CheckpointState {
+	owed := s.road.owed(r.ID)
+	return &CheckpointState{ID: r.ID, Number: r.NumberOrMark(), Mark: s.p.Mark(r.Status), Title: r.Title,
+		Phase: s.road.phase(r), Delivered: len(owed), Done: s.road.proven(owed)}
 }
 
 // counts says how many items of a kind are at each status, in the order of the pipeline.
@@ -226,11 +237,14 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset) {
 	switch {
 	case sc.Checkpoint != nil:
 		c := sc.Checkpoint
-		fmt.Fprintf(out, "  checkpoint: %s %s %s [%s] — %d of %d delivered items verified\n", c.Mark, c.Number, c.Title, c.ID, c.Done, c.Delivered)
+		fmt.Fprintf(out, "  checkpoint: %s %s %s [%s] — %s, %d of %d delivered items verified\n", c.Mark, c.Number, c.Title, c.ID, c.Phase, c.Done, c.Delivered)
 	case sc.State == "none open":
 		out.WriteString("  checkpoint: none open\n")
 	default:
 		out.WriteString("  checkpoint: no checkpoints\n")
+	}
+	if m := sc.Milestone; m != nil {
+		fmt.Fprintf(out, "  milestone: %s %s [%s] — %d open checkpoints before it\n", m.Mark, m.Title, m.ID, m.Left)
 	}
 	for _, k := range sc.Kinds {
 		parts := make([]string, len(k.Counts))

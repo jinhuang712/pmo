@@ -220,7 +220,7 @@ func buildTree(rows []index.Row) []*treeNode {
 }
 
 func (c *call) treeLine(r index.Row) string {
-	s := r.NumberOrMark() + " " + r.Title
+	s := r.Label()
 	if r.Status != "" {
 		s = c.p.Mark(r.Status) + " " + s
 	}

@@ -128,7 +128,7 @@ func (g *gen) partsOf(d preset.Doc, scope string, all []index.Row) []part {
 	for _, pp := range d.Parts {
 		var rows []index.Row
 		for _, r := range all {
-			if r.Kind == pp.Kind && r.Module == scope {
+			if pp.Shows(r.Kind) && r.Module == scope {
 				rows = append(rows, r)
 			}
 		}

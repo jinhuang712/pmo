@@ -1,0 +1,109 @@
+package cli
+
+import (
+	"os"
+	"path"
+	"path/filepath"
+	"slices"
+
+	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/preset"
+	"github.com/jinhuang712/pmo/internal/render"
+)
+
+// fileGuard keeps pmo from writing over a file that it did not write.
+type fileGuard struct {
+	p   *preset.Preset
+	dir string // the folder of the store
+}
+
+// check fails when a change would put a doc in the place of such a file. old is the docs before the change, and
+// allow is a path that a doc item may take all the same.
+func (g fileGuard) check(before, after *index.Index, old []render.File, allow string) error {
+	if err := g.refuseHandWritten(before, after, allow); err != nil {
+		return err
+	}
+	return g.refuseTakenDoc(old, after)
+}
+
+// refuseHandWritten fails when a doc item has taken a path that holds a file pmo did not write.
+func (g fileGuard) refuseHandWritten(before, after *index.Index, allow string) error {
+	old, err := g.docRows(before)
+	if err != nil {
+		return err
+	}
+	was := map[string]string{}
+	for _, r := range old {
+		was[r.ID] = r.Path
+	}
+	now, err := g.docRows(after)
+	if err != nil {
+		return err
+	}
+	for _, r := range now {
+		if r.Path == "" || r.Path == allow || was[r.ID] == r.Path {
+			continue
+		}
+		file := filepath.Join(g.dir, filepath.FromSlash(r.Path))
+		if _, err := os.Stat(file); err == nil && !generated(file) {
+			return fail("refused: %s: %s is a file that pmo did not write; `pmo import %s` makes a doc of it, or give the doc another path", r.ID, r.Path, r.Path)
+		}
+	}
+	return nil
+}
+
+// refuseTakenDoc fails when a change makes pmo write a doc of the preset for the first time and a file that pmo did not
+// write is in its place, since that file may hold text that is nowhere else.
+func (g fileGuard) refuseTakenDoc(old []render.File, after *index.Index) error {
+	taken, err := g.handWritten(after)
+	if err != nil || len(taken) == 0 {
+		return err
+	}
+	files, err := render.Render(after, g.p)
+	if err != nil {
+		return err
+	}
+	now, had := render.Names(files), render.Names(old)
+	for _, name := range taken {
+		if slices.Contains(now, name) && !slices.Contains(had, name) {
+			return fail("refused: %s is a file that pmo did not write, and this item would be written there; move the file away first, and bring what it says into items", name)
+		}
+	}
+	return nil
+}
+
+// handWritten lists the places of the preset's docs, next to the store and in each module, that hold a file pmo did not write.
+func (g fileGuard) handWritten(x *index.Index) ([]string, error) {
+	modules, err := x.List(index.Filter{Kinds: []string{g.p.KindOfRole(preset.RoleModule)}})
+	if err != nil {
+		return nil, err
+	}
+	folders := []string{""}
+	for _, m := range modules {
+		if m.Path != "" {
+			folders = append(folders, m.Path)
+		}
+	}
+	var out []string
+	for _, folder := range folders {
+		for _, d := range g.p.Docs {
+			name := path.Join(folder, d.File)
+			file := filepath.Join(g.dir, filepath.FromSlash(name))
+			if _, err := os.Stat(file); err == nil && !generated(file) {
+				out = append(out, name)
+			}
+		}
+	}
+	return out, nil
+}
+
+// docRows lists the items that are written as the file at their path: the docs and the pages.
+func (g fileGuard) docRows(x *index.Index) ([]index.Row, error) {
+	var kinds []string
+	for _, k := range g.p.Kinds {
+		if k.IsDocFile() {
+			kinds = append(kinds, k.Name)
+		}
+	}
+	return x.List(index.Filter{Kinds: kinds})
+}

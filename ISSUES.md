@@ -163,7 +163,7 @@ a design question, its options and its prototype files have no kind, so they liv
 
 **Relates** (1):
 
-- ⬜ [5.11 UI and UX](FEATURES.md#uiux)
+- 🟨 [5.11 UI and UX](FEATURES.md#uiux)
 
 ---
 
@@ -237,7 +237,7 @@ a question to the owner, its options and the answer live only in a conversation
 
 **Relates** (1):
 
-- ⬜ [5.11 UI and UX](FEATURES.md#uiux)
+- 🟨 [5.11 UI and UX](FEATURES.md#uiux)
 
 ---
 
@@ -272,7 +272,9 @@ work in another worktree is invisible: on 2026-12-08 main lacked 17 items of thi
 Bugs
 ├── ⬜ 1 A title with Markdown characters can break a doc — only `[` and `]` are escaped  [markdown-in-titles]
 ├── ⬜ 2 A title with letters outside ASCII gives a poor ID — "Café menu" becomes caf-menu, and a title with no Latin letters gives none  [non-ascii-titles]
-└── ✅ 3 Import changes a file that does not start with its title — a file with no level-1 heading gets one, and text before the title moves below it  [import-odd-files]
+├── ✅ 3 Import changes a file that does not start with its title — a file with no level-1 heading gets one, and text before the title moves below it  [import-odd-files]
+├── ✅ 4 A hand-written file was written over — the first item of a kind replaced a file such as ISSUES.md that pmo had not written  [hand-file-lost]
+└── ✅ 5 The end-to-end tests could pass on an old result — go's test cache did not see the built program  [e2e-cached]
 ```
 
 ---
@@ -303,3 +305,21 @@ only `[` and `]` are escaped
 a file with no level-1 heading gets one, and text before the title moves below it
 
 Found on 2026-12-08 by importing the 528 Markdown files of a real project: 92 came back different. 44 had no level-1 heading, such as a README that opens with an HTML banner, and got a title they did not have. 37 had text before the title, such as a comment. 7 had front matter, which must stay the first lines of the file and did not.
+
+---
+
+### 4 A hand-written file was written over
+<a id="hand-file-lost"></a>
+
+`hand-file-lost` · ✅ verified · P0
+
+the first item of a kind replaced a file such as ISSUES.md that pmo had not written
+
+---
+
+### 5 The end-to-end tests could pass on an old result
+<a id="e2e-cached"></a>
+
+`e2e-cached` · ✅ verified
+
+go's test cache did not see the built program

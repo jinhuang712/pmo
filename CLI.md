@@ -19,6 +19,7 @@ Status: ✅ built · ⬜ planned.
 - A command that changes the store takes a lock on it, reads it, changes it and writes it back whole in one step. Two commands at once never lose each other's change.
 - A command that changes the store writes the docs again in the same step, as `pmo render` does. The docs in the working tree then always match the store, and nobody has to remember to render. Only git can make them differ, by a merge or a checkout.
 - A change that the preset rules out is refused, and stderr says which rule.
+- pmo never writes over a file that it did not write. A change that would put a doc in the place of one is refused, and stderr names the file.
 
 ## Exit codes
 <a id="cli-exit-codes"></a>
@@ -191,7 +192,19 @@ Prints the items by stage: one block for each status of the preset that has item
 ### ✅ `pmo summary`
 <a id="cli-pmo-summary"></a>
 
-Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with how many of the items it delivers are verified; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module.
+Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with its phase and how many of the items it delivers are verified; the next milestone that is not cleared; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module.
+
+The phase of a checkpoint is read from its work, so nobody has to keep it up to date:
+
+| Phase | When |
+|---|---|
+| `planning` | no work has started |
+| `implementation` | some feature is not yet `claimed` |
+| `testing` | something is not yet `verified`, or an open item blocks the checkpoint |
+| `delivery` | all of it is proven, and no release has shipped it |
+| `delivered` | a `verified` release ships it |
+
+An item that is `not-planned` or `archived` is not owed and does not count. One that is `on-hold` or `halted` counts by the stage it left.
 
 ### ✅ `pmo matrix`
 <a id="cli-pmo-matrix"></a>
@@ -255,9 +268,23 @@ One preset is built in. It is data in one place of the code, and no command read
 | `feature` | a `feature`, to 3 levels, or a `module` | a status | `FEATURES.md` |
 | `checkpoint` | a `module` | a status | `ROADMAP.md` |
 | `issue` · `bug` | a `module`, or nothing | a status | `ISSUES.md` |
+| `milestone` | a `module`, or nothing | a status | `ROADMAP.md`, among the checkpoints |
+| `release` | a `module`, or nothing | a status | `RELEASES.md` |
 | `task` | any item but a `module`, a `doc` or a `section` | a status | none yet |
+| `decision` | a `module`, or nothing | | `DECISIONS.md` |
+| `design` | a `module`, or nothing | | `DESIGNS.md` |
+| `screen` | a `module`, or nothing | a status | `UIUX.md` |
 
 A kind with no status takes none, and a kind with a `path` needs one. `set` takes `path=<value>` for those kinds.
+
+What the less common kinds are for:
+
+- **`milestone`**: a bar on the road, such as a POC or an MVP. It stands between two checkpoints by its place, and it is cleared once every checkpoint before it is reached and its own bar is met. It has no number.
+- **`release`**: a version that people can get, with its tag as the title. It is `verified` once the tag is out, and it `ships` checkpoints or other items. It has no number.
+- **`task`**: work that has to be done before a delivery and that no user sees, such as CI, an end-to-end run or an eval.
+- **`decision`**: why the product works as it does. It is a choice that shapes what the product does, with its reason and what was not chosen. A choice about the day's work is not one.
+- **`design`**: a rule that all later work must follow. The decision behind it `shapes` it.
+- **`screen`**: what a person sees in one place, with its pictures, the options that were tried and the verdict on each. It is `specced` once an option is picked.
 
 | Field | Values | For |
 |---|---|---|
@@ -274,7 +301,7 @@ The class is the type of a feature: a `magical` one is why people choose the pro
 <a id="cli-docs"></a>
 
 - **A module is a unit of management**: a part of the project with its own features, roadmap and issues. An item belongs to the module it sits under, directly or through its parents, and to none when it sits under none. `pmo move <id> --in <module>` moves it to another one. A link or a reference may point at any item of any module.
-- **Each module has its own docs.** `FEATURES.md`, `ROADMAP.md` and `ISSUES.md` of a module are written into the folder at its `path`. Those of the items under no module are written next to the store. Numbers start again in each module.
+- **Each module has its own docs.** The docs of a module, such as its `FEATURES.md`, are written into the folder at its `path`. Those of the items under no module are written next to the store. Numbers start again in each module.
 - **A doc with no item is not written.** The command that removes the last item of a doc, or that changes a `path`, also removes the file it leaves behind.
 - **`ISSUES.md` has one part for issues and one for bugs**, each numbered on its own and ordered by rank.
 - **A `doc` item is a doc someone wrote**: its title is the heading of level 1, its body is the text under it, and each `section` under it is a heading with its own body, one level deeper for each level of nesting. A section shows no ID line and no status. It carries an anchor with its ID, so a reference can point at it.
@@ -308,7 +335,11 @@ Any status may follow any other. Priorities are `P0` to `P3`.
 | Link type | From | To | Read backwards as |
 |---|---|---|---|
 | `delivers` | `checkpoint` | any item but a `module`, a `doc` or a `section` | `delivered-by` |
+| `ships` | `release` | any item but a `module`, a `doc` or a `section` | `shipped-by` |
 | `blocks` | any item | any item | `blocked-by` |
+| `shapes` | `decision` | any item | `shaped-by` |
+| `replaces` | `decision` · `design` | `decision` · `design` | `replaced-by` |
+| `draws` | `screen` | `feature` | `drawn-by` |
 | `relates` | any item | any item | `relates` |
 
 A number is an item's place in its tree, such as `1.4`. Each part counts the item among the siblings of its own kind, so the first feature and the first checkpoint are both `1`. It is shown and never taken as input, since it changes when items move.

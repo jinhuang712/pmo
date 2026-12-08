@@ -2,7 +2,7 @@
 
 # CLI
 
-The contract of the `pmo` command: what a person or a program may call, and what comes back. The commands are the only way to read or change the store. The tables behind them are not part of the contract.
+The contract of the `pmo` command: what an agent may call, and what comes back. No person has to run it: a person reads the dashboard and the docs, and talks to an agent. git and CI call the few commands made for them. The commands are the only way to read or change the store. The tables behind them are not part of the contract.
 
 Status: ✅ built · ⬜ planned.
 
@@ -39,7 +39,7 @@ Status: ✅ built · ⬜ planned.
 ### ✅ `pmo init`
 <a id="cli-pmo-init"></a>
 
-Called by a person, once per clone. Creates `project.pmo` when there is none. In a git repository it also does 3 things, so that git merges the store and the docs with pmo:
+Called by an agent, once per clone. Creates `project.pmo` when there is none. In a git repository it also does 3 things, so that git merges the store and the docs with pmo:
 
 - writes `*.pmo merge=pmo` to `.gitattributes`, and the block that names every doc, as `render` does
 - sets `merge.pmo.driver` and `merge.pmo-doc.driver` in the repository's git config
@@ -52,7 +52,7 @@ Prints one line for each thing it did.
 ### ✅ `pmo add <kind> <title>`
 <a id="cli-pmo-add-kind-title"></a>
 
-Called by an agent or a person. Creates an item with the first status of the preset.
+Creates an item with the first status of the preset.
 
 | Flag | Does |
 |---|---|
@@ -243,7 +243,7 @@ Writes every doc of the project: the docs the preset makes from the items of a k
 
 `render` also keeps a block in `.gitattributes` that names every doc it writes with `merge=pmo-doc`, so git merges each of them with pmo. `render --check` reports that block when it is out of date.
 
-A person runs `render` after a git merge or rebase, and commits the result. `render --check` belongs in CI, where it catches a doc that was edited by hand or left behind by a merge.
+An agent runs `render` after a git merge or rebase, and commits the result. `render --check` belongs in CI, where it catches a doc that was edited by hand or left behind by a merge.
 
 ### ✅ `pmo check`
 <a id="cli-pmo-check"></a>

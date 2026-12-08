@@ -32,7 +32,7 @@
   function matrix(root) {
     const rows = ofKind(...P.classKinds).filter(isOpen), rated = rows.filter((it) => it.effort);
     if (!rated.length) {
-      root.appendChild(empty("None of the " + plural(rows.length, "open feature", "open features") + " has an effort, so there is nothing to weigh yet. Give a feature a type and an effort:", "pmo set <id> class=must-have effort=M"));
+      root.appendChild(empty("None of the " + plural(rows.length, "open feature", "open features") + " has an effort, so there is nothing to weigh yet."));
       return;
     }
     const th = (text) => h("th", { class: "matrix-head", text: text });
@@ -51,7 +51,7 @@
   function docOf(it) { return it && PMO.byId[it.parent] && it.kind !== "doc" && it.kind !== "page" ? docOf(PMO.byId[it.parent]) : it; }
   function docs(root) {
     const list = ofKind("doc", "page");
-    if (!list.length) { root.appendChild(empty("No doc is in the store. Bring one in:", "pmo import <file.md>")); return; }
+    if (!list.length) { root.appendChild(empty("This project keeps no doc here yet.")); return; }
     const now = docOf(PMO.byId[PMO.state.id]), read = list.indexOf(now) < 0 ? list[0] : now;
     list.forEach((d) => root.appendChild(d === read ? h("section", { class: "toc-doc" }, tocRows(d, 0)) : tocLine(d, 0)));
   }

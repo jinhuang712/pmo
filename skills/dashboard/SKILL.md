@@ -17,6 +17,6 @@ argument-hint: "[the ID of an item to open]"
    - The user sits at this machine: `open <path>` on macOS, `xdg-open <path>` on Linux. With an ID as the argument, open the URL `file://<path>#id=<id>`.
    - The user follows from another device, or the machine has no screen: send the file with the tool that sends files to the user, or give its path.
 
-3. Say in one line that it is open, and when it was written. The page shows the moment it was written, so write it again after the store changes.
+3. Say in one line that it is open, and when it was written. The page shows the moment it was written, and the user cannot refresh it, so write it again after you change the store.
 
-When there is no `project.pmo` in this repository or above it, say so, and offer `pmo init`. Do not run it without a yes.
+When there is no `project.pmo` in this repository or above it, say so, and offer to start one. Run `pmo init` only after a yes.

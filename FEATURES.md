@@ -420,6 +420,10 @@ a page that shows the same items to a person
 
 - 🟨 [5 Views](ROADMAP.md#views)
 
+**Shaped by** (1):
+
+- [9 Only agents run the pmo command](DECISIONS.md#agents-run-pmo)
+
 **Drawn by** (4):
 
 - ❔ [2 The roadmap](UIUX.md#roadmap-panel)
@@ -427,9 +431,10 @@ a page that shows the same items to a person
 - ❔ [4 One item in full](UIUX.md#item-pane)
 - ❔ [6 The dashboard on a phone](UIUX.md#phone-page)
 
-**Relates** (1):
+**Relates** (2):
 
 - ✅ [6 The dashboard misread a large plan](ISSUES.md#dashboard-at-scale)
+- 💭 [26 The dashboard goes stale until an agent writes it again](ISSUES.md#dashboard-goes-stale)
 
 ### 3.6 A doc for issues and bugs
 <a id="issue-doc"></a>
@@ -827,3 +832,7 @@ a skill named `pmo` that tells an agent the project is managed by pmo, and a ski
 **Delivered by** (1):
 
 - 💭 [6 Others can use it](ROADMAP.md#others-can-use)
+
+**Shaped by** (1):
+
+- [9 Only agents run the pmo command](DECISIONS.md#agents-run-pmo)

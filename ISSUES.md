@@ -32,7 +32,8 @@ Issues
 ├── ⬜ 22 New work under an old feature makes a reached checkpoint look unfinished — a feature goes back to building when a part is added to it, and the checkpoint that delivered it long ago is told so  [reached-then-reopened]
 ├── 💭 23 A goal with a number has no kind — a measured target, its last value and the checkpoints it guards are text in a doc  [goals-have-no-kind]
 ├── ⬜ 24 A long list of decisions has no order to read it by — 98 decisions stand in one flat list, with no groups and no dates  [long-decision-list]
-└── ⬜ 25 A project that moves to pmo is reminded of every old proof — work that was done before pmo has no proof field, and the reminder counts all of it  [proof-reminder-floods]
+├── ⬜ 25 A project that moves to pmo is reminded of every old proof — work that was done before pmo has no proof field, and the reminder counts all of it  [proof-reminder-floods]
+└── 💭 26 The dashboard goes stale until an agent writes it again — a person cannot refresh the page, and no change of the store does it for them  [dashboard-goes-stale]
 ```
 
 ---
@@ -353,6 +354,23 @@ Found on 2026-12-08 by loading the plan of grafical into a trial store. Its own 
 work that was done before pmo has no proof field, and the reminder counts all of it
 
 Found on 2026-12-08 by loading the plan of grafical into a trial store. `pmo check` reminds of 141 verified items with no proof. A person cannot tell a new slip from the old ones.
+
+---
+
+### 26 The dashboard goes stale until an agent writes it again
+<a id="dashboard-goes-stale"></a>
+
+`dashboard-goes-stale` · 💭 idea · P1
+
+a person cannot refresh the page, and no change of the store does it for them
+
+`pmo dashboard` writes the page, and since [9 Only agents run the pmo command](DECISIONS.md#agents-run-pmo) no person runs it. The page a person has open stays as it was until an agent writes it again, and nothing makes the agent do that.
+
+Every change could write the page, as it writes the docs. On 2026-12-08 that took 0.06 s for this project. The time grows with the git history of the store, of which up to 256 MB is read, so a long history needs a cheaper way first.
+
+**Relates** (1):
+
+- ❔ [3.5 The pmo dashboard](FEATURES.md#html-page)
 
 ## Bugs
 

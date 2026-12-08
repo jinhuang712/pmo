@@ -63,6 +63,7 @@ rank: j
 
 ---
 - **Ask pmo, and do not read the store.** `pmo tree`, `pmo list` and `pmo show <id>` answer in a few lines. `project.pmo` grows with the project, and reading it costs what the old docs cost. Start with `pmo help`.
+- **Run `pmo` yourself, and never hand a command to a person.** A person reads the dashboard and talks to an agent, so tell them what came of the command.
 - **Change items and docs with the `pmo` command only.** An edit to `project.pmo` by hand can break the order that makes merges clean, and an edit to a generated doc is lost at the next write.
 - **Call an item by its title, and add its ID where the reader may act on it**, such as "The store works (`store-works`)". An ID is a name people read, so choose one that says what the item is, and pass `--id` when the title would make a poor one. A number such as `1.4` changes when items move, so it never stands alone.
 - **Move an item's status in the commit that earns it.** `claimed` means the work is said to be done, and `verified` means a run proved it. The `proof` of a verified item says what proved it, such as the name of a test.
@@ -70,6 +71,30 @@ rank: j
 - **Record a finding when it is found.** A bug, a gap or an idea becomes an item with `pmo add` at once, since a finding kept in a conversation is lost with it.
 - **Change a contract in the same commit as the code.** `CLI.md` and `specs/FORMAT.md` are what users and other tools rely on, so the program must never be ahead of them. Change them with `pmo edit`, which sends only the text that changes.
 - **After a merge or a rebase, run `pmo render` and commit the result.** git can leave a doc one step behind the store, and `pmo render --check` says whether it did.
+
+== agents-run-pmo
+kind: decision
+
+title: Only agents run the pmo command
+
+summary: a person reads the dashboard and talks to an agent, so no command is theirs to learn
+
+rank: zzzzm
+
+link: shapes html-page
+
+link: shapes pmo-plugin
+
+---
+The owner said it on 2026-12-08. A person reads the dashboard and the docs, and tells an agent what should change. The agent runs `pmo`, and git and CI call the few commands made for them.
+
+What follows from it:
+
+- The dashboard and the docs hand no command to a person.
+- The output of a command is made for an agent: short, and exact enough to act on.
+- What a person needs to see or settle has to reach them on the dashboard or through an agent.
+
+Not chosen: a command line that is also pleasant to use by hand.
 
 == agents-where-things-are
 kind: section
@@ -269,7 +294,7 @@ rank: zm
 path: CLI.md
 
 ---
-The contract of the `pmo` command: what a person or a program may call, and what comes back. The commands are the only way to read or change the store. The tables behind them are not part of the contract.
+The contract of the `pmo` command: what an agent may call, and what comes back. No person has to run it: a person reads the dashboard and the docs, and talks to an agent. git and CI call the few commands made for them. The commands are the only way to read or change the store. The tables behind them are not part of the contract.
 
 Status: ✅ built · ⬜ planned.
 
@@ -387,7 +412,7 @@ parent: cli-commands
 rank: j
 
 ---
-Called by an agent or a person. Creates an item with the first status of the preset.
+Creates an item with the first status of the preset.
 
 | Flag | Does |
 |---|---|
@@ -559,7 +584,7 @@ parent: cli-commands
 rank: i
 
 ---
-Called by a person, once per clone. Creates `project.pmo` when there is none. In a git repository it also does 3 things, so that git merges the store and the docs with pmo:
+Called by an agent, once per clone. Creates `project.pmo` when there is none. In a git repository it also does 3 things, so that git merges the store and the docs with pmo:
 
 - writes `*.pmo merge=pmo` to `.gitattributes`, and the block that names every doc, as `render` does
 - sets `merge.pmo.driver` and `merge.pmo-doc.driver` in the repository's git config
@@ -685,7 +710,7 @@ Writes every doc of the project: the docs the preset makes from the items of a k
 
 `render` also keeps a block in `.gitattributes` that names every doc it writes with `merge=pmo-doc`, so git merges each of them with pmo. `render --check` reports that block when it is out of date.
 
-A person runs `render` after a git merge or rebase, and commits the result. `render --check` belongs in CI, where it catches a doc that was edited by hand or left behind by a merge.
+An agent runs `render` after a git merge or rebase, and commits the result. `render --check` belongs in CI, where it catches a doc that was edited by hand or left behind by a merge.
 
 == cli-pmo-rm-id
 kind: section
@@ -919,6 +944,26 @@ priority: P1
 rank: zy
 
 link: blocks views
+
+== dashboard-goes-stale
+kind: issue
+
+title: The dashboard goes stale until an agent writes it again
+
+summary: a person cannot refresh the page, and no change of the store does it for them
+
+status: idea
+
+priority: P1
+
+rank: zzzzn
+
+link: relates html-page
+
+---
+`pmo dashboard` writes the page, and since [[agents-run-pmo]] no person runs it. The page a person has open stays as it was until an agent writes it again, and nothing makes the agent do that.
+
+Every change could write the page, as it writes the docs. On 2026-12-08 that took 0.06 s for this project. The time grows with the git history of the store, of which up to 256 MB is read, so a long history needs a cheaper way first.
 
 == dashboard-other-browsers
 kind: task
@@ -2508,7 +2553,7 @@ rank: m
 8 wants:
 
 - **Change a thing in one place**: a rename, a reorder or a move is one command, and nothing else has to be found and fixed.
-- **Written by agents, read by both**: an agent does most of the writing, and a person and an agent both read, so every item has to serve an eye on the dashboard and a command that answers in a few lines.
+- **Written by agents, read by both**: only agents run pmo, and a person and an agent both read, so every item has to serve an eye on the dashboard and a command that answers in a few lines.
 - **Ask and not read**: what is open, what a checkpoint delivers and what points at an item each come back from one call.
 - **One item from idea to proof**: an item keeps its identity while it moves through its stages, and no doc has to hand it to another.
 - **Docs that are still there**: the repo keeps readable Markdown, so a reader needs no tool.
@@ -2532,7 +2577,7 @@ rank: o
 
 - **A person who runs a project with agents**: they get one place to ask where the project stands, and docs that stay true without a clean-up pass.
 - **An agent that works in the project**: it gets short commands in place of long files, IDs that still point at the right item next week, and a refusal when it writes something the project's method rules out.
-- **A contributor to an open-source project that uses pmo**: they read the generated docs with no tool, and install pmo only to change them.
+- **A contributor to an open-source project that uses pmo**: they read the generated docs with no tool, and their agent uses pmo to change them.
 
 ---
 
@@ -2638,7 +2683,7 @@ A project's context kept as items in one file (`project.pmo`), with every doc ge
 
 - Build: `go build -o bin/pmo ./cmd/pmo` (Go 1.27, darwin or linux; needs `git` for the merge driver).
 - Test: `go test ./...` (the end-to-end tests build the binary and use real git repositories), then `go vet ./...` and `gofmt -l .`.
-- Use: `go install ./cmd/pmo` once, `pmo init` once per clone, then `pmo help`. `pmo dashboard` writes a page for a person to read.
+- Use: an agent runs pmo, and a person reads the dashboard and talks to the agent. For the agent: `go install ./cmd/pmo` once, `pmo init` once per clone, then `pmo help`. `pmo dashboard` writes the page.
 - Agents: the plugin in this repository teaches Claude Code to use pmo. Run `claude plugin marketplace add <path of this repository>`, then `claude plugin install pmo@pmo`.
 
 == refer-in-text

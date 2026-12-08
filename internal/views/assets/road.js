@@ -84,7 +84,7 @@
   }
   function roadmap(root) {
     const modules = Array.from(new Set(ofKind("checkpoint").map((cp) => cp.module)));
-    if (!modules.length) { root.appendChild(empty("This project has no checkpoint yet. Add the first one:", "pmo add checkpoint \"<what is true when it is reached>\"")); return; }
+    if (!modules.length) { root.appendChild(empty("This project has no checkpoint yet.")); return; }
     modules.forEach((m) => {
       if (modules.length > 1) { root.appendChild(h("h2", { class: "road-name", text: (PMO.byId[m] || { title: PMO.DATA.project }).title })); }
       drawRoad(root, roadOf(m));

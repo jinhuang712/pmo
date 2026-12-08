@@ -104,7 +104,6 @@ pre code { background: none; padding: 0; }
 .aside { color: var(--ink-3); font-size: 13px; max-width: 64ch; margin: -18px 0 26px; }
 .aside-after { margin-top: 16px; }
 .empty { color: var(--ink-2); max-width: 54ch; }
-.empty-cmd { display: block; width: fit-content; margin-top: 12px; padding: 6px 10px; }
 .head { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; margin: 26px 0 4px; }
 .lead + .head, .bar + .head, .meter + .head { margin-top: 0; }
 /* A block under a checkpoint or under a feature sits closer to what it belongs to. */

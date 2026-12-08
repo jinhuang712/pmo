@@ -13,7 +13,8 @@ Decisions
 ├── 5 pmo reminds and does not block — a person may have a reason that the tool cannot see, and a tool that blocks is worked around  [remind-not-block]
 ├── 6 The phase of a checkpoint is read from its work — a phase that someone has to set goes stale, and the work already says it  [phase-from-work]
 ├── 7 Times come from git and are not stored — git has them already, and a time in the store would conflict at every merge  [times-from-git]
-└── 8 The why, the rules and the looks are three kinds — each is looked up at another moment: the why when a choice is questioned, the rules before work starts, and the looks when a screen changes  [why-rules-looks]
+├── 8 The why, the rules and the looks are three kinds — each is looked up at another moment: the why when a choice is questioned, the rules before work starts, and the looks when a screen changes  [why-rules-looks]
+└── 9 Only agents run the pmo command — a person reads the dashboard and talks to an agent, so no command is theirs to learn  [agents-run-pmo]
 ```
 
 ---
@@ -147,3 +148,27 @@ Not chosen: one kind for all three, where a search for a rule would return pictu
 - ✅ [5.11 UI and UX](FEATURES.md#uiux)
 - ✅ [5.12 Decisions](FEATURES.md#decisions)
 - ✅ [5.13 Design rules](FEATURES.md#design-rules)
+
+---
+
+## 9 Only agents run the pmo command
+<a id="agents-run-pmo"></a>
+
+`agents-run-pmo`
+
+a person reads the dashboard and talks to an agent, so no command is theirs to learn
+
+The owner said it on 2026-12-08. A person reads the dashboard and the docs, and tells an agent what should change. The agent runs `pmo`, and git and CI call the few commands made for them.
+
+What follows from it:
+
+- The dashboard and the docs hand no command to a person.
+- The output of a command is made for an agent: short, and exact enough to act on.
+- What a person needs to see or settle has to reach them on the dashboard or through an agent.
+
+Not chosen: a command line that is also pleasant to use by hand.
+
+**Shapes** (2):
+
+- ❔ [3.5 The pmo dashboard](FEATURES.md#html-page)
+- ❔ [6 The pmo plugin](FEATURES.md#pmo-plugin)

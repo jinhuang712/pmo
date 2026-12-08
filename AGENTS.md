@@ -21,6 +21,7 @@ Every file in this table is written by pmo from `project.pmo`. `pmo tree doc` li
 <a id="agents-rules"></a>
 
 - **Ask pmo, and do not read the store.** `pmo tree`, `pmo list` and `pmo show <id>` answer in a few lines. `project.pmo` grows with the project, and reading it costs what the old docs cost. Start with `pmo help`.
+- **Run `pmo` yourself, and never hand a command to a person.** A person reads the dashboard and talks to an agent, so tell them what came of the command.
 - **Change items and docs with the `pmo` command only.** An edit to `project.pmo` by hand can break the order that makes merges clean, and an edit to a generated doc is lost at the next write.
 - **Call an item by its title, and add its ID where the reader may act on it**, such as "The store works (`store-works`)". An ID is a name people read, so choose one that says what the item is, and pass `--id` when the title would make a poor one. A number such as `1.4` changes when items move, so it never stands alone.
 - **Move an item's status in the commit that earns it.** `claimed` means the work is said to be done, and `verified` means a run proved it. The `proof` of a verified item says what proved it, such as the name of a test.

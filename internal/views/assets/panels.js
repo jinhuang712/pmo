@@ -44,7 +44,7 @@
   }
   function features(root) {
     const all = ofKind("feature"), view = state.view || "list";
-    if (!all.length) { root.appendChild(empty("This project has no feature yet. Add the first one:", "pmo add feature \"<what the project does>\"")); return; }
+    if (!all.length) { root.appendChild(empty("This project has no feature yet.")); return; }
     meter(root, featuresSaid(all), stageSegs(all));
     bar(root, ["list", "board", "matrix"], view !== "matrix");
     ({ list: featureList, board: (r) => PMO.board(r, ["feature"]), matrix: PMO.matrix })[view](root);
@@ -61,7 +61,7 @@
   }
   function tasks(root) {
     const all = ofKind("task");
-    if (!all.length) { root.appendChild(empty("This project has no task yet. Add work that a delivery needs, such as a CI run, an end-to-end test or an eval:", "pmo add task \"<what has to pass>\"")); return; }
+    if (!all.length) { root.appendChild(empty("This project has no task yet. A task is work that a delivery needs, such as a CI run, an end-to-end test or an eval.")); return; }
     meter(root, verified(all) + " of " + plural(all.length, "task is", "tasks are") + " verified.", stageSegs(all));
     bar(root, ["list", "board"], true);
     if (state.view === "board") { PMO.board(root, ["task"]); } else { taskList(root, all); }
@@ -98,7 +98,7 @@
   }
   function issues(root) {
     const all = ofKind("issue", "bug"), view = state.view || "list";
-    if (!all.length) { root.appendChild(empty("No issue and no bug is recorded. Record one when it is found:", "pmo add issue \"<what is wrong>\"")); return; }
+    if (!all.length) { root.appendChild(empty("No issue and no bug is recorded.")); return; }
     meter(root, issuesSaid(all.filter(isOpen)), issueSegs(all));
     bar(root, ["list", "board"], true);
     if (view === "board") { PMO.board(root, ["issue", "bug"]); } else { issueList(root, all); }

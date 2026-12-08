@@ -103,7 +103,8 @@
       views.map((v) => choice(v, v[0].toUpperCase() + v.slice(1), { view: v === views[0] ? "" : v, id: "" }, v === now)), h("span", { class: "bar-gap" }), eye));
   }
   function head(nodes, cls) { return h("h2", { class: "head" + (cls ? " " + cls : "") }, nodes); }
-  function empty(text, cmd) { return h("div", { class: "empty" }, h("p", { text: text }), cmd ? h("code", { class: "empty-cmd", text: cmd }) : null); }
+  // A person reads this page and never runs pmo, so an empty panel names no command.
+  function empty(text) { return h("div", { class: "empty" }, h("p", { text: text })); }
 
   Object.assign(PMO, { ticks, sentence, typeMark, rowClass, when, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, bar, head, empty });
 })();

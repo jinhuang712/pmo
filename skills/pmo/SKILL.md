@@ -5,9 +5,11 @@ description: pmo is installed on this machine. It keeps a project's features, ro
 
 # Working in a project that pmo manages
 
-A repository with a `project.pmo` at its root keeps its plan there. An agent does most of the writing, and people and agents both read, so write every title and summary for a person who sees it on the dashboard with no other context.
+A repository with a `project.pmo` at its root keeps its plan there. Agents do all of the writing, and people and agents both read, so write every title and summary for a person who sees it on the dashboard with no other context.
 
 Without a `project.pmo`, the project is not managed by pmo. `pmo init` starts it, and whether to start it is the user's decision.
+
+**You are the one who runs `pmo`, and the user never does.** The user reads the dashboard and talks to you. So run the command yourself and tell the user what came of it. Never hand the user a `pmo` command, in a reply or in a doc.
 
 ## Read
 

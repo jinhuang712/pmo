@@ -23,12 +23,12 @@
   }
   function decisions(root) {
     const all = ofKind("decision");
-    if (!all.length) { root.appendChild(empty("No decision is kept yet. Keep a choice that shapes what the product does, with its reason:", "pmo add decision \"<what was chosen>\" --summary \"<why>\"")); return; }
+    if (!all.length) { root.appendChild(empty("No decision is kept yet. A decision is a choice that shapes what the product does, with its reason.")); return; }
     sayings(root, all.toSorted((a, b) => addedAt(b) - addedAt(a) || b.pos - a.pos));
   }
   function designs(root) {
     const all = ofKind("design");
-    if (!all.length) { root.appendChild(empty("No rule is kept yet. Keep a rule that all later work must follow:", "pmo add design \"<the rule>\" --summary \"<why>\"")); return; }
+    if (!all.length) { root.appendChild(empty("No design is kept yet. A design is a rule that all later work must follow.")); return; }
     sayings(root, all);
   }
 
@@ -46,7 +46,7 @@
   }
   function uiux(root) {
     const all = ofKind("screen"), live = all.filter((it) => !isAway(it) && !(PMO.openOnly() && isClosed(it.status)));
-    if (!all.length) { root.appendChild(empty("No screen is kept yet. Keep what a person sees, with its pictures and the options that were tried:", "pmo add screen \"<the place in the product>\"")); return; }
+    if (!all.length) { root.appendChild(empty("No screen is kept yet. A screen is what a person sees in one place, with its pictures and the options that were tried.")); return; }
     root.appendChild(h("div", { class: "screens" }, openFirst(live).map(card)));
     if (!PMO.openOnly()) { add(root, awayBlocks("uiux", all, (it) => PMO.row(it, { note: it.summary }))); }
   }

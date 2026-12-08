@@ -53,6 +53,10 @@ func TestDashboardPageIsOneSelfContainedFile(t *testing.T) {
 			t.Errorf("the page, outside its data, holds %q", bad)
 		}
 	}
+	// a person reads the page and never runs pmo, so it names no command
+	if m := regexp.MustCompile(`pmo (add|set|import|init|link|render|dashboard)\b`).FindString(rest); m != "" {
+		t.Errorf("the page tells its reader to run %q", m)
+	}
 	// the data is one JSON value that holds every item, and no < can end the script
 	if strings.Contains(data, "<") || strings.Contains(data, "</script") {
 		t.Error("the data holds a <, which could end the script")

@@ -120,7 +120,7 @@ On 2026-12-08 the owner found the first version plain beside the features and th
 
 - What the owner asked for: what was decided, what it affects, which category it belongs to and one sentence to read. What was not chosen belongs in the detail.
 - Built first: a list with a column of symbols for each kind, which dropped down into names. The owner did not like the half with the symbols.
-- Picked: one column with no right half. Everything is open, and there is no button to fold it. What a decision affects stands under it as a tree that names each kind. Contents on the left came after it, since the open column of a real project is about 15 screens long.
+- Picked: one column with no right half. Everything is open, and there is no button to fold it. What a decision affects stands under it as a tree that names each kind. Contents on the left came after it, since the open column of a real project is about 15 screens long. The owner wanted no line between the contents and the items.
 - Passed over, with no word on why: lines to what was not chosen, a map of ties, a table of names, bands by subject, a map of the product, a small drawing for each decision, a bar for each decision, and one large drawing of the picked decision.
 
 **Files** (1):

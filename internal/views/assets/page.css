@@ -253,7 +253,7 @@ pre code { background: none; padding: 0; }
 
 /* ---- the contents on the left of a long panel, which stay while the panel moves. They look like the list of the docs. ---- */
 .with-contents { display: grid; grid-template-columns: 308px minmax(0, 1fr); gap: 0 40px; }
-.contents { position: sticky; top: -44px; align-self: start; display: flex; flex-direction: column; height: calc(100vh - 52px); margin: -44px 0 -72px; padding: 44px 32px 24px 10px; overflow: auto; border-right: 1px solid var(--line); scrollbar-width: none; }
+.contents { position: sticky; top: -44px; align-self: start; display: flex; flex-direction: column; height: calc(100vh - 52px); margin: -44px 0 -72px; padding: 44px 32px 24px 10px; overflow: auto; scrollbar-width: none; }
 .contents-label { margin: 0 0 6px -10px; color: var(--ink-3); font-size: 13px; }
 .contents .toc { flex: none; width: calc(100% + 20px); text-align: left; }
 .contents .ties-count { margin-left: auto; font-weight: 400; font-size: 13px; }

@@ -98,8 +98,10 @@ func TestGitRebaseDifferentRegionsCleanly(t *testing.T) {
 	m.wantMergedStore()
 }
 
+// The merge driver alone, as in a repository with hooks of its own, where init writes none.
 func TestGitMergeOfTheSameDocLinesLeavesTheDocStaleNotUnmerged(t *testing.T) {
 	m := newMergeFixture(t)
+	m.git("config", "core.hooksPath", "none")
 	m.git("checkout", "-q", "-b", "other")
 	m.add("feature", "Appended on other")
 	m.commit("other")

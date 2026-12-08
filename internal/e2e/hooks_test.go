@@ -1,0 +1,66 @@
+package e2e
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// stale gives a project with two branches that changed the same lines of a doc and one that removed the last item of another.
+func stale(t *testing.T) *project {
+	t.Helper()
+	p := newProject(t)
+	p.pmoInOK("add feature \"One\" --id one\nadd feature \"Two\" --id two\nadd decision \"Why\" --id why\n", "batch")
+	p.git("add", "-A")
+	p.git("commit", "-qm", "base")
+	p.git("branch", "side")
+	p.pmoInOK("set one title=\"One of main\"\nset why title=\"Why not\"\n", "batch")
+	p.git("commit", "-qam", "main")
+	p.git("checkout", "-q", "side")
+	p.pmoInOK("set two title=\"Two of side\"\n", "batch")
+	p.git("commit", "-qam", "side")
+	return p
+}
+
+// After a merge and after a rebase the docs on disk are those of the merged store, with no command of anybody. The hook says what is left to commit.
+func TestGitHooksWriteTheDocsAfterAMergeAndARebase(t *testing.T) {
+	for what, args := range map[string][]string{"merge": {"merge", "-q", "--no-edit"}, "rebase": {"rebase", "-q"}} {
+		t.Run(what, func(t *testing.T) {
+			p := stale(t)
+			main := strings.TrimSpace(p.git("for-each-ref", "--format=%(refname:short)", "refs/heads/ma*"))
+			r := run(p.dir, "", "git", append(args, main)...)
+			if r.code != 0 || !strings.Contains(r.err, "FEATURES.md after the merge; commit it") {
+				t.Errorf("git %s: exit %d\n%s", what, r.code, r.err)
+			}
+			wantLines(t, p.read("FEATURES.md"), "## 1 One of main", "## 2 Two of side")
+			if r := p.pmo("render", "--check"); r.code != 0 {
+				t.Errorf("a doc is behind the store:\n%s", r.out)
+			}
+		})
+	}
+}
+
+// A hook of somebody else stays as it is, and so does a folder of hooks that belongs to the project.
+func TestInitLeavesOtherHooksAlone(t *testing.T) {
+	p := &project{t: t, dir: t.TempDir()}
+	p.git("init", "-q")
+	hook := filepath.Join(".git", "hooks", "post-merge")
+	p.write(hook, "#!/bin/sh\necho mine\n")
+	if out := p.pmoOK("init"); strings.Contains(out, "post-merge") || !strings.Contains(out, "wrote the git hook post-rewrite") {
+		t.Errorf("init said:\n%s", out)
+	}
+	if got := p.read(hook); got != "#!/bin/sh\necho mine\n" {
+		t.Errorf("the hook changed:\n%s", got)
+	}
+	if out := p.pmoOK("init"); out != "" {
+		t.Errorf("a second init did something:\n%s", out)
+	}
+	own := &project{t: t, dir: t.TempDir()}
+	own.git("init", "-q")
+	own.git("config", "core.hooksPath", ".husky")
+	own.pmoOK("init")
+	if _, err := os.Stat(filepath.Join(own.dir, ".husky")); err == nil {
+		t.Error("init wrote into the hooks of the project")
+	}
+}

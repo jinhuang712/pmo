@@ -10,12 +10,12 @@ Status: 💭 idea · ⬜ agreed · 📐 specced · 🟨 building · ❔ claimed 
 Issues
 ├── ✅ 1 A command is slow on a large store — about 0.2 s with 5,800 items, against 0.01 s on a small one  [slow-on-large-store]
 ├── ⬜ 2 GitHub's merge button does not run the pmo merge — a pull request that git cannot merge line by line has to be merged on a machine  [github-merge-button]
-├── ⬜ 3 A doc can be left out of date by a merge — when both branches changed the same lines of a doc, one side is kept until the next `pmo render`  [doc-stale-after-merge]
+├── ✅ 3 A doc can be left out of date by a merge — when both branches changed the same lines of a doc, one side is kept until the next `pmo render`  [doc-stale-after-merge]
 ├── ✅ 4 Linux is not tested — every run so far was on macOS  [linux-untested]
 ├── ⬜ 5 Links in the docs are not proven on GitHub — whether a link to an item jumps to it on a GitHub page  [doc-links-on-github]
 ├── ⬜ 6 There is no way to install pmo but to build it — a contributor needs Go  [no-install-path]
 ├── ✅ 7 People had to read random IDs — an ID such as erwmv says nothing, and it shows in every doc line and in what an agent tells a person  [random-ids]
-├── ⬜ 8 A file can be left behind by a merge — when one branch removes a doc and the other changes it, the old file can stay on disk until the next render  [orphan-doc-after-merge]
+├── ✅ 8 A file can be left behind by a merge — when one branch removes a doc and the other changes it, the old file can stay on disk until the next render  [orphan-doc-after-merge]
 ├── ✅ 9 Two paths that differ only in case are not caught — on a file system that ignores case they are one file  [path-case]
 ├── ⬜ 10 No person has used the dashboard yet — headless Chrome drew it and clicked through it, and the owner has seen the prototype only  [html-page-unseen]
 ├── ✅ 11 pmo does not manage designs and prototypes — a design question, its options and its prototype files have no kind, so they live in a conversation or in a loose file  [designs-unmanaged]
@@ -73,11 +73,13 @@ This limits [4.2 Merge item by item](FEATURES.md#merge-by-item) to merges done w
 ### 3 A doc can be left out of date by a merge
 <a id="doc-stale-after-merge"></a>
 
-`doc-stale-after-merge` · ⬜ agreed · P2
+`doc-stale-after-merge` · ✅ verified · P2
 
 when both branches changed the same lines of a doc, one side is kept until the next `pmo render`
 
 See [4.3 Docs are never a conflict](FEATURES.md#docs-never-conflict). `pmo render --check` catches it.
+
+**Proof**: TestGitHooksWriteTheDocsAfterAMergeAndARebase
 
 ---
 
@@ -142,9 +144,11 @@ Proven on 2026-12-08: all 49 items of this project were renamed with `pmo rename
 ### 8 A file can be left behind by a merge
 <a id="orphan-doc-after-merge"></a>
 
-`orphan-doc-after-merge` · ⬜ agreed · P3
+`orphan-doc-after-merge` · ✅ verified · P3
 
 when one branch removes a doc and the other changes it, the old file can stay on disk until the next render
+
+**Proof**: TestGitHooksWriteTheDocsAfterAMergeAndARebase: render also removes a file that no item holds
 
 ---
 

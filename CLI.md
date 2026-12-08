@@ -39,11 +39,12 @@ Status: ✅ built · ⬜ planned.
 ### ✅ `pmo init`
 <a id="cli-pmo-init"></a>
 
-Called by an agent, once per clone. Creates `project.pmo` when there is none. In a git repository it also does 3 things, so that git merges the store and the docs with pmo:
+Called by an agent, once per clone. Creates `project.pmo` when there is none. In a git repository it also does 4 things, so that git merges the store and the docs with pmo:
 
 - writes `*.pmo merge=pmo` to `.gitattributes`, and the block that names every doc, as `render` does
 - sets `merge.pmo.driver` and `merge.pmo-doc.driver` in the repository's git config
 - adds the lock file to `.gitignore`
+- writes the git hooks `post-merge` and `post-rewrite`. A merge or a rebase can leave a doc one step behind the store, and the hooks write such a doc again and name it on stderr, so that it gets committed. A hook that somebody else wrote is left alone, and with `core.hooksPath` set no hook is written
 
 A driver calls `pmo` by name when the `pmo` on the `PATH` is the program that runs `init`, and by its full path otherwise. Running `init` again changes nothing that is already right, and repairs a driver whose path no longer exists.
 
@@ -281,7 +282,7 @@ Called by git, never by a person. Merges the three files as `specs/FORMAT.md` sa
 ### ✅ `pmo merge-doc <base> <ours> <theirs> <path>`
 <a id="cli-pmo-merge-doc-base-ours-theirs-path"></a>
 
-Called by git, never by a person. Merges a generated doc line by line and writes the result to `<ours>`. Where both sides changed the same lines it keeps ours and says on stderr that `<path>` is out of date and that `pmo render` writes it again. It always exits with `0`: a doc can be written again from the store, so it is never a conflict a person has to settle.
+Called by git, never by a person. Merges a generated doc line by line and writes the result to `<ours>`. Where both sides changed the same lines it keeps ours and says on stderr that `<path>` is out of date until `pmo render` writes it again, which the hooks of `pmo init` do. It always exits with `0`: a doc can be written again from the store, so it is never a conflict a person has to settle.
 
 ### ✅ `pmo version`
 <a id="cli-pmo-version"></a>

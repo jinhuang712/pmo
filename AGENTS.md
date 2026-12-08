@@ -30,7 +30,7 @@ Every file in this table is written by pmo from `project.pmo`. `pmo tree doc` li
 - **Give an eval its value, its result and its proof in one command, after the run.** The proof names the run, so a reader can tell how old a result is.
 - **Record a finding when it is found.** A bug, a gap or an idea becomes an item with `pmo add` at once, since a finding kept in a conversation is lost with it.
 - **Change a contract in the same commit as the code.** `CLI.md` and `specs/FORMAT.md` are what users and other tools rely on, so the program must never be ahead of them. Change them with `pmo edit`, which sends only the text that changes.
-- **After a merge or a rebase, run `pmo render` and commit the result.** git can leave a doc one step behind the store, and `pmo render --check` says whether it did.
+- **After a merge or a rebase, commit the docs that pmo wrote again.** git can leave a doc one step behind the store. The hooks of `pmo init` write it again and name it. Where there are no hooks, run `pmo render`, and `pmo render --check` says whether a doc is behind.
 
 ## Build and check
 <a id="agents-build-and-check"></a>

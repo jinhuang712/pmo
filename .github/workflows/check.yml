@@ -1,0 +1,28 @@
+# The six checks of AGENTS.md, on the two systems that pmo runs on.
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # pmo check reads the past of the store from git
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go build -o bin/pmo ./cmd/pmo
+      - run: go vet ./...
+      - run: test -z "$(gofmt -l .)"
+      - run: bin/pmo check
+      - run: bin/pmo render --check
+      - run: go test ./...

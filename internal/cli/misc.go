@@ -71,7 +71,7 @@ func (c *call) mergeDoc() error {
 		return err
 	}
 	if err := c.mergeDocFiles(pos[0], pos[1], pos[2]); err != nil {
-		fmt.Fprintf(c.env.Stderr, "pmo: %s is out of date (%v); run `pmo render` to write it again\n", pos[3], err)
+		fmt.Fprintf(c.env.Stderr, "pmo: %s is out of date (%v) until `pmo render` writes it again, which the hooks of `pmo init` do\n", pos[3], err)
 		return nil
 	}
 	return nil

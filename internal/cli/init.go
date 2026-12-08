@@ -83,7 +83,7 @@ func inGitRepo(dir string) bool {
 // fileLine is a line that init makes sure a file holds.
 type fileLine struct{ file, line, said string }
 
-// wireGit writes the attribute lines and the ignore line and sets the merge drivers.
+// wireGit writes the attribute lines and the ignore line, sets the merge drivers and writes the hooks.
 func (c *call) wireGit(dir string) ([]string, error) {
 	done, err := c.wireFiles(dir)
 	if err != nil {
@@ -93,8 +93,12 @@ func (c *call) wireGit(dir string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	more, err := wireDrivers(dir)
-	return slices.Concat(done, block, more), err
+	drivers, err := wireDrivers(dir)
+	if err != nil {
+		return nil, err
+	}
+	hooks, err := wireHooks(dir)
+	return slices.Concat(done, block, drivers, hooks), err
 }
 
 func (c *call) wireFiles(dir string) ([]string, error) {

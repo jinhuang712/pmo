@@ -37,7 +37,7 @@ pmo show <id>        one item in full, with its links in both directions
 
 ## Write
 
-- **Record what you learn when you learn it.** A bug, a gap, an idea or a decision that stays in a conversation is lost with it. Search with `pmo find` first, since the item may exist. Something that is broken is a `bug`: `pmo add bug "<title>" --summary "<what happens>"`. A gap or an open question is an `issue`, and one that needs a word from the user gets `--class discussion`: the dashboard shows those first. A longer text goes into the body, with `--body @<file>` or `--body -` for stdin.
+- **Record what you learn when you learn it.** A bug, a gap, an idea or a decision that stays in a conversation is lost with it. Search with `pmo find` first, since the item may exist. Something that is broken is a `bug`: `pmo add bug "<title>" --summary "<what happens>"`. A gap or an idea is an `issue`, and a question that only the user can settle is an `issue` with `--class discussion`. A longer text goes into the body, with `--body @<file>` or `--body -` for stdin.
 - **Move the status in the commit that earns it.** `claimed` means the work is said to be done. `verified` means a run proved it, and `--proof` or `proof=` says which run. `on-hold` means we chose to wait, and `halted` means something stopped it: link what stopped it with `blocks`.
 - **Keep the why, the rules and the looks.** They are three kinds:
   - A `decision` says why: a choice that shapes what the product does, its reason, and what was not chosen. Link it with `shapes`. "No second level of checkpoints" is one, and "do not push yet" is not.
@@ -49,6 +49,16 @@ pmo show <id>        one item in full, with its links in both directions
 - **Change the store and the generated docs with the `pmo` command only.** A hand edit to `project.pmo` can break the order that makes git merges clean, and a hand edit to a generated doc is lost at the next write.
 
 Run `pmo check` and `pmo render --check` before a commit, act on a reminder that your work caused, and commit `project.pmo` together with the docs it wrote.
+
+## Bring the user what waits for them
+
+The dashboard can only be read, and the user decides in the conversation. So a question reaches them through you. `pmo summary` lists those that hold up work.
+
+- **What counts**: a step that only the user can take and can take now. It is a choice, a verdict on finished work, or a go-ahead for something hard to undo, such as a push. What you can find out yourself is work, and not a question.
+- **When**: the user asks what is next, or you come to work that the question holds up. Do not open a session with it.
+- **How**: one at a time, in the language of the user, with two to four options, the one you recommend first, and the reason. Read up on it before, so that the user only has to choose.
+- **After the answer**: close the question with `status=verified proof="the user, <date>: <the answer>"`, record a `decision` where the answer shapes the product, and go on with the work.
+- **When you record one**: one question to an item, its options in the body, and `pmo link <question> blocks <work>` for what stands still until it is answered. Split an item that holds several.
 
 ## Talk about items
 

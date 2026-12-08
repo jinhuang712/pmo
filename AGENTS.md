@@ -29,6 +29,7 @@ Every file in this table is written by pmo from `project.pmo`. `pmo tree doc` li
 - **Keep the why, the rules and the looks.** A choice that shapes what the product does is a `decision`, a rule that later work must follow is a `design`, and what a person sees is a `screen` with its pictures.
 - **Give an eval its value, its result and its proof in one command, after the run.** The proof names the run, so a reader can tell how old a result is.
 - **Record a finding when it is found.** A bug, a gap or an idea becomes an item with `pmo add` at once, since a finding kept in a conversation is lost with it.
+- **Bring the owner a question in the conversation.** `pmo summary` lists those that hold up work. Ask one when the owner wants to know what is next, or when you come to that work: one at a time, with options and the one you recommend. Then record the answer and go on.
 - **Change a contract in the same commit as the code.** `CLI.md` and `specs/FORMAT.md` are what users and other tools rely on, so the program must never be ahead of them. Change them with `pmo edit`, which sends only the text that changes.
 - **After a merge or a rebase, commit the docs that pmo wrote again.** git can leave a doc one step behind the store. The hooks of `pmo init` write it again and name it. Where there are no hooks, run `pmo render`, and `pmo render --check` says whether a doc is behind.
 

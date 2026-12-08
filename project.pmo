@@ -71,6 +71,7 @@ rank: j
 - **Keep the why, the rules and the looks.** A choice that shapes what the product does is a `decision`, a rule that later work must follow is a `design`, and what a person sees is a `screen` with its pictures.
 - **Give an eval its value, its result and its proof in one command, after the run.** The proof names the run, so a reader can tell how old a result is.
 - **Record a finding when it is found.** A bug, a gap or an idea becomes an item with `pmo add` at once, since a finding kept in a conversation is lost with it.
+- **Bring the owner a question in the conversation.** `pmo summary` lists those that hold up work. Ask one when the owner wants to know what is next, or when you come to that work: one at a time, with options and the one you recommend. Then record the answer and go on.
 - **Change a contract in the same commit as the code.** `CLI.md` and `specs/FORMAT.md` are what users and other tools rely on, so the program must never be ahead of them. Change them with `pmo edit`, which sends only the text that changes.
 - **After a merge or a rebase, commit the docs that pmo wrote again.** git can leave a doc one step behind the store. The hooks of `pmo init` write it again and name it. Where there are no hooks, run `pmo render`, and `pmo render --check` says whether a doc is behind.
 
@@ -148,6 +149,27 @@ The owner asked for it on 2026-12-08, with the bar of a Lark table as the exampl
 - A checkpoint and a tag group the list and do not filter it, since they have too many values to lie open. The contents on the left go to one of them.
 
 A choice lives in the address of the page. It cannot be saved under a name.
+
+== ask-in-talk
+kind: decision
+
+title: A question reaches the owner in the conversation
+
+summary: the dashboard can only be read, so a question seen there would have to be told to an agent before it could be answered
+
+rank: zzzzzi
+
+link: shapes pmo-plugin
+
+link: shapes summary
+
+---
+The owner was shown three marks for the dashboard on 2026-12-08 and asked what good it would do to see one.
+
+- **What waits for the owner**: work that stands still at a step that only the owner can take, and can take now. It is a choice, a verdict or a go-ahead.
+- **Why so narrow**: a real project had 16 open discussions, and 4 of them held up work. A number that is always 16 is soon not seen any more.
+
+Not chosen: a number in the top bar, a block on top of the roadmap, a mark at the checkpoint that is held up, and answering on the dashboard, which would need a program that runs all the time.
 
 == asking
 kind: feature
@@ -842,7 +864,9 @@ parent: cli-commands
 rank: tj
 
 ---
-Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with its phase and how many of the items it delivers are verified; the next milestone that is not cleared; how many design rules there are, with the advice to read them in full before any work; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
+Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with its phase and how many of the items it delivers are verified; the next milestone that is not cleared; how many design rules there are, with the advice to read them in full before any work; the questions that wait for the owner; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
+
+A question waits for the owner when it is an open `issue` of the class `discussion` that blocks an open item. One that is `on-hold` or `halted` does not wait, and one that an open item blocks cannot be answered yet. The others can wait, and `pmo list --class discussion` prints all of them.
 
 The phase of a checkpoint is read from its work, so nobody has to keep it up to date:
 
@@ -1133,7 +1157,9 @@ title: Nothing shows what waits for a person
 
 summary: a question to the owner, its options and the answer live only in a conversation
 
-status: idea
+status: verified
+
+proof: TestSummaryNamesTheQuestionsThatHoldUpWork
 
 priority: P1
 

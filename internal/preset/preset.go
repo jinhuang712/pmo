@@ -122,8 +122,8 @@ type Preset struct {
 	// BlockLink the one by which an item stops another, DrawLink the one by which a screen draws a feature, and PassLink the one
 	// by which a point on the road names an eval that must pass.
 	DeliveryLink, ShipLink, BlockLink, DrawLink, PassLink string
-	// DoneStatus is the status of an item that has been proven.
-	DoneStatus string
+	// DoneStatus is the status of an item that has been proven, and AskClass the class of one that needs a word from the owner.
+	DoneStatus, AskClass string
 }
 
 // V1 is the preset of version 1.
@@ -185,6 +185,7 @@ var V1 = &Preset{
 	DrawLink:     "draws",
 	PassLink:     "must-pass",
 	DoneStatus:   "verified",
+	AskClass:     "discussion",
 	Docs: []Doc{
 		{File: "GOALS.md", Title: "Goals", Parts: []Part{{Kind: "objective", With: "eval", Title: "Objectives"}, {Kind: "taskset", Title: "Task sets"}}},
 		{File: "FEATURES.md", Title: "Features", Parts: []Part{{Kind: "feature"}}},

@@ -16,7 +16,8 @@ Decisions
 ├── 8 The why, the rules and the looks are three kinds — each is looked up at another moment: the why when a choice is questioned, the rules before work starts, and the looks when a screen changes  [why-rules-looks]
 ├── 9 Only agents run the pmo command — a person reads the dashboard and talks to an agent, so no command is theirs to learn  [agents-run-pmo]
 ├── 10 Goals are objectives, evals and task sets — what we want, what says whether we have it, and what that is run on are looked up and changed at different moments  [goals-have-evals]
-└── 11 A view is a choice of fields and not a page — each way to look is the same items in another order, so a new one needs no new page  [views-from-fields]
+├── 11 A view is a choice of fields and not a page — each way to look is the same items in another order, so a new one needs no new page  [views-from-fields]
+└── 12 A question reaches the owner in the conversation — the dashboard can only be read, so a question seen there would have to be told to an agent before it could be answered  [ask-in-talk]
 ```
 
 ---
@@ -211,3 +212,24 @@ The list, the board and the matrix stay as three shapes. What they show follows 
 **Shapes** (1):
 
 - ✅ [3.9 Filter, group and sort the work](FEATURES.md#arrange-work)
+
+---
+
+<a id="ask-in-talk"></a>
+## 12 A question reaches the owner in the conversation
+
+`ask-in-talk`
+
+the dashboard can only be read, so a question seen there would have to be told to an agent before it could be answered
+
+The owner was shown three marks for the dashboard on 2026-12-08 and asked what good it would do to see one.
+
+- **What waits for the owner**: work that stands still at a step that only the owner can take, and can take now. It is a choice, a verdict or a go-ahead.
+- **Why so narrow**: a real project had 16 open discussions, and 4 of them held up work. A number that is always 16 is soon not seen any more.
+
+Not chosen: a number in the top bar, a block on top of the roadmap, a mark at the checkpoint that is held up, and answering on the dashboard, which would need a program that runs all the time.
+
+**Shapes** (2):
+
+- ✅ [2.6 A summary](FEATURES.md#summary)
+- ❔ [6 The pmo plugin](FEATURES.md#pmo-plugin)

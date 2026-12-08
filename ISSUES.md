@@ -24,7 +24,7 @@ Issues
 ├── ✅ 14 There is no status for work on hold, halted or archived — a feature that is paused or stuck looks the same as one under way, and a closed item can never leave the daily views  [no-hold-status]
 ├── ✅ 15 A reference card once did not show in a test — the test server reset a connection, so a script was missing; with a longer queue 400 of 400 loads were drawn  [peek-card-flake]
 ├── 🚫 16 The dashboard draws 1.1 as a stop beside 1 — checkpoints have one level since 2026-12-08, so there is no 1.1 to draw  [dashboard-flat-checkpoints]
-├── 💭 17 Nothing shows what waits for a person — a question to the owner, its options and the answer live only in a conversation  [decisions-unseen]
+├── ✅ 17 Nothing shows what waits for a person — a question to the owner, its options and the answer live only in a conversation  [decisions-unseen]
 ├── ✅ 18 A verified item need not say what proved it — on 2026-12-08, 24 of 33 verified features, issues and bugs had no text on their proof  [proof-missing]
 ├── 💭 19 The dashboard shows one branch — work in another worktree is invisible: on 2026-12-08 main lacked 17 items of this branch  [one-branch-seen]
 ├── ✅ 20 Agreed features can sit outside the roadmap — 11 open features of the new model are delivered by no checkpoint, and pmo check does not say so  [features-off-road]
@@ -263,11 +263,13 @@ checkpoints have one level since 2026-12-08, so there is no 1.1 to draw
 <a id="decisions-unseen"></a>
 ### 17 Nothing shows what waits for a person
 
-`decisions-unseen` · 💭 idea · P1 · discussion
+`decisions-unseen` · ✅ verified · P1 · discussion
 
 a question to the owner, its options and the answer live only in a conversation
 
 grafical keeps 22 open questions for its owner and 3 ideas in a list of their own. In the trial store of 2026-12-08 they became issues at `idea` or `on-hold` with a tag, where they stand among the work.
+
+**Proof**: TestSummaryNamesTheQuestionsThatHoldUpWork
 
 **Relates** (1):
 

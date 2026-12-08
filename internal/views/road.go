@@ -34,6 +34,7 @@ type road struct {
 	byID map[string]index.Row
 	out  map[string][]string // what a checkpoint delivers
 	stop map[string][]string // what blocks an item
+	hold map[string][]string // what an item blocks
 	ship map[string][]string // the releases that ship an item
 	in   map[string][]string // the checkpoints that deliver an item
 	drew map[string][]string // the screens that draw a feature
@@ -41,7 +42,7 @@ type road struct {
 }
 
 func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
-	r := &road{p: p, byID: map[string]index.Row{}, out: map[string][]string{}, stop: map[string][]string{}, ship: map[string][]string{},
+	r := &road{p: p, byID: map[string]index.Row{}, out: map[string][]string{}, stop: map[string][]string{}, hold: map[string][]string{}, ship: map[string][]string{},
 		in: map[string][]string{}, drew: map[string][]string{}, pass: map[string][]string{}}
 	for _, row := range rows {
 		r.byID[row.ID] = row
@@ -53,6 +54,7 @@ func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 			r.in[l.Dst] = append(r.in[l.Dst], l.Src)
 		case p.BlockLink:
 			r.stop[l.Dst] = append(r.stop[l.Dst], l.Src)
+			r.hold[l.Src] = append(r.hold[l.Src], l.Dst)
 		case p.ShipLink:
 			r.ship[l.Dst] = append(r.ship[l.Dst], l.Src)
 		case p.DrawLink:
@@ -96,6 +98,11 @@ func (r *road) reached(row index.Row, stage string) bool {
 
 func (r *road) blocked(id string) bool {
 	return slices.ContainsFunc(r.stop[id], func(src string) bool { return !r.p.IsClosed(r.byID[src].Status) })
+}
+
+// heldUp lists the open items that an item blocks.
+func (r *road) heldUp(id string) []string {
+	return slices.DeleteFunc(slices.Clone(r.hold[id]), func(dst string) bool { return r.p.IsClosed(r.byID[dst].Status) })
 }
 
 // unmet reports whether an eval that must pass for a point on the road has not passed.

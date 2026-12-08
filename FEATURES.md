@@ -321,6 +321,10 @@ counts by kind, stage and module
 
 - 🟨 [5 Views](ROADMAP.md#views)
 
+**Shaped by** (1):
+
+- [12 A question reaches the owner in the conversation](DECISIONS.md#ask-in-talk)
+
 <a id="saved-queries"></a>
 ### 2.7 Saved queries
 
@@ -808,7 +812,7 @@ Why it is needed: in the redesign of the dashboard, the rejected drawings and th
 **Relates** (2):
 
 - ✅ [11 pmo does not manage designs and prototypes](ISSUES.md#designs-unmanaged)
-- 💭 [17 Nothing shows what waits for a person](ISSUES.md#decisions-unseen)
+- ✅ [17 Nothing shows what waits for a person](ISSUES.md#decisions-unseen)
 
 <a id="decisions"></a>
 ### 5.12 Decisions
@@ -913,6 +917,7 @@ a skill named `pmo` that tells an agent the project is managed by pmo, and a ski
 
 - 💭 [6 Others can use it](ROADMAP.md#others-can-use)
 
-**Shaped by** (1):
+**Shaped by** (2):
 
 - [9 Only agents run the pmo command](DECISIONS.md#agents-run-pmo)
+- [12 A question reaches the owner in the conversation](DECISIONS.md#ask-in-talk)

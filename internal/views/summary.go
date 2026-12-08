@@ -25,9 +25,11 @@ type Scope struct {
 	Milestone *MilestoneState `json:"milestone,omitempty"`
 	State     string          `json:"state"` // "open", "none open" or "none"
 	// Rules are the items that all work must follow, which an agent reads in full before it starts.
-	Rules []RuleCount  `json:"rules,omitempty"`
-	Kinds []KindCounts `json:"kinds"`
-	Open  []OpenItem   `json:"open"`
+	Rules []RuleCount `json:"rules,omitempty"`
+	// Questions are what only the owner can settle and what holds up work.
+	Questions []Question   `json:"questions,omitempty"`
+	Kinds     []KindCounts `json:"kinds"`
+	Open      []OpenItem   `json:"open"`
 }
 
 // CheckpointState is a checkpoint and how far its delivery is.
@@ -137,6 +139,7 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 	sc.State, sc.Checkpoint = s.checkpoint(rows)
 	sc.Milestone = s.milestone(rows)
 	sc.Rules = s.rules(rows)
+	sc.Questions = s.questions(rows)
 	for _, k := range s.p.Kinds {
 		if counts := s.counts(k, rows); len(counts) > 0 {
 			sc.Kinds = append(sc.Kinds, KindCounts{Kind: k.Name, Counts: counts})
@@ -295,6 +298,7 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset) {
 	for _, r := range sc.Rules {
 		fmt.Fprintf(out, "  %s: %d to follow, best read in full before any work: pmo tree %s --full\n", r.Kind, r.Count, r.Kind)
 	}
+	sc.writeQuestions(out)
 	for _, k := range sc.Kinds {
 		parts := make([]string, len(k.Counts))
 		for i, c := range k.Counts {

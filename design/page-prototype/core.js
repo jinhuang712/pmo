@@ -57,12 +57,15 @@
 
   function isClosed(status) { const s = P.statuses[statusIdx[status]]; return !!(s && s.closed); }
   function isOpen(it) { return !!it.status && !isClosed(it.status); }
+  // Dropped: closed without being done. A dropped item is kept, out of the way.
+  function isDropped(it) { return it.status === "not-planned"; }
   function prio(it) { const i = P.priorities.indexOf(it.priority); return i < 0 ? P.priorities.length : i; }
   function ofKind(...names) { return DATA.items.filter((it) => names.indexOf(it.kind) >= 0); }
   function out(it, type) { return it.links.filter((l) => l.type === type).map((l) => byId[l.target]).filter(Boolean); }
   function into(it, type) { return (incoming[it.id] || []).filter((l) => l.type === type).map((l) => byId[l.from]).filter(Boolean); }
   function current() { const cps = ofKind("checkpoint"); return cps.find(isOpen) || cps.at(-1); }
-  function openFirst(items) { return items.toSorted((a, b) => isClosed(a.status) - isClosed(b.status) || a.pos - b.pos); }
+  // Open first, then what is done, and what was dropped last.
+  function openFirst(items) { return items.toSorted((a, b) => isClosed(a.status) - isClosed(b.status) || isDropped(a) - isDropped(b) || a.pos - b.pos); }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
   // How far along an item is: the place of its status among the stages, and -1 for an item with no status.
   function stage(it) { const i = statusIdx[it.status]; return i === undefined ? -1 : i; }
@@ -74,6 +77,6 @@
 
   window.PMO = {
     DATA, P, byId, kids, inverse, state, h, add, clear, readHash, hashFor, go,
-    isClosed, isOpen, prio, ofKind, out, into, current, openFirst, plural, stage, byStage, panels: {},
+    isClosed, isOpen, isDropped, prio, ofKind, out, into, current, openFirst, plural, stage, byStage, panels: {},
   };
 })();

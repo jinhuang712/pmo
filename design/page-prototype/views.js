@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const { h, hashFor, isOpen, isClosed, prio, ofKind, plural, kids, P } = PMO;
-  const { lead, empty, ticks, icon, statusIcon, prioIcon } = PMO;
+  const { empty, ticks, icon, statusIcon, prioIcon } = PMO;
 
   /* ---- Board: one column for each stage. The column says the stage, so a tile is a title and what else is worth a symbol. ---- */
   function tile(it) {
@@ -11,14 +11,17 @@
       h("span", { class: "tile-title" }, ticks(it.title)),
       h("span", { class: "tile-meta" }, said, it.kind === "bug" ? icon("bug", { title: "bug", cls: "is-quiet" }) : null, prioIcon(it)));
   }
-  // The columns follow the stages, so the open ones come first and the closed ones last and quiet.
+  // The columns follow the stages, so the open ones come first and the closed ones last and quiet. The column of what was dropped starts shut.
+  function column(s, rows) {
+    const key = "board:" + s.name, shuts = s.name === "not-planned" && rows.length > 0;
+    return h("section", { class: "col" },
+      h("h2", { class: "col-head" + (s.closed ? " is-quiet" : "") }, statusIcon(s.name), s.name, h("span", { class: "col-count", text: rows.length || "" }), shuts ? PMO.arrow(key, true) : null),
+      shuts && PMO.isFolded(key, true) ? null : rows.map(tile));
+  }
   function board(root, kinds) {
     const items = ofKind(...kinds).filter((it) => it.status), hide = PMO.openOnly();
-    const cols = P.statuses.filter((s) => !(hide && s.closed)).map((s) => {
-      const rows = items.filter((it) => it.status === s.name).toSorted((a, b) => prio(a) - prio(b) || a.pos - b.pos);
-      return h("section", { class: "col" },
-        h("h2", { class: "col-head" + (s.closed ? " is-quiet" : "") }, statusIcon(s.name), s.name, h("span", { class: "col-count", text: rows.length || "" })), rows.map(tile));
-    });
+    const cols = P.statuses.filter((s) => !(hide && s.closed))
+      .map((s) => column(s, items.filter((it) => it.status === s.name).toSorted((a, b) => prio(a) - prio(b) || a.pos - b.pos)));
     root.appendChild(h("div", { class: "board" }, cols));
   }
 
@@ -42,10 +45,13 @@
   /* ---- Designs: a design question, its options and the prototype that draws the picked one ---- */
   // A design moves like any item, so it wears the same symbols: a question is an idea, and a built design is verified.
   const DESIGN_STAGE = { question: "idea", options: "building", picked: "claimed", built: "verified" };
-  function designIcon(d) { return icon("s-" + DESIGN_STAGE[d.stage], { title: d.stage, cls: "st-" + DESIGN_STAGE[d.stage] }); }
-  function designStages(list) {
-    return Object.keys(DESIGN_STAGE).map((s) => ({ s, n: list.filter((d) => d.stage === s).length }))
-      .filter((x) => x.n).map((x) => x.n + " at " + x.s).join(", ") + ".";
+  function stageIcon(stage) { return icon("s-" + DESIGN_STAGE[stage], { title: stage, cls: "st-" + DESIGN_STAGE[stage] }); }
+  function designIcon(d) { return stageIcon(d.stage); }
+  function designSegs(list) {
+    return Object.keys(DESIGN_STAGE).map((s) => {
+      const n = list.filter((d) => d.stage === s).length;
+      return { n, cls: "st-" + DESIGN_STAGE[s], mark: stageIcon(s), say: n, title: n + " at " + s };
+    });
   }
   function designRow(d) {
     const picked = d.options.find((o) => o.picked);
@@ -56,7 +62,7 @@
   function designs(root) {
     const list = window.PMO_DESIGNS.designs;
     if (!list.length) { root.appendChild(empty("No design question is open. Ask one when a choice needs to be seen before it is built:", "pmo add design \"<the question>\"")); return; }
-    lead(root, plural(list.length, "design question.", "design questions."), designStages(list));
+    PMO.meter(root, plural(list.length, "design question.", "design questions.") + " " + designSegs(list).filter((s) => s.n).map((s) => s.title).join(", ") + ".", designSegs(list));
     root.appendChild(h("p", { class: "aside", text: window.PMO_DESIGNS.note }));
     list.toSorted((a, b) => (a.stage === "built") - (b.stage === "built")).forEach((d) => root.appendChild(designRow(d)));
   }
@@ -68,9 +74,8 @@
     return [line].concat((kids[it.id] || []).flatMap((k) => tocRows(k, depth + 1)));
   }
   function docs(root) {
-    const list = ofKind("doc", "page"), sections = ofKind("section", "lead").length;
+    const list = ofKind("doc", "page");
     if (!list.length) { root.appendChild(empty("No doc is in the store. Bring one in:", "pmo import <file.md>")); return; }
-    lead(root, plural(list.length, "doc is", "docs are") + " written from the store.", plural(sections, "section", "sections") + " in all.");
     list.forEach((d) => root.appendChild(h("section", { class: "tree" }, tocRows(d, 0))));
   }
 

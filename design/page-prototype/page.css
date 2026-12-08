@@ -59,7 +59,13 @@ pre code { background: none; padding: 0; }
 .app[data-shape="wide"] .detail { display: none; }
 .app[data-shape="wide"][data-open] .detail { display: block; }
 
-/* ---- what opens a panel ---- */
+/* ---- what opens a panel: a bar cut into parts. A part is as wide as the items it holds, and wears the colour of their stage or priority. ---- */
+.meter { display: flex; gap: 3px; margin-bottom: 30px; }
+.seg { flex: 1 1 0; display: flex; flex-direction: column; gap: 8px; min-width: 42px; }
+.seg-bar { display: block; height: 8px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.seg-fill { display: block; height: 100%; background: currentColor; }
+.seg-say { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 20px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.is-now .seg-say { color: var(--ink); font-weight: 650; }
 .lead { font-size: 24px; line-height: 31px; font-weight: 600; letter-spacing: -.022em; max-width: 34em; margin-bottom: 32px; }
 .lead-more { display: block; color: var(--ink-3); }
 .bar { display: flex; align-items: center; gap: 4px; margin: -12px -6px 20px; }
@@ -70,13 +76,16 @@ pre code { background: none; padding: 0; }
 .aside { color: var(--ink-3); font-size: 13px; max-width: 64ch; margin: -18px 0 26px; }
 .empty { color: var(--ink-2); max-width: 54ch; }
 .empty-cmd { display: block; width: fit-content; margin-top: 12px; padding: 6px 10px; }
-.head { font-size: 13px; line-height: 20px; font-weight: 400; color: var(--ink-3); margin: 26px 0 4px; }
-.lead + .head, .bar + .head { margin-top: 0; }
+.head { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; margin: 26px 0 4px; }
+.lead + .head, .bar + .head, .meter + .head { margin-top: 0; }
+/* A block under a checkpoint or under a feature sits closer to what it belongs to. */
+.head-block { min-height: 32px; margin: 0; }
+.head-in { padding-left: 28px; }
 .foot { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: 64px; color: var(--ink-3); font-size: 12px; }
 .tree { margin-bottom: 20px; }
 
 /* ---- a row: one item on one line. Its symbol says its stage, and its place says how far it is from done. ---- */
-.row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 36px; margin: 0 -10px; padding: 0 10px; border-radius: 6px; }
+.row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 36px; margin: 0 calc(-1 * var(--reach, 10px)); padding: 0 var(--reach, 10px); border-radius: 6px; }
 .row:hover, .row[aria-current], .row:has(.row-title[aria-current]) { background: var(--wash); }
 .row-title { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .is-done .row-title { color: var(--ink-3); }
@@ -105,6 +114,9 @@ pre code { background: none; padding: 0; }
 .stop-num { position: absolute; font-size: 13px; font-variant-numeric: tabular-nums; }
 .is-here .stop-num { font-weight: 650; }
 .is-reached .stop-num { color: var(--ink-3); }
+
+/* Each sort of item under a checkpoint has an edge around it, so that a problem is not read as a feature. */
+.block { --reach: 5px; margin: 8px -10px 0; padding: 3px 9px; border: 1px solid var(--line); border-radius: 8px; }
 
 /* ---- Board and Matrix ---- */
 .board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(180px, 1fr); gap: 24px; align-items: start; overflow-x: auto; }

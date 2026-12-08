@@ -38,10 +38,12 @@
     fact(dl, "Was", it.was.join(", "));
     return dl;
   }
+  // What was dropped sits in a block that starts shut, as it does in the lists.
   function section(root, title, items) {
     if (!items.length) { return; }
-    root.appendChild(h("h2", { class: "d-head", text: title + " " + items.length }));
-    items.forEach((x) => root.appendChild(row(x)));
+    const live = items.filter((x) => !PMO.isDropped(x)), gone = items.filter(PMO.isDropped);
+    root.appendChild(h("h2", { class: "d-head", text: title + " " + live.length }));
+    PMO.add(root, [live.map((x) => row(x)), PMO.block("pane:" + PMO.state.id + ":" + title, PMO.statusIcon("not-planned"), gone.map((x) => row(x)), { cls: "head-block", shut: true })]);
   }
   function label(type) { return type[0].toUpperCase() + type.slice(1).replace("-", " "); }
   function links(root, it) {

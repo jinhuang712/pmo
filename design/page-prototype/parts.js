@@ -2,22 +2,23 @@
 // A symbol or a place says what it can, and words are kept for names. Open always comes before completed, and completed goes quiet.
 (function () {
   "use strict";
-  const { h, state, hashFor, isClosed, isOpen, icon } = PMO;
+  const { h, state, hashFor, isClosed, isOpen, isDropped, icon } = PMO;
+  const PERCENT = 100;
 
   // A summary may name a command between backquotes: show it as code, and everything else as text.
   function ticks(text) { return text.split("`").map((s, i) => (i % 2 ? h("code", { text: s }) : s)); }
   // Each stage has its own drawing and its own colour, and each priority its own colour: red is the soonest.
   function statusIcon(status) { return status ? icon("s-" + status, { title: status, cls: "st-" + status }) : h("span", { class: "icon" }); }
+  function prioMark(p) { return icon(p.toLowerCase(), { title: p, cls: "pr-" + p.toLowerCase() }); }
   // A closed item shows no priority: there is nothing left to act on.
   function prioIcon(it) {
-    if (!it.priority || !isOpen(it)) { return null; }
-    return icon(it.priority.toLowerCase(), { title: it.priority, cls: "pr-" + it.priority.toLowerCase() });
+    return it.priority && isOpen(it) ? prioMark(it.priority) : null;
   }
 
   /* ---- a row: one item on one line ---- */
   function rowClass(it, extra) {
     const cls = ["row"];
-    if (it.status === "not-planned") { cls.push("is-dropped"); } else if (isClosed(it.status)) { cls.push("is-done"); }
+    if (isDropped(it)) { cls.push("is-dropped"); } else if (isClosed(it.status)) { cls.push("is-done"); }
     if (extra) { cls.push(extra); }
     return cls.join(" ");
   }
@@ -32,12 +33,13 @@
   }
 
   /* ---- a row with rows under it: its arrow folds them away and brings them back ---- */
-  // What the reader folded by hand, kept for as long as the page is open. Nothing starts folded.
+  // What the reader folded or opened by hand, kept for as long as the page is open. Only what was dropped starts shut.
   const folded = {};
-  function isFolded(id) { return !!folded[id]; }
-  function arrow(id) {
-    return h("button", { class: "fold" + (isFolded(id) ? " is-folded" : ""), type: "button", "aria-expanded": String(!isFolded(id)), "aria-label": isFolded(id) ? "Unfold" : "Fold",
-      onclick: () => { folded[id] = !isFolded(id); PMO.redraw(); } }, icon("chevron"));
+  function isFolded(id, shut) { return id in folded ? folded[id] : !!shut; }
+  function arrow(id, shut) {
+    const now = isFolded(id, shut);
+    return h("button", { class: "fold" + (now ? " is-folded" : ""), type: "button", "aria-expanded": String(!now), "aria-label": now ? "Unfold" : "Fold",
+      onclick: () => { folded[id] = !now; PMO.redraw(); } }, icon("chevron"));
   }
   // opts: lead, note, cls. The title opens the item, and the arrow folds its rows.
   function parent(it, opts) {
@@ -47,7 +49,30 @@
       h("span", { class: "row-meta" }, prioIcon(it), arrow(it.id)));
   }
 
-  /* ---- what opens a panel: a sentence that says where things stand, then the ways to look ---- */
+  /* ---- a block: rows under a quiet line that holds a symbol for what the rows are, and their number ---- */
+  // opts: cls (for the line), shut for a block that shows its line only until its arrow opens it, and box for a block with an edge.
+  function block(key, mark, rows, opts) {
+    opts = opts || {};
+    if (!rows.length) { return null; }
+    const line = head([mark, h("span", { text: rows.length }), opts.shut ? arrow(key, true) : null], opts.cls);
+    const all = [line, opts.shut && isFolded(key, true) ? null : rows];
+    return opts.box ? h("div", { class: "block" }, all) : all;
+  }
+
+  /* ---- what opens a panel: a bar cut into parts, then the ways to look ---- */
+  // A part is as wide as the items it holds, and wears the colour of their stage or priority. Under it are its symbol and its number.
+  // seg: n (its width), part (how full it is, from 0 to 1, and full unless said), cls, mark, say, title, href.
+  function seg(s) {
+    const full = s.part === undefined ? 1 : s.part;
+    return h(s.href ? "a" : "span", { class: "seg " + s.cls, href: s.href, title: s.title, style: "flex-grow:" + s.n },
+      h("span", { class: "seg-bar" }, h("span", { class: "seg-fill", style: "width:" + PERCENT * full + "%" })),
+      h("span", { class: "seg-say" }, s.mark, s.say));
+  }
+  // said: the sentence that the bar stands for, for a reader who cannot see the bar.
+  function meter(root, said, segs) {
+    root.appendChild(h("div", { class: "meter", role: "group", "aria-label": said }, segs.filter((s) => s.n).map(seg)));
+  }
+  // A panel with no bar opens with a sentence: the search does, since it has to say what it looked for.
   function lead(root, first, more) {
     root.appendChild(h("p", { class: "lead" }, first, more ? [" ", h("span", { class: "lead-more", text: more })] : null));
   }
@@ -66,5 +91,5 @@
   function head(nodes, cls) { return h("h2", { class: "head" + (cls ? " " + cls : "") }, nodes); }
   function empty(text, cmd) { return h("div", { class: "empty" }, h("p", { text: text }), cmd ? h("code", { class: "empty-cmd", text: cmd }) : null); }
 
-  Object.assign(PMO, { ticks, statusIcon, prioIcon, row, parent, isFolded, lead, openOnly, bar, head, empty });
+  Object.assign(PMO, { ticks, statusIcon, prioMark, prioIcon, row, parent, block, arrow, isFolded, lead, meter, openOnly, bar, head, empty });
 })();

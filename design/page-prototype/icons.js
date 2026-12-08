@@ -27,9 +27,9 @@
     "s-verified": [box(SOLID), box(), path("M5.5 8.2l1.8 1.8 3.3-3.8", { stroke: "var(--bg)" })],
     "s-not-planned": [box(), path("M5.6 10.4l4.8-4.8")],
     p0: bars(3), p1: bars(3), p2: bars(2), p3: bars(1),
-    // What stands in the way of a checkpoint.
-    ban: [circle(RING), path("M3.95 3.95l8.1 8.1")],
     bug: [path("M5.5 7a2.5 2.5 0 0 1 5 0v2.5a2.5 2.5 0 0 1-5 0z"), path("M5.5 8H3M13 8h-2.5M5.6 10.6L3.6 12M10.4 10.6l2 1.4M5.9 5.3L4.6 3.6M10.1 5.3l1.3-1.7")],
+    // On hold: the item is open, and something else has to happen first.
+    hold: [box(), path("M6.4 6v4M9.6 6v4")],
     // The panels.
     roadmap: [circle(1.6, { cx: 3.6, cy: 12.4 }), circle(1.6, { cx: 12.4, cy: 3.6 }), path("M5.2 12.4H10a2.2 2.2 0 0 0 0-4.4H6a2.2 2.2 0 0 1 0-4.4h4.8")],
     features: [path("M8 2.5l5.5 3-5.5 3-5.5-3z"), path("M2.5 9.5l5.5 3 5.5-3")],
@@ -69,9 +69,9 @@
   // The length of the edge is set to 1, so a part of the whole is the same part of the edge.
   function ring(done, total, size, title) {
     const part = total ? done / total : 0, edge = { x: 1, y: 1, width: size - 2, height: size - 2, rx: size * CORNER, pathLength: 1 };
-    return frame(size, { title: title, cls: "ring" }, [
-      ["rect", Object.assign({ class: "ring-track" }, edge)],
-      ["rect", Object.assign({ class: "ring-arc", "stroke-dasharray": part + " 1" }, edge)]]);
+    const track = ["rect", Object.assign({ class: "ring-track" }, edge)], arc = ["rect", Object.assign({ class: "ring-arc", "stroke-dasharray": part + " 1" }, edge)];
+    // A round line of no length is still a dot, so an empty square gets no line at all.
+    return frame(size, { title: title, cls: "ring" }, part ? [track, arc] : [track]);
   }
 
   Object.assign(PMO, { icon, ring });

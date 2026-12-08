@@ -1274,6 +1274,19 @@ link: blocks docs-in-store
 ---
 Proven on 2026-12-08: this project's five hand-written docs (`PROPOSAL.md`, `README.md`, `AGENTS.md`, `CLI.md`, `specs/FORMAT.md`) were imported with `pmo import`, and the files that came back differ from the originals only by the generated comment and the anchors. On two real projects, 73 of 76 and 527 of 528 Markdown files were imported; the files refused were the ones whose path a doc of the preset uses.
 
+== no-hold-status
+kind: issue
+
+title: There is no status for work on hold
+
+summary: a feature that is paused looks the same as one under way, so no view can set it apart; the page prototype treats an open feature with an open blocker as on hold
+
+status: agreed
+
+priority: P2
+
+rank: zv
+
 == no-install-path
 kind: issue
 

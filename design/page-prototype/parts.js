@@ -2,7 +2,7 @@
 // A symbol or a place says what it can, and words are kept for names. Open always comes before completed, and completed goes quiet.
 (function () {
   "use strict";
-  const { h, state, hashFor, isClosed, isOpen, isDropped, icon } = PMO;
+  const { h, state, hashFor, isClosed, isOpen, isAway, icon } = PMO;
 
   // A summary may name a command between backquotes: show it as code, and everything else as text.
   function ticks(text) { return text.split("`").map((s, i) => (i % 2 ? h("code", { text: s }) : s)); }
@@ -17,7 +17,7 @@
   /* ---- a row: one item on one line ---- */
   function rowClass(it, extra) {
     const cls = ["row"];
-    if (isDropped(it)) { cls.push("is-dropped"); } else if (isClosed(it.status)) { cls.push("is-done"); }
+    if (it.status === "not-planned") { cls.push("is-dropped"); } else if (isClosed(it.status)) { cls.push("is-done"); }
     if (extra) { cls.push(extra); }
     return cls.join(" ");
   }
@@ -32,7 +32,7 @@
   }
 
   /* ---- a row with rows under it: its arrow folds them away and brings them back ---- */
-  // What the reader folded or opened by hand, kept for as long as the page is open. Only what was dropped starts shut.
+  // What the reader folded or opened by hand, kept for as long as the page is open. Only what is put away starts shut.
   const folded = {};
   function isFolded(id, shut) { return id in folded ? folded[id] : !!shut; }
   function arrow(id, shut) {
@@ -40,22 +40,28 @@
     return h("button", { class: "fold" + (now ? " is-folded" : ""), type: "button", "aria-expanded": String(!now), "aria-label": now ? "Unfold" : "Fold",
       onclick: () => { folded[id] = !now; PMO.redraw(); } }, icon("chevron"));
   }
-  // opts: lead, note, cls. The title opens the item, and the arrow folds its rows.
+  // opts: lead, note, meta, cls. The title opens the item, and the arrow folds its rows.
   function parent(it, opts) {
     return h("div", { class: rowClass(it, "is-parent" + (opts.cls ? " " + opts.cls : "")) },
       opts.lead,
       h("a", { class: "row-title", href: hashFor({ id: it.id }), "data-id": it.id }, ticks(it.title)), note(opts.note),
-      h("span", { class: "row-meta" }, prioIcon(it), arrow(it.id)));
+      h("span", { class: "row-meta" }, opts.meta, prioIcon(it), arrow(it.id)));
   }
 
-  /* ---- a block: rows under a quiet line that holds a symbol for what the rows are, and their number ---- */
-  // opts: cls (for the line), shut for a block that shows its line only until its arrow opens it, and box for a block with an edge.
+  /* ---- a block: rows under a quiet line that says how many there are, and of what ---- */
+  // opts: one and many (the name of the rows), cls (for the line), shut for a block that shows its line only until its arrow opens it, and box for a block with an edge.
   function block(key, mark, rows, opts) {
     opts = opts || {};
     if (!rows.length) { return null; }
-    const line = head([mark, h("span", { text: rows.length }), opts.shut ? arrow(key, true) : null], opts.cls);
+    const name = rows.length === 1 ? opts.one : opts.many || opts.one;
+    const line = head([mark, h("span", { text: rows.length + " " + name }), opts.shut ? arrow(key, true) : null], opts.cls);
     const all = [line, opts.shut && isFolded(key, true) ? null : rows];
     return opts.box ? h("div", { class: "block" }, all) : all;
+  }
+  // What is put away: a shut block for what was dropped, and one for what is archived.
+  function awayBlocks(key, items, toRow, look) {
+    return [["not-planned", "dropped"], ["archived", "archived"]].map(([status, name]) =>
+      block(key + ":" + status, statusIcon(status), items.filter((it) => isAway(it) && it.status === status).map(toRow), Object.assign({ one: name, shut: true }, look)));
   }
 
   /* ---- what opens a panel: a bar cut into parts, then the ways to look ---- */
@@ -69,11 +75,11 @@
       h("div", { class: "meter-key" }, shown.map((s) => h("span", { class: "key" }, s.mark, h("b", { class: "key-num", text: s.n }), s.name)))));
   }
   // The steps of a road in their own order: dots on a line. A dot is as full as its step is done, and the line is solid behind a full one.
-  // step: part (from 0 to 1), num, name, href, now.
+  // step: mark, done, num, name, href, now, and gate for a milestone.
   function step(s) {
-    return h("a", { class: "step" + (s.now ? " is-now" : "") + (s.part < 1 ? "" : " is-full"), href: s.href, title: s.name },
-      h("span", { class: "step-dot" }, PMO.dot(s.part)),
-      h("span", { class: "step-say" }, h("b", { class: "key-num", text: s.num }), h("span", { class: "step-name" }, ticks(s.name))));
+    return h("a", { class: "step" + (s.now ? " is-now" : "") + (s.done ? " is-full" : "") + (s.gate ? " is-gate" : ""), href: s.href, title: s.name },
+      h("span", { class: "step-dot" }, s.mark),
+      h("span", { class: "step-say" }, s.gate ? null : h("b", { class: "key-num", text: s.num }), h("span", { class: s.gate ? "gate-name" : "step-name" }, ticks(s.name))));
   }
   function steps(root, said, list) {
     root.appendChild(h("div", { class: "meter steps", role: "group", "aria-label": said }, list.map(step)));
@@ -97,5 +103,5 @@
   function head(nodes, cls) { return h("h2", { class: "head" + (cls ? " " + cls : "") }, nodes); }
   function empty(text, cmd) { return h("div", { class: "empty" }, h("p", { text: text }), cmd ? h("code", { class: "empty-cmd", text: cmd }) : null); }
 
-  Object.assign(PMO, { ticks, statusIcon, prioMark, prioIcon, row, parent, block, arrow, isFolded, lead, meter, steps, openOnly, bar, head, empty });
+  Object.assign(PMO, { ticks, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, steps, openOnly, bar, head, empty });
 })();

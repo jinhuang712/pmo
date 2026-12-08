@@ -12,6 +12,8 @@
   --building: light-dark(#C58B00, #F2C230);
   --claimed: light-dark(#7C4DDB, #A98BFF);
   --verified: light-dark(#1A8F4C, #3FCF7C);
+  /* Beside the main line only a halt has a colour, since it asks for someone to act. */
+  --halted: light-dark(#D92D20, #FF6B5E);
   /* The two priorities that cannot wait. P2 and P3 stay in ink. */
   --p0: light-dark(#D92D20, #FF6B5E);
   --p1: light-dark(#F2590D, #FF8A3D);

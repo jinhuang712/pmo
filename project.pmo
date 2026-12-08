@@ -161,7 +161,7 @@ title: Phases of a checkpoint
 
 summary: a checkpoint moves through a life of its own, such as planning, implementation, testing and delivery
 
-status: idea
+status: agreed
 
 parent: method
 
@@ -724,7 +724,7 @@ title: Tasks before delivery
 
 summary: work a delivery needs that is neither a feature nor an issue, such as CI, e2e testing and evals; the kind `task` exists, and no doc or page shows it
 
-status: idea
+status: agreed
 
 parent: method
 
@@ -1172,6 +1172,35 @@ rank: n
 ---
 Proven on 2026-12-08: `ISSUES.md` of this project is written from its issues and bugs.
 
+== item-life
+kind: feature
+
+title: The life of an item
+
+summary: a state machine with one main line and the states beside it: on hold, halted, not planned and archived
+
+status: agreed
+
+parent: method
+
+rank: r
+
+---
+An item moves along one main line: idea, agreed, specced, building, claimed, verified. A claim that fails its proof goes back to building.
+
+Four states lie beside the line:
+
+| State | Means | Leads back |
+|---|---|---|
+| `on-hold` | we chose to wait | to the stage it left |
+| `halted` | something stopped it, and it cannot go on until that is solved | to the stage it left |
+| `not-planned` | we will not do it | no |
+| `archived` | it is verified or not planned, and out of the daily views | no |
+
+An item beside the line keeps the stage it left, so going on needs no guess about where it was.
+
+The page draws this as a map in the pane of an item, with the way the item took lit up.
+
 == keeping-items
 kind: feature
 
@@ -1269,11 +1298,14 @@ title: Milestones
 
 summary: a bar the project has to clear, such as a POC or an MVP, which works together with the checkpoints
 
-status: idea
+status: agreed
 
 parent: method
 
 rank: p
+
+---
+A milestone is a gate on the same road as the checkpoints, and not a second plan. It is cleared when every checkpoint before it is reached and its own bar is met. The owner chose this on 2026-12-08 over a milestone that picks features across checkpoints, which would be a second plan to keep in step with the first.
 
 == modules
 kind: feature
@@ -1316,15 +1348,17 @@ Proven on 2026-12-08: this project's five hand-written docs (`PROPOSAL.md`, `REA
 == no-hold-status
 kind: issue
 
-title: There is no status for work on hold
+title: There is no status for work on hold, halted or archived
 
-summary: a feature that is paused looks the same as one under way, so no view can set it apart; the page prototype treats an open feature with an open blocker as on hold
+summary: a feature that is paused or stuck looks the same as one under way, and a closed item can never leave the daily views
 
 status: agreed
 
-priority: P2
+priority: P1
 
 rank: zv
+
+link: relates item-life
 
 == no-install-path
 kind: issue
@@ -1765,7 +1799,7 @@ title: Releases
 
 summary: a release tag, and what was delivered with it
 
-status: idea
+status: agreed
 
 parent: method
 

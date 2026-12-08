@@ -1,7 +1,7 @@
 // The right pane: one item in full, a doc to read, or a design with its options.
 (function () {
   "use strict";
-  const { h, byId, kids, hashFor, out, into, row, ticks, plural, icon, P } = PMO;
+  const { h, byId, kids, hashFor, out, into, row, ticks, icon, P } = PMO;
   const COPIED_MS = 1200, RING = 16;
 
   // The ID is what a person tells an agent, so one click copies it.
@@ -27,8 +27,9 @@
   }
   function facts(it) {
     const dl = h("dl", { class: "facts" }), parent = byId[it.parent], group = PMO.progress(it).fs;
-    fact(dl, "Status", it.status ? [PMO.statusIcon(it.status), it.status] : "");
-    fact(dl, "Verified", group.length ? [PMO.ring(PMO.verified(group), group.length, RING), PMO.verified(group) + " of " + plural(group.length, "feature", "features")] : "");
+    // The map of its life says the status of an item, so only an item without one needs the word.
+    fact(dl, "Status", it.status && !PMO.hasLife(it) ? [PMO.markOf(it), PMO.isOpen(it) ? "ahead" : "cleared"] : "");
+    fact(dl, "Verified", group.length ? [PMO.ring(PMO.verified(group), group.length, RING), PMO.verified(group) + " of " + group.length] : "");
     fact(dl, "Priority", it.priority ? [PMO.prioIcon(it), it.priority] : "");
     fact(dl, "Class", it.class);
     fact(dl, "Effort", it.effort);
@@ -38,12 +39,12 @@
     fact(dl, "Was", it.was.join(", "));
     return dl;
   }
-  // What was dropped sits in a block that starts shut, as it does in the lists.
+  // What is put away sits in a block that starts shut, as it does in the lists.
   function section(root, title, items) {
     if (!items.length) { return; }
-    const live = items.filter((x) => !PMO.isDropped(x)), gone = items.filter(PMO.isDropped);
+    const live = items.filter((x) => !PMO.isAway(x)), toRow = (x) => row(x, { lead: PMO.markOf(x) });
     root.appendChild(h("h2", { class: "d-head", text: title + " " + live.length }));
-    PMO.add(root, [live.map((x) => row(x)), PMO.block("pane:" + PMO.state.id + ":" + title, PMO.statusIcon("not-planned"), gone.map((x) => row(x)), { cls: "head-block", shut: true })]);
+    PMO.add(root, [live.map(toRow), PMO.awayBlocks("pane:" + PMO.state.id + ":" + title, items, toRow, { cls: "head-block" })]);
   }
   function label(type) { return type[0].toUpperCase() + type.slice(1).replace("-", " "); }
   function links(root, it) {
@@ -61,8 +62,10 @@
     top(root, it.kind === "checkpoint" ? "checkpoint " + it.number : it.kind, it.id);
     root.appendChild(h("h1", { class: "d-title" }, ticks(it.title)));
     if (it.summary) { root.appendChild(h("p", { class: "d-lead" }, ticks(it.summary))); }
+    if (PMO.hasLife(it)) { root.appendChild(PMO.life(it)); }
     root.appendChild(facts(it));
     if (it.body) { root.appendChild(h("div", { class: "prose" }, PMO.markdown(it.body))); }
+    if (it.kind === "milestone") { section(root, "Needs", PMO.before(it)); }
     section(root, "Holds", PMO.openFirst((kids[it.id] || []).filter((k) => k.kind === it.kind)));
     links(root, it);
     section(root, "Referred to by", referredBy(it));

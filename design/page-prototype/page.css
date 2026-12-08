@@ -19,11 +19,13 @@ pre code { background: none; padding: 0; }
 .ring-track { stroke: var(--ink-3); opacity: .3; }
 .ring-arc { stroke: var(--verified); }
 .is-quiet { color: var(--ink-3); }
-.st-idea, .st-not-planned, .pr-p3 { color: var(--ink-3); }
-.st-agreed, .pr-p2 { color: var(--ink-2); }
+.st-idea, .st-not-planned, .st-archived, .pr-p3 { color: var(--ink-3); }
+.st-agreed, .st-on-hold, .pr-p2 { color: var(--ink-2); }
 .st-specced { color: var(--specced); }
 .st-building { color: var(--building); }
 .st-claimed { color: var(--claimed); }
+.st-halted { color: var(--halted); }
+.gate-mark { width: 22px; height: 22px; }
 .st-verified { color: var(--verified); }
 .pr-p0 { color: var(--p0); }
 .pr-p1 { color: var(--p1); }
@@ -69,6 +71,9 @@ pre code { background: none; padding: 0; }
 /* Dots on a line: the line after a full dot is solid, and the road ahead is dotted. */
 .steps { display: flex; }
 .step { flex: 1 1 0; min-width: 0; }
+.is-gate { flex: .62 1 0; }
+.step.is-now { flex: 1.5 1 0; }
+.gate-name { font-weight: 600; color: var(--ink); }
 .step:last-child { flex: none; }
 .step-dot { display: flex; align-items: center; }
 .step-dot::after { content: ""; flex: 1; margin: 0 8px; border-top: 2px dotted var(--ink-3); }
@@ -127,6 +132,17 @@ pre code { background: none; padding: 0; }
 .is-here .stop-num { font-weight: 650; }
 .is-reached .stop-num { color: var(--ink-3); }
 
+/* The phase of a checkpoint: four marks and a name, or the tag that shipped it. */
+.phase { display: inline-flex; align-items: center; gap: 3px; }
+.pip { width: 12px; height: 4px; border-radius: 2px; background: var(--line); }
+.is-on { background: var(--ink-2); }
+.phase-name { margin-left: 5px; }
+.tag { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); }
+.tag:hover { color: var(--ink); }
+/* A milestone is a gate across the road. */
+.gate-bar { flex: 0 1 auto; min-width: 0; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gate-line { flex: 1; min-width: 24px; border-top: 1.5px solid var(--line); }
+
 /* Each sort of item under a checkpoint has an edge around it, so that a problem is not read as a feature. */
 .block { --reach: 5px; margin: 8px -10px 0; padding: 3px 9px; border: 1px solid var(--line); border-radius: 8px; }
 
@@ -158,6 +174,15 @@ pre code { background: none; padding: 0; }
 .d-lead { font-size: 15px; line-height: 23px; color: var(--ink-2); margin-bottom: 22px; }
 .d-lead::first-letter { text-transform: uppercase; }
 .d-head { font-size: 13px; line-height: 20px; font-weight: 400; color: var(--ink-3); margin: 28px 0 4px; }
+/* The life of an item: the way it took is lit, and the rest of the map stays faint. */
+.life { display: block; width: 100%; max-width: 384px; margin: 0 -8px 18px; font-size: 11.5px; }
+.way { fill: none; stroke: var(--ink-3); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; opacity: .45; }
+.is-ahead.way { stroke-dasharray: 1 4; opacity: .9; }
+.is-lit.way { stroke: var(--ink); stroke-width: 1.6; opacity: 1; }
+.state { fill: var(--ink-3); }
+.is-past.state { fill: var(--ink-2); }
+.is-now.state { fill: var(--ink); font-weight: 650; }
+.state-now { fill: var(--wash); stroke: var(--ink); stroke-width: 1.2; }
 .facts { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px 0; font-size: 13px; margin-bottom: 22px; }
 .fact-name { color: var(--ink-3); }
 .fact-value { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -199,7 +224,9 @@ pre code { background: none; padding: 0; }
   .app, .app[data-shape] { display: block; height: auto; }
   .list, .app[data-shape] .list { padding: 28px 16px 72px; overflow: visible; }
   .lead { font-size: 21px; line-height: 27px; }
-  .row-note, .step-name { display: none; }
+  .row-note, .step-name, .gate-bar, .phase-name { display: none; }
+  .is-gate, .step.is-now { flex: 1 1 0; }
+  .step-say { padding-right: 0; }
   .stop { padding-left: 40px; }
   .detail, .app[data-shape] .detail { display: none; position: fixed; inset: 0; z-index: 5; background: var(--bg); border: 0; padding: 20px 16px 72px; }
   .app[data-open] .detail, .app[data-shape][data-open] .detail { display: block; }

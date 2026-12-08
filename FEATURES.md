@@ -46,10 +46,11 @@ Features
     ├── ✅ 5.3 Class and effort — what a feature is worth and how large it is, for a view that weighs one against the other  [class-and-effort]
     ├── ✅ 5.4 Tags — a free label a person adds with a command  [tags]
     ├── 💭 5.5 A preset others can write — another method on the same engine  [custom-preset]
-    ├── 💭 5.6 Tasks before delivery — work a delivery needs that is neither a feature nor an issue, such as CI, e2e testing and evals; the kind `task` exists, and no doc or page shows it  [delivery-tasks]
-    ├── 💭 5.7 Phases of a checkpoint — a checkpoint moves through a life of its own, such as planning, implementation, testing and delivery  [checkpoint-phases]
-    ├── 💭 5.8 Milestones — a bar the project has to clear, such as a POC or an MVP, which works together with the checkpoints  [milestones]
-    └── 💭 5.9 Releases — a release tag, and what was delivered with it  [releases]
+    ├── ⬜ 5.6 Tasks before delivery — work a delivery needs that is neither a feature nor an issue, such as CI, e2e testing and evals; the kind `task` exists, and no doc or page shows it  [delivery-tasks]
+    ├── ⬜ 5.7 Phases of a checkpoint — a checkpoint moves through a life of its own, such as planning, implementation, testing and delivery  [checkpoint-phases]
+    ├── ⬜ 5.8 Milestones — a bar the project has to clear, such as a POC or an MVP, which works together with the checkpoints  [milestones]
+    ├── ⬜ 5.9 Releases — a release tag, and what was delivered with it  [releases]
+    └── ⬜ 5.10 The life of an item — a state machine with one main line and the states beside it: on hold, halted, not planned and archived  [item-life]
 ```
 
 ---
@@ -471,27 +472,55 @@ another method on the same engine
 ### 5.6 Tasks before delivery
 <a id="delivery-tasks"></a>
 
-`delivery-tasks` · 💭 idea
+`delivery-tasks` · ⬜ agreed
 
 work a delivery needs that is neither a feature nor an issue, such as CI, e2e testing and evals; the kind `task` exists, and no doc or page shows it
 
 ### 5.7 Phases of a checkpoint
 <a id="checkpoint-phases"></a>
 
-`checkpoint-phases` · 💭 idea
+`checkpoint-phases` · ⬜ agreed
 
 a checkpoint moves through a life of its own, such as planning, implementation, testing and delivery
 
 ### 5.8 Milestones
 <a id="milestones"></a>
 
-`milestones` · 💭 idea
+`milestones` · ⬜ agreed
 
 a bar the project has to clear, such as a POC or an MVP, which works together with the checkpoints
+
+A milestone is a gate on the same road as the checkpoints, and not a second plan. It is cleared when every checkpoint before it is reached and its own bar is met. The owner chose this on 2026-12-08 over a milestone that picks features across checkpoints, which would be a second plan to keep in step with the first.
 
 ### 5.9 Releases
 <a id="releases"></a>
 
-`releases` · 💭 idea
+`releases` · ⬜ agreed
 
 a release tag, and what was delivered with it
+
+### 5.10 The life of an item
+<a id="item-life"></a>
+
+`item-life` · ⬜ agreed
+
+a state machine with one main line and the states beside it: on hold, halted, not planned and archived
+
+An item moves along one main line: idea, agreed, specced, building, claimed, verified. A claim that fails its proof goes back to building.
+
+Four states lie beside the line:
+
+| State | Means | Leads back |
+|---|---|---|
+| `on-hold` | we chose to wait | to the stage it left |
+| `halted` | something stopped it, and it cannot go on until that is solved | to the stage it left |
+| `not-planned` | we will not do it | no |
+| `archived` | it is verified or not planned, and out of the daily views | no |
+
+An item beside the line keeps the stage it left, so going on needs no guess about where it was.
+
+The page draws this as a map in the pane of an item, with the way the item took lit up.
+
+**Relates** (1):
+
+- ⬜ [14 There is no status for work on hold, halted or archived](ISSUES.md#no-hold-status)

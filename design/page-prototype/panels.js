@@ -1,12 +1,11 @@
-// The panels that list work: the roadmap, the features, the issues and the search.
+// The panels that list work: the features, the tasks, the issues and the search. The roadmap is in road.js.
 (function () {
   "use strict";
-  const { h, add, state, hashFor, isClosed, isOpen, isDropped, prio, ofKind, out, into, openFirst, plural, byStage, kids, P } = PMO;
-  const { row, parent, block, icon, statusIcon, prioMark, ring, lead, meter, steps, bar, head, empty } = PMO;
-  const NODE = 28, SMALL = 16;
+  const { h, add, state, isClosed, isOpen, isAway, prio, ofKind, out, into, openFirst, plural, byStage, kids, P } = PMO;
+  const { row, parent, block, awayBlocks, icon, statusIcon, prioMark, ring, lead, meter, bar, head, empty } = PMO;
+  const SMALL = 16;
 
   function verified(items) { return items.filter((it) => it.status === "verified").length; }
-  function droppedMark() { return statusIcon("not-planned"); }
   // One part of the bar for each stage. A stage that holds nothing gets no part.
   function stageSegs(items) {
     return P.statuses.map((s) => {
@@ -15,79 +14,28 @@
     });
   }
 
-  /* ---- Roadmap: a road from the top down. It starts where the project stands now and runs on to what is ahead, on a broken line.
-     What is reached follows on a solid line, quieter. Under a checkpoint each sort of item has a block of its own: the issues that
-     block it, its features on hold, its other features, and what was dropped, which starts shut. ---- */
-  const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
-  // A dropped feature is not owed, so it does not count towards its checkpoint.
-  function progress(cp) { const fs = out(cp, "delivers").filter((f) => !isDropped(f)); return { fs, done: verified(fs) }; }
-  function blockers(it) { return into(it, "blocks").filter(isOpen); }
-  // pmo has no status for work on hold yet, so a feature is on hold when it is open and an open item blocks it.
-  function isHeld(it) { return isOpen(it) && blockers(it).length > 0; }
-  // How much of a checkpoint is done, from 0 to 1. A checkpoint with no feature of its own is whole once it is reached.
-  function share(cp) { const { fs, done } = progress(cp); return fs.length ? done / fs.length : Number(isClosed(cp.status)); }
-  // The bar says this in parts. The sentence is kept for a reader who cannot see the bar.
-  function roadmapSaid(cps, here) {
-    const reached = cps.filter((c) => isClosed(c.status)).length;
-    if (reached === cps.length) { return "Every checkpoint is reached."; }
-    const { fs, done } = progress(here), bl = blockers(here).length;
-    const name = "The " + (ORDINALS[cps.indexOf(here)] || "next");
-    const where = fs.length ? " has " + done + " of its " + plural(fs.length, "feature", "features") + " verified" : " is " + here.status;
-    return reached + " of " + cps.length + " checkpoints are reached. " + name + where + (bl ? ", and " + plural(bl, "open item blocks", "open items block") + " it." : ".");
-  }
-  function roadSteps(cps, here) {
-    return cps.map((cp) => ({ part: share(cp), num: cp.number, name: cp.title, href: hashFor({ id: cp.id }), now: cp === here }));
-  }
-  function node(cp, fs, done) {
-    const said = fs.length ? done + " of " + fs.length + " verified" : cp.status;
-    return h("span", { class: "stop-node" }, ring(share(cp), 1, NODE, said), h("span", { class: "stop-num", text: cp.number }));
-  }
-  function stopClass(cp, here) {
-    if (cp === here) { return "stop is-here"; }
-    return isClosed(cp.status) ? "stop is-reached" : "stop";
-  }
-  function stop(cp, here) {
-    const { fs, done } = progress(cp), gone = out(cp, "delivers").filter(isDropped);
-    const box = h("section", { class: stopClass(cp, here) }, node(cp, fs, done), parent(cp, { note: cp.summary }));
-    if (PMO.isFolded(cp.id)) { return box; }
-    const rows = (items) => items.map((it) => row(it)), look = { cls: "head-block", box: true };
-    add(box, [
-      block(cp.id + ":blockers", icon("issues", { title: "blocks this checkpoint" }), rows(blockers(cp)), look),
-      block(cp.id + ":held", icon("hold", { title: "on hold" }), rows(fs.filter(isHeld)), look),
-      block(cp.id + ":features", icon("features", { title: "features" }), rows(openFirst(fs.filter((f) => !isHeld(f)))), look),
-      block(cp.id + ":dropped", droppedMark(), rows(gone), Object.assign({ shut: true }, look))]);
-    return box;
-  }
-  function roadmap(root) {
-    const cps = ofKind("checkpoint"), here = PMO.current();
-    if (!cps.length) { root.appendChild(empty("This project has no checkpoint yet. Add the first one:", "pmo add checkpoint \"<what is true when it is reached>\"")); return; }
-    steps(root, roadmapSaid(cps, here), roadSteps(cps, here));
-    root.appendChild(h("div", { class: "road" }, cps.filter(isOpen).map((cp) => stop(cp, here))));
-    root.appendChild(h("div", { class: "road road-behind" }, cps.filter((cp) => !isOpen(cp)).map((cp) => stop(cp, here))));
-  }
-
-  /* ---- Features: the tree of what the project does. What was dropped leaves the tree for a block that starts shut. ---- */
+  /* ---- Features: the tree of what the project does. What is put away leaves the tree for a block that starts shut. ---- */
   function hasOpen(it) { return isOpen(it) || (kids[it.id] || []).some(hasOpen); }
   function openWorkFirst(items) { return items.toSorted((a, b) => hasOpen(b) - hasOpen(a) || a.pos - b.pos); }
   function subFeatures(it) { return openWorkFirst((kids[it.id] || []).filter((k) => k.kind === "feature")); }
   function branch(it, depth, hide) {
-    if (isDropped(it) || (hide && !hasOpen(it))) { return []; }
+    if (isAway(it) || (hide && !hasOpen(it))) { return []; }
     return [row(it, { depth: depth, note: it.summary })].concat(subFeatures(it).flatMap((k) => branch(k, depth + 1, hide)));
   }
-  // The dropped features under an item. A dropped feature takes what is under it along.
-  function droppedUnder(it) { return subFeatures(it).flatMap((k) => (isDropped(k) ? [k] : droppedUnder(k))); }
+  // The features put away under an item. Such a feature takes what is under it along.
+  function awayUnder(it) { return subFeatures(it).flatMap((k) => (isAway(k) ? [k] : awayUnder(k))); }
   function featureGroup(top, hide) {
-    const subs = subFeatures(top).filter((k) => !isDropped(k));
+    const subs = subFeatures(top).filter((k) => !isAway(k));
     const mark = subs.length ? ring(verified(subs), subs.length, SMALL, verified(subs) + " of " + subs.length + " verified") : statusIcon(top.status);
-    const gone = hide ? [] : droppedUnder(top).map((k) => row(k, { depth: 1, note: k.summary }));
+    const gone = hide ? [] : awayUnder(top);
     return h("section", { class: "tree" }, parent(top, { lead: mark, note: top.summary }),
-      PMO.isFolded(top.id) ? null : [subs.flatMap((k) => branch(k, 1, hide)), block(top.id + ":dropped", droppedMark(), gone, { cls: "head-block head-in", shut: true })]);
+      PMO.isFolded(top.id) ? null : [subs.flatMap((k) => branch(k, 1, hide)), awayBlocks(top.id, gone, (k) => row(k, { depth: 1, note: k.summary }), { cls: "head-block head-in" })]);
   }
   function featureList(root) {
     const hide = PMO.openOnly(), tops = ofKind("feature").filter((f) => !PMO.byId[f.parent] || PMO.byId[f.parent].kind !== "feature");
-    const live = tops.filter((t) => !isDropped(t) && (!hide || hasOpen(t))), gone = hide ? [] : tops.filter(isDropped);
+    const live = tops.filter((t) => !isAway(t) && (!hide || hasOpen(t))), gone = hide ? [] : tops.filter(isAway);
     if (!live.length && !gone.length) { root.appendChild(empty("Every feature is verified.")); return; }
-    add(root, [openWorkFirst(live).map((t) => featureGroup(t, hide)), block("features:dropped", droppedMark(), gone.map((t) => row(t, { note: t.summary })), { shut: true })]);
+    add(root, [openWorkFirst(live).map((t) => featureGroup(t, hide)), awayBlocks("features", gone, (t) => row(t, { note: t.summary }))]);
   }
   function featuresSaid(all) {
     const open = all.filter(isOpen);
@@ -101,20 +49,37 @@
     ({ list: featureList, board: (r) => PMO.board(r, ["feature"]), matrix: PMO.matrix })[view](root);
   }
 
-  /* ---- Issues: the open problems, the worst first. What is closed follows, and what was dropped starts shut. ---- */
+  /* ---- Tasks: the work a delivery needs that is neither a feature nor an issue, under the checkpoint that needs it ---- */
+  function taskList(root, all) {
+    const hide = PMO.openOnly(), shown = all.filter((t) => !isAway(t) && (!hide || isOpen(t))), owner = (t) => into(t, "delivers")[0];
+    openFirst(ofKind("checkpoint")).concat([undefined]).forEach((cp) => {
+      const rows = openFirst(shown.filter((t) => owner(t) === cp));
+      if (rows.length) { add(root, [head(cp ? [PMO.markOf(cp), cp.title] : "No checkpoint"), rows.map((t) => row(t, { note: t.summary }))]); }
+    });
+    if (!hide) { add(root, awayBlocks("tasks", all, (t) => row(t, { note: t.summary }))); }
+  }
+  function tasks(root) {
+    const all = ofKind("task");
+    if (!all.length) { root.appendChild(empty("This project has no task yet. Add work that a delivery needs, such as a CI run, an end-to-end test or an eval:", "pmo add task \"<what has to pass>\"")); return; }
+    meter(root, verified(all) + " of " + plural(all.length, "task is", "tasks are") + " verified.", stageSegs(all));
+    bar(root, ["list", "board"], true);
+    if (state.view === "board") { PMO.board(root, ["task"]); } else { taskList(root, all); }
+  }
+
+  /* ---- Issues: the open problems, the worst first. What is closed follows, and what is put away starts shut. ---- */
   // An issue that blocks a checkpoint says which, behind the symbol of the roadmap.
   function issueRow(it) {
     const blocks = out(it, "blocks").map((t) => h("span", { class: "row-rel" }, icon("roadmap", { title: "blocks" }), t.title));
     return row(it, { note: it.summary, meta: [blocks, it.kind === "bug" ? icon("bug", { title: "bug", cls: "is-quiet" }) : null] });
   }
   function issueList(root, all) {
-    const open = all.filter(isOpen), done = all.filter((it) => isClosed(it.status) && !isDropped(it));
+    const open = all.filter(isOpen), done = all.filter((it) => isClosed(it.status) && !isAway(it));
     P.priorities.concat([""]).forEach((p) => {
       const rows = open.filter((it) => it.priority === p);
       if (rows.length) { root.appendChild(head(p ? [prioMark(p), p] : "No priority")); rows.forEach((it) => root.appendChild(issueRow(it))); }
     });
     if (PMO.openOnly()) { return; }
-    add(root, [block("issues:closed", statusIcon("verified"), done.map(issueRow)), block("issues:dropped", droppedMark(), all.filter(isDropped).map(issueRow), { shut: true })]);
+    add(root, [block("issues:closed", statusIcon("verified"), done.map(issueRow), { one: "verified" }), awayBlocks("issues", all, issueRow)]);
   }
   function issuesSaid(open) {
     const urgent = open.filter((it) => prio(it) <= 1).length, blocking = open.filter((it) => out(it, "blocks").length).length;
@@ -154,14 +119,14 @@
     lead(root, plural(hits.length, "item mentions", "items mention") + " “" + state.q + "”.");
     P.kinds.forEach((k) => {
       const rows = hits.filter((it) => it.kind === k.name);
-      if (rows.length) { root.appendChild(head(k.name)); openFirst(rows).forEach((it) => root.appendChild(row(it, { note: around(it, words[0]) }))); }
+      if (rows.length) { root.appendChild(head(k.name)); openFirst(rows).forEach((it) => root.appendChild(row(it, { lead: PMO.markOf(it), note: around(it, words[0]) }))); }
     });
   }
 
-  Object.assign(PMO, { progress, blockers, verified });
+  PMO.verified = verified;
   Object.assign(PMO.panels, {
-    roadmap: { render: roadmap, pick: () => (PMO.current() || {}).id },
     features: { render: features, wide: () => state.view === "board" || state.view === "matrix" },
+    tasks: { render: tasks, wide: () => state.view === "board" },
     issues: { render: issues, wide: () => state.view === "board" },
     search: { render: search },
   });

@@ -11,17 +11,18 @@
       h("span", { class: "tile-title" }, ticks(it.title)),
       h("span", { class: "tile-meta" }, said, it.kind === "bug" ? icon("bug", { title: "bug", cls: "is-quiet" }) : null, prioIcon(it)));
   }
-  // The columns follow the stages, so the open ones come first and the closed ones last and quiet. The column of what was dropped starts shut.
+  // The columns follow the stages, so the open ones come first and the closed ones last and quiet. A column of what is put away starts shut.
   function column(s, rows) {
-    const key = "board:" + s.name, shuts = s.name === "not-planned" && rows.length > 0;
+    const key = "board:" + s.name, shuts = PMO.isAway({ status: s.name }) && rows.length > 0;
     return h("section", { class: "col" },
       h("h2", { class: "col-head" + (s.closed ? " is-quiet" : "") }, statusIcon(s.name), s.name, h("span", { class: "col-count", text: rows.length || "" }), shuts ? PMO.arrow(key, true) : null),
       shuts && PMO.isFolded(key, true) ? null : rows.map(tile));
   }
   function board(root, kinds) {
     const items = ofKind(...kinds).filter((it) => it.status), hide = PMO.openOnly();
-    const cols = P.statuses.filter((s) => !(hide && s.closed))
-      .map((s) => column(s, items.filter((it) => it.status === s.name).toSorted((a, b) => prio(a) - prio(b) || a.pos - b.pos)));
+    // A state beside the main line gets a column only while something is in it.
+    const at = (s) => items.filter((it) => it.status === s.name).toSorted((a, b) => prio(a) - prio(b) || a.pos - b.pos);
+    const cols = P.statuses.filter((s) => !(hide && s.closed) && (!s.side || at(s).length)).map((s) => column(s, at(s)));
     root.appendChild(h("div", { class: "board" }, cols));
   }
 

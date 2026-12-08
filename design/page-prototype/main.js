@@ -4,7 +4,7 @@
   const { h, state, hashFor, DATA } = PMO;
   const app = document.getElementById("app"), top = document.getElementById("top"), mid = document.getElementById("mid"), side = document.getElementById("side");
   const narrow = window.matchMedia("(max-width: 900px)"), dark = window.matchMedia("(prefers-color-scheme: dark)");
-  const PANELS = ["roadmap", "features", "issues", "designs", "docs"];
+  const PANELS = ["roadmap", "features", "tasks", "issues", "designs", "docs"];
   const FRESH = { id: "", view: "", q: "", open: "" };
   let search = null, theme = null;
 
@@ -44,7 +44,7 @@
   }
   function foot() {
     return h("p", { class: "foot" }, h("span", { text: "Written from project.pmo on " + DATA.generated }),
-      h("span", { text: "j and k move, / searches, 1 to 5 switch the panel, t changes the theme" }));
+      h("span", { text: "j and k move, / searches, 1 to 6 switch the panel, t changes the theme" }), h("span", { text: window.PMO_PLAN.note }));
   }
   function draw() {
     PMO.readHash();
@@ -62,7 +62,7 @@
     side.scrollTop = 0;
   }
 
-  /* ---- keys: j and k move, / searches, 1 to 5 switch the panel, t changes the theme, Esc closes ---- */
+  /* ---- keys: j and k move, / searches, 1 to 6 switch the panel, t changes the theme, Esc closes ---- */
   function step(by) {
     const rows = Array.from(mid.querySelectorAll("[data-id]")).filter((a) => a.offsetParent);
     const at = rows.findIndex((a) => a.getAttribute("aria-current")), next = rows[Math.max(0, Math.min(rows.length - 1, at + by))];

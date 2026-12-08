@@ -21,7 +21,7 @@ Issues
 ├── ⬜ 11 pmo does not manage designs and prototypes — a design question, its options and its prototype files have no kind, so they live in a conversation or in a loose file  [designs-unmanaged]
 ├── ⬜ 12 The page shows every kind in one tree — the tree should show the roadmap only, and features and issues each need a panel of their own  [page-tree-mixes-kinds]
 ├── ⬜ 13 The page's design did not pass its first reader — read by the owner on 2026-12-08 and found poor; the owner picked the workbench of three directions, rejected its first drawing as stock dashboard parts, and it is drawn again in design/page-prototype  [page-design-rejected]
-└── ⬜ 14 There is no status for work on hold — a feature that is paused looks the same as one under way, so no view can set it apart; the page prototype treats an open feature with an open blocker as on hold  [no-hold-status]
+└── ⬜ 14 There is no status for work on hold, halted or archived — a feature that is paused or stuck looks the same as one under way, and a closed item can never leave the daily views  [no-hold-status]
 ```
 
 ---
@@ -183,12 +183,16 @@ read by the owner on 2026-12-08 and found poor; the owner picked the workbench o
 
 ---
 
-### 14 There is no status for work on hold
+### 14 There is no status for work on hold, halted or archived
 <a id="no-hold-status"></a>
 
-`no-hold-status` · ⬜ agreed · P2
+`no-hold-status` · ⬜ agreed · P1
 
-a feature that is paused looks the same as one under way, so no view can set it apart; the page prototype treats an open feature with an open blocker as on hold
+a feature that is paused or stuck looks the same as one under way, and a closed item can never leave the daily views
+
+**Relates** (1):
+
+- ⬜ [5.10 The life of an item](FEATURES.md#item-life)
 
 ## Bugs
 

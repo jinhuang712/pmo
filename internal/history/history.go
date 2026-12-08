@@ -5,6 +5,7 @@ package history
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"fmt"
 	"io"
 	"os/exec"
@@ -45,33 +46,59 @@ type Git func(args ...string) *exec.Cmd
 // Read gives the times of the items of cur, the store as it is on disk at path. What is not committed yet counts as changed now.
 // Outside git, and when git cannot answer, there are no times.
 func Read(git Git, path string, cur *store.Model, now time.Time) map[string]*Times {
-	versions, whole, err := list(git, filepath.Base(path))
-	if err != nil || len(versions) == 0 {
+	p, err := find(git, filepath.Base(path))
+	if err != nil {
 		return nil
 	}
-	w := &walk{times: map[string]*Times{}, last: store.New()}
-	err = readAll(git, versions, func(v version, m *store.Model) {
-		w.step(m, v.at)
-		if !whole {
-			w.forgetAdded()
-			whole = true
-		}
-	})
-	if err != nil {
+	w := p.walked()
+	if w == nil {
 		return nil
 	}
 	w.step(cur, now.Unix())
 	return w.times
 }
 
-// list names the versions of the store on this branch, the oldest first, and says whether they are all of them.
-// A merge counts as one step, at the time it was made, since that is when its changes came to this branch.
-func list(git Git, file string) (versions []version, whole bool, err error) {
-	out, err := git("log", "--first-parent", "--format=%H %at", "--", file).Output()
-	if err != nil {
-		return nil, false, err
+// walked goes through the versions of the store up to the commit that is checked out, or through those that are
+// new since the last time. It gives nothing when there is none.
+func (p place) walked() *walk {
+	if old, w := p.remember(); old != nil {
+		if blob, err := p.walk(w, old.Commit+".."+p.head); err == nil {
+			if old.Commit != p.head {
+				p.keep(w, cmp.Or(blob, old.Blob))
+			}
+			return w
+		}
 	}
-	prefix, err := git("rev-parse", "--show-prefix").Output()
+	w := &walk{times: map[string]*Times{}, last: store.New()}
+	blob, err := p.walk(w, p.head)
+	if err != nil || blob == "" {
+		return nil
+	}
+	p.keep(w, blob)
+	return w
+}
+
+// walk takes the walk through the versions of the store in a range of commits, and names the last one.
+func (p place) walk(w *walk, commits string) (last string, err error) {
+	versions, whole, err := p.list(commits)
+	if err != nil || len(versions) == 0 {
+		return "", err
+	}
+	err = readAll(p.git, versions, func(v version, m *store.Model) {
+		last = v.blob
+		w.step(m, v.at)
+		if !whole {
+			w.forgetAdded()
+			whole = true
+		}
+	})
+	return last, err
+}
+
+// list names the versions of the store in a range of commits, the oldest first, and says whether they are all of them.
+// A merge counts as one step, at the time it was made, since that is when its changes came to this branch.
+func (p place) list(commits string) (versions []version, whole bool, err error) {
+	out, err := p.git("log", "--first-parent", "--format=%H %at", commits, "--", ":/"+p.store).Output()
 	if err != nil {
 		return nil, false, err
 	}
@@ -82,9 +109,9 @@ func list(git Git, file string) (versions []version, whole bool, err error) {
 		if err != nil {
 			return nil, false, err
 		}
-		all = append(all, version{blob: sha + ":" + strings.TrimSpace(string(prefix)) + file, at: seconds})
+		all = append(all, version{blob: sha + ":" + p.store, at: seconds})
 	}
-	return newest(git, all)
+	return newest(p.git, all)
 }
 
 // newest keeps the versions that fit in maxBytes, and turns them round so that the oldest comes first.

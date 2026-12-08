@@ -26,21 +26,22 @@ func (c *call) dashboard() error {
 	if err := c.need(pos, 0, 0, "no arguments"); err != nil {
 		return err
 	}
-	return c.read(func(path string, x *index.Index) error {
-		dir := filepath.Dir(path)
-		file, err := c.writePage(x, path, out)
-		if err != nil {
-			return err
-		}
-		if err := ignorePage(dir, out); err != nil {
-			return err
-		}
-		if c.json {
-			return c.printJSON(map[string]string{"path": file})
-		}
-		c.printf("%s\n", file)
-		return nil
-	})
+	path, err := c.storePath()
+	if err != nil {
+		return err
+	}
+	file, err := c.writePage(path, out)
+	if err != nil {
+		return err
+	}
+	if err := ignorePage(filepath.Dir(path), out); err != nil {
+		return err
+	}
+	if c.json {
+		return c.printJSON(map[string]string{"path": file})
+	}
+	c.printf("%s\n", file)
+	return nil
 }
 
 // ignorePage keeps the page that dashboard writes by default out of git, since it is a view for one moment and not a doc.
@@ -55,18 +56,12 @@ func ignorePage(dir, out string) error {
 }
 
 // writePage makes the page and writes it, and says where.
-func (c *call) writePage(x *index.Index, path, out string) (string, error) {
-	m, err := store.Load(path)
-	if err != nil {
-		return "", fail("%v", err)
-	}
-	dir, now := filepath.Dir(path), time.Now()
-	git := func(args ...string) *exec.Cmd { return gitCmd(dir, args...) }
-	page, err := views.Page(x, c.p, views.PageInput{Project: projectName(dir), Dir: dir, Now: now, Times: history.Read(git, path, m, now)})
+func (c *call) writePage(path, out string) (string, error) {
+	page, err := c.makePage(path)
 	if err != nil {
 		return "", err
 	}
-	file, err := c.pagePath(dir, out)
+	file, err := c.pagePath(filepath.Dir(path), out)
 	if err != nil {
 		return "", err
 	}
@@ -77,6 +72,26 @@ func (c *call) writePage(x *index.Index, path, out string) (string, error) {
 		return "", fail("%v", err)
 	}
 	return file, nil
+}
+
+// makePage makes the page. The stamp is taken before the store is read, so a change in between leaves a page that counts as behind.
+func (c *call) makePage(path string) ([]byte, error) {
+	stamp, err := storeStamp(path)
+	if err != nil {
+		return nil, err
+	}
+	m, err := store.Load(path)
+	if err != nil {
+		return nil, fail("%v", err)
+	}
+	x, err := index.Build(m, c.p)
+	if err != nil {
+		return nil, err
+	}
+	defer x.Close()
+	dir, now := filepath.Dir(path), time.Now()
+	git := func(args ...string) *exec.Cmd { return gitCmd(dir, args...) }
+	return views.Page(x, c.p, views.PageInput{Project: projectName(dir), Dir: dir, Now: now, Stamp: stamp, Times: history.Read(git, path, m, now)})
 }
 
 // pagePath says where the page goes: the file asked for, taken from the folder the command runs in, or the default next to the store.

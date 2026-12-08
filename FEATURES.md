@@ -434,7 +434,7 @@ a page that shows the same items to a person
 **Relates** (2):
 
 - ✅ [6 The dashboard misread a large plan](ISSUES.md#dashboard-at-scale)
-- 💭 [26 The dashboard goes stale until an agent writes it again](ISSUES.md#dashboard-goes-stale)
+- ✅ [26 The dashboard goes stale until an agent writes it again](ISSUES.md#dashboard-goes-stale)
 
 ### 3.6 A doc for issues and bugs
 <a id="issue-doc"></a>

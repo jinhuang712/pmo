@@ -149,7 +149,12 @@ func (a *app) dispatch(args []string) error {
 	}
 	for _, cmd := range commands {
 		if cmd.name == name {
-			return cmd.run(&call{app: a, name: name, args: rest})
+			c := &call{app: a, name: name, args: rest}
+			err := cmd.run(c)
+			if err == nil && keepsPage(name) {
+				c.keepPage()
+			}
+			return err
 		}
 	}
 	return usageErr("unknown command %q; run `pmo help`", name)

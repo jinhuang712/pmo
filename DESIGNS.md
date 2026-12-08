@@ -12,7 +12,7 @@ Designs
 ├── 4 A symbol or a place says what it can, and words are kept for names — a shape is seen at once, and a word has to be read  [form-before-words]
 ├── 5 A status is a square, drawn the same everywhere — the box stays, and what is drawn in it says how far the item has come  [square-status]
 ├── 6 A checkpoint is a solid square with its number, and a milestone is a small square in brackets — the two stand on one line, and a person has to tell them apart at a glance  [road-symbols]
-├── 7 The dashboard is one file that loads nothing — it can be sent to anyone, and it still opens in ten years  [one-file-page]
+├── 7 The dashboard is one file that loads nothing but itself — it can be sent to anyone, and it still opens in ten years  [one-file-page]
 ├── 8 A look in doubt is drawn as three options before it is built — the owner judges a picture in seconds, and a built page that misses costs a day  [three-options-first]
 └── 9 An opened item takes more than half of the page — the list has the room until something is opened, and then the text has it  [opened-item-wide]
 ```
@@ -77,12 +77,14 @@ the two stand on one line, and a person has to tell them apart at a glance
 
 ---
 
-## 7 The dashboard is one file that loads nothing
+## 7 The dashboard is one file that loads nothing but itself
 <a id="one-file-page"></a>
 
 `one-file-page`
 
 it can be sent to anyone, and it still opens in ten years
+
+An open page may look at its own file on this machine, to see whether pmo has written it again. It reaches no network.
 
 ---
 

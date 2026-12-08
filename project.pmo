@@ -511,12 +511,19 @@ was: cli-pmo-html
 ---
 Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. The roadmap shows the work of the checkpoint the project is at, and the others are folded until they are opened. Decisions and designs stand under their first tag. A project with modules can be read one module at a time, and the search looks in titles, summaries, bodies, IDs and tags.
 
-The file holds everything it needs, loads nothing from a network and is read with any browser:
+The file holds everything it needs, loads nothing but itself and is read with any browser:
 
 - **Pictures** that hang on items, and those of the project that a text shows, are inside the file, up to 2 MB each and 16 MB in all. Any other file is named with its path and size.
 - **Times** come from the git history of the store on the current branch, since the store keeps none. A change that is not committed counts as made now, and outside git there are no times.
 
 `--out <file>` names the file. Without it, the file is `pmo.html` next to the store, which `init` adds to `.gitignore`: it is a view for one moment and not a doc of the project.
+
+Once `pmo.html` is there, it stays up to date:
+
+- **Every command** that ends well writes it again when the store has changed since, also when git changed it. Only the two merge drivers leave it alone. A file of that name that pmo did not write is never touched, and neither is a page made with `--out`.
+- **An open page** on this machine loads itself again when its file has changed. It looks at the file when the reader comes back to it, and every 5 seconds while it is in sight and the reader works in another window.
+
+To be quick, pmo keeps the times it has read in `pmo-times.json` in the git folder. The file can be deleted at any time.
 
 Prints the path of the file. pmo never opens it.
 
@@ -952,7 +959,9 @@ title: The dashboard goes stale until an agent writes it again
 
 summary: a person cannot refresh the page, and no change of the store does it for them
 
-status: idea
+status: verified
+
+proof: TestEveryCommandKeepsTheDashboardUpToDate
 
 priority: P1
 
@@ -961,9 +970,13 @@ rank: zzzzn
 link: relates html-page
 
 ---
-`pmo dashboard` writes the page, and since [[agents-run-pmo]] no person runs it. The page a person has open stays as it was until an agent writes it again, and nothing makes the agent do that.
+Found when [[agents-run-pmo]] was agreed: no person runs `pmo dashboard`, so the page a person had open stayed as it was until an agent wrote it again.
 
-Every change could write the page, as it writes the docs. On 2026-12-08 that took 0.06 s for this project. The time grows with the git history of the store, of which up to 256 MB is read, so a long history needs a cheaper way first.
+Built on 2026-12-08. Every command writes the page again when the store has changed, and an open page loads itself again where the reader was. With 400 commits of a store of 753 KB, `pmo dashboard` took 0.78 s before pmo kept what it had read of the history, and takes 0.05 s since. A change together with the page takes 0.08 s.
+
+Seen in headless Chrome only: the open page followed a change, kept its place and what was folded, and did not load again while nothing had changed.
+
+Left open: after a landing in git, the page of that checkout follows at the next `pmo` command there.
 
 == dashboard-other-browsers
 kind: task
@@ -2038,11 +2051,14 @@ rank: zzj
 == one-file-page
 kind: design
 
-title: The dashboard is one file that loads nothing
+title: The dashboard is one file that loads nothing but itself
 
 summary: it can be sent to anyone, and it still opens in ten years
 
 rank: zzzn
+
+---
+An open page may look at its own file on this machine, to see whether pmo has written it again. It reaches no network.
 
 == one-level
 kind: decision

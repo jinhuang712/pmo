@@ -57,16 +57,24 @@
     return h("p", { class: "foot" }, h("span", { text: "Written from project.pmo on " + DATA.generated }),
       h("span", { text: "j and k move, / searches, 1 to 8 switch the panel, t changes the theme" }));
   }
-  // The list stays where it was while the reader moves in it, and an item opened from elsewhere is brought into sight.
+  // Where the list stands before it is drawn again: how far it is scrolled, and the height of the row that the reader opens or closes.
+  // The line of the roadmap names a checkpoint too, so the last row with the ID is the one in the list.
+  function rowOf(id) { return Array.from(mid.querySelectorAll("[data-id]")).findLast((a) => a.dataset.id === id); }
+  function whereNow() {
+    const row = rowOf(state.id) || mid.querySelector("[aria-current=true][data-id]");
+    return { scroll: mid.scrollTop, id: row ? row.dataset.id : "", top: row ? row.getBoundingClientRect().top : 0 };
+  }
+  // That row stays under the pointer while the rest of the list changes round it, and an item opened from elsewhere is brought into sight.
   function settle(at) {
-    const now = [state.panel, state.view, state.q, state.module].join(" "), row = mid.querySelector("[aria-current=true][data-id]");
-    mid.scrollTop = now === kept ? at : 0;
+    const now = [state.panel, state.view, state.q, state.module].join(" "), same = now === kept, held = same && rowOf(at.id), row = rowOf(state.id);
+    mid.scrollTop = same ? at.scroll : 0;
+    if (held) { mid.scrollTop += held.getBoundingClientRect().top - at.top; }
     kept = now;
     if (state.id && row && !narrow.matches) { row.scrollIntoView({ block: "nearest" }); }
   }
   function draw() {
     PMO.readHash();
-    const panel = PMO.panels[state.panel] || PMO.panels.roadmap, shape = shapeOf(panel), at = mid.scrollTop;
+    const panel = PMO.panels[state.panel] || PMO.panels.roadmap, shape = shapeOf(panel), at = whereNow();
     app.dataset.shape = shape;
     app.toggleAttribute("data-open", !!state.id);
     markTop();

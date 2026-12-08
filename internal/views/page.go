@@ -6,6 +6,7 @@ import (
 	"html"
 	"path"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -24,6 +25,7 @@ type PageInput struct {
 	Project string
 	Dir     string // the folder of the store, where the files of the items are
 	Now     time.Time
+	Stamp   string                    // what the page shows, as Stamp names it
 	Times   map[string]*history.Times // when each item changed, by ID; nil outside git
 }
 
@@ -122,7 +124,8 @@ func Page(x *index.Index, p *preset.Preset, in PageInput) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := strings.Replace(shell, "{{TITLE}}", html.EscapeString(in.Project+" · pmo"), 1)
+	out := strings.Replace(shell, "{{STAMP}}", in.Stamp+" "+strconv.FormatInt(in.Now.UnixNano(), 10), 1)
+	out = strings.Replace(out, "{{TITLE}}", html.EscapeString(in.Project+" · pmo"), 1)
 	return []byte(strings.Replace(out, "{{DATA}}", string(raw), 1)), nil
 }
 

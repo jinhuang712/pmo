@@ -267,6 +267,55 @@ add decision "Facts over places" --tag how-it-draws
 	}
 }
 
+func TestEveryCommandKeepsTheDashboardUpToDate(t *testing.T) {
+	p := roadProject(t)
+	has := func(step, text string, want bool) {
+		t.Helper()
+		if strings.Contains(p.read("pmo.html"), text) != want {
+			t.Errorf("%s: the page holds %q: %v, want %v", step, text, !want, want)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(p.dir, "pmo.html")); err == nil {
+		t.Fatal("a command made a page that nobody asked for")
+	}
+	p.write("pmo.html", "mine")
+	p.add("feature", "Not for this file")
+	if got := p.read("pmo.html"); got != "mine" {
+		t.Fatalf("pmo wrote over a file that is not its page: %.40q", got)
+	}
+	p.pmoOK("dashboard")
+	p.add("feature", "Seen at once")
+	has("after a change", "Seen at once", true)
+	before := p.read("pmo.html")
+	p.pmoOK("list")
+	if p.read("pmo.html") != before {
+		t.Error("the page was written again with nothing new to show")
+	}
+	// git changes the store too, and the next command notices it
+	p.git("add", "-A")
+	p.git("commit", "-q", "-m", "x")
+	p.git("checkout", "-q", "-b", "side")
+	p.add("feature", "Only on the side")
+	p.git("commit", "-q", "-a", "-m", "y")
+	p.git("checkout", "-q", "-")
+	has("before any command", "Only on the side", true)
+	p.pmoOK("list")
+	has("after a command that reads", "Only on the side", false)
+}
+
+func TestAnOpenDashboardCanAskItsFileWhenItWasWritten(t *testing.T) {
+	p := roadProject(t)
+	p.pmoOK("dashboard")
+	p.write("frame.html", `<body><iframe src="pmo.html?look#stamp"></iframe><script>addEventListener("message", (e) => { document.body.append("heard " + e.data); });</script>`)
+	m := regexp.MustCompile(`<meta name="pmo-page" content="([0-9a-f]+ [0-9]+)">`).FindStringSubmatch(p.read("pmo.html"))
+	if m == nil {
+		t.Fatal("the page does not say when it was written")
+	}
+	if dom := dumpDOM(t, filepath.Join(p.dir, "frame.html"), ""); !strings.Contains(dom, "heard "+m[1]) {
+		t.Errorf("the frame did not hear %q:\n%s", m[1], dom)
+	}
+}
+
 func TestAWorktreeHasTheNameOfItsRepository(t *testing.T) {
 	p := roadProject(t)
 	p.git("add", "-A")

@@ -3,6 +3,8 @@ package e2e
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -100,6 +102,55 @@ func TestAMergeIsOneStepInTheHistory(t *testing.T) {
 	p.git("merge", "-q", "--no-ff", "-m", "merge", "side")
 	p.commitAt(300, "--amend")
 	p.wantTimes("one", "added 100, changed 300, idea 100, claimed 300")
+}
+
+// wantSameTimes compares the times that go on from the kept past with those of a full read.
+func (p *project) wantSameTimes(step, id string) {
+	p.t.Helper()
+	kept := p.times(id)
+	if err := os.Remove(filepath.Join(p.dir, ".git", "pmo-times.json")); err != nil {
+		p.t.Fatalf("%s: the past was not kept: %v", step, err)
+	}
+	if whole := p.times(id); kept != whole {
+		p.t.Errorf("%s: %s: %s from the kept past; want %s", step, id, kept, whole)
+	}
+}
+
+func TestTheKeptPastGivesTheTimesOfAFullRead(t *testing.T) {
+	p := newProject(t)
+	p.add("feature", "One")
+	p.commitAt(100)
+	p.wantSameTimes("the first commit", "one")
+	p.pmoOK("rename", "one", "uno")
+	p.pmoOK("set", "uno", "status=building")
+	p.commitAt(200)
+	p.wantSameTimes("a commit more", "uno")
+	p.write("other.txt", "x")
+	p.commitAt(210)
+	p.wantSameTimes("a commit without the store", "uno")
+	good := p.read("project.pmo")
+	p.write("project.pmo", "<<<<<<< ours\n"+good)
+	p.commitAt(220, "--no-verify")
+	p.write("project.pmo", good)
+	p.pmoOK("set", "uno", "status=claimed")
+	p.commitAt(230)
+	p.wantSameTimes("a version that does not parse", "uno")
+	main := strings.TrimSpace(p.git("branch", "--show-current"))
+	p.git("checkout", "-q", "-b", "side")
+	p.pmoOK("set", "uno", "status=verified")
+	p.commitAt(300)
+	p.wantSameTimes("another branch", "uno")
+	p.git("checkout", "-q", main)
+	p.wantSameTimes("back on the first branch", "uno")
+	p.git("checkout", "-q", "side")
+	p.times("uno") // the past is kept at a commit that the merge brings in from the side
+	p.git("checkout", "-q", main)
+	p.git("merge", "-q", "--no-ff", "-m", "merge", "side")
+	p.commitAt(400, "--amend")
+	p.wantSameTimes("a merge", "uno")
+	p.pmoOK("set", "uno", "summary=new words")
+	p.commitAt(500, "--amend")
+	p.wantSameTimes("a commit made again", "uno")
 }
 
 func TestNoTimesOutsideGit(t *testing.T) {

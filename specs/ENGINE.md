@@ -42,7 +42,7 @@ The numbers were measured on 2026-12-09 on the store of a real project with 697 
 | `pmo show` of one item | 14.4 ms | at most 8 ms | 6.8 ms, in `TestSpeedOfAPackedRealStore` |
 | `pmo list --open` | 13.8 ms | at most 9 ms | 6.1 ms, in `TestSpeedOfAPackedRealStore` |
 | `pmo summary` | 19.9 ms | at most 12 ms | 6.4 ms, in `TestSpeedOfAPackedRealStore` |
-| `pmo find` of a word | 27.2 ms | at most 15 ms | 14.2 ms, in `TestSpeedOfAPackedRealStore` |
+| `pmo find` of a word | 27.2 ms | at most 15 ms | 14.2 ms, in `TestSpeedOfAPackedRealStore`; 10.0 ms on 2026-12-10 without SQLite, on a busy machine where a program that only starts took 4.5 ms |
 | A read of a store with 5,591 items | 90 ms | at most 45 ms | 13.9 ms for `pmo list`, in `TestSpeedOfALargePackedStore` |
 | A write to a store with 5,591 items | 830 ms | at most 150 ms | 86.8 ms for `pmo set`, in `TestSpeedOfALargePackedStore` |
 | What git keeps of a young store after it packs | 2.54 times the text form | at most 1.5 times the text form | **missed**: 1.92 times on the 98 versions of pmo's own store; `TestRebaseShares` prints it and no test holds it, see the issue A young store costs git twice its text after a gc (`young-store-git-cost`) |
@@ -225,7 +225,7 @@ A real project is changed to the packed form only after all five are done.
 
 Six things the numbers showed, written down on 2026-12-09 so that the next change starts from them.
 
-- **The speed came from the index, not from the packing.** The same program answers `pmo show` in 6.4 ms on the text form and in 6.7 ms on the packed form. What it stopped doing is building every SQLite table for every command.
+- **The speed came from the index, not from the packing.** The same program answers `pmo show` in 6.4 ms on the text form and in 6.7 ms on the packed form. What it stopped doing is building every SQLite table for every command. On 2026-12-10 SQLite left the program altogether (pmo uses no SQLite (`no-sqlite`)): a search then took half the time, and the program was half the size.
 - **Packing makes the file small and leaves git where it was.** The file is under a third of its text. Once git has packed, git keeps 1.03 times what it kept for the text, since git packs the history of a text file well by itself.
 - **One file sets a floor for git.** Until git packs, every change stores the file whole, and 0.78 times the text is near what one file can reach. A base in a file of its own measured about an eighth. The owner chose one file (The store is one file that holds its pieces and their fingerprints (`one-file-of-pieces`)).
 - **A young store pays more in git.** It grows fast, so it writes a new base often: about 1.9 times its text after git packs (A young store costs git twice its text after a gc (`young-store-git-cost`)). Its changes left unpacked would reach 1.21 times, at the price of a file as large as its text.

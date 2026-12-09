@@ -2,7 +2,7 @@
 
 # The `.pmo` file format, versions 1 and 2, as text and packed
 
-`project.pmo` is the store of a project: one file in the repository root, kept in git, in text form or packed. It holds every item. pmo loads it into an in-memory SQLite database on each run and writes it back whole after a change. Nothing else is stored, so there is no cache to repair.
+`project.pmo` is the store of a project: one file in the repository root, kept in git, in text form or packed. It holds every item. pmo reads it on each run and writes it back whole after a change. Nothing else is stored, so there is no cache to repair.
 
 The format has two versions. The sections up to [Merging](#format-merging) describe version 1, and [Version 2](#format-version-2) says what version 2 changes. A store of version 2 may be packed, as [The packed form](#format-the-packed-form) says: the same content in a smaller file that pmo reads in parts.
 

@@ -10,7 +10,8 @@ In numbers, measured on 2026-12-09 on a real project with 697 items:
 |---|---|
 | The store against its text | 238 KB of 805 KB, under 30% |
 | `pmo show`, `pmo list --open`, `pmo summary` | 6 to 7 ms each, where a program that only starts takes 4 ms |
-| `pmo find` | 14 ms |
+| `pmo find` | 14 ms, and 10 ms since 2026-12-10, when SQLite left the program |
+| The program | 7.9 MB, with one library |
 | A read and a write of a store with 5,591 items | 14 ms and 87 ms |
 | What git keeps against the text form | 0.78 times before git packs, 1.03 times after |
 | The same for a young store, after git packs | about 1.9 times, over the limit of 1.5 |

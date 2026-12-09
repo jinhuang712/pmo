@@ -159,3 +159,25 @@ func TestNoTimesOutsideGit(t *testing.T) {
 	p.add("feature", "One")
 	p.wantTimes("one", "none")
 }
+
+// The upgrade moves every place in the work of a checkpoint from the items to the links, and changes no item for
+// the past; nor does a new place in version 2.
+func TestAHistoryAcrossTheUpgradeSeesNoChangeAtTheUpgrade(t *testing.T) {
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint "Near" --id near
+add feature "Ant" --id ant
+add feature "Bee" --id bee
+plan ant bee --in near --first
+`, "batch")
+	p.commitAt(100)
+	p.pmoOK("upgrade")
+	p.commitAt(200)
+	p.pmoOK("plan", "bee", "--first")
+	p.commitAt(300)
+	p.pmoOK("set", "bee", "title=Bee two")
+	p.commitAt(400)
+	p.wantTimes("near", "added 100, changed 100, idea 100")
+	p.wantTimes("ant", "added 100, changed 100, idea 100")
+	p.wantTimes("bee", "added 100, changed 400, idea 100")
+}

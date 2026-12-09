@@ -232,12 +232,32 @@ func (w *walk) before(it *store.Item) (string, *store.Item) {
 	return "", nil
 }
 
-// same reports whether nothing of an item changed. Its rank does not count: it changes when a neighbour moves.
+// same reports whether nothing of an item changed. Its rank does not count: it changes when a neighbour moves. Nor
+// does a place in the work of a checkpoint, on the item in version 1 or on a link in version 2, so the upgrade from
+// one to the other changes no item.
 func same(a, b *store.Item) bool {
 	x, y := *a, *b
 	x.Rank, y.Rank = "", ""
 	x.Step, y.Step = "", ""
+	x.LinkValues, y.LinkValues = withoutSteps(x.LinkValues), withoutSteps(y.LinkValues)
 	return reflect.DeepEqual(x, y)
+}
+
+// withoutSteps copies the values of the links without the step of each, and gives nil when nothing is left.
+func withoutSteps(vals map[store.Link][]store.KV) map[store.Link][]store.KV {
+	var out map[store.Link][]store.KV
+	for l, kvs := range vals {
+		for _, kv := range kvs {
+			if kv.Key == store.StepKey {
+				continue
+			}
+			if out == nil {
+				out = map[store.Link][]store.KV{}
+			}
+			out[l] = append(out[l], kv)
+		}
+	}
+	return out
 }
 
 // forgetAdded drops what the first version says when older ones were left out: an item in it may be older than it.

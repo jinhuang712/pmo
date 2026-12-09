@@ -1,0 +1,126 @@
+package engine
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/store"
+)
+
+// Link adds a relation of a type from one item to another. Adding one that is there changes nothing and is no
+// failure. Its result is a Linked.
+type Link struct{ From, Type, To string }
+
+// Unlink removes a relation. Removing one that is not there changes nothing. A target that names no item is still
+// removed when the link is there, so that a dangling link can be cleaned up. Its result is a Linked.
+type Unlink struct{ From, Type, To string }
+
+// Linked is a relation that was added or removed.
+type Linked struct{ From, Type, To string }
+
+// linkOp is what to do with a relation.
+type linkOp int
+
+const (
+	opLink linkOp = iota
+	opUnlink
+)
+
+func (l Link) guarded() bool   { return true }
+func (l Unlink) guarded() bool { return true }
+
+func (l Link) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
+	return s.e.linkOrUnlink(m, x, Linked(l), opLink)
+}
+
+func (l Unlink) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
+	return s.e.linkOrUnlink(m, x, Linked(l), opUnlink)
+}
+
+func (e *Engine) linkOrUnlink(m *store.Model, x *index.Index, l Linked, op linkOp) (outcome, error) {
+	from, err := x.Resolve(l.From)
+	if err != nil {
+		return nil, fail("%v", err)
+	}
+	to, err := resolveEnd(x, m.Items[from], l.Type, l.To, op)
+	if err != nil {
+		return nil, err
+	}
+	link := store.Link{Type: l.Type, Target: to}
+	if op == opLink {
+		m.Items[from].AddLink(link)
+	} else {
+		e.unlink(m, from, link)
+	}
+	return func(*index.Index) (any, error) { return Linked{From: from, Type: l.Type, To: to}, nil }, nil
+}
+
+// unlink removes a relation. Work that leaves a checkpoint leaves its place in the order there behind.
+func (e *Engine) unlink(m *store.Model, from string, l store.Link) {
+	m.Items[from].RemoveLink(l)
+	if it, ok := m.Items[l.Target]; ok && l.Type == e.p.DeliveryLink {
+		it.Step = ""
+	}
+}
+
+// resolveEnd finds the item a link points at. When removing, a target that names no item is
+// still removed if the link is there, so that a dangling link can be cleaned up.
+func resolveEnd(x *index.Index, src *store.Item, typ, ref string, op linkOp) (string, error) {
+	id, err := x.Resolve(ref)
+	if err == nil {
+		return id, nil
+	}
+	if op == opUnlink && src.HasLink(store.Link{Type: typ, Target: ref}) {
+		return ref, nil
+	}
+	return "", fail("%v", err)
+}
+
+// Remove deletes an item. Unless Force is set, nothing may hold it in place. Its result is a Removed.
+type Remove struct {
+	Ref   string
+	Force bool
+}
+
+// Removed is an item that was deleted.
+type Removed struct{ ID, Title string }
+
+func (r Remove) guarded() bool { return !r.Force }
+
+func (r Remove) apply(_ *session, m *store.Model, x *index.Index) (outcome, error) {
+	id, err := x.Resolve(r.Ref)
+	if err != nil {
+		return nil, fail("%v", err)
+	}
+	if !r.Force {
+		if err := checkRemovable(x, id); err != nil {
+			return nil, err
+		}
+	}
+	title := m.Items[id].Title
+	delete(m.Items, id)
+	return func(*index.Index) (any, error) { return Removed{ID: id, Title: title}, nil }, nil
+}
+
+// checkRemovable lists what holds an item in place and refuses when there is something.
+func checkRemovable(x *index.Index, id string) error {
+	b, err := x.RemovalBlockers(id)
+	if err != nil {
+		return err
+	}
+	if !b.Any() {
+		return nil
+	}
+	var msg strings.Builder
+	fmt.Fprintf(&msg, "%s is still in use; remove or change these first, or use --force:", id)
+	for _, g := range []struct {
+		what string
+		rows []index.Row
+	}{{"child", b.Children}, {"linked from", b.LinkedBy}, {"referred to by", b.ReferBy}} {
+		for _, r := range g.rows {
+			fmt.Fprintf(&msg, "\n  %s  %s  %s  %s", g.what, r.ID, r.NumberOrMark(), r.Title)
+		}
+	}
+	return fail("%s", msg.String())
+}

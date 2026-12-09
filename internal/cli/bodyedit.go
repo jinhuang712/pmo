@@ -4,8 +4,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/jinhuang712/pmo/internal/index"
-	"github.com/jinhuang712/pmo/internal/store"
+	"github.com/jinhuang712/pmo/internal/engine"
 )
 
 // textFlag is a flag that knows whether it was given, since an empty text is a value.
@@ -36,20 +35,10 @@ func planEdit(c *call) (*step, error) {
 	if err := c.settleTexts(&oldText, &newText); err != nil {
 		return nil, err
 	}
-	var id, title string
-	return &step{
-		apply: func(m *store.Model, x *index.Index) error {
-			var err error
-			if id, err = x.Resolve(pos[0]); err != nil {
-				return fail("%v", err)
-			}
-			title = m.Items[id].Title
-			return replaceOnce(m.Items[id], x, oldText.val, newText.val)
-		},
-		show: func(*index.Index) (string, any, error) {
-			return id + "  " + title + "\n", map[string]string{"id": id, "title": title}, nil
-		},
-	}, nil
+	ch := engine.Edit{Ref: pos[0], Old: oldText.val, New: newText.val}
+	return stepOf(ch, func(ed engine.Edited) (string, any) {
+		return ed.ID + "  " + ed.Title + "\n", map[string]string{"id": ed.ID, "title": ed.Title}
+	}), nil
 }
 
 // settleTexts checks the two flags of edit and reads from stdin the one that says "-".
@@ -85,21 +74,4 @@ func (c *call) readText() (string, error) {
 	}
 	text := strings.ReplaceAll(string(data), "\r\n", "\n")
 	return strings.TrimSuffix(text, "\n"), nil
-}
-
-// replaceOnce replaces the one place in the body of an item where old stands. The references in the new
-// text are checked and written with the full ID, as set --body does.
-func replaceOnce(it *store.Item, x *index.Index, old, text string) error {
-	switch n := strings.Count(it.Body, old); {
-	case n == 0:
-		return fail("the old text is not in the body of %s", it.ID)
-	case n > 1:
-		return fail("the old text is in the body of %s %d times; give more of it, so that it stands in one place", it.ID, n)
-	}
-	text, err := resolveRefs(x, text)
-	if err != nil {
-		return err
-	}
-	it.Body = store.NormalizeBody(strings.Replace(it.Body, old, text, 1))
-	return nil
 }

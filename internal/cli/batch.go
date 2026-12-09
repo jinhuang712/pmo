@@ -6,8 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/jinhuang712/pmo/internal/index"
-	"github.com/jinhuang712/pmo/internal/store"
+	"github.com/jinhuang712/pmo/internal/engine"
 )
 
 // The sizes of the buffer that reads the lines of a batch: it starts small and may grow to hold a long line.
@@ -39,16 +38,21 @@ func (c *call) batch() error {
 	if err != nil {
 		return err
 	}
-	var outputs []string
-	after, err := c.mutateChange(change{fn: func(m *store.Model, x *index.Index) error {
-		var err error
-		outputs, err = c.runBatch(m, x, lines)
-		return err
-	}})
+	steps, err := c.planLines(lines)
 	if err != nil {
-		return err
+		return c.failAt(lines, steps, err)
 	}
-	after.Close()
+	applied, err := c.engine().Batch(changesOf(steps))
+	c.sayApplied(applied)
+	if err != nil {
+		return atStep(lines, err)
+	}
+	outputs := make([]string, len(steps))
+	for i, r := range applied.Results {
+		if outputs[i], _, err = steps[i].show(r); err != nil {
+			return err
+		}
+	}
 	if c.json {
 		return c.printJSON(nonNil(trimLines(outputs)))
 	}
@@ -56,6 +60,48 @@ func (c *call) batch() error {
 		c.printf("%s", o)
 	}
 	return nil
+}
+
+// planLines reads the arguments of every line. It stops at the first line that it cannot read, and gives the
+// steps of the lines before it.
+func (c *call) planLines(lines []batchLine) ([]*step, error) {
+	steps := make([]*step, 0, len(lines))
+	for _, ln := range lines {
+		sub := &call{app: c.app, name: ln.name, args: ln.args, dir: c.dir, inBatch: true}
+		st, err := ln.plan(sub)
+		if err != nil {
+			return steps, err
+		}
+		steps = append(steps, st)
+	}
+	return steps, nil
+}
+
+// failAt ends a batch with a line whose arguments could not be read. The lines before it come first: when one
+// of them fails, that failure is the one to name.
+func (c *call) failAt(lines []batchLine, steps []*step, err error) error {
+	applied, tryErr := c.engine().Try(changesOf(steps))
+	c.sayApplied(applied)
+	if tryErr != nil {
+		return atStep(lines, tryErr)
+	}
+	return atLine(lines[len(steps)].no, err)
+}
+
+func changesOf(steps []*step) []engine.Change {
+	out := make([]engine.Change, len(steps))
+	for i, st := range steps {
+		out[i] = st.change
+	}
+	return out
+}
+
+// atStep names the line of a change that failed.
+func atStep(lines []batchLine, err error) error {
+	if se, ok := errors.AsType[*engine.StepError](err); ok {
+		return atLine(lines[se.Index].no, se.Err)
+	}
+	return err
 }
 
 func trimLines(in []string) []string {
@@ -103,63 +149,10 @@ func batchPlan(name string) (planner, bool) {
 	return nil, false
 }
 
-// runBatch makes each command on the model, one after the other, so that a command may use an item that an
-// earlier one made. It checks the rules of the preset after each, to name the line that breaks one.
-func (c *call) runBatch(m *store.Model, x0 *index.Index, lines []batchLine) ([]string, error) {
-	var outputs []string
-	x, owned := x0, false
-	release := func() {
-		if owned {
-			x.Close()
-		}
-	}
-	defer release()
-	for _, ln := range lines {
-		text, next, err := c.runLine(m, x, x0, ln)
-		if err != nil {
-			return nil, atLine(ln.no, err)
-		}
-		release()
-		x, owned = next, true
-		outputs = append(outputs, text)
-	}
-	return outputs, nil
-}
-
-// runLine makes one command of a batch, and returns what it prints and the index of the model after it.
-func (c *call) runLine(m *store.Model, x, first *index.Index, ln batchLine) (string, *index.Index, error) {
-	sub := &call{app: c.app, name: ln.name, args: ln.args, dir: c.dir, inBatch: true}
-	st, err := ln.plan(sub)
-	if err != nil {
-		return "", nil, err
-	}
-	if err := st.apply(m, x); err != nil {
-		return "", nil, err
-	}
-	next, err := index.Build(m, c.p)
-	if err != nil {
-		return "", nil, err
-	}
-	if st.guard == guarded {
-		if err := c.refuseNewSince(next, first); err != nil {
-			next.Close()
-			return "", nil, err
-		}
-	}
-	text, _, err := st.show(next)
-	if err != nil {
-		next.Close()
-		return "", nil, err
-	}
-	return text, next, nil
-}
-
 // atLine says which line of the batch failed, and keeps the exit code of the failure.
 func atLine(no int, err error) error {
-	if ee, ok := errors.AsType[*exitError](err); ok {
-		return &exitError{code: ee.code, msg: fmt.Sprintf("line %d: %s", no, ee.msg)}
-	}
-	return &exitError{code: ExitFail, msg: fmt.Sprintf("line %d: %v", no, err)}
+	code, msg := exitOf(err)
+	return &exitError{code: code, msg: fmt.Sprintf("line %d: %s", no, msg)}
 }
 
 // shellSplit splits a line into words as a shell does: a backslash outside quotes takes the next character,

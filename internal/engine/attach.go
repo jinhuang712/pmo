@@ -1,0 +1,131 @@
+package engine
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+
+	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/store"
+)
+
+// Attach hangs files on an item, and Detach takes them off. A file is named from the work folder and must lie
+// under the folder of the store; one to attach must be there. The result of each is an Attached.
+type Attach struct {
+	Ref   string
+	Files []string
+	// Dir, when it is not empty, is where the search for the store whose folder the files are taken from starts,
+	// in place of the engine's own.
+	Dir string
+}
+
+// Detach takes files off an item. A file to take off may be gone.
+type Detach Attach
+
+// Attached is an item and the files that hang on it now, in order.
+type Attached struct {
+	ID    string
+	Files []string
+}
+
+func (a Attach) guarded() bool { return true }
+func (d Detach) guarded() bool { return true }
+
+func (a Attach) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
+	f := s.e.filesFrom(a.Dir)
+	return changeFiles(m, x, a, fileChange{f.existingFile, addFile})
+}
+
+func (d Detach) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
+	f := s.e.filesFrom(d.Dir)
+	return changeFiles(m, x, Attach(d), fileChange{f.namedFile, dropFile})
+}
+
+// filesFrom is the engine that finds the store the files are taken from.
+func (e *Engine) filesFrom(dir string) *Engine {
+	if dir == "" {
+		return e
+	}
+	return &Engine{p: e.p, dir: dir, work: e.work}
+}
+
+// fileChange is what to do with each file that a change names.
+type fileChange struct {
+	find  func(arg string) (string, error) // the path from the store that a name means
+	apply func(it *store.Item, file string) error
+}
+
+func changeFiles(m *store.Model, x *index.Index, a Attach, ch fileChange) (outcome, error) {
+	id, err := x.Resolve(a.Ref)
+	if err != nil {
+		return nil, fail("%v", err)
+	}
+	for _, arg := range a.Files {
+		file, err := ch.find(arg)
+		if err != nil {
+			return nil, err
+		}
+		if err := ch.apply(m.Items[id], file); err != nil {
+			return nil, err
+		}
+	}
+	return func(after *index.Index) (any, error) {
+		r, err := rowOf(after, id)
+		if err != nil {
+			return nil, err
+		}
+		return Attached{ID: r.ID, Files: nonNil(r.Files)}, nil
+	}, nil
+}
+
+// existingFile is the path of a file that is there.
+func (e *Engine) existingFile(arg string) (string, error) {
+	abs, rel, err := e.underStore(arg)
+	if err != nil {
+		return "", err
+	}
+	if st, err := os.Stat(abs); err != nil || !st.Mode().IsRegular() {
+		return "", fail("%s is not a file", arg)
+	}
+	return rel, nil
+}
+
+// namedFile is the path of a file that may be gone.
+func (e *Engine) namedFile(arg string) (string, error) {
+	_, rel, err := e.underStore(arg)
+	return rel, err
+}
+
+func addFile(it *store.Item, file string) error {
+	if !slices.Contains(it.Files, file) {
+		it.Files = append(it.Files, file)
+		slices.Sort(it.Files)
+	}
+	return nil
+}
+
+func dropFile(it *store.Item, file string) error {
+	i := slices.Index(it.Files, file)
+	if i < 0 {
+		return fail("%s does not hang on %s", file, it.ID)
+	}
+	it.Files = slices.Delete(it.Files, i, i+1)
+	return nil
+}
+
+// underStore finds a file that was named from the work folder, and gives its path from the store.
+func (e *Engine) underStore(arg string) (abs, rel string, err error) {
+	abs = arg
+	if !filepath.IsAbs(abs) {
+		abs = filepath.Join(e.workDir(), arg)
+	}
+	storePath, err := e.StorePath()
+	if err != nil {
+		return "", "", err
+	}
+	rel, err = filepath.Rel(filepath.Dir(storePath), abs)
+	if err != nil || !store.ValidPath(filepath.ToSlash(rel)) {
+		return "", "", fail("%s is not a file under the folder of the store", arg)
+	}
+	return abs, filepath.ToSlash(rel), nil
+}

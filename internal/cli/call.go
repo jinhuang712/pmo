@@ -1,19 +1,12 @@
 package cli
 
 import (
-	"errors"
 	"flag"
-	"fmt"
 	"github.com/jinhuang712/pmo/internal/engine"
 	"io"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
-
-	"github.com/jinhuang712/pmo/internal/index"
-	"github.com/jinhuang712/pmo/internal/render"
-	"github.com/jinhuang712/pmo/internal/store"
 )
 
 // call is one run of one command.
@@ -108,183 +101,9 @@ func (c *call) need(pos []string, lo, hi int, what string) error {
 	return nil
 }
 
-func (c *call) startDir() string {
-	if c.dir != "" {
-		return c.dir
-	}
-	return c.workDir()
-}
-
 // engine is the engine that works where the command was pointed.
 func (c *call) engine() *engine.Engine {
 	return engine.New(engine.Options{Dir: c.dir, WorkDir: c.env.Dir})
-}
-
-func (c *call) storePath() (string, error) {
-	p, err := store.Find(c.startDir())
-	if err != nil {
-		return "", fail("%v", err)
-	}
-	return p, nil
-}
-
-// read loads the store and the index and calls fn.
-func (c *call) read(fn func(path string, x *index.Index) error) error {
-	path, err := c.storePath()
-	if err != nil {
-		return err
-	}
-	m, err := store.Load(path)
-	if err != nil {
-		return fail("%v", err)
-	}
-	x, err := index.Build(m, c.p)
-	if err != nil {
-		return err
-	}
-	defer x.Close()
-	return fn(path, x)
-}
-
-// guard says whether a change is checked against the rules of the preset.
-type guard int
-
-const (
-	guarded guard = iota
-	unguarded
-)
-
-// change is what a command asks the store to do.
-type change struct {
-	fn    func(m *store.Model, x *index.Index) error
-	guard guard
-	// allowFile is a path that a doc item may take although a file pmo did not write is there:
-	// the file that import has just read.
-	allowFile string
-}
-
-// mutateWith takes the lock, calls fn on the model, and refuses the change when it breaks a rule of the preset
-// that the store did not break before, unless the guard is off. The docs are written again in the same step.
-// It returns the index of the new state, which the caller closes.
-func (c *call) mutateWith(fn func(m *store.Model, x *index.Index) error, g guard) (*index.Index, error) {
-	return c.mutateChange(change{fn: fn, guard: g})
-}
-
-// sayPlanDocsRemoved names, on stderr, the docs of the plan that an older pmo wrote and that this write has removed, so that
-// a person who finds a file gone knows why. The line on stdout stays one line.
-func (c *call) sayPlanDocsRemoved(x *index.Index, results []docResult) {
-	plan, err := render.Unwritten(x, c.p)
-	if err != nil {
-		return
-	}
-	for _, r := range results {
-		if r.Action == "removed" && slices.Contains(plan, r.File) {
-			fmt.Fprintf(c.env.Stderr, "pmo: removed %s, a doc of the plan, which pmo no longer writes\n", r.File)
-		}
-	}
-}
-
-func (c *call) mutateChange(ch change) (*index.Index, error) {
-	path, err := c.storePath()
-	if err != nil {
-		return nil, err
-	}
-	var after *index.Index
-	var prev []string
-	err = store.Update(path, func(m *store.Model) error {
-		var err error
-		after, prev, err = c.applyChange(path, m, ch)
-		return err
-	}, func(*store.Model) error {
-		results, err := c.syncDocs(path, after, prev, syncWrite) // the docs follow the store, under the same lock
-		c.sayPlanDocsRemoved(after, results)
-		return err
-	})
-	var pe *store.ParseError
-	if errors.As(err, &pe) || errors.Is(err, store.ErrVersion) || os.IsNotExist(err) {
-		return nil, fail("%v", err)
-	}
-	if err != nil {
-		if after != nil {
-			after.Close()
-		}
-		return nil, err
-	}
-	return after, nil
-}
-
-// applyChange runs the change on the model and checks the result against the
-// preset. It also returns the names of the docs the store made before.
-func (c *call) applyChange(storePath string, m *store.Model, ch change) (*index.Index, []string, error) {
-	before, err := index.Build(m, c.p)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer before.Close()
-	files, err := render.Render(before, c.p)
-	if err != nil {
-		return nil, nil, err
-	}
-	if err := ch.fn(m, before); err != nil {
-		return nil, nil, err
-	}
-	after, err := index.Build(m, c.p)
-	if err != nil {
-		return nil, nil, err
-	}
-	if ch.guard == guarded {
-		err = c.refuseNewSince(after, before)
-		if err == nil {
-			err = fileGuard{p: c.p, dir: filepath.Dir(storePath)}.check(before, after, files, ch.allowFile)
-		}
-	}
-	return after, render.Names(files), err
-}
-
-func presetProblems(x *index.Index) (map[string]bool, error) {
-	ps, err := x.Problems()
-	if err != nil {
-		return nil, err
-	}
-	known := map[string]bool{}
-	for _, p := range ps {
-		if p.Preset {
-			known[p.Key()] = true
-		}
-	}
-	return known, nil
-}
-
-// refuseNewSince fails when a change made a rule of the preset break that held before it. The problems
-// of the state before are looked up only when the state after has a problem of the preset at all.
-func (c *call) refuseNewSince(after, before *index.Index) error {
-	ps, err := after.Problems()
-	if err != nil {
-		return err
-	}
-	var found []index.Problem
-	for _, p := range ps {
-		if p.Preset {
-			found = append(found, p)
-		}
-	}
-	if len(found) == 0 {
-		return nil
-	}
-	known, err := presetProblems(before)
-	if err != nil {
-		return err
-	}
-	var lines []string
-	for _, p := range found {
-		if !known[p.Key()] {
-			lines = append(lines, "refused: "+p.ID+": "+p.Message)
-		}
-	}
-	if len(lines) > 0 {
-		return fail("%s", strings.Join(lines, "\npmo: "))
-	}
-	return nil
 }
 
 // readBody reads the text that --body points at: "-" is stdin and "@file" is a file.
@@ -304,21 +123,5 @@ func (c *call) readBody(spec string) (string, error) {
 	if err != nil {
 		return "", fail("reading the body: %v", err)
 	}
-	return store.NormalizeBody(string(data)), nil
-}
-
-// resolveRefs checks every [[id]] in a body and writes it with the full ID.
-func resolveRefs(x *index.Index, body string) (string, error) {
-	var firstErr error
-	out := store.MapRefs(body, func(ref string) string {
-		id, err := x.Resolve(ref)
-		if err != nil {
-			if firstErr == nil {
-				firstErr = fail("in the body, [[%s]]: %v", ref, err)
-			}
-			return "[[" + ref + "]]"
-		}
-		return "[[" + id + "]]"
-	})
-	return out, firstErr
+	return string(data), nil
 }

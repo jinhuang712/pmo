@@ -1,19 +1,30 @@
 package cli
 
 import (
-	"github.com/jinhuang712/pmo/internal/index"
-	"github.com/jinhuang712/pmo/internal/store"
+	"fmt"
+	"strings"
+
+	"github.com/jinhuang712/pmo/internal/engine"
 )
 
 // step is one change to the store that a command asks for. A step is read from the
-// arguments first, and then made on the model, so that batch can make many in one lock.
+// arguments first, and then made by the engine, so that batch can make many in one lock.
 type step struct {
-	// apply makes the change on the model. x shows the model as it is before the change.
-	apply func(m *store.Model, x *index.Index) error
+	change engine.Change
 	// show says what the command prints, once the change is made: the text, and the value for --json.
-	show func(x *index.Index) (text string, v any, err error)
-	// guard says whether the change is checked against the rules of the preset.
-	guard guard
+	show func(result any) (text string, v any, err error)
+}
+
+// stepOf makes a step whose change gives a result of the type R, which show turns into what is printed.
+func stepOf[R any](ch engine.Change, show func(R) (text string, v any)) *step {
+	return &step{change: ch, show: func(result any) (string, any, error) {
+		r, ok := result.(R)
+		if !ok {
+			return "", nil, fmt.Errorf("the engine gave a %T for a %T", result, ch)
+		}
+		text, v := show(r)
+		return text, v, nil
+	}}
 }
 
 // planner reads the arguments of a command that changes the store.
@@ -30,12 +41,12 @@ func (c *call) runPlan(plan planner) error {
 	if err != nil {
 		return err
 	}
-	after, err := c.mutateWith(s.apply, s.guard)
+	applied, err := c.engine().Do(s.change)
+	c.sayApplied(applied)
 	if err != nil {
 		return err
 	}
-	defer after.Close()
-	text, v, err := s.show(after)
+	text, v, err := s.show(applied.Results[0])
 	if err != nil {
 		return err
 	}
@@ -46,13 +57,28 @@ func (c *call) runPlan(plan planner) error {
 	return nil
 }
 
-// itemLine shows an item as add and set do: <id>  <status>  <title>. The ID is read when the step is shown.
-func itemLine(id *string) func(x *index.Index) (string, any, error) {
-	return func(x *index.Index) (string, any, error) {
-		r, ok, err := x.Get(*id)
-		if err != nil || !ok {
-			return "", nil, fail("item %s vanished", *id)
+// sayApplied says on stderr what a person must know of a run of changes: the tags that are new to the project and
+// close to others, and the docs of the plan that the write removed. The line on stdout stays one line.
+func (c *call) sayApplied(a engine.Applied) {
+	for _, t := range a.NewTags {
+		near := make([]string, len(t.Near))
+		for i, k := range t.Near {
+			near[i] = fmt.Sprintf("%s (%d)", k.Tag, k.Items)
 		}
-		return r.ID + "  " + orDash(r.Status) + "  " + r.Title + "\n", r, nil
+		fmt.Fprintf(c.env.Stderr, "pmo: note: the tag %q is new to the project; close to it: %s\n", t.Tag, strings.Join(near, ", "))
 	}
+	c.sayPlanDocsRemoved(a.RemovedPlanDocs)
+}
+
+// sayPlanDocsRemoved names the docs of the plan that an older pmo wrote and that a write has removed, so that
+// a person who finds a file gone knows why.
+func (c *call) sayPlanDocsRemoved(files []string) {
+	for _, f := range files {
+		fmt.Fprintf(c.env.Stderr, "pmo: removed %s, a doc of the plan, which pmo no longer writes\n", f)
+	}
+}
+
+// itemLine shows an item as add and set do: <id>  <status>  <title>.
+func itemLine(r engine.Row) (string, any) {
+	return r.ID + "  " + orDash(r.Status) + "  " + r.Title + "\n", r
 }

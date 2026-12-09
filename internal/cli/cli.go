@@ -8,10 +8,7 @@ import (
 	"fmt"
 	"github.com/jinhuang712/pmo/internal/engine"
 	"io"
-	"os"
 	"strings"
-
-	"github.com/jinhuang712/pmo/internal/preset"
 )
 
 // Version is the version of pmo. The build may set it.
@@ -57,7 +54,7 @@ func reported() error { return &exitError{code: ExitReport, quiet: true} }
 // app is what every command shares.
 type app struct {
 	env Env
-	p   *preset.Preset
+	p   *engine.Preset
 }
 
 type command struct {
@@ -123,7 +120,7 @@ func Run(args []string, env Env) int {
 	out := bufio.NewWriterSize(env.Stdout, stdoutBuffer)
 	env.Stdout = out
 	defer func() { _ = out.Flush() }()
-	a := &app{env: env, p: preset.V1}
+	a := &app{env: env, p: engine.New(engine.Options{}).Preset()}
 	err := a.dispatch(args)
 	var ee *exitError
 	var asked *helpAsked
@@ -139,16 +136,29 @@ func Run(args []string, env Env) int {
 		}
 		return ee.code
 	}
-	fmt.Fprintf(env.Stderr, "pmo: %v\n", err)
-	return codeOf(err)
+	code, msg := exitOf(err)
+	fmt.Fprintf(env.Stderr, "pmo: %s\n", msg)
+	return code
 }
 
-// codeOf is the exit code of an error that the engine gave.
-func codeOf(err error) int {
-	if ee, ok := errors.AsType[*engine.Error](err); ok && ee.Usage {
-		return ExitUsage
+// exitOf is the exit code of an error and the message that says it. A change that the rules of the preset refuse
+// says each broken rule on a line of its own.
+func exitOf(err error) (int, string) {
+	if ee, ok := errors.AsType[*exitError](err); ok {
+		return ee.code, ee.msg
 	}
-	return ExitFail
+	code := ExitFail
+	if ee, ok := errors.AsType[*engine.Error](err); ok && ee.Usage {
+		code = ExitUsage
+	}
+	if r, ok := errors.AsType[*engine.Refusal](err); ok {
+		lines := make([]string, len(r.Broken))
+		for i, p := range r.Broken {
+			lines[i] = "refused: " + p.ID + ": " + p.Message
+		}
+		return code, strings.Join(lines, "\npmo: ")
+	}
+	return code, err.Error()
 }
 
 func (a *app) dispatch(args []string) error {
@@ -169,13 +179,16 @@ func (a *app) dispatch(args []string) error {
 			c := &call{app: a, name: name, args: rest}
 			err := cmd.run(c)
 			if err == nil && keepsPage(name) {
-				c.keepPage()
+				c.engine().KeepPage()
 			}
 			return err
 		}
 	}
 	return usageErr("unknown command %q; run `pmo help`", name)
 }
+
+// keepsPage reports whether a command looks after the page. Git calls the merge drivers while the store is half merged.
+func keepsPage(name string) bool { return !strings.HasPrefix(name, "merge-") }
 
 // splitCommand finds the command name. The global flags may stand before it; they move behind it.
 func splitCommand(args []string) (string, []string) {
@@ -216,15 +229,4 @@ func (a *app) printJSON(v any) error {
 
 func (a *app) printf(format string, args ...any) {
 	fmt.Fprintf(a.env.Stdout, format, args...)
-}
-
-func (a *app) workDir() string {
-	if a.env.Dir != "" {
-		return a.env.Dir
-	}
-	wd, err := os.Getwd()
-	if err != nil {
-		return "."
-	}
-	return wd
 }

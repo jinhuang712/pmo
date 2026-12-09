@@ -2271,6 +2271,29 @@ The result is written in the format above. When there is a conflict, pmo names t
 
 While the file is unmerged, `pmo conflicts` lists every conflict again, each with the value both sides started from and the value of each side. git keeps all three versions of an unmerged file, so pmo works the conflicts out from them and stores nothing. pmo merges what a rule can merge and shows the rest in full. What to put in place of a conflict is the judgment of the agent, who writes it with the ordinary commands and marks the file as merged with git.
 
+== format-merging-version-2
+kind: section
+
+title: Merging version 2
+
+parent: format
+
+rank: q
+
+---
+Version 2 merges by the rules of [[format-merging]], with these rows added:
+
+| Case | Result |
+|---|---|
+| a value of a link is changed on one side | the changed value |
+| a value of a link is changed to different values, or a link is added on both sides with different values for one key | ours, and reported as a conflict that names the item, the link and the key, such as `conflict near link delivers cat step` |
+| a link is removed on one side | its values go with it |
+| a `write` setting is added or removed on either side | each addition and removal is applied |
+| any other setting is changed | all its values count as one field, and follow the rows for a field. A conflict is named `settings` and the field `setting <key>` |
+| one of the three versions is of version 1 and another of version 2 | the ones of version 1 are upgraded in memory as `pmo upgrade` does, and the result is of version 2 |
+
+The last row lets an upgrade on one branch and ordinary changes on another merge without help: a `step` that the other branch changed on an item comes to the links that deliver it.
+
 == format-problems-a-file-may-hold
 kind: section
 
@@ -4765,3 +4788,21 @@ status: verified
 proof: every item under it is verified
 
 rank: l
+
+== written-docs-conflict
+kind: bug
+
+title: A merge that changes the set of written docs on both sides leaves git conflicts in the docs
+
+summary: git merges the generated docs and the block of `.gitattributes` line by line, so both sides changing which docs are written stops the merge until `pmo render` writes them again
+
+status: agreed
+
+priority: P3
+
+rank: zzzzzzi
+
+---
+Found on 2026-12-09 while testing the setting `write` of version 2: one branch asked for `ROADMAP.md`, the other dropped `FEATURES.md` and asked for `GOALS.md`. The store merged cleanly, but git stopped with a conflict in the block of `.gitattributes` and a modify/delete conflict on `FEATURES.md`. The hooks of `pmo init` do not run on a merge that stops, so the person runs `pmo render`, adds the files and commits.
+
+The same is likely for two branches that each add a doc item with a new path, since both add lines next to each other in the block. The test `TestSettingsMergeAcrossBranches` takes the `pmo render` step.

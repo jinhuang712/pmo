@@ -64,10 +64,13 @@ func Merge(base, ours, theirs []byte) ([]byte, []Conflict, error) {
 	return m.Bytes(), conflicts, nil
 }
 
-// Models merges three models.
+// Models merges three models. When they are not all of the same version of the format, the result is of the newest.
 func Models(base, ours, theirs *store.Model) (*store.Model, []Conflict, error) {
-	base, ours, theirs, conflicts := alignRenames(base, ours, theirs)
-	out := store.New()
+	all := lifted(base, ours, theirs)
+	base, ours, theirs, conflicts := alignRenames(all[0], all[1], all[2])
+	out := ours.Empty()
+	settings, cs := mergeSettings(base.Settings, ours.Settings, theirs.Settings)
+	out.Settings, conflicts = settings, append(conflicts, cs...)
 	ids := map[string]bool{}
 	for _, m := range []*store.Model{base, ours, theirs} {
 		for id := range m.Items {
@@ -92,11 +95,11 @@ func Models(base, ours, theirs *store.Model) (*store.Model, []Conflict, error) {
 	return out, conflicts, nil
 }
 
-// canon is the canonical text of one item, which is what "same content" means.
+// canon is the canonical text of one item, with the values of its links, which is what "same content" means.
 func canon(it *store.Item) string {
 	m := store.New()
 	m.Put(it)
-	return string(m.Bytes())
+	return string(m.Bytes()) + linkValuesText(it)
 }
 
 // text is the text of one item without the head of the file, as a person reads it in a conflict.
@@ -190,6 +193,7 @@ func mergeBoth(id string, b, o, t *store.Item) (*store.Item, []Conflict, error) 
 	extra, cs := mergeExtra(id, b.Extra, o.Extra, t.Extra)
 	out.Extra = extra
 	out.Links = mergeSet(b.Links, o.Links, t.Links)
+	cs = append(cs, mergeLinkValues(id, b, o, t, out)...)
 	out.Was = mergeSet(b.Was, o.Was, t.Was)
 	out.Tags = mergeSet(b.Tags, o.Tags, t.Tags)
 	out.Files = mergeSet(b.Files, o.Files, t.Files)

@@ -3,7 +3,7 @@ package e2e
 import (
 	"encoding/binary"
 	"fmt"
-	"os"
+	"io/fs"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -100,11 +100,10 @@ func flipAt(s string, i int) string {
 func TestAWriteCutShortLeavesTheOldFile(t *testing.T) {
 	t.Parallel()
 	p := packedCopy(t, synth.Store(synth.Spec{Modules: 2, Docs: 120, Items: 2500, BodyBytes: 1300}))
-	path := filepath.Join(p.dir, "project.pmo")
 	start := time.Now()
 	p.pmoOK("set", "doc-0007", "title=Timed")
 	whole := time.Since(start) // the kills are spread over one and a half times a whole write
-	cut, landed := 0, 0
+	cut, landed, left := 0, 0, 0
 	const runs = 40
 	for i := range runs {
 		before := p.read("project.pmo")
@@ -122,29 +121,36 @@ func TestAWriteCutShortLeavesTheOldFile(t *testing.T) {
 		default:
 			t.Fatalf("run %d (exit %d): the store is neither the old one nor the new one", i, r.code)
 		}
+		left += len(tempFiles(t, p.dir)) // before the check, which writes nothing and so removes nothing
 		if r := p.pmo("check"); r.code == 1 {
 			t.Fatalf("run %d: check: %s", i, r.err)
 		}
-		removeTemps(t, path)
 	}
 	t.Logf("%d writes cut short, %d landed", cut, landed)
 	if cut == 0 || landed == 0 {
 		t.Errorf("%d writes cut short and %d landed: the test must see both", cut, landed)
 	}
+	t.Logf("a temporary file lay there after %d of the %d runs", left, runs)
+	p.pmoOK("set", "doc-0007", "title=Last")
+	if still := tempFiles(t, p.dir); len(still) > 0 {
+		t.Errorf("the write after the killed ones left their temporary files: %v", still)
+	}
 }
 
-// removeTemps removes the temporary files that a killed write left next to the store.
-func removeTemps(t *testing.T, path string) {
+// tempFiles lists the temporary files of pmo under a folder.
+func tempFiles(t *testing.T, dir string) []string {
 	t.Helper()
-	temps, err := filepath.Glob(filepath.Join(filepath.Dir(path), "."+filepath.Base(path)+".tmp*"))
+	var out []string
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && strings.Contains(d.Name(), ".tmp-") {
+			out = append(out, path)
+		}
+		return err
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, f := range temps {
-		if err := os.Remove(f); err != nil {
-			t.Fatal(err)
-		}
-	}
+	return out
 }
 
 // Writers at once on a packed store wait for each other, and every change lands.

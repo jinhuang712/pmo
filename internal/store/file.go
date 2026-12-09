@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"syscall"
 )
 
@@ -140,14 +142,21 @@ func Lock(path string) (unlock func(), err error) {
 	}, nil
 }
 
-// WriteAtomic writes data to a temp file in the same directory and renames it over path.
+// tempMark follows the name of a file in the name of its temporary file, and the ID of the process that writes it
+// follows the mark, so that a later write can tell the file that a killed write left.
+const tempMark = ".tmp-"
+
+// WriteAtomic writes data to a temp file in the same directory and renames it over path. It first removes the temp
+// files that earlier writes of path left when they were killed.
 func WriteAtomic(path string, data []byte) error {
 	mode := os.FileMode(fileMode)
 	if st, err := os.Stat(path); err == nil {
 		mode = st.Mode().Perm()
 	}
 	dir := filepath.Dir(path)
-	tmp, err := os.CreateTemp(dir, "."+filepath.Base(path)+".tmp*")
+	prefix := "." + filepath.Base(path) + tempMark
+	removeLeftTemps(dir, prefix)
+	tmp, err := os.CreateTemp(dir, prefix+strconv.Itoa(os.Getpid())+"-*")
 	if err != nil {
 		return err
 	}
@@ -173,4 +182,31 @@ func WriteAtomic(path string, data []byte) error {
 		return fail(err)
 	}
 	return nil
+}
+
+// removeLeftTemps removes the temp files with this prefix whose writer no longer runs. The file of a process that
+// runs stays, since two writes of one file may run at once and each needs its own. It fails silently: a file that
+// is left costs nothing but its bytes, and the next write tries again.
+func removeLeftTemps(dir, prefix string) {
+	d, err := os.Open(filepath.Clean(dir))
+	if err != nil {
+		return
+	}
+	names, _ := d.Readdirnames(-1)
+	_ = d.Close()
+	for _, name := range names {
+		rest, ok := strings.CutPrefix(name, prefix)
+		if !ok {
+			continue
+		}
+		id, _, _ := strings.Cut(rest, "-")
+		if pid, err := strconv.Atoi(id); err == nil && pid > 0 && !running(pid) {
+			_ = os.Remove(filepath.Join(dir, name))
+		}
+	}
+}
+
+// running says whether a process with this ID exists. One that belongs to another user counts as running.
+func running(pid int) bool {
+	return !errors.Is(syscall.Kill(pid, 0), syscall.ESRCH)
 }

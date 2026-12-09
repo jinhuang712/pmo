@@ -1595,6 +1595,29 @@ For a person who reads a diff, git shows the text form of both versions.
 
 ---
 
+== engine-errors-name-flags
+kind: issue
+
+title: The engine's errors still name the flags of the command
+
+summary: a message such as --in: or pass --id <id> is worded for the command line, so a second caller passes words its users cannot act on
+
+status: idea
+
+rank: zzzzzz
+
+link: relates engine-boundary
+
+---
+Found on 2026-12-09, when the rules moved from the command into `internal/engine`.
+
+The engine knows no flag, but some of its error messages still speak the words of the command line, because the command prints them as they are and its output must not change:
+
+- a prefix that names a flag, such as `--in: no item has the ID "x"`, `--checkpoint:` and `--by takes one of`;
+- advice that names a flag or a command, such as "pass --id <id> with another name", "or use --force", "name one with --in" and "`pmo import x` makes a doc of it".
+
+A second caller of the engine, such as a server, would pass these on to its own users, who have no flags. A typed error that names the field of the request, worded by each caller, would fix it, and changes what the command prints unless the command words it the same.
+
 == engine-fingerprints
 kind: section
 

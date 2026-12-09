@@ -217,5 +217,5 @@ func (p *Pack) text(e entry, h half) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return decompress("change "+e.id, pc.data, dict, make([]byte, 0, pc.size))
+	return decompress("change "+e.id, pc.data, dict, pc.size, nil)
 }

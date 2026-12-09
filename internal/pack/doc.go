@@ -84,6 +84,13 @@
 // The data is the data of every changed and added entry in order, its head's
 // and then its body's.
 //
+// # A new base
+//
+// A version written on a previous file keeps its base while the changes part
+// it would have, in bytes, times 100 is at most RebaseShare times the length
+// of the base, or of MinBase when the base is shorter. Otherwise the version
+// has a new base of all its items and no changes.
+//
 // # Fingerprints
 //
 // The fingerprint of an item is the first 8 bytes of the SHA-256 of a

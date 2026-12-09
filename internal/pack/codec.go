@@ -132,28 +132,26 @@ func sameSlice(a, b []byte) bool {
 	return len(a) == len(b) && len(a) > 0 && &a[0] == &b[0]
 }
 
-// decompress unpacks a frame written by compress with the same dict into
-// the room of into, which it must fill exactly.
-func decompress(part string, frame, dict, into []byte) ([]byte, error) {
-	size := cap(into)
-	into = into[:0]
+// decompress unpacks a frame written by compress with the same dict, which
+// must give exactly size bytes. It unpacks into room when room is not nil,
+// which then has a capacity of size.
+func decompress(part string, frame, dict []byte, size int, room []byte) ([]byte, error) {
 	if len(frame) == 0 {
 		if size != 0 {
 			return nil, damaged(part, "no data for %d bytes", size)
 		}
-		return into, nil
+		return nil, nil
 	}
 	full := make([]byte, 0, len(frameMagic)+len(frame))
 	full = append(append(full, frameMagic...), frame...)
-	dec := decoders.get()
-	defer decoders.put(dec)
-	if len(dict) > 0 {
-		if err := dec.ResetWithOptions(nil, zstd.WithDecoderDictRaw(0, dict)); err != nil {
-			return nil, damaged(part, "%v", err)
-		}
-		defer func() { _ = dec.ResetWithOptions(nil, zstd.WithDecoderDictDelete()) }()
+	if err := checkContentSize(part, full, size); err != nil {
+		return nil, err
 	}
-	out, err := dec.DecodeAll(full, into)
+	into := room
+	if into == nil {
+		into = make([]byte, 0, size)
+	}
+	out, err := decodeAll(full, dict, into)
 	if err != nil {
 		return nil, damaged(part, "cannot unpack: %v", err)
 	}
@@ -163,6 +161,33 @@ func decompress(part string, frame, dict, into []byte) ([]byte, error) {
 	return out, nil
 }
 
+// decodeAll unpacks a whole frame on dict into dst, with a decoder of the
+// pool.
+func decodeAll(full, dict, dst []byte) ([]byte, error) {
+	dec := decoders.get()
+	defer decoders.put(dec)
+	if len(dict) > 0 {
+		if err := dec.ResetWithOptions(nil, zstd.WithDecoderDictRaw(0, dict)); err != nil {
+			return nil, err
+		}
+		defer func() { _ = dec.ResetWithOptions(nil, zstd.WithDecoderDictDelete()) }()
+	}
+	return dec.DecodeAll(full, dst)
+}
+
+// checkContentSize checks that a frame says it holds size bytes, before
+// they are unpacked.
+func checkContentSize(part string, full []byte, size int) error {
+	var h zstd.Header
+	if err := h.Decode(full); err != nil {
+		return damaged(part, "cannot unpack: %v", err)
+	}
+	if !h.HasFCS || h.FrameContentSize > maxRaw || int(h.FrameContentSize) != size {
+		return damaged(part, "holds %d bytes, not %d", h.FrameContentSize, size)
+	}
+	return nil
+}
+
 // frame is a packed part of the file and the checksum it must match.
 type frame struct {
 	part string // its name in an error
@@ -170,11 +195,23 @@ type frame struct {
 	crc  uint32
 }
 
-// unpack checks the frame and unpacks it with dict into the room of into,
-// which it must fill exactly.
-func (f frame) unpack(dict, into []byte) ([]byte, error) {
+// holds checks that the frame says it holds size bytes, before room is made
+// for them.
+func (f frame) holds(size int) error {
+	if len(f.data) == 0 {
+		return nil
+	}
+	head := append(append([]byte(nil), frameMagic...), f.data[:min(len(f.data), maxFrameHeader)]...)
+	return checkContentSize(f.part, head, size)
+}
+
+// maxFrameHeader is the longest header a zstd frame has.
+const maxFrameHeader = 18
+
+// unpack checks the frame and unpacks it with dict, as decompress does.
+func (f frame) unpack(dict []byte, size int, room []byte) ([]byte, error) {
 	if !sumOK(f.data, f.crc) {
 		return nil, damaged(f.part, "checksum does not match")
 	}
-	return decompress(f.part, f.data, dict, into)
+	return decompress(f.part, f.data, dict, size, room)
 }

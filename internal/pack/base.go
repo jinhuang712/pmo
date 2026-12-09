@@ -166,12 +166,16 @@ func parseBase(raw []byte) (*base, error) {
 	return b, b.parseIndex(frames[0], n, indexSize)
 }
 
+// minIndexEntry is the fewest bytes an item takes in the index: two for its
+// ID, one for each size, and its fingerprint.
+const minIndexEntry = 4 + sumSize
+
 // parseIndex unpacks the index of n items and checks it against the frames.
 func (b *base) parseIndex(f frame, n, size int) error {
-	if n > size {
-		return damaged("index", "%d items cannot fit", n)
+	if n*minIndexEntry > size {
+		return damaged("index", "%d items cannot fit in %d bytes", n, size)
 	}
-	raw, err := f.unpack(nil, make([]byte, 0, size))
+	raw, err := f.unpack(nil, size, nil)
 	if err != nil {
 		return err
 	}
@@ -185,13 +189,13 @@ func (b *base) parseIndex(f frame, n, size int) error {
 	for i := range n {
 		b.bodyLen[i] = c.size(maxRaw)
 	}
-	b.sums = make([]Sum, n)
 	sums := c.bytes(sumSize * n)
-	for i := range b.sums {
-		copy(b.sums[i][:], sums[sumSize*i:])
-	}
 	if c.done(); c.err != nil {
 		return c.err
+	}
+	b.sums = make([]Sum, n)
+	for i := range b.sums {
+		copy(b.sums[i][:], sums[sumSize*i:])
 	}
 	return b.checkSizes()
 }

@@ -2,7 +2,9 @@ package pack
 
 import (
 	"os"
+	"sync"
 	"testing"
+	"time"
 )
 
 // benchVersions is the history the benchmarks run on: PMO_BENCH_REPO when
@@ -14,11 +16,48 @@ func benchVersions(b *testing.B) []version {
 	return history(b, ownRepo(b))
 }
 
-// benchFile is the last file of the replayed history and its items.
+var benchCache struct {
+	sync.Mutex
+	data  []byte
+	items []Item
+}
+
+// benchFile is the last file of the replayed history and its items. The
+// history is replayed once in a run.
 func benchFile(b *testing.B) ([]byte, []Item) {
-	versions := benchVersions(b)
-	files := replay(b, versions)
-	return files[len(files)-1], versions[len(versions)-1].items
+	benchCache.Lock()
+	defer benchCache.Unlock()
+	if benchCache.data == nil {
+		versions := benchVersions(b)
+		files := replay(b, versions)
+		benchCache.data, benchCache.items = files[len(files)-1], versions[len(versions)-1].items
+	}
+	return benchCache.data, benchCache.items
+}
+
+// TestBenchSpeed checks the targets of speed on the last version of
+// PMO_BENCH_REPO, each by the best of five runs of its benchmark, so that a
+// busy machine does not fail it.
+func TestBenchSpeed(t *testing.T) {
+	benchRepo(t)
+	for _, c := range []struct {
+		name  string
+		bench func(*testing.B)
+		limit time.Duration
+	}{
+		{"read everything", BenchmarkReadEverything, time.Millisecond},
+		{"read the heads", BenchmarkReadHeads, 200 * time.Microsecond},
+		{"write one change", BenchmarkWriteOneChange, 3 * time.Millisecond},
+	} {
+		best := time.Hour
+		for range 5 {
+			best = min(best, time.Duration(testing.Benchmark(c.bench).NsPerOp()))
+		}
+		t.Logf("%s: %v, at most %v", c.name, best, c.limit)
+		if best > c.limit {
+			t.Errorf("%s takes %v, over %v", c.name, best, c.limit)
+		}
+	}
 }
 
 func BenchmarkReadEverything(b *testing.B) {

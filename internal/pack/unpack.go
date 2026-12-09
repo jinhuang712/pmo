@@ -16,7 +16,7 @@ type unpacked struct {
 // allHeads unpacks the heads of the base once.
 func (b *base) allHeads() ([]byte, error) {
 	if !b.headsDone {
-		raw, err := b.heads.unpack(nil, make([]byte, 0, b.headOff[len(b.ids)]))
+		raw, err := b.heads.unpack(nil, b.headOff[len(b.ids)], nil)
 		if err != nil {
 			return nil, err
 		}
@@ -40,11 +40,14 @@ func (b *base) segment(s int) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		b.segRaw[s], err = b.segs[s].unpack(lead, make([]byte, 0, b.segSize[s]))
+		b.segRaw[s], err = b.segs[s].unpack(lead, b.segSize[s], nil)
 		return b.segRaw[s], err
 	}
+	if err := b.segs[0].holds(b.segSize[0]); err != nil {
+		return nil, err
+	}
 	lead := append(make([]byte, 0, len(heads)+b.segSize[0]), heads...)
-	raw, err := b.segs[0].unpack(heads, lead[len(heads):len(heads):cap(lead)])
+	raw, err := b.segs[0].unpack(heads, b.segSize[0], lead[len(heads):len(heads):cap(lead)])
 	if err != nil {
 		return nil, err
 	}
@@ -119,7 +122,7 @@ func (b *base) unpackAll() error {
 			if b.segRaw[s] != nil {
 				continue
 			}
-			raw, err := b.segs[s].unpack(lead, make([]byte, 0, b.segSize[s]))
+			raw, err := b.segs[s].unpack(lead, b.segSize[s], nil)
 			if err != nil {
 				return err
 			}

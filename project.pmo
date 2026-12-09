@@ -996,6 +996,31 @@ A doc of the plan that the project does not ask for, which an older pmo or an ea
 
 An agent runs `render` after a git merge or rebase, and commits the result. `render --check` belongs in CI, where it catches a doc that was edited by hand or left behind by a merge.
 
+== cli-pmo-replace
+kind: section
+
+title: ✅ `pmo replace <file>`
+
+parent: cli-commands
+
+rank: vk
+
+---
+Puts the content of a store file in place of the content of the store: every item and every setting. It is the way back for `pmo text`: take the text out, repair it, and put it in again.
+
+```
+$ pmo text > store.txt
+$ pmo replace store.txt
+replaced the content of project.pmo with store.txt: 0 added, 1 changed, 0 removed; the settings are the same
+```
+
+- The file is in text form, of version 1 or 2, or packed. A file that does not read is refused with exit code `1`, and the error names its line.
+- The store keeps its form: a packed store stays packed, and is written on the file it was read from, so a text that differs in a few items changes only those and the bytes of the base stay. The same text put back gives the same file, byte for byte.
+- The store keeps its version unless the file is newer. A text of version 1 put into a store of version 2 is upgraded on the way, as `pmo upgrade` does.
+- The change is checked against the rules of the preset like any other, and the docs are written again in the same step.
+
+`--json` prints `{"file":"store.txt","added":0,"changed":1,"removed":0,"settings":false,"form":"packed"}`.
+
 == cli-pmo-rm-id
 kind: section
 
@@ -1081,6 +1106,25 @@ rank: pi
 Adds or removes tags. Adding one the item has, or removing one it lacks, changes nothing. When a tag is new to the project and another tag is close to it, stderr names the close one, so a slip does not make a second tag.
 
 Prints `<id>  <tags in order>`.
+
+== cli-pmo-text
+kind: section
+
+title: ✅ `pmo text [<file>]`
+
+parent: cli-commands
+
+rank: vj
+
+---
+Prints the text form of the store on stdout, so a person can read it, diff it or repair it. A store in text form is printed as it is. A packed store is printed as the text of version 2, which `specs/FORMAT.md` describes.
+
+```
+$ pmo text > store.txt
+$ pmo text project.pmo
+```
+
+With a `<file>`, it prints the text form of that file in place of the store, and needs no store. git calls it this way to show the diff of a packed store, as `pmo init` sets up. A file it cannot read, or a packed file that is damaged, is a failure with exit code `1`, and the error names the part that is damaged.
 
 == cli-pmo-tree-kind
 kind: section
@@ -2508,7 +2552,7 @@ parent: format
 rank: r
 
 ---
-A store of version 2 may be packed. The file then holds the same content in a layout of bytes that is far smaller than the text, that pmo can read in parts, and that git can keep with little more than what changed. The text form stays what a person reads: pmo writes it on request.
+A store of version 2 may be packed. The file then holds the same content in a layout of bytes that is far smaller than the text, that pmo can read in parts, and that git can keep with little more than what changed. The text form stays what a person reads: `pmo text` writes it, and `pmo replace` puts a text back as the content of the store, so a store can always be taken out of pmo, looked at, repaired and put in again.
 
 **Telling the forms apart.** A packed file starts with the four bytes `00 70 6d 6f`, a zero byte and then `pmo`. A file in text form starts with `pmo `. pmo reads both, and the first bytes say which it has.
 

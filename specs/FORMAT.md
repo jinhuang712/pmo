@@ -235,7 +235,7 @@ The last row lets an upgrade on one branch and ordinary changes on another merge
 <a id="format-the-packed-form"></a>
 ## The packed form
 
-A store of version 2 may be packed. The file then holds the same content in a layout of bytes that is far smaller than the text, that pmo can read in parts, and that git can keep with little more than what changed. The text form stays what a person reads: pmo writes it on request.
+A store of version 2 may be packed. The file then holds the same content in a layout of bytes that is far smaller than the text, that pmo can read in parts, and that git can keep with little more than what changed. The text form stays what a person reads: `pmo text` writes it, and `pmo replace` puts a text back as the content of the store, so a store can always be taken out of pmo, looked at, repaired and put in again.
 
 **Telling the forms apart.** A packed file starts with the four bytes `00 70 6d 6f`, a zero byte and then `pmo`. A file in text form starts with `pmo `. pmo reads both, and the first bytes say which it has.
 

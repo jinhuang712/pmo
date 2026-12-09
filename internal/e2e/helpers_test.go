@@ -13,7 +13,6 @@ import (
 
 	// The tests run the built program, which go cannot see. Importing its code makes a change to it run them again.
 	_ "github.com/jinhuang712/pmo/internal/cli"
-	"github.com/jinhuang712/pmo/internal/store"
 )
 
 var pmoBin string
@@ -113,12 +112,27 @@ type project struct {
 	dir string
 }
 
+// packedRun says that this run of the suite packs every store right after it is made, so that every test of the
+// commands runs on the packed form too. PMO_E2E_PACKED=1 asks for it.
+var packedRun = os.Getenv("PMO_E2E_PACKED") == "1"
+
 func newProject(t *testing.T) *project {
 	t.Helper()
 	p := &project{t: t, dir: t.TempDir()}
 	p.git("init", "-q")
 	p.pmoOK("init")
+	if packedRun {
+		p.pmoOK("upgrade")
+	}
 	return p
+}
+
+// textOnly skips a test in the run on packed stores, for a test about the text form itself. The reason says why.
+func (p *project) textOnly(reason string) {
+	p.t.Helper()
+	if packedRun {
+		p.t.Skip("text form only: " + reason)
+	}
 }
 
 func (p *project) pmo(args ...string) result { return run(p.dir, "", pmoBin, args...) }
@@ -166,14 +180,10 @@ func (p *project) read(name string) string {
 	return string(b)
 }
 
-// storeText is the text form of the store, in whatever form the file has.
+// storeText is the text form of the store, in whatever form the file has, as pmo text prints it.
 func (p *project) storeText() string {
 	p.t.Helper()
-	m, err := store.Parse([]byte(p.read(store.FileName)))
-	if err != nil {
-		p.t.Fatal(err)
-	}
-	return string(m.Bytes())
+	return p.pmoOK("text")
 }
 
 func (p *project) write(name, text string) {

@@ -172,3 +172,8 @@ func (m *Model) RemoveSetting(key, value string) bool {
 	m.Settings = slices.DeleteFunc(slices.Clone(m.Settings), func(kv KV) bool { return kv == KV{key, value} })
 	return len(m.Settings) != n
 }
+
+// SameSettings says whether two models have the same settings.
+func SameSettings(a, b *Model) bool {
+	return slices.Equal(sortedSettings(a.Settings), sortedSettings(b.Settings))
+}

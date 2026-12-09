@@ -348,3 +348,10 @@ func fieldLines(it *Item, version int) []string {
 	}
 	return fields
 }
+
+// ItemText is the text of one item as a store of the version writes it, from its line "== <id>" to its end.
+func ItemText(it *Item, version int) string {
+	var b bytes.Buffer
+	writeItem(&b, it, version)
+	return b.String()
+}

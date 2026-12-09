@@ -385,6 +385,36 @@ It refuses, with exit code `1`, a store that git holds unmerged, and a store tha
 
 A store is upgraded only when someone runs this command, since every clone needs a pmo that reads version 2 and the packed form from then on. Every other command keeps the version and the form a store has.
 
+<a id="cli-pmo-text"></a>
+### ✅ `pmo text [<file>]`
+
+Prints the text form of the store on stdout, so a person can read it, diff it or repair it. A store in text form is printed as it is. A packed store is printed as the text of version 2, which `specs/FORMAT.md` describes.
+
+```
+$ pmo text > store.txt
+$ pmo text project.pmo
+```
+
+With a `<file>`, it prints the text form of that file in place of the store, and needs no store. git calls it this way to show the diff of a packed store, as `pmo init` sets up. A file it cannot read, or a packed file that is damaged, is a failure with exit code `1`, and the error names the part that is damaged.
+
+<a id="cli-pmo-replace"></a>
+### ✅ `pmo replace <file>`
+
+Puts the content of a store file in place of the content of the store: every item and every setting. It is the way back for `pmo text`: take the text out, repair it, and put it in again.
+
+```
+$ pmo text > store.txt
+$ pmo replace store.txt
+replaced the content of project.pmo with store.txt: 0 added, 1 changed, 0 removed; the settings are the same
+```
+
+- The file is in text form, of version 1 or 2, or packed. A file that does not read is refused with exit code `1`, and the error names its line.
+- The store keeps its form: a packed store stays packed, and is written on the file it was read from, so a text that differs in a few items changes only those and the bytes of the base stay. The same text put back gives the same file, byte for byte.
+- The store keeps its version unless the file is newer. A text of version 1 put into a store of version 2 is upgraded on the way, as `pmo upgrade` does.
+- The change is checked against the rules of the preset like any other, and the docs are written again in the same step.
+
+`--json` prints `{"file":"store.txt","added":0,"changed":1,"removed":0,"settings":false,"form":"packed"}`.
+
 <a id="cli-pmo-merge-file-base-ours-theirs"></a>
 ### ✅ `pmo merge-file <base> <ours> <theirs>`
 

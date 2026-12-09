@@ -15,6 +15,7 @@ const (
 	WhyMethod = "method" // the method always writes it, for readers outside the work
 	WhyAsked  = "asked"  // a doc of the plan that the settings of the project ask for
 	WhyPlan   = "plan"   // a doc of the plan, which is not written
+	WhyStray  = "stray"  // no doc of the plan: a name that a setting held and that --no-write took out of it
 )
 
 // DocInfo is a doc that pmo knows for the project. A doc of the preset is made next to the store and in the
@@ -82,7 +83,27 @@ func (e *Engine) WriteDoc(file string) (DocInfo, error) {
 // UnwriteDoc asks for a doc of the plan to be no longer written, and removes its files in the same step. It also
 // names the files it removed.
 func (e *Engine) UnwriteDoc(file string) (DocInfo, []string, error) {
+	if _, err := e.planDoc(file); err != nil {
+		return e.dropStrayWrite(file, err)
+	}
 	return e.setWrite(file, (*store.Model).RemoveSetting)
+}
+
+// dropStrayWrite takes out of the settings a write that names no doc of the plan. A merge can bring such a setting
+// in, `pmo check` names it, and this is how it leaves. A name that the settings do not hold is refused with notPlan.
+func (e *Engine) dropStrayWrite(file string, notPlan error) (DocInfo, []string, error) {
+	s := &session{e: e}
+	after, err := s.mutate(mutation{guard: guarded, fn: func(m *store.Model, _ *index.Index) error {
+		if !m.RemoveSetting(store.WriteSetting, file) {
+			return notPlan
+		}
+		return nil
+	}})
+	if err != nil {
+		return DocInfo{}, nil, err
+	}
+	after.Close()
+	return DocInfo{File: file, Why: WhyStray}, nil, nil
 }
 
 // setWrite changes the setting write for a doc of the plan with change.

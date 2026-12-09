@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/preset"
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
 // Codes of the problems a store may hold after a merge (specs/FORMAT.md).
@@ -35,6 +36,7 @@ const (
 	CodeResult       = "unknown-result"
 	CodeOnePerParent = "more-than-one"
 	CodePathCollides = "path-collides"
+	CodeSetting      = "bad-setting"
 )
 
 // Problem is one thing wrong in the store.
@@ -59,7 +61,7 @@ func (ix *Index) Problems() ([]Problem, error) {
 	}
 	x := checker{ix}
 	var out []Problem
-	for _, f := range []func() ([]Problem, error){x.fileProblems, x.loopProblems, x.itemProblems, x.oneProblems, x.linkProblems} {
+	for _, f := range []func() ([]Problem, error){x.fileProblems, x.loopProblems, x.itemProblems, x.oneProblems, x.linkProblems, x.settingProblems} {
 		ps, err := f()
 		if err != nil {
 			return nil, err
@@ -139,6 +141,25 @@ func (x checker) fileProblems() ([]Problem, error) {
 		}
 	}
 	return out, err
+}
+
+// settingProblems finds the settings that ask for what the preset does not have. Such a setting does nothing, and a
+// merge or a text that was put back can bring one in. It is told under the ID of the settings, which is no item.
+func (x checker) settingProblems() ([]Problem, error) {
+	var plan []string
+	for _, d := range x.p.Docs {
+		if d.Plan {
+			plan = append(plan, d.File)
+		}
+	}
+	var out []Problem
+	for _, file := range x.writes {
+		if !slices.Contains(plan, file) {
+			out = append(out, Problem{ID: store.SettingsID, Code: CodeSetting, Preset: true,
+				Message: fmt.Sprintf("write: %s names no doc of the plan; only these can be asked for: %s", file, strings.Join(plan, ", "))})
+		}
+	}
+	return out, nil
 }
 
 // hasMergeMarkers reports whether a line of a body starts the way git starts a side of a conflict.

@@ -8,6 +8,7 @@ var whyWords = map[string]string{
 	engine.WhyMethod: "the method writes it",
 	engine.WhyAsked:  "the project asked for it",
 	engine.WhyPlan:   "a doc of the plan",
+	engine.WhyStray:  "no doc of the plan",
 }
 
 // docs lists the docs of the project, or with --write or --no-write changes whether a doc of the plan is written.

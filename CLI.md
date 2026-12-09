@@ -299,7 +299,7 @@ UIUX.md       written      the method writes it
 NOTES.md      written      written as a doc  [notes]
 ```
 
-The docs of the preset come first, in its order, and then each `doc` and `page`, in tree order, with its ID. A doc of the preset is made next to the store and in the folder of each module that has items for it, and the line names it once. `--json` prints a list of `{"file", "written", "why", "item"}`, where `why` is `plan`, `asked`, `method` or `item`.
+The docs of the preset come first, in its order, and then each `doc` and `page`, in tree order, with its ID. A doc of the preset is made next to the store and in the folder of each module that has items for it, and the line names it once. `--json` prints a list of `{"file", "written", "why", "item"}`, where `why` is `plan`, `asked`, `method` or `item`, and `stray` for a name that `--no-write` took out of the settings and that is no doc of the plan.
 
 | Flag | Does |
 |---|---|
@@ -308,12 +308,12 @@ The docs of the preset come first, in its order, and then each `doc` and `page`,
 
 Each flag changes the setting `write` of the store and writes the docs in the same step, so the file, the block of `.gitattributes`, `render --check` and the links to its items from other docs all follow. It prints the line of the doc, and stderr names each file it removed. Asking for what is asked already changes nothing and is not a failure.
 
-It refuses a name that is not a doc of the plan with exit code `2`, and both flags at once. It refuses a store of version 1, which has no settings, with exit code `1` and a message that names `pmo upgrade`. It refuses to write a doc where a file lies that pmo did not write.
+It refuses a name that is not a doc of the plan with exit code `2`, and both flags at once. One such name is taken: `--no-write` with a name that the setting holds, which a merge can bring in and `pmo check` names. It takes the name out of the setting and prints `<file>  not written  no doc of the plan`. It refuses a store of version 1, which has no settings, with exit code `1` and a message that names `pmo upgrade`. It refuses to write a doc where a file lies that pmo did not write.
 
 <a id="cli-pmo-check"></a>
 ### ✅ `pmo check`
 
-Lists the problems the store holds, one per line, and exits with `4` when there is one. The problems are the 4 kinds in `specs/FORMAT.md`, and every item that breaks a rule of the preset.
+Lists the problems the store holds, one per line, and exits with `4` when there is one. The problems are the 4 kinds in `specs/FORMAT.md`, every item that breaks a rule of the preset, and every setting `write` that names no doc of the plan. A setting belongs to no item, so its line starts with `.settings`, such as `.settings  bad-setting  write: NOTES.md names no doc of the plan; only these can be asked for: …`. Such a setting does nothing. A merge can bring one in, and `pmo docs --no-write <file>` takes it out.
 
 On a packed store it first reads the whole file: the checksum of every part and the fingerprint of every item. A damaged file is a failure with exit code `1`, as every command makes it, and the error names the part, such as `pmo: /work/project.pmo: pack: heads: checksum does not match`.
 

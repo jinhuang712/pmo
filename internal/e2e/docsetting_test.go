@@ -157,3 +157,36 @@ func TestAskingForADocDoesNotWriteOverAHandWrittenFile(t *testing.T) {
 		t.Error("the refused request changed something")
 	}
 }
+
+// TestASettingThatAsksForNoDocIsAProblem covers a write that names no doc of the plan: a text that is put back with
+// it is refused, a store that holds it fails the check, other work goes on, and --no-write takes it out.
+func TestASettingThatAsksForNoDocIsAProblem(t *testing.T) {
+	t.Parallel()
+	p := planProject(t)
+	p.pmoOK("upgrade")
+	p.pmoOK("docs", "--write", "ROADMAP.md")
+	head, rest, _ := strings.Cut(p.storeText(), "\n")
+	bad := head + "\n\nwrite: NOPE.md\n" + rest
+	const says = "write: NOPE.md names no doc of the plan"
+	p.write("bad.txt", bad)
+	if r := p.pmo("replace", "bad.txt"); r.code != 1 || !strings.Contains(r.err, says) {
+		t.Errorf("replace with the setting: %+v", r)
+	}
+	p.write("project.pmo", bad) // a merge can bring it in, so the store holds it here
+	if r := p.pmo("check"); r.code != 4 || !strings.Contains(r.out, ".settings  bad-setting  "+says) {
+		t.Errorf("check: %+v", r)
+	}
+	p.add("feature", "Bee")
+	if got := p.pmoOK("docs", "--no-write", "NOPE.md"); got != "NOPE.md  not written  no doc of the plan\n" {
+		t.Errorf("docs --no-write NOPE.md printed %q", got)
+	}
+	if r := p.pmo("check"); r.code != 0 {
+		t.Errorf("check after the setting left: %+v", r)
+	}
+	if got := p.pmoOK("docs"); !strings.Contains(got, "ROADMAP.md") || !strings.Contains(got, "the project asked for it") {
+		t.Errorf("the other setting did not stay:\n%s", got)
+	}
+	if r := p.pmo("docs", "--no-write", "NOPE.md"); r.code != 2 || !strings.Contains(r.err, "NOPE.md is not a doc of the plan") {
+		t.Errorf("docs --no-write of a name the settings do not hold: %+v", r)
+	}
+}

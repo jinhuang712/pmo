@@ -17,7 +17,7 @@ Status: ✅ built · ⬜ planned.
 - stdout holds the result and nothing else. stderr holds errors and conflict reports.
 - `--json` prints the result as one JSON value. Without it, the output is plain text made to be short.
 - A command that changes the store takes a lock on it, reads it, changes it and writes it back whole in one step. Two commands at once never lose each other's change.
-- The store is in text form or packed, and every command reads either: the first bytes of the file say which. A store is written in the form it has, and only `pmo upgrade` packs it. A packed store is written on the file it was read from, so the bytes of its base stay. A packed file that is damaged is refused, and the error names the part, such as `project.pmo: pack: segment 0: checksum does not match`.
+- The store is in text form or packed, and every command reads either: the first bytes of the file say which. A store is written in the form it has, and only `pmo upgrade` packs it. A packed store is written on the file it was read from, so the bytes of its base stay. A packed file that is damaged is refused, and the error names the part, such as `pmo: /work/project.pmo: pack: segment 0: checksum does not match`.
 - A command that changes the store writes the docs again in the same step, as `pmo render` does. The docs in the working tree then always match the store, and nobody has to remember to render. Only git can make them differ, by a merge or a checkout. A doc of the plan that an older pmo wrote, or that the project no longer asks for, is removed in the same step, and stderr names it.
 - A change that the preset rules out is refused, and stderr says which rule.
 - pmo never writes over a file that it did not write. A change that would put a doc in the place of one is refused, and stderr names the file.
@@ -314,6 +314,8 @@ It refuses a name that is not a doc of the plan with exit code `2`, and both fla
 ### ✅ `pmo check`
 
 Lists the problems the store holds, one per line, and exits with `4` when there is one. The problems are the 4 kinds in `specs/FORMAT.md`, and every item that breaks a rule of the preset.
+
+On a packed store it first reads the whole file: the checksum of every part and the fingerprint of every item. A damaged file is a failure with exit code `1`, as every command makes it, and the error names the part, such as `pmo: /work/project.pmo: pack: heads: checksum does not match`.
 
 It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:`. It breaks no rule, so it changes neither stdout nor the exit code. pmo reminds of these:
 

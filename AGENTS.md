@@ -38,10 +38,11 @@ Every file in this table is written by pmo from `project.pmo`. The plan is writt
 ```
 go build -o bin/pmo ./cmd/pmo
 go test ./...
+PMO_E2E_PACKED=1 go test ./internal/e2e/
 go vet ./...
 gofmt -l .
 pmo check
 pmo render --check
 ```
 
-All six must pass before work lands. `go install ./cmd/pmo` puts the program on the `PATH`, and `pmo init` once per clone lets git merge the store with pmo.
+All seven must pass before work lands. The third runs the end-to-end tests again with every store packed, and `PMO_BENCH_REPO`, the path of a repository with a large store, adds the measures of speed and size. `go install ./cmd/pmo` puts the program on the `PATH`, and `pmo init` once per clone lets git merge the store with pmo.

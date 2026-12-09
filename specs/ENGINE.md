@@ -77,6 +77,38 @@ The first bytes say which form a file has, so the engine reads either. A store i
 
 ---
 
+<a id="engine-text-form-adds"></a>
+### What the text form adds to version 1
+
+The text form of version 2 starts with the line `pmo 2`. It is the format of version 1 with two additions, and a pmo that knows only version 1 refuses it.
+
+**Values on a link.** A link line may end with values, each written `<key>=<value>` after the target:
+
+```
+link: delivers push-back step=a3
+```
+
+- A key is lowercase letters and hyphens. A value has no space and is never empty.
+- The values of a link are written in the order of their keys.
+- A link is still told apart by its type and its target. In a merge each value counts as a field of the link.
+- The field `step` of an item is gone. The place of an item in the work of a checkpoint is the value `step` on the `delivers` link of that checkpoint, so an item that two checkpoints deliver has a place in each.
+
+**Settings.** Lines between the first line and the first item are the settings of the project, written as fields are:
+
+```
+pmo 2
+
+write: ROADMAP.md
+
+== push-back
+```
+
+- `write` names a doc of the plan that the developers want as a file. The key may repeat, and the values are written in order.
+- A setting the reader does not know is kept and written back unchanged.
+- In a merge a setting that may repeat is added or removed as a link is, and any other counts as a field.
+
+When a store is changed from version 1, the `step` of each item moves to the links that deliver it, and nothing else changes.
+
 <a id="engine-fingerprints"></a>
 ### Fingerprints
 

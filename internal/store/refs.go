@@ -34,6 +34,19 @@ func MapRefs(body string, fn func(id string) string) string {
 	return b.String()
 }
 
+// Mentions lists every ID that a body writes as a reference, also inside code, where it is no reference. It is a
+// quick look for a reader that would leave a body alone when nothing in it can be a reference it cares about.
+func Mentions(body string) []string {
+	if !strings.Contains(body, "[[") {
+		return nil
+	}
+	var out []string
+	for _, m := range refRe.FindAllStringSubmatch(body, -1) {
+		out = append(out, m[1])
+	}
+	return out
+}
+
 // Refs returns the distinct IDs a body refers to, in order of first use.
 func Refs(body string) []string {
 	var out []string

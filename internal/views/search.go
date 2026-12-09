@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -132,69 +133,112 @@ func Find(x *index.Index, o FindOpts) ([]Hit, error) {
 	return hits, nil
 }
 
-// search makes the table of the items and asks it for the best first.
+// search makes the tables that the query needs and asks them for the best first. The items get a number in the
+// order of their IDs, so that items of the same rank come in that order.
 func search(rows []index.Row, bodies map[string]string, q query) ([]string, error) {
-	db, err := openSearch(rows, bodies)
+	ids := make([]string, len(rows))
+	for i, r := range rows {
+		ids[i] = r.ID
+	}
+	slices.Sort(ids)
+	byID := make(map[string]index.Row, len(rows))
+	for _, r := range rows {
+		byID[r.ID] = r
+	}
+	db, err := openSearch(searched{ids: ids, byID: byID, bodies: bodies, q: q})
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = db.Close() }()
-	return rankedIDs(db, q)
+	nums, err := rankedNums(db, q)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, len(nums))
+	for i, n := range nums {
+		out[i] = ids[n-1]
+	}
+	return out, nil
 }
 
-// openSearch makes the table that is searched: the full-text table, and a plain one for the languages it cannot part.
-func openSearch(rows []index.Row, bodies map[string]string) (*sql.DB, error) {
+// openSearch makes the tables that the query needs: the full-text table for its words, and a plain one for the
+// languages that the full-text table cannot part. The full-text table keeps no copy of the text, since the
+// snippets are made from the items.
+func openSearch(in searched) (*sql.DB, error) {
 	db, err := sql.Open("sqlite", ":memory:")
 	if err != nil {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
-	ctx := context.Background()
-	if _, err := db.ExecContext(ctx, `
-	  CREATE VIRTUAL TABLE fts USING fts5(id UNINDEXED, title, summary, body);
-	  CREATE TABLE plain (id TEXT PRIMARY KEY, text TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL)`); err != nil {
-		_ = db.Close()
-		return nil, err
-	}
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		_ = db.Close()
-		return nil, err
-	}
-	for _, r := range rows {
-		body := bodies[r.ID]
-		if _, err := tx.ExecContext(ctx, `INSERT INTO fts VALUES (?,?,?,?)`, r.ID, r.Title, r.Summary, body); err != nil {
-			_ = tx.Rollback()
-			_ = db.Close()
-			return nil, err
-		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO plain VALUES (?,?,?,?)`, r.ID,
-			strings.ToLower(r.Title+"\n"+r.Summary+"\n"+body), strings.ToLower(r.Title), strings.ToLower(r.Summary)); err != nil {
-			_ = tx.Rollback()
-			_ = db.Close()
-			return nil, err
-		}
-	}
-	if err := tx.Commit(); err != nil {
+	if err := in.fill(db); err != nil {
 		_ = db.Close()
 		return nil, err
 	}
 	return db, nil
 }
 
-// rankedIDs finds the items that hold every word and every run, best first. The words go to the full-text table,
-// which ranks them by bm25 with the title above the summary above the body; the runs are looked for as pieces of
-// the text, and an item with a run in its title comes before one with it in its summary, and before one with it in its body.
-func rankedIDs(db *sql.DB, q query) ([]string, error) {
-	var args []any
-	sqlText := `SELECT p.id FROM plain p`
-	var where []string
-	order := `p.id`
+// searched is what a search goes through: the items, numbered in the order of their IDs, and the query.
+type searched struct {
+	ids    []string
+	byID   map[string]index.Row
+	bodies map[string]string
+	q      query
+}
+
+// fill makes the tables and puts the items in them.
+func (in searched) fill(db *sql.DB) error {
+	ctx := context.Background()
+	if _, err := db.ExecContext(ctx, `
+	  CREATE VIRTUAL TABLE fts USING fts5(title, summary, body, content='');
+	  CREATE TABLE plain (num INTEGER PRIMARY KEY, text TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL)`); err != nil {
+		return err
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	for i := range in.ids {
+		if err := in.insert(ctx, tx, i); err != nil {
+			_ = tx.Rollback()
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// insert puts item i in the tables that the query needs, by its number.
+func (in searched) insert(ctx context.Context, tx *sql.Tx, i int) error {
+	num, r, body, q := i+1, in.byID[in.ids[i]], in.bodies[in.ids[i]], in.q
 	if len(q.words) > 0 {
-		sqlText = `SELECT p.id FROM fts JOIN plain p ON p.id = fts.id`
+		if _, err := tx.ExecContext(ctx, `INSERT INTO fts (rowid, title, summary, body) VALUES (?,?,?,?)`, num, r.Title, r.Summary, body); err != nil {
+			return err
+		}
+	}
+	if len(q.runs) == 0 {
+		return nil
+	}
+	_, err := tx.ExecContext(ctx, `INSERT INTO plain VALUES (?,?,?,?)`, num,
+		strings.ToLower(r.Title+"\n"+r.Summary+"\n"+body), strings.ToLower(r.Title), strings.ToLower(r.Summary))
+	return err
+}
+
+// rankedNums finds the items that hold every word and every run, best first, by their numbers. The words go to the
+// full-text table, which ranks them by bm25 with the title above the summary above the body; the runs are looked for
+// as pieces of the text, and an item with a run in its title comes before one with it in its summary, and before one
+// with it in its body.
+func rankedNums(db *sql.DB, q query) ([]int, error) {
+	var args []any
+	sqlText, num := `SELECT p.num FROM plain p`, `p.num`
+	var where []string
+	order := num
+	if len(q.words) > 0 {
+		sqlText, num = `SELECT fts.rowid FROM fts`, `fts.rowid`
+		if len(q.runs) > 0 {
+			sqlText += ` JOIN plain p ON p.num = fts.rowid`
+		}
 		where = append(where, `fts MATCH ?`)
 		args = append(args, q.match())
-		order = `bm25(fts, 0.0, ` + weight(titleWeight) + `, ` + weight(summaryWeight) + `, ` + weight(bodyWeight) + `), p.id`
+		order = `bm25(fts, ` + weight(titleWeight) + `, ` + weight(summaryWeight) + `, ` + weight(bodyWeight) + `), ` + num
 	}
 	var runScore []string
 	for _, run := range q.runs {
@@ -203,7 +247,7 @@ func rankedIDs(db *sql.DB, q query) ([]string, error) {
 		runScore = append(runScore, `(instr(p.title, ?) > 0) * 2 + (instr(p.summary, ?) > 0)`)
 	}
 	if len(q.words) == 0 {
-		order = `(` + strings.Join(runScore, ` + `) + `) DESC, p.id`
+		order = `(` + strings.Join(runScore, ` + `) + `) DESC, p.num`
 		for _, run := range q.runs {
 			args = append(args, run, run)
 		}
@@ -213,15 +257,15 @@ func rankedIDs(db *sql.DB, q query) ([]string, error) {
 		return nil, err
 	}
 	defer func() { _ = rs.Close() }()
-	var ids []string
+	var nums []int
 	for rs.Next() {
-		var id string
-		if err := rs.Scan(&id); err != nil {
+		var n int
+		if err := rs.Scan(&n); err != nil {
 			return nil, err
 		}
-		ids = append(ids, id)
+		nums = append(nums, n)
 	}
-	return ids, rs.Err()
+	return nums, rs.Err()
 }
 
 func weight(w float64) string { return fmt.Sprintf("%g", w) }

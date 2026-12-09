@@ -95,9 +95,10 @@ func (x *Index) ensureBodies() error {
 	return x.bodiesErr
 }
 
-// current gives a body with every reference at the current ID of the item it means.
+// current gives a body with every reference at the current ID of the item it means. A body that names no former
+// ID is given as it is.
 func (x *Index) current(body string) string {
-	if x.rewrite == nil {
+	if x.rewrite == nil || !slices.ContainsFunc(store.Mentions(body), func(ptr string) bool { return x.rewrite(ptr) != ptr }) {
 		return body
 	}
 	return store.MapRefs(body, func(ptr string) string { return "[[" + x.rewrite(ptr) + "]]" })

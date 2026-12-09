@@ -2831,7 +2831,9 @@ title: The docs of the plan are not written — a doc is a file only when its re
 
 summary: pmo writes a doc as a file for outside readers only, and the plan is read on the dashboard and with the commands
 
-status: building
+status: verified
+
+proof: e2e TestRenderWritesNoDocOfThePlan, TestGitattributesNamesNoDocOfThePlan, TestRenderRemovesTheDocsOfThePlanThatAnOlderPmoWrote, TestAWriteRemovesADocOfThePlanThatAnOlderPmoWrote, TestAHandWrittenFileWithTheNameOfAPlanDocIsLeftAlone, TestAReferenceToAnItemOfThePlanHasNoLink; render TestDocsOfThePlanAreNotWritten, TestReferenceToAnItemOfThePlanHasNoLink; go test ./... on 2026-12-09
 
 parent: docs-from-store
 

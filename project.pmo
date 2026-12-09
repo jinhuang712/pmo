@@ -1095,6 +1095,24 @@ summary: a colour that only decorates hides the ones that mean something
 
 rank: zzzj
 
+== conflict-no-command
+kind: issue
+
+title: A conflict cannot be listed or settled with a command
+
+summary: when a rebase stops, the value of the other side stands in one line on stderr and nowhere else, and `pmo check` says nothing
+
+status: agreed
+
+priority: P1
+
+rank: zzzzzt
+
+---
+Found on 2026-12-09 in a scratch repository: both branches changed the title of one item. The priority and the status, each changed on one side, merged by themselves. The rebase stopped on the title, the file kept the value of the base branch, and the value of the feature branch was printed once. An agent has to remember that line, set the field again, and tell git to go on.
+
+git keeps all three versions while the file is unmerged, so a command can read them and nothing new has to be stored.
+
 == custom-preset
 kind: feature
 
@@ -1353,6 +1371,24 @@ rank: u
 
 ---
 See [[docs-never-conflict]]. `pmo render --check` catches it.
+
+== docs-by-audience
+kind: decision
+
+title: A doc is written as a file for readers outside the work
+
+summary: a visitor or another model can only read a file, while a developer reads the plan on the dashboard and through pmo
+
+rank: zzzzzs
+
+---
+The owner said on 2026-12-09: every doc is a product of the store, and the store is the one place a text lives.
+
+- A doc for readers outside the work is written as a file and kept in git: a readme, a proposal, a philosophy, the design rules, a change list, a wiki and the specs. A developer, a visitor and another model all read these.
+- A doc of the plan is not written by default: the roadmap, the features, the issues and the like. Only the developers need it, and they read it on the dashboard and through pmo.
+- A developer who wants a doc of the plan as a file says so for that doc, and it is written.
+
+Measured the same day: the docs of the plan are 588 KB of the 866 KB of docs in grafical, and 3,924 of the 5,567 lines that pmo's own docs changed over its history.
 
 == docs-follow-writes
 kind: feature
@@ -3618,6 +3654,32 @@ parent: working-with-git
 
 rank: m
 
+== store-copied-whole
+kind: issue
+
+title: git keeps a whole copy of the store for every change
+
+summary: the store of grafical takes 4,955 KB in git for 17 versions, a fifth of the repository, until git packs it
+
+status: agreed
+
+priority: P1
+
+rank: zzzzzu
+
+---
+Measured on 2026-12-09 by replaying the history of grafical's store in three shapes:
+
+| Shape | Before git packs | After a plain pack |
+|---|---|---|
+| one file, as now | 4,959 KB | 262 KB |
+| 64 pieces | 1,033 KB | 352 KB |
+| a piece for each item | 939 KB | 479 KB |
+
+A change touches 3 or 4 items of about 700 at the median, and a store in pieces stores only those again. Compressing a piece before git sees it costs 2 to 3 times more than leaving it plain, since git compresses every object itself and can then no longer keep the difference alone.
+
+A write to several files is no longer one replacement, so a store in pieces has to say how it stays whole when a write is cut short.
+
 == store-works
 kind: checkpoint
 
@@ -3760,6 +3822,19 @@ link: shapes item-times
 
 ---
 Not chosen: fields for when an item was added and changed. The cost is that a project outside git has no times.
+
+== two-checkpoints-one-item
+kind: bug
+
+title: Two checkpoints can deliver one item, and nothing says so
+
+summary: `pmo link` adds the second `delivers`, `pmo check` is silent, and the item has one `step` for both
+
+status: agreed
+
+priority: P3
+
+rank: zzzzzv
 
 == type-symbols-alike
 kind: issue

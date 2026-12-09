@@ -14,9 +14,14 @@ import (
 )
 
 const (
-	attrLine    = "*.pmo merge=" + storeDriver
-	storeDriver = "pmo"
-	docDriver   = render.DocDriver
+	// attrLine tells git to merge a store in text form with pmo.
+	attrLine = "*.pmo merge=" + storeDriver
+	// packedAttrLine tells git that a packed store is binary, so git never merges it line by line or prints its
+	// bytes, and still merges it with pmo and shows its diff as text. binary unsets merge and diff, and the two
+	// after it set them again.
+	packedAttrLine = "*.pmo binary merge=" + storeDriver + " diff=" + storeDriver
+	storeDriver    = "pmo"
+	docDriver      = render.DocDriver
 )
 
 // Init creates project.pmo in the start folder when there is none and, in a git repository, wires git to merge
@@ -66,10 +71,12 @@ func (e *Engine) wireGit(dir string) ([]string, error) {
 }
 
 func (e *Engine) wireFiles(dir string) ([]string, error) {
-	lines := []fileLine{{".gitattributes", attrLine, "added `" + attrLine + "` to .gitattributes"}}
-	lines = append(lines, fileLine{".gitignore", store.LockName, "added " + store.LockName + " to .gitignore"},
-		fileLine{".gitignore", PageName, "added " + PageName + " to .gitignore"})
-	var done []string
+	done, err := wireAttrLine(dir)
+	if err != nil {
+		return nil, fail("%v", err)
+	}
+	lines := []fileLine{{".gitignore", store.LockName, "added " + store.LockName + " to .gitignore"},
+		{".gitignore", PageName, "added " + PageName + " to .gitignore"}}
 	for _, l := range lines {
 		added, err := ensureLine(filepath.Join(dir, l.file), l.line)
 		if err != nil {
@@ -91,7 +98,10 @@ func wireDrivers(dir string) ([]string, error) {
 		{storeDriver, prog + " merge-file %O %A %B", "pmo project store"},
 		{docDriver, prog + " merge-doc %O %A %B %P", "pmo generated docs"},
 	}
-	var done []string
+	done, err := wireDiff(dir, prog)
+	if err != nil {
+		return nil, err
+	}
 	for _, d := range drivers {
 		set, err := setGitConfig(dir, "merge."+d.name+".driver", d.command)
 		if err != nil {
@@ -126,14 +136,14 @@ func sameFile(a, b string) bool {
 	return errA == nil && errB == nil && ra == rb
 }
 
-// ensureLine appends the line to the file unless a line of it is already there.
-func ensureLine(path, line string) (bool, error) {
+// ensureLine appends the line to the file unless a line of it, or one of the others, is already there.
+func ensureLine(path, line string, others ...string) (bool, error) {
 	data, err := os.ReadFile(filepath.Clean(path))
 	if err != nil && !os.IsNotExist(err) {
 		return false, err
 	}
 	for l := range strings.SplitSeq(string(data), "\n") {
-		if strings.TrimSpace(l) == line {
+		if l = strings.TrimSpace(l); l == line || slices.Contains(others, l) {
 			return false, nil
 		}
 	}

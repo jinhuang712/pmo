@@ -161,11 +161,12 @@ func TestUpgradeSaysWhatItDidAsJSON(t *testing.T) {
 	p.write("project.pmo", upgradeBefore)
 	got := p.pmoOK("upgrade", "--json")
 	after := len(p.read("project.pmo"))
-	want := fmt.Sprintf(`{"from":1,"to":2,"from_form":"text","to_form":"packed","steps":2,"links":2,"dropped":1,"before":414,"after":%d}`+"\n", after)
+	want := fmt.Sprintf(`{"from":1,"to":2,"from_form":"text","to_form":"packed","steps":2,"links":2,"dropped":1,"before":414,"after":%d,`+
+		"\"git\":[\"changed `*.pmo merge=pmo` to `*.pmo binary merge=pmo diff=pmo` in .gitattributes\"]}"+"\n", after)
 	if got != want {
 		t.Errorf("upgrade --json: %s", got)
 	}
-	want = fmt.Sprintf(`{"from":2,"to":2,"from_form":"packed","to_form":"packed","steps":0,"links":0,"dropped":0,"before":%d,"after":%d}`+"\n", after, after)
+	want = fmt.Sprintf(`{"from":2,"to":2,"from_form":"packed","to_form":"packed","steps":0,"links":0,"dropped":0,"before":%d,"after":%d,"git":[]}`+"\n", after, after)
 	if got := p.pmoOK("upgrade", "--json"); got != want {
 		t.Errorf("a second upgrade --json: %s", got)
 	}

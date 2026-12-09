@@ -40,14 +40,14 @@ Status: ✅ built · ⬜ planned.
 <a id="cli-pmo-init"></a>
 ### ✅ `pmo init`
 
-Called by an agent, once per clone. Creates `project.pmo` when there is none. In a git repository it also does 4 things, so that git merges the store and the docs with pmo:
+Called by an agent, once per clone. Creates `project.pmo` when there is none. In a git repository it also does 4 things, so that git merges the store and the docs with pmo and shows a packed store as text:
 
-- writes `*.pmo merge=pmo` to `.gitattributes`, and the block that names every doc, as `render` does
-- sets `merge.pmo.driver` and `merge.pmo-doc.driver` in the repository's git config
+- writes the line for the store to `.gitattributes`, and the block that names every doc, as `render` does. For a store in text form the line is `*.pmo merge=pmo`. For a packed store it is `*.pmo binary merge=pmo diff=pmo`, which takes the place of the first: git then never merges the file line by line or prints its bytes, it merges it with pmo, and it shows its diff with pmo
+- sets `merge.pmo.driver`, `merge.pmo-doc.driver` and `diff.pmo.textconv` in the repository's git config. The last makes `git diff`, `git log -p` and `git show` print the text form of a packed store, which `pmo text` writes
 - adds the lock file to `.gitignore`
 - writes the git hooks `post-merge` and `post-rewrite`. A merge or a rebase can leave a doc one step behind the store, and the hooks write such a doc again and name it on stderr, so that it gets committed. They keep to the stores that `init` set up. A hook that somebody else wrote is left alone, and with `core.hooksPath` set no hook is written
 
-A driver calls `pmo` by name when the `pmo` on the `PATH` is the program that runs `init`, and by its full path otherwise. Running `init` again changes nothing that is already right, and repairs a driver whose path no longer exists.
+A driver calls `pmo` by name when the `pmo` on the `PATH` is the program that runs `init`, and by its full path otherwise. Running `init` again changes nothing that is already right, and repairs a driver whose path no longer exists. `pmo upgrade` does the same in git once it has packed the store.
 
 Prints one line for each thing it did.
 
@@ -379,7 +379,7 @@ moved the step of 12 items to the 13 links that deliver them
 pmo: reminder: every clone of this project needs a pmo that reads format 2, packed, from now on; `pmo version` names the formats a pmo reads
 ```
 
-The line about the steps is printed only for a store of version 1, and a line `dropped the step of <n> items that nothing delivers` follows it when there are some. The last line gives the size of the file before and after, and the second as a share of the first. The reminder is on stderr. On a store that is packed already, it prints `project.pmo is already format 2, packed; nothing changed` and changes nothing. `--json` prints `{"from":1,"to":2,"from_form":"text","to_form":"packed","steps":12,"links":13,"dropped":0,"before":804512,"after":238114}`.
+The line about the steps is printed only for a store of version 1, and a line `dropped the step of <n> items that nothing delivers` follows it when there are some. The next line gives the size of the file before and after, and the second as a share of the first. In git the upgrade then sets git up for the packed store as `pmo init` does, and prints one line for each thing it did, such as ``changed `*.pmo merge=pmo` to `*.pmo binary merge=pmo diff=pmo` in .gitattributes``. Commit `.gitattributes` with the store. The reminder is on stderr. On a store that is packed already, it prints `project.pmo is already format 2, packed; nothing changed` and changes nothing. `--json` prints `{"from":1,"to":2,"from_form":"text","to_form":"packed","steps":12,"links":13,"dropped":0,"before":804512,"after":238114,"git":[]}`, where `git` holds the lines about git.
 
 It refuses, with exit code `1`, a store that git holds unmerged, and a store that does not read. A merge is finished first, so the upgrade is a change of its own, and a person who settles conflicts by hand never reads a file that changed under them. A store that reads but holds problems, such as a link that names no item, is upgraded: the upgrade moves the steps and makes no problem better or worse.
 
@@ -419,6 +419,8 @@ replaced the content of project.pmo with store.txt: 0 added, 1 changed, 0 remove
 ### ✅ `pmo merge-file <base> <ours> <theirs>`
 
 Called by git, never by a person. Merges the three files as `specs/FORMAT.md` says and writes the result to `<ours>`. Exits with `1` on a conflict.
+
+Each of the three files may be in text form, of either version, or packed, since one branch may have upgraded the store and another not. The result has the newest version among them, and it is packed when one of them is: on the file of ours when ours is packed, so the bytes of its base stay, and on the file of theirs otherwise.
 
 <a id="cli-pmo-merge-doc-base-ours-theirs-path"></a>
 ### ✅ `pmo merge-doc <base> <ours> <theirs> <path>`

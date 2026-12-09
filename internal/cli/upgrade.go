@@ -31,6 +31,9 @@ func (c *call) upgrade() error {
 		c.printf("dropped the step of %d items that nothing delivers\n", done.Dropped)
 	}
 	c.printf("%d bytes before, %d bytes after, %d%%\n", done.Before, done.After, percent(done.After, done.Before))
+	for _, line := range done.Git {
+		c.printf("%s\n", line)
+	}
 	fmt.Fprintf(c.env.Stderr, "pmo: reminder: every clone of this project needs a pmo that reads format %d, %s, from now on; `pmo version` names the formats a pmo reads\n", done.To, done.ToForm)
 	return nil
 }

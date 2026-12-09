@@ -317,3 +317,15 @@ A write on a previous file keeps its base while the changes it would have, in by
 - A write replaces the file in one step, so a write that is cut short leaves the old file or the new one.
 - Every part carries a CRC, and every item its fingerprint. pmo refuses a file whose header, table, index, frame or change has a wrong CRC, or whose item does not match its fingerprint, and the error names the part, such as `pack: segment 0: checksum does not match`.
 - The same content written on the same file gives the same bytes, whoever writes it.
+
+<a id="format-packed-in-git"></a>
+### In git
+
+git cannot read a packed store, so `pmo init` and `pmo upgrade` tell it how, in two places:
+
+- `.gitattributes` holds `*.pmo binary merge=pmo diff=pmo` in place of `*.pmo merge=pmo`. `binary` says the file is not text, so git never merges it line by line, never changes its line ends and never prints its bytes. `merge=pmo` and `diff=pmo` come after it and set the two drivers again.
+- The git config of the clone sets `merge.pmo.driver` to `pmo merge-file %O %A %B`, and `diff.pmo.textconv` to `pmo text`. `git diff`, `git log -p` and `git show` then print the text form of each version and compare those.
+
+The merge driver reads each of the three versions in the form it has, as [Merging version 2](#format-merging-version-2) says, and writes the result packed when one of them is packed.
+
+A clone that has no pmo, or whose pmo was never set up, sees a binary file: git refuses to merge two changes to it, and a hosted merge button refuses a change that touches the store on both sides. Such a branch is rebased where pmo is.

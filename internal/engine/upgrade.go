@@ -13,7 +13,8 @@ import (
 // the file, "text" or "packed"; they are all equal when the store was packed already and nothing changed. Steps
 // counts the items whose place in the work of a checkpoint moved to the links that deliver them, Links the links
 // that now hold one, and Dropped the items that had a step and that no link delivers, whose step had nowhere to go.
-// Before and After are the sizes of the file in bytes.
+// Before and After are the sizes of the file in bytes. In git, the upgrade then sets git up for the packed store as
+// pmo init does, and Git says what that did.
 type Upgraded struct {
 	From     int    `json:"from"`
 	To       int    `json:"to"`
@@ -24,6 +25,8 @@ type Upgraded struct {
 	Dropped  int    `json:"dropped"`
 	Before   int64  `json:"before"`
 	After    int64  `json:"after"`
+	// Git says what was set up in git for the packed store, as pmo init says it.
+	Git []string `json:"git"`
 }
 
 // Upgrade changes the store to the newest version of the format, in the packed form, in one step: the step of each
@@ -50,6 +53,14 @@ func (e *Engine) Upgrade() (Upgraded, error) {
 	}
 	after.Close()
 	out.After = fileSize(path)
+	out.Git = []string{}
+	if dir := filepath.Dir(path); inGitRepo(dir) {
+		done, err := e.wireGit(dir)
+		if err != nil {
+			return out, err
+		}
+		out.Git = append(out.Git, done...)
+	}
 	return out, nil
 }
 

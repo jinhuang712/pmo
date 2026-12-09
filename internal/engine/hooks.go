@@ -24,7 +24,7 @@ command -v {{PMO}} >/dev/null || exit 0
 unset $(git rev-parse --local-env-vars)
 git ls-files project.pmo '*/project.pmo' | while IFS= read -r store; do
   dir=$(dirname "$store")
-  grep -qsxF '` + attrLine + `' "$dir/.gitattributes" || continue
+  grep -qsxF -e '` + attrLine + `' -e '` + packedAttrLine + `' "$dir/.gitattributes" || continue
   {{PMO}} -C "$dir" render | while read -r action file; do
     [ "$action" = unchanged ] || echo "pmo: $action $dir/$file after the merge; commit it" >&2
   done

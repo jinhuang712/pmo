@@ -57,11 +57,11 @@ func (p place) remember() (*past, *walk) {
 	if json.Unmarshal(data, old) != nil || old.Form != pastForm || old.Store != p.store || !p.leadsOnFrom(old.Commit) {
 		return nil, nil
 	}
-	last, err := p.version(old.Blob)
+	last, sums, err := p.version(old.Blob)
 	if err != nil {
 		return nil, nil
 	}
-	return old, &walk{times: old.Times, last: last}
+	return old, &walk{times: old.Times, last: last, sums: sums}
 }
 
 // leadsOnFrom reports whether the line of first parents from the commit that is checked out runs through this one.
@@ -75,13 +75,13 @@ func (p place) leadsOnFrom(commit string) bool {
 	return err == nil && len(oldest) > 1 && oldest[1] == commit
 }
 
-// version reads one version of the store.
-func (p place) version(blob string) (*store.Model, error) {
+// version reads one version of the store, and its fingerprints when it is packed.
+func (p place) version(blob string) (*store.Model, sums, error) {
 	data, err := p.git("cat-file", "blob", blob).Output()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return store.Parse(data)
+	return parse(data, nil, nil)
 }
 
 // keep writes down what the walk knows. Nothing is lost when that fails: the next read is only slower.

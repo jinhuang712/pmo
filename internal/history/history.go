@@ -84,9 +84,14 @@ func (p place) walk(w *walk, commits string) (last string, err error) {
 	if err != nil || len(versions) == 0 {
 		return "", err
 	}
-	err = readAll(p.git, versions, func(v version, m *store.Model) {
+	err = readAll(p.git, versions, func(v version, data []byte) {
+		m, sums, err := parse(data, w.last, w.sums)
+		if err != nil {
+			return
+		}
 		last = v.blob
 		w.step(m, v.at)
+		w.sums = sums
 		if !whole {
 			w.forgetAdded()
 			whole = true
@@ -151,9 +156,8 @@ func names(versions []version) string {
 	return b.String()
 }
 
-// readAll reads every version through one git process and gives each to fn. A version that does not parse, such as
-// one with merge markers, is passed over.
-func readAll(git Git, versions []version, fn func(version, *store.Model)) error {
+// readAll reads every version through one git process and gives the bytes of each to fn.
+func readAll(git Git, versions []version, fn func(version, []byte)) error {
 	cmd := git("cat-file", "--batch")
 	cmd.Stdin = strings.NewReader(names(versions))
 	pipe, err := cmd.StdoutPipe()
@@ -171,9 +175,7 @@ func readAll(git Git, versions []version, fn func(version, *store.Model)) error 
 			_ = cmd.Wait()
 			return err
 		}
-		if m, err := store.Parse(data); err == nil {
-			fn(v, m)
-		}
+		fn(v, data)
 	}
 	return cmd.Wait()
 }
@@ -194,10 +196,12 @@ func readBlob(in *bufio.Reader, size int) ([]byte, error) {
 	return bytes.TrimSuffix(data, []byte("\n")), nil
 }
 
-// walk goes from one version of the store to the next and notes what changed.
+// walk goes from one version of the store to the next and notes what changed. A version that does not parse, such
+// as one with merge markers, is passed over.
 type walk struct {
 	times map[string]*Times
 	last  *store.Model
+	sums  sums // the fingerprints of last, when it was packed
 }
 
 func (w *walk) step(m *store.Model, at int64) {
@@ -208,6 +212,7 @@ func (w *walk) step(m *store.Model, at int64) {
 		switch {
 		case old == nil || t == nil:
 			t, old = &Times{Added: at, Changed: at}, &store.Item{}
+		case old == it: // the same fingerprint: nothing changed
 		case !same(old, it):
 			t.Changed = at
 		}

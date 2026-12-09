@@ -257,7 +257,7 @@ Writes the pmo dashboard: one HTML file that shows the project to a person. It h
 The file holds everything it needs, loads nothing but itself and is read with any browser:
 
 - **Pictures** that hang on items, and those of the project that a text shows, are inside the file, up to 2 MB each and 16 MB in all. Any other file is named with its path and size.
-- **Times** come from the git history of the store on the current branch, since the store keeps none. A change that is not committed counts as made now, and outside git there are no times. A new place in an order is no change of an item: neither its rank nor its place in the work of a checkpoint counts, on the item in version 1 or on the link in version 2, so `pmo upgrade` changes no item for the past.
+- **Times** come from the git history of the store on the current branch, since the store keeps none. A change that is not committed counts as made now, and outside git there are no times. A new place in an order is no change of an item: neither its rank nor its place in the work of a checkpoint counts, on the item in version 1 or on the link in version 2, so `pmo upgrade` changes no item for the past. Of a packed version pmo reads the fingerprints first, and opens only the items whose fingerprint differs from the version before.
 
 `--out <file>` names the file. Without it, the file is `pmo.html` next to the store, which `init` adds to `.gitignore`: it is a view for one moment and not a doc of the project.
 

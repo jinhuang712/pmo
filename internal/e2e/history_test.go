@@ -181,3 +181,34 @@ plan ant bee --in near --first
 	p.wantTimes("ant", "added 100, changed 100, idea 100")
 	p.wantTimes("bee", "added 100, changed 400, idea 100")
 }
+
+// A history of packed versions, read by fingerprints, gives the same times as the same history in text form.
+func TestAPackedHistoryGivesTheTimesOfTheText(t *testing.T) {
+	steps := []string{
+		"add feature Ant --id ant\nadd feature Bee --id bee\nadd checkpoint Near --id near",
+		"set ant status=building\nadd feature Cat --id cat",
+		"set bee title=Bee-two\nrm cat",
+		"set ant status=verified proof=a-test",
+		"add feature Dog --id dog",
+	}
+	ids := []string{"ant", "bee", "near", "dog"}
+	text, packed := newProject(t), newProject(t)
+	text.textOnly("it compares a store in text form with a packed one")
+	packed.pmoOK("upgrade")
+	for k, s := range steps {
+		for _, p := range []*project{text, packed} {
+			p.pmoInOK(s+"\n", "batch")
+			p.commitAt(100 * (k + 1))
+		}
+	}
+	if !packed.isPacked() || text.isPacked() {
+		t.Fatal("the stores do not have the forms the test needs")
+	}
+	for _, id := range ids {
+		if got, want := packed.times(id), text.times(id); got != want {
+			t.Errorf("%s: packed %s, text %s", id, got, want)
+		}
+	}
+	packed.wantTimes("ant", "added 100, changed 400, idea 100, building 200, verified 400")
+	packed.wantTimes("bee", "added 100, changed 300, idea 100")
+}

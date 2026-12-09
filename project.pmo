@@ -197,6 +197,24 @@ parent: asking
 
 rank: m
 
+== body-lone-cr
+kind: bug
+
+title: A body line that ends in a lone carriage return loses it on the next read
+
+summary: the writer puts the CR before the LF, and the reader takes the pair for a line end, so a write and a read change the body
+
+status: agreed
+
+priority: P3
+
+rank: zzzzzzj
+
+---
+Found on 2026-12-09 by the fuzz target `FuzzParseVersion2` in `internal/store`, on the input `pmo 1\n== a0\n---\n\r`. The body is `\r`; it is written as `\r\n`, and the next read turns that into an empty line and drops it, so the canonical form is not stable. It holds for version 1 and version 2 alike, since both share the body rules.
+
+A fix either refuses a CR in a body or writes it so that a reader keeps it. With inputs that hold no CR, 42 million runs of the fuzz target found nothing more.
+
 == built-in-preset
 kind: feature
 

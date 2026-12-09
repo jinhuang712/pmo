@@ -2570,6 +2570,24 @@ class: discussion
 
 rank: zzj
 
+== one-file-of-pieces
+kind: decision
+
+title: The store is one file that holds its pieces and their fingerprints
+
+summary: one file is replaced in one step, and the fingerprints let pmo compare, merge and read the past piece by piece
+
+rank: zzzzzw
+
+---
+The owner chose this on 2026-12-09 over a folder with a file for each item. It keeps to [[text-file-not-server]]: the store stays one file in the repository.
+
+- A piece is one item. The file starts with a list that gives each piece its ID and its fingerprint, and the pieces follow.
+- Two versions are compared by their lists, and only a piece whose fingerprint differs is opened.
+- A piece is not compressed. git compresses every object itself, and a piece that was compressed before cost 2 to 3 times more in the replay of two real histories.
+
+The cost is known: git stores the file again whole for every change until it packs. For the 17 versions of grafical's store that is 4,959 KB before a pack against 939 KB for a file per item, and 287 KB against 479 KB after one. [[store-copied-whole]] stays open for that reason.
+
 == one-file-page
 kind: design
 

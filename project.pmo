@@ -2866,7 +2866,9 @@ title: Links that carry values
 
 summary: a value that belongs to two items together, such as the place of an item in a checkpoint's work, is kept on the link
 
-status: building
+status: verified
+
+proof: store TestVersion2RoundTrip, TestVersion2IsCanonical, TestVersion2BadFilesRefused, TestStepIsOnTheItemInVersion1AndOnTheLinkInVersion2, TestUpgradeMovesTheStepToEveryLinkThatDeliversTheItem, FuzzParseVersion2 (60 s); merge TestValuesOfOneLinkMergeKeyByKey, TestTwoValuesForOneKeyAreAConflict, TestAnUpgradeAndAChangeOfVersion1Merge; synth TestUpgradeKeepsEveryItemOfALargeStoreAndItsOrder; e2e TestUpgradeMovesTheStepsToTheLinksAndChangesNothingElse, TestTwoCheckpointsGiveOneItemAPlaceEach, TestPlacesOnLinksMergeAcrossBranches, TestAnUpgradeMergesWithChangesOfVersion1, TestAHistoryAcrossTheUpgradeSeesNoChangeAtTheUpgrade; go test ./... on 2026-12-09
 
 priority: P2
 
@@ -3686,7 +3688,9 @@ title: Settings of a project
 
 summary: what belongs to the project and to no item, such as a doc of the plan that the developers want as a file
 
-status: building
+status: verified
+
+proof: store TestVersion2RoundTrip, TestVersion2BadFilesRefused; merge TestWriteSettingsMergeAsASet, TestAnUnknownSettingMergesAsAField; e2e TestDocsListsEveryDocAndWhyItIsWritten, TestADocOfThePlanIsWrittenWhileTheProjectAsksForIt, TestOnlyADocOfThePlanCanBeAskedFor, TestAStoreOfVersion1HasNoSettings, TestAskingForADocDoesNotWriteOverAHandWrittenFile, TestSettingsMergeAcrossBranches; go test ./... on 2026-12-09
 
 priority: P2
 

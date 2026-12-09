@@ -1,14 +1,13 @@
 package views
 
 import (
+	"bytes"
 	"encoding/base64"
 	"fmt"
-	"net/http"
 	"os"
 	"path"
 	"path/filepath"
 	"regexp"
-	"strings"
 
 	"github.com/jinhuang712/pmo/internal/render"
 )
@@ -89,12 +88,29 @@ func (a *album) picture(file string, size int) string {
 	if err != nil {
 		return ""
 	}
-	typ := http.DetectContentType(data)
-	if !strings.HasPrefix(typ, "image/") {
+	typ := pictureType(data)
+	if typ == "" {
 		return ""
 	}
 	a.taken += len(data)
 	return "data:" + typ + ";base64," + base64.StdEncoding.EncodeToString(data)
+}
+
+// pictureType names the kind of picture that the bytes start as, or "" when they are none of the four kinds that a
+// name can say: PNG, JPEG, GIF and WebP. It stands in for the sniffing of net/http, which brought the whole web
+// stack of Go into the program and made every command start slower.
+func pictureType(data []byte) string {
+	switch {
+	case bytes.HasPrefix(data, []byte("\x89PNG\r\n\x1a\n")):
+		return "image/png"
+	case bytes.HasPrefix(data, []byte("\xff\xd8\xff")):
+		return "image/jpeg"
+	case bytes.HasPrefix(data, []byte("GIF87a")), bytes.HasPrefix(data, []byte("GIF89a")):
+		return "image/gif"
+	case len(data) >= 14 && string(data[:4]) == "RIFF" && string(data[8:14]) == "WEBPVP":
+		return "image/webp"
+	}
+	return ""
 }
 
 func sizeName(n int64) string {

@@ -37,3 +37,16 @@ func TestTheAlbumTakesPicturesOnly(t *testing.T) {
 		t.Error("a full album takes no more")
 	}
 }
+
+// A picture is told by how its bytes start, for the four kinds that a name can say, and nothing else is one.
+func TestPictureTypeReadsTheFirstBytes(t *testing.T) {
+	for data, want := range map[string]string{
+		"\x89PNG\r\n\x1a\nrest": "image/png", "\xff\xd8\xff\xe0rest": "image/jpeg", "GIF87a..": "image/gif", "GIF89a..": "image/gif",
+		"RIFF\x10\x00\x00\x00WEBPVP8 rest": "image/webp",
+		"RIFF\x10\x00\x00\x00WAVEfmt ":     "", "BM\x00\x00": "", "<svg xmlns=": "", "password=1": "", "\x89PNG": "", "": "",
+	} {
+		if got := pictureType([]byte(data)); got != want {
+			t.Errorf("pictureType(%q) = %q, want %q", data, got, want)
+		}
+	}
+}

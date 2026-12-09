@@ -1,8 +1,11 @@
 package e2e
 
 import (
+	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
 // A small store of version 1: a checkpoint that delivers two items, one of them by a former ID, an item with a step
@@ -125,11 +128,14 @@ func TestUpgradeMovesTheStepsToTheLinksAndChangesNothingElse(t *testing.T) {
 	if r.code != 0 {
 		t.Fatalf("upgrade: %+v", r)
 	}
-	if got := p.read("project.pmo"); got != upgradeAfter {
+	if !store.IsPacked([]byte(p.read("project.pmo"))) {
+		t.Fatal("the upgrade did not pack the store")
+	}
+	if got := p.storeText(); got != upgradeAfter {
 		t.Fatalf("after the upgrade:\n%s\nwant:\n%s", got, upgradeAfter)
 	}
-	for _, want := range []string{"upgraded project.pmo from format 1 to format 2\n", "moved the step of 2 items to the 2 links that deliver them\n",
-		"dropped the step of 1 items that nothing delivers\n"} {
+	for _, want := range []string{"upgraded project.pmo from format 1, text, to format 2, packed\n", "moved the step of 2 items to the 2 links that deliver them\n",
+		"dropped the step of 1 items that nothing delivers\n", "414 bytes before, "} {
 		if !strings.Contains(r.out, want) {
 			t.Errorf("upgrade did not say %q:\n%s", want, r.out)
 		}
@@ -140,22 +146,27 @@ func TestUpgradeMovesTheStepsToTheLinksAndChangesNothingElse(t *testing.T) {
 	if after := p.pmoOK("list", "--checkpoint", "near"); after != before {
 		t.Errorf("the work of the checkpoint changed:\n%s\nwant:\n%s", after, before)
 	}
+	packed := p.read("project.pmo")
 	again := p.pmo("upgrade")
-	if again.code != 0 || again.out != "project.pmo is already format 2; nothing changed\n" || again.err != "" {
+	if again.code != 0 || again.out != "project.pmo is already format 2, packed; nothing changed\n" || again.err != "" {
 		t.Errorf("a second upgrade: %+v", again)
 	}
-	if got := p.read("project.pmo"); got != upgradeAfter {
-		t.Errorf("a second upgrade changed the store:\n%s", got)
+	if p.read("project.pmo") != packed {
+		t.Errorf("a second upgrade changed the store")
 	}
 }
 
 func TestUpgradeSaysWhatItDidAsJSON(t *testing.T) {
 	p := newProject(t)
 	p.write("project.pmo", upgradeBefore)
-	if got := p.pmoOK("upgrade", "--json"); got != `{"from":1,"to":2,"steps":2,"links":2,"dropped":1}`+"\n" {
+	got := p.pmoOK("upgrade", "--json")
+	after := len(p.read("project.pmo"))
+	want := fmt.Sprintf(`{"from":1,"to":2,"from_form":"text","to_form":"packed","steps":2,"links":2,"dropped":1,"before":414,"after":%d}`+"\n", after)
+	if got != want {
 		t.Errorf("upgrade --json: %s", got)
 	}
-	if got := p.pmoOK("upgrade", "--json"); got != `{"from":2,"to":2,"steps":0,"links":0,"dropped":0}`+"\n" {
+	want = fmt.Sprintf(`{"from":2,"to":2,"from_form":"packed","to_form":"packed","steps":0,"links":0,"dropped":0,"before":%d,"after":%d}`+"\n", after, after)
+	if got := p.pmoOK("upgrade", "--json"); got != want {
 		t.Errorf("a second upgrade --json: %s", got)
 	}
 }

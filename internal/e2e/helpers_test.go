@@ -13,6 +13,7 @@ import (
 
 	// The tests run the built program, which go cannot see. Importing its code makes a change to it run them again.
 	_ "github.com/jinhuang712/pmo/internal/cli"
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
 var pmoBin string
@@ -163,6 +164,16 @@ func (p *project) read(name string) string {
 		p.t.Fatal(err)
 	}
 	return string(b)
+}
+
+// storeText is the text form of the store, in whatever form the file has.
+func (p *project) storeText() string {
+	p.t.Helper()
+	m, err := store.Parse([]byte(p.read(store.FileName)))
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	return string(m.Bytes())
 }
 
 func (p *project) write(name, text string) {

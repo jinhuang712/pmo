@@ -17,6 +17,7 @@ Status: ✅ built · ⬜ planned.
 - stdout holds the result and nothing else. stderr holds errors and conflict reports.
 - `--json` prints the result as one JSON value. Without it, the output is plain text made to be short.
 - A command that changes the store takes a lock on it, reads it, changes it and writes it back whole in one step. Two commands at once never lose each other's change.
+- The store is in text form or packed, and every command reads either: the first bytes of the file say which. A store is written in the form it has, and only `pmo upgrade` packs it. A packed store is written on the file it was read from, so the bytes of its base stay. A packed file that is damaged is refused, and the error names the part, such as `project.pmo: pack: segment 0: checksum does not match`.
 - A command that changes the store writes the docs again in the same step, as `pmo render` does. The docs in the working tree then always match the store, and nobody has to remember to render. Only git can make them differ, by a merge or a checkout. A doc of the plan that an older pmo wrote, or that the project no longer asks for, is removed in the same step, and stderr names it.
 - A change that the preset rules out is refused, and stderr says which rule.
 - pmo never writes over a file that it did not write. A change that would put a doc in the place of one is refused, and stderr names the file.
@@ -368,20 +369,21 @@ When git does not hold the store as unmerged, or there is no git, it prints one 
 <a id="cli-pmo-upgrade"></a>
 ### ✅ `pmo upgrade`
 
-Changes a store of version 1 to version 2 of the format in one step. The `step` of each item moves to every `delivers` link that points at it, also one that names the item by a former ID, and nothing else changes: not the items, not their order and not the docs. A step that no link delivers has nowhere to go and is dropped. `specs/FORMAT.md` says what version 2 is.
+Changes a store to version 2 of the format in the packed form, in one step. On a store of version 1 the `step` of each item moves to every `delivers` link that points at it, also one that names the item by a former ID, and nothing else changes: not the items, not their order and not the docs. A step that no link delivers has nowhere to go and is dropped. A store of version 2 in text form is packed and changes in nothing else. `specs/FORMAT.md` says what version 2 and the packed form are.
 
 ```
 $ pmo upgrade
-upgraded project.pmo from format 1 to format 2
+upgraded project.pmo from format 1, text, to format 2, packed
 moved the step of 12 items to the 13 links that deliver them
-pmo: reminder: every clone of this project needs a pmo that reads format 2 from now on; `pmo version` names the formats a pmo reads
+804512 bytes before, 238114 bytes after, 30%
+pmo: reminder: every clone of this project needs a pmo that reads format 2, packed, from now on; `pmo version` names the formats a pmo reads
 ```
 
-A line `dropped the step of <n> items that nothing delivers` follows when there are some. The reminder is on stderr. On a store that is version 2 already, it prints `project.pmo is already format 2; nothing changed` and changes nothing. `--json` prints `{"from":1,"to":2,"steps":12,"links":13,"dropped":0}`.
+The line about the steps is printed only for a store of version 1, and a line `dropped the step of <n> items that nothing delivers` follows it when there are some. The last line gives the size of the file before and after, and the second as a share of the first. The reminder is on stderr. On a store that is packed already, it prints `project.pmo is already format 2, packed; nothing changed` and changes nothing. `--json` prints `{"from":1,"to":2,"from_form":"text","to_form":"packed","steps":12,"links":13,"dropped":0,"before":804512,"after":238114}`.
 
 It refuses, with exit code `1`, a store that git holds unmerged, and a store that does not read. A merge is finished first, so the upgrade is a change of its own, and a person who settles conflicts by hand never reads a file that changed under them. A store that reads but holds problems, such as a link that names no item, is upgraded: the upgrade moves the steps and makes no problem better or worse.
 
-A store is upgraded only when someone runs this command, since every clone needs a pmo that reads version 2 from then on. Every other command keeps the version a store has.
+A store is upgraded only when someone runs this command, since every clone needs a pmo that reads version 2 and the packed form from then on. Every other command keeps the version and the form a store has.
 
 <a id="cli-pmo-merge-file-base-ours-theirs"></a>
 ### ✅ `pmo merge-file <base> <ours> <theirs>`
@@ -401,7 +403,7 @@ Prints one line for each command. With a command, it prints what that command do
 <a id="cli-pmo-version"></a>
 ### ✅ `pmo version`
 
-Prints the version of pmo and every version of the format that it reads and writes, such as `pmo 0.1.0  formats 1 2`. A store keeps the version it has. With `--json`, `format` is the newest version and `formats` lists them all.
+Prints the version of pmo, every version of the format that it reads and writes, and the version of the layout of the packed form, such as `pmo 0.1.0  formats 1 2  packed 1`. A store keeps the version and the form it has. With `--json`, `format` is the newest version, `formats` lists them all and `packed` is the layout of the packed form.
 
 ---
 

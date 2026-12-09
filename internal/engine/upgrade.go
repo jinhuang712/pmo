@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -8,20 +9,25 @@ import (
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
-// Upgraded is what an upgrade did. From and To are versions of the format; they are equal when the store was
-// already of the newest version and nothing changed. Steps counts the items whose place in the work of a
-// checkpoint moved to the links that deliver them, Links the links that now hold one, and Dropped the items that
-// had a step and that no link delivers, whose step had nowhere to go.
+// Upgraded is what an upgrade did. From and To are versions of the format, and FromForm and ToForm the forms of
+// the file, "text" or "packed"; they are all equal when the store was packed already and nothing changed. Steps
+// counts the items whose place in the work of a checkpoint moved to the links that deliver them, Links the links
+// that now hold one, and Dropped the items that had a step and that no link delivers, whose step had nowhere to go.
+// Before and After are the sizes of the file in bytes.
 type Upgraded struct {
-	From    int `json:"from"`
-	To      int `json:"to"`
-	Steps   int `json:"steps"`
-	Links   int `json:"links"`
-	Dropped int `json:"dropped"`
+	From     int    `json:"from"`
+	To       int    `json:"to"`
+	FromForm string `json:"from_form"`
+	ToForm   string `json:"to_form"`
+	Steps    int    `json:"steps"`
+	Links    int    `json:"links"`
+	Dropped  int    `json:"dropped"`
+	Before   int64  `json:"before"`
+	After    int64  `json:"after"`
 }
 
-// Upgrade changes the store to the newest version of the format in one step: the step of each item moves to every
-// link that delivers it, and nothing else changes. A store that git holds unmerged is refused, so that the merge
+// Upgrade changes the store to the newest version of the format, in the packed form, in one step: the step of each
+// item moves to every link that delivers it, and nothing else changes. A store that git holds unmerged is refused, so that the merge
 // is finished first and the upgrade is a change of its own; the merge driver could merge it, but a person who
 // settles the conflicts by hand would read a file that changed under them.
 func (e *Engine) Upgrade() (Upgraded, error) {
@@ -36,40 +42,60 @@ func (e *Engine) Upgrade() (Upgraded, error) {
 	s := &session{e: e}
 	after, err := s.mutate(mutation{guard: unguarded, fn: func(m *store.Model, _ *index.Index) error {
 		out = upgradeModel(m)
+		out.Before = fileSize(path)
 		return nil
 	}})
 	if err != nil {
 		return Upgraded{}, err
 	}
 	after.Close()
+	out.After = fileSize(path)
 	return out, nil
 }
 
-// upgradeModel makes the model of the newest version and counts what moved. Until the packed form is built, the
-// store is then written as the text form of version 2; the packed form changes what is written here and nowhere else.
+// fileSize is the size of a file in bytes, or 0 when it cannot be read.
+func fileSize(path string) int64 {
+	st, err := os.Stat(path)
+	if err != nil {
+		return 0
+	}
+	return st.Size()
+}
+
+// upgradeModel makes the model of the newest version in the packed form, and counts what moved. A store that is
+// packed already is left as it is.
 func upgradeModel(m *store.Model) Upgraded {
-	out := Upgraded{From: m.Version, To: m.Version}
+	out := Upgraded{From: m.Version, FromForm: m.Form.String()}
+	if m.Version < store.FormatVersion {
+		out.Steps, out.Links, out.Dropped = liftSteps(m)
+	}
+	if m.Form != store.PackedForm {
+		m.Pack()
+	}
+	out.To, out.ToForm = m.Version, m.Form.String()
+	return out
+}
+
+// liftSteps changes a model of version 1 to version 2, and counts the items whose step moved, the links that now
+// hold one, and the items whose step was dropped.
+func liftSteps(m *store.Model) (steps, links, dropped int) {
 	had := 0
 	for _, it := range m.Items {
 		if it.Step != "" {
 			had++
 		}
 	}
-	if !m.Upgrade() {
-		return out
-	}
-	out.To = m.Version
+	m.Upgrade()
 	r, moved := m.Resolver(), map[string]bool{}
 	for _, it := range m.Items {
 		for _, l := range it.Links {
 			if it.LinkValue(l, store.StepKey) != "" {
-				out.Links++
+				links++
 				moved[r.Current(l.Target)] = true
 			}
 		}
 	}
-	out.Steps, out.Dropped = len(moved), had-len(moved)
-	return out
+	return len(moved), links, had - len(moved)
 }
 
 // unmerged reports whether git holds the store as unmerged.

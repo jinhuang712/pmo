@@ -139,9 +139,9 @@ func framePart(i int) string {
 	return "segment " + strconv.Itoa(i-2)
 }
 
-// parseBase reads a base and its index. It checks the checksums of the
-// table and the index, and leaves those of the other frames until they are
-// unpacked.
+// parseBase reads a base and its index. It checks the checksum of the
+// table and of every frame, which costs far less than unpacking them, so a
+// damaged file is refused whatever part of it a reader needs.
 func parseBase(raw []byte) (*base, error) {
 	c := cursor{b: raw, part: "base table"}
 	n := c.size(len(raw))
@@ -161,6 +161,11 @@ func parseBase(raw []byte) (*base, error) {
 	c.part = "base"
 	if c.done(); c.err != nil {
 		return nil, c.err
+	}
+	for _, f := range frames {
+		if !sumOK(f.data, f.crc) {
+			return nil, damaged(f.part, "checksum does not match")
+		}
 	}
 	b := &base{raw: raw, heads: frames[1], segs: frames[2:]}
 	return b, b.parseIndex(frames[0], n, indexSize)

@@ -3,6 +3,7 @@ package engine
 import (
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/merge"
+	"github.com/jinhuang712/pmo/internal/pack"
 	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/store"
 	"github.com/jinhuang712/pmo/internal/views"
@@ -38,6 +39,9 @@ type (
 // FormatVersion is the newest version of the format of the store that this engine reads and writes, which is the
 // one an upgrade writes. A store keeps the version it has.
 const FormatVersion = store.FormatVersion
+
+// PackedVersion is the version of the layout of the packed form that this engine reads and writes.
+const PackedVersion = pack.Version
 
 // FormatVersions lists every version of the format that this engine reads and writes, the oldest first.
 func FormatVersions() []int {

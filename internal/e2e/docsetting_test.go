@@ -45,8 +45,8 @@ func TestADocOfThePlanIsWrittenWhileTheProjectAsksForIt(t *testing.T) {
 	if got := p.pmoOK("docs", "--write", "ROADMAP.md"); got != "ROADMAP.md  written      the project asked for it\n" {
 		t.Errorf("docs --write: %q", got)
 	}
-	if !strings.Contains(p.read("project.pmo"), "pmo 2\n\nwrite: ROADMAP.md\n\n== ") {
-		t.Errorf("the setting is not in the store:\n%s", p.read("project.pmo"))
+	if !strings.Contains(p.storeText(), "pmo 2\n\nwrite: ROADMAP.md\n\n== ") {
+		t.Errorf("the setting is not in the store:\n%s", p.storeText())
 	}
 	for _, name := range []string{"ROADMAP.md", "docs/app/ROADMAP.md"} {
 		if !p.exists(name) {
@@ -101,8 +101,8 @@ func stopsBeingWritten(t *testing.T, p *project) {
 			t.Errorf("%s is still there", name)
 		}
 	}
-	if strings.Contains(p.read(".gitattributes"), "ROADMAP") || strings.Contains(p.read("project.pmo"), "write:") {
-		t.Errorf("the roadmap is still named:\n%s\n%s", p.read(".gitattributes"), p.read("project.pmo"))
+	if strings.Contains(p.read(".gitattributes"), "ROADMAP") || strings.Contains(p.storeText(), "write:") {
+		t.Errorf("the roadmap is still named:\n%s\n%s", p.read(".gitattributes"), p.storeText())
 	}
 	if got := p.read("NOTES.md"); !strings.Contains(got, "See A checkpoint (`a-checkpoint`)") {
 		t.Errorf("NOTES.md still links the roadmap:\n%s", got)
@@ -147,7 +147,7 @@ func TestAskingForADocDoesNotWriteOverAHandWrittenFile(t *testing.T) {
 	if r := p.pmo("docs", "--write", "ROADMAP.md"); r.code != 1 || !strings.Contains(r.err, "ROADMAP.md is a file that pmo did not write") {
 		t.Errorf("docs --write over a hand-written file: %+v", r)
 	}
-	if p.read("ROADMAP.md") != "my own roadmap\n" || strings.Contains(p.read("project.pmo"), "write:") {
+	if p.read("ROADMAP.md") != "my own roadmap\n" || strings.Contains(p.storeText(), "write:") {
 		t.Error("the refused request changed something")
 	}
 }

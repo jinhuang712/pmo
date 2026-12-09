@@ -3,6 +3,8 @@ package e2e
 import (
 	"strings"
 	"testing"
+
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
 // roadFixture is a repository whose store has a checkpoint that delivers three features in order, committed on main.
@@ -90,7 +92,7 @@ func TestSettingsMergeAcrossBranches(t *testing.T) {
 	m.pmoOK("render")
 	m.git("add", "-A")
 	m.git("commit", "-q", "--no-edit")
-	if got := m.read("project.pmo"); !strings.HasPrefix(got, "pmo 2\n\nwrite: GOALS.md\n\nwrite: ROADMAP.md\n\n== ") {
+	if got := m.storeText(); !strings.HasPrefix(got, "pmo 2\n\nwrite: GOALS.md\n\nwrite: ROADMAP.md\n\n== ") {
 		t.Errorf("the settings after the merge:\n%s", got)
 	}
 	if !m.exists("ROADMAP.md") || m.exists("FEATURES.md") {
@@ -120,7 +122,10 @@ func TestAnUpgradeMergesWithChangesOfVersion1(t *testing.T) {
 		}
 		m.commit("main")
 		m.mergeOther()
-		got := m.read("project.pmo")
+		if !store.IsPacked([]byte(m.read("project.pmo"))) {
+			t.Errorf("upgrade on main %v: the merged store is not packed", upgradeOnMain)
+		}
+		got := m.storeText()
 		if !strings.HasPrefix(got, "pmo 2\n") || strings.Contains(got, "\nstep: ") || !strings.Contains(got, "\n== dog\n") {
 			t.Errorf("upgrade on main %v: the merged store:\n%s", upgradeOnMain, got)
 		}

@@ -38,9 +38,9 @@ type entry struct {
 	ch  int // its change entry, or -1
 }
 
-// Read reads a packed file. It checks the checksums of the header, the
-// tables, the index and the changes, and those of the heads and of each
-// segment when it first unpacks them. It keeps data, which must not change
+// Read reads a packed file. It checks every checksum: of the header, the
+// tables, the index, every frame and the changes. A fingerprint is checked
+// when its item is unpacked. It keeps data, which must not change
 // while the Pack is in use. A file of another format, a damaged file and a
 // cut file give a *FormatError.
 func Read(data []byte) (*Pack, error) {

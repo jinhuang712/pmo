@@ -29,7 +29,7 @@ func TestTwoCheckpointsGiveOneItemAPlaceEach(t *testing.T) {
 	p := twoRoads(t)
 	p.wantWork("root-road", "ant bee cat")
 	p.wantWork("app-road", "cat bee ant")
-	got := p.read("project.pmo")
+	got := p.storeText()
 	if !strings.HasPrefix(got, "pmo 2\n") || strings.Contains(got, "\nstep: ") {
 		t.Fatalf("not a store of version 2 with the steps on the links:\n%s", got)
 	}

@@ -116,17 +116,18 @@ func TestBatchOfThirtyLandsAtomicallyAndEqualsOneByOne(t *testing.T) {
 func TestBatchThatFailsWritesNothingAndNamesTheLine(t *testing.T) {
 	p := newProject(t)
 	p.add("feature", "Existing")
-	stored, features := p.read("project.pmo"), p.read("FEATURES.md")
+	p.add("screen", "Home")
+	stored, screens := p.read("project.pmo"), p.read("UIUX.md")
 	var lines []string
 	for i := 1; i <= 30; i++ {
-		lines = append(lines, fmt.Sprintf("add feature 'Item %d' --tag t%d", i, i))
+		lines = append(lines, fmt.Sprintf("add screen 'Item %d' --tag t%d", i, i))
 	}
 	lines[16] = "set no-such-item title=x" // line 17 of the batch
 	r := p.pmoIn(strings.Join(lines, "\n")+"\n", "batch")
 	if r.code != 1 || !strings.Contains(r.err, "line 17:") || !strings.Contains(r.err, "no item has the ID") || r.out != "" {
 		t.Fatalf("exit %d, stdout %q, stderr %q", r.code, r.out, r.err)
 	}
-	if p.read("project.pmo") != stored || p.read("FEATURES.md") != features {
+	if p.read("project.pmo") != stored || p.read("UIUX.md") != screens {
 		t.Error("a failed batch must write nothing")
 	}
 	// a line that breaks a rule of the preset names its line too, and the items before it are not kept

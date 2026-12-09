@@ -23,8 +23,12 @@ func TestAnItemBesideTheLineKeepsTheStageItLeft(t *testing.T) {
 	// from one state beside the line to another, the stage stays
 	p.pmoOK("set", "push-back", "status=halted")
 	wantLines(t, p.pmoOK("show", "push-back"), "status:   🟥 halted, after building")
-	if doc := p.read("FEATURES.md"); !strings.Contains(doc, "`push-back` · 🟥 halted") {
-		t.Errorf("FEATURES.md:\n%s", doc)
+	// a doc that is written says the stage too
+	q := newProject(t)
+	q.add("screen", "Home", "--status", "building")
+	q.pmoOK("set", "home", "status=halted")
+	if doc := q.read("UIUX.md"); !strings.Contains(doc, "`home` · 🟥 halted, after building") {
+		t.Errorf("UIUX.md:\n%s", doc)
 	}
 	// back on the line, it has left nothing
 	p.pmoOK("set", "push-back", "status=building")

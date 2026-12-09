@@ -45,20 +45,17 @@ func TestEveryCommandCanBeAsked(t *testing.T) {
 // A number moves when an item is added before it, so a doc that only refers to the item must not hold it.
 func TestAnItemAddedInTheMiddleLeavesOtherDocsAlone(t *testing.T) {
 	p := newProject(t)
-	p.pmoInOK(`
-add decision "Second" --id second
-add feature "Fly" --id fly
-link second shapes fly
-`, "batch")
-	before := p.read("FEATURES.md")
-	if !strings.Contains(before, "[Second](DECISIONS.md#second)") {
-		t.Fatalf("FEATURES.md does not refer to the decision by its title:\n%s", before)
+	p.pmoOK("add", "design", "Second", "--id", "second")
+	p.pmoInOK("See [[second]].", "add", "doc", "Notes", "--id", "notes", "--path", "NOTES.md", "--body", "-")
+	before := p.read("NOTES.md")
+	if !strings.Contains(before, "See [Second](DESIGNS.md#second).") {
+		t.Fatalf("NOTES.md does not refer to the design by its title:\n%s", before)
 	}
-	p.pmoOK("add", "decision", "First", "--before", "second")
-	if after := p.read("FEATURES.md"); after != before {
-		t.Errorf("a decision added before another changed FEATURES.md:\n%s", after)
+	p.pmoOK("add", "design", "First", "--before", "second")
+	if after := p.read("NOTES.md"); after != before {
+		t.Errorf("a design added before another changed NOTES.md:\n%s", after)
 	}
-	if got := p.read("DECISIONS.md"); !strings.Contains(got, "2 Second") {
-		t.Errorf("DECISIONS.md lost its own numbers:\n%s", got)
+	if got := p.read("DESIGNS.md"); !strings.Contains(got, "2 Second") {
+		t.Errorf("DESIGNS.md lost its own numbers:\n%s", got)
 	}
 }

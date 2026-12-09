@@ -82,6 +82,7 @@ func newRenameFixture(t *testing.T) *renameFixture {
 	p.pmoOK("link", "push-back", "blocks", "keeping-the-context")
 	p.pmoIn("Needs [[push-back]] first, but `[[push-back]]` in code stays.\n", "set", "keeping-the-context", "--body", "-")
 	p.add("task", "Child task", "--in", "push-back")
+	p.pmoIn("Needs [[push-back]] first, but `[[push-back]]` in code stays.\n", "add", "doc", "Notes", "--id", "notes", "--path", "NOTES.md", "--body", "-")
 	return &renameFixture{p}
 }
 
@@ -144,14 +145,11 @@ func TestRenameChangesOnlyTheLinesThatNameTheItem(t *testing.T) {
 	}
 	// every doc follows in the same step
 	fx.pmoOK("render", "--check")
-	features := fx.read("FEATURES.md")
-	if strings.Contains(features, "(#push-back)") || strings.Contains(features, `id="push-back"`) || !strings.Contains(features, `<a id="pushing-back"></a>`) {
-		t.Errorf("FEATURES.md did not follow:\n%s", features)
+	notes := fx.read("NOTES.md")
+	if strings.Contains(notes, "(`push-back`)") || !strings.Contains(notes, "Needs Push back (`pushing-back`) first") {
+		t.Errorf("NOTES.md did not follow:\n%s", notes)
 	}
-	if !strings.Contains(features, "Needs [2 Keeping the context]") && !strings.Contains(fx.read("ROADMAP.md"), "FEATURES.md#pushing-back") {
-		t.Errorf("ROADMAP.md did not follow:\n%s", fx.read("ROADMAP.md"))
-	}
-	if !strings.Contains(features, "`[[push-back]]` in code stays") {
+	if !strings.Contains(notes, "`[[push-back]]` in code stays") {
 		t.Error("a reference in code must stay as it was")
 	}
 }

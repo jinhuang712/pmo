@@ -31,12 +31,8 @@ func TestAnEvalSaysItsTargetItsValueAndItsResult(t *testing.T) {
 			t.Errorf("show lacks %q:\n%s", want, shown)
 		}
 	}
-	p.pmoOK("render")
-	doc := p.read("GOALS.md")
-	for _, want := range []string{"Result: ✅ met", "├── ❌ Speed  [speed]", "└── 📊 Diff size  [diff-size]", "| 50 ms | 98 ms | ❌ missed |", "## Task sets"} {
-		if !strings.Contains(doc, want) {
-			t.Errorf("GOALS.md lacks %q:\n%s", want, doc)
-		}
+	if out := p.pmoOK("render"); strings.Contains(out, "GOALS.md") {
+		t.Errorf("the goals are a doc of the plan, and render wrote it:\n%s", out)
 	}
 	if sum := p.pmoOK("summary"); !strings.Contains(sum, "eval: 1 missed · 1 recorded") {
 		t.Errorf("the summary does not count the evals:\n%s", sum)

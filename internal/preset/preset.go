@@ -103,6 +103,9 @@ type Doc struct {
 	File  string
 	Title string
 	Parts []Part
+	// Plan says that the doc is a doc of the plan. Its readers work on the project and read the plan on the dashboard
+	// and with the pmo commands, so pmo makes the doc and writes no file. A doc for readers outside the work is written.
+	Plan bool
 }
 
 // Preset is a set of kinds, statuses, priorities, link types and docs.
@@ -187,12 +190,12 @@ var V1 = &Preset{
 	DoneStatus:   "verified",
 	AskClass:     "discussion",
 	Docs: []Doc{
-		{File: "GOALS.md", Title: "Goals", Parts: []Part{{Kind: "objective", With: "eval", Title: "Objectives"}, {Kind: "taskset", Title: "Task sets"}}},
-		{File: "FEATURES.md", Title: "Features", Parts: []Part{{Kind: "feature"}}},
-		{File: "ROADMAP.md", Title: "Roadmap", Parts: []Part{{Kind: "checkpoint", With: "milestone"}}},
-		{File: "RELEASES.md", Title: "Releases", Parts: []Part{{Kind: "release"}}},
-		{File: "ISSUES.md", Title: "Issues", Parts: []Part{{Kind: "issue", Title: "Issues"}, {Kind: "bug", Title: "Bugs"}}},
-		{File: "DECISIONS.md", Title: "Decisions", Parts: []Part{{Kind: "decision", ByTag: true}}},
+		{File: "GOALS.md", Title: "Goals", Parts: []Part{{Kind: "objective", With: "eval", Title: "Objectives"}, {Kind: "taskset", Title: "Task sets"}}, Plan: true},
+		{File: "FEATURES.md", Title: "Features", Parts: []Part{{Kind: "feature"}}, Plan: true},
+		{File: "ROADMAP.md", Title: "Roadmap", Parts: []Part{{Kind: "checkpoint", With: "milestone"}}, Plan: true},
+		{File: "RELEASES.md", Title: "Releases", Parts: []Part{{Kind: "release"}}, Plan: true},
+		{File: "ISSUES.md", Title: "Issues", Parts: []Part{{Kind: "issue", Title: "Issues"}, {Kind: "bug", Title: "Bugs"}}, Plan: true},
+		{File: "DECISIONS.md", Title: "Decisions", Parts: []Part{{Kind: "decision", ByTag: true}}, Plan: true},
 		{File: "DESIGNS.md", Title: "Designs", Parts: []Part{{Kind: "design", ByTag: true}}},
 		{File: "UIUX.md", Title: "UI and UX", Parts: []Part{{Kind: "screen"}}},
 	},

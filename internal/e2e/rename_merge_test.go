@@ -32,6 +32,7 @@ func TestGitMergeRenameOnOneBranchEditsAndNewPointersOnTheOther(t *testing.T) {
 	m.pmoOK("link", "beta", "relates", "alpha")
 	m.pmoIn("Depends on [[alpha]].", "set", "beta", "--body", "-")
 	m.add("feature", "Child", "--in", "alpha")
+	m.pmoIn("Read [[alpha]].", "add", "doc", "Notes", "--id", "notes", "--path", "NOTES.md", "--body", "-")
 	m.commit("edits")
 
 	r := run(m.dir, "", "git", "merge", "--no-edit", "other")
@@ -43,21 +44,21 @@ func TestGitMergeRenameOnOneBranchEditsAndNewPointersOnTheOther(t *testing.T) {
 	}
 	stored := m.read("project.pmo")
 	for _, want := range []string{"== first-feature\n", "title: Alpha edited\n", "was: alpha\n", "link: relates first-feature\n",
-		"Depends on [[first-feature]].", "parent: first-feature\n"} {
+		"Depends on [[first-feature]].", "Read [[first-feature]].", "parent: first-feature\n"} {
 		if !strings.Contains(stored, want) {
 			t.Errorf("merged store lacks %q:\n%s", want, stored)
 		}
 	}
-	if strings.Contains(stored, "== alpha\n") || strings.Count(stored, "\n== ") != 3 {
-		t.Errorf("one item with the new ID, three items in all:\n%s", stored)
+	if strings.Contains(stored, "== alpha\n") || strings.Count(stored, "\n== ") != 4 {
+		t.Errorf("one item with the new ID, four items in all:\n%s", stored)
 	}
 	if got := m.pmoOK("check"); got != "" {
 		t.Errorf("check: %q", got)
 	}
 	m.pmoOK("render")
 	m.pmoOK("render", "--check")
-	if doc := m.read("FEATURES.md"); !strings.Contains(doc, `<a id="first-feature"></a>`) || strings.Contains(doc, `id="alpha"`) {
-		t.Errorf("FEATURES.md:\n%s", doc)
+	if doc := m.read("NOTES.md"); !strings.Contains(doc, "Read Alpha edited (`first-feature`).") || strings.Contains(doc, "`alpha`") {
+		t.Errorf("NOTES.md:\n%s", doc)
 	}
 }
 

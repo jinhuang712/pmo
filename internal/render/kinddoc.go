@@ -10,7 +10,7 @@ import (
 	"github.com/jinhuang712/pmo/internal/preset"
 )
 
-// kindDoc writes a doc that shows the trees of kinds: FEATURES.md, ROADMAP.md or ISSUES.md.
+// kindDoc writes a doc that shows the trees of kinds, such as DESIGNS.md or UIUX.md.
 func (g *gen) kindDoc(d preset.Doc, parts []part) (string, error) {
 	blocks := append([]string{Banner, "# " + d.Title}, g.legends(d.Parts[0])...)
 	multi := len(d.Parts) > 1

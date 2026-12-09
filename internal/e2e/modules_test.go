@@ -58,14 +58,20 @@ func newModules(t *testing.T) *modules {
 	p.add("issue", "Root issue")
 	p.add("issue", "App issue", "--in", "app")
 	p.add("bug", "Lib bug", "--in", "lib")
+	// the docs of the plan are not written, so designs and screens are what each folder holds
+	p.add("design", "Root design")
+	p.add("design", "App design", "--in", "app")
+	p.add("design", "App design two", "--in", "app")
+	p.add("design", "Lib design", "--in", "lib")
+	p.add("screen", "Root screen")
+	p.add("screen", "App screen", "--in", "app")
 	return &modules{p}
 }
 
-func TestModulesHaveTheirOwnNineDocs(t *testing.T) {
+func TestModulesHaveTheirOwnDocs(t *testing.T) {
 	m := newModules(t)
-	want := []string{"FEATURES.md", "ISSUES.md", "ROADMAP.md",
-		"docs/app/FEATURES.md", "docs/app/ISSUES.md", "docs/app/ROADMAP.md",
-		"docs/lib/FEATURES.md", "docs/lib/ISSUES.md", "docs/lib/ROADMAP.md"}
+	// the docs of the plan (features, roadmap, issues) are written nowhere
+	want := []string{"DESIGNS.md", "UIUX.md", "docs/app/DESIGNS.md", "docs/app/UIUX.md", "docs/lib/DESIGNS.md"}
 	if got := m.docFiles(); !slices.Equal(got, want) {
 		t.Fatalf("docs:\n got %v\nwant %v", got, want)
 	}
@@ -77,13 +83,13 @@ func TestModulesHaveTheirOwnNineDocs(t *testing.T) {
 			t.Errorf("list lacks %q:\n%s", want, list)
 		}
 	}
-	app := m.read("docs/app/FEATURES.md")
-	for _, want := range []string{"├── 💭 1 App feature  [app-feature]", "└── 💭 2 App second  [app-second]"} {
+	app := m.read("docs/app/DESIGNS.md")
+	for _, want := range []string{"├── 1 App design  [app-design]", "└── 2 App design two  [app-design-two]"} {
 		if !strings.Contains(app, want) {
-			t.Errorf("docs/app/FEATURES.md lacks %q:\n%s", want, app)
+			t.Errorf("docs/app/DESIGNS.md lacks %q:\n%s", want, app)
 		}
 	}
-	if strings.Contains(m.read("FEATURES.md"), "App feature") || strings.Contains(m.read("docs/lib/FEATURES.md"), "App feature") {
+	if strings.Contains(m.read("DESIGNS.md"), "App design") || strings.Contains(m.read("docs/lib/DESIGNS.md"), "App design") {
 		t.Error("an item is in the docs of its own module only")
 	}
 	// tree <kind> groups by module, and --in a module works for tree and list
@@ -94,51 +100,48 @@ func TestModulesHaveTheirOwnNineDocs(t *testing.T) {
 	if out := m.pmoOK("tree", "feature", "--in", "app"); out != "1 App  [app]\n  💭 1 App feature  [app-feature]\n  💭 2 App second  [app-second]\n" {
 		t.Errorf("tree feature --in app:\n%s", out)
 	}
-	if out := m.pmoOK("list", "--in", "app"); strings.Count(out, "\n") != 4 || strings.Contains(out, "lib-feature") {
+	if out := m.pmoOK("list", "--in", "app"); strings.Count(out, "\n") != 7 || strings.Contains(out, "lib-feature") {
 		t.Errorf("list --in app:\n%s", out)
 	}
 }
 
 func TestMovingAnItemToAnotherModuleUpdatesBothModules(t *testing.T) {
 	m := newModules(t)
-	out := m.pmoOK("move", "app-second", "--in", "lib")
-	if out != "app-second  2  App second\n" {
+	out := m.pmoOK("move", "app-design-two", "--in", "lib")
+	if out != "app-design-two  2  App design two\n" {
 		t.Errorf("move printed %q", out)
 	}
-	if strings.Contains(m.read("docs/app/FEATURES.md"), "App second") {
+	if strings.Contains(m.read("docs/app/DESIGNS.md"), "App design two") {
 		t.Error("the old module's doc still holds the item")
 	}
-	if lib := m.read("docs/lib/FEATURES.md"); !strings.Contains(lib, "└── 💭 2 App second  [app-second]") {
+	if lib := m.read("docs/lib/DESIGNS.md"); !strings.Contains(lib, "└── 2 App design two  [app-design-two]") {
 		t.Errorf("the new module's doc lacks the item:\n%s", lib)
 	}
 	m.pmoOK("render", "--check")
-	// a module whose features are all gone loses the doc
-	m.pmoOK("move", "app-feature", "--root")
-	if got := m.docFiles(); slices.Contains(got, "docs/app/FEATURES.md") {
-		t.Errorf("the module has no feature, so no FEATURES.md: %v", got)
+	// a module whose designs are all gone loses the doc
+	m.pmoOK("move", "app-design", "--root")
+	if got := m.docFiles(); slices.Contains(got, "docs/app/DESIGNS.md") {
+		t.Errorf("the module has no design, so no DESIGNS.md: %v", got)
 	}
-	if _, err := os.Stat(filepath.Join(m.dir, "docs/app/FEATURES.md")); err == nil {
+	if _, err := os.Stat(filepath.Join(m.dir, "docs/app/DESIGNS.md")); err == nil {
 		t.Error("the file must be removed in the same step")
 	}
 	m.pmoOK("render", "--check")
 }
 
-func TestDeliversAcrossModulesRendersOnBothSides(t *testing.T) {
+func TestDeliversAcrossModulesRendersNoLinkToThePlan(t *testing.T) {
 	m := newModules(t)
 	m.pmoOK("link", "root-checkpoint", "delivers", "lib-feature")
 	m.pmoOK("link", "lib-checkpoint", "delivers", "root-feature")
-	roadmap := m.read("ROADMAP.md")
-	if want := "**Delivers** (1):\n\n- 💭 [Lib feature](docs/lib/FEATURES.md#lib-feature)"; !strings.Contains(roadmap, want) {
-		t.Errorf("ROADMAP.md lacks %q:\n%s", want, roadmap)
+	for _, doc := range []string{"FEATURES.md", "ROADMAP.md", "docs/lib/FEATURES.md", "docs/lib/ROADMAP.md"} {
+		if _, err := os.Stat(filepath.Join(m.dir, doc)); err == nil {
+			t.Errorf("%s is a doc of the plan and must not be written", doc)
+		}
 	}
-	if lib := m.read("docs/lib/FEATURES.md"); !strings.Contains(lib, "**Delivered by** (1):\n\n- 💭 [Root checkpoint](../../ROADMAP.md#root-checkpoint)") {
-		t.Errorf("docs/lib/FEATURES.md:\n%s", lib)
-	}
-	if root := m.read("FEATURES.md"); !strings.Contains(root, "- 💭 [Lib checkpoint](docs/lib/ROADMAP.md#lib-checkpoint)") {
-		t.Errorf("FEATURES.md:\n%s", root)
-	}
-	if libRoad := m.read("docs/lib/ROADMAP.md"); !strings.Contains(libRoad, "- 💭 [Root feature](../../FEATURES.md#root-feature)") {
-		t.Errorf("docs/lib/ROADMAP.md:\n%s", libRoad)
+	// a screen of a module draws a feature of another, and its doc names the feature and links nothing
+	m.pmoOK("link", "app-screen", "draws", "lib-feature")
+	if ui := m.read("docs/app/UIUX.md"); !strings.Contains(ui, "**Draws** (1):\n\n- 💭 Lib feature (`lib-feature`)") {
+		t.Errorf("docs/app/UIUX.md:\n%s", ui)
 	}
 	// a module, a doc and a section are not delivered
 	m.add("doc", "Notes", "--path", "docs/app/NOTES.md", "--in", "app")
@@ -156,10 +159,10 @@ func TestDeliversAcrossModulesRendersOnBothSides(t *testing.T) {
 func TestReferencesAreRightAcrossRootAndModulesAndAfterAFolderMoves(t *testing.T) {
 	m := newModules(t)
 	m.add("doc", "Notes", "--path", "docs/app/NOTES.md", "--in", "app")
-	m.pmoInOK("Back to [[root-feature]] and [[lib-feature]] and [[app-feature]].", "add", "section", "Intro", "--id", "notes-intro", "--in", "notes", "--body", "-")
-	m.pmoInOK("A root feature body: [[notes-intro]], [[notes]], [[app]].", "set", "root-feature", "--body", "-")
-	m.pmoInOK("Lib feature body: [[notes-intro]].", "set", "lib-feature", "--body", "-")
-	m.pmoInOK("App feature body: [[notes-intro]] and [[root-feature]].", "set", "app-feature", "--body", "-")
+	m.pmoInOK("Back to [[root-design]] and [[lib-design]] and [[app-design]], and the plan [[app-feature]].", "add", "section", "Intro", "--id", "notes-intro", "--in", "notes", "--body", "-")
+	m.pmoInOK("A root design body: [[notes-intro]], [[notes]], [[app]].", "set", "root-design", "--body", "-")
+	m.pmoInOK("Lib design body: [[notes-intro]].", "set", "lib-design", "--body", "-")
+	m.pmoInOK("App design body: [[notes-intro]] and [[root-design]].", "set", "app-design", "--body", "-")
 
 	check := func(file string, wants ...string) {
 		t.Helper()
@@ -171,26 +174,24 @@ func TestReferencesAreRightAcrossRootAndModulesAndAfterAFolderMoves(t *testing.T
 		}
 	}
 	check("docs/app/NOTES.md",
-		"Back to [Root feature](../../FEATURES.md#root-feature) and [Lib feature](../lib/FEATURES.md#lib-feature) and [App feature](FEATURES.md#app-feature).")
-	check("FEATURES.md", "A root feature body: [Intro](docs/app/NOTES.md#notes-intro), [Notes](docs/app/NOTES.md), App.")
-	check("docs/lib/FEATURES.md", "Lib feature body: [Intro](../app/NOTES.md#notes-intro).")
-	check("docs/app/FEATURES.md", "App feature body: [Intro](NOTES.md#notes-intro) and [Root feature](../../FEATURES.md#root-feature).")
+		"Back to [Root design](../../DESIGNS.md#root-design) and [Lib design](../lib/DESIGNS.md#lib-design) and [App design](DESIGNS.md#app-design), and the plan App feature (`app-feature`).")
+	check("DESIGNS.md", "A root design body: [Intro](docs/app/NOTES.md#notes-intro), [Notes](docs/app/NOTES.md), App.")
+	check("docs/lib/DESIGNS.md", "Lib design body: [Intro](../app/NOTES.md#notes-intro).")
+	check("docs/app/DESIGNS.md", "App design body: [Intro](NOTES.md#notes-intro) and [Root design](../../DESIGNS.md#root-design).")
 
 	// the folder of a module moves: the old docs go, the new ones are written, and every link follows
 	m.pmoOK("set", "app", "path=docs/application")
 	got := m.docFiles()
-	for _, gone := range []string{"docs/app/FEATURES.md", "docs/app/ROADMAP.md", "docs/app/ISSUES.md"} {
-		if slices.Contains(got, gone) {
-			t.Errorf("%s should be removed: %v", gone, got)
-		}
+	if slices.Contains(got, "docs/app/DESIGNS.md") || slices.Contains(got, "docs/app/UIUX.md") {
+		t.Errorf("the docs of the old folder should be removed: %v", got)
 	}
-	for _, now := range []string{"docs/application/FEATURES.md", "docs/application/ROADMAP.md", "docs/application/ISSUES.md", "docs/app/NOTES.md"} {
+	for _, now := range []string{"docs/application/DESIGNS.md", "docs/application/UIUX.md", "docs/app/NOTES.md"} {
 		if !slices.Contains(got, now) {
 			t.Errorf("%s should be written: %v", now, got)
 		}
 	}
-	check("docs/app/NOTES.md", "and [App feature](../application/FEATURES.md#app-feature).")
-	check("docs/application/FEATURES.md", "App feature body: [Intro](../app/NOTES.md#notes-intro) and [Root feature](../../FEATURES.md#root-feature).")
+	check("docs/app/NOTES.md", "and [App design](../application/DESIGNS.md#app-design), and the plan")
+	check("docs/application/DESIGNS.md", "App design body: [Intro](../app/NOTES.md#notes-intro) and [Root design](../../DESIGNS.md#root-design).")
 	m.pmoOK("render", "--check")
 
 	// a doc item moves to another path: the old file goes and the new one is written
@@ -198,7 +199,7 @@ func TestReferencesAreRightAcrossRootAndModulesAndAfterAFolderMoves(t *testing.T
 	if _, err := os.Stat(filepath.Join(m.dir, "docs/app/NOTES.md")); err == nil {
 		t.Error("the old file of the doc must be removed")
 	}
-	check("FEATURES.md", "[Intro](docs/guide/NOTES.md#notes-intro), [Notes](docs/guide/NOTES.md)")
+	check("DESIGNS.md", "[Intro](docs/guide/NOTES.md#notes-intro), [Notes](docs/guide/NOTES.md)")
 	check("docs/guide/NOTES.md", "# Notes", "## Intro")
 	m.pmoOK("render", "--check")
 	// the last doc of a folder goes, and the folder with it
@@ -209,35 +210,39 @@ func TestReferencesAreRightAcrossRootAndModulesAndAfterAFolderMoves(t *testing.T
 	}
 }
 
-func TestIssuesDocHasPartsAndGoesWithItsLastItem(t *testing.T) {
+func TestADocGoesWithItsLastItem(t *testing.T) {
 	p := newProject(t)
-	p.add("issue", "First issue")
-	p.add("issue", "Second issue")
-	p.add("bug", "A bug", "--priority", "P0")
-	issues := p.read("ISSUES.md")
-	for _, want := range []string{"# Issues\n\nStatus: ", "## Issues\n\n```\nIssues\n├── 💭 1 First issue  [first-issue]\n└── 💭 2 Second issue  [second-issue]\n```",
-		"## Bugs\n\n```\nBugs\n└── 💭 1 A bug  [a-bug]\n```", "<a id=\"a-bug\"></a>\n### 1 A bug\n\n`a-bug` · 💭 idea · P0"} {
-		if !strings.Contains(issues, want) {
-			t.Errorf("ISSUES.md lacks %q:\n%s", want, issues)
-		}
+	p.add("design", "First rule")
+	p.add("design", "Second rule")
+	p.add("screen", "A screen", "--priority", "P0")
+	p.add("issue", "An issue")
+	p.add("bug", "A bug")
+	if got := p.docFiles(); !slices.Equal(got, []string{"DESIGNS.md", "UIUX.md"}) {
+		t.Errorf("issues and bugs are a doc of the plan, and are written nowhere: %v", got)
 	}
-	p.pmoOK("rm", "a-bug")
-	if issues := p.read("ISSUES.md"); strings.Contains(issues, "## Bugs") || !strings.Contains(issues, "## Issues") {
-		t.Errorf("only the part that has items is written:\n%s", issues)
+	if ui := p.read("UIUX.md"); !strings.Contains(ui, "<a id=\"a-screen\"></a>\n## 1 A screen\n\n`a-screen` · 💭 idea · P0") {
+		t.Errorf("UIUX.md:\n%s", ui)
 	}
-	p.pmoOK("rm", "first-issue")
-	p.pmoOK("rm", "second-issue")
-	if _, err := os.Stat(filepath.Join(p.dir, "ISSUES.md")); err == nil {
-		t.Error("ISSUES.md must be removed with the last issue and bug")
+	p.pmoOK("rm", "a-screen")
+	if _, err := os.Stat(filepath.Join(p.dir, "UIUX.md")); err == nil {
+		t.Error("UIUX.md must be removed with the last screen")
+	}
+	p.pmoOK("rm", "first-rule")
+	if designs := p.read("DESIGNS.md"); strings.Contains(designs, "First rule") || !strings.Contains(designs, "Second rule") {
+		t.Errorf("DESIGNS.md:\n%s", designs)
+	}
+	p.pmoOK("rm", "second-rule")
+	if _, err := os.Stat(filepath.Join(p.dir, "DESIGNS.md")); err == nil {
+		t.Error("DESIGNS.md must be removed with the last design")
 	}
 	p.pmoOK("render", "--check")
 
 	// a file that pmo did not write is never removed
-	p.add("issue", "Another issue")
-	p.write("ISSUES.md", "my own list of issues\n")
-	p.pmoOK("rm", "another-issue")
-	if got := p.read("ISSUES.md"); got != "my own list of issues\n" {
-		t.Errorf("a hand-written ISSUES.md was touched: %q", got)
+	p.add("design", "Another rule")
+	p.write("DESIGNS.md", "my own list of rules\n")
+	p.pmoOK("rm", "another-rule")
+	if got := p.read("DESIGNS.md"); got != "my own list of rules\n" {
+		t.Errorf("a hand-written DESIGNS.md was touched: %q", got)
 	}
 }
 

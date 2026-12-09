@@ -22,22 +22,29 @@ func TestAttributesBlockFollowsTheDocs(t *testing.T) {
 	p.write(".gitattributes", "*.png binary\n"+base+"docs/*.svg -diff\n")
 	outside := p.read(".gitattributes")
 
+	// the docs of the plan are not written, so the block names none of them
 	p.add("feature", "A feature")
+	p.add("checkpoint", "A checkpoint")
+	if got := p.read(".gitattributes"); got != outside {
+		t.Fatalf("the plan has no doc, so there is no block:\n%s", got)
+	}
+	p.add("design", "A rule")
 	got := p.read(".gitattributes")
-	if want := outside + blockBegin + "FEATURES.md merge=pmo-doc\n" + blockEnd; got != want {
+	if want := outside + blockBegin + "DESIGNS.md merge=pmo-doc\n" + blockEnd; got != want {
 		t.Fatalf("created:\n%s\nwant:\n%s", got, want)
 	}
 	p.add("module", "App", "--path", "docs/app")
 	p.add("checkpoint", "App road", "--in", "app")
+	p.add("screen", "App home", "--in", "app")
 	p.add("doc", "Notes", "--path", "docs/notes/NOTES.md")
-	want := outside + blockBegin + "FEATURES.md merge=pmo-doc\ndocs/app/ROADMAP.md merge=pmo-doc\ndocs/notes/NOTES.md merge=pmo-doc\n" + blockEnd
+	want := outside + blockBegin + "DESIGNS.md merge=pmo-doc\ndocs/app/UIUX.md merge=pmo-doc\ndocs/notes/NOTES.md merge=pmo-doc\n" + blockEnd
 	if got := p.read(".gitattributes"); got != want {
 		t.Fatalf("updated:\n%s\nwant:\n%s", got, want)
 	}
 	// the doc goes, and its line with it
 	p.pmoOK("rm", "notes")
-	p.pmoOK("rm", "app-road")
-	p.pmoOK("rm", "a-feature")
+	p.pmoOK("rm", "app-home")
+	p.pmoOK("rm", "a-rule")
 	if got := p.read(".gitattributes"); got != outside {
 		t.Errorf("with no doc left there is no block, and the rest is as it was:\n%s", got)
 	}
@@ -48,19 +55,21 @@ func TestAttributesBlockMigratesTheOldLines(t *testing.T) {
 	p.write(".gitattributes", "*.pmo merge=pmo\nFEATURES.md merge=pmo-doc\nROADMAP.md merge=pmo-doc\n*.png binary\n")
 	p.add("feature", "A feature")
 	p.add("checkpoint", "A checkpoint")
-	want := "*.pmo merge=pmo\n*.png binary\n" + blockBegin + "FEATURES.md merge=pmo-doc\nROADMAP.md merge=pmo-doc\n" + blockEnd
+	p.add("design", "A rule")
+	// the lines of the docs of the plan go, since pmo writes none of them
+	want := "*.pmo merge=pmo\n*.png binary\n" + blockBegin + "DESIGNS.md merge=pmo-doc\n" + blockEnd
 	if got := p.read(".gitattributes"); got != want {
 		t.Fatalf("migrated:\n%s\nwant:\n%s", got, want)
 	}
 	// init does the same, and a second init changes nothing
 	q := newProject(t)
-	q.add("feature", "A feature")
-	q.write(".gitattributes", "*.pmo merge=pmo\nFEATURES.md merge=pmo-doc\n")
+	q.add("screen", "A screen")
+	q.write(".gitattributes", "*.pmo merge=pmo\nUIUX.md merge=pmo-doc\n")
 	out := q.pmoOK("init")
 	if !strings.Contains(out, "updated the block of docs in .gitattributes") {
 		t.Errorf("init printed %q", out)
 	}
-	if got := q.read(".gitattributes"); got != "*.pmo merge=pmo\n"+blockBegin+"FEATURES.md merge=pmo-doc\n"+blockEnd {
+	if got := q.read(".gitattributes"); got != "*.pmo merge=pmo\n"+blockBegin+"UIUX.md merge=pmo-doc\n"+blockEnd {
 		t.Errorf("init migrated:\n%s", got)
 	}
 	if again := q.pmoOK("init"); again != "" {
@@ -70,9 +79,9 @@ func TestAttributesBlockMigratesTheOldLines(t *testing.T) {
 
 func TestRenderCheckReportsTheBlockWhenItIsOutOfDate(t *testing.T) {
 	p := newProject(t)
-	p.add("feature", "A feature")
+	p.add("design", "A rule")
 	p.pmoOK("render", "--check")
-	edited := strings.Replace(p.read(".gitattributes"), "FEATURES.md merge=pmo-doc", "FEATURES.md merge=pmo-doc\nstray.md merge=pmo-doc", 1)
+	edited := strings.Replace(p.read(".gitattributes"), "DESIGNS.md merge=pmo-doc", "DESIGNS.md merge=pmo-doc\nstray.md merge=pmo-doc", 1)
 	p.write(".gitattributes", edited)
 	r := p.pmo("render", "--check")
 	if r.code != 4 || r.out != ".gitattributes  out-of-date\n" {

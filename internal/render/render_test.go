@@ -2,6 +2,7 @@ package render
 
 import (
 	"bytes"
+	"slices"
 	"strings"
 	"testing"
 
@@ -84,18 +85,34 @@ parent: a48w8
 rank: a
 `
 
+// withPlanDocs is the preset with the docs of the plan written as files. pmo writes none of them, and this keeps the
+// generator of a doc of kinds under test, so that a store format that asks for a plan doc has it ready.
+func withPlanDocs() *preset.Preset {
+	p := *preset.V1
+	p.Docs = slices.Clone(preset.V1.Docs)
+	for i := range p.Docs {
+		p.Docs[i].Plan = false
+	}
+	return &p
+}
+
 func renderAll(t *testing.T, text string) map[string]string {
+	t.Helper()
+	return renderWith(t, text, preset.V1)
+}
+
+func renderWith(t *testing.T, text string, p *preset.Preset) map[string]string {
 	t.Helper()
 	m, err := store.Parse([]byte(text))
 	if err != nil {
 		t.Fatal(err)
 	}
-	x, err := index.Build(m, preset.V1)
+	x, err := index.Build(m, p)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer x.Close()
-	files, err := Render(x, preset.V1)
+	files, err := Render(x, p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +124,7 @@ func renderAll(t *testing.T, text string) map[string]string {
 }
 
 func TestFeaturesDoc(t *testing.T) {
-	docs := renderAll(t, sample)
+	docs := renderWith(t, sample, withPlanDocs())
 	got := docs["FEATURES.md"]
 	want := Banner + `
 
@@ -181,7 +198,7 @@ Also Write it (` + "`m2222`" + `), a task, and ` + "`zzzzz` (missing)" + `, whic
 }
 
 func TestRoadmapDoc(t *testing.T) {
-	got := renderAll(t, sample)["ROADMAP.md"]
+	got := renderWith(t, sample, withPlanDocs())["ROADMAP.md"]
 	for _, want := range []string{
 		"# Roadmap",
 		"└── 🟨 1 First [beta]  [c1111]",

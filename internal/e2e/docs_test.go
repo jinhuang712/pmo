@@ -10,6 +10,7 @@ import (
 
 func TestWritesRenderTheDocs(t *testing.T) {
 	fx := newFixture(t)
+	fx.writtenDocs()
 	steps := []struct {
 		what string
 		args []string
@@ -32,7 +33,7 @@ func TestWritesRenderTheDocs(t *testing.T) {
 			t.Fatalf("%s: render --check exit %d %q without a render", s.what, r.code, r.out)
 		}
 	}
-	if !strings.Contains(fx.read("FEATURES.md"), "Pushing back") {
+	if !strings.Contains(fx.read("NOTES.md"), "Pushing back") {
 		t.Error("the rename is not in the doc")
 	}
 	// a write leaves a doc alone when its bytes would not change
@@ -43,13 +44,13 @@ func TestWritesRenderTheDocs(t *testing.T) {
 		}
 		return st.ModTime().UnixNano()
 	}
-	roadmap := info("ROADMAP.md")
+	plain := info("PLAIN.md")
 	fx.pmoOK("set", fx.f2, "summary=only a feature changes")
-	if info("ROADMAP.md") != roadmap {
-		t.Error("ROADMAP.md was rewritten although nothing in it changed")
+	if info("PLAIN.md") != plain {
+		t.Error("PLAIN.md was rewritten although nothing in it changed")
 	}
 	// a missing doc comes back with the next write
-	if err := os.Remove(filepath.Join(fx.dir, "ROADMAP.md")); err != nil {
+	if err := os.Remove(filepath.Join(fx.dir, "PLAIN.md")); err != nil {
 		t.Fatal(err)
 	}
 	fx.pmoOK("set", fx.f2, "summary=again")
@@ -60,11 +61,12 @@ func TestWritesRenderTheDocs(t *testing.T) {
 
 func TestRefusedWriteLeavesTheDocsAlone(t *testing.T) {
 	fx := newFixture(t)
-	before := fx.read("FEATURES.md")
+	fx.writtenDocs()
+	before := fx.read("NOTES.md")
 	if r := fx.pmo("set", fx.f1, "status=bogus"); r.code != 1 {
 		t.Fatalf("exit %d", r.code)
 	}
-	if fx.read("FEATURES.md") != before {
+	if fx.read("NOTES.md") != before {
 		t.Error("a refused write changed a doc")
 	}
 }
@@ -75,6 +77,7 @@ func TestInitTwiceChangesNothing(t *testing.T) {
 	p.pmoOK("init")
 	p.add("feature", "A feature")
 	p.add("checkpoint", "A checkpoint")
+	p.add("doc", "Notes", "--path", "NOTES.md")
 	snapshot := func() string {
 		return p.read(".gitattributes") + "|" + p.read(".gitignore") + "|" + p.git("config", "--local", "--list") + "|" + p.read("project.pmo")
 	}
@@ -86,7 +89,7 @@ func TestInitTwiceChangesNothing(t *testing.T) {
 		t.Error("the second init changed something")
 	}
 	attrs := p.read(".gitattributes")
-	for _, want := range []string{"*.pmo merge=pmo\n", "# pmo: generated docs, do not edit this block\nFEATURES.md merge=pmo-doc\nROADMAP.md merge=pmo-doc\n# pmo: end\n"} {
+	for _, want := range []string{"*.pmo merge=pmo\n", "# pmo: generated docs, do not edit this block\nNOTES.md merge=pmo-doc\n# pmo: end\n"} {
 		if strings.Count(attrs, want) != 1 {
 			t.Errorf(".gitattributes should hold %q once:\n%s", want, attrs)
 		}
@@ -176,10 +179,12 @@ func TestReferencesInsideCodeAreNotReferences(t *testing.T) {
 	if got := fx.pmoOK("check"); got != "" {
 		t.Errorf("check: %q", got)
 	}
-	doc := fx.read("FEATURES.md")
-	for _, want := range []string{"```\n[[zzzzz]]\n```", "list [[yyyyy]] here", "`[[zzzzz]]`", "``[[xxxxx]]``", "Real reference: [Keeping the context](#" + fx.f2 + ")."} {
+	// the same text in a doc that is written
+	fx.pmoInOK(body, "add", "doc", "Notes", "--id", "notes", "--path", "NOTES.md", "--body", "-")
+	doc := fx.read("NOTES.md")
+	for _, want := range []string{"```\n[[zzzzz]]\n```", "list [[yyyyy]] here", "`[[zzzzz]]`", "``[[xxxxx]]``", "Real reference: Keeping the context (`" + fx.f2 + "`)."} {
 		if !strings.Contains(doc, want) {
-			t.Errorf("FEATURES.md lacks %q:\n%s", want, doc)
+			t.Errorf("NOTES.md lacks %q:\n%s", want, doc)
 		}
 	}
 	// not a back-reference: nothing refers to zzzzz, and rm of the real target is refused for the real one only

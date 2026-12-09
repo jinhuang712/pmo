@@ -64,6 +64,7 @@ const (
 // that no item makes any more, and keeps the block of .gitattributes. A file
 // that pmo did not write is never removed. prev names the docs the change
 // has just left behind; the block of .gitattributes names the older ones.
+// The docs of the plan are not written, and the ones an older pmo wrote are removed with the rest.
 func (c *call) syncDocs(storePath string, x *index.Index, prev []string, mode syncMode) ([]docResult, error) {
 	dir := filepath.Dir(storePath)
 	files, err := render.Render(x, c.p)
@@ -82,7 +83,11 @@ func (c *call) syncDocs(storePath string, x *index.Index, prev []string, mode sy
 	if err != nil {
 		return nil, err
 	}
-	gone, err := c.removeStale(dir, prev, attrs.docs, render.Names(files), mode)
+	old, err := render.Unwritten(x, c.p)
+	if err != nil {
+		return nil, err
+	}
+	gone, err := c.removeStale(dir, slices.Concat(prev, old), attrs.docs, render.Names(files), mode)
 	if err != nil {
 		return nil, err
 	}

@@ -9,15 +9,15 @@ import (
 func TestDecisionsStandByTagInTheirDoc(t *testing.T) {
 	p := newProject(t)
 	p.pmoInOK(`
-add decision "Round"
-add decision "Square"
-add decision "Fast"
-add decision "Bare"
+add design "Round"
+add design "Square"
+add design "Fast"
+add design "Bare"
 tag round shapes
 tag square shapes
 tag fast speed
 `, "batch")
-	want := `Decisions
+	want := `Designs
 ├── #shapes
 │   ├── 1 Round  [round]
 │   └── 2 Square  [square]
@@ -26,7 +26,7 @@ tag fast speed
 └── no tag
     └── 4 Bare  [bare]
 `
-	if doc := p.read("DECISIONS.md"); !strings.Contains(doc, want) {
+	if doc := p.read("DESIGNS.md"); !strings.Contains(doc, want) {
 		t.Errorf("the summary is not by tag:\n%s", doc)
 	}
 }
@@ -34,9 +34,11 @@ tag fast speed
 // A title and a summary are text: what looks like Markdown in them is shown as it was typed.
 func TestATitleReadsInTheDocsAsItWasTyped(t *testing.T) {
 	p := newProject(t)
-	p.pmoOK("add", "feature", "Set <id> and 2 * 3 * 4", "--id", "odd", "--summary", "takes __all__ of `<b>`")
-	p.pmoOK("add", "checkpoint", "First", "--id", "first")
-	p.pmoOK("link", "first", "delivers", "odd")
-	wantLines(t, p.read("FEATURES.md"), `## 1 Set \<id> and 2 \* 3 \* 4`, "takes \\_\\_all\\_\\_ of `<b>`")
-	wantLines(t, p.read("ROADMAP.md"), `- 💭 [Set \<id> and 2 \* 3 \* 4](FEATURES.md#odd)`)
+	p.pmoOK("add", "design", "Set <id> and 2 * 3 * 4", "--id", "odd", "--summary", "takes __all__ of `<b>`")
+	p.pmoOK("add", "feature", "Set <id> and 2 * 3 * 4", "--id", "odd-feature")
+	p.pmoInOK("A design [[odd]] and a feature [[odd-feature]].", "add", "doc", "Notes", "--path", "NOTES.md", "--body", "-")
+	wantLines(t, p.read("DESIGNS.md"), `## 1 Set \<id> and 2 \* 3 \* 4`, "takes \\_\\_all\\_\\_ of `<b>`")
+	if got := p.read("NOTES.md"); !strings.Contains(got, `A design [Set \<id> and 2 \* 3 \* 4](DESIGNS.md#odd) and a feature Set \<id> and 2 \* 3 \* 4 (`+"`odd-feature`"+`).`) {
+		t.Errorf("NOTES.md:\n%s", got)
+	}
 }

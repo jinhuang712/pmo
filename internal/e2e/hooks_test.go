@@ -11,7 +11,7 @@ import (
 func stale(t *testing.T) *project {
 	t.Helper()
 	p := newProject(t)
-	p.pmoInOK("add feature \"One\" --id one\nadd feature \"Two\" --id two\nadd decision \"Why\" --id why\n", "batch")
+	p.pmoInOK("add design \"One\" --id one\nadd design \"Two\" --id two\nadd screen \"Why\" --id why\n", "batch")
 	p.git("add", "-A")
 	p.git("commit", "-qm", "base")
 	p.git("branch", "side")
@@ -30,10 +30,10 @@ func TestGitHooksWriteTheDocsAfterAMergeAndARebase(t *testing.T) {
 			p := stale(t)
 			main := strings.TrimSpace(p.git("for-each-ref", "--format=%(refname:short)", "refs/heads/ma*"))
 			r := run(p.dir, "", "git", append(args, main)...)
-			if r.code != 0 || !strings.Contains(r.err, "FEATURES.md after the merge; commit it") {
+			if r.code != 0 || !strings.Contains(r.err, "DESIGNS.md after the merge; commit it") {
 				t.Errorf("git %s: exit %d\n%s", what, r.code, r.err)
 			}
-			wantLines(t, p.read("FEATURES.md"), "## 1 One of main", "## 2 Two of side")
+			wantLines(t, p.read("DESIGNS.md"), "## 1 One of main", "## 2 Two of side")
 			if r := p.pmo("render", "--check"); r.code != 0 {
 				t.Errorf("a doc is behind the store:\n%s", r.out)
 			}
@@ -51,19 +51,19 @@ func TestGitHooksKeepToTheStoresThatInitSetUp(t *testing.T) {
 	}
 	app := &project{t: t, dir: filepath.Join(p.dir, "app")}
 	app.pmoOK("init")
-	app.add("feature", "In the app", "--id", "in-app")
+	app.add("design", "In the app", "--id", "in-app")
 	p.write("testdata/project.pmo", app.read("project.pmo"))
 	p.git("add", "-A")
 	p.git("commit", "-qm", "base")
 	p.git("checkout", "-qb", "side")
-	p.git("rm", "-q", "app/FEATURES.md")
+	p.git("rm", "-q", "app/DESIGNS.md")
 	p.git("commit", "-qm", "a doc is gone")
 	p.git("checkout", "-q", "-")
 	r := run(p.dir, "", "git", "merge", "-q", "side")
-	if want := "pmo: wrote app/FEATURES.md after the merge; commit it\n"; r.code != 0 || r.err != want {
+	if want := "pmo: wrote app/DESIGNS.md after the merge; commit it\n"; r.code != 0 || r.err != want {
 		t.Errorf("git merge: exit %d\n%swant %s", r.code, r.err, want)
 	}
-	if _, err := os.Stat(filepath.Join(p.dir, "testdata", "FEATURES.md")); err == nil {
+	if _, err := os.Stat(filepath.Join(p.dir, "testdata", "DESIGNS.md")); err == nil {
 		t.Error("the hook wrote docs for the data of a test")
 	}
 }

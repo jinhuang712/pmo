@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -30,11 +31,11 @@ func roadProject(t *testing.T) *project {
 
 func TestMilestonesStandBetweenCheckpoints(t *testing.T) {
 	p := roadProject(t)
-	want := "Roadmap\n├── ✅ 1 First step  [first-step]\n├── ✅ POC  [poc]\n├── 💭 2 Second step  [second-step]\n└── 💭 MVP — one real project runs on it  [mvp]\n"
-	if doc := p.read("ROADMAP.md"); !strings.Contains(doc, want) || !strings.Contains(doc, "<a id=\"mvp\"></a>\n## MVP\n") {
-		t.Errorf("ROADMAP.md:\n%s", doc)
+	// the roadmap and the releases are docs of the plan: they are read with the commands, and no file is written
+	if got := p.docFiles(); len(got) != 0 {
+		t.Errorf("docs: %v", got)
 	}
-	wantLines(t, p.read("RELEASES.md"), "└── ✅ v0.1.0  [release-0-1-0]", "- ✅ [First step](ROADMAP.md#first-step)")
+	wantLines(t, p.pmoOK("tree", "checkpoint"), "✅ 1 First step  [first-step]", "💭 2 Second step  1 of 3 verified  [second-step]")
 	wantLines(t, p.pmoOK("tree", "milestone"), "✅ POC  [poc]")
 	wantLines(t, p.pmoOK("list", "--kind", "milestone"), "poc  -  verified  -  milestone  POC")
 }
@@ -69,13 +70,11 @@ func TestDecisionsDesignsAndScreens(t *testing.T) {
 	p.add("screen", "The top of the roadmap", "--id", "roadmap-top", "--status", "specced")
 	p.pmoOK("link", "no-second-level", "shapes", "one-level")
 	p.pmoOK("link", "roadmap-top", "draws", "the-dashboard")
-	doc := p.read("DECISIONS.md")
-	wantLines(t, doc, "└── 1 No second level  [no-second-level]", "The second level held features. See [Checkpoints have one level](DESIGNS.md#one-level).")
-	if strings.Contains(doc, "Status:") {
-		t.Errorf("a decision has no status, so its doc has no legend:\n%s", doc)
+	if got := p.docFiles(); !slices.Equal(got, []string{"DESIGNS.md", "UIUX.md"}) {
+		t.Errorf("a decision and a feature are in the plan, and the plan is written nowhere: %v", got)
 	}
-	wantLines(t, p.read("DESIGNS.md"), "**Shaped by** (1):", "- [No second level](DECISIONS.md#no-second-level)")
-	wantLines(t, p.read("FEATURES.md"), "**Drawn by** (1):", "- 📐 [The top of the roadmap](UIUX.md#roadmap-top)")
+	wantLines(t, p.read("DESIGNS.md"), "**Shaped by** (1):", "- No second level (`no-second-level`)")
+	wantLines(t, p.read("UIUX.md"), "**Draws** (1):", "- 💭 The dashboard (`the-dashboard`)")
 	for _, c := range []struct {
 		args []string
 		want string

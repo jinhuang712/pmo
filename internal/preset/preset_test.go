@@ -135,3 +135,17 @@ func TestViewsReadTheirRulesFromThePreset(t *testing.T) {
 		t.Error("closed statuses")
 	}
 }
+
+// A doc of the plan is read on the dashboard and with the commands, and no file is written. The others have readers outside the work.
+func TestDocsOfThePlanAreTheSixThatAreNotWritten(t *testing.T) {
+	plan := map[string]bool{"GOALS.md": true, "FEATURES.md": true, "ROADMAP.md": true, "RELEASES.md": true, "ISSUES.md": true, "DECISIONS.md": true}
+	for _, d := range V1.Docs {
+		if d.Plan != plan[d.File] {
+			t.Errorf("%s: Plan is %v", d.File, d.Plan)
+		}
+		delete(plan, d.File)
+	}
+	if len(plan) != 0 {
+		t.Errorf("docs of the plan that the preset lacks: %v", plan)
+	}
+}

@@ -13,9 +13,9 @@ pmo keeps a project's context as items in `project.pmo` and writes the docs from
 | The store's file format and the merge rules | `specs/FORMAT.md` | `pmo edit` on a section of the doc `format` |
 | Every command and what it prints | `CLI.md` | `pmo edit` on a section of the doc `cli` |
 | These rules | `AGENTS.md` | `pmo edit` on a section of the doc `agents` |
-| Goals, features, the roadmap, issues, bugs, tasks | `GOALS.md`, `FEATURES.md`, `ROADMAP.md`, `ISSUES.md` | `pmo add`, `pmo set`, `pmo move`, `pmo link` |
+| Goals, features, the roadmap, issues, bugs, tasks | no file: `pmo tree`, `pmo list`, `pmo show` and the dashboard | `pmo add`, `pmo set`, `pmo move`, `pmo link` |
 
-Every file in this table is written by pmo from `project.pmo`. `pmo tree doc` lists the docs and their sections with the ID of each, and `pmo show <id>` prints one section.
+Every file in this table is written by pmo from `project.pmo`. The plan is written to no file, since its readers are the people at work: read it with `pmo tree`, `pmo list` and `pmo show <id>`, and on the dashboard. `pmo tree doc` lists the docs and their sections with the ID of each, and `pmo show <id>` prints one section.
 
 <a id="agents-rules"></a>
 ## Rules

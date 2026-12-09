@@ -7,6 +7,16 @@ import (
 	"testing"
 )
 
+// wantFactsInAWrittenDoc checks the line under the heading of a screen, which is in a doc that pmo writes.
+func wantFactsInAWrittenDoc(t *testing.T) {
+	t.Helper()
+	q := newProject(t)
+	q.pmoOK("add", "screen", "Home", "--priority", "P1", "--tag", "ux", "--tag", "api")
+	if doc := q.read("UIUX.md"); !strings.Contains(doc, "`home` · 💭 idea · P1 · #api #ux\n") {
+		t.Errorf("UIUX.md:\n%s", doc)
+	}
+}
+
 func TestClassEffortAndTagsOnAnItem(t *testing.T) {
 	p := newProject(t)
 	p.pmoOK("add", "feature", "Push back", "--priority", "P1", "--class", "magical", "--effort", "M", "--tag", "ux", "--tag", "api,core")
@@ -20,11 +30,8 @@ func TestClassEffortAndTagsOnAnItem(t *testing.T) {
 			t.Errorf("show lacks %q:\n%s", want, out)
 		}
 	}
-	// the line under the heading of a doc: ID, status, priority, class, effort, tags
-	if doc := p.read("FEATURES.md"); !strings.Contains(doc, "`push-back` · 💭 idea · P1 · magical · M · #api #core #ux\n") ||
-		!strings.Contains(doc, "`plain-one` · 💭 idea\n") || !strings.Contains(doc, "`small-must` · 💭 idea · must-have · S · #api\n") {
-		t.Errorf("FEATURES.md:\n%s", doc)
-	}
+	// the line under the heading of a doc that is written: ID, status, priority, tags
+	wantFactsInAWrittenDoc(t)
 	// filters: one value, several with a comma, a repeated flag
 	ids := func(args ...string) string {
 		var got []string

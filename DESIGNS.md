@@ -85,7 +85,7 @@ the two stand on one line, and a person has to tell them apart at a glance
 
 **Shaped by** (1):
 
-- [Milestones stand on the same road as the checkpoints](DECISIONS.md#one-road)
+- Milestones stand on the same road as the checkpoints (`one-road`)
 
 ---
 

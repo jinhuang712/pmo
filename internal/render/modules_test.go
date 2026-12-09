@@ -45,7 +45,7 @@ func modulesStore() string {
 }
 
 func TestModulesWriteTheirOwnDocsWithRestartingNumbers(t *testing.T) {
-	docs := renderAll(t, modulesStore())
+	docs := renderWith(t, modulesStore(), withPlanDocs())
 	var names []string
 	for name := range docs {
 		names = append(names, name)
@@ -72,7 +72,7 @@ func TestModulesWriteTheirOwnDocsWithRestartingNumbers(t *testing.T) {
 }
 
 func TestReferencesAreRelativeLinksBetweenFiles(t *testing.T) {
-	docs := renderAll(t, modulesStore())
+	docs := renderWith(t, modulesStore(), withPlanDocs())
 	check := func(file string, wants ...string) {
 		t.Helper()
 		for _, w := range wants {
@@ -123,7 +123,7 @@ func TestDocItemIsWrittenAsItsPath(t *testing.T) {
 }
 
 func TestIssuesDocHasPartsForIssuesAndBugs(t *testing.T) {
-	docs := renderAll(t, modulesStore())
+	docs := renderWith(t, modulesStore(), withPlanDocs())
 	app := docs["docs/app/ISSUES.md"]
 	for _, w := range []string{"# Issues\n\nStatus: ", "## Issues\n\n```\nIssues\n├── 💭 1 App issue  [i-app]\n└── 💭 2 Second issue  [i-app-2]\n```",
 		"## Bugs\n\n```\nBugs\n└── 🟨 1 App bug  [b-app]\n```", "<a id=\"b-app\"></a>\n### 1 App bug\n\n`b-app` · 🟨 building · P0\n\nCrashes, see [App feature \\[x\\]](FEATURES.md#f-app)."} {

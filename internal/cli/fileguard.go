@@ -73,7 +73,26 @@ func (g fileGuard) refuseTakenDoc(old []render.File, after *index.Index) error {
 }
 
 // handWritten lists the places of the preset's docs, next to the store and in each module, that hold a file pmo did not write.
+// The docs of the plan are left out: pmo writes none of them, so no item can take their place.
 func (g fileGuard) handWritten(x *index.Index) ([]string, error) {
+	folders, err := g.folders(x)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, folder := range folders {
+		for _, d := range g.p.Docs {
+			name := path.Join(folder, d.File)
+			if !d.Plan && g.holdsOthersFile(name) {
+				out = append(out, name)
+			}
+		}
+	}
+	return out, nil
+}
+
+// folders lists the folders that hold docs of the preset: the one next to the store, and one for each module.
+func (g fileGuard) folders(x *index.Index) ([]string, error) {
 	modules, err := x.List(index.Filter{Kinds: []string{g.p.KindOfRole(preset.RoleModule)}})
 	if err != nil {
 		return nil, err
@@ -84,17 +103,14 @@ func (g fileGuard) handWritten(x *index.Index) ([]string, error) {
 			folders = append(folders, m.Path)
 		}
 	}
-	var out []string
-	for _, folder := range folders {
-		for _, d := range g.p.Docs {
-			name := path.Join(folder, d.File)
-			file := filepath.Join(g.dir, filepath.FromSlash(name))
-			if _, err := os.Stat(file); err == nil && !generated(file) {
-				out = append(out, name)
-			}
-		}
-	}
-	return out, nil
+	return folders, nil
+}
+
+// holdsOthersFile reports whether a file is at the place and pmo did not write it.
+func (g fileGuard) holdsOthersFile(name string) bool {
+	file := filepath.Join(g.dir, filepath.FromSlash(name))
+	_, err := os.Stat(file)
+	return err == nil && !generated(file)
 }
 
 // docRows lists the items that are written as the file at their path: the docs and the pages.

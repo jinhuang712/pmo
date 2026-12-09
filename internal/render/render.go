@@ -27,9 +27,10 @@ type File struct {
 	Data []byte
 }
 
-// Render builds every doc of the project: for each module, and for the items
+// Render builds every doc of the project that is written: for each module, and for the items
 // under no module, the docs the preset makes from the items of a kind, and one
-// file for each doc item. A doc with no item is not built. The files are sorted by name.
+// file for each doc item. A doc with no item is not built, and neither is a doc of the plan,
+// which is read on the dashboard and with the pmo commands. The files are sorted by name.
 func Render(x *index.Index, p *preset.Preset) ([]File, error) {
 	all, err := x.List(index.Filter{})
 	if err != nil {
@@ -47,6 +48,31 @@ func Render(x *index.Index, p *preset.Preset) ([]File, error) {
 	files := slices.Concat(docs, scoped)
 	slices.SortFunc(files, func(a, b File) int { return strings.Compare(a.Name, b.Name) })
 	return files, nil
+}
+
+// Unwritten lists the files in which an older pmo wrote the docs of the plan: each of them next to the store and
+// in the folder of each module. Render does not make them any more, so a generated one that lies on disk is left over.
+func Unwritten(x *index.Index, p *preset.Preset) ([]string, error) {
+	all, err := x.List(index.Filter{})
+	if err != nil {
+		return nil, err
+	}
+	folders := []string{""}
+	for _, r := range all {
+		if k, ok := p.Kind(r.Kind); ok && k.Role == preset.RoleModule && r.Path != "" {
+			folders = append(folders, r.Path+"/")
+		}
+	}
+	var out []string
+	for _, d := range p.Docs {
+		if !d.Plan {
+			continue
+		}
+		for _, folder := range folders {
+			out = append(out, folder+d.File)
+		}
+	}
+	return out, nil
 }
 
 // Names lists the names of files.
@@ -100,7 +126,7 @@ func (g *gen) scopeDocs(scope string, all []index.Row) ([]File, error) {
 	var files []File
 	for _, d := range g.p.Docs {
 		parts := g.partsOf(d, scope, all)
-		if len(parts) == 0 {
+		if d.Plan || len(parts) == 0 {
 			continue
 		}
 		name := d.File

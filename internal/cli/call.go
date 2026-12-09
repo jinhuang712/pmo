@@ -3,9 +3,11 @@ package cli
 import (
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/index"
@@ -162,6 +164,20 @@ func (c *call) mutateWith(fn func(m *store.Model, x *index.Index) error, g guard
 	return c.mutateChange(change{fn: fn, guard: g})
 }
 
+// sayPlanDocsRemoved names, on stderr, the docs of the plan that an older pmo wrote and that this write has removed, so that
+// a person who finds a file gone knows why. The line on stdout stays one line.
+func (c *call) sayPlanDocsRemoved(x *index.Index, results []docResult) {
+	plan, err := render.Unwritten(x, c.p)
+	if err != nil {
+		return
+	}
+	for _, r := range results {
+		if r.Action == "removed" && slices.Contains(plan, r.File) {
+			fmt.Fprintf(c.env.Stderr, "pmo: removed %s, a doc of the plan, which pmo no longer writes\n", r.File)
+		}
+	}
+}
+
 func (c *call) mutateChange(ch change) (*index.Index, error) {
 	path, err := c.storePath()
 	if err != nil {
@@ -174,7 +190,8 @@ func (c *call) mutateChange(ch change) (*index.Index, error) {
 		after, prev, err = c.applyChange(path, m, ch)
 		return err
 	}, func(*store.Model) error {
-		_, err := c.syncDocs(path, after, prev, syncWrite) // the docs follow the store, under the same lock
+		results, err := c.syncDocs(path, after, prev, syncWrite) // the docs follow the store, under the same lock
+		c.sayPlanDocsRemoved(after, results)
 		return err
 	})
 	var pe *store.ParseError

@@ -20,6 +20,7 @@ func newMergeFixture(t *testing.T) *mergeFixture {
 	m.a = p.add("feature", "Alpha", "--summary", "the first")
 	m.b = p.add("feature", "Beta")
 	m.c = p.add("feature", "Gamma")
+	p.add("design", "A rule") // the docs of the plan are not written, so a design is what puts a doc in the repository
 	p.git("add", "-A")
 	p.git("commit", "-q", "-m", "base")
 	if st := p.git("status", "--porcelain"); st != "" {
@@ -103,31 +104,31 @@ func TestGitMergeOfTheSameDocLinesLeavesTheDocStaleNotUnmerged(t *testing.T) {
 	m := newMergeFixture(t)
 	m.git("config", "core.hooksPath", "none")
 	m.git("checkout", "-q", "-b", "other")
-	m.add("feature", "Appended on other")
+	m.add("design", "Appended on other")
 	m.commit("other")
 	m.git("checkout", "-q", m.main)
-	m.add("feature", "Appended on main")
+	m.add("design", "Appended on main")
 	m.commit("main")
 
 	r := run(m.dir, "", "git", "merge", "--no-edit", "other")
 	if r.code != 0 {
 		t.Fatalf("git merge must not stop on a doc: exit %d\n%s%s", r.code, r.out, r.err)
 	}
-	if !strings.Contains(r.err, "FEATURES.md is out of date") || !strings.Contains(r.err, "pmo render") {
+	if !strings.Contains(r.err, "DESIGNS.md is out of date") || !strings.Contains(r.err, "pmo render") {
 		t.Errorf("stderr should say the doc is out of date:\n%s", r.err)
 	}
 	if unmerged := m.git("ls-files", "-u"); unmerged != "" {
 		t.Errorf("unmerged files:\n%s", unmerged)
 	}
-	if got := m.read("FEATURES.md"); strings.Contains(got, "<<<<<<<") || !strings.Contains(got, "Appended on main") || strings.Contains(got, "Appended on other") {
+	if got := m.read("DESIGNS.md"); strings.Contains(got, "<<<<<<<") || !strings.Contains(got, "Appended on main") || strings.Contains(got, "Appended on other") {
 		t.Errorf("the doc should be ours, without markers:\n%s", got)
 	}
-	if c := m.pmo("render", "--check"); c.code != 4 || !strings.HasPrefix(c.out, "FEATURES.md  out-of-date") {
+	if c := m.pmo("render", "--check"); c.code != 4 || !strings.HasPrefix(c.out, "DESIGNS.md  out-of-date") {
 		t.Errorf("render --check: exit %d %q", c.code, c.out)
 	}
 	m.pmoOK("render")
 	m.pmoOK("render", "--check")
-	if got := m.read("FEATURES.md"); !strings.Contains(got, "Appended on other") || !strings.Contains(got, "Appended on main") {
+	if got := m.read("DESIGNS.md"); !strings.Contains(got, "Appended on other") || !strings.Contains(got, "Appended on main") {
 		t.Errorf("render did not fix the doc:\n%s", got)
 	}
 }

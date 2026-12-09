@@ -51,7 +51,7 @@ func (g *gen) itemRef(r index.Row) string {
 	return "[" + label + "](" + target + ")"
 }
 
-// fileOf is the file that holds an item, or "" when none does.
+// fileOf is the file that holds an item, or "" when none does: a task has no doc, and the doc of the plan is not written.
 func (g *gen) fileOf(r index.Row) string {
 	k, ok := g.p.Kind(r.Kind)
 	switch {
@@ -63,7 +63,8 @@ func (g *gen) fileOf(r index.Row) string {
 		return g.docOfSection(r)
 	}
 	d, _, ok := g.p.DocOf(r.Kind)
-	if !ok {
+	if !ok || d.Plan {
+		// a doc of the plan is not written, so there is no file to link to
 		return ""
 	}
 	if r.Module == "" {

@@ -59,10 +59,6 @@ func TestPlanPutsTheWorkOfACheckpointInOrder(t *testing.T) {
 	p.pmoOK("plan", "dog", "--before", "cat")
 	p.wantWork("near", "bee dog cat ant")
 
-	road := p.read("ROADMAP.md")
-	if b, d := strings.Index(road, "[Bee]"), strings.Index(road, "Dog (`dog`)"); b < 0 || d < b || strings.Index(road, "[Cat]") < d {
-		t.Errorf("ROADMAP.md is not in the order of the work:\n%s", road)
-	}
 	p.pmoOK("set", "bee", "status=verified", "proof=seen")
 	if got := p.work("near", "--open"); got != "dog cat ant" {
 		t.Errorf("the open work is %q", got)

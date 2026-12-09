@@ -17,7 +17,7 @@ Status: ✅ built · ⬜ planned.
 - stdout holds the result and nothing else. stderr holds errors and conflict reports.
 - `--json` prints the result as one JSON value. Without it, the output is plain text made to be short.
 - A command that changes the store takes a lock on it, reads it, changes it and writes it back whole in one step. Two commands at once never lose each other's change.
-- A command that changes the store writes the docs again in the same step, as `pmo render` does. The docs in the working tree then always match the store, and nobody has to remember to render. Only git can make them differ, by a merge or a checkout.
+- A command that changes the store writes the docs again in the same step, as `pmo render` does. The docs in the working tree then always match the store, and nobody has to remember to render. Only git can make them differ, by a merge or a checkout. A doc of the plan that an older pmo wrote is removed in the same step, and stderr names it.
 - A change that the preset rules out is refused, and stderr says which rule.
 - pmo never writes over a file that it did not write. A change that would put a doc in the place of one is refused, and stderr names the file.
 
@@ -270,11 +270,13 @@ Prints the path of the file. pmo never opens it.
 <a id="cli-pmo-render"></a>
 ### ✅ `pmo render`
 
-Writes every doc of the project: the docs the preset makes from the items of a kind, and one file for each `doc` item. *Docs* below says where each one goes. Each doc starts with a comment that says it is generated and must not be edited. A reference in a body becomes the title and link of the item. It has no number, so an item added before that one leaves the doc as it is. Prints one line for each file it wrote or left unchanged.
+Writes the docs of the project that have readers outside the work: the docs the preset makes from the items of a kind for the designs and the screens, and one file for each `doc` or `page` item. The docs of the plan (goals, features, roadmap, releases, issues and decisions) are not written: the developers read the plan with `pmo tree`, `pmo list` and `pmo show` and on the dashboard. *Docs* below says where each one goes. Each doc starts with a comment that says it is generated and must not be edited. A reference in a body becomes the title and link of the item, or its title and ID with no link when the item is in the plan, since no file holds it. It has no number, so an item added before that one leaves the doc as it is. Prints one line for each file it wrote, left unchanged or removed.
 
 `--check` writes nothing, prints each doc that is out of date and exits with `4` when there is one.
 
-`render` also keeps a block in `.gitattributes` that names every doc it writes with `merge=pmo-doc`, so git merges each of them with pmo. `render --check` reports that block when it is out of date.
+A doc of the plan that an older pmo wrote and that lies on disk, next to the store or in the folder of a module, is removed, and its line says `removed`. Only a file that starts with the comment of a generated doc is removed: a file of that name that pmo did not write is never touched. `--check` reports such a file as `stale`.
+
+`render` also keeps a block in `.gitattributes` that names every doc it writes, and none of the plan, with `merge=pmo-doc`, so git merges each of them with pmo. `render --check` reports that block when it is out of date.
 
 An agent runs `render` after a git merge or rebase, and commits the result. `render --check` belongs in CI, where it catches a doc that was edited by hand or left behind by a merge.
 
@@ -329,25 +331,27 @@ One preset is built in. It is data in one place of the code, and no command read
 | `page` | a `module`, or nothing | a `path` | the file at its `path`, with no title heading |
 | `lead` | a `doc`, one for each | | the text before the title of its doc |
 | `section` | a `doc`, a `page` or a `section`, to 5 levels | | a heading in its doc |
-| `objective` | a `module`, or nothing | | `GOALS.md` |
-| `eval` | an `objective`, a `module` or nothing | a target, a value and a result | `GOALS.md`, under its objective |
-| `taskset` | a `module`, or nothing | | `GOALS.md` |
-| `feature` | a `feature`, to 3 levels, or a `module` | a status | `FEATURES.md` |
-| `checkpoint` | a `module` | a status | `ROADMAP.md` |
-| `issue` · `bug` | a `module`, or nothing | a status | `ISSUES.md` |
-| `milestone` | a `module`, or nothing | a status | `ROADMAP.md`, among the checkpoints |
-| `release` | a `module`, or nothing | a status | `RELEASES.md` |
+| `objective` | a `module`, or nothing | | none: part of the plan |
+| `eval` | an `objective`, a `module` or nothing | a target, a value and a result | none: part of the plan |
+| `taskset` | a `module`, or nothing | | none: part of the plan |
+| `feature` | a `feature`, to 3 levels, or a `module` | a status | none: part of the plan |
+| `checkpoint` | a `module` | a status | none: part of the plan |
+| `issue` · `bug` | a `module`, or nothing | a status | none: part of the plan |
+| `milestone` | a `module`, or nothing | a status | none: part of the plan |
+| `release` | a `module`, or nothing | a status | none: part of the plan |
 | `task` | any item but a `module`, a `doc` or a `section` | a status | none yet |
-| `decision` | a `module`, or nothing | | `DECISIONS.md` |
+| `decision` | a `module`, or nothing | | none: part of the plan |
 | `design` | a `module`, or nothing | | `DESIGNS.md` |
 | `screen` | a `module`, or nothing | a status | `UIUX.md` |
 
 A kind with no status takes none, and a kind with a `path` needs one. `set` takes `path=<value>` for those kinds.
 
+A kind that is part of the plan is written to no file: a doc is a file only when its readers are outside the work, and the plan is read with `pmo tree`, `pmo list`, `pmo show` and on the dashboard. The docs of the other kinds, and of every `doc` and `page`, are written.
+
 What the less common kinds are for:
 
 - **`objective`**: what the project wants, in words. It has no number to reach: its evals say whether it is reached.
-- **`eval`**: a check that says whether an objective is reached, or that watches a risk. It is `met` or `missed`. One with a value and no result is recorded, and one with no value is not measured.
+- **`eval`**: a check that says whether an objective is reached, or that watches a risk. It is `met` or `missed`. One with a value and no result is recorded, and one with no value is not measured. Its mark is its result: ✅ met, ❌ missed, 📊 recorded, ⬜ not measured.
 - **`taskset`**: the work that evals are run on, such as a brief, fixtures or reference pictures. What it is for is the evals it `serves`.
 - **`milestone`**: a bar on the road, such as a POC or an MVP. It stands between two checkpoints by its place, and it is cleared once every checkpoint before it is reached and its own bar is met. It has no number.
 - **`release`**: a version that people can get, with its tag as the title. It is `verified` once the tag is out, and it `ships` checkpoints or other items. It has no number.
@@ -376,10 +380,9 @@ The class is the type of a feature: a `magical` one is why people choose the pro
 ### Docs
 
 - **A module is a unit of management**: a part of the project with its own features, roadmap and issues. An item belongs to the module it sits under, directly or through its parents, and to none when it sits under none. `pmo move <id> --in <module>` moves it to another one. A link or a reference may point at any item of any module.
-- **Each module has its own docs.** The docs of a module, such as its `FEATURES.md`, are written into the folder at its `path`. Those of the items under no module are written next to the store. Numbers start again in each module.
+- **Each module has its own docs.** The docs of a module, such as its `DESIGNS.md`, are written into the folder at its `path`. Those of the items under no module are written next to the store. Numbers start again in each module.
 - **A doc with no item is not written.** The command that removes the last item of a doc, or that changes a `path`, also removes the file it leaves behind.
-- **`GOALS.md` has one part for the objectives**, each with its evals, and one for the task sets. The mark of an eval is its result: ✅ met, ❌ missed, 📊 recorded, ⬜ not measured.
-- **`ISSUES.md` has one part for issues and one for bugs**, each numbered on its own and ordered by rank.
+- **The docs of the plan are not written.** `GOALS.md`, `FEATURES.md`, `ROADMAP.md`, `RELEASES.md`, `ISSUES.md` and `DECISIONS.md`, next to the store and in each module, are products of the store that nobody reads as files: the developers read the plan on the dashboard and with `pmo tree`, `pmo list` and `pmo show`. A file of one of these names that an older pmo wrote is removed by `render` and by every command that writes the docs, and only if it starts with the comment of a generated doc.
 - **A `doc` item is a doc someone wrote**: its title is the heading of level 1, its body is the text under it, and each `section` under it is a heading with its own body, one level deeper for each level of nesting. A section shows no ID line and no status. It carries an anchor with its ID, so a reference can point at it.
 - **An anchor stands above its heading**, so that a jump on a GitHub page shows the heading under the bar that GitHub keeps on top.
 - **A `page` is a doc with no title heading**, such as a README that opens with a banner. Its title is its name in a list and is not written. Its body comes first, and its sections start at level 2.
@@ -387,9 +390,9 @@ The class is the type of a feature: a `magical` one is why people choose the pro
 - **Front matter stays first.** When a file's first text is a block between two `---` lines, the generated comment is written after that block and not before it.
 - **An item's line under its heading** shows its ID, status, priority, class, effort and tags, each only when it has one.
 - **A title, a summary and a proof are text.** What looks like Markdown in them is shown as it was typed, and a part between backticks is code. The title of a `doc` or a `section` is Markdown, as its body is.
-- **The summary of `DECISIONS.md` and `DESIGNS.md` stands by tag**, once an item there has one: each item under its first tag, and those with no tag last.
-- **A reference becomes a link** from the doc it is written in to the doc that holds the target, as a relative path: `[[push-back]]` in `docs/app/PROPOSAL.md` becomes `[1.4 Push back](FEATURES.md#push-back)` when that feature is in the same module, and `[1.4 Push back](../../FEATURES.md#push-back)` when it is under none. A reference to a section shows the section's title, and one to a doc shows the doc's title.
-- **Two docs never share a file.** A `path` that another item holds, or that a doc of the preset would use, is refused. Two paths that differ only in case count as one.
+- **The summary of `DESIGNS.md` stands by tag**, once an item there has one: each item under its first tag, and those with no tag last.
+- **A reference becomes a link** from the doc it is written in to the doc that holds the target, as a relative path: `[[one-level]]` in `docs/app/PROPOSAL.md` becomes `[Checkpoints have one level](DESIGNS.md#one-level)` when that design is in the same module, and `[Checkpoints have one level](../../DESIGNS.md#one-level)` when it is under none. A reference to a section shows the section's title, and one to a doc shows the doc's title. A reference to an item of the plan, or to a task, shows its title and its ID with no link, such as ``Push back (`push-back`)``, since no file holds it. A bullet in a list of links follows the same rule.
+- **Two docs never share a file.** A `path` that another item holds, or that a doc of the preset would use, is refused, and so is the name of a doc of the plan, which pmo does not write. Two paths that differ only in case count as one.
 
 | Status | Mark | Means |
 |---|---|---|

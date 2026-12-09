@@ -225,6 +225,7 @@ attach the-roadmap look.png
 	page := filepath.Join(p.dir, "pmo.html")
 	for hash, want := range map[string]string{
 		"":                        `aria-label="MVP, not cleared yet"`,
+		"panel=features":          `<link rel="icon" href="data:image/png;base64,`,
 		"id=second-step":          `aria-label="Status: implementation"`,
 		"id=push-back":            `<span class="proof">TestPushBack</span>`,
 		"panel=decisions":         `<div class="why-brief">a second level held features</div>`,

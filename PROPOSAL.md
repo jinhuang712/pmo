@@ -11,7 +11,7 @@
 
 You rename one feature. Its title sits in a file name, in the feature tree, in the roadmap and in every link that points at it. You or your agent spend the next ten minutes finding them all, and one is still missed.
 
-pmo keeps each fact once, in a small local database, and writes the docs from it.
+pmo keeps each fact once, as an item in one file of the repository, and writes the docs from it.
 
 ---
 
@@ -80,7 +80,7 @@ A model also reads prose well. So only what is filtered, sorted or counted needs
 <a id="proposal-the-idea"></a>
 ## The idea
 
-Keep the project's context as items in a database, and treat every doc as a view of it.
+Keep the project's context as items in one store, and treat every doc as a view of it.
 
 An item has an ID that never changes. Other items point at the ID. The title, the number, the file name and the link are worked out when a doc is written, so they are always right.
 
@@ -96,7 +96,7 @@ An item has an ID that never changes. Other items point at the ID. The title, th
 - **Ask and not read**: what is open, what a checkpoint delivers and what points at an item each come back from one call.
 - **One item from idea to proof**: an item keeps its identity while it moves through its stages, and no doc has to hand it to another.
 - **Docs for readers outside the work**: the repo keeps readable Markdown for a visitor, a contributor and another model, so they need no tool. The plan is read on the dashboard and through pmo.
-- **Work that travels with git**: the store is one file in the repository that pmo compares and merges item by item, and anyone who clones the repo and installs pmo gets the same database.
+- **Work that travels with git**: the store is one file in the repository that pmo compares and merges item by item, and anyone who clones the repo and installs pmo gets the same store.
 - **Several views of the same items**: a tree, a board by stage and a summary by product line come from the same data.
 - **A method that works on day one and can be swapped**: pmo ships with one set of item kinds, docs and stages, and that set is data on top of the engine and not part of it.
 
@@ -111,7 +111,7 @@ An item has an ID that never changes. Other items point at the ID. The title, th
 - **A guide for how to work**: pmo keeps, manages and shows information, and how an agent works and talks with the user is a matter between the two.
 - **A form to fill in**: every field that no view uses is a cost on every item, which is how a tracker grows until people avoid it.
 - **Generated docs that are edited by hand**: two places to change a fact are two sources of truth, and they drift apart.
-- **A database that callers query raw**: once scripts read the tables, the tables can never change, so the commands are the contract.
+- **A store that callers read raw**: once scripts read the file, its format can never change, so the commands are the contract.
 - **A tool that needs looking after**: a daemon, a sync service or a cache that can break takes back the time the tool saved.
 
 ---

@@ -107,7 +107,7 @@ Tide tables for small harbours. First comes Show today's tides for a harbour (`t
 | [CLI.md](CLI.md) | Every command and what it prints |
 | [specs/FORMAT.md](specs/FORMAT.md) | The file format of the store, and the rules of a merge |
 | [specs/ENGINE.md](specs/ENGINE.md) | The design of the engine, and every measured number with the test that holds it |
-| [DESIGNS.md](DESIGNS.md) | The design rules of the dashboard |
+| [DESIGNS.md](DESIGNS.md) | The design rules of the dashboard, and the logo |
 | [UIUX.md](UIUX.md) | The screens of the dashboard, with their pictures |
 | [AGENTS.md](AGENTS.md) | How to work on pmo: the rules, the build and the seven checks |
 

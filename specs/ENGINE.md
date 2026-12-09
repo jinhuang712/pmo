@@ -4,6 +4,8 @@
 
 The engine is the part of pmo that does the work: it keeps the store, answers questions, compares and merges versions, and writes the docs and the dashboard. The `pmo` command reads its arguments, calls the engine and prints what comes back.
 
+![An agent and git call the engine. The engine keeps project.pmo, and gives answers, docs and the dashboard.](../assets/architecture.svg)
+
 This doc is a design. Each part is built in a step of its own, and the step changes `CLI.md` and `specs/FORMAT.md` in the commit that builds it. Until then those two say what the program does today.
 
 ---

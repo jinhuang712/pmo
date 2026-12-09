@@ -17,7 +17,8 @@ Designs
 ├── 9 An opened item takes more than half of the page — the list has the room until something is opened, and then the text has it  [opened-item-wide]
 ├── 10 Away from its own panel, an item says in a word what it is — a symbol alone does not tell an issue from a feature  [kind-in-words]
 ├── 11 Labels stand before the title, and titles stand under one another — a symbol at the far end of a row is a long way from the name it belongs to  [labels-first]
-└── 12 Choices lie open on the page, and a menu is short — a person sees what there is to choose without opening anything  [choices-lie-open]
+├── 12 Choices lie open on the page, and a menu is short — a person sees what there is to choose without opening anything  [choices-lie-open]
+└── 13 The logo is the word pmo, and its o is a milestone — a mark that the roadmap already draws needs no second symbol  [logo-is-a-milestone]
 ```
 
 ---
@@ -165,3 +166,43 @@ The owner said on 2026-12-08: no nested menus, as much as possible at a glance, 
 - A choice that is made often, with few values, stands on the page as symbols, and one press makes it.
 - A menu is for what is seldom used. It has one level and a handful of lines, and it never scrolls.
 - What lies open keeps its place. A choice that leaves nothing turns pale and does not go away.
+
+---
+
+<a id="logo-is-a-milestone"></a>
+## 13 The logo is the word pmo, and its o is a milestone
+
+`logo-is-a-milestone`
+
+a mark that the roadmap already draws needs no second symbol
+
+The logo is drawn from what the product already shows: a milestone of the roadmap, a small square in brackets, as [A checkpoint is a solid square with its number, and a milestone is a small square in brackets](#road-symbols) draws it. The milestone takes the place of the o, and the p and the m are round letters of one stroke.
+
+| File | What it is | Where it is used |
+|---|---|---|
+| `assets/logo.svg` | the word pmo | the image on top of the README |
+| `assets/mark.svg` | the milestone alone | where the word does not fit |
+| `assets/favicon.svg` | the milestone with a heavier stroke | below 32 px, where the thin one closes up |
+| `assets/icon.svg` | the milestone, light on a dark tile | an icon on a ground that is not known, such as a tab |
+
+Three rules hold for it:
+
+- The logo has no colour of its own. It is ink on the ground of the page, since [Colour says a stage or a priority, and nothing else](#colour-has-meaning) keeps colour for a stage and a priority.
+- Every letter is a path, so the logo needs no font.
+- The dashboard draws its tab icon itself, since [The dashboard is one file that loads nothing but itself](#one-file-page) lets the page load no file.
+
+The owner chose it on 2026-12-10 in two steps. The gate won over the boxes and the node:
+
+![Three directions for the logo: boxes, the gate and the node](design/logo/1-directions.jpg)
+
+Then the gate with round letters and square brackets won over two other cuts:
+
+![Three cuts of the gate](design/logo/2-gate-refined.jpg)
+
+The image on top of the README is the second idea of this sheet: one file, and the doc, the tree, the board and the road that are read from it.
+
+![The final logo in its sizes, and three ideas for the image on top of the README](design/logo/3-set-and-image.jpg)
+
+The first sheet of ideas for that image was drawn before there was a logo:
+
+![The first ideas for the image on top of the README](design/logo/0-image-ideas.jpg)

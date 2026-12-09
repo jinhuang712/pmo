@@ -2203,6 +2203,24 @@ link: draws html-page
 ---
 Open work comes first in every group. The bar on top is cut by stage, the largest part first, and it took the place of a sentence that the owner found to be words again.
 
+== find-at-its-limit
+kind: issue
+
+title: A search is at its limit
+
+summary: `pmo find` takes 14.3 ms on a real store of 697 items against a limit of 15, and passes the limit when the machine is busy
+
+status: agreed
+
+priority: P2
+
+rank: zzzzzzl
+
+---
+Measured on 2026-12-09, the median of 41 runs on an idle machine: 14.3 ms, and 15.1 ms for one run in ten. The speed test failed once at 15.4 ms while other tests ran beside it. A program that only starts takes 4.1 ms.
+
+Most of the rest goes to SQLite, which cuts the text of every item into words before it can rank. Looking first in Go for the items that hold the words, and ranking only those, would save most of it, but it changes the order of the results, since the rank of a word depends on how many items hold it.
+
 == form-before-words
 kind: design
 
@@ -4641,7 +4659,9 @@ title: git keeps a whole copy of the store for every change
 
 summary: a real store took 5,732 KB in git for 19 versions until git packed it; packed, it takes 4,492 KB, 0.78 times, and 1.03 times after git packs
 
-status: verified
+status: not-planned
+
+from: verified
 
 proof: TestBenchGitCost with PMO_BENCH_REPO on 2026-12-09: 0.78 times before gc, 1.03 times after
 
@@ -4672,6 +4692,7 @@ The packed form ([[packed-store]]) was chosen instead: still one file and one re
 | packed | 4,492 KB, 0.78 times | 267 KB, 1.03 times |
 
 Both meet the targets of [[engine]], at most 0.8 and 1.05 times. git still keeps a whole copy of the file for every change until it packs, but a copy of 238 KB in place of 805 KB. A store gets the packed form with `pmo upgrade`; until then it keeps the old cost.
+On 2026-12-09 the packed form brought this to 0.78 times the text before git packs and 1.03 times after. git still stores the file whole for every change until it packs: a base in a file of its own would bring it to about an eighth. The owner held to one file that day, so the rest is left as it is.
 
 == store-works
 kind: checkpoint
@@ -5074,9 +5095,9 @@ title: A young store costs git twice its text after a gc
 
 summary: pmo's own history, packed, costs git 1.94 times its text after a gc against the target of 1.5; reaching it means keeping a young store's changes uncompressed
 
-status: agreed
+status: not-planned
 
-class: discussion
+from: agreed
 
 rank: zzzzzzi
 
@@ -5106,3 +5127,4 @@ The real store has one base at every share, at 29.6%, 0.78 times and 1.03 times,
 No rule that compresses the changes reaches 1.5 times: the best is about 1.9 times. The last row reaches it with a rule for a young store: while the base is under 32 KB, the changes are kept as text, not compressed, and a new base comes when they pass 256 KB. git then keeps each change as a small difference. The cost is the file: it is as large as the text, and larger while the store is a few KB. That breaks `TestOwnHistorySize`, which holds the last file of pmo's history at 36% of its text, so it was not taken. The rule now is 100%, which costs git the least of the rules that keep the file small.
 
 Which one counts more for a young store, its file or what git keeps, is for the owner to decide. A store becomes packed only by `pmo upgrade`, so a store is young in the packed form only when it is upgraded early.
+Decided on 2026-12-09 by the one who built it: the rule stays, since the owner asked for the file to be as small as it can be, and the price in git is small in bytes for a store this young. The number is missed and stands in the engine's spec as missed.

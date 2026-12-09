@@ -3419,6 +3419,30 @@ rank: t
 
 step: k
 
+---
+The package `internal/pack` turns a set of items into the bytes of the packed form and back. It is one half of this feature: wiring it into loading, saving, the commands and the merge driver comes next. The byte layout is in its `doc.go`, ready to be copied into [[format]].
+
+- An item is an ID, a head and a body, opaque bytes. Its fingerprint is 8 bytes of a SHA-256 over all three.
+- The base holds an index of IDs, sizes and fingerprints, all heads in one zstd frame, and the bodies in segments of about 256 KB. The first segment is packed on the heads, and each later one on the heads and the first segment.
+- The changes hold each changed or added item, packed on the text of the base near it, and each removed ID. A new version on the same base copies the base and every untouched entry byte for byte.
+- A new base is written when the changes pass 40% of the base, counted as at least 8 KB.
+- Every part has a CRC-32C, and a damaged or cut file gives an error that names the part.
+
+Measured on 2026-12-09 by replaying every version, each written on the one before:
+
+| What | Target | pmo's own 71 versions | a real store of 19 versions, 805 KB |
+|---|---|---|---|
+| The last file against its text | 36% / 30% | 33.7% | 29.6% |
+| git before gc against text | 0.8 times | 0.93 times | 0.78 times |
+| git after gc against text | 1.05 times | 2.35 times, no target | 1.03 times |
+| Unpacking every item | 1 ms | 0.20 ms | 0.73 to 0.91 ms on 18 cores, 1.06 ms on one |
+| Unpacking the heads | 0.2 ms | 0.05 ms | 0.14 ms |
+| One item | | 0.11 ms | 0.10 to 0.14 ms |
+| Writing one change | 3 ms | 1.0 ms | 1.2 to 1.4 ms |
+| Writing a new base | | 5 ms | 36 to 75 ms |
+
+Each read includes reading the file. The real store's file is 238 KB against the prototype's 229 KB, since the segments and the fingerprints cost what one frame did not.
+
 == page-design-rejected
 kind: issue
 
@@ -4828,3 +4852,21 @@ rank: zzzzzzi
 Found on 2026-12-09 while testing the setting `write` of version 2: one branch asked for `ROADMAP.md`, the other dropped `FEATURES.md` and asked for `GOALS.md`. The store merged cleanly, but git stopped with a conflict in the block of `.gitattributes` and a modify/delete conflict on `FEATURES.md`. The hooks of `pmo init` do not run on a merge that stops, so the person runs `pmo render`, adds the files and commits.
 
 The same is likely for two branches that each add a doc item with a new path, since both add lines next to each other in the block. The test `TestSettingsMergeAcrossBranches` takes the `pmo render` step.
+
+== young-store-git-cost
+kind: issue
+
+title: A young store costs git twice its text after a gc
+
+summary: the packed history of pmo itself takes 2.35 times its text form after git gc, against 1.03 times for a store that has settled
+
+status: idea
+
+rank: zzzzzzi
+
+link: relates packed-store
+
+---
+Found on 2026-12-09 while measuring `internal/pack`. Replayed with a new base at 40% of the old, pmo's own history of 71 versions, which grew from 9 KB to 143 KB of text, takes 2.35 times what git keeps of the same history as text after `git gc`, and the real store of 19 versions takes 1.03 times. A store that is still growing writes a new base often, and git can keep little of one base against the next, since each is packed anew. A changed item is also packed again whole against the base, where git keeps only the lines that changed.
+
+A share of 100% brings it to 1.76 times at the cost of files of up to 66% of their text. No target was set for a young store.

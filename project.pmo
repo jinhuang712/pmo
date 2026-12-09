@@ -4905,6 +4905,19 @@ link: draws uiux
 ---
 Drawn on 2026-12-08 with no options beside it. The owner has not seen it yet.
 
+== upgrade-plural
+kind: bug
+
+title: pmo upgrade says 1 items and 1 links
+
+summary: with one step to move, pmo upgrade prints "moved the step of 1 items to the 1 links that deliver them"
+
+status: idea
+
+priority: P3
+
+rank: zzzzzzk
+
 == v1
 kind: milestone
 

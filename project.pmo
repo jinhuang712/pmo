@@ -3282,6 +3282,22 @@ A model also reads prose well. So only what is filtered, sorted or counted needs
 
 ---
 
+== pure-go
+kind: decision
+
+title: Everything but the dashboard is pure Go
+
+summary: one build then gives one program for every system with no C compiler, and a reader needs one language to follow it
+
+rank: zzzzzy
+
+---
+The owner said on 2026-12-09, when compressing the pieces of the store came up: the whole repository is pure Go in the end, but for the dashboard.
+
+- The dashboard is a page, so it is JavaScript and CSS.
+- A library is taken only when it is pure Go. The build with `CGO_ENABLED=0` passed that day, and the SQLite that pmo uses is a Go one.
+- The pieces were packed that day with a zstd written in Go and a dictionary built in Go: grafical's store came to 344 KB from 814 KB, and all 697 pieces unpack in 2 ms.
+
 == random-ids
 kind: issue
 

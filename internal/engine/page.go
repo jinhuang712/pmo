@@ -122,9 +122,14 @@ func (e *Engine) KeepPage() {
 	if err != nil {
 		return
 	}
+	page := filepath.Join(filepath.Dir(path), PageName)
 	for range freshTries {
+		has, ok := pageStampOf(page)
+		if !ok {
+			return // there is no page to keep, so the store is not read for it
+		}
 		stamp, err := storeStamp(path)
-		if err != nil || !isBehind(filepath.Join(filepath.Dir(path), PageName), stamp) {
+		if err != nil || has == stamp {
 			return
 		}
 		if _, err := e.writePage(path, ""); err != nil {
@@ -141,18 +146,17 @@ func storeStamp(path string) (string, error) {
 	return views.Stamp(data)
 }
 
-// isBehind reports whether the file is a page of pmo with another stamp.
-func isBehind(page, stamp string) bool {
+// pageStampOf reads the stamp of the page, and says whether the file is a page of pmo at all.
+func pageStampOf(page string) (string, bool) {
 	f, err := os.Open(filepath.Clean(page))
 	if err != nil {
-		return false
+		return "", false
 	}
 	defer func() { _ = f.Close() }()
 	head := make([]byte, views.StampWithin)
 	n, err := io.ReadFull(f, head)
 	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
-		return false
+		return "", false
 	}
-	has, ok := views.StampOf(head[:n])
-	return ok && has != stamp
+	return views.StampOf(head[:n])
 }

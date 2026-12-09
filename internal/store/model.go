@@ -92,6 +92,8 @@ type Model struct {
 	Form Form
 	// packed is the packed file the model was read from, or nil.
 	packed *packedFile
+	// lazy says that the items hold no bodies yet: Bodies unpacks them from packed.
+	lazy bool
 }
 
 // New returns an empty model of version 1.
@@ -182,8 +184,12 @@ func sortedLinks(in []Link) []Link {
 	return res
 }
 
-// Bodies gives the body of every item that has one, by ID.
+// Bodies gives the body of every item that has one, by ID. A model read without its bodies unpacks them now, and
+// checks every item against its fingerprint.
 func (m *Model) Bodies() (map[string]string, error) {
+	if m.lazy {
+		return m.packedBodies()
+	}
 	out := make(map[string]string, len(m.Items))
 	for id, it := range m.Items {
 		if it.Body != "" {

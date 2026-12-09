@@ -42,6 +42,14 @@ func (r *Resolver) Current(ptr string) string {
 // Rewrite changes every pointer in the model with fn, which is given the pointer
 // and returns the one to store. It changes the items in place.
 func (m *Model) Rewrite(fn func(ptr string) string) {
+	m.rewriteHeads(fn)
+	for _, it := range m.Items {
+		it.Body = MapRefs(it.Body, func(id string) string { return "[[" + fn(id) + "]]" })
+	}
+}
+
+// rewriteHeads is Rewrite for the pointers outside the bodies: the parents and the links.
+func (m *Model) rewriteHeads(fn func(ptr string) string) {
 	for _, it := range m.Items {
 		if it.Parent != "" {
 			it.Parent = fn(it.Parent)
@@ -50,7 +58,6 @@ func (m *Model) Rewrite(fn func(ptr string) string) {
 			it.Links[i].Target = fn(l.Target)
 		}
 		it.LinkValues = rekeyed(it.LinkValues, fn)
-		it.Body = MapRefs(it.Body, func(id string) string { return "[[" + fn(id) + "]]" })
 	}
 }
 
@@ -87,6 +94,17 @@ func (m *Model) Normalized() *Model {
 	}
 	c := m.Copy()
 	c.Rewrite(m.Resolver().Current)
+	return c
+}
+
+// NormalizedHeads is Normalized for the pointers outside the bodies: the bodies of the copy are those of the model,
+// and a reader that needs them with current IDs rewrites them itself.
+func (m *Model) NormalizedHeads() *Model {
+	if !m.hasFormerIDs() {
+		return m
+	}
+	c := m.Copy()
+	c.rewriteHeads(m.Resolver().Current)
 	return c
 }
 

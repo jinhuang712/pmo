@@ -11,10 +11,10 @@ import (
 )
 
 // Build loads the model. A pointer that uses a former ID is loaded as the current ID of the item it means; the
-// model itself is not changed. Build lays the items out in Go and opens no database: the tables are made the first
+// model itself is not changed, and a body is rewritten so when it is read. Build lays the items out in Go and opens no database: the tables are made the first
 // time a question needs SQL, and the bodies are read the first time a question needs them.
 func Build(m *store.Model, p *preset.Preset) (*Index, error) {
-	n := m.Normalized()
+	n := m.NormalizedHeads()
 	x := &Index{p: p, m: n, version: m.Version, writes: m.Setting(store.WriteSetting), fetch: m.Bodies}
 	if n != m {
 		x.rewrite = m.Resolver().Current

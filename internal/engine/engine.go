@@ -88,7 +88,7 @@ func (e *Engine) read(fn func(path string, x *index.Index) error) error {
 	if err != nil {
 		return err
 	}
-	m, err := store.Load(path)
+	m, err := store.LoadForReading(path)
 	if err != nil {
 		return fail("%v", err)
 	}

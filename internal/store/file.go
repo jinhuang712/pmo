@@ -55,6 +55,25 @@ func Load(path string) (*Model, error) {
 	return m, nil
 }
 
+// LoadForReading reads the store at path for a question. A packed store is read without the bodies of its items,
+// and the model unpacks them when Bodies is called; its items must not be read for their bodies, nor the model
+// written. A store in text form is read whole.
+func LoadForReading(path string) (*Model, error) {
+	data, err := os.ReadFile(filepath.Clean(path))
+	if err != nil {
+		return nil, err
+	}
+	parse := Parse
+	if IsPacked(data) {
+		parse = parseHeads
+	}
+	m, err := parse(data)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return m, nil
+}
+
 // Update takes the lock, loads the store, calls fn, and writes the result back
 // whole in one step, in the form the model has, when fn succeeds and the bytes changed. Two Updates at once
 // never lose each other's change. When saved is not nil, it runs after the store

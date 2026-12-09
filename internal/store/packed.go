@@ -68,6 +68,27 @@ func parsePacked(data []byte) (*Model, error) {
 	return m, nil
 }
 
+// parseHeads reads a store in the packed form without the bodies of its items, which Bodies unpacks when it is
+// asked. Every checksum of the file is checked, and the fingerprints when the bodies are unpacked.
+func parseHeads(data []byte) (*Model, error) {
+	p, err := pack.Read(data)
+	if err != nil {
+		return nil, err
+	}
+	heads, err := p.Heads()
+	if err != nil {
+		return nil, err
+	}
+	m := New()
+	m.Version, m.Form, m.packed, m.lazy = FormatVersion, PackedForm, &packedFile{data: data, p: p}, true
+	for _, pi := range heads {
+		if err := m.putPacked(pi); err != nil {
+			return nil, err
+		}
+	}
+	return m, nil
+}
+
 // PackedError is a pack item that does not hold an item of the store, such as a field line that does not parse.
 type PackedError struct {
 	ID  string
@@ -181,4 +202,19 @@ func (m *Model) sameAs(p *pack.Pack, items []pack.Item) bool {
 		}
 	}
 	return true
+}
+
+// packedBodies unpacks the body of every item of a model read without them.
+func (m *Model) packedBodies() (map[string]string, error) {
+	items, err := m.packed.p.Items()
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]string, len(items))
+	for _, pi := range items {
+		if len(pi.Body) > 0 && pi.ID != SettingsID {
+			out[pi.ID] = string(pi.Body)
+		}
+	}
+	return out, nil
 }

@@ -18,9 +18,9 @@ func TestFilesHangOnAnItem(t *testing.T) {
 	if out := p.pmoOK("attach", "the-roadmap", "shots/a b.png", "notes.pdf"); out != "the-roadmap  notes.pdf, shots/a b.png\n" {
 		t.Errorf("attach: %q", out)
 	}
-	stored := p.read("project.pmo")
+	stored := p.storeText()
 	p.pmoOK("attach", "the-roadmap", "notes.pdf")
-	if p.read("project.pmo") != stored {
+	if p.storeText() != stored {
 		t.Error("a file that is there already changes nothing")
 	}
 	wantLines(t, p.read("UIUX.md"), "**Files** (2):", "- [notes.pdf](<notes.pdf>)", "- ![a b.png](<shots/a b.png>)")

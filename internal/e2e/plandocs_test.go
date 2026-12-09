@@ -67,11 +67,11 @@ func TestRenderWritesNoDocOfThePlan(t *testing.T) {
 // The block of .gitattributes names the docs that are written and none of the docs of the plan, also when an older pmo named them.
 func TestGitattributesNamesNoDocOfThePlan(t *testing.T) {
 	p := planProject(t)
-	want := "*.pmo merge=pmo\n" + blockBegin + "DESIGNS.md merge=pmo-doc\nUIUX.md merge=pmo-doc\n" + blockEnd
+	want := storeAttr() + blockBegin + "DESIGNS.md merge=pmo-doc\nUIUX.md merge=pmo-doc\n" + blockEnd
 	if got := p.read(".gitattributes"); got != want {
 		t.Errorf(".gitattributes:\n%s\nwant:\n%s", got, want)
 	}
-	old := "*.pmo merge=pmo\n" + blockBegin + "DECISIONS.md merge=pmo-doc\nDESIGNS.md merge=pmo-doc\nFEATURES.md merge=pmo-doc\nISSUES.md merge=pmo-doc\nUIUX.md merge=pmo-doc\n" + blockEnd
+	old := storeAttr() + blockBegin + "DECISIONS.md merge=pmo-doc\nDESIGNS.md merge=pmo-doc\nFEATURES.md merge=pmo-doc\nISSUES.md merge=pmo-doc\nUIUX.md merge=pmo-doc\n" + blockEnd
 	p.write(".gitattributes", old)
 	if r := p.pmo("render", "--check"); r.code != 4 || !strings.Contains(r.out, ".gitattributes  out-of-date") {
 		t.Errorf("render --check: exit %d %q", r.code, r.out)

@@ -96,7 +96,7 @@ func TestBatchOfThirtyLandsAtomicallyAndEqualsOneByOne(t *testing.T) {
 	if r.out != want.String() {
 		t.Errorf("the batch printed:\n%s\nthe same commands one by one printed:\n%s", r.out, want.String())
 	}
-	if batch.read("project.pmo") != one.read("project.pmo") {
+	if batch.storeText() != one.storeText() {
 		t.Error("the store of the batch differs from the store of the commands one by one")
 	}
 	for _, doc := range one.docFiles() {
@@ -117,7 +117,7 @@ func TestBatchThatFailsWritesNothingAndNamesTheLine(t *testing.T) {
 	p := newProject(t)
 	p.add("feature", "Existing")
 	p.add("screen", "Home")
-	stored, screens := p.read("project.pmo"), p.read("UIUX.md")
+	stored, screens := p.storeText(), p.read("UIUX.md")
 	var lines []string
 	for i := 1; i <= 30; i++ {
 		lines = append(lines, fmt.Sprintf("add screen 'Item %d' --tag t%d", i, i))
@@ -127,12 +127,12 @@ func TestBatchThatFailsWritesNothingAndNamesTheLine(t *testing.T) {
 	if r.code != 1 || !strings.Contains(r.err, "line 17:") || !strings.Contains(r.err, "no item has the ID") || r.out != "" {
 		t.Fatalf("exit %d, stdout %q, stderr %q", r.code, r.out, r.err)
 	}
-	if p.read("project.pmo") != stored || p.read("UIUX.md") != screens {
+	if p.storeText() != stored || p.read("UIUX.md") != screens {
 		t.Error("a failed batch must write nothing")
 	}
 	// a line that breaks a rule of the preset names its line too, and the items before it are not kept
 	r = p.pmoIn("add feature 'Fine'\nadd feature 'Bad' --class great\n", "batch")
-	if r.code != 1 || !strings.Contains(r.err, "line 2:") || p.read("project.pmo") != stored {
+	if r.code != 1 || !strings.Contains(r.err, "line 2:") || p.storeText() != stored {
 		t.Errorf("rule: exit %d %q", r.code, r.err)
 	}
 	// a usage error is exit 2; so is a line that is not a command of a batch, and neither writes anything
@@ -145,7 +145,7 @@ func TestBatchThatFailsWritesNothingAndNamesTheLine(t *testing.T) {
 		"add feature Alpha\nedit existing --old - --new x\n": "line 2:",
 	} {
 		r := p.pmoIn(text, "batch")
-		if r.code != 2 || !strings.Contains(r.err, line) || p.read("project.pmo") != stored {
+		if r.code != 2 || !strings.Contains(r.err, line) || p.storeText() != stored {
 			t.Errorf("%q: exit %d %q, want exit 2 mentioning %q", text, r.code, r.err, line)
 		}
 	}

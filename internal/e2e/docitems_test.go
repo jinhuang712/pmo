@@ -15,11 +15,11 @@ func docFixture(t *testing.T) *project {
 
 func TestEditReplacesOneOccurrence(t *testing.T) {
 	p := docFixture(t)
-	before := p.read("project.pmo")
+	before := p.storeText()
 	if out := p.pmoOK("edit", "guide-one", "--old", "Unique line here.", "--new", "A changed line."); out != "guide-one  One\n" {
 		t.Fatalf("edit printed %q", out)
 	}
-	removed, added := changedLines(before, p.read("project.pmo"))
+	removed, added := changedLines(before, p.storeText())
 	if len(removed) != 1 || len(added) != 1 || removed[0] != "Unique line here." || added[0] != "A changed line." {
 		t.Errorf("the store must change only inside the body: removed %q added %q", removed, added)
 	}
@@ -28,10 +28,10 @@ func TestEditReplacesOneOccurrence(t *testing.T) {
 	}
 	p.pmoOK("render", "--check")
 	// zero occurrences and two occurrences both fail, and change nothing
-	stored := p.read("project.pmo")
+	stored := p.storeText()
 	for _, c := range []struct{ old, want string }{{"no such text", "is not in the body"}, {"said twice", "2 times"}} {
 		r := p.pmo("edit", "guide-one", "--old", c.old, "--new", "x")
-		if r.code != 1 || !strings.Contains(r.err, c.want) || p.read("project.pmo") != stored {
+		if r.code != 1 || !strings.Contains(r.err, c.want) || p.storeText() != stored {
 			t.Errorf("--old %q: exit %d %q", c.old, r.code, r.err)
 		}
 	}
@@ -72,16 +72,16 @@ func TestEditChecksReferencesInTheNewTextOnly(t *testing.T) {
 		t.Errorf("an unknown reference in the new text is refused: exit %d %q", r.code, r.err)
 	}
 	p.pmoOK("edit", "guide-one", "--old", "Unique line here.", "--new", "See [[push]] and `[[zzzzzz]]`.")
-	if stored := p.read("project.pmo"); !strings.Contains(stored, "See [[push-back]] and `[[zzzzzz]]`.") {
+	if stored := p.storeText(); !strings.Contains(stored, "See [[push-back]] and `[[zzzzzz]]`.") {
 		t.Errorf("a reference in the new text is stored with the full ID:\n%s", stored)
 	}
 }
 
 func TestReorderAndRenameSectionsFollowInTheDoc(t *testing.T) {
 	p := docFixture(t)
-	before := p.read("project.pmo")
+	before := p.storeText()
 	p.pmoOK("move", "guide-three", "--before", "guide-one")
-	removed, added := changedLines(before, p.read("project.pmo"))
+	removed, added := changedLines(before, p.storeText())
 	if len(removed) != 1 || len(added) != 1 || !strings.HasPrefix(removed[0], "rank: ") || !strings.HasPrefix(added[0], "rank: ") {
 		t.Errorf("a move changes the rank of the moved item only: removed %q added %q", removed, added)
 	}
@@ -89,9 +89,9 @@ func TestReorderAndRenameSectionsFollowInTheDoc(t *testing.T) {
 	if strings.Join(titles, "|") != "Guide|Three|One|Two" {
 		t.Errorf("headings after the move: %v", titles)
 	}
-	before = p.read("project.pmo")
+	before = p.storeText()
 	p.pmoOK("set", "guide-one", "title=First, renamed **bold**")
-	removed, added = changedLines(before, p.read("project.pmo"))
+	removed, added = changedLines(before, p.storeText())
 	if len(removed) != 1 || len(added) != 1 || removed[0] != "title: One" || added[0] != "title: First, renamed **bold**" {
 		t.Errorf("a rename changes one line: removed %q added %q", removed, added)
 	}
@@ -165,7 +165,7 @@ func TestGitMergeOfTwoEditsInOneDoc(t *testing.T) {
 	if unmerged := p.git("ls-files", "-u"); unmerged != "" {
 		t.Fatalf("unmerged files:\n%s", unmerged)
 	}
-	stored := p.read("project.pmo")
+	stored := p.storeText()
 	for _, want := range []string{"Changed on the other branch.", "Third section, changed on main.", "A new section on main.", "== guide-four\n"} {
 		if !strings.Contains(stored, want) {
 			t.Errorf("the merged store lacks %q", want)

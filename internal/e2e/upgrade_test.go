@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"strings"
 	"testing"
-
-	"github.com/jinhuang712/pmo/internal/store"
 )
 
 // A small store of version 1: a checkpoint that delivers two items, one of them by a former ID, an item with a step
@@ -128,7 +126,7 @@ func TestUpgradeMovesTheStepsToTheLinksAndChangesNothingElse(t *testing.T) {
 	if r.code != 0 {
 		t.Fatalf("upgrade: %+v", r)
 	}
-	if !store.IsPacked([]byte(p.read("project.pmo"))) {
+	if !p.isPacked() {
 		t.Fatal("the upgrade did not pack the store")
 	}
 	if got := p.storeText(); got != upgradeAfter {
@@ -161,8 +159,12 @@ func TestUpgradeSaysWhatItDidAsJSON(t *testing.T) {
 	p.write("project.pmo", upgradeBefore)
 	got := p.pmoOK("upgrade", "--json")
 	after := len(p.read("project.pmo"))
+	git := "\"git\":[\"changed `*.pmo merge=pmo` to `*.pmo binary merge=pmo diff=pmo` in .gitattributes\"]}"
+	if packedRun {
+		git = `"git":[]}` // the store was packed once already, and git set up for it
+	}
 	want := fmt.Sprintf(`{"from":1,"to":2,"from_form":"text","to_form":"packed","steps":2,"links":2,"dropped":1,"before":414,"after":%d,`+
-		"\"git\":[\"changed `*.pmo merge=pmo` to `*.pmo binary merge=pmo diff=pmo` in .gitattributes\"]}"+"\n", after)
+		git+"\n", after)
 	if got != want {
 		t.Errorf("upgrade --json: %s", got)
 	}
@@ -186,12 +188,12 @@ func TestUpgradeRefusesAnUnmergedStore(t *testing.T) {
 	if r := run(p.dir, "", "git", "merge", "-q", "other"); r.code == 0 {
 		t.Fatal("the merge was meant to conflict")
 	}
-	before := p.read("project.pmo")
+	before := p.storeText()
 	r := p.pmo("upgrade")
 	if r.code != 1 || !strings.Contains(r.err, "unmerged; finish the merge") {
 		t.Errorf("upgrade of an unmerged store: %+v", r)
 	}
-	if p.read("project.pmo") != before {
+	if p.storeText() != before {
 		t.Error("a refused upgrade changed the store")
 	}
 }
@@ -202,7 +204,7 @@ func TestUpgradeRefusesAStoreThatDoesNotRead(t *testing.T) {
 	if r := p.pmo("upgrade"); r.code != 1 || !strings.Contains(r.err, "text before the first item") {
 		t.Errorf("upgrade of a broken store: %+v", r)
 	}
-	if p.read("project.pmo") != "pmo 1\n\nhello\n" {
+	if p.storeText() != "pmo 1\n\nhello\n" {
 		t.Error("a refused upgrade changed the store")
 	}
 }
@@ -210,11 +212,12 @@ func TestUpgradeRefusesAStoreThatDoesNotRead(t *testing.T) {
 // A store of version 1 keeps its version and keeps the place of an item on the item.
 func TestAStoreOfVersion1StaysVersion1(t *testing.T) {
 	p := newProject(t)
+	p.textOnly("it is about a store of version 1, and a packed store is of version 2")
 	p.pmoOK("add", "checkpoint", "Near", "--id", "near")
 	p.pmoOK("add", "feature", "Ant", "--id", "ant")
 	p.pmoOK("add", "feature", "Bee", "--id", "bee")
 	p.pmoOK("plan", "ant", "bee", "--in", "near", "--first")
-	got := p.read("project.pmo")
+	got := p.storeText()
 	if !strings.HasPrefix(got, "pmo 1\n") || !strings.Contains(got, "\nstep: ") || strings.Contains(got, "step=") {
 		t.Errorf("a store of version 1 changed its form:\n%s", got)
 	}

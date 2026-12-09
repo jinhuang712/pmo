@@ -161,9 +161,9 @@ func TestImportOptionsAndFailures(t *testing.T) {
 	// a section ID that another item holds fails before anything is written
 	p.write("clash.md", "# Clash\n## Intro\nx\n")
 	p.add("task", "Taken", "--id", "clash-intro")
-	before := p.read("project.pmo")
+	before := p.storeText()
 	r := p.pmo("import", "clash.md")
-	if r.code != 1 || !strings.Contains(r.err, `"clash-intro" is taken by "Taken"`) || p.read("project.pmo") != before {
+	if r.code != 1 || !strings.Contains(r.err, `"clash-intro" is taken by "Taken"`) || p.storeText() != before {
 		t.Errorf("a taken section ID: exit %d %q", r.code, r.err)
 	}
 	if got := p.read("clash.md"); got != "# Clash\n## Intro\nx\n" {

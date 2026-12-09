@@ -52,7 +52,7 @@ func TestGitHooksKeepToTheStoresThatInitSetUp(t *testing.T) {
 	app := &project{t: t, dir: filepath.Join(p.dir, "app")}
 	app.pmoOK("init")
 	app.add("design", "In the app", "--id", "in-app")
-	p.write("testdata/project.pmo", app.read("project.pmo"))
+	p.write("testdata/project.pmo", app.storeText())
 	p.git("add", "-A")
 	p.git("commit", "-qm", "base")
 	p.git("checkout", "-qb", "side")

@@ -28,7 +28,7 @@ func (p *project) isPacked() bool { return store.IsPacked([]byte(p.read(store.Fi
 // The text form taken out and put back gives the same file, byte for byte.
 func TestTextOutAndBackIsTheSameFile(t *testing.T) {
 	fx := packedFixture(t)
-	before := fx.read("project.pmo")
+	before := fx.storeText()
 	text := fx.pmoOK("text")
 	if !strings.HasPrefix(text, "pmo 2\n") || !strings.Contains(text, "\\== a line that looks like an item") {
 		t.Fatalf("the text form:\n%s", text)
@@ -38,7 +38,7 @@ func TestTextOutAndBackIsTheSameFile(t *testing.T) {
 	if out != "replaced the content of project.pmo with store.txt: 0 added, 0 changed, 0 removed; the settings are the same\n" {
 		t.Errorf("replace said %q", out)
 	}
-	if fx.read("project.pmo") != before {
+	if fx.storeText() != before {
 		t.Error("the same content put back changed the file")
 	}
 	if got := fx.pmoOK("text", "project.pmo"); got != text {
@@ -70,13 +70,13 @@ func TestRepairedTextIsPutBack(t *testing.T) {
 // A text that does not read is refused with its line, and the store stays as it was.
 func TestReplaceRefusesABrokenText(t *testing.T) {
 	fx := packedFixture(t)
-	before := fx.read("project.pmo")
+	before := fx.storeText()
 	fx.write("store.txt", "pmo 2\n\n== a\nkind feature\n")
 	r := fx.pmo("replace", "store.txt")
 	if r.code != 1 || !strings.Contains(r.err, "store.txt: line 3") {
 		t.Errorf("replace of a broken text: %+v", r)
 	}
-	if fx.read("project.pmo") != before {
+	if fx.storeText() != before {
 		t.Error("a refused replace changed the store")
 	}
 }
@@ -99,7 +99,7 @@ func TestTextOfATextStoreIsTheFile(t *testing.T) {
 	p := newProject(t)
 	p.textOnly("it is about a store in text form")
 	p.add("feature", "One")
-	if got := p.pmoOK("text"); got != p.read("project.pmo") {
+	if got := p.pmoOK("text"); got != p.storeText() {
 		t.Errorf("text:\n%s", got)
 	}
 }

@@ -32,7 +32,7 @@ func TestAnItemBesideTheLineKeepsTheStageItLeft(t *testing.T) {
 	}
 	// back on the line, it has left nothing
 	p.pmoOK("set", "push-back", "status=building")
-	if stored := p.read("project.pmo"); strings.Contains(stored, "from:") {
+	if stored := p.storeText(); strings.Contains(stored, "from:") {
 		t.Errorf("the stage is dropped on the way back:\n%s", stored)
 	}
 	// a hold is open, and an archived item is out of the board
@@ -49,12 +49,12 @@ func TestAnItemBesideTheLineKeepsTheStageItLeft(t *testing.T) {
 func TestAStageThatDoesNotFitTheStatusIsReported(t *testing.T) {
 	p := newProject(t)
 	p.add("feature", "Push back", "--status", "building")
-	text := p.read("project.pmo")
-	p.write("project.pmo", strings.Replace(text, "status: building\n", "status: building\n\nfrom: agreed\n", 1))
+	text := p.storeText()
+	p.putStore(strings.Replace(text, "status: building\n", "status: building\n\nfrom: agreed\n", 1))
 	if r := p.pmo("check"); r.code != 4 || !strings.Contains(r.out, "from is kept only while the status is one of: on-hold, halted, not-planned, archived") {
 		t.Errorf("check: exit %d %q", r.code, r.out)
 	}
-	p.write("project.pmo", strings.Replace(text, "status: building\n", "status: halted\n\nfrom: on-hold\n", 1))
+	p.putStore(strings.Replace(text, "status: building\n", "status: halted\n\nfrom: on-hold\n", 1))
 	if r := p.pmo("check"); r.code != 4 || !strings.Contains(r.out, `from "on-hold" is not a stage of the main line`) {
 		t.Errorf("check: exit %d %q", r.code, r.out)
 	}

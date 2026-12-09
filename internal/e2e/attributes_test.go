@@ -118,8 +118,8 @@ func TestValuesOfTheAttributesAreChecked(t *testing.T) {
 		}
 	}
 	// a hand-edited store with a value the preset rules out is reported by check
-	text := strings.Replace(p.read("project.pmo"), "title: A feature\n", "title: A feature\n\nclass: bogus\n\neffort: huge\n", 1)
-	p.write("project.pmo", text)
+	text := strings.Replace(p.storeText(), "title: A feature\n", "title: A feature\n\nclass: bogus\n\neffort: huge\n", 1)
+	p.putStore(text)
 	r := p.pmo("check")
 	if r.code != 4 || !strings.Contains(r.out, "a-feature  unknown-class") || !strings.Contains(r.out, "a-feature  unknown-effort") {
 		t.Errorf("check: exit %d %q", r.code, r.out)
@@ -135,14 +135,14 @@ func TestTagAndUntag(t *testing.T) {
 		t.Fatalf("tag: exit %d %q %q", r.code, r.out, r.err)
 	}
 	// adding what is there, and removing what is not, change nothing
-	stored := p.read("project.pmo")
-	if r := p.pmo("tag", "two", "ux"); r.out != "two  api ux\n" || p.read("project.pmo") != stored {
+	stored := p.storeText()
+	if r := p.pmo("tag", "two", "ux"); r.out != "two  api ux\n" || p.storeText() != stored {
 		t.Errorf("tag again: %q", r.out)
 	}
-	if r := p.pmo("untag", "two", "missing-tag"); r.out != "two  api ux\n" || p.read("project.pmo") != stored {
+	if r := p.pmo("untag", "two", "missing-tag"); r.out != "two  api ux\n" || p.storeText() != stored {
 		t.Errorf("untag of a tag it lacks: %q", r.out)
 	}
-	if r := p.pmo("untag", "two", "api", "ux"); r.out != "two  -\n" || strings.Contains(p.read("project.pmo"), "tag: api") {
+	if r := p.pmo("untag", "two", "api", "ux"); r.out != "two  -\n" || strings.Contains(p.storeText(), "tag: api") {
 		t.Errorf("untag: %q", r.out)
 	}
 	// a tag that is new and close to another gets a note on stderr, and is added all the same

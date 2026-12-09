@@ -110,12 +110,12 @@ func changedLines(before, after string) (removed, added []string) {
 
 func TestRenameChangesOnlyTheLinesThatNameTheItem(t *testing.T) {
 	fx := newRenameFixture(t)
-	before := fx.read("project.pmo")
+	before := fx.storeText()
 	out := fx.pmoOK("rename", "push-back", "pushing-back")
 	if out != "push-back -> pushing-back  Push back\n" {
 		t.Fatalf("printed %q", out)
 	}
-	after := fx.read("project.pmo")
+	after := fx.storeText()
 	removed, added := changedLines(before, after)
 	wantRemoved := []string{"== push-back", "link: blocks keeping-the-context", "parent: push-back", "link: delivers push-back", "Needs [[push-back]] first, but `[[push-back]]` in code stays."}
 	// the rename touches only lines that name the item
@@ -170,7 +170,7 @@ func TestOldIDsKeepWorkingAfterARename(t *testing.T) {
 		t.Errorf("list --in the old ID:\n%s", out)
 	}
 	fx.pmoIn("A new body mentions [[push-back]].", "set", "alpha", "--body", "-")
-	stored := fx.read("project.pmo")
+	stored := fx.storeText()
 	if !strings.Contains(stored, "A new body mentions [[pushing-back]].") || strings.Contains(stored, "A new body mentions [[push-back]]") {
 		t.Errorf("a reference written with the old ID must be stored with the new one:\n%s", stored)
 	}
@@ -187,7 +187,7 @@ func TestRenameForgetBackAndRefusals(t *testing.T) {
 	fx := newRenameFixture(t)
 	// --forget keeps no former ID
 	fx.pmoOK("rename", "--forget", "keeping-the-context", "context")
-	if strings.Contains(fx.read("project.pmo"), "was: keeping-the-context") {
+	if strings.Contains(fx.storeText(), "was: keeping-the-context") {
 		t.Error("--forget must keep no former ID")
 	}
 	if r := fx.pmo("show", "keeping-the-context"); r.code != 1 {
@@ -198,13 +198,13 @@ func TestRenameForgetBackAndRefusals(t *testing.T) {
 	}
 	// renaming back to a former ID removes it from the list
 	fx.pmoOK("rename", "push-back", "pushing-back")
-	if !strings.Contains(fx.read("project.pmo"), "was: push-back") {
+	if !strings.Contains(fx.storeText(), "was: push-back") {
 		t.Fatal("no former ID after a rename")
 	}
 	if out := fx.pmoOK("rename", "pushing-back", "push-back"); out != "pushing-back -> push-back  Push back\n" {
 		t.Errorf("rename back printed %q", out)
 	}
-	stored := fx.read("project.pmo")
+	stored := fx.storeText()
 	if strings.Contains(stored, "was: push-back") || !strings.Contains(stored, "was: pushing-back") {
 		t.Errorf("former IDs after renaming back:\n%s", stored)
 	}
@@ -235,9 +235,9 @@ func TestCheckReportsAFormerIDThatIsAlsoAnID(t *testing.T) {
 	p.add("task", "First one")
 	p.add("task", "Second one")
 	// two items that claim each other's names, as a bad merge could leave them
-	text := p.read("project.pmo")
+	text := p.storeText()
 	text = strings.Replace(text, "rank: i\n", "rank: i\n\nwas: second-one\n", 1)
-	p.write("project.pmo", text)
+	p.putStore(text)
 	r := p.pmo("check")
 	if r.code != 4 || !strings.Contains(r.out, "former-id-taken") {
 		t.Errorf("check: exit %d %q", r.code, r.out)

@@ -44,7 +44,7 @@ func TestInitInGitRepo(t *testing.T) {
 			t.Errorf("init output lacks %q:\n%s", want, out)
 		}
 	}
-	if got := p.read("project.pmo"); got != "pmo 1\n" {
+	if got := p.storeText(); got != "pmo 1\n" {
 		t.Errorf("project.pmo = %q", got)
 	}
 	if !strings.Contains(p.read(".gitattributes"), "*.pmo merge=pmo\n") {
@@ -130,7 +130,7 @@ func checkShow(t *testing.T, fx *fixture) {
 		}
 	}
 	// the prefix in the body was stored as the full ID, and the escaped line is stored as the format says
-	if stored := fx.read("project.pmo"); !strings.Contains(stored, "[["+fx.f2+"]]") || !strings.Contains(stored, "\n\\== not an item\n") {
+	if stored := fx.storeText(); !strings.Contains(stored, "[["+fx.f2+"]]") || !strings.Contains(stored, "\n\\== not an item\n") {
 		t.Errorf("body not stored as the format says:\n%s", stored)
 	}
 	out = fx.pmoOK("show", fx.f2)
@@ -169,20 +169,20 @@ func checkListFilters(t *testing.T, fx *fixture) {
 func TestMoveChangesOnlyTheMovedItem(t *testing.T) {
 	fx := newFixture(t)
 	more := fx.add("feature", "Third")
-	before := fx.read("project.pmo")
+	before := fx.storeText()
 	out := fx.pmoOK("move", more, "--first")
 	if out != more+"  1  Third\n" {
 		t.Fatalf("move printed %q", out)
 	}
-	assertOnlyItemChanged(t, before, fx.read("project.pmo"), more)
+	assertOnlyItemChanged(t, before, fx.storeText(), more)
 	if got := fx.pmoOK("list", "--kind", "feature"); !strings.HasPrefix(got, more+"  1  ") {
 		t.Fatalf("not first:\n%s", got)
 	}
-	before = fx.read("project.pmo")
+	before = fx.storeText()
 	if out := fx.pmoOK("move", more, "--in", fx.f2); out != more+"  2.1  Third\n" {
 		t.Fatalf("move --in printed %q", out)
 	}
-	assertOnlyItemChanged(t, before, fx.read("project.pmo"), more)
+	assertOnlyItemChanged(t, before, fx.storeText(), more)
 	fx.pmoOK("move", more, "--after", fx.f1)
 	fx.pmoOK("move", more, "--before", fx.f1)
 	if got := fx.pmoOK("list", "--kind", "feature"); !strings.HasPrefix(got, more+"  1  ") {
@@ -270,12 +270,12 @@ func TestLinkAndUnlinkAreIdempotent(t *testing.T) {
 	if got := fx.pmoOK("link", fx.c1, "delivers", fx.f11); got != want {
 		t.Fatalf("link printed %q", got)
 	}
-	stored := fx.read("project.pmo")
-	if got := fx.pmoOK("link", fx.c1, "delivers", fx.f11); got != want || fx.read("project.pmo") != stored {
+	stored := fx.storeText()
+	if got := fx.pmoOK("link", fx.c1, "delivers", fx.f11); got != want || fx.storeText() != stored {
 		t.Fatal("linking twice must change nothing")
 	}
 	fx.pmoOK("unlink", fx.c1, "delivers", fx.f11)
-	if strings.Contains(fx.read("project.pmo"), "link:") {
+	if strings.Contains(fx.storeText(), "link:") {
 		t.Fatal("the link is still there")
 	}
 	fx.pmoOK("unlink", fx.c1, "delivers", fx.f11)
@@ -393,14 +393,14 @@ func TestRenameTouchesOneLineOfTheStoreAndEveryDoc(t *testing.T) {
 	fx.pmoIn("Part of [["+fx.f11+"]].", "set", fx.c2, "--body", "-")
 	fx.pmoInOK("Part of [["+fx.f11+"]].", "add", "doc", "Other", "--id", "other", "--path", "docs/other.md", "--body", "-")
 	fx.pmoOK("render")
-	storeBefore, notesBefore, otherBefore := fx.read("project.pmo"), fx.read("NOTES.md"), fx.read("docs/other.md")
+	storeBefore, notesBefore, otherBefore := fx.storeText(), fx.read("NOTES.md"), fx.read("docs/other.md")
 
 	fx.pmoOK("set", fx.f11, "title=Pushing back")
 	fx.pmoOK("render")
 
 	// project.pmo changed in exactly one place
 	var changed []string
-	oldLines, newLines := strings.Split(storeBefore, "\n"), strings.Split(fx.read("project.pmo"), "\n")
+	oldLines, newLines := strings.Split(storeBefore, "\n"), strings.Split(fx.storeText(), "\n")
 	if len(oldLines) != len(newLines) {
 		t.Fatalf("line counts differ: %d vs %d", len(oldLines), len(newLines))
 	}
@@ -532,7 +532,7 @@ func TestBodyFromFileAndStdin(t *testing.T) {
 		t.Fatal("no id")
 	}
 	fx.pmoOK("set", fx.f1, "--body", "-") // empty stdin clears the body
-	if strings.Contains(fx.read("project.pmo"), "from a file") {
+	if strings.Contains(fx.storeText(), "from a file") {
 		t.Fatal("body not cleared")
 	}
 }

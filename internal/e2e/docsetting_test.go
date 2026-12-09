@@ -81,9 +81,9 @@ func followsTheStore(t *testing.T, p *project) {
 	}
 	p.pmoOK("render")
 	// asking again changes nothing
-	before := p.read("project.pmo")
+	before := p.storeText()
 	p.pmoOK("docs", "--write", "ROADMAP.md")
-	if p.read("project.pmo") != before {
+	if p.storeText() != before {
 		t.Error("asking twice changed the store")
 	}
 }
@@ -113,7 +113,7 @@ func stopsBeingWritten(t *testing.T, p *project) {
 func TestOnlyADocOfThePlanCanBeAskedFor(t *testing.T) {
 	p := planProject(t)
 	p.pmoOK("upgrade")
-	before := p.read("project.pmo")
+	before := p.storeText()
 	for _, name := range []string{"DESIGNS.md", "NOTES.md", "docs/app/ROADMAP.md"} {
 		if r := p.pmo("docs", "--write", name); r.code != 2 || !strings.Contains(r.err, name+" is not a doc of the plan") {
 			t.Errorf("docs --write %s: %+v", name, r)
@@ -122,19 +122,20 @@ func TestOnlyADocOfThePlanCanBeAskedFor(t *testing.T) {
 	if r := p.pmo("docs", "--write", "ROADMAP.md", "--no-write", "FEATURES.md"); r.code != 2 {
 		t.Errorf("both flags: %+v", r)
 	}
-	if p.read("project.pmo") != before {
+	if p.storeText() != before {
 		t.Error("a refused request changed the store")
 	}
 }
 
 func TestAStoreOfVersion1HasNoSettings(t *testing.T) {
 	p := planProject(t)
-	before := p.read("project.pmo")
+	p.textOnly("it is about a store of version 1, and a packed store is of version 2")
+	before := p.storeText()
 	r := p.pmo("docs", "--write", "ROADMAP.md")
 	if r.code != 1 || !strings.Contains(r.err, "`pmo upgrade`") {
 		t.Errorf("docs --write on version 1: %+v", r)
 	}
-	if p.read("project.pmo") != before || p.exists("ROADMAP.md") {
+	if p.storeText() != before || p.exists("ROADMAP.md") {
 		t.Error("a refused request changed something")
 	}
 }

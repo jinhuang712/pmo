@@ -82,9 +82,9 @@ func TestGitMergesDifferentRegionsCleanly(t *testing.T) {
 	}
 	m.wantMergedStore()
 	// the merged file is already canonical: a command that changes nothing leaves the bytes alone
-	before := m.read("project.pmo")
+	before := m.storeText()
 	m.pmoOK("set", m.a, "status=building")
-	if m.read("project.pmo") != before {
+	if m.storeText() != before {
 		t.Error("the merge result is not canonical")
 	}
 }
@@ -162,7 +162,7 @@ func TestMergeFileExitCodeAndStderr(t *testing.T) {
 	m := newMergeFixture(t)
 	dir := t.TempDir()
 	basePath, oursPath, theirsPath := filepath.Join(dir, "base"), filepath.Join(dir, "ours"), filepath.Join(dir, "theirs")
-	base := m.read("project.pmo")
+	base := m.read("project.pmo") // the files as they are, in either form
 	m.pmoOK("set", m.a, "title=Ours")
 	ours := m.read("project.pmo")
 	m.write("project.pmo", base)
@@ -180,10 +180,7 @@ func TestMergeFileExitCodeAndStderr(t *testing.T) {
 	if r.err != "conflict "+m.a+" title: ours \"Ours\", theirs \"Theirs\"\n" {
 		t.Errorf("stderr: %q", r.err)
 	}
-	merged, err := os.ReadFile(filepath.Clean(oursPath))
-	if err != nil {
-		t.Fatal(err)
-	}
+	merged := run(dir, "", pmoBin, "text", oursPath).out
 	// ours wins the field in conflict, and their other change (the summary) is applied
 	if !strings.Contains(string(merged), "title: Ours\n") || strings.Contains(string(merged), "summary:") {
 		t.Errorf("merged:\n%s", merged)

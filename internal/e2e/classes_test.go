@@ -124,7 +124,7 @@ func TestDashboardShowsATypeItDoesNotKnow(t *testing.T) {
 	p := newProject(t)
 	p.pmoInOK(classesSetup, "batch")
 	p.pmoOK("set", "no-hurry", "class=todo")
-	p.write("project.pmo", strings.Replace(p.read("project.pmo"), "class: todo", "class: question", 1))
+	p.putStore(strings.Replace(p.storeText(), "class: todo", "class: question", 1))
 	p.pmoOK("dashboard")
 	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "panel=issues")
 	if got, want := issueOrder(dom), "Todo: | Write it down | Question: | No hurry"; !strings.Contains(got, want) {

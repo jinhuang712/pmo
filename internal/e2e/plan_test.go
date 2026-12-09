@@ -39,17 +39,23 @@ func (p *project) wantWork(checkpoint, want string) {
 	}
 }
 
+// countSteps counts the places in the work of a checkpoint in the text of a store: the field step of an item in
+// version 1, and the value step of a link in version 2.
+func countSteps(text string) int {
+	return strings.Count(text, "\nstep: ") + strings.Count(text, " step=")
+}
+
 func TestPlanPutsTheWorkOfACheckpointInOrder(t *testing.T) {
 	p := planned(t)
 	p.wantWork("near", "ant bee cat dog")
-	if got := p.read("project.pmo"); strings.Contains(got, "\nstep: ") {
+	if got := p.storeText(); countSteps(got) > 0 {
 		t.Errorf("work that nobody put in order has a step:\n%s", got)
 	}
 	if got, want := p.pmoOK("plan", "dog", "cat", "--first"), "dog  near  Dog\ncat  near  Cat\n"; got != want {
 		t.Errorf("plan printed %q, want %q", got, want)
 	}
 	p.wantWork("near", "dog cat ant bee")
-	if n := strings.Count(p.read("project.pmo"), "\nstep: "); n != 2 {
+	if n := countSteps(p.storeText()); n != 2 {
 		t.Errorf("%d items have a step, want the 2 that were placed", n)
 	}
 	p.pmoOK("plan", "bee", "--after", "dog")
@@ -72,19 +78,19 @@ func TestPlanMovesWorkToAnotherCheckpoint(t *testing.T) {
 	p.pmoOK("plan", "bee", "cat", "--in", "next-one")
 	p.wantWork("near", "ant dog")
 	p.wantWork("next-one", "bee cat")
-	if got := p.read("project.pmo"); strings.Contains(got, "\nstep: ") {
+	if got := p.storeText(); countSteps(got) > 0 {
 		t.Errorf("a place in the old checkpoint came along:\n%s", got)
 	}
 	p.pmoOK("plan", "ant", "--before", "cat") // the item to stand next to names the checkpoint
 	p.wantWork("near", "dog")
 	p.wantWork("next-one", "bee ant cat")
-	before := p.read("project.pmo")
+	before := p.storeText()
 	p.pmoOK("plan", "ant", "--in", "next-one") // it is there already, and keeps its place
-	if p.read("project.pmo") != before {
+	if p.storeText() != before {
 		t.Error("planning work where it is changed the store")
 	}
 	p.pmoOK("unlink", "next-one", "delivers", "ant")
-	if got := p.read("project.pmo"); strings.Count(got, "\nstep: ") != 1 {
+	if got := p.storeText(); countSteps(got) != 1 {
 		t.Errorf("the place did not go with the link:\n%s", got)
 	}
 }
@@ -121,11 +127,11 @@ func TestPlanSaysWhatItCannotDo(t *testing.T) {
 		{[]string{"plan", "ant", "--in", "next-one", "--after", "bee"}, 1, "next-one does not deliver bee"},
 		{[]string{"list", "--checkpoint", "ant"}, 1, "--checkpoint: ant is a feature and not a checkpoint"},
 	} {
-		before := p.read("project.pmo")
+		before := p.storeText()
 		if r := p.pmo(c.args...); r.code != c.code || !strings.Contains(r.err, c.says) {
 			t.Errorf("%v: %+v, want code %d and %q", c.args, r, c.code, c.says)
 		}
-		if p.read("project.pmo") != before {
+		if p.storeText() != before {
 			t.Errorf("%v changed the store", c.args)
 		}
 	}

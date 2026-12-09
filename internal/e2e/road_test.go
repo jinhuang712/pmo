@@ -96,7 +96,7 @@ func TestAHandWrittenFileIsNeverWrittenOver(t *testing.T) {
 	if r.code != 1 || !strings.Contains(r.err, "DESIGNS.md is a file that pmo did not write") {
 		t.Errorf("exit %d %q", r.code, r.err)
 	}
-	if got := p.read("DESIGNS.md"); got != "# My own rules\n" || strings.Contains(p.read("project.pmo"), "one-rule") {
+	if got := p.read("DESIGNS.md"); got != "# My own rules\n" || strings.Contains(p.storeText(), "one-rule") {
 		t.Errorf("the file or the store changed: %q", got)
 	}
 	// other docs are not held up by it

@@ -3,8 +3,6 @@ package e2e
 import (
 	"strings"
 	"testing"
-
-	"github.com/jinhuang712/pmo/internal/store"
 )
 
 // roadFixture is a repository whose store has a checkpoint that delivers three features in order, committed on main.
@@ -32,7 +30,7 @@ plan ant bee cat --in near --first
 func (m *mergeFixture) mergeOther() {
 	m.t.Helper()
 	if r := run(m.dir, "", "git", "merge", "-q", "--no-edit", "other"); r.code != 0 {
-		m.t.Fatalf("git merge: %+v\n%s", r, m.read("project.pmo"))
+		m.t.Fatalf("git merge: %+v\n%s", r, m.storeText())
 	}
 	if st := m.git("status", "--porcelain"); st != "" {
 		m.t.Errorf("the merge left changes:\n%s", st)
@@ -105,6 +103,7 @@ func TestSettingsMergeAcrossBranches(t *testing.T) {
 func TestAnUpgradeMergesWithChangesOfVersion1(t *testing.T) {
 	for _, upgradeOnMain := range []bool{false, true} {
 		m := roadFixture(t, false)
+		m.textOnly("it merges an upgrade on one branch with a store of version 1 on the other")
 		m.git("checkout", "-q", "-b", "other")
 		if !upgradeOnMain {
 			m.pmoOK("upgrade")
@@ -122,7 +121,7 @@ func TestAnUpgradeMergesWithChangesOfVersion1(t *testing.T) {
 		}
 		m.commit("main")
 		m.mergeOther()
-		if !store.IsPacked([]byte(m.read("project.pmo"))) {
+		if !m.isPacked() {
 			t.Errorf("upgrade on main %v: the merged store is not packed", upgradeOnMain)
 		}
 		got := m.storeText()

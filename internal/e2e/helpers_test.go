@@ -13,6 +13,7 @@ import (
 
 	// The tests run the built program, which go cannot see. Importing its code makes a change to it run them again.
 	_ "github.com/jinhuang712/pmo/internal/cli"
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
 var pmoBin string
@@ -127,6 +128,14 @@ func newProject(t *testing.T) *project {
 	return p
 }
 
+// storeAttr is the line of .gitattributes for the store, in the form that this run gives it.
+func storeAttr() string {
+	if packedRun {
+		return "*.pmo binary merge=pmo diff=pmo\n"
+	}
+	return "*.pmo merge=pmo\n"
+}
+
 // textOnly skips a test in the run on packed stores, for a test about the text form itself. The reason says why.
 func (p *project) textOnly(reason string) {
 	p.t.Helper()
@@ -184,6 +193,26 @@ func (p *project) read(name string) string {
 func (p *project) storeText() string {
 	p.t.Helper()
 	return p.pmoOK("text")
+}
+
+// putStore writes a text as the store, as a person who edits the file by hand. In the run on packed stores the text
+// is packed first, as a merge or another pmo could leave it.
+func (p *project) putStore(text string) {
+	p.t.Helper()
+	if !packedRun {
+		p.write(store.FileName, text)
+		return
+	}
+	m, err := store.Parse([]byte(text))
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	m.Pack()
+	data, err := m.File()
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	p.write(store.FileName, string(data))
 }
 
 func (p *project) write(name, text string) {

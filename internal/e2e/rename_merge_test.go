@@ -42,7 +42,7 @@ func TestGitMergeRenameOnOneBranchEditsAndNewPointersOnTheOther(t *testing.T) {
 	if unmerged := m.git("ls-files", "-u"); unmerged != "" {
 		t.Fatalf("unmerged files:\n%s", unmerged)
 	}
-	stored := m.read("project.pmo")
+	stored := m.storeText()
 	for _, want := range []string{"== first-feature\n", "title: Alpha edited\n", "was: alpha\n", "link: relates first-feature\n",
 		"Depends on [[first-feature]].", "Read [[first-feature]].", "parent: first-feature\n"} {
 		if !strings.Contains(stored, want) {

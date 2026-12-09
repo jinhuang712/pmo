@@ -79,7 +79,7 @@ func TestInitTwiceChangesNothing(t *testing.T) {
 	p.add("checkpoint", "A checkpoint")
 	p.add("doc", "Notes", "--path", "NOTES.md")
 	snapshot := func() string {
-		return p.read(".gitattributes") + "|" + p.read(".gitignore") + "|" + p.git("config", "--local", "--list") + "|" + p.read("project.pmo")
+		return p.read(".gitattributes") + "|" + p.read(".gitignore") + "|" + p.git("config", "--local", "--list") + "|" + p.storeText()
 	}
 	first := snapshot()
 	if out := p.pmoOK("init"); out != "" {
@@ -159,7 +159,7 @@ func TestInitRepairsADriverThatPointsNowhere(t *testing.T) {
 	if got := p.git("config", "--get", "merge.pmo-doc.driver"); !strings.Contains(got, pmoBin) || !strings.Contains(got, "merge-doc %O %A %B %P") {
 		t.Errorf("driver after repair: %q", got)
 	}
-	if strings.Count(p.read(".gitattributes"), "merge=pmo\n") != 1 {
+	if strings.Count(p.read(".gitattributes"), storeAttr()) != 1 {
 		t.Error("repair must not duplicate .gitattributes lines")
 	}
 	if again := p.pmoOK("init"); again != "" {

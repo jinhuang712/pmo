@@ -2,25 +2,118 @@
 
 # pmo
 
-A project's context kept as items in one file (`project.pmo`), with every doc for readers outside the work generated from it. The plan has no file: read it with `pmo tree`, `pmo list` and `pmo show`, and on the dashboard. Contracts: `PROPOSAL.md`, `specs/FORMAT.md`, `CLI.md`.
+![pmo: one file, project.pmo, and the doc, the tree, the board and the roadmap that are read from it](assets/hero.svg)
 
-In numbers, measured on 2026-12-09 on a real project with 697 items:
+> A project's context kept as data, with every doc generated from it.
 
-| What | Number |
+[![check](https://github.com/jinhuang712/pmo/actions/workflows/check.yml/badge.svg)](https://github.com/jinhuang712/pmo/actions/workflows/check.yml)
+[![release](https://img.shields.io/github/v/release/jinhuang712/pmo?label=release&color=1A8F4C)](https://github.com/jinhuang712/pmo/releases)
+[![Go](https://img.shields.io/github/go-mod/go-version/jinhuang712/pmo?color=2F6FEB)](go.mod)
+[![licence: MIT](https://img.shields.io/badge/licence-MIT-7C4DDB)](LICENSE)
+
+pmo keeps the plan and the docs of a project as items in one file, `project.pmo`, in the project's own git repository. An agent changes the items with the `pmo` command, and a person reads the dashboard and talks to the agent.
+
+**Every fact is kept once, and no doc is written by hand.** An item has an ID that never changes, and other items point at the ID. The title, the number, the file name and the link are worked out when a doc is written. So a rename is one command, and nothing else has to be found and fixed. This README is written from the store too.
+
+<a id="readme-what-it-does"></a>
+## What it does
+
+7 things:
+
+- 🔁 **A change is made in one place**: a rename, a reorder or a move is one command, and every doc that names the item is written again.
+- 💬 **A question gets an answer, and not a file to read**: `pmo tree`, `pmo list`, `pmo show` and `pmo find` answer in a few lines, each in 6 to 10 ms on a project with 697 items.
+- 📄 **Docs are written from the items**: the docs for a reader outside the work are Markdown files in git, so a visitor needs no tool.
+- ✅ **One item goes from an idea to proof**: an item keeps its ID through every stage, and a verified item names the run that proved it.
+- 🔀 **The work travels with git**: the store is one file, and pmo merges two branches item by item.
+- 📊 **One page shows the project**: `pmo dashboard` writes one HTML file with the roadmap, the features, the issues, the decisions, the design rules and the docs. It loads nothing but itself.
+- 🪶 **One small program**: 7.9 MB with one library, and no server, no account and no network.
+
+The roadmap of pmo itself, on the dashboard:
+
+![The dashboard of pmo's own project: a line of checkpoints and milestones on top, and under it the features and the task of the checkpoint in work](assets/dashboard.png)
+
+<a id="readme-install"></a>
+## Install
+
+```
+curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | sh
+```
+
+The script puts the one program `pmo` in `~/.local/bin`, on macOS and Linux. [INSTALL.md](INSTALL.md) has the other ways, the plugin for Claude Code, and how to update and remove pmo.
+
+<a id="readme-how-to-use"></a>
+## How to use
+
+An agent runs pmo, and a person reads. This is the first task of a new project, from an empty repository to a page.
+
+The agent creates the store, and adds a feature and a task under it:
+
+```console
+$ pmo init
+created project.pmo
+$ pmo add feature "Show the tide for a harbour" --id tide-table
+tide-table  idea  Show the tide for a harbour
+$ pmo add task "Read the heights from the public feed" --in tide-table --id read-feed
+read-feed  idea  Read the heights from the public feed
+$ pmo set read-feed status=building
+read-feed  building  Read the heights from the public feed
+$ pmo tree
+💭 1 Show the tide for a harbour  [tide-table]
+  🟨 1.1 Read the heights from the public feed  [read-feed]
+```
+
+`pmo init` also wires git to merge the store, in lines that are left out here. A doc is an item too. Its text names the feature by its ID, and pmo writes the title:
+
+```console
+$ echo 'Tide tables for small harbours. First comes [[tide-table]].' > lead.md
+$ pmo add doc "Tide" --id readme --path README.md --body @lead.md
+readme  -  Tide
+$ tail -1 README.md
+Tide tables for small harbours. First comes Show the tide for a harbour (`tide-table`).
+```
+
+The feature gets a better title, and the doc follows without a second command:
+
+```console
+$ pmo set tide-table title="Show today's tides for a harbour"
+tide-table  idea  Show today's tides for a harbour
+$ tail -1 README.md
+Tide tables for small harbours. First comes Show today's tides for a harbour (`tide-table`).
+```
+
+`pmo dashboard` writes `pmo.html`, a page like the one above, and every later command keeps it up to date. `pmo help` lists the commands.
+
+> [!TIP]
+> With the plugin for Claude Code the agent knows all of this. You say what the project needs, and you read the dashboard.
+
+<a id="readme-architecture"></a>
+## Architecture
+
+![An agent and git call the engine. The engine keeps project.pmo, and gives answers, docs and the dashboard.](assets/architecture.svg)
+
+3 parts:
+
+- **One engine does the work**: it keeps the store, checks every change, answers, compares, merges and writes. The `pmo` command reads its arguments, calls the engine and prints what comes back.
+- **The store is one file**: `project.pmo` holds the items, their links and a few settings. What can be worked out is never stored: a time comes from git, and a number from the place of an item in the tree.
+- **The method is data**: the kinds, the stages and the link types are given to the engine, and the engine knows no kind by name.
+
+<a id="readme-docs"></a>
+## Docs
+
+| Doc | What it holds |
 |---|---|
-| The store against its text | 238 KB of 805 KB, under 30% |
-| `pmo show`, `pmo list --open`, `pmo summary` | 6 to 7 ms each, where a program that only starts takes 4 ms |
-| `pmo find` | 14 ms, and 10 ms since 2026-12-10, when SQLite left the program |
-| The program | 7.9 MB, with one library |
-| A read and a write of a store with 5,591 items | 14 ms and 87 ms |
-| What git keeps against the text form | 0.78 times before git packs, 1.03 times after |
-| The same for a young store, after git packs | about 1.9 times, over the limit of 1.5 |
+| [INSTALL.md](INSTALL.md) | Every way to install pmo, and how to update and remove it |
+| [PROPOSAL.md](PROPOSAL.md) | Why pmo exists, what we want and what we do not want |
+| [CLI.md](CLI.md) | Every command and what it prints |
+| [specs/FORMAT.md](specs/FORMAT.md) | The file format of the store, and the rules of a merge |
+| [specs/ENGINE.md](specs/ENGINE.md) | The design of the engine, and every measured number with the test that holds it |
+| [DESIGNS.md](DESIGNS.md) | The design rules of the dashboard |
+| [UIUX.md](UIUX.md) | The screens of the dashboard, with their pictures |
+| [AGENTS.md](AGENTS.md) | How to work on pmo: the rules, the build and the seven checks |
 
-`specs/ENGINE.md` has every number, the limit it must keep and the test that holds it.
+The plan has no file. `pmo tree`, `pmo list` and `pmo show` print it, and the dashboard shows it.
 
-- Install: `curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | sh` puts the one program `pmo` in `~/.local/bin`, for macOS and Linux on arm64 and amd64. It needs `git`, and nothing else. With Go, `go install github.com/jinhuang712/pmo/cmd/pmo@latest` does the same.
-- Licence: MIT, in `LICENSE`. An archive of a release also carries the licence of the one library that is built into the program.
-- Build: `go build -o bin/pmo ./cmd/pmo` (Go 1.27, darwin or linux; needs `git` for the merge driver).
-- Test: `go test ./...` (the end-to-end tests build the binary and use real git repositories), then `go vet ./...` and `gofmt -l .`.
-- Use: an agent runs pmo, and a person reads the dashboard and talks to the agent. For the agent: install `pmo` once, `pmo init` once per clone, then `pmo help`. `pmo dashboard` writes the page.
-- Agents: the plugin in this repository teaches Claude Code to use pmo. Run `claude plugin marketplace add jinhuang712/pmo`, then `claude plugin install pmo@pmo`. Its skill tells the agent to install `pmo` when a project has a `project.pmo` and the machine has no `pmo`.
+<a id="readme-licence"></a>
+## Licence
+
+MIT, in [LICENSE](LICENSE). An archive of a release also carries the licence of the one library that is built into the program.

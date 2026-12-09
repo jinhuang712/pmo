@@ -12,8 +12,12 @@ import (
 	"strings"
 )
 
-// FormatVersion is the version of the .pmo format this package reads and writes.
-const FormatVersion = 1
+// The versions of the .pmo format this package reads and writes. A store keeps the version it has: a file of
+// version 1 is read and written as version 1, and only an upgrade makes it version 2.
+const (
+	FirstVersion  = 1
+	FormatVersion = 2
+)
 
 // KV is a field the reader does not know. It is kept and written back.
 type KV struct{ Key, Value string }
@@ -45,7 +49,10 @@ type Item struct {
 	Files    []string // pictures and other files that hang on the item, by path
 	Extra    []KV
 	Links    []Link
-	Body     string
+	// LinkValues holds the values that a link carries, by link, each list sorted by key. Only a store of version 2
+	// has them, and a value of a link that the item does not hold is not written.
+	LinkValues map[Link][]KV
+	Body       string
 }
 
 // HasLink reports whether the item holds the link.
@@ -67,19 +74,29 @@ func (it *Item) RemoveLink(l Link) bool {
 	for i, x := range it.Links {
 		if x == l {
 			it.Links = append(it.Links[:i:i], it.Links[i+1:]...)
+			delete(it.LinkValues, l)
 			return true
 		}
 	}
 	return false
 }
 
-// Model is the set of items of a store, by ID.
+// Model is the set of items of a store, by ID, with the settings of the project.
 type Model struct {
 	Items map[string]*Item
+	// Version is the version of the format the store is written in.
+	Version int
+	// Settings belong to the project and to no item. Only a store of version 2 has them.
+	Settings []KV
 }
 
-// New returns an empty model.
-func New() *Model { return &Model{Items: map[string]*Item{}} }
+// New returns an empty model of version 1.
+func New() *Model { return &Model{Items: map[string]*Item{}, Version: FirstVersion} }
+
+// Empty returns an empty model of the same version and settings as m, to put items in.
+func (m *Model) Empty() *Model {
+	return &Model{Items: map[string]*Item{}, Version: m.Version, Settings: slices.Clone(m.Settings)}
+}
 
 // Put adds or replaces an item.
 func (m *Model) Put(it *Item) { m.Items[it.ID] = it }

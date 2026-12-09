@@ -471,7 +471,7 @@ func TestUsageAndFailureCodes(t *testing.T) {
 	if r := run(sub, "", pmoBin, "list"); r.code != 0 {
 		t.Errorf("from a subdirectory: %d %q", r.code, r.err)
 	}
-	if r := p.pmo("version"); r.out != "pmo 0.1.0  format 1\n" {
+	if r := p.pmo("version"); r.out != "pmo 0.1.0  formats 1 2\n" {
 		t.Errorf("version: %q", r.out)
 	}
 }
@@ -479,12 +479,12 @@ func TestUsageAndFailureCodes(t *testing.T) {
 func TestStoreOfUnknownFormatIsRefused(t *testing.T) {
 	p := newProject(t)
 	// a store of a format this pmo does not know is refused
-	p.write("project.pmo", "pmo 2\n")
+	p.write("project.pmo", "pmo 3\n")
 	if r := p.pmo("list"); r.code != 1 || !strings.Contains(r.err, "unsupported format version") {
-		t.Errorf("version 2: %d %q", r.code, r.err)
+		t.Errorf("version 3: %d %q", r.code, r.err)
 	}
 	if r := p.pmo("add", "feature", "T"); r.code != 1 {
-		t.Errorf("add on version 2: %d", r.code)
+		t.Errorf("add on version 3: %d", r.code)
 	}
 }
 

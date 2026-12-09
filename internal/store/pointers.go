@@ -49,13 +49,14 @@ func (m *Model) Rewrite(fn func(ptr string) string) {
 		for i, l := range it.Links {
 			it.Links[i].Target = fn(l.Target)
 		}
+		it.LinkValues = rekeyed(it.LinkValues, fn)
 		it.Body = MapRefs(it.Body, func(id string) string { return "[[" + fn(id) + "]]" })
 	}
 }
 
 // Copy returns a deep copy.
 func (m *Model) Copy() *Model {
-	c := New()
+	c := m.Empty()
 	for id, it := range m.Items {
 		n := *it
 		n.Was = append([]string(nil), it.Was...)
@@ -63,6 +64,7 @@ func (m *Model) Copy() *Model {
 		n.Files = append([]string(nil), it.Files...)
 		n.Extra = append([]KV(nil), it.Extra...)
 		n.Links = append([]Link(nil), it.Links...)
+		n.LinkValues = rekeyed(it.LinkValues, func(ptr string) string { return ptr })
 		c.Items[id] = &n
 	}
 	return c
@@ -86,4 +88,16 @@ func (m *Model) Normalized() *Model {
 	c := m.Copy()
 	c.Rewrite(m.Resolver().Current)
 	return c
+}
+
+// rekeyed copies the values of the links, with each target changed by fn.
+func rekeyed(vals map[Link][]KV, fn func(ptr string) string) map[Link][]KV {
+	if len(vals) == 0 {
+		return nil
+	}
+	out := make(map[Link][]KV, len(vals))
+	for l, kvs := range vals {
+		out[Link{l.Type, fn(l.Target)}] = append([]KV(nil), kvs...)
+	}
+	return out
 }

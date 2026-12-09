@@ -71,7 +71,7 @@ func current(renames map[string]string, id string) string {
 func renamed(m *store.Model, ren map[string]string) *store.Model {
 	c := m.Copy()
 	c.Rewrite(func(ptr string) string { return current(ren, ptr) })
-	out := store.New()
+	out := c.Empty()
 	for id, it := range c.Items {
 		it.ID = current(ren, id)
 		out.Items[it.ID] = it

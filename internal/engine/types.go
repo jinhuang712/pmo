@@ -35,8 +35,18 @@ type (
 	Conflict = merge.Conflict
 )
 
-// FormatVersion is the version of the format of the store that this engine reads and writes.
+// FormatVersion is the newest version of the format of the store that this engine reads and writes, which is the
+// one an upgrade writes. A store keeps the version it has.
 const FormatVersion = store.FormatVersion
+
+// FormatVersions lists every version of the format that this engine reads and writes, the oldest first.
+func FormatVersions() []int {
+	var out []int
+	for v := store.FirstVersion; v <= store.FormatVersion; v++ {
+		out = append(out, v)
+	}
+	return out
+}
 
 // ByFields are the fields that a board may be split by.
 var ByFields = views.ByFields

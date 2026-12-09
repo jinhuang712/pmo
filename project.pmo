@@ -1049,7 +1049,7 @@ parent: cli-commands
 rank: y
 
 ---
-Prints the version of pmo and the format version it writes.
+Prints the version of pmo and every version of the format that it reads and writes, such as `pmo 0.1.0  formats 1 2`. A store keeps the version it has. With `--json`, `format` is the newest version and `formats` lists them all.
 
 ---
 
@@ -2095,7 +2095,7 @@ The owner said on 2026-12-08: let the layout, the UI and the logos do the explai
 == format
 kind: doc
 
-title: The `.pmo` file format, version 1
+title: The `.pmo` file format, versions 1 and 2
 
 rank: zn
 
@@ -2103,6 +2103,8 @@ path: specs/FORMAT.md
 
 ---
 `project.pmo` is the store of a project: one text file in the repository root, kept in git. It holds every item. pmo loads it into an in-memory SQLite database on each run and writes it back whole after a change. Nothing else is stored, so there is no cache to repair.
+
+The format has two versions. The sections up to [[format-merging]] describe version 1, and [[format-version-2]] says what version 2 changes.
 
 The format has two aims, and each rule below serves one of them:
 
@@ -2139,7 +2141,7 @@ rank: k
 | `file` | the path of a picture or another file that hangs on the item. It follows the rules of `path`, and the key may repeat. The file itself stays in the repository and not in the store | no |
 | `parent` | the ID of the item it sits under | no |
 | `rank` | its place among the items with the same parent | yes |
-| `step` | its place in the work of the checkpoint that delivers it. It has the form of a rank | no |
+| `step` | its place in the work of the checkpoint that delivers it. It has the form of a rank. Version 2 keeps it on the link instead | no |
 | `link` | `<type> <id>`: a relation to another item. The key may repeat | no |
 | `path` | where the item is written as a doc: a file for a doc, a folder for a module. It is relative to the store, uses `/`, and never holds `..` | no |
 | `was` | a former ID of this item. The key may repeat | no |
@@ -2303,6 +2305,51 @@ rank: a0
 - A key the reader does not know is kept and written back unchanged, so an older pmo does not destroy what a newer one wrote.
 
 ---
+
+== format-version-2
+kind: section
+
+title: Version 2
+
+parent: format
+
+rank: o
+
+---
+A store of version 2 starts with the line `pmo 2`. It follows every rule of version 1, with three changes. A store keeps the version it has: pmo reads and writes a file of version 1 as version 1, and a pmo that knows only version 1 refuses a file of version 2.
+
+```
+pmo 2
+
+write: ROADMAP.md
+
+\== engine-works
+kind: checkpoint
+
+title: The engine works
+
+rank: a0
+
+link: delivers push-back step=a3
+
+link: delivers writing-the-docs
+```
+
+**Values on a link.** A link line may end with values, each written `<key>=<value>` after the target.
+
+- A key is lowercase letters and hyphens. A value has no space and is never empty.
+- The values of a link are written in the order of their keys.
+- A link is still told apart by its type and its target. The same link may not be written twice with different values.
+- When a link is removed, its values go with it.
+
+**The place in the work of a checkpoint.** An item has no field `step`. The place of an item in the work of a checkpoint is the value `step` on the `delivers` link of that checkpoint, so an item that two checkpoints deliver has a place in each. The value has the form of a rank, and the work is ordered by it as the rule **Step** above says.
+
+**Settings.** The lines between the first line and the first item are the settings of the project. They are written as fields are, with one empty line between two of them.
+
+- `write: <file>` names a doc of the plan that the project wants as a file, such as `ROADMAP.md`. The key may repeat.
+- Settings are written in this order: every `write` sorted by value, then every unknown key sorted by key and value.
+- A setting the reader does not know is kept and written back unchanged.
+- A setting stands before the first item. In version 2 an item may not hold the key `write`, so a setting written after the first item is refused and not taken for a field.
 
 == github-merge-button
 kind: issue
@@ -2717,7 +2764,7 @@ title: Links that carry values
 
 summary: a value that belongs to two items together, such as the place of an item in a checkpoint's work, is kept on the link
 
-status: agreed
+status: building
 
 priority: P2
 
@@ -3537,7 +3584,7 @@ title: Settings of a project
 
 summary: what belongs to the project and to no item, such as a doc of the plan that the developers want as a file
 
-status: agreed
+status: building
 
 priority: P2
 

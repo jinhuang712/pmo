@@ -225,7 +225,7 @@ func TestBrokenInputIsAnError(t *testing.T) {
 	if _, _, err := Merge([]byte(ok), []byte("nonsense"), []byte(ok)); err == nil {
 		t.Error("ours is broken: want an error")
 	}
-	if _, _, err := Merge([]byte(ok), []byte(ok), []byte("pmo 2\n")); err == nil {
+	if _, _, err := Merge([]byte(ok), []byte(ok), []byte("pmo 3\n")); err == nil {
 		t.Error("theirs has a newer version: want an error")
 	}
 }

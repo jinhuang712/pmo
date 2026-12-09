@@ -17,9 +17,13 @@ func (c *call) version() error {
 		return err
 	}
 	if c.json {
-		return c.printJSON(map[string]any{"pmo": Version, "format": engine.FormatVersion})
+		return c.printJSON(map[string]any{"pmo": Version, "format": engine.FormatVersion, "formats": engine.FormatVersions()})
 	}
-	c.printf("pmo %s  format %d\n", Version, engine.FormatVersion)
+	c.printf("pmo %s  formats", Version)
+	for _, v := range engine.FormatVersions() {
+		c.printf(" %d", v)
+	}
+	c.printf("\n")
 	return nil
 }
 

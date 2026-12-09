@@ -354,7 +354,7 @@ Prints one line for each command. With a command, it prints what that command do
 <a id="cli-pmo-version"></a>
 ### ✅ `pmo version`
 
-Prints the version of pmo and the format version it writes.
+Prints the version of pmo and every version of the format that it reads and writes, such as `pmo 0.1.0  formats 1 2`. A store keeps the version it has. With `--json`, `format` is the newest version and `formats` lists them all.
 
 ---
 

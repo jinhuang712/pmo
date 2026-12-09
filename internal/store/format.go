@@ -65,12 +65,14 @@ func Parse(data []byte) (*Model, error) {
 		lines = lines[:len(lines)-1]
 	}
 	if len(lines) == 0 {
-		return nil, &ParseError{1, "the file is empty; the first line must be \"pmo 1\""}
+		return nil, &ParseError{1, "the file is empty; the first line must be \"pmo 1\" or \"pmo 2\""}
 	}
-	if err := checkVersion(lines[0]); err != nil {
+	version, err := checkVersion(lines[0])
+	if err != nil {
 		return nil, err
 	}
 	p := &parser{m: New()}
+	p.m.Version = version
 	for i := 1; i < len(lines); i++ {
 		if err := p.line(lines[i]); err != nil {
 			return nil, &ParseError{i + 1, err.Error()}
@@ -128,6 +130,8 @@ func (p *parser) line(line string) error {
 		return p.startItem(line)
 	case p.cur == nil && line == "":
 		return nil
+	case p.cur == nil && p.m.Version >= 2:
+		return p.m.parseSetting(line)
 	case p.cur == nil:
 		return errors.New("text before the first item")
 	case p.inBody:
@@ -142,23 +146,24 @@ func (p *parser) line(line string) error {
 		p.inBody = true
 		return nil
 	}
-	return parseField(p.cur, line)
+	return parseField(p.cur, line, p.m.Version)
 }
 
-func checkVersion(first string) error {
+// checkVersion reads the version on the first line.
+func checkVersion(first string) (int, error) {
 	var v int
 	if rest, ok := strings.CutPrefix(first, "pmo "); ok {
 		if _, err := fmt.Sscanf(rest, "%d", &v); err == nil && fmt.Sprint(v) == strings.TrimSpace(rest) {
-			if v == FormatVersion {
-				return nil
+			if v >= FirstVersion && v <= FormatVersion {
+				return v, nil
 			}
-			return fmt.Errorf("%w %d (this pmo reads format %d)", ErrVersion, v, FormatVersion)
+			return 0, fmt.Errorf("%w %d (this pmo reads formats %d to %d)", ErrVersion, v, FirstVersion, FormatVersion)
 		}
 	}
-	return &ParseError{1, fmt.Sprintf("the first line must be \"pmo %d\", not %q", FormatVersion, first)}
+	return 0, &ParseError{1, fmt.Sprintf("the first line must be \"pmo %d\" or \"pmo %d\", not %q", FirstVersion, FormatVersion, first)}
 }
 
-func parseField(it *Item, line string) error {
+func parseField(it *Item, line string, version int) error {
 	key, rest, ok := strings.Cut(line, ": ")
 	if !ok {
 		return fmt.Errorf("expected \"key: value\" or \"---\", found %q", line)
@@ -170,6 +175,9 @@ func parseField(it *Item, line string) error {
 	if val == "" {
 		return fmt.Errorf("the value of %q is empty", key)
 	}
+	if err := checkItemKey(key, version); err != nil {
+		return err
+	}
 	if dst := scalarOf(it, key); dst != nil {
 		if err := checkScalar(key, val); err != nil {
 			return err
@@ -180,7 +188,7 @@ func parseField(it *Item, line string) error {
 		*dst = val
 		return nil
 	}
-	return parseRepeated(it, key, val)
+	return parseRepeated(it, key, val, version)
 }
 
 // checkScalar checks the keys whose values have a form of their own.
@@ -234,7 +242,7 @@ func scalarOf(it *Item, key string) *string {
 }
 
 // parseRepeated reads a key that may appear many times: was, tag, file, link, or one the reader does not know.
-func parseRepeated(it *Item, key, val string) error {
+func parseRepeated(it *Item, key, val string, version int) error {
 	switch key {
 	case "was":
 		if !ValidID(val) {
@@ -252,30 +260,32 @@ func parseRepeated(it *Item, key, val string) error {
 		}
 		it.Files = append(it.Files, val)
 	case "link":
-		f := strings.Fields(val)
-		if len(f) != 2 {
-			return fmt.Errorf("a link is \"<type> <id>\", found %q", val)
-		}
-		it.Links = append(it.Links, Link{f[0], f[1]})
+		return parseLink(it, val, version)
 	default:
 		it.Extra = append(it.Extra, KV{key, val})
 	}
 	return nil
 }
 
-// Bytes writes the model in the canonical form of the format.
+// Bytes writes the model in the canonical form of the format, in the version the store has.
 func (m *Model) Bytes() []byte {
 	var b bytes.Buffer
-	fmt.Fprintf(&b, "pmo %d\n", FormatVersion)
+	version := max(m.Version, FirstVersion)
+	fmt.Fprintf(&b, "pmo %d\n", version)
+	if version >= 2 {
+		for _, kv := range sortedSettings(m.Settings) {
+			b.WriteString("\n" + kv.Key + ": " + kv.Value + "\n")
+		}
+	}
 	for _, id := range m.IDs() {
-		writeItem(&b, m.Items[id])
+		writeItem(&b, m.Items[id], version)
 	}
 	return b.Bytes()
 }
 
-func writeItem(b *bytes.Buffer, it *Item) {
+func writeItem(b *bytes.Buffer, it *Item, version int) {
 	b.WriteString("\n== " + it.ID + "\n")
-	b.WriteString(strings.Join(fieldLines(it), "\n\n"))
+	b.WriteString(strings.Join(fieldLines(it, version), "\n\n"))
 	b.WriteString("\n")
 	body := NormalizeBody(it.Body)
 	if body == "" {
@@ -290,8 +300,8 @@ func writeItem(b *bytes.Buffer, it *Item) {
 	}
 }
 
-// fieldLines lists the fields of an item in the order of the format.
-func fieldLines(it *Item) []string {
+// fieldLines lists the fields of an item in the order of the format. An item of version 2 has no step.
+func fieldLines(it *Item, version int) []string {
 	var fields []string
 	add := func(k, v string) {
 		if v != "" {
@@ -312,7 +322,9 @@ func fieldLines(it *Item) []string {
 	add("result", it.Result)
 	add("parent", it.Parent)
 	add("rank", it.Rank)
-	add("step", it.Step)
+	if version < 2 {
+		add("step", it.Step)
+	}
 	add("path", it.Path)
 	for _, w := range sortedStrings(it.Was) {
 		add("was", w)
@@ -327,7 +339,7 @@ func fieldLines(it *Item) []string {
 		add(kv.Key, kv.Value)
 	}
 	for _, l := range sortedLinks(it.Links) {
-		fields = append(fields, "link: "+l.Type+" "+l.Target)
+		fields = append(fields, linkLine(it, l, version))
 	}
 	return fields
 }

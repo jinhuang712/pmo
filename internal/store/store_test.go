@@ -79,7 +79,7 @@ func TestEmptyStore(t *testing.T) {
 }
 
 func TestVersionRefused(t *testing.T) {
-	for _, in := range []string{"pmo 2\n", "pmo 0\n\n== a0000\nkind: x\n", "pmo 12\n"} {
+	for _, in := range []string{"pmo 3\n", "pmo 0\n\n== a0000\nkind: x\n", "pmo 12\n"} {
 		_, err := Parse([]byte(in))
 		if !errors.Is(err, ErrVersion) {
 			t.Errorf("%q: want ErrVersion, got %v", in, err)

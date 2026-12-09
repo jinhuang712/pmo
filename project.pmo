@@ -1124,7 +1124,7 @@ title: See a conflict in full
 
 summary: a command lists each conflict with the value both sides started from and the value of each, so the agent can settle it
 
-status: agreed
+status: building
 
 priority: P1
 

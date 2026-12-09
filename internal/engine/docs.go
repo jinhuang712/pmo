@@ -242,6 +242,7 @@ func (e *Engine) Check() (Checked, error) {
 			return err
 		}
 		out.Reminders, err = views.Reminders(x, e.p, filepath.Dir(path), func() map[string]*history.Times { return timesOf(path) })
+		out.Reminders = append(out.Reminders, e.conflictReminders()...)
 		return err
 	})
 	out.Problems = nonNil(out.Problems)

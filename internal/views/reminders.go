@@ -21,6 +21,9 @@ type Reminder struct {
 const remindedIDs = 10
 
 func (r Reminder) String() string {
+	if len(r.IDs) == 0 {
+		return r.Text
+	}
 	ids, more := r.IDs, ""
 	if len(ids) > remindedIDs {
 		more = fmt.Sprintf(" and %d more", len(ids)-remindedIDs)

@@ -1,18 +1,13 @@
-// Package index answers the read commands about a model. It lays the items out in Go, and loads them into an
-// in-memory SQLite database only when a question needs SQL, such as the problems of the store. The schema is private
-// to this package: it is not a contract, and nothing outside reads the tables.
+// Package index answers the read commands about a model: it lays the items out, gathers the links, the former IDs
+// and the references, and finds the problems of the store, all in Go.
 package index
 
 import (
 	"cmp"
-	"database/sql"
 	"maps"
 	"slices"
 	"strings"
 	"sync"
-
-	// the pure-Go SQLite driver
-	_ "modernc.org/sqlite"
 
 	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/store"
@@ -44,9 +39,6 @@ type Index struct {
 	refsOnce   sync.Once
 	refsTo     map[string][]string // the items whose body refers to each ID
 	refsErr    error
-	dbOnce     sync.Once
-	db         *sql.DB
-	dbErr      error
 }
 
 // Version is the version of the format of the store.

@@ -1,8 +1,6 @@
 package index
 
 import (
-	"context"
-	"database/sql"
 	"fmt"
 	"slices"
 	"strings"
@@ -61,12 +59,8 @@ func (ix *Index) Problems() ([]Problem, error) {
 	}
 	x := checker{ix}
 	var out []Problem
-	for _, f := range []func() ([]Problem, error){x.fileProblems, x.loopProblems, x.itemProblems, x.oneProblems, x.linkProblems, x.settingProblems} {
-		ps, err := f()
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, ps...)
+	for _, f := range []func() []Problem{x.missingParents, x.missingLinks, x.missingRefs, x.formerTaken, x.markedBodies, x.loopProblems, x.itemProblems, x.oneProblems, x.linkProblems, x.settingProblems} {
+		out = append(out, f()...)
 	}
 	slices.SortFunc(out, func(a, b Problem) int { return strings.Compare(a.Key(), b.Key()) })
 	return out, nil
@@ -76,76 +70,80 @@ func (ix *Index) Problems() ([]Problem, error) {
 // stays the loading and the reading, and the rules that make a problem stand apart.
 type checker struct{ *Index }
 
-// pairs runs a query that gives rows of strings and calls fn on each.
-func (x checker) pairs(q string, n int, fn func(v []string)) error {
-	return x.pairsArgs(q, n, nil, fn)
+// isItem reports whether an item has the ID.
+func (x checker) isItem(id string) bool {
+	_, ok := x.at[id]
+	return ok
 }
 
-// pairsArgs is pairs with arguments for the query.
-func (x checker) pairsArgs(q string, n int, args []any, fn func(v []string)) error {
-	db, err := x.sqlDB()
-	if err != nil {
-		return err
-	}
-	rs, err := db.QueryContext(context.Background(), q, args...)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = rs.Close() }()
-	for rs.Next() {
-		vals := make([]string, n)
-		ptrs := make([]any, n)
-		for i := range vals {
-			ptrs[i] = &vals[i]
-		}
-		if err := rs.Scan(ptrs...); err != nil {
-			return err
-		}
-		fn(vals)
-	}
-	return rs.Err()
+// fileProblem is a problem of the file itself, which no rule of the preset makes.
+func fileProblem(id, code, format string, args ...any) Problem {
+	return Problem{ID: id, Code: code, Message: fmt.Sprintf(format, args...)}
 }
 
-func (x checker) fileProblems() ([]Problem, error) {
+// missingParents finds the parents that name no item.
+func (x checker) missingParents() []Problem {
 	var out []Problem
-	add := func(id, code, msg string) { out = append(out, Problem{ID: id, Code: code, Message: msg}) }
-	err := x.pairs(`SELECT id, parent FROM items WHERE parent <> '' AND parent NOT IN (SELECT id FROM items)`, 2,
-		func(v []string) {
-			add(v[0], CodeMissingParent, fmt.Sprintf("parent %s names no item; shown at the root", v[1]))
-		})
-	if err != nil {
-		return nil, err
+	for _, r := range x.rows {
+		if r.Parent != "" && !x.isItem(r.Parent) {
+			out = append(out, fileProblem(r.ID, CodeMissingParent, "parent %s names no item; shown at the root", r.Parent))
+		}
 	}
-	err = x.pairs(`SELECT src, type, dst FROM links WHERE dst NOT IN (SELECT id FROM items)`, 3,
-		func(v []string) { add(v[0], CodeMissingLink, fmt.Sprintf("link %s %s names no item", v[1], v[2])) })
-	if err != nil {
-		return nil, err
+	return out
+}
+
+// missingLinks finds the links to no item.
+func (x checker) missingLinks() []Problem {
+	var out []Problem
+	for _, l := range x.links {
+		if !x.isItem(l.Dst) {
+			out = append(out, fileProblem(l.Src, CodeMissingLink, "link %s %s names no item", l.Type, l.Dst))
+		}
 	}
-	err = x.pairs(`SELECT src, dst FROM refs WHERE dst NOT IN (SELECT id FROM items)`, 2,
-		func(v []string) {
-			add(v[0], CodeMissingRef, fmt.Sprintf("the body refers to %s, which is no item", v[1]))
-		})
-	if err != nil {
-		return nil, err
+	return out
+}
+
+// missingRefs finds the references in a body to no item.
+func (x checker) missingRefs() []Problem {
+	var out []Problem
+	for dst, srcs := range x.refsTo {
+		if x.isItem(dst) {
+			continue
+		}
+		for _, src := range srcs {
+			out = append(out, fileProblem(src, CodeMissingRef, "the body refers to %s, which is no item", dst))
+		}
 	}
-	err = x.pairs(`SELECT f.id, f.was FROM former f JOIN items i ON i.id = f.was ORDER BY f.id, f.was`, 2,
-		func(v []string) {
-			add(v[0], CodeFormerTaken, fmt.Sprintf("former ID %s is also the ID of another item", v[1]))
-		})
-	if err != nil {
-		return nil, err
+	return out
+}
+
+// formerTaken finds the former IDs that are also the ID of an item.
+func (x checker) formerTaken() []Problem {
+	var out []Problem
+	for id, was := range x.was {
+		for _, w := range was {
+			if x.isItem(w) {
+				out = append(out, fileProblem(id, CodeFormerTaken, "former ID %s is also the ID of another item", w))
+			}
+		}
 	}
+	return out
+}
+
+// markedBodies finds the bodies that hold merge markers.
+func (x checker) markedBodies() []Problem {
+	var out []Problem
 	for id, body := range x.raw {
 		if hasMergeMarkers(body) {
-			add(id, CodeMergeMarkers, "the body holds merge markers")
+			out = append(out, fileProblem(id, CodeMergeMarkers, "the body holds merge markers"))
 		}
 	}
-	return out, err
+	return out
 }
 
 // settingProblems finds the settings that ask for what the preset does not have. Such a setting does nothing, and a
 // merge or a text that was put back can bring one in. It is told under the ID of the settings, which is no item.
-func (x checker) settingProblems() ([]Problem, error) {
+func (x checker) settingProblems() []Problem {
 	var plan []string
 	for _, d := range x.p.Docs {
 		if d.Plan {
@@ -159,7 +157,7 @@ func (x checker) settingProblems() ([]Problem, error) {
 				Message: fmt.Sprintf("write: %s names no doc of the plan; only these can be asked for: %s", file, strings.Join(plan, ", "))})
 		}
 	}
-	return out, nil
+	return out
 }
 
 // hasMergeMarkers reports whether a line of a body starts the way git starts a side of a conflict.
@@ -173,28 +171,65 @@ func hasMergeMarkers(body string) bool {
 }
 
 // loopProblems finds the items that sit on a loop of parents.
-func (x checker) loopProblems() ([]Problem, error) {
-	db, err := x.sqlDB()
-	if err != nil {
-		return nil, err
-	}
-	var unreached int
-	err = db.QueryRowContext(context.Background(), `SELECT count(*) FROM items i WHERE NOT EXISTS (SELECT 1 FROM layout l WHERE l.id = i.id)`).Scan(&unreached)
-	if err != nil || unreached == 0 {
-		return nil, err // every item is reached from the root, so none is on a loop
+func (x checker) loopProblems() []Problem {
+	if !slices.ContainsFunc(x.rows, func(r Row) bool { return !r.Placed() }) {
+		return nil // every item is reached from the root, so none is on a loop
 	}
 	var out []Problem
-	err = x.pairs(`WITH RECURSIVE
-	  walk(start, cur) AS (
-	    SELECT id, parent FROM items WHERE parent <> '' AND parent IN (SELECT id FROM items)
-	    UNION
-	    SELECT w.start, i.parent FROM walk w JOIN items i ON i.id = w.cur
-	    WHERE i.parent <> '' AND i.parent IN (SELECT id FROM items))
-	  SELECT DISTINCT start, '' FROM walk WHERE start = cur ORDER BY start`, 2,
-		func(v []string) {
-			out = append(out, Problem{ID: v[0], Code: CodeParentLoop, Message: "the item is its own ancestor"})
-		})
-	return out, err
+	for _, id := range x.onLoops() {
+		out = append(out, Problem{ID: id, Code: CodeParentLoop, Message: "the item is its own ancestor"})
+	}
+	return out
+}
+
+// The states of an item while onLoops walks up from it.
+const (
+	unwalked int8 = iota
+	walking
+	walked
+)
+
+// onLoops gives the items that are their own ancestor. It walks up from each item until it comes to the root, to
+// an item already walked, or to an item of this walk, which closes a loop.
+func (x checker) onLoops() []string {
+	state := make([]int8, len(x.rows))
+	var loops []string
+	for i := range x.rows {
+		loops = append(loops, x.walkUp(i, state)...)
+	}
+	return loops
+}
+
+// walkUp walks up from the item at place i through the items not yet walked, and gives the items of the loop that
+// the walk closes, if it closes one.
+func (x checker) walkUp(i int, state []int8) []string {
+	var path []int
+	j := i
+	for j >= 0 && state[j] == unwalked {
+		state[j] = walking
+		path = append(path, j)
+		j = x.parentAt(j)
+	}
+	var loop []string
+	if j >= 0 && state[j] == walking {
+		for _, k := range path[slices.Index(path, j):] {
+			loop = append(loop, x.rows[k].ID)
+		}
+	}
+	for _, k := range path {
+		state[k] = walked
+	}
+	return loop
+}
+
+// parentAt gives the place of the parent of the item at place i, or -1 when it has none or names no item.
+func (x checker) parentAt(i int) int {
+	if p := x.rows[i].Parent; p != "" {
+		if k, ok := x.at[p]; ok {
+			return k
+		}
+	}
+	return -1
 }
 
 type itemFacts struct {
@@ -203,31 +238,27 @@ type itemFacts struct {
 	hasParent                                                                                                    bool
 }
 
-func (x checker) itemProblems() ([]Problem, error) {
-	db, err := x.sqlDB()
-	if err != nil {
-		return nil, err
+// factsOf gives what the rules of an item look at: its fields, the kind of its parent, and its depth in the chain
+// of its own kind, which is 0 for an item not reached from the root.
+func (x checker) factsOf(r Row) itemFacts {
+	f := itemFacts{id: r.ID, kind: r.Kind, title: r.Title, status: r.Status, from: r.From, proof: r.Proof,
+		priority: r.Priority, class: r.Class, effort: r.Effort, target: r.Target, value: r.Value, result: r.Result,
+		rank: r.Rank, path: r.Path}
+	if r.Placed() {
+		f.kdepth = r.KDepth
 	}
-	rs, err := db.QueryContext(context.Background(), `SELECT i.id, i.kind, i.title, i.status, i.stage, i.proof, i.priority, i.class, i.effort, i.target, i.value, i.result, i.rank, i.filepath,
-	  COALESCE(p.kind, ''), COALESCE(l.kdepth, 0), p.id IS NOT NULL
-	  FROM items i LEFT JOIN items p ON p.id = i.parent LEFT JOIN layout l ON l.id = i.id`)
-	if err != nil {
-		return nil, err
+	if k, ok := x.at[r.Parent]; ok {
+		f.hasParent, f.parentKind = true, x.rows[k].Kind
 	}
-	defer func() { _ = rs.Close() }()
+	return f
+}
+
+func (x checker) itemProblems() []Problem {
 	var out []Problem
-	for rs.Next() {
-		var f itemFacts
-		if err := rs.Scan(&f.id, &f.kind, &f.title, &f.status, &f.from, &f.proof, &f.priority, &f.class, &f.effort, &f.target, &f.value, &f.result, &f.rank, &f.path, &f.parentKind, &f.kdepth, &f.hasParent); err != nil {
-			return nil, err
-		}
-		out = append(out, x.checkItem(f)...)
+	for _, r := range x.rows {
+		out = append(out, x.checkItem(x.factsOf(r))...)
 	}
-	if err := rs.Err(); err != nil {
-		return nil, err
-	}
-	paths, err := x.pathProblems()
-	return append(out, paths...), err
+	return append(out, x.pathProblems()...)
 }
 
 func (x checker) checkItem(f itemFacts) []Problem {
@@ -297,27 +328,17 @@ func (x checker) fieldProblems(kind preset.Kind, f itemFacts) []codeMsg {
 	return out
 }
 
-func (x checker) linkProblems() ([]Problem, error) {
-	db, err := x.sqlDB()
-	if err != nil {
-		return nil, err
-	}
-	rs, err := db.QueryContext(context.Background(), `SELECT k.src, k.type, k.dst, s.kind, d.kind
-	  FROM links k JOIN items s ON s.id = k.src LEFT JOIN items d ON d.id = k.dst`)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rs.Close() }()
+// linkProblems finds the links that the preset does not allow between the kinds of their ends.
+func (x checker) linkProblems() []Problem {
 	var out []Problem
-	for rs.Next() {
-		var src, typ, dst, from string
-		var to sql.NullString
-		if err := rs.Scan(&src, &typ, &dst, &from, &to); err != nil {
-			return nil, err
+	for _, l := range x.links {
+		to := ""
+		if k, ok := x.at[l.Dst]; ok {
+			to = x.rows[k].Kind
 		}
-		if rule := x.p.CheckLink(typ, from, to.String); rule != "" {
-			out = append(out, Problem{ID: src, Code: CodeLink, Message: fmt.Sprintf("link %s %s: %s", typ, dst, rule), Preset: true})
+		if rule := x.p.CheckLink(l.Type, x.rows[x.at[l.Src]].Kind, to); rule != "" {
+			out = append(out, Problem{ID: l.Src, Code: CodeLink, Message: fmt.Sprintf("link %s %s: %s", l.Type, l.Dst, rule), Preset: true})
 		}
 	}
-	return out, rs.Err()
+	return out
 }

@@ -2,8 +2,6 @@ package index
 
 import (
 	"cmp"
-	"context"
-	"database/sql"
 	"slices"
 	"strings"
 
@@ -12,8 +10,8 @@ import (
 )
 
 // Build loads the model. A pointer that uses a former ID is loaded as the current ID of the item it means; the
-// model itself is not changed, and a body is rewritten so when it is read. Build lays the items out in Go and opens no database: the tables are made the first
-// time a question needs SQL, and the bodies are read the first time a question needs them.
+// model itself is not changed, and a body is rewritten so when it is read. Build lays the items out in Go, and the bodies are
+// read the first time a question needs them.
 func Build(m *store.Model, p *preset.Preset) (*Index, error) {
 	n, rewrite := m.NormalizedHeads()
 	x := &Index{p: p, m: n, version: m.Version, writes: m.Setting(store.WriteSetting), fetch: m.Bodies, rewrite: rewrite}
@@ -28,12 +26,8 @@ func Build(m *store.Model, p *preset.Preset) (*Index, error) {
 	return x, nil
 }
 
-// Close frees the database, when one was made.
-func (x *Index) Close() {
-	if x.db != nil {
-		_ = x.db.Close()
-	}
-}
+// Close frees what the index holds. An index holds nothing that needs it now; the method stays for its callers.
+func (x *Index) Close() {}
 
 // loadLinks gathers every link, in the order of its source, its type and its target, with the place of the target
 // in the work of the source when the source delivers it. A link that is given twice counts once.
@@ -131,117 +125,4 @@ func (x *Index) refsOf(body string) []string {
 	}
 	slices.Sort(refs)
 	return slices.Compact(refs)
-}
-
-// The tables that the questions in SQL ask. They are made the first time such a question comes.
-const schema = `
-CREATE TABLE items (
-  id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL,
-  status TEXT NOT NULL, priority TEXT NOT NULL, parent TEXT NOT NULL, rank TEXT NOT NULL,
-  filepath TEXT NOT NULL, class TEXT NOT NULL, effort TEXT NOT NULL, stage TEXT NOT NULL, proof TEXT NOT NULL,
-  target TEXT NOT NULL, value TEXT NOT NULL, result TEXT NOT NULL
-);
-CREATE TABLE layout (id TEXT PRIMARY KEY, kdepth INTEGER NOT NULL);
-CREATE TABLE links (src TEXT NOT NULL, type TEXT NOT NULL, dst TEXT NOT NULL, PRIMARY KEY (src, type, dst));
-CREATE TABLE refs (src TEXT NOT NULL, dst TEXT NOT NULL, PRIMARY KEY (src, dst));
-CREATE TABLE former (id TEXT NOT NULL, was TEXT NOT NULL, PRIMARY KEY (id, was));
-CREATE INDEX former_was ON former (was);
-CREATE INDEX links_dst ON links (dst);
-CREATE INDEX refs_dst ON refs (dst);
-CREATE INDEX items_parent ON items (parent);
-`
-
-// sqlDB gives the database, and makes it with every table the first time.
-func (x *Index) sqlDB() (*sql.DB, error) {
-	x.dbOnce.Do(func() {
-		if x.dbErr = x.ensureRefs(); x.dbErr != nil {
-			return
-		}
-		db, err := sql.Open("sqlite", ":memory:")
-		if err != nil {
-			x.dbErr = err
-			return
-		}
-		db.SetMaxOpenConns(1) // every connection to :memory: is a database of its own
-		if x.dbErr = x.fill(context.Background(), db); x.dbErr != nil {
-			_ = db.Close()
-			return
-		}
-		x.db = db
-	})
-	return x.db, x.dbErr
-}
-
-// fill makes the tables and puts every row in them in one transaction.
-func (x *Index) fill(ctx context.Context, db *sql.DB) error {
-	if _, err := db.ExecContext(ctx, schema); err != nil {
-		return err
-	}
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	if err := x.insertAll(ctx, tx); err != nil {
-		_ = tx.Rollback()
-		return err
-	}
-	return tx.Commit()
-}
-
-// insertAll fills the tables from the rows, the links, the former IDs and the references.
-func (x *Index) insertAll(ctx context.Context, tx *sql.Tx) error {
-	ins := inserter{ctx: ctx, tx: tx}
-	for _, r := range x.rows {
-		ins.exec(`INSERT INTO items VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, r.ID, r.Kind, r.Title, r.Summary, r.Status,
-			r.Priority, r.Parent, r.Rank, r.Path, r.Class, r.Effort, r.From, r.Proof, r.Target, r.Value, r.Result)
-		if r.Placed() {
-			ins.exec(`INSERT INTO layout VALUES (?,?)`, r.ID, r.KDepth)
-		}
-	}
-	for _, l := range x.links {
-		ins.exec(`INSERT INTO links VALUES (?,?,?)`, l.Src, l.Type, l.Dst)
-	}
-	for id, was := range x.was {
-		for _, w := range was {
-			ins.exec(`INSERT INTO former VALUES (?,?)`, id, w)
-		}
-	}
-	for dst, srcs := range x.refsTo {
-		for _, src := range srcs {
-			ins.exec(`INSERT OR IGNORE INTO refs VALUES (?,?)`, src, dst)
-		}
-	}
-	return ins.close()
-}
-
-// inserter runs the statements of one transaction, each prepared once. The first error sticks.
-type inserter struct {
-	ctx   context.Context
-	tx    *sql.Tx
-	stmts map[string]*sql.Stmt
-	err   error
-}
-
-func (in *inserter) exec(q string, args ...any) {
-	if in.err != nil {
-		return
-	}
-	st := in.stmts[q]
-	if st == nil {
-		if st, in.err = in.tx.PrepareContext(in.ctx, q); in.err != nil {
-			return
-		}
-		if in.stmts == nil {
-			in.stmts = map[string]*sql.Stmt{}
-		}
-		in.stmts[q] = st
-	}
-	_, in.err = st.ExecContext(in.ctx, args...)
-}
-
-func (in *inserter) close() error {
-	for _, st := range in.stmts {
-		_ = st.Close()
-	}
-	return in.err
 }

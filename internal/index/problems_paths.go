@@ -1,6 +1,7 @@
 package index
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -8,39 +9,61 @@ import (
 	"github.com/jinhuang712/pmo/internal/preset"
 )
 
-// oneProblems finds the second item of a kind that a parent may have only one of.
-func (x checker) oneProblems() ([]Problem, error) {
+// oneProblems finds the second item of a kind that a parent may have only one of. The first is the one of the
+// lowest rank, and then of the lowest ID.
+func (x checker) oneProblems() []Problem {
 	var out []Problem
 	for _, k := range x.p.Kinds {
-		if !k.OnePerParent {
-			continue
-		}
-		first := map[string]string{}
-		err := x.pairsArgs(`SELECT id, parent FROM items WHERE kind = ? AND parent <> '' ORDER BY parent, rank, id`, 2, []any{k.Name},
-			func(v []string) {
-				if f, ok := first[v[1]]; ok {
-					out = append(out, Problem{ID: v[0], Code: CodeOnePerParent, Preset: true,
-						Message: fmt.Sprintf("%s has one %s, and %s is the first", v[1], k.Name, f)})
-					return
-				}
-				first[v[1]] = v[0]
-			})
-		if err != nil {
-			return nil, err
+		if k.OnePerParent {
+			out = append(out, x.secondOnes(k.Name)...)
 		}
 	}
-	return out, nil
+	return out
+}
+
+// secondOnes finds the items of the kind that come after the first of that kind under their parent.
+func (x checker) secondOnes(kind string) []Problem {
+	held := x.childrenOfKind(kind)
+	first := map[string]string{}
+	var out []Problem
+	for _, r := range held {
+		if f, ok := first[r.Parent]; ok {
+			out = append(out, Problem{ID: r.ID, Code: CodeOnePerParent, Preset: true,
+				Message: fmt.Sprintf("%s has one %s, and %s is the first", r.Parent, kind, f)})
+			continue
+		}
+		first[r.Parent] = r.ID
+	}
+	return out
+}
+
+// childrenOfKind gives the items of the kind that name a parent, by parent, rank and ID.
+func (x checker) childrenOfKind(kind string) []Row {
+	var held []Row
+	for _, r := range x.rows {
+		if r.Kind == kind && r.Parent != "" {
+			held = append(held, r)
+		}
+	}
+	slices.SortFunc(held, func(a, b Row) int {
+		return cmp.Or(strings.Compare(a.Parent, b.Parent), strings.Compare(a.Rank, b.Rank), strings.Compare(a.ID, b.ID))
+	})
+	return held
 }
 
 // heldPath is an item that holds a path.
 type heldPath struct{ id, path, kind string }
 
-func (x checker) heldPaths() ([]heldPath, error) {
+// heldPaths gives the items that hold a path, by ID.
+func (x checker) heldPaths() []heldPath {
 	var items []heldPath
-	err := x.pairs(`SELECT id, filepath, kind FROM items WHERE filepath <> '' ORDER BY id`, 3, func(v []string) {
-		items = append(items, heldPath{v[0], v[1], v[2]})
-	})
-	return items, err
+	for _, r := range x.rows {
+		if r.Path != "" {
+			items = append(items, heldPath{r.ID, r.Path, r.Kind})
+		}
+	}
+	slices.SortFunc(items, func(a, b heldPath) int { return strings.Compare(a.id, b.id) })
+	return items
 }
 
 // presetPaths is every path at which a doc of the preset is written: next to the
@@ -99,11 +122,12 @@ func (x checker) attributeProblems(kind preset.Kind, f itemFacts) []codeMsg {
 
 // pathProblems finds a path that two items hold, and a path that a doc of the preset would use. Two paths that differ
 // only in case count as one, since they are one file on macOS and on Windows.
-func (x checker) pathProblems() ([]Problem, error) {
-	items, err := x.heldPaths()
-	if err != nil {
-		return nil, err
-	}
+func (x checker) pathProblems() []Problem {
+	return x.pathProblemsOf(x.heldPaths())
+}
+
+// pathProblemsOf is pathProblems over the items that hold a path, by ID.
+func (x checker) pathProblemsOf(items []heldPath) []Problem {
 	byPath := map[string][]string{}
 	for _, h := range items {
 		key := strings.ToLower(h.path)
@@ -124,5 +148,5 @@ func (x checker) pathProblems() ([]Problem, error) {
 				Message: fmt.Sprintf("path %s is held by %s", h.path, strings.Join(ids, ", "))})
 		}
 	}
-	return out, nil
+	return out
 }

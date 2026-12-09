@@ -197,7 +197,7 @@ link q-loose blocks loose
 link q-next blocks bee
 link q-near blocks ant-part
 `, "batch")
-	want := "  owner: 3 questions hold up work, to bring up one at a time:\n" +
+	want := "  questions: 3 hold up work:\n" +
 		"    q-near  P3  Q near — holds up ant-part\n    q-next  P1  Q next — holds up bee\n    q-loose  P0  Q loose — holds up loose\n"
 	if got := p.pmoOK("summary"); !strings.Contains(got, want) {
 		t.Errorf("summary:\n%s\nwant:\n%s", got, want)

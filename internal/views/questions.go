@@ -36,7 +36,7 @@ func (sc Scope) writeQuestions(out *strings.Builder) {
 	if len(sc.Questions) == 0 {
 		return
 	}
-	fmt.Fprintf(out, "  owner: %s up work, to bring up one at a time:\n", plural(len(sc.Questions), "question holds", "questions hold"))
+	fmt.Fprintf(out, "  questions: %s up work:\n", plural(len(sc.Questions), "holds", "hold"))
 	for _, q := range sc.Questions {
 		priority := q.Priority
 		if priority == "" {

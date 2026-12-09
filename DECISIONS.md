@@ -17,7 +17,8 @@ Decisions
 ├── 9 Only agents run the pmo command — a person reads the dashboard and talks to an agent, so no command is theirs to learn  [agents-run-pmo]
 ├── 10 Goals are objectives, evals and task sets — what we want, what says whether we have it, and what that is run on are looked up and changed at different moments  [goals-have-evals]
 ├── 11 A view is a choice of fields and not a page — each way to look is the same items in another order, so a new one needs no new page  [views-from-fields]
-└── 12 A question reaches the owner in the conversation — the dashboard can only be read, so a question seen there would have to be told to an agent before it could be answered  [ask-in-talk]
+├── 12 The dashboard has no mark for what waits for the owner — the dashboard can only be read, so a question seen there would have to be told to an agent before it could be answered  [no-waiting-mark]
+└── 13 pmo informs, and how an agent works with the user is theirs — pmo keeps, manages and shows information, and the way an agent leads or asks the user is a matter between the two  [informs-only]
 ```
 
 ---
@@ -217,19 +218,42 @@ The list, the board and the matrix stay as three shapes. What they show follows 
 
 ---
 
-<a id="ask-in-talk"></a>
-## 12 A question reaches the owner in the conversation
+<a id="no-waiting-mark"></a>
+## 12 The dashboard has no mark for what waits for the owner
 
-`ask-in-talk`
+`no-waiting-mark`
 
 the dashboard can only be read, so a question seen there would have to be told to an agent before it could be answered
 
 The owner was shown three marks for the dashboard on 2026-12-08 and asked what good it would do to see one.
 
-- **What waits for the owner**: work that stands still at a step that only the owner can take, and can take now. It is a choice, a verdict or a go-ahead.
+- **What waits for the owner**: work that stands still at a step that only the owner can take, and can take now. It is a choice, a verdict or a go-ahead. `pmo summary` lists the questions among them, and how they reach the owner is not for pmo to say, as [pmo informs, and how an agent works with the user is theirs](#informs-only) has it.
 - **Why so narrow**: a real project had 16 open discussions, and 4 of them held up work. A number that is always 16 is soon not seen any more.
 
 Not chosen: a number in the top bar, a block on top of the roadmap, a mark at the checkpoint that is held up, and answering on the dashboard, which would need a program that runs all the time.
+
+**Shapes** (2):
+
+- ✅ [A summary](FEATURES.md#summary)
+- ❔ [The pmo dashboard](FEATURES.md#html-page)
+
+---
+
+<a id="informs-only"></a>
+## 13 pmo informs, and how an agent works with the user is theirs
+
+`informs-only`
+
+pmo keeps, manages and shows information, and the way an agent leads or asks the user is a matter between the two
+
+The owner drew the line on 2026-12-09.
+
+- **pmo does**: keep information, manage it and show it. It may say when something is worth an issue or a decision, and what a good feature looks like, since that is what keeps the information true.
+- **pmo does not**: tell an agent how to do its work, or how to lead, ask or answer the user. That is said in the rules of a project or of the user.
+
+The skill of pmo had a section on when and how to bring the user a question, and `pmo summary` said to bring them up one at a time. Both went. The summary still lists the questions that hold up work, since that is a fact about the project.
+
+Not chosen: one way of asking the user that comes with pmo and is the same in every project.
 
 **Shapes** (2):
 

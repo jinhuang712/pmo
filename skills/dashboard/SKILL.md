@@ -12,11 +12,11 @@ argument-hint: "[the ID of an item to open]"
    pmo dashboard
    ```
 
-2. Show it to the user. They asked for it to be opened, so open it:
+2. Open it:
 
    - The user sits at this machine: `open <path>` on macOS, `xdg-open <path>` on Linux. With an ID as the argument, open the URL `file://<path>#id=<id>`.
    - The user follows from another device, or the machine has no screen: send the file with the tool that sends files to the user, or give its path.
 
-3. Say in one line that it is open. From then on every `pmo` command keeps the page up to date, and the open page loads itself again. After a merge or a landing in git, run `pmo check` in the checkout whose page the user reads, so that the page follows. A copy that was sent stays as it was, so send a new one when it matters.
+From then on every `pmo` command keeps the page up to date, and the open page loads itself again. After a merge or a landing in git, run `pmo check` in the checkout whose page the user reads, so that the page follows. A copy that was sent stays as it was.
 
-When there is no `project.pmo` in this repository or above it, say so, and offer to start one. Run `pmo init` only after a yes.
+When there is no `project.pmo` in this repository or above it, there is no dashboard.

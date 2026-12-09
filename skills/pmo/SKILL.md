@@ -7,9 +7,9 @@ description: pmo is installed on this machine. It keeps a project's goals, featu
 
 A repository with a `project.pmo` at its root keeps its plan there. Agents do all of the writing, and people and agents both read, so write every title and summary for a person who sees it on the dashboard with no other context.
 
-Without a `project.pmo`, the project is not managed by pmo. `pmo init` starts it, and whether to start it is the user's decision.
+Without a `project.pmo`, the project is not managed by pmo, and nothing here applies to it.
 
-**You are the one who runs `pmo`, and the user never does.** The user reads the dashboard and talks to you. So run the command yourself and tell the user what came of it. Never hand the user a `pmo` command, in a reply or in a doc.
+The `pmo` command is made for agents, and the dashboard for people. This skill says what pmo holds and how to keep it true. How you work, and how you talk with the user, is between the two of you.
 
 ## Start
 
@@ -37,7 +37,7 @@ pmo show <id>        one item in full, with its links in both directions
 
 ## Write
 
-- **Record what you learn when you learn it.** A bug, a gap, an idea or a decision that stays in a conversation is lost with it. Search with `pmo find` first, since the item may exist. Something that is broken is a `bug`: `pmo add bug "<title>" --summary "<what happens>"`. A gap or an idea is an `issue`, and a question that only the user can settle is an `issue` with `--class discussion`. A longer text goes into the body, with `--body @<file>` or `--body -` for stdin.
+- **Record what you learn when you learn it.** A bug, a gap, an idea or a decision that stays in a conversation is lost with it. Search with `pmo find` first, since the item may exist. Something that is broken is a `bug`: `pmo add bug "<title>" --summary "<what happens>"`. A gap or an idea is an `issue`, and a question that only the user can settle is an `issue` with `--class discussion`: one question to an item, with its options in the body, and `pmo link <question> blocks <work>` for what stands still until it is answered. The answer closes it, as its `proof`. A longer text goes into the body, with `--body @<file>` or `--body -` for stdin.
 - **Move the status in the commit that earns it.** `claimed` means the work is said to be done. `verified` means a run proved it, and `--proof` or `proof=` says which run. `on-hold` means we chose to wait, and `halted` means something stopped it: link what stopped it with `blocks`.
 - **Keep the why, the rules and the looks.** They are three kinds:
   - A `decision` says why: a choice that shapes what the product does, its reason, and what was not chosen. Link it with `shapes`. "No second level of checkpoints" is one, and "do not push yet" is not.
@@ -50,16 +50,6 @@ pmo show <id>        one item in full, with its links in both directions
 
 Run `pmo check` and `pmo render --check` before a commit, act on a reminder that your work caused, and commit `project.pmo` together with the docs it wrote.
 
-## Bring the user what waits for them
+## Names
 
-The dashboard can only be read, and the user decides in the conversation. So a question reaches them through you. `pmo summary` lists those that hold up work.
-
-- **What counts**: a step that only the user can take and can take now. It is a choice, a verdict on finished work, or a go-ahead for something hard to undo, such as a push. What you can find out yourself is work, and not a question.
-- **When**: the user asks what is next, or you come to work that the question holds up. Do not open a session with it.
-- **How**: one at a time, in the language of the user, with two to four options, the one you recommend first, and the reason. Read up on it before, so that the user only has to choose.
-- **After the answer**: close the question with `status=verified proof="the user, <date>: <the answer>"`, record a `decision` where the answer shapes the product, and go on with the work.
-- **When you record one**: one question to an item, its options in the body, and `pmo link <question> blocks <work>` for what stands still until it is answered. Split an item that holds several.
-
-## Talk about items
-
-Call an item by its title, and add its ID where the reader may act on it, such as "The store works (`store-works`)". A number such as `1.4` changes when items move, so it never stands alone.
+The title of an item is what a person knows it by, and its ID, such as `store-works`, is what a command takes. A number such as `1.4` changes when items move, so it names nothing for long.

@@ -71,7 +71,6 @@ rank: j
 - **Keep the why, the rules and the looks.** A choice that shapes what the product does is a `decision`, a rule that later work must follow is a `design`, and what a person sees is a `screen` with its pictures.
 - **Give an eval its value, its result and its proof in one command, after the run.** The proof names the run, so a reader can tell how old a result is.
 - **Record a finding when it is found.** A bug, a gap or an idea becomes an item with `pmo add` at once, since a finding kept in a conversation is lost with it.
-- **Bring the owner a question in the conversation.** `pmo summary` lists those that hold up work. Ask one when the owner wants to know what is next, or when you come to that work: one at a time, with options and the one you recommend. Then record the answer and go on.
 - **Change a contract in the same commit as the code.** `CLI.md` and `specs/FORMAT.md` are what users and other tools rely on, so the program must never be ahead of them. Change them with `pmo edit`, which sends only the text that changes.
 - **After a merge or a rebase, commit the docs that pmo wrote again.** git can leave a doc one step behind the store. The hooks of `pmo init` write it again and name it. Where there are no hooks, run `pmo render`, and `pmo render --check` says whether a doc is behind.
 
@@ -149,27 +148,6 @@ The owner asked for it on 2026-12-08, with the bar of a Lark table as the exampl
 - A checkpoint and a tag group the list and do not filter it, since they have too many values to lie open. The contents on the left go to one of them.
 
 A choice lives in the address of the page. It cannot be saved under a name.
-
-== ask-in-talk
-kind: decision
-
-title: A question reaches the owner in the conversation
-
-summary: the dashboard can only be read, so a question seen there would have to be told to an agent before it could be answered
-
-rank: zzzzzi
-
-link: shapes pmo-plugin
-
-link: shapes summary
-
----
-The owner was shown three marks for the dashboard on 2026-12-08 and asked what good it would do to see one.
-
-- **What waits for the owner**: work that stands still at a step that only the owner can take, and can take now. It is a choice, a verdict or a go-ahead.
-- **Why so narrow**: a real project had 16 open discussions, and 4 of them held up work. A number that is always 16 is soon not seen any more.
-
-Not chosen: a number in the top bar, a block on top of the roadmap, a mark at the checkpoint that is held up, and answering on the dashboard, which would need a program that runs all the time.
 
 == asking
 kind: feature
@@ -968,9 +946,9 @@ parent: cli-commands
 rank: tj
 
 ---
-Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with its phase and how many of the items it delivers are verified; the item that comes next in it; the next milestone that is not cleared; how many design rules there are, with the advice to read them in full before any work; the questions that wait for the owner; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
+Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with its phase and how many of the items it delivers are verified; the item that comes next in it; the next milestone that is not cleared; how many design rules there are, with the advice to read them in full before any work; the questions that hold up work; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
 
-A question waits for the owner when it is an open `issue` of the class `discussion` that blocks an open item. One that is `on-hold` or `halted` does not wait, and one that an open item blocks cannot be answered yet. One can also wait when all that it blocks belongs to a checkpoint that is still an `idea` and has an open one before it. The question about the nearest checkpoint comes first, then the one with the higher priority. `pmo list --class discussion` prints all of them.
+A question holds up work when it is an open `issue` of the class `discussion` that blocks an open item. Left out are one that is `on-hold` or `halted`, one that an open item blocks, since it cannot be answered yet, and one where all that it blocks belongs to a checkpoint that is still an `idea` and has an open one before it. The question about the nearest checkpoint comes first, then the one with the higher priority. `pmo list --class discussion` prints all of them.
 
 The next item is the first open one in the order of the work that nothing blocks and that is not `on-hold` or `halted`. Where that one has no place in the order, nobody has said what is next, and the line is left out.
 
@@ -2004,6 +1982,29 @@ rank: zo
 ---
 Found on 2026-12-08 by importing the 528 Markdown files of a real project: 92 came back different. 44 had no level-1 heading, such as a README that opens with an HTML banner, and got a title they did not have. 37 had text before the title, such as a comment. 7 had front matter, which must stay the first lines of the file and did not.
 
+== informs-only
+kind: decision
+
+title: pmo informs, and how an agent works with the user is theirs
+
+summary: pmo keeps, manages and shows information, and the way an agent leads or asks the user is a matter between the two
+
+rank: zzzzzr
+
+link: shapes pmo-plugin
+
+link: shapes summary
+
+---
+The owner drew the line on 2026-12-09.
+
+- **pmo does**: keep information, manage it and show it. It may say when something is worth an issue or a decision, and what a good feature looks like, since that is what keeps the information true.
+- **pmo does not**: tell an agent how to do its work, or how to lead, ask or answer the user. That is said in the rules of a project or of the user.
+
+The skill of pmo had a section on when and how to bring the user a question, and `pmo summary` said to bring them up one at a time. Both went. The summary still lists the questions that hold up work, since that is a fact about the project.
+
+Not chosen: one way of asking the user that comes with pmo and is the same in every project.
+
 == issue-doc
 kind: feature
 
@@ -2454,6 +2455,29 @@ priority: P1
 rank: y
 
 link: blocks others-can-use
+
+== no-waiting-mark
+kind: decision
+
+title: The dashboard has no mark for what waits for the owner
+
+summary: the dashboard can only be read, so a question seen there would have to be told to an agent before it could be answered
+
+rank: zzzzzi
+
+was: ask-in-talk
+
+link: shapes html-page
+
+link: shapes summary
+
+---
+The owner was shown three marks for the dashboard on 2026-12-08 and asked what good it would do to see one.
+
+- **What waits for the owner**: work that stands still at a step that only the owner can take, and can take now. It is a choice, a verdict or a go-ahead. `pmo summary` lists the questions among them, and how they reach the owner is not for pmo to say, as [[informs-only]] has it.
+- **Why so narrow**: a real project had 16 open discussions, and 4 of them held up work. A number that is always 16 is soon not seen any more.
+
+Not chosen: a number in the top bar, a block on top of the roadmap, a mark at the checkpoint that is held up, and answering on the dashboard, which would need a program that runs all the time.
 
 == non-ascii-titles
 kind: bug
@@ -3072,9 +3096,10 @@ parent: proposal
 rank: n
 
 ---
-5 things the project refuses to become:
+6 things the project refuses to become:
 
 - **A server or an account**: a local tool has nothing to host, pay for or log in to, and the repo is already the place a team shares.
+- **A guide for how to work**: pmo keeps, manages and shows information, and how an agent works and talks with the user is a matter between the two.
 - **A form to fill in**: every field that no view uses is a cost on every item, which is how a tracker grows until people avoid it.
 - **Generated docs that are edited by hand**: two places to change a fact are two sources of truth, and they drift apart.
 - **A database that callers query raw**: once scripts read the tables, the tables can never change, so the commands are the contract.

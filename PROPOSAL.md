@@ -105,9 +105,10 @@ An item has an ID that never changes. Other items point at the ID. The title, th
 <a id="proposal-what-we-don-t-want"></a>
 ## What we don't want
 
-5 things the project refuses to become:
+6 things the project refuses to become:
 
 - **A server or an account**: a local tool has nothing to host, pay for or log in to, and the repo is already the place a team shares.
+- **A guide for how to work**: pmo keeps, manages and shows information, and how an agent works and talks with the user is a matter between the two.
 - **A form to fill in**: every field that no view uses is a cost on every item, which is how a tracker grows until people avoid it.
 - **Generated docs that are edited by hand**: two places to change a fact are two sources of truth, and they drift apart.
 - **A database that callers query raw**: once scripts read the tables, the tables can never change, so the commands are the contract.

@@ -321,9 +321,10 @@ counts by kind, stage and module
 
 - 🟨 [Views](ROADMAP.md#views)
 
-**Shaped by** (1):
+**Shaped by** (2):
 
-- [A question reaches the owner in the conversation](DECISIONS.md#ask-in-talk)
+- [The dashboard has no mark for what waits for the owner](DECISIONS.md#no-waiting-mark)
+- [pmo informs, and how an agent works with the user is theirs](DECISIONS.md#informs-only)
 
 <a id="saved-queries"></a>
 ### 2.7 Saved queries
@@ -427,9 +428,10 @@ a page that shows the same items to a person
 
 - 🟨 [Views](ROADMAP.md#views)
 
-**Shaped by** (1):
+**Shaped by** (2):
 
 - [Only agents run the pmo command](DECISIONS.md#agents-run-pmo)
+- [The dashboard has no mark for what waits for the owner](DECISIONS.md#no-waiting-mark)
 
 **Drawn by** (4):
 
@@ -920,4 +922,4 @@ a skill named `pmo` that tells an agent the project is managed by pmo, and a ski
 **Shaped by** (2):
 
 - [Only agents run the pmo command](DECISIONS.md#agents-run-pmo)
-- [A question reaches the owner in the conversation](DECISIONS.md#ask-in-talk)
+- [pmo informs, and how an agent works with the user is theirs](DECISIONS.md#informs-only)

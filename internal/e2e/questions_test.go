@@ -29,13 +29,13 @@ link measure blocks too-early
 link too-late blocks done
 link work blocks fly
 `, "batch")
-	want := "  owner: 2 questions hold up work, to bring up one at a time:\n" +
+	want := "  questions: 2 hold up work:\n" +
 		"    how-high  P2  How high — holds up fly, swim\n    how-deep  -  How deep — holds up swim\n  feature:"
 	if got := p.pmoOK("summary"); !strings.Contains(got, want) {
 		t.Errorf("summary:\n%s\nwant:\n%s", got, want)
 	}
 	p.pmoInOK("set how-high status=verified proof=\"the owner: very\"\nset measure status=verified proof=run\nset how-deep status=on-hold\n", "batch")
-	if got, want := p.pmoOK("summary"), "  owner: 1 question holds up work, to bring up one at a time:\n    too-early  -  Too early — holds up swim\n"; !strings.Contains(got, want) {
+	if got, want := p.pmoOK("summary"), "  questions: 1 holds up work:\n    too-early  -  Too early — holds up swim\n"; !strings.Contains(got, want) {
 		t.Errorf("summary:\n%s\nwant:\n%s", got, want)
 	}
 }

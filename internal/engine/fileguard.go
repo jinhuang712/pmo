@@ -73,7 +73,7 @@ func (g fileGuard) refuseTakenDoc(old []render.File, after *index.Index) error {
 }
 
 // handWritten lists the places of the preset's docs, next to the store and in each module, that hold a file pmo did not write.
-// The docs of the plan are left out: pmo writes none of them, so no item can take their place.
+// The docs of the plan that the project does not ask for are left out: pmo does not write them, so no item can take their place.
 func (g fileGuard) handWritten(x *index.Index) ([]string, error) {
 	folders, err := g.folders(x)
 	if err != nil {
@@ -83,7 +83,7 @@ func (g fileGuard) handWritten(x *index.Index) ([]string, error) {
 	for _, folder := range folders {
 		for _, d := range g.p.Docs {
 			name := path.Join(folder, d.File)
-			if !d.Plan && g.holdsOthersFile(name) {
+			if render.Written(x, d) && g.holdsOthersFile(name) {
 				out = append(out, name)
 			}
 		}

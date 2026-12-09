@@ -24,7 +24,15 @@ type Index struct {
 	files    map[string][]string
 	refsOnce sync.Once
 	refsErr  error
+	version  int      // the version of the format of the store
+	writes   []string // the docs of the plan that the project asked to have written, in order
 }
+
+// Version is the version of the format of the store.
+func (x *Index) Version() int { return x.version }
+
+// Writes lists the docs of the plan that the settings of the project ask to have written as files, in order.
+func (x *Index) Writes() []string { return x.writes }
 
 // Row is an item as the read commands show it.
 type Row struct {

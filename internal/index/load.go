@@ -62,7 +62,7 @@ func Build(m *store.Model, p *preset.Preset) (*Index, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1) // every connection to :memory: is a database of its own
-	x := &Index{db: db, p: p}
+	x := &Index{db: db, p: p, version: m.Version, writes: m.Setting(store.WriteSetting)}
 	if err := x.load(m.Normalized()); err != nil {
 		_ = db.Close()
 		return nil, err

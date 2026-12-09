@@ -63,8 +63,8 @@ func (g *gen) fileOf(r index.Row) string {
 		return g.docOfSection(r)
 	}
 	d, _, ok := g.p.DocOf(r.Kind)
-	if !ok || d.Plan {
-		// a doc of the plan is not written, so there is no file to link to
+	if !ok || !Written(g.x, d) {
+		// a doc of the plan that is not written has no file to link to
 		return ""
 	}
 	if r.Module == "" {

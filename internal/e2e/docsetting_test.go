@@ -1,0 +1,153 @@
+package e2e
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func (p *project) exists(name string) bool {
+	_, err := os.Stat(filepath.Join(p.dir, name))
+	return err == nil
+}
+
+// The docs command lists every doc pmo knows, says whether it is written and why.
+func TestDocsListsEveryDocAndWhyItIsWritten(t *testing.T) {
+	p := planProject(t)
+	p.pmoInOK("Notes.", "add", "doc", "Notes", "--id", "notes", "--path", "NOTES.md", "--body", "-")
+	want := "GOALS.md      not written  a doc of the plan\n" +
+		"FEATURES.md   not written  a doc of the plan\n" +
+		"ROADMAP.md    not written  a doc of the plan\n" +
+		"RELEASES.md   not written  a doc of the plan\n" +
+		"ISSUES.md     not written  a doc of the plan\n" +
+		"DECISIONS.md  not written  a doc of the plan\n" +
+		"DESIGNS.md    written      the method writes it\n" +
+		"UIUX.md       written      the method writes it\n" +
+		"NOTES.md      written      written as a doc  [notes]\n"
+	if got := p.pmoOK("docs"); got != want {
+		t.Errorf("docs:\n%s\nwant:\n%s", got, want)
+	}
+	if got := p.pmoOK("docs", "--json"); !strings.Contains(got, `{"file":"ROADMAP.md","written":false,"why":"plan"}`) ||
+		!strings.Contains(got, `{"file":"NOTES.md","written":true,"why":"item","item":"notes"}`) {
+		t.Errorf("docs --json: %s", got)
+	}
+}
+
+func TestADocOfThePlanIsWrittenWhileTheProjectAsksForIt(t *testing.T) {
+	p := planProject(t)
+	p.pmoOK("upgrade")
+	p.pmoOK("link", "a-checkpoint", "delivers", "a-feature")
+	p.pmoInOK("See [[a-checkpoint]] and [[app-checkpoint]].", "add", "doc", "Notes", "--id", "notes", "--path", "NOTES.md", "--body", "-")
+	if got := p.read("NOTES.md"); !strings.Contains(got, "See A checkpoint (`a-checkpoint`)") {
+		t.Fatalf("NOTES.md links a doc that is not written:\n%s", got)
+	}
+	if got := p.pmoOK("docs", "--write", "ROADMAP.md"); got != "ROADMAP.md  written      the project asked for it\n" {
+		t.Errorf("docs --write: %q", got)
+	}
+	if !strings.Contains(p.read("project.pmo"), "pmo 2\n\nwrite: ROADMAP.md\n\n== ") {
+		t.Errorf("the setting is not in the store:\n%s", p.read("project.pmo"))
+	}
+	for _, name := range []string{"ROADMAP.md", "docs/app/ROADMAP.md"} {
+		if !p.exists(name) {
+			t.Errorf("%s was not written", name)
+		}
+	}
+	wantLines(t, p.read("ROADMAP.md"), "# Roadmap")
+	if got := p.read(".gitattributes"); !strings.Contains(got, "ROADMAP.md merge=pmo-doc\n") || !strings.Contains(got, "docs/app/ROADMAP.md merge=pmo-doc\n") {
+		t.Errorf(".gitattributes does not name the roadmap:\n%s", got)
+	}
+	notes := p.read("NOTES.md")
+	if !strings.Contains(notes, "See [A checkpoint](ROADMAP.md#") || !strings.Contains(notes, "[App checkpoint](docs/app/ROADMAP.md#") {
+		t.Errorf("NOTES.md does not link the roadmap:\n%s", notes)
+	}
+	if p.exists("FEATURES.md") {
+		t.Error("a doc of the plan that nobody asked for was written")
+	}
+	p.pmoOK("render", "--check")
+	followsTheStore(t, p)
+	stopsBeingWritten(t, p)
+}
+
+// followsTheStore holds that a doc of the plan that is written follows the store, and that render --check sees one
+// that does not.
+func followsTheStore(t *testing.T, p *project) {
+	t.Helper()
+	p.pmoOK("add", "checkpoint", "Later", "--id", "later")
+	wantLines(t, p.read("ROADMAP.md"), "## 2 Later")
+	p.write("ROADMAP.md", strings.Replace(p.read("ROADMAP.md"), "Later", "Sooner", 1))
+	if r := p.pmo("render", "--check"); r.code != 4 || !strings.Contains(r.out, "ROADMAP.md  out-of-date") {
+		t.Errorf("render --check: %+v", r)
+	}
+	p.pmoOK("render")
+	// asking again changes nothing
+	before := p.read("project.pmo")
+	p.pmoOK("docs", "--write", "ROADMAP.md")
+	if p.read("project.pmo") != before {
+		t.Error("asking twice changed the store")
+	}
+}
+
+// stopsBeingWritten holds that a doc of the plan that the project no longer asks for is removed, with everything
+// that named it.
+func stopsBeingWritten(t *testing.T, p *project) {
+	t.Helper()
+	r := p.pmo("docs", "--no-write", "ROADMAP.md")
+	if r.code != 0 || r.out != "ROADMAP.md  not written  a doc of the plan\n" || !strings.Contains(r.err, "pmo: removed ROADMAP.md") {
+		t.Errorf("docs --no-write: %+v", r)
+	}
+	for _, name := range []string{"ROADMAP.md", "docs/app/ROADMAP.md"} {
+		if p.exists(name) {
+			t.Errorf("%s is still there", name)
+		}
+	}
+	if strings.Contains(p.read(".gitattributes"), "ROADMAP") || strings.Contains(p.read("project.pmo"), "write:") {
+		t.Errorf("the roadmap is still named:\n%s\n%s", p.read(".gitattributes"), p.read("project.pmo"))
+	}
+	if got := p.read("NOTES.md"); !strings.Contains(got, "See A checkpoint (`a-checkpoint`)") {
+		t.Errorf("NOTES.md still links the roadmap:\n%s", got)
+	}
+	p.pmoOK("render", "--check")
+}
+
+func TestOnlyADocOfThePlanCanBeAskedFor(t *testing.T) {
+	p := planProject(t)
+	p.pmoOK("upgrade")
+	before := p.read("project.pmo")
+	for _, name := range []string{"DESIGNS.md", "NOTES.md", "docs/app/ROADMAP.md"} {
+		if r := p.pmo("docs", "--write", name); r.code != 2 || !strings.Contains(r.err, name+" is not a doc of the plan") {
+			t.Errorf("docs --write %s: %+v", name, r)
+		}
+	}
+	if r := p.pmo("docs", "--write", "ROADMAP.md", "--no-write", "FEATURES.md"); r.code != 2 {
+		t.Errorf("both flags: %+v", r)
+	}
+	if p.read("project.pmo") != before {
+		t.Error("a refused request changed the store")
+	}
+}
+
+func TestAStoreOfVersion1HasNoSettings(t *testing.T) {
+	p := planProject(t)
+	before := p.read("project.pmo")
+	r := p.pmo("docs", "--write", "ROADMAP.md")
+	if r.code != 1 || !strings.Contains(r.err, "`pmo upgrade`") {
+		t.Errorf("docs --write on version 1: %+v", r)
+	}
+	if p.read("project.pmo") != before || p.exists("ROADMAP.md") {
+		t.Error("a refused request changed something")
+	}
+}
+
+// A file that pmo did not write is never written over, also when the project asks for a doc of its name.
+func TestAskingForADocDoesNotWriteOverAHandWrittenFile(t *testing.T) {
+	p := planProject(t)
+	p.pmoOK("upgrade")
+	p.write("ROADMAP.md", "my own roadmap\n")
+	if r := p.pmo("docs", "--write", "ROADMAP.md"); r.code != 1 || !strings.Contains(r.err, "ROADMAP.md is a file that pmo did not write") {
+		t.Errorf("docs --write over a hand-written file: %+v", r)
+	}
+	if p.read("ROADMAP.md") != "my own roadmap\n" || strings.Contains(p.read("project.pmo"), "write:") {
+		t.Error("the refused request changed something")
+	}
+}

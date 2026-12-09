@@ -96,6 +96,7 @@ func init() {
 		plain("matrix", "", "print the open features by class and effort", (*call).matrix),
 		plain("dashboard", "", "write one page that shows the project", (*call).dashboard),
 		plain("render", "", "write every doc of the project", (*call).render),
+		plain("docs", "", "list the docs, and choose which docs of the plan are written", (*call).docs),
 		plain("check", "", "list the problems in the store, and remind", (*call).check),
 		plain("conflicts", "", "list what both sides changed in an unmerged store", (*call).conflicts),
 		plain("upgrade", "", "change the store to the newest format", (*call).upgrade),

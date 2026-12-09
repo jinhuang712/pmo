@@ -50,8 +50,9 @@ func Render(x *index.Index, p *preset.Preset) ([]File, error) {
 	return files, nil
 }
 
-// Unwritten lists the files in which an older pmo wrote the docs of the plan: each of them next to the store and
-// in the folder of each module. Render does not make them any more, so a generated one that lies on disk is left over.
+// Unwritten lists the files in which an older pmo wrote the docs of the plan that the project does not ask for: each
+// of them next to the store and in the folder of each module. Render does not make them, so a generated one that
+// lies on disk is left over, from an older pmo or from a setting that was taken away.
 func Unwritten(x *index.Index, p *preset.Preset) ([]string, error) {
 	all, err := x.List(index.Filter{})
 	if err != nil {
@@ -65,7 +66,7 @@ func Unwritten(x *index.Index, p *preset.Preset) ([]string, error) {
 	}
 	var out []string
 	for _, d := range p.Docs {
-		if !d.Plan {
+		if Written(x, d) {
 			continue
 		}
 		for _, folder := range folders {
@@ -73,6 +74,12 @@ func Unwritten(x *index.Index, p *preset.Preset) ([]string, error) {
 		}
 	}
 	return out, nil
+}
+
+// Written reports whether a doc of the preset is written as a file: a doc for readers outside the work always is,
+// and a doc of the plan is when the settings of the project ask for it.
+func Written(x *index.Index, d preset.Doc) bool {
+	return !d.Plan || slices.Contains(x.Writes(), d.File)
 }
 
 // Names lists the names of files.
@@ -126,7 +133,7 @@ func (g *gen) scopeDocs(scope string, all []index.Row) ([]File, error) {
 	var files []File
 	for _, d := range g.p.Docs {
 		parts := g.partsOf(d, scope, all)
-		if d.Plan || len(parts) == 0 {
+		if !Written(g.x, d) || len(parts) == 0 {
 			continue
 		}
 		name := d.File

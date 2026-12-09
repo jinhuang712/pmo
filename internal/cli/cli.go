@@ -6,9 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/jinhuang712/pmo/internal/engine"
 	"io"
 	"strings"
+
+	"github.com/jinhuang712/pmo/internal/engine"
 )
 
 // Version is the version of pmo. The build may set it.

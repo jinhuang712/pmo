@@ -2,11 +2,12 @@ package cli
 
 import (
 	"flag"
-	"github.com/jinhuang712/pmo/internal/engine"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/jinhuang712/pmo/internal/engine"
 )
 
 // call is one run of one command.

@@ -16,7 +16,8 @@ type Question struct {
 }
 
 // questions lists what waits for the owner: an open question that holds up open work. One that is put aside does not
-// wait, and one that is blocked itself cannot be answered yet. A question that holds up nothing can wait too.
+// wait, and one that is blocked itself cannot be answered yet. A question that holds up nothing can wait too, and so
+// can one that holds up only what is still an idea on the road. The nearest work comes first.
 func (s *summarizer) questions(rows []index.Row) []Question {
 	var in []index.Row
 	for _, r := range rows {
@@ -24,9 +25,8 @@ func (s *summarizer) questions(rows []index.Row) []Question {
 			in = append(in, r)
 		}
 	}
-	sortRows(s.p, in)
 	var out []Question
-	for _, r := range in {
+	for _, r := range s.nearFirst(in) {
 		out = append(out, Question{ID: r.ID, Priority: r.Priority, Title: r.Title, HoldsUp: s.road.heldUp(r.ID)})
 	}
 	return out

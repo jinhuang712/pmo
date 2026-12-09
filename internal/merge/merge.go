@@ -147,6 +147,7 @@ var scalars = []scalar{
 	{"result", func(i *store.Item) *string { return &i.Result }},
 	{"parent", func(i *store.Item) *string { return &i.Parent }},
 	{"rank", func(i *store.Item) *string { return &i.Rank }},
+	{"step", func(i *store.Item) *string { return &i.Step }},
 	{"path", func(i *store.Item) *string { return &i.Path }},
 }
 

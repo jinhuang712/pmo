@@ -38,6 +38,7 @@ type Item struct {
 	Result   string // whether that passes
 	Parent   string
 	Rank     string
+	Step     string   // its place in the work of the checkpoint that delivers it
 	Path     string   // where the item is written as a doc; set for the kinds that have one
 	Was      []string // former IDs, each one an ID this item had
 	Tags     []string // free labels that follow the rules of an ID

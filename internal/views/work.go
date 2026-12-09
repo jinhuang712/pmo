@@ -1,0 +1,131 @@
+package views
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/preset"
+)
+
+// Work is how much of what a checkpoint delivers is proven.
+type Work struct {
+	Done int `json:"done"`
+	Of   int `json:"of"`
+}
+
+// WorkOf counts the work of each checkpoint that has some.
+func WorkOf(x *index.Index, p *preset.Preset) (map[string]Work, error) {
+	rows, err := x.List(index.Filter{})
+	if err != nil {
+		return nil, err
+	}
+	links, err := x.Links()
+	if err != nil {
+		return nil, err
+	}
+	out, r := map[string]Work{}, newRoad(p, rows, links)
+	for id := range r.out {
+		if owed := r.owed(id); len(owed) > 0 {
+			out[id] = Work{Done: r.proven(owed), Of: len(owed)}
+		}
+	}
+	return out, nil
+}
+
+// next finds what comes next in a checkpoint: the first open item in the order of its work that nothing stops.
+// Where the first has no place in an order, nobody has said what comes next.
+func (r *road) next(checkpoint string) *OpenItem {
+	for _, row := range r.owed(checkpoint) {
+		if r.p.IsClosed(row.Status) || r.p.IsSide(row.Status) || r.blocked(row.ID) {
+			continue
+		}
+		if row.Step == "" {
+			return nil
+		}
+		return &OpenItem{ID: row.ID, Priority: row.Priority, Status: row.Status, Title: row.Title}
+	}
+	return nil
+}
+
+// checkpointsOf lists the open checkpoints that an item is work for: itself, those that deliver it, or those of the
+// item it sits under.
+func (r *road) checkpointsOf(id string) []index.Row {
+	for seen := map[string]bool{}; id != "" && !seen[id]; id = r.byID[id].EParent {
+		seen[id] = true
+		var out []index.Row
+		for _, cp := range append([]string{id}, r.in[id]...) {
+			if row := r.byID[cp]; row.Kind == r.p.CheckpointKind() && !r.p.IsClosed(row.Status) {
+				out = append(out, row)
+			}
+		}
+		if len(out) > 0 {
+			return out
+		}
+	}
+	return nil
+}
+
+// distance is how far along the road the work is that an item holds up.
+type distance struct {
+	place string // where the nearest checkpoint of that work stands, in tree order; "" when no checkpoint has it
+	far   bool   // all of it belongs to far checkpoints
+}
+
+// isFar reports whether a checkpoint is still an idea with an open one before it. The one that the project is at is
+// near, whatever its stage.
+func (r *road) isFar(cp index.Row) bool {
+	if cp.Status != r.p.FirstStatus() {
+		return false
+	}
+	for _, row := range r.byID {
+		if row.Kind == cp.Kind && row.Module == cp.Module && row.Order < cp.Order && !r.p.IsClosed(row.Status) {
+			return true
+		}
+	}
+	return false
+}
+
+func (r *road) distanceOf(held []string) distance {
+	var d distance
+	planned := false
+	for _, id := range held {
+		in := r.checkpointsOf(id)
+		planned = planned || len(in) == 0
+		for _, cp := range in {
+			if r.isFar(cp) {
+				continue
+			}
+			planned = true
+			if d.place == "" || cp.Order < d.place {
+				d.place = cp.Order
+			}
+		}
+	}
+	d.far = !planned
+	return d
+}
+
+// compare puts near work first, and work that no checkpoint has last.
+func (d distance) compare(other distance) int {
+	if (d.place == "") != (other.place == "") {
+		if other.place == "" {
+			return -1
+		}
+		return 1
+	}
+	return strings.Compare(d.place, other.place)
+}
+
+// nearFirst sorts questions by how near the work is that they hold up, then by priority, and leaves out those that
+// hold up far work only.
+func (s *summarizer) nearFirst(rows []index.Row) []index.Row {
+	at := map[string]distance{}
+	for _, row := range rows {
+		at[row.ID] = s.road.distanceOf(s.road.heldUp(row.ID))
+	}
+	rows = slices.DeleteFunc(rows, func(row index.Row) bool { return at[row.ID].far })
+	sortRows(s.p, rows)
+	slices.SortStableFunc(rows, func(a, b index.Row) int { return at[a.ID].compare(at[b.ID]) })
+	return rows
+}

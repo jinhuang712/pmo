@@ -56,7 +56,7 @@ rank: a0
 - A field is a line `<key>: <value>`. A key is lowercase letters and hyphens. A value is one line with no space at either end, and it is never empty.
 - One empty line stands between two fields, before `---` and between two items. The empty lines let git merge changes to two neighbouring fields.
 - Items are sorted by ID in byte order.
-- Fields are written in this order: `kind`, `title`, `summary`, `status`, `from`, `proof`, `priority`, `class`, `effort`, `target`, `value`, `result`, `parent`, `rank`, `path`, then every `was` sorted by value, then every `tag` sorted by value, then every `file` sorted by value, then every unknown key sorted by key and value, then every `link` sorted by type and target.
+- Fields are written in this order: `kind`, `title`, `summary`, `status`, `from`, `proof`, `priority`, `class`, `effort`, `target`, `value`, `result`, `parent`, `rank`, `step`, `path`, then every `was` sorted by value, then every `tag` sorted by value, then every `file` sorted by value, then every unknown key sorted by key and value, then every `link` sorted by type and target.
 - A field with no value is left out.
 - A key the reader does not know is kept and written back unchanged, so an older pmo does not destroy what a newer one wrote.
 
@@ -100,6 +100,7 @@ Two people can choose the same ID for two different items on two branches. The m
 | `file` | the path of a picture or another file that hangs on the item. It follows the rules of `path`, and the key may repeat. The file itself stays in the repository and not in the store | no |
 | `parent` | the ID of the item it sits under | no |
 | `rank` | its place among the items with the same parent | yes |
+| `step` | its place in the work of the checkpoint that delivers it. It has the form of a rank | no |
 | `link` | `<type> <id>`: a relation to another item. The key may repeat | no |
 | `path` | where the item is written as a doc: a file for a doc, a folder for a module. It is relative to the store, uses `/`, and never holds `..` | no |
 | `was` | a former ID of this item. The key may repeat | no |
@@ -107,6 +108,8 @@ Two people can choose the same ID for two different items on two branches. The m
 Which kinds, statuses and link types exist is the preset's business and not the format's, and so is which kinds have a status or a path. The format accepts any value.
 
 **Rank.** A rank is a string of digits and lowercase letters. Siblings are ordered by rank in byte order, and then by ID when two ranks are equal. A new rank is chosen between its two neighbours, so placing an item never changes another item. Two branches can give two items the same rank, and the ID then settles the order the same way for everyone.
+
+**Step.** The work of a checkpoint is ordered by `step`. An item that has none comes after those that have one, in tree order. Two items with the same step stand in tree order too.
 
 ---
 

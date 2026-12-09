@@ -141,22 +141,8 @@ func sortRows(p *preset.Preset, rows []index.Row) {
 		if c := cmp.Compare(rank(a), rank(b)); c != 0 {
 			return c
 		}
-		return orderOf(a, b)
+		return index.CompareTree(a, b)
 	})
-}
-
-// orderOf compares two items in tree order, the items that are not in the tree last.
-func orderOf(a, b index.Row) int {
-	switch {
-	case a.Placed() != b.Placed():
-		if a.Placed() {
-			return -1
-		}
-		return 1
-	case a.Order != b.Order:
-		return strings.Compare(a.Order, b.Order)
-	}
-	return strings.Compare(a.ID, b.ID)
 }
 
 // keyer says which group of a block an item is in, and the order of the groups.

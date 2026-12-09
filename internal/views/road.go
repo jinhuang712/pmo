@@ -63,6 +63,9 @@ func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 			r.pass[l.Src] = append(r.pass[l.Src], l.Dst)
 		}
 	}
+	for _, work := range r.out {
+		slices.SortStableFunc(work, func(a, b string) int { return index.CompareWork(r.byID[a], r.byID[b]) })
+	}
 	return r
 }
 

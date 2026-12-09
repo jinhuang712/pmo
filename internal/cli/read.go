@@ -1,10 +1,13 @@
 package cli
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
+	"github.com/jinhuang712/pmo/internal/views"
 )
 
 func orDash(s string) string {
@@ -32,7 +35,8 @@ func checkValues(what string, vals, known []string) error {
 type listFlags struct {
 	kinds, statuses, priorities stringList
 	classes, efforts, tags      stringList
-	in                          string
+	in, checkpoint              string
+	open                        bool
 }
 
 func (c *call) list() error {
@@ -45,6 +49,8 @@ func (c *call) list() error {
 	c.fs.Var(&lf.efforts, "effort", "keep items with this effort")
 	c.fs.Var(&lf.tags, "tag", "keep items with this tag")
 	c.fs.StringVar(&lf.in, "in", "", "keep the descendants of this item")
+	c.fs.StringVar(&lf.checkpoint, "checkpoint", "", "keep what this checkpoint delivers, in the order of its work")
+	c.fs.BoolVar(&lf.open, "open", false, "keep the items that are not done and not put away")
 	pos, err := c.parse()
 	if err != nil {
 		return err
@@ -86,6 +92,14 @@ func (c *call) printList(x *index.Index, lf listFlags) error {
 	if err != nil {
 		return err
 	}
+	if lf.open {
+		rows = slices.DeleteFunc(rows, func(r index.Row) bool { return r.Status == "" || c.p.IsClosed(r.Status) })
+	}
+	if lf.checkpoint != "" {
+		if rows, err = c.workAmong(x, rows, lf.checkpoint); err != nil {
+			return err
+		}
+	}
 	if c.json {
 		return c.printJSON(nonNil(rows))
 	}
@@ -93,6 +107,26 @@ func (c *call) printList(x *index.Index, lf listFlags) error {
 		c.printf("%s  %s  %s  %s  %s  %s\n", r.ID, r.NumberOrMark(), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title)
 	}
 	return nil
+}
+
+// workAmong keeps the rows that a checkpoint delivers, in the order of its work.
+func (c *call) workAmong(x *index.Index, rows []index.Row, ref string) ([]index.Row, error) {
+	cp, err := c.namedCheckpoint(x, "--checkpoint", ref)
+	if err != nil {
+		return nil, err
+	}
+	edges, err := x.LinksOut(cp.ID)
+	if err != nil {
+		return nil, err
+	}
+	var out []index.Row
+	for _, e := range edges {
+		at := slices.IndexFunc(rows, func(r index.Row) bool { return r.ID == e.OtherID })
+		if e.Type == c.p.DeliveryLink && at >= 0 {
+			out = append(out, rows[at])
+		}
+	}
+	return out, nil
 }
 
 func nonNil[T any](s []T) []T {
@@ -106,6 +140,7 @@ func nonNil[T any](s []T) []T {
 type treeNode struct {
 	index.Row
 	Body     string      `json:"body,omitempty"` // with --full
+	Work     *views.Work `json:"work,omitempty"` // of a checkpoint
 	Children []*treeNode `json:"children"`
 }
 
@@ -148,6 +183,13 @@ func (c *call) gatherTree(x *index.Index, ask treeAsk) ([]*treeNode, error) {
 		return nil, err
 	}
 	roots := buildTree(rows)
+	if slices.ContainsFunc(rows, func(r index.Row) bool { return r.Kind == c.p.CheckpointKind() }) {
+		work, err := views.WorkOf(x, c.p)
+		if err != nil {
+			return nil, err
+		}
+		fillWork(work, roots)
+	}
 	if !ask.full {
 		return roots, nil
 	}
@@ -184,7 +226,7 @@ func (c *call) printByModule(x *index.Index, roots []*treeNode) error {
 			if err != nil || !ok {
 				return fail("module %s vanished", module)
 			}
-			c.printf("%s\n", c.treeLine(m))
+			c.printf("%s\n", c.treeLine(&treeNode{Row: m}))
 			level = 1
 		}
 		c.printTree(groups[module], level)
@@ -194,11 +236,21 @@ func (c *call) printByModule(x *index.Index, roots []*treeNode) error {
 
 func (c *call) printTree(ns []*treeNode, level int) {
 	for _, n := range ns {
-		c.printf("%s%s\n", strings.Repeat("  ", level), c.treeLine(n.Row))
+		c.printf("%s%s\n", strings.Repeat("  ", level), c.treeLine(n))
 		if n.Body != "" {
 			c.printf("\n%s\n\n", n.Body)
 		}
 		c.printTree(n.Children, level+1)
+	}
+}
+
+// fillWork gives each checkpoint of the tree the count of its work.
+func fillWork(work map[string]views.Work, ns []*treeNode) {
+	for _, n := range ns {
+		if w, ok := work[n.ID]; ok {
+			n.Work = &w
+		}
+		fillWork(work, n.Children)
 	}
 }
 
@@ -258,13 +310,16 @@ func buildTree(rows []index.Row) []*treeNode {
 	return roots
 }
 
-func (c *call) treeLine(r index.Row) string {
+func (c *call) treeLine(r *treeNode) string {
 	s := r.Label()
 	if mark := r.Mark(c.p); mark != "" {
 		s = mark + " " + s
 	}
 	if r.Summary != "" {
 		s += " — " + r.Summary
+	}
+	if r.Work != nil {
+		s += fmt.Sprintf("  %d of %d verified", r.Work.Done, r.Work.Of)
 	}
 	return s + "  [" + r.ID + "]"
 }

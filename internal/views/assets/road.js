@@ -2,7 +2,7 @@
 // The road starts where the project stands now and runs on to what is ahead, on a broken line. What is reached follows, quieter.
 (function () {
   "use strict";
-  const { h, add, state, hashFor, isClosed, isOpen, isAway, ofKind, out, into, openFirst, plural, P } = PMO;
+  const { h, add, state, hashFor, isClosed, isOpen, isAway, ofKind, out, into, plural, P } = PMO;
   const { row, parent, block, awayBlocks, icon, statusIcon, ring, empty, verified, place } = PMO;
   const NODE = 28, SMALL = 16;
   const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
@@ -10,6 +10,8 @@
   /* ---- what a checkpoint holds, and how far it is ---- */
   // What was dropped or archived is not owed, so it does not count.
   function progress(cp) { const fs = out(cp, "delivers").filter((f) => !isAway(f)); return { fs, done: verified(fs) }; }
+  // Open first, and else in the order of the work, in which pmo gives what a checkpoint delivers.
+  function inOrder(items) { return items.toSorted((a, b) => isClosed(a.status) - isClosed(b.status)); }
   function blockers(it) { return into(it, "blocks").filter(isOpen); }
   function share(cp) {
     const { fs, done } = progress(cp);
@@ -52,14 +54,14 @@
     const { fs } = progress(cp), gone = out(cp, "delivers").filter(isAway);
     const rows = (items, kind) => items.map((it) => row(it, { kind: it.kind !== kind })), look = (one, many) => ({ cls: "head-block", box: true, one, many });
     const still = (s) => fs.filter((f) => f.status === s), moving = fs.filter((f) => f.status !== "on-hold" && f.status !== "halted");
-    const wrong = (f) => f.kind === "issue" || f.kind === "bug", of = (kind, test) => rows(openFirst(moving.filter(test)), kind);
+    const wrong = (f) => f.kind === "issue" || f.kind === "bug", of = (kind, test) => rows(inOrder(moving.filter(test)), kind);
     return [
       block(cp.id + ":blockers", icon("issues"), rows(blockers(cp)), look("blocker", "blockers")),
       PMO.goalBlocks(cp),
       block(cp.id + ":halted", statusIcon("halted"), rows(still("halted")), look("halted")),
       block(cp.id + ":on-hold", statusIcon("on-hold"), rows(still("on-hold")), look("on hold")),
       block(cp.id + ":features", icon("features"), of("feature", (f) => f.kind !== "task" && !wrong(f)), look("feature", "features")),
-      block(cp.id + ":issues", icon("issues"), openFirst(moving.filter(wrong)).map((it) => row(it)), look("issue", "issues")),
+      block(cp.id + ":issues", icon("issues"), inOrder(moving.filter(wrong)).map((it) => row(it)), look("issue", "issues")),
       block(cp.id + ":tasks", icon("tasks"), of("task", (f) => f.kind === "task"), look("task", "tasks")),
       awayBlocks(cp.id, gone, (it) => row(it, { kind: true }), { cls: "head-block", box: true })];
   }

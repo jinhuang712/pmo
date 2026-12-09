@@ -3,6 +3,7 @@
 package render
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -192,7 +193,8 @@ func newGen(x *index.Index, p *preset.Preset, all []index.Row) (*gen, error) {
 }
 
 // edges groups the links by the item they start at and the item they end at, in the order of a list of links:
-// by type, then in tree order of the other item, with the items that are not in the tree last.
+// by type, then in tree order of the other item, with the items that are not in the tree last. What a checkpoint
+// delivers comes in the order of its work.
 func (g *gen) edges(links []index.LinkRow) (out, in map[string][]index.Edge) {
 	out, in = map[string][]index.Edge{}, map[string][]index.Edge{}
 	for _, l := range links {
@@ -203,25 +205,18 @@ func (g *gen) edges(links []index.LinkRow) (out, in map[string][]index.Edge) {
 	}
 	for _, m := range []map[string][]index.Edge{out, in} {
 		for _, list := range m {
-			slices.SortStableFunc(list, compareEdges)
+			slices.SortStableFunc(list, g.compareEdges)
 		}
 	}
 	return out, in
 }
 
-func compareEdges(a, b index.Edge) int {
-	switch {
-	case a.Type != b.Type:
-		return strings.Compare(a.Type, b.Type)
-	case a.Other.Placed() != b.Other.Placed():
-		if a.Other.Placed() {
-			return -1
-		}
-		return 1
-	case a.Other.Order != b.Other.Order:
-		return strings.Compare(a.Other.Order, b.Other.Order)
+func (g *gen) compareEdges(a, b index.Edge) int {
+	order := index.CompareTree
+	if a.Type == g.p.DeliveryLink && !a.Missing() && !b.Missing() {
+		order = index.CompareWork
 	}
-	return strings.Compare(a.OtherID, b.OtherID)
+	return cmp.Or(strings.Compare(a.Type, b.Type), order(a.Other, b.Other), strings.Compare(a.OtherID, b.OtherID))
 }
 
 // forest arranges rows, which are in tree order, under their parents. A row

@@ -128,6 +128,21 @@ Changes where an item sits and changes no other item.
 
 An item cannot move under itself or under one of its own descendants. Prints `<id>  <number>  <title>` with the item's new number.
 
+<a id="cli-pmo-plan"></a>
+### ✅ `pmo plan <id>...`
+
+Puts work in a checkpoint, at its place in the order of that work. The checkpoint then delivers the items, and no other checkpoint of the same module does, so one command moves work along the road.
+
+| Flag | Does |
+|---|---|
+| `--in <checkpoint>` | names the checkpoint. Without it, it is the one that delivers the item to stand next to, or with `--first` the one that delivers the first item |
+| `--before <id>` · `--after <id>` | puts the items next to that one, in the order in which they are given |
+| `--first` | puts them at the start |
+
+Without a place, an item that is new in the checkpoint goes to the work that has no order yet, which comes last and stands in tree order. One that is there already keeps its place. `pmo unlink` takes an item out of a checkpoint.
+
+Prints `<id>  <checkpoint>  <title>` for each item.
+
 <a id="cli-pmo-link-id-type-id-pmo-unlink-id"></a>
 ### ✅ `pmo link <id> <type> <id>` · `pmo unlink <id> <type> <id>`
 
@@ -154,7 +169,7 @@ Prints `<id>  <files in order>`.
 <a id="cli-pmo-batch"></a>
 ### ✅ `pmo batch`
 
-Runs several commands in one step. It reads stdin, one command a line, written as on a command line without the word `pmo` and with the same quoting as a shell. An empty line and a line that starts with `#` are skipped. The commands are those that change the store: `add`, `set`, `edit`, `move`, `link`, `unlink`, `tag`, `untag`, `attach`, `detach`, `rename` and `rm`. A body comes from `--body @<file>`, since stdin is taken.
+Runs several commands in one step. It reads stdin, one command a line, written as on a command line without the word `pmo` and with the same quoting as a shell. An empty line and a line that starts with `#` are skipped. The commands are those that change the store: `add`, `set`, `edit`, `move`, `plan`, `link`, `unlink`, `tag`, `untag`, `attach`, `detach`, `rename` and `rm`. A body comes from `--body @<file>`, since stdin is taken.
 
 The store is locked, read and written once, and the docs are written once. When one command fails, nothing is written, and stderr gives the line number and the reason.
 
@@ -181,6 +196,8 @@ Prints one line for each item, `<id>  <number>  <status>  <priority>  <kind>  <t
 |---|---|
 | `--kind <k>` · `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--tag <t>` | items with that value. A flag may repeat, and a comma separates several values |
 | `--in <id>` | that item's descendants |
+| `--checkpoint <id>` | what that checkpoint delivers, in the order of its work |
+| `--open` | items with a status that are not done and not put away |
 
 <a id="cli-pmo-find"></a>
 ### ✅ `pmo find <text>`
@@ -190,7 +207,7 @@ Searches titles, summaries and bodies for the words of `<text>`. Prints two line
 <a id="cli-pmo-tree-kind"></a>
 ### ✅ `pmo tree [<kind>]`
 
-Prints the items as an outline, each line with the status mark, the number, the title, the summary and the ID. With a kind, only that kind's tree. `--in <id>` prints one branch. `--full` prints the body of each item under its line, so `pmo tree design --full` gives every rule in one call.
+Prints the items as an outline, each line with the status mark, the number, the title, the summary and the ID. A checkpoint also says how many of the items it delivers are verified. With a kind, only that kind's tree. `--in <id>` prints one branch. `--full` prints the body of each item under its line, so `pmo tree design --full` gives every rule in one call.
 
 <a id="cli-pmo-board"></a>
 ### ✅ `pmo board [<kind>...]`
@@ -206,9 +223,11 @@ Prints the items by stage: one block for each status of the preset that has item
 <a id="cli-pmo-summary"></a>
 ### ✅ `pmo summary`
 
-Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with its phase and how many of the items it delivers are verified; the next milestone that is not cleared; how many design rules there are, with the advice to read them in full before any work; the questions that wait for the owner; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
+Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with its phase and how many of the items it delivers are verified; the item that comes next in it; the next milestone that is not cleared; how many design rules there are, with the advice to read them in full before any work; the questions that wait for the owner; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
 
-A question waits for the owner when it is an open `issue` of the class `discussion` that blocks an open item. One that is `on-hold` or `halted` does not wait, and one that an open item blocks cannot be answered yet. The others can wait, and `pmo list --class discussion` prints all of them.
+A question waits for the owner when it is an open `issue` of the class `discussion` that blocks an open item. One that is `on-hold` or `halted` does not wait, and one that an open item blocks cannot be answered yet. One can also wait when all that it blocks belongs to a checkpoint that is still an `idea` and has an open one before it. The question about the nearest checkpoint comes first, then the one with the higher priority. `pmo list --class discussion` prints all of them.
+
+The next item is the first open one in the order of the work that nothing blocks and that is not `on-hold` or `halted`. Where that one has no place in the order, nobody has said what is next, and the line is left out.
 
 The phase of a checkpoint is read from its work, so nobody has to keep it up to date:
 

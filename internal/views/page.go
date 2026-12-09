@@ -168,11 +168,9 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 		return nil, err
 	}
 	d := &pageData{Project: in.Project, Generated: in.Now.Format("2006-01-02 15:04"), Preset: presetData(p)}
-	edges := map[string][]pageEdge{}
-	for _, l := range links {
-		edges[l.Src] = append(edges[l.Src], pageEdge{Type: l.Type, Target: l.Dst})
-	}
-	road, album, folders := newRoad(p, rows, links), &album{dir: in.Dir, shown: map[string]string{}}, foldersOf(rows)
+	road := newRoad(p, rows, links)
+	edges := road.pageEdges(links)
+	album, folders := &album{dir: in.Dir, shown: map[string]string{}}, foldersOf(rows)
 	d.Pictures = album.shown
 	for _, r := range rows {
 		it := pageItem{ID: r.ID, Kind: r.Kind, Title: r.Title, Summary: r.Summary, Status: r.Status, From: r.From, Proof: r.Proof, Priority: r.Priority,
@@ -185,6 +183,22 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 		d.Items = append(d.Items, it)
 	}
 	return d, fillWas(x, d)
+}
+
+// pageEdges lists the links of each item, with what a checkpoint delivers in the order of its work.
+func (r *road) pageEdges(links []index.LinkRow) map[string][]pageEdge {
+	edges := map[string][]pageEdge{}
+	for _, l := range links {
+		if l.Type != r.p.DeliveryLink {
+			edges[l.Src] = append(edges[l.Src], pageEdge{Type: l.Type, Target: l.Dst})
+		}
+	}
+	for src, work := range r.out {
+		for _, dst := range work {
+			edges[src] = append(edges[src], pageEdge{Type: r.p.DeliveryLink, Target: dst})
+		}
+	}
+	return edges
 }
 
 // foldersOf gives the folder of the doc that each item is written in. An item comes after the one it sits under.

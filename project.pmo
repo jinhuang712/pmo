@@ -258,7 +258,9 @@ kind: issue
 
 title: Moving work to another checkpoint takes two commands
 
-status: building
+status: verified
+
+proof: TestPlanMovesWorkToAnotherCheckpoint
 
 priority: P2
 
@@ -276,7 +278,9 @@ kind: issue
 
 title: The work of a checkpoint has no order
 
-status: building
+status: verified
+
+proof: TestPlanPutsTheWorkOfACheckpointInOrder
 
 priority: P1
 
@@ -294,7 +298,9 @@ kind: issue
 
 title: No command shows the open work of a checkpoint
 
-status: building
+status: verified
+
+proof: TestTheSummaryAndTheTreeSayHowFarTheWorkIs
 
 priority: P1
 
@@ -600,7 +606,7 @@ parent: cli-commands
 rank: pj
 
 ---
-Runs several commands in one step. It reads stdin, one command a line, written as on a command line without the word `pmo` and with the same quoting as a shell. An empty line and a line that starts with `#` are skipped. The commands are those that change the store: `add`, `set`, `edit`, `move`, `link`, `unlink`, `tag`, `untag`, `attach`, `detach`, `rename` and `rm`. A body comes from `--body @<file>`, since stdin is taken.
+Runs several commands in one step. It reads stdin, one command a line, written as on a command line without the word `pmo` and with the same quoting as a shell. An empty line and a line that starts with `#` are skipped. The commands are those that change the store: `add`, `set`, `edit`, `move`, `plan`, `link`, `unlink`, `tag`, `untag`, `attach`, `detach`, `rename` and `rm`. A body comes from `--body @<file>`, since stdin is taken.
 
 The store is locked, read and written once, and the docs are written once. When one command fails, nothing is written, and stderr gives the line number and the reason.
 
@@ -795,6 +801,8 @@ Prints one line for each item, `<id>  <number>  <status>  <priority>  <kind>  <t
 |---|---|
 | `--kind <k>` · `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--tag <t>` | items with that value. A flag may repeat, and a comma separates several values |
 | `--in <id>` | that item's descendants |
+| `--checkpoint <id>` | what that checkpoint delivers, in the order of its work |
+| `--open` | items with a status that are not done and not put away |
 
 == cli-pmo-matrix
 kind: section
@@ -851,6 +859,28 @@ Changes where an item sits and changes no other item.
 | `--kind <k>` | makes it an item of that kind on the way, such as a `section` of an imported doc that becomes a `feature`. An item that had no status starts at the first one when its new kind has a status |
 
 An item cannot move under itself or under one of its own descendants. Prints `<id>  <number>  <title>` with the item's new number.
+
+== cli-pmo-plan
+kind: section
+
+title: ✅ `pmo plan <id>...`
+
+parent: cli-commands
+
+rank: oi
+
+---
+Puts work in a checkpoint, at its place in the order of that work. The checkpoint then delivers the items, and no other checkpoint of the same module does, so one command moves work along the road.
+
+| Flag | Does |
+|---|---|
+| `--in <checkpoint>` | names the checkpoint. Without it, it is the one that delivers the item to stand next to, or with `--first` the one that delivers the first item |
+| `--before <id>` · `--after <id>` | puts the items next to that one, in the order in which they are given |
+| `--first` | puts them at the start |
+
+Without a place, an item that is new in the checkpoint goes to the work that has no order yet, which comes last and stands in tree order. One that is there already keeps its place. `pmo unlink` takes an item out of a checkpoint.
+
+Prints `<id>  <checkpoint>  <title>` for each item.
 
 == cli-pmo-rename-id-new-id
 kind: section
@@ -938,9 +968,11 @@ parent: cli-commands
 rank: tj
 
 ---
-Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with its phase and how many of the items it delivers are verified; the next milestone that is not cleared; how many design rules there are, with the advice to read them in full before any work; the questions that wait for the owner; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
+Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first one in order that is open, with its phase and how many of the items it delivers are verified; the item that comes next in it; the next milestone that is not cleared; how many design rules there are, with the advice to read them in full before any work; the questions that wait for the owner; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
 
-A question waits for the owner when it is an open `issue` of the class `discussion` that blocks an open item. One that is `on-hold` or `halted` does not wait, and one that an open item blocks cannot be answered yet. The others can wait, and `pmo list --class discussion` prints all of them.
+A question waits for the owner when it is an open `issue` of the class `discussion` that blocks an open item. One that is `on-hold` or `halted` does not wait, and one that an open item blocks cannot be answered yet. One can also wait when all that it blocks belongs to a checkpoint that is still an `idea` and has an open one before it. The question about the nearest checkpoint comes first, then the one with the higher priority. `pmo list --class discussion` prints all of them.
+
+The next item is the first open one in the order of the work that nothing blocks and that is not `on-hold` or `halted`. Where that one has no place in the order, nobody has said what is next, and the line is left out.
 
 The phase of a checkpoint is read from its work, so nobody has to keep it up to date:
 
@@ -978,7 +1010,7 @@ parent: cli-commands
 rank: t
 
 ---
-Prints the items as an outline, each line with the status mark, the number, the title, the summary and the ID. With a kind, only that kind's tree. `--in <id>` prints one branch. `--full` prints the body of each item under its line, so `pmo tree design --full` gives every rule in one call.
+Prints the items as an outline, each line with the status mark, the number, the title, the summary and the ID. A checkpoint also says how many of the items it delivers are verified. With a kind, only that kind's tree. `--in <id>` prints one branch. `--full` prints the body of each item under its line, so `pmo tree design --full` gives every rule in one call.
 
 == cli-pmo-version
 kind: section
@@ -1454,7 +1486,9 @@ kind: issue
 
 title: The summary brings up questions about far work first
 
-status: building
+status: verified
+
+proof: TestTheSummaryBringsUpTheNearestQuestionFirst
 
 priority: P2
 
@@ -1606,6 +1640,7 @@ rank: k
 | `file` | the path of a picture or another file that hangs on the item. It follows the rules of `path`, and the key may repeat. The file itself stays in the repository and not in the store | no |
 | `parent` | the ID of the item it sits under | no |
 | `rank` | its place among the items with the same parent | yes |
+| `step` | its place in the work of the checkpoint that delivers it. It has the form of a rank | no |
 | `link` | `<type> <id>`: a relation to another item. The key may repeat | no |
 | `path` | where the item is written as a doc: a file for a doc, a folder for a module. It is relative to the store, uses `/`, and never holds `..` | no |
 | `was` | a former ID of this item. The key may repeat | no |
@@ -1613,6 +1648,8 @@ rank: k
 Which kinds, statuses and link types exist is the preset's business and not the format's, and so is which kinds have a status or a path. The format accepts any value.
 
 **Rank.** A rank is a string of digits and lowercase letters. Siblings are ordered by rank in byte order, and then by ID when two ranks are equal. A new rank is chosen between its two neighbours, so placing an item never changes another item. Two branches can give two items the same rank, and the ID then settles the order the same way for everyone.
+
+**Step.** The work of a checkpoint is ordered by `step`. An item that has none comes after those that have one, in tree order. Two items with the same step stand in tree order too.
 
 ---
 
@@ -1759,7 +1796,7 @@ rank: a0
 - A field is a line `<key>: <value>`. A key is lowercase letters and hyphens. A value is one line with no space at either end, and it is never empty.
 - One empty line stands between two fields, before `---` and between two items. The empty lines let git merge changes to two neighbouring fields.
 - Items are sorted by ID in byte order.
-- Fields are written in this order: `kind`, `title`, `summary`, `status`, `from`, `proof`, `priority`, `class`, `effort`, `target`, `value`, `result`, `parent`, `rank`, `path`, then every `was` sorted by value, then every `tag` sorted by value, then every `file` sorted by value, then every unknown key sorted by key and value, then every `link` sorted by type and target.
+- Fields are written in this order: `kind`, `title`, `summary`, `status`, `from`, `proof`, `priority`, `class`, `effort`, `target`, `value`, `result`, `parent`, `rank`, `step`, `path`, then every `was` sorted by value, then every `tag` sorted by value, then every `file` sorted by value, then every unknown key sorted by key and value, then every `link` sorted by type and target.
 - A field with no value is left out.
 - A key the reader does not know is kept and written back unchanged, so an older pmo does not destroy what a newer one wrote.
 

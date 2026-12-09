@@ -44,7 +44,7 @@ pmo show <id>        one item in full, with its links in both directions
   - A `design` is a rule that all later work must follow.
   - A `screen` is what a person sees in one place: the options that were tried, the verdict on each, and the pictures, which `pmo attach` hangs on it. Link it with `draws` to its feature.
 - **Keep the goals measured.** An `objective` says what the project wants, and the `eval` items under it say whether it is reached. After a run, give the eval its `value=`, `result=met` or `result=missed`, and `proof=` in one command. A `taskset` is the work that evals run on, and `serves` links it to them. `pmo link <checkpoint> must-pass <eval>` holds a checkpoint to an eval, and `watches` only shows it there.
-- **Put a feature on the road.** `pmo link <checkpoint> delivers <feature>` says when it comes. Work that no user sees and that a delivery needs, such as CI or building an eval, is a `task` that the checkpoint delivers too.
+- **Put a feature on the road.** `pmo plan <feature> --in <checkpoint>` says when it comes, and takes it out of the checkpoint it was in. `--first`, `--before <id>` and `--after <id>` put the work of a checkpoint in order, and `pmo list --checkpoint <id> --open` prints what is left of it. Work that no user sees and that a delivery needs, such as CI or building an eval, is a `task` that the checkpoint delivers too.
 - **Link what belongs together.** `pmo link <id> blocks <id>` and its siblings are what let a person follow the project from one item to the next.
 - **Change the store and the generated docs with the `pmo` command only.** A hand edit to `project.pmo` can break the order that makes git merges clean, and a hand edit to a generated doc is lost at the next write.
 

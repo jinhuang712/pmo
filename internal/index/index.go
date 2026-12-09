@@ -51,6 +51,8 @@ type Row struct {
 	Files  []string `json:"files,omitempty"`
 	Parent string   `json:"parent,omitempty"`
 	Rank   string   `json:"rank"`
+	// Step is the place of the item in the work of the checkpoint that delivers it, and empty when it has none.
+	Step string `json:"step,omitempty"`
 	// Path is where the item is written as a doc, for a kind that has a path.
 	Path string `json:"path,omitempty"`
 	// Module is the module the item belongs to, and empty for an item under none.
@@ -106,11 +108,11 @@ func (r Row) NumberOrMark() string {
 
 // targets lists where a query puts the columns of rowCols.
 func (r *Row) targets() []any {
-	return []any{&r.ID, &r.Number, &r.Kind, &r.Title, &r.Summary, &r.Status, &r.From, &r.Proof, &r.Priority, &r.Class, &r.Effort, &r.Target, &r.Value, &r.Result, &r.Parent, &r.Rank, &r.Path,
+	return []any{&r.ID, &r.Number, &r.Kind, &r.Title, &r.Summary, &r.Status, &r.From, &r.Proof, &r.Priority, &r.Class, &r.Effort, &r.Target, &r.Value, &r.Result, &r.Parent, &r.Rank, &r.Step, &r.Path,
 		&r.EParent, &r.Depth, &r.Module, &r.KDepth, &r.Order}
 }
 
-const rowCols = `i.id, COALESCE(l.num,''), i.kind, i.title, i.summary, i.status, i.stage, i.proof, i.priority, i.class, i.effort, i.target, i.value, i.result, i.parent, i.rank, i.filepath,
+const rowCols = `i.id, COALESCE(l.num,''), i.kind, i.title, i.summary, i.status, i.stage, i.proof, i.priority, i.class, i.effort, i.target, i.value, i.result, i.parent, i.rank, i.step, i.filepath,
  COALESCE(l.parent,''), COALESCE(l.depth,0), COALESCE(l.module,''), COALESCE(l.kdepth,0), COALESCE(l.path,'')`
 
 const rowFrom = ` FROM items i LEFT JOIN layout l ON l.id = i.id`
@@ -290,14 +292,17 @@ func (x *Index) edges(q string, args ...any) ([]Edge, error) {
 }
 
 const edgeCols = `COALESCE(i.id,''), COALESCE(l.num,''), COALESCE(i.kind,''), COALESCE(i.title,''), COALESCE(i.summary,''),
- COALESCE(i.status,''), COALESCE(i.stage,''), COALESCE(i.proof,''), COALESCE(i.priority,''), COALESCE(i.class,''), COALESCE(i.effort,''), COALESCE(i.target,''), COALESCE(i.value,''), COALESCE(i.result,''), COALESCE(i.parent,''), COALESCE(i.rank,''), COALESCE(i.filepath,''),
+ COALESCE(i.status,''), COALESCE(i.stage,''), COALESCE(i.proof,''), COALESCE(i.priority,''), COALESCE(i.class,''), COALESCE(i.effort,''), COALESCE(i.target,''), COALESCE(i.value,''), COALESCE(i.result,''), COALESCE(i.parent,''), COALESCE(i.rank,''), COALESCE(i.step,''), COALESCE(i.filepath,''),
  COALESCE(l.parent,''), COALESCE(l.depth,0), COALESCE(l.module,''), COALESCE(l.kdepth,0), COALESCE(l.path,'')`
 
-// LinksOut returns the links that start at id, in tree order of their targets.
+// LinksOut returns the links that start at id, in tree order of their targets. What a checkpoint delivers comes in
+// the order of its work.
 func (x *Index) LinksOut(id string) ([]Edge, error) {
-	return x.edges(`SELECT k.type, k.dst, `+edgeCols+` FROM links k
+	out, err := x.edges(`SELECT k.type, k.dst, `+edgeCols+` FROM links k
 	  LEFT JOIN items i ON i.id = k.dst LEFT JOIN layout l ON l.id = i.id
 	  WHERE k.src = ? ORDER BY k.type, (l.path IS NULL), l.path, k.dst`, id)
+	x.sortWork(out)
+	return out, err
 }
 
 // LinksIn returns the links that end at id, in tree order of their sources.

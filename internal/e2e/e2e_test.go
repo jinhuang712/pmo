@@ -90,7 +90,7 @@ func TestAddSetMoveLinkAndReads(t *testing.T) {
 		"💭 1 Writing the docs — the first thing  [" + fx.f1 + "]",
 		"  ✅ 1.1 Push back  [" + fx.f11 + "]",
 		"⬜ 2 Keeping the context — carry context  [" + fx.f2 + "]",
-		"💭 1 Alpha  [" + fx.c1 + "]",
+		"💭 1 Alpha  1 of 1 verified  [" + fx.c1 + "]",
 		"💭 2 Beta  [" + fx.c2 + "]",
 	}, "\n") + "\n"
 	if got := fx.pmoOK("tree"); got != wantTree {

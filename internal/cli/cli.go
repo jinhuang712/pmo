@@ -79,6 +79,7 @@ func init() {
 		plain("import", "<file>", "make a doc item of a Markdown file", (*call).importDoc),
 		changing("rename", "<id> <new-id>", "give an item a new ID", planRename),
 		changing("move", "<id>", "change where an item sits", planMove),
+		changing("plan", "<id>...", "put work in a checkpoint, at its place in the order", planWork),
 		changing("link", "<id> <type> <id>", "add a relation", planLink),
 		changing("unlink", "<id> <type> <id>", "remove a relation", planUnlink),
 		changing("tag", "<id> <tag>...", "add tags to an item", planTag),

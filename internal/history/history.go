@@ -236,6 +236,7 @@ func (w *walk) before(it *store.Item) (string, *store.Item) {
 func same(a, b *store.Item) bool {
 	x, y := *a, *b
 	x.Rank, y.Rank = "", ""
+	x.Step, y.Step = "", ""
 	return reflect.DeepEqual(x, y)
 }
 

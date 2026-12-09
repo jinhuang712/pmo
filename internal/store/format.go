@@ -186,8 +186,8 @@ func parseField(it *Item, line string) error {
 // checkScalar checks the keys whose values have a form of their own.
 func checkScalar(key, val string) error {
 	switch {
-	case key == "rank" && !isRank(val):
-		return fmt.Errorf("rank %q holds more than digits and lowercase letters", val)
+	case (key == "rank" || key == "step") && !isRank(val):
+		return fmt.Errorf("%s %q holds more than digits and lowercase letters", key, val)
 	case key == "path" && !ValidPath(val):
 		return fmt.Errorf("path %q: %s", val, PathRules)
 	}
@@ -225,6 +225,8 @@ func scalarOf(it *Item, key string) *string {
 		return &it.Parent
 	case "rank":
 		return &it.Rank
+	case "step":
+		return &it.Step
 	case "path":
 		return &it.Path
 	}
@@ -310,6 +312,7 @@ func fieldLines(it *Item) []string {
 	add("result", it.Result)
 	add("parent", it.Parent)
 	add("rank", it.Rank)
+	add("step", it.Step)
 	add("path", it.Path)
 	for _, w := range sortedStrings(it.Was) {
 		add("was", w)

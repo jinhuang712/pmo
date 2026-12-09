@@ -15,7 +15,7 @@ CREATE TABLE items (
   id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL,
   status TEXT NOT NULL, priority TEXT NOT NULL, parent TEXT NOT NULL, rank TEXT NOT NULL,
   filepath TEXT NOT NULL, class TEXT NOT NULL, effort TEXT NOT NULL, stage TEXT NOT NULL, proof TEXT NOT NULL,
-  target TEXT NOT NULL, value TEXT NOT NULL, result TEXT NOT NULL,
+  target TEXT NOT NULL, value TEXT NOT NULL, result TEXT NOT NULL, step TEXT NOT NULL,
   eparent TEXT, ord INTEGER NOT NULL, kn INTEGER NOT NULL
 );
 CREATE TABLE tags (id TEXT NOT NULL, tag TEXT NOT NULL, PRIMARY KEY (id, tag));
@@ -115,7 +115,7 @@ type inserter struct {
 
 // The items go in many to a statement, which is much faster than one by one.
 const (
-	itemCols  = 19
+	itemCols  = 20
 	itemBatch = 64
 )
 
@@ -221,7 +221,7 @@ func (in *inserter) insert(it *store.Item, pos position) error {
 		in.files[it.ID] = it.Files
 	}
 	in.pending = append(in.pending, it.ID, it.Kind, it.Title, it.Summary, it.Status, it.Priority, it.Parent, it.Rank,
-		it.Path, it.Class, it.Effort, it.From, it.Proof, it.Target, it.Value, it.Result, pos.parent, pos.ord, pos.kn)
+		it.Path, it.Class, it.Effort, it.From, it.Proof, it.Target, it.Value, it.Result, it.Step, pos.parent, pos.ord, pos.kn)
 	if len(in.pending) == itemCols*itemBatch {
 		if _, err := in.items.ExecContext(in.ctx, in.pending...); err != nil {
 			return err

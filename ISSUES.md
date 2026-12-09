@@ -38,10 +38,10 @@ Issues
 ├── 💭 28 A phone has no contents — a long panel on a phone is read by scrolling alone  [phone-no-contents]
 ├── ✅ 29 The issues show no class — a bug, a discussion and a todo look alike in the list, and the tags that say so are not shown  [issues-show-no-class]
 ├── ✅ 30 The symbols of the feature types look alike — a star, an asterisk and a plus, which the owner wants replaced  [type-symbols-alike]
-├── 🟨 31 The work of a checkpoint has no order  [checkpoint-no-order]
-├── 🟨 32 No command shows the open work of a checkpoint  [checkpoint-open-work]
-├── 🟨 33 Moving work to another checkpoint takes two commands  [checkpoint-move-two-steps]
-├── 🟨 34 The summary brings up questions about far work first  [far-questions-first]
+├── ✅ 31 The work of a checkpoint has no order  [checkpoint-no-order]
+├── ✅ 32 No command shows the open work of a checkpoint  [checkpoint-open-work]
+├── ✅ 33 Moving work to another checkpoint takes two commands  [checkpoint-move-two-steps]
+├── ✅ 34 The summary brings up questions about far work first  [far-questions-first]
 ├── ✅ 35 The program does not say which flags a command takes  [no-command-help]
 └── ✅ 36 A new item changes the numbers in unrelated docs  [numbers-in-references]
 ```
@@ -486,11 +486,13 @@ a star, an asterisk and a plus, which the owner wants replaced
 <a id="checkpoint-no-order"></a>
 ### 31 The work of a checkpoint has no order
 
-`checkpoint-no-order` · 🟨 building · P1 · todo
+`checkpoint-no-order` · ✅ verified · P1 · todo
 
 Found on 2026-12-09, when an agent put the roadmap of a real project in a new order: 749 items, 10 checkpoints, 122 commands.
 
 What comes first in a checkpoint had to go into its body as a numbered list, a second copy of its links that goes stale.
+
+**Proof**: TestPlanPutsTheWorkOfACheckpointInOrder
 
 **Delivered by** (1):
 
@@ -501,11 +503,13 @@ What comes first in a checkpoint had to go into its body as a numbered list, a s
 <a id="checkpoint-open-work"></a>
 ### 32 No command shows the open work of a checkpoint
 
-`checkpoint-open-work` · 🟨 building · P1 · todo
+`checkpoint-open-work` · ✅ verified · P1 · todo
 
 Found on 2026-12-09, when an agent put the roadmap of a real project in a new order: 749 items, 10 checkpoints, 122 commands.
 
 `pmo tree checkpoint` gave titles alone, `pmo list` had no filter for a checkpoint, and `pmo show` mixes done and open items. The agent wrote a script to see that 21 of 35 were done.
+
+**Proof**: TestTheSummaryAndTheTreeSayHowFarTheWorkIs
 
 **Delivered by** (1):
 
@@ -516,11 +520,13 @@ Found on 2026-12-09, when an agent put the roadmap of a real project in a new or
 <a id="checkpoint-move-two-steps"></a>
 ### 33 Moving work to another checkpoint takes two commands
 
-`checkpoint-move-two-steps` · 🟨 building · P2 · todo
+`checkpoint-move-two-steps` · ✅ verified · P2 · todo
 
 Found on 2026-12-09, when an agent put the roadmap of a real project in a new order: 749 items, 10 checkpoints, 122 commands.
 
 63 of the commands were links. A forgotten `unlink` leaves an item in two checkpoints, and a forgotten `link` takes it off the road.
+
+**Proof**: TestPlanMovesWorkToAnotherCheckpoint
 
 **Delivered by** (1):
 
@@ -531,11 +537,13 @@ Found on 2026-12-09, when an agent put the roadmap of a real project in a new or
 <a id="far-questions-first"></a>
 ### 34 The summary brings up questions about far work first
 
-`far-questions-first` · 🟨 building · P2 · todo
+`far-questions-first` · ✅ verified · P2 · todo
 
 Found on 2026-12-09, when an agent put the roadmap of a real project in a new order: 749 items, 10 checkpoints, 122 commands.
 
 The questions that hold up work stood in the order of their own priority. One that held up only the last checkpoint, which has no plan yet, led the list.
+
+**Proof**: TestTheSummaryBringsUpTheNearestQuestionFirst
 
 **Delivered by** (1):
 

@@ -1,6 +1,7 @@
 package views
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -41,6 +42,8 @@ type CheckpointState struct {
 	Phase     string `json:"phase"`
 	Delivered int    `json:"delivered"`
 	Done      int    `json:"done"`
+	// Next is the open item that comes next in the order of its work, when the work has an order.
+	Next *OpenItem `json:"next,omitempty"`
 }
 
 // MilestoneState is a milestone and how many checkpoints still stand before it.
@@ -188,7 +191,7 @@ func (s *summarizer) milestone(rows []index.Row) *MilestoneState {
 func (s *summarizer) progress(r index.Row) *CheckpointState {
 	owed := s.road.owed(r.ID)
 	return &CheckpointState{ID: r.ID, Number: r.NumberOrMark(), Mark: s.p.Mark(r.Status), Title: r.Title,
-		Phase: s.road.phase(r), Delivered: len(owed), Done: s.road.proven(owed)}
+		Phase: s.road.phase(r), Delivered: len(owed), Done: s.road.proven(owed), Next: s.road.next(r.ID)}
 }
 
 // rules counts the rules, by kind.
@@ -277,21 +280,29 @@ func (s *Summary) Text(p *preset.Preset) string {
 	return out.String()
 }
 
+// writeCheckpoint says where on the road the project is, and what comes next there.
+func (sc Scope) writeCheckpoint(out *strings.Builder) {
+	switch {
+	case sc.Checkpoint != nil:
+		c := sc.Checkpoint
+		fmt.Fprintf(out, "  checkpoint: %s %s %s [%s] — %s, %d of %d delivered items verified\n", c.Mark, c.Number, c.Title, c.ID, c.Phase, c.Done, c.Delivered)
+		if n := c.Next; n != nil {
+			fmt.Fprintf(out, "  next: %s  %s  %s  %s\n", n.ID, cmp.Or(n.Priority, "-"), n.Status, n.Title)
+		}
+	case sc.State == "none open":
+		out.WriteString("  checkpoint: none open\n")
+	default:
+		out.WriteString("  checkpoint: no checkpoints\n")
+	}
+}
+
 func (sc Scope) writeText(out *strings.Builder, p *preset.Preset) {
 	if sc.Module != "" {
 		fmt.Fprintf(out, "%s [%s]\n", sc.Name, sc.Module)
 	} else {
 		fmt.Fprintf(out, "%s\n", sc.Name)
 	}
-	switch {
-	case sc.Checkpoint != nil:
-		c := sc.Checkpoint
-		fmt.Fprintf(out, "  checkpoint: %s %s %s [%s] — %s, %d of %d delivered items verified\n", c.Mark, c.Number, c.Title, c.ID, c.Phase, c.Done, c.Delivered)
-	case sc.State == "none open":
-		out.WriteString("  checkpoint: none open\n")
-	default:
-		out.WriteString("  checkpoint: no checkpoints\n")
-	}
+	sc.writeCheckpoint(out)
 	if m := sc.Milestone; m != nil {
 		fmt.Fprintf(out, "  milestone: %s %s [%s] — %d open checkpoints before it\n", m.Mark, m.Title, m.ID, m.Left)
 	}

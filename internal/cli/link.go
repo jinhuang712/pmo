@@ -44,7 +44,7 @@ func (c *call) planLinkOrUnlink(op linkOp) (*step, error) {
 			if op == opLink {
 				m.Items[from].AddLink(l)
 			} else {
-				m.Items[from].RemoveLink(l)
+				c.unlink(m, from, l)
 			}
 			return nil
 		},
@@ -52,6 +52,14 @@ func (c *call) planLinkOrUnlink(op linkOp) (*step, error) {
 			return from + " " + typ + " " + to + "\n", map[string]string{"from": from, "type": typ, "to": to}, nil
 		},
 	}, nil
+}
+
+// unlink removes a relation. Work that leaves a checkpoint leaves its place in the order there behind.
+func (c *call) unlink(m *store.Model, from string, l store.Link) {
+	m.Items[from].RemoveLink(l)
+	if it, ok := m.Items[l.Target]; ok && l.Type == c.p.DeliveryLink {
+		it.Step = ""
+	}
 }
 
 // resolveEnd finds the item a link points at. When removing, a target that names no item is

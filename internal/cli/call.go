@@ -4,6 +4,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/jinhuang712/pmo/internal/engine"
 	"io"
 	"os"
 	"path/filepath"
@@ -112,6 +113,11 @@ func (c *call) startDir() string {
 		return c.dir
 	}
 	return c.workDir()
+}
+
+// engine is the engine that works where the command was pointed.
+func (c *call) engine() *engine.Engine {
+	return engine.New(engine.Options{Dir: c.dir, WorkDir: c.env.Dir})
 }
 
 func (c *call) storePath() (string, error) {

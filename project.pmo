@@ -1541,6 +1541,34 @@ This doc is a design. Each part is built in a step of its own, and the step chan
 
 ---
 
+== engine-boundary
+kind: feature
+
+title: One engine under the command
+
+summary: the command reads its arguments, calls the engine and prints what comes back
+
+status: building
+
+parent: method
+
+rank: v
+
+---
+The package `internal/engine` is the only way to read or change a project, and the command line is one caller of it.
+
+The engine owns:
+
+- the store file: it finds, locks, loads and saves it;
+- the index that answers every question: list, tree, show, find, board, summary and matrix;
+- every change and its rules: add, set, edit, rename, move, plan, link, tag, attach, rm, a batch of them, and import;
+- the docs and the dashboard, which it writes again after each change, and the files it must not write over;
+- the checks, the setup of a clone with its git hooks, and the two merge drivers of git.
+
+It takes plain Go values and gives plain Go values back. It reads no flags, knows no command and prints nothing: a reminder, a note on a new tag or a file it removed is part of what it returns.
+
+The command keeps the table of commands, the flags and the positional arguments, the help, the choice between text and JSON, the exact text it prints and the exit codes. It imports no package of pmo but the engine.
+
 == engine-comparing-and-merging
 kind: section
 
@@ -2970,6 +2998,8 @@ summary: the store, the questions put to it, the merge and the docs belong toget
 rank: zzzzzx
 
 link: shapes engine
+
+link: shapes engine-boundary
 
 ---
 The owner said on 2026-12-09: the engine of pmo is SQLite, a file system and the rest in one, one engine settles everything, and the CLI does no more than call it.

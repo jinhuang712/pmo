@@ -1,0 +1,48 @@
+package engine
+
+import (
+	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/merge"
+	"github.com/jinhuang712/pmo/internal/preset"
+	"github.com/jinhuang712/pmo/internal/store"
+	"github.com/jinhuang712/pmo/internal/views"
+)
+
+// The values that the engine gives back are those of the packages below it. They are named here, so that a
+// caller needs no package but this one.
+type (
+	// Preset is the set of kinds, statuses and links that the project uses.
+	Preset = preset.Preset
+	// Row is one item as the index holds it.
+	Row = index.Row
+	// Problem is one rule that the store breaks.
+	Problem = index.Problem
+	// TagCount is a tag and how many items have it.
+	TagCount = index.TagCount
+	// Reminder is something the project should do soon.
+	Reminder = views.Reminder
+	// Hit is an item that holds the words searched for.
+	Hit = views.Hit
+	// Work is how far the work of a checkpoint is.
+	Work = views.Work
+	// Board is the items by stage.
+	Board = views.Board
+	// Summary is where the project stands.
+	Summary = views.Summary
+	// Matrix is the open features by class and effort.
+	Matrix = views.Matrix
+	// Conflict is a place where a merge could not choose.
+	Conflict = merge.Conflict
+)
+
+// FormatVersion is the version of the format of the store that this engine reads and writes.
+const FormatVersion = store.FormatVersion
+
+// ByFields are the fields that a board may be split by.
+var ByFields = views.ByFields
+
+// PageName is the name of the page that is written next to the store when no other is asked for.
+const PageName = "pmo.html"
+
+// Preset gives the preset of the project, which names the marks of statuses and kinds.
+func (e *Engine) Preset() *Preset { return e.p }

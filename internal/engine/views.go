@@ -1,0 +1,130 @@
+package engine
+
+import (
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/preset"
+	"github.com/jinhuang712/pmo/internal/views"
+)
+
+// resolveIn turns the value of --in into an ID, or "" when it is empty.
+func resolveIn(x *index.Index, in string) (string, error) {
+	if in == "" {
+		return "", nil
+	}
+	id, err := x.Resolve(in)
+	if err != nil {
+		return "", fail("--in: %v", err)
+	}
+	return id, nil
+}
+
+// FindRequest says what to search for.
+type FindRequest struct {
+	Text  string
+	Kinds []string
+	// In keeps the descendants of this item.
+	In string
+	// Limit is the most hits to give; 0 is the default.
+	Limit int
+}
+
+// Find searches titles, summaries and bodies.
+func (e *Engine) Find(q FindRequest) ([]Hit, error) {
+	if err := checkValues("kind", q.Kinds, e.p.KindNames()); err != nil {
+		return nil, err
+	}
+	var hits []Hit
+	err := e.read(func(_ string, x *index.Index) error {
+		id, err := resolveIn(x, q.In)
+		if err != nil {
+			return err
+		}
+		hits, err = views.Find(x, views.FindOpts{Text: q.Text, Kinds: q.Kinds, In: id, Limit: q.Limit})
+		return err
+	})
+	return nonNil(hits), err
+}
+
+// BoardRequest says what a board shows.
+type BoardRequest struct {
+	Kinds []string
+	// In keeps the descendants of this item.
+	In string
+	// By splits each block by one of ByFields.
+	By string
+	// All also shows the statuses that an item is done with.
+	All bool
+}
+
+// Board gives the items by stage.
+func (e *Engine) Board(q BoardRequest) (*Board, error) {
+	if err := checkValues("kind", q.Kinds, e.p.KindNames()); err != nil {
+		return nil, err
+	}
+	if q.By != "" && !slices.Contains(views.ByFields, q.By) {
+		return nil, usageErr("--by takes one of: %s", strings.Join(views.ByFields, ", "))
+	}
+	var b *Board
+	err := e.read(func(_ string, x *index.Index) error {
+		in, err := resolveIn(x, q.In)
+		if err != nil {
+			return err
+		}
+		b, err = views.MakeBoard(x, e.p, views.BoardOpts{Kinds: q.Kinds, In: in, By: q.By, All: q.All})
+		return err
+	})
+	return b, err
+}
+
+// Summary says where the project stands, or one module of it when in names one.
+func (e *Engine) Summary(in string) (*Summary, error) {
+	var s *Summary
+	err := e.read(func(path string, x *index.Index) error {
+		id, err := e.moduleIn(x, in)
+		if err != nil {
+			return err
+		}
+		s, err = views.MakeSummary(x, e.p, projectName(filepath.Dir(path)), id)
+		return err
+	})
+	return s, err
+}
+
+// moduleIn resolves the value of --in, which must name a module, or be empty.
+func (e *Engine) moduleIn(x *index.Index, in string) (string, error) {
+	id, err := resolveIn(x, in)
+	if err != nil || id == "" {
+		return id, err
+	}
+	return id, e.requireModule(x, id)
+}
+
+// requireModule fails unless the item is a module.
+func (e *Engine) requireModule(x *index.Index, id string) error {
+	r, ok, err := x.Get(id)
+	if err != nil || !ok {
+		return fail("item %s vanished", id)
+	}
+	if k, _ := e.p.Kind(r.Kind); k.Role != preset.RoleModule {
+		return fail("--in: %s is a %s, and summary shows a module", id, r.Kind)
+	}
+	return nil
+}
+
+// Matrix gives the open features by class and effort, of the descendants of in when it is given.
+func (e *Engine) Matrix(in string) (*Matrix, error) {
+	var m *Matrix
+	err := e.read(func(_ string, x *index.Index) error {
+		id, err := resolveIn(x, in)
+		if err != nil {
+			return err
+		}
+		m, err = views.MakeMatrix(x, e.p, id)
+		return err
+	})
+	return m, err
+}

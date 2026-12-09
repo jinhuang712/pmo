@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/jinhuang712/pmo/internal/engine"
 	"io"
 	"os"
 	"strings"
@@ -139,6 +140,14 @@ func Run(args []string, env Env) int {
 		return ee.code
 	}
 	fmt.Fprintf(env.Stderr, "pmo: %v\n", err)
+	return codeOf(err)
+}
+
+// codeOf is the exit code of an error that the engine gave.
+func codeOf(err error) int {
+	if ee, ok := errors.AsType[*engine.Error](err); ok && ee.Usage {
+		return ExitUsage
+	}
 	return ExitFail
 }
 

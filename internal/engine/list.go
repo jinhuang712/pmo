@@ -1,0 +1,272 @@
+package engine
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/views"
+)
+
+// checkValues refuses a filter value that the preset does not know.
+func checkValues(what string, vals, known []string) error {
+	for _, v := range vals {
+		if !slices.Contains(known, v) {
+			return fail("%s %q is not one of: %s", what, v, strings.Join(known, ", "))
+		}
+	}
+	return nil
+}
+
+// ListRequest says which items to list. An empty field keeps every item.
+type ListRequest struct {
+	Kinds, Statuses, Priorities []string
+	Classes, Efforts, Tags      []string
+	// In keeps the descendants of this item.
+	In string
+	// Checkpoint keeps what this checkpoint delivers, in the order of its work.
+	Checkpoint string
+	// Open keeps the items that are not done and not put away.
+	Open bool
+}
+
+func (q ListRequest) validate(e *Engine) error {
+	p := e.p
+	for _, chk := range []error{
+		checkValues("kind", q.Kinds, p.KindNames()),
+		checkValues("status", q.Statuses, p.StatusNames()),
+		checkValues("priority", q.Priorities, p.Priorities),
+		checkValues("class", q.Classes, p.AllClasses()),
+		checkValues("effort", q.Efforts, p.Efforts),
+	} {
+		if chk != nil {
+			return chk
+		}
+	}
+	return nil
+}
+
+// List gives one row for each item that the request keeps, in tree order.
+func (e *Engine) List(q ListRequest) ([]Row, error) {
+	if err := q.validate(e); err != nil {
+		return nil, err
+	}
+	var rows []Row
+	err := e.read(func(_ string, x *index.Index) error {
+		var err error
+		rows, err = e.list(x, q)
+		return err
+	})
+	return rows, err
+}
+
+func (e *Engine) list(x *index.Index, q ListRequest) ([]Row, error) {
+	f := index.Filter{Kinds: q.Kinds, Statuses: q.Statuses, Priorities: q.Priorities, Classes: q.Classes, Efforts: q.Efforts, Tags: q.Tags}
+	if q.In != "" {
+		id, err := x.Resolve(q.In)
+		if err != nil {
+			return nil, fail("--in: %v", err)
+		}
+		f.In = id
+	}
+	rows, err := x.List(f)
+	if err != nil {
+		return nil, err
+	}
+	if q.Open {
+		rows = slices.DeleteFunc(rows, func(r index.Row) bool { return r.Status == "" || e.p.IsClosed(r.Status) })
+	}
+	if q.Checkpoint != "" {
+		if rows, err = e.workAmong(x, rows, q.Checkpoint); err != nil {
+			return nil, err
+		}
+	}
+	return nonNil(rows), nil
+}
+
+// workAmong keeps the rows that a checkpoint delivers, in the order of its work.
+func (e *Engine) workAmong(x *index.Index, rows []index.Row, ref string) ([]index.Row, error) {
+	cp, err := e.namedCheckpoint(x, "--checkpoint", ref)
+	if err != nil {
+		return nil, err
+	}
+	edges, err := x.LinksOut(cp.ID)
+	if err != nil {
+		return nil, err
+	}
+	var out []index.Row
+	for _, ed := range edges {
+		at := slices.IndexFunc(rows, func(r index.Row) bool { return r.ID == ed.OtherID })
+		if ed.Type == e.p.DeliveryLink && at >= 0 {
+			out = append(out, rows[at])
+		}
+	}
+	return out, nil
+}
+
+// TreeNode is an item with the items under it.
+type TreeNode struct {
+	index.Row
+	Body     string      `json:"body,omitempty"` // when the body was asked for
+	Work     *views.Work `json:"work,omitempty"` // of a checkpoint
+	Children []*TreeNode `json:"children"`
+}
+
+// TreeRequest says which items to arrange as a tree.
+type TreeRequest struct {
+	// Kinds holds one kind, or none for every kind.
+	Kinds []string
+	// In keeps only this item and what is under it.
+	In string
+	// Full gives each item its body.
+	Full bool
+}
+
+// Tree is the items under their parents. When one kind was asked for, Groups holds the roots again, the
+// ones under no module first and then those of each module, since the numbers start again in each module.
+type Tree struct {
+	Roots  []*TreeNode
+	Groups []TreeGroup
+}
+
+// TreeGroup is the roots of a tree that belong to one module, or to none when Module is nil.
+type TreeGroup struct {
+	Module *TreeNode
+	Nodes  []*TreeNode
+}
+
+// Tree arranges the items that the request asks for under their parents.
+func (e *Engine) Tree(q TreeRequest) (*Tree, error) {
+	if err := checkValues("kind", q.Kinds, e.p.KindNames()); err != nil {
+		return nil, err
+	}
+	var t *Tree
+	err := e.read(func(_ string, x *index.Index) error {
+		roots, err := e.gatherTree(x, q)
+		if err != nil {
+			return err
+		}
+		t = &Tree{Roots: nonNil(roots)}
+		if len(q.Kinds) > 0 {
+			t.Groups, err = byModule(x, roots)
+		}
+		return err
+	})
+	return t, err
+}
+
+// gatherTree arranges the items that were asked for under their parents.
+func (e *Engine) gatherTree(x *index.Index, q TreeRequest) ([]*TreeNode, error) {
+	rows, err := treeRows(x, index.Filter{Kinds: q.Kinds}, q.In)
+	if err != nil {
+		return nil, err
+	}
+	roots := buildTree(rows)
+	if slices.ContainsFunc(rows, func(r index.Row) bool { return r.Kind == e.p.CheckpointKind() }) {
+		work, err := views.WorkOf(x, e.p)
+		if err != nil {
+			return nil, err
+		}
+		fillWork(work, roots)
+	}
+	if !q.Full {
+		return roots, nil
+	}
+	return roots, fillBodies(x, roots)
+}
+
+// byModule groups the roots of a tree of one kind by their module.
+func byModule(x *index.Index, roots []*TreeNode) ([]TreeGroup, error) {
+	order := []string{""}
+	groups := map[string][]*TreeNode{}
+	for _, n := range roots {
+		if _, ok := groups[n.Module]; !ok && n.Module != "" {
+			order = append(order, n.Module)
+		}
+		groups[n.Module] = append(groups[n.Module], n)
+	}
+	out := make([]TreeGroup, 0, len(order))
+	for _, module := range order {
+		g := TreeGroup{Nodes: groups[module]}
+		if module != "" {
+			m, ok, err := x.Get(module)
+			if err != nil || !ok {
+				return nil, fail("module %s vanished", module)
+			}
+			g.Module = &TreeNode{Row: m}
+		}
+		out = append(out, g)
+	}
+	return out, nil
+}
+
+// fillWork gives each checkpoint of the tree the count of its work.
+func fillWork(work map[string]views.Work, ns []*TreeNode) {
+	for _, n := range ns {
+		if w, ok := work[n.ID]; ok {
+			n.Work = &w
+		}
+		fillWork(work, n.Children)
+	}
+}
+
+// fillBodies gives each item of the tree its body.
+func fillBodies(x *index.Index, ns []*TreeNode) error {
+	for _, n := range ns {
+		var err error
+		if n.Body, err = x.Body(n.ID); err != nil {
+			return err
+		}
+		if err := fillBodies(x, n.Children); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// treeRows lists the rows to arrange, in tree order. With in, it is that item and what is under it.
+func treeRows(x *index.Index, f index.Filter, in string) ([]index.Row, error) {
+	if in == "" {
+		return x.List(f)
+	}
+	id, err := x.Resolve(in)
+	if err != nil {
+		return nil, fail("--in: %v", err)
+	}
+	f.In = id
+	rows, err := x.List(f)
+	if err != nil {
+		return nil, err
+	}
+	top, _, err := x.Get(id)
+	if err != nil {
+		return nil, err
+	}
+	if len(f.Kinds) == 0 || top.Kind == f.Kinds[0] {
+		rows = append([]index.Row{top}, rows...)
+	}
+	return rows, nil
+}
+
+// buildTree arranges rows, which are in tree order, under their parents. A row whose parent is not among them is a root.
+func buildTree(rows []index.Row) []*TreeNode {
+	nodes := map[string]*TreeNode{}
+	for _, r := range rows {
+		nodes[r.ID] = &TreeNode{Row: r, Children: []*TreeNode{}}
+	}
+	var roots []*TreeNode
+	for _, r := range rows {
+		n := nodes[r.ID]
+		if p, ok := nodes[r.EParent]; ok && r.EParent != "" && r.EParent != r.ID {
+			p.Children = append(p.Children, n)
+		} else {
+			roots = append(roots, n)
+		}
+	}
+	return roots
+}
+
+// CheckKinds fails when a name is not a kind of the preset.
+func (e *Engine) CheckKinds(kinds []string) error {
+	return checkValues("kind", kinds, e.p.KindNames())
+}

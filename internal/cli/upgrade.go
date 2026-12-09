@@ -1,0 +1,33 @@
+package cli
+
+import "fmt"
+
+// upgrade changes the store to the newest version of the format.
+func (c *call) upgrade() error {
+	c.flags()
+	pos, err := c.parse()
+	if err != nil {
+		return err
+	}
+	if err := c.need(pos, 0, 0, "no arguments"); err != nil {
+		return err
+	}
+	done, err := c.engine().Upgrade()
+	if err != nil {
+		return err
+	}
+	if c.json {
+		return c.printJSON(done)
+	}
+	if done.From == done.To {
+		c.printf("project.pmo is already format %d; nothing changed\n", done.To)
+		return nil
+	}
+	c.printf("upgraded project.pmo from format %d to format %d\n", done.From, done.To)
+	c.printf("moved the step of %d items to the %d links that deliver them\n", done.Steps, done.Links)
+	if done.Dropped > 0 {
+		c.printf("dropped the step of %d items that nothing delivers\n", done.Dropped)
+	}
+	fmt.Fprintf(c.env.Stderr, "pmo: reminder: every clone of this project needs a pmo that reads format %d from now on; `pmo version` names the formats a pmo reads\n", done.To)
+	return nil
+}

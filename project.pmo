@@ -1039,6 +1039,31 @@ rank: t
 ---
 Prints the items as an outline, each line with the status mark, the number, the title, the summary and the ID. A checkpoint also says how many of the items it delivers are verified. With a kind, only that kind's tree. `--in <id>` prints one branch. `--full` prints the body of each item under its line, so `pmo tree design --full` gives every rule in one call.
 
+== cli-pmo-upgrade
+kind: section
+
+title: ✅ `pmo upgrade`
+
+parent: cli-commands
+
+rank: vi
+
+---
+Changes a store of version 1 to version 2 of the format in one step. The `step` of each item moves to every `delivers` link that points at it, also one that names the item by a former ID, and nothing else changes: not the items, not their order and not the docs. A step that no link delivers has nowhere to go and is dropped. `specs/FORMAT.md` says what version 2 is.
+
+```
+$ pmo upgrade
+upgraded project.pmo from format 1 to format 2
+moved the step of 12 items to the 13 links that deliver them
+pmo: reminder: every clone of this project needs a pmo that reads format 2 from now on; `pmo version` names the formats a pmo reads
+```
+
+A line `dropped the step of <n> items that nothing delivers` follows when there are some. The reminder is on stderr. On a store that is version 2 already, it prints `project.pmo is already format 2; nothing changed` and changes nothing. `--json` prints `{"from":1,"to":2,"steps":12,"links":13,"dropped":0}`.
+
+It refuses, with exit code `1`, a store that git holds unmerged, and a store that does not read. A merge is finished first, so the upgrade is a change of its own, and a person who settles conflicts by hand never reads a file that changed under them. A store that reads but holds problems, such as a link that names no item, is upgraded: the upgrade moves the steps and makes no problem better or worse.
+
+A store is upgraded only when someone runs this command, since every clone needs a pmo that reads version 2 from then on. Every other command keeps the version a store has.
+
 == cli-pmo-version
 kind: section
 
@@ -2305,6 +2330,24 @@ rank: a0
 - A key the reader does not know is kept and written back unchanged, so an older pmo does not destroy what a newer one wrote.
 
 ---
+
+== format-upgrading
+kind: section
+
+title: Upgrading to version 2
+
+parent: format
+
+rank: p
+
+---
+`pmo upgrade` changes a store of version 1 to version 2 in one step:
+
+- The first line becomes `pmo 2`.
+- The `step` of each item moves to every `delivers` link that points at it, also one that names the item by a former ID. A step that no link delivers is dropped.
+- Nothing else changes. The items, their fields, their order, their bodies and every other link stay as they are, and the store has no settings yet.
+
+A store is never upgraded on its own, since every clone needs a pmo that reads version 2 from then on.
 
 == format-version-2
 kind: section

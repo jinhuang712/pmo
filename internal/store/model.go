@@ -88,14 +88,18 @@ type Model struct {
 	Version int
 	// Settings belong to the project and to no item. Only a store of version 2 has them.
 	Settings []KV
+	// Form is how the store is written in its file. Only a store of version 2 may be packed.
+	Form Form
+	// packed is the packed file the model was read from, or nil.
+	packed *packedFile
 }
 
 // New returns an empty model of version 1.
 func New() *Model { return &Model{Items: map[string]*Item{}, Version: FirstVersion} }
 
-// Empty returns an empty model of the same version and settings as m, to put items in.
+// Empty returns an empty model of the same version, settings and form as m, to put items in.
 func (m *Model) Empty() *Model {
-	return &Model{Items: map[string]*Item{}, Version: m.Version, Settings: slices.Clone(m.Settings)}
+	return &Model{Items: map[string]*Item{}, Version: m.Version, Settings: slices.Clone(m.Settings), Form: m.Form, packed: m.packed}
 }
 
 // Put adds or replaces an item.

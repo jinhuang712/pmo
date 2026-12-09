@@ -54,8 +54,12 @@ type ParseError struct {
 
 func (e *ParseError) Error() string { return fmt.Sprintf("line %d: %s", e.Line, e.Msg) }
 
-// Parse reads a .pmo file.
+// Parse reads a .pmo file in either form. The first bytes say which: a packed store starts with a zero byte, and a
+// store in text form with "pmo ".
 func Parse(data []byte) (*Model, error) {
+	if IsPacked(data) {
+		return parsePacked(data)
+	}
 	if !utf8.Valid(data) {
 		return nil, &ParseError{1, "the file is not valid UTF-8"}
 	}
@@ -84,7 +88,7 @@ func Parse(data []byte) (*Model, error) {
 
 // ParseBase reads the common ancestor of a merge, which may be empty or absent.
 func ParseBase(data []byte) (*Model, error) {
-	if strings.TrimSpace(string(data)) == "" {
+	if !IsPacked(data) && strings.TrimSpace(string(data)) == "" {
 		return New(), nil
 	}
 	return Parse(data)
@@ -267,7 +271,8 @@ func parseRepeated(it *Item, key, val string, version int) error {
 	return nil
 }
 
-// Bytes writes the model in the canonical form of the format, in the version the store has.
+// Bytes writes the model in the canonical text form of the format, in the version the store has, whatever form the
+// store has in its file. File gives the bytes of the file.
 func (m *Model) Bytes() []byte {
 	var b bytes.Buffer
 	version := max(m.Version, FirstVersion)

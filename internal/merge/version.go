@@ -33,6 +33,18 @@ func lifted(models ...*store.Model) []*store.Model {
 	return out
 }
 
+// packedLike makes out of the packed form when one of the sides is packed, written on the file of the first of
+// them that is.
+func packedLike(out *store.Model, sides ...*store.Model) {
+	for _, m := range sides {
+		if m.Form == store.PackedForm {
+			out.PackOn(m)
+			return
+		}
+	}
+	out.Form = store.TextForm
+}
+
 // mergeLinkValues merges the values of each link that the result holds, each key as a field of the link.
 func mergeLinkValues(id string, b, o, t, out *store.Item) []Conflict {
 	var conflicts []Conflict

@@ -61,10 +61,16 @@ func Merge(base, ours, theirs []byte) ([]byte, []Conflict, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	return m.Bytes(), conflicts, nil
+	out, err := m.File()
+	if err != nil {
+		return nil, nil, err
+	}
+	return out, conflicts, nil
 }
 
 // Models merges three models. When they are not all of the same version of the format, the result is of the newest.
+// When one of them is packed, the result is packed too, on the file of ours when ours is packed, and of theirs
+// otherwise, so that the bytes of a base stay.
 func Models(base, ours, theirs *store.Model) (*store.Model, []Conflict, error) {
 	all := lifted(base, ours, theirs)
 	base, ours, theirs, conflicts := alignRenames(all[0], all[1], all[2])
@@ -87,6 +93,7 @@ func Models(base, ours, theirs *store.Model) (*store.Model, []Conflict, error) {
 		}
 		conflicts = append(conflicts, cs...)
 	}
+	packedLike(out, ours, theirs, base)
 	for i, c := range conflicts {
 		if it := out.Items[c.ID]; it != nil {
 			conflicts[i].Title = it.Title

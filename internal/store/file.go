@@ -56,7 +56,7 @@ func Load(path string) (*Model, error) {
 }
 
 // Update takes the lock, loads the store, calls fn, and writes the result back
-// whole in one step when fn succeeds and the bytes changed. Two Updates at once
+// whole in one step, in the form the model has, when fn succeeds and the bytes changed. Two Updates at once
 // never lose each other's change. When saved is not nil, it runs after the store
 // is saved, while the lock is still held, also when fn changed nothing.
 func Update(path string, fn func(m *Model) error, saved func(m *Model) error) error {
@@ -76,7 +76,11 @@ func Update(path string, fn func(m *Model) error, saved func(m *Model) error) er
 	if err := fn(m); err != nil {
 		return err
 	}
-	if nu := m.Bytes(); !bytes.Equal(old, nu) {
+	nu, err := m.File()
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(old, nu) {
 		if err := WriteAtomic(path, nu); err != nil {
 			return err
 		}

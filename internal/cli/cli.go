@@ -97,6 +97,7 @@ func init() {
 		plain("dashboard", "", "write one page that shows the project", (*call).dashboard),
 		plain("render", "", "write every doc of the project", (*call).render),
 		plain("check", "", "list the problems in the store, and remind", (*call).check),
+		plain("conflicts", "", "list what both sides changed in an unmerged store", (*call).conflicts),
 		plain("merge-file", "<base> <ours> <theirs>", "the git merge driver", (*call).mergeFile),
 		plain("merge-doc", "<base> <ours> <theirs> <path>", "the git merge driver for docs", (*call).mergeDoc),
 		plain("version", "", "print the versions", (*call).version),

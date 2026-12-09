@@ -155,6 +155,9 @@ pmo merges two versions of the file against their common ancestor, item by item 
 | an unknown key is changed | all its values count as one field, and follow the same rows |
 | a `link`, a `was`, a `tag` or a `file` is added or removed on either side | each addition and removal is applied |
 | an item is renamed on one side | the item has its new ID, and what the other side pointed at the old ID points at the item |
+| an item is renamed to different IDs on both sides | ours, as one item, and reported as a conflict on the field `id` |
 | the body is changed on both sides | merged line by line, with merge markers and a conflict where both changed the same lines |
 
 The result is written in the format above. When there is a conflict, pmo names the item, the field and both values on stderr and ends with exit code 1, so git marks the file as unmerged.
+
+While the file is unmerged, `pmo conflicts` lists every conflict again, each with the value both sides started from and the value of each side. git keeps all three versions of an unmerged file, so pmo works the conflicts out from them and stores nothing. pmo merges what a rule can merge and shows the rest in full. What to put in place of a conflict is the judgment of the agent, who writes it with the ordinary commands and marks the file as merged with git.

@@ -294,8 +294,47 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 - a feature is agreed on and open, and no checkpoint delivers it or an item it sits under. A feature with features under it is a group, and its parts are looked at one by one
 - a feature is being built, and a screen that draws it has no picked option
 - a file that hangs on an item is missing
+- git holds the store as unmerged. The reminder gives how many conflicts are left and the items they are in, and says that `pmo conflicts` lists them. A store that is unmerged can still be read and changed, so this is a reminder and not a problem
 
 The first two leave alone what has been `verified` since the store was first committed: a project that moves to pmo brings it along. Git tells them, so before that commit, and outside git, they know no past and remind of all of it.
+
+<a id="cli-pmo-conflicts"></a>
+### ✅ `pmo conflicts`
+
+Lists what is left to settle in a store that git holds as unmerged, after a merge, a rebase, a cherry-pick or a revert stopped on it. git keeps three versions of an unmerged file: the one both sides came from, ours and theirs. pmo reads them from git and merges them again, so nothing is stored for the conflicts. The list therefore stays the same until `git add` marks the store as merged.
+
+pmo does not settle a conflict. Some need the judgment of the agent. The agent writes the value it decides on with the ordinary commands (`pmo set`, `pmo edit` and the like), which work on an unmerged store, marks the store as merged with `git add`, and lets git go on.
+
+The first lines say which side is which, in words, beside git's own `ours` and `theirs`. In a rebase git's ours is the branch that is rebased onto, and theirs is the commit that is replayed. For each side the lines give the branch and the short hash and the subject of its commit. Then each conflict follows, with the item (its ID and its title as the file holds it now) and what conflicts:
+
+| What conflicts | What is shown |
+|---|---|
+| a field, or an unknown key | the value both sides started from, and the value of each side |
+| the body | only the lines that conflict, in each place: the lines both sides started from, and the lines of each side |
+| an item that both sides added with one ID | the whole item as each side has it |
+| an item that one side removed and the other changed | the whole item as it was, and as the side that kept it has it. The side that removed it shows `(no such item)` |
+| an item that both sides renamed to different IDs | the ID both started from, and the ID of each side (field `id`) |
+
+Where a side has no store file, such as one that removed it, the lines say so, and what it removed shows as items that it removed.
+
+```
+project.pmo is unmerged in git, with 1 conflict in 1 item
+a rebase is stopped; its two sides are
+  ours    the branch you rebase onto, main (192d1cb Change the title on main)
+  theirs  your commit that is being replayed, from feature (3ed3f17 Change the title on feature)
+
+alpha  Alpha on main
+  title
+    started from "Alpha"
+    ours         "Alpha on main"
+    theirs       "Alpha on the feature"
+```
+
+`--json` prints one object: `store` (the path from the top of the repository), `unmerged`, `operation` (`rebase`, `merge`, `cherry-pick`, `revert` or an empty string), `ours` and `theirs` (each with `word`, `role`, `branch`, `commit` and `subject`), `missing` (`ours` or `theirs`, when that side has no store file) and `conflicts`. Each conflict has `id`, `title`, `field`, `base`, `ours`, `theirs`, and for a body `hunks`, each with the `base`, `ours` and `theirs` lines. `note` says what happened to a whole item.
+
+When git does not hold the store as unmerged, or there is no git, it prints one line that says so. When git does, and the three versions show no conflict any more, it prints one line that says so and names the `git add` that marks the store as merged. The exit code is `0` in each case, and also when it lists conflicts, since listing is no failure. It fails with `1` only when it cannot read: no store, or a version that git holds that is no store. Where the store lies in a folder of the repository, the command works on the store that is found from the current folder, like every other command.
+
+`pmo check` reminds of an unmerged store while it lasts.
 
 <a id="cli-pmo-merge-file-base-ours-theirs"></a>
 ### ✅ `pmo merge-file <base> <ours> <theirs>`

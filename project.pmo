@@ -630,8 +630,54 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 - a feature is agreed on and open, and no checkpoint delivers it or an item it sits under. A feature with features under it is a group, and its parts are looked at one by one
 - a feature is being built, and a screen that draws it has no picked option
 - a file that hangs on an item is missing
+- git holds the store as unmerged. The reminder gives how many conflicts are left and the items they are in, and says that `pmo conflicts` lists them. A store that is unmerged can still be read and changed, so this is a reminder and not a problem
 
 The first two leave alone what has been `verified` since the store was first committed: a project that moves to pmo brings it along. Git tells them, so before that commit, and outside git, they know no past and remind of all of it.
+
+== cli-pmo-conflicts
+kind: section
+
+title: ✅ `pmo conflicts`
+
+parent: cli-commands
+
+rank: vi
+
+---
+Lists what is left to settle in a store that git holds as unmerged, after a merge, a rebase, a cherry-pick or a revert stopped on it. git keeps three versions of an unmerged file: the one both sides came from, ours and theirs. pmo reads them from git and merges them again, so nothing is stored for the conflicts. The list therefore stays the same until `git add` marks the store as merged.
+
+pmo does not settle a conflict. Some need the judgment of the agent. The agent writes the value it decides on with the ordinary commands (`pmo set`, `pmo edit` and the like), which work on an unmerged store, marks the store as merged with `git add`, and lets git go on.
+
+The first lines say which side is which, in words, beside git's own `ours` and `theirs`. In a rebase git's ours is the branch that is rebased onto, and theirs is the commit that is replayed. For each side the lines give the branch and the short hash and the subject of its commit. Then each conflict follows, with the item (its ID and its title as the file holds it now) and what conflicts:
+
+| What conflicts | What is shown |
+|---|---|
+| a field, or an unknown key | the value both sides started from, and the value of each side |
+| the body | only the lines that conflict, in each place: the lines both sides started from, and the lines of each side |
+| an item that both sides added with one ID | the whole item as each side has it |
+| an item that one side removed and the other changed | the whole item as it was, and as the side that kept it has it. The side that removed it shows `(no such item)` |
+| an item that both sides renamed to different IDs | the ID both started from, and the ID of each side (field `id`) |
+
+Where a side has no store file, such as one that removed it, the lines say so, and what it removed shows as items that it removed.
+
+```
+project.pmo is unmerged in git, with 1 conflict in 1 item
+a rebase is stopped; its two sides are
+  ours    the branch you rebase onto, main (192d1cb Change the title on main)
+  theirs  your commit that is being replayed, from feature (3ed3f17 Change the title on feature)
+
+alpha  Alpha on main
+  title
+    started from "Alpha"
+    ours         "Alpha on main"
+    theirs       "Alpha on the feature"
+```
+
+`--json` prints one object: `store` (the path from the top of the repository), `unmerged`, `operation` (`rebase`, `merge`, `cherry-pick`, `revert` or an empty string), `ours` and `theirs` (each with `word`, `role`, `branch`, `commit` and `subject`), `missing` (`ours` or `theirs`, when that side has no store file) and `conflicts`. Each conflict has `id`, `title`, `field`, `base`, `ours`, `theirs`, and for a body `hunks`, each with the `base`, `ours` and `theirs` lines. `note` says what happened to a whole item.
+
+When git does not hold the store as unmerged, or there is no git, it prints one line that says so. When git does, and the three versions show no conflict any more, it prints one line that says so and names the `git add` that marks the store as merged. The exit code is `0` in each case, and also when it lists conflicts, since listing is no failure. It fails with `1` only when it cannot read: no store, or a version that git holds that is no store. Where the store lies in a folder of the repository, the command works on the store that is found from the current folder, like every other command.
+
+`pmo check` reminds of an unmerged store while it lasts.
 
 == cli-pmo-dashboard
 kind: section
@@ -1102,7 +1148,9 @@ title: A conflict cannot be listed with both of its values
 
 summary: when a rebase stops, the value of the other side stands in one line on stderr and nowhere else, and `pmo check` says nothing
 
-status: agreed
+status: verified
+
+proof: go test ./internal/e2e: TestConflictsOfARebaseNameTheSidesRightly lists the start value and both values of a title conflict of a stopped rebase; TestCheckRemindsOfConflictsAndStaysAReminder shows that pmo check says how many conflicts are left; TestAfterTheAgentSettlesAConflictTheRebaseGoesOn shows the conflicts can be listed again until git add, and the rebase ends after the agent settles one
 
 priority: P1
 
@@ -1124,7 +1172,9 @@ title: See a conflict in full
 
 summary: a command lists each conflict with the value both sides started from and the value of each, so the agent can settle it
 
-status: building
+status: verified
+
+proof: go test ./internal/e2e: TestConflictsOfARebaseNameTheSidesRightly, TestConflictsOfAMergeNameTheSidesRightly, TestConflictsOfAnItemAddedOnBothSidesWithOneID, TestConflictsOfAnItemRemovedOnOneSideAndChangedOnTheOther, TestConflictsOfABodyShowOnlyTheLinesThatConflict, TestConflictsInTwoItems, TestConflictsAsJSON, TestConflictsOfAStoreThatIsNotUnmerged, TestAfterTheAgentSettlesAConflictTheRebaseGoesOn, TestCheckRemindsOfConflictsAndStaysAReminder, TestConflictsOfAStoreInAFolder; go test ./internal/engine: TestConflictsOfAMergeNameTheSidesAndGiveThreeValues, TestConflictsOfARebaseSayThatOursIsTheBranchRebasedOnto; go test ./internal/merge: TestHunksHoldOnlyTheLinesThatConflict
 
 priority: P1
 
@@ -2151,9 +2201,12 @@ pmo merges two versions of the file against their common ancestor, item by item 
 | an unknown key is changed | all its values count as one field, and follow the same rows |
 | a `link`, a `was`, a `tag` or a `file` is added or removed on either side | each addition and removal is applied |
 | an item is renamed on one side | the item has its new ID, and what the other side pointed at the old ID points at the item |
+| an item is renamed to different IDs on both sides | ours, as one item, and reported as a conflict on the field `id` |
 | the body is changed on both sides | merged line by line, with merge markers and a conflict where both changed the same lines |
 
 The result is written in the format above. When there is a conflict, pmo names the item, the field and both values on stderr and ends with exit code 1, so git marks the file as unmerged.
+
+While the file is unmerged, `pmo conflicts` lists every conflict again, each with the value both sides started from and the value of each side. git keeps all three versions of an unmerged file, so pmo works the conflicts out from them and stores nothing. pmo merges what a rule can merge and shows the rest in full. What to put in place of a conflict is the judgment of the agent, who writes it with the ordinary commands and marks the file as merged with git.
 
 == format-problems-a-file-may-hold
 kind: section

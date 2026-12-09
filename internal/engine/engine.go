@@ -73,8 +73,8 @@ func (e *Engine) startDir() string {
 	return e.workDir()
 }
 
-// StorePath finds project.pmo.
-func (e *Engine) StorePath() (string, error) {
+// storePath finds project.pmo.
+func (e *Engine) storePath() (string, error) {
 	p, err := store.Find(e.startDir())
 	if err != nil {
 		return "", fail("%v", err)
@@ -84,7 +84,7 @@ func (e *Engine) StorePath() (string, error) {
 
 // read loads the store and the index and calls fn.
 func (e *Engine) read(fn func(path string, x *index.Index) error) error {
-	path, err := e.StorePath()
+	path, err := e.storePath()
 	if err != nil {
 		return err
 	}

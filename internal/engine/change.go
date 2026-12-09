@@ -189,7 +189,7 @@ func (s *session) runOne(m *store.Model, x, first *index.Index, ch Change) (any,
 // It returns the index of the new state, which the caller closes.
 func (s *session) mutate(mu mutation) (*index.Index, error) {
 	e := s.e
-	path, err := e.StorePath()
+	path, err := e.storePath()
 	if err != nil {
 		return nil, err
 	}

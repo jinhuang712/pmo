@@ -18,7 +18,7 @@ import (
 // PageName next to the store when out is empty. That one is kept out of git, since it is a view for one moment
 // and not a doc. It gives the path of the file it wrote.
 func (e *Engine) WritePage(out string) (string, error) {
-	path, err := e.StorePath()
+	path, err := e.storePath()
 	if err != nil {
 		return "", err
 	}
@@ -118,7 +118,7 @@ const freshTries = 3
 // page and never runs pmo, so every run looks after it. It writes only a page that WritePage has made before.
 // It says nothing and fails never: the next run tries again.
 func (e *Engine) KeepPage() {
-	path, err := e.StorePath()
+	path, err := e.storePath()
 	if err != nil {
 		return
 	}

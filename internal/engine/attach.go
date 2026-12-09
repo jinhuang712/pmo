@@ -119,7 +119,7 @@ func (e *Engine) underStore(arg string) (abs, rel string, err error) {
 	if !filepath.IsAbs(abs) {
 		abs = filepath.Join(e.workDir(), arg)
 	}
-	storePath, err := e.StorePath()
+	storePath, err := e.storePath()
 	if err != nil {
 		return "", "", err
 	}

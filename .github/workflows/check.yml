@@ -26,3 +26,4 @@ jobs:
       - run: bin/pmo check
       - run: bin/pmo render --check
       - run: go test ./...
+      - run: PMO_E2E_PACKED=1 go test ./internal/e2e/

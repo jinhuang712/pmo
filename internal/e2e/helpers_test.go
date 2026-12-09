@@ -115,14 +115,14 @@ type project struct {
 
 // packedRun says that this run of the suite packs every store right after it is made, so that every test of the
 // commands runs on the packed form too. PMO_E2E_PACKED=1 asks for it.
-var packedRun = os.Getenv("PMO_E2E_PACKED") == "1"
+func packedRun() bool { return os.Getenv("PMO_E2E_PACKED") == "1" }
 
 func newProject(t *testing.T) *project {
 	t.Helper()
 	p := &project{t: t, dir: t.TempDir()}
 	p.git("init", "-q")
 	p.pmoOK("init")
-	if packedRun {
+	if packedRun() {
 		p.pmoOK("upgrade")
 	}
 	return p
@@ -130,7 +130,7 @@ func newProject(t *testing.T) *project {
 
 // storeAttr is the line of .gitattributes for the store, in the form that this run gives it.
 func storeAttr() string {
-	if packedRun {
+	if packedRun() {
 		return "*.pmo binary merge=pmo diff=pmo\n"
 	}
 	return "*.pmo merge=pmo\n"
@@ -139,7 +139,7 @@ func storeAttr() string {
 // textOnly skips a test in the run on packed stores, for a test about the text form itself. The reason says why.
 func (p *project) textOnly(reason string) {
 	p.t.Helper()
-	if packedRun {
+	if packedRun() {
 		p.t.Skip("text form only: " + reason)
 	}
 }
@@ -199,7 +199,7 @@ func (p *project) storeText() string {
 // is packed first, as a merge or another pmo could leave it.
 func (p *project) putStore(text string) {
 	p.t.Helper()
-	if !packedRun {
+	if !packedRun() {
 		p.write(store.FileName, text)
 		return
 	}

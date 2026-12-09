@@ -119,6 +119,7 @@ link: delivers old-ant step=a1
 `
 
 func TestUpgradeMovesTheStepsToTheLinksAndChangesNothingElse(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.write("project.pmo", upgradeBefore)
 	before := p.pmoOK("list", "--checkpoint", "near")
@@ -155,12 +156,13 @@ func TestUpgradeMovesTheStepsToTheLinksAndChangesNothingElse(t *testing.T) {
 }
 
 func TestUpgradeSaysWhatItDidAsJSON(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.write("project.pmo", upgradeBefore)
 	got := p.pmoOK("upgrade", "--json")
 	after := len(p.read("project.pmo"))
 	git := "\"git\":[\"changed `*.pmo merge=pmo` to `*.pmo binary merge=pmo diff=pmo` in .gitattributes\"]}"
-	if packedRun {
+	if packedRun() {
 		git = `"git":[]}` // the store was packed once already, and git set up for it
 	}
 	want := fmt.Sprintf(`{"from":1,"to":2,"from_form":"text","to_form":"packed","steps":2,"links":2,"dropped":1,"before":414,"after":%d,`+
@@ -175,6 +177,7 @@ func TestUpgradeSaysWhatItDidAsJSON(t *testing.T) {
 }
 
 func TestUpgradeRefusesAnUnmergedStore(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.pmoOK("add", "feature", "Base", "--id", "base")
 	p.git("add", "-A")
@@ -199,6 +202,7 @@ func TestUpgradeRefusesAnUnmergedStore(t *testing.T) {
 }
 
 func TestUpgradeRefusesAStoreThatDoesNotRead(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.write("project.pmo", "pmo 1\n\nhello\n")
 	if r := p.pmo("upgrade"); r.code != 1 || !strings.Contains(r.err, "text before the first item") {
@@ -211,6 +215,7 @@ func TestUpgradeRefusesAStoreThatDoesNotRead(t *testing.T) {
 
 // A store of version 1 keeps its version and keeps the place of an item on the item.
 func TestAStoreOfVersion1StaysVersion1(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.textOnly("it is about a store of version 1, and a packed store is of version 2")
 	p.pmoOK("add", "checkpoint", "Near", "--id", "near")

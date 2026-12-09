@@ -23,6 +23,7 @@ func (m *renameMerge) commit(msg string) {
 }
 
 func TestGitMergeRenameOnOneBranchEditsAndNewPointersOnTheOther(t *testing.T) {
+	t.Parallel()
 	m, main := newRenameMerge(t)
 	m.git("checkout", "-q", "-b", "other")
 	m.pmoOK("rename", "alpha", "first-feature")
@@ -63,6 +64,7 @@ func TestGitMergeRenameOnOneBranchEditsAndNewPointersOnTheOther(t *testing.T) {
 }
 
 func TestGitMergeSameIDAddedOnBothBranches(t *testing.T) {
+	t.Parallel()
 	m, main := newRenameMerge(t)
 	m.git("checkout", "-q", "-b", "other")
 	m.add("feature", "Same Name!")
@@ -100,6 +102,7 @@ func TestGitMergeSameIDAddedOnBothBranches(t *testing.T) {
 }
 
 func TestGitMergeRenamedDifferentlyOnBothBranches(t *testing.T) {
+	t.Parallel()
 	m, main := newRenameMerge(t)
 	m.git("checkout", "-q", "-b", "other")
 	m.pmoOK("rename", "alpha", "their-name")
@@ -126,6 +129,7 @@ func TestGitMergeRenamedDifferentlyOnBothBranches(t *testing.T) {
 }
 
 func TestGitMergeSameRenameOnBothBranchesIsClean(t *testing.T) {
+	t.Parallel()
 	m, main := newRenameMerge(t)
 	m.git("checkout", "-q", "-b", "other")
 	m.pmoOK("rename", "alpha", "same-new")

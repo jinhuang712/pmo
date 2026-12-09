@@ -21,6 +21,7 @@ func newPackedMergeFixture(t *testing.T) *mergeFixture {
 
 // git sees a packed store as binary, merges it with pmo and shows its diff as text.
 func TestGitTakesAPackedStoreAsBinary(t *testing.T) {
+	t.Parallel()
 	m := newPackedMergeFixture(t)
 	got := m.git("check-attr", "binary", "merge", "diff", "text", "--", "project.pmo")
 	wantAll(t, got, "binary: set", "merge: pmo", "diff: pmo", "text: unset")
@@ -30,6 +31,7 @@ func TestGitTakesAPackedStoreAsBinary(t *testing.T) {
 }
 
 func TestGitDiffOfAPackedStoreIsText(t *testing.T) {
+	t.Parallel()
 	m := newPackedMergeFixture(t)
 	m.pmoOK("set", m.b, "status=building")
 	diff := m.git("diff", "--", "project.pmo")
@@ -47,6 +49,7 @@ func TestGitDiffOfAPackedStoreIsText(t *testing.T) {
 
 // Two packed branches that change different items merge and rebase without help, and the result is packed.
 func TestPackedBranchesMergeAndRebase(t *testing.T) {
+	t.Parallel()
 	for _, rebase := range []bool{false, true} {
 		m := newPackedMergeFixture(t)
 		m.diverge()
@@ -65,6 +68,7 @@ func TestPackedBranchesMergeAndRebase(t *testing.T) {
 
 // A conflict on a packed store is listed by pmo conflicts, settled with the ordinary commands, and the rebase goes on.
 func TestAConflictOnAPackedStoreIsSettled(t *testing.T) {
+	t.Parallel()
 	m := newPackedMergeFixture(t)
 	m.stopped(func() { m.pmoOK("set", m.a, "title=Theirs") }, func() { m.pmoOK("set", m.a, "title=Ours") })
 	m.rebaseStops()

@@ -42,6 +42,7 @@ add screen "A screen" --id a-screen
 
 // A render writes none of the docs of the plan, at the root or in a module, and writes the docs for readers outside the work.
 func TestRenderWritesNoDocOfThePlan(t *testing.T) {
+	t.Parallel()
 	p := planProject(t)
 	out := p.pmoOK("render")
 	for _, doc := range planDocs {
@@ -66,6 +67,7 @@ func TestRenderWritesNoDocOfThePlan(t *testing.T) {
 
 // The block of .gitattributes names the docs that are written and none of the docs of the plan, also when an older pmo named them.
 func TestGitattributesNamesNoDocOfThePlan(t *testing.T) {
+	t.Parallel()
 	p := planProject(t)
 	want := storeAttr() + blockBegin + "DESIGNS.md merge=pmo-doc\nUIUX.md merge=pmo-doc\n" + blockEnd
 	if got := p.read(".gitattributes"); got != want {
@@ -84,6 +86,7 @@ func TestGitattributesNamesNoDocOfThePlan(t *testing.T) {
 
 // An older pmo wrote the docs of the plan. They lie on disk, and render removes the ones that pmo wrote and names each.
 func TestRenderRemovesTheDocsOfThePlanThatAnOlderPmoWrote(t *testing.T) {
+	t.Parallel()
 	p := planProject(t)
 	for _, doc := range planDocs {
 		p.write(doc, generatedBanner)
@@ -126,6 +129,7 @@ func TestRenderRemovesTheDocsOfThePlanThatAnOlderPmoWrote(t *testing.T) {
 
 // A command that changes the store writes the docs again, and removes a doc of the plan that an older pmo left, and says so on stderr.
 func TestAWriteRemovesADocOfThePlanThatAnOlderPmoWrote(t *testing.T) {
+	t.Parallel()
 	p := planProject(t)
 	p.write("ROADMAP.md", generatedBanner)
 	r := p.pmo("add", "feature", "Another")
@@ -146,6 +150,7 @@ func TestAWriteRemovesADocOfThePlanThatAnOlderPmoWrote(t *testing.T) {
 
 // A file with the name of a doc of the plan that pmo did not write is never touched, by a render or by a write.
 func TestAHandWrittenFileWithTheNameOfAPlanDocIsLeftAlone(t *testing.T) {
+	t.Parallel()
 	p := planProject(t)
 	for _, name := range []string{"FEATURES.md", "docs/app/ISSUES.md"} {
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(p.dir, name)), 0o750); err != nil {
@@ -171,6 +176,7 @@ func TestAHandWrittenFileWithTheNameOfAPlanDocIsLeftAlone(t *testing.T) {
 
 // A reference or a link bullet in a written doc to an item of the plan names the item and links nothing, since its doc is not written.
 func TestAReferenceToAnItemOfThePlanHasNoLink(t *testing.T) {
+	t.Parallel()
 	p := planProject(t)
 	p.pmoOK("link", "a-checkpoint", "delivers", "a-feature")
 	p.pmoOK("link", "a-screen", "draws", "a-feature")

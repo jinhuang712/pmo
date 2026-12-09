@@ -7,6 +7,7 @@ import (
 
 // A long list of decisions is read by its tags. Each decision keeps its number, and stands under its first tag.
 func TestDecisionsStandByTagInTheirDoc(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.pmoInOK(`
 add design "Round"
@@ -33,6 +34,7 @@ tag fast speed
 
 // A title and a summary are text: what looks like Markdown in them is shown as it was typed.
 func TestATitleReadsInTheDocsAsItWasTyped(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.pmoOK("add", "design", "Set <id> and 2 * 3 * 4", "--id", "odd", "--summary", "takes __all__ of `<b>`")
 	p.pmoOK("add", "feature", "Set <id> and 2 * 3 * 4", "--id", "odd-feature")

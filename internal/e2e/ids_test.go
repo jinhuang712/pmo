@@ -7,6 +7,7 @@ import (
 )
 
 func TestIDsAreMadeFromTitles(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	cases := []struct{ title, id string }{
 		{"Push back", "push-back"},
@@ -27,6 +28,7 @@ func TestIDsAreMadeFromTitles(t *testing.T) {
 }
 
 func TestIDThatCannotBeMadeOrIsTakenFailsAndNamesTheHolder(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("task", "Push back")
 	count := func() int { return strings.Count(p.pmoOK("list"), "\n") }
@@ -109,6 +111,7 @@ func changedLines(before, after string) (removed, added []string) {
 }
 
 func TestRenameChangesOnlyTheLinesThatNameTheItem(t *testing.T) {
+	t.Parallel()
 	fx := newRenameFixture(t)
 	before := fx.storeText()
 	out := fx.pmoOK("rename", "push-back", "pushing-back")
@@ -155,6 +158,7 @@ func TestRenameChangesOnlyTheLinesThatNameTheItem(t *testing.T) {
 }
 
 func TestOldIDsKeepWorkingAfterARename(t *testing.T) {
+	t.Parallel()
 	fx := newRenameFixture(t)
 	fx.pmoOK("rename", "push-back", "pushing-back")
 	if out := fx.pmoOK("show", "push-back"); !strings.HasPrefix(out, "pushing-back  ") || !strings.Contains(out, "was:      push-back") {
@@ -184,6 +188,7 @@ func TestOldIDsKeepWorkingAfterARename(t *testing.T) {
 }
 
 func TestRenameForgetBackAndRefusals(t *testing.T) {
+	t.Parallel()
 	fx := newRenameFixture(t)
 	// --forget keeps no former ID
 	fx.pmoOK("rename", "--forget", "keeping-the-context", "context")
@@ -231,6 +236,7 @@ func TestRenameForgetBackAndRefusals(t *testing.T) {
 }
 
 func TestCheckReportsAFormerIDThatIsAlsoAnID(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("task", "First one")
 	p.add("task", "Second one")

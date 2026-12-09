@@ -8,6 +8,7 @@ import (
 )
 
 func TestFilesHangOnAnItem(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("screen", "The roadmap")
 	if err := os.Mkdir(filepath.Join(p.dir, "shots"), 0o750); err != nil {
@@ -47,6 +48,7 @@ func TestFilesHangOnAnItem(t *testing.T) {
 }
 
 func TestCheckRemindsAndDoesNotFail(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("feature", "Alone", "--status", "agreed")
 	if r := p.pmo("check"); r.code != 0 || r.err != "" || r.out != "" {

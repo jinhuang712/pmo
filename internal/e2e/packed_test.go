@@ -27,6 +27,7 @@ func (p *project) isPacked() bool { return store.IsPacked([]byte(p.read(store.Fi
 
 // The text form taken out and put back gives the same file, byte for byte.
 func TestTextOutAndBackIsTheSameFile(t *testing.T) {
+	t.Parallel()
 	fx := packedFixture(t)
 	before := fx.storeText()
 	text := fx.pmoOK("text")
@@ -48,6 +49,7 @@ func TestTextOutAndBackIsTheSameFile(t *testing.T) {
 
 // A repaired text put back changes the items that were repaired, and keeps the form.
 func TestRepairedTextIsPutBack(t *testing.T) {
+	t.Parallel()
 	fx := packedFixture(t)
 	text := fx.pmoOK("text")
 	text = strings.Replace(text, "title: Keeping the context", "title: Keeping all the context", 1)
@@ -69,6 +71,7 @@ func TestRepairedTextIsPutBack(t *testing.T) {
 
 // A text that does not read is refused with its line, and the store stays as it was.
 func TestReplaceRefusesABrokenText(t *testing.T) {
+	t.Parallel()
 	fx := packedFixture(t)
 	before := fx.storeText()
 	fx.write("store.txt", "pmo 2\n\n== a\nkind feature\n")
@@ -83,6 +86,7 @@ func TestReplaceRefusesABrokenText(t *testing.T) {
 
 // A text of version 1 put into a packed store is upgraded on the way.
 func TestReplaceLiftsAText(t *testing.T) {
+	t.Parallel()
 	fx := packedFixture(t)
 	fx.write("store.txt", "pmo 1\n\n== ant\nkind: feature\n\ntitle: Ant\n\nstatus: idea\n\nrank: a\n\nstep: b\n\n"+
 		"== road\nkind: checkpoint\n\ntitle: Road\n\nstatus: idea\n\nrank: b\n\nlink: delivers ant\n")
@@ -96,6 +100,7 @@ func TestReplaceLiftsAText(t *testing.T) {
 
 // A store in text form is printed as it is.
 func TestTextOfATextStoreIsTheFile(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.textOnly("it is about a store in text form")
 	p.add("feature", "One")

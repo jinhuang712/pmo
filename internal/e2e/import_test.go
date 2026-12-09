@@ -74,6 +74,7 @@ func outline(text string) (titles, body []string) {
 }
 
 func TestImportMakesAStoreTreeAndTheSameDoc(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.write("DESIGN.md", sampleDoc)
 	out := p.pmoOK("import", "DESIGN.md")
@@ -128,6 +129,7 @@ func TestImportMakesAStoreTreeAndTheSameDoc(t *testing.T) {
 }
 
 func TestImportOptionsAndFailures(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("module", "App", "--path", "docs/app")
 	p.write("notes.md", "No title here.\n\n## Part\ntext\n")
@@ -172,6 +174,7 @@ func TestImportOptionsAndFailures(t *testing.T) {
 }
 
 func TestSectionsWithoutWordsAndLongTitlesGetIDs(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.write("odd.md", "# Odd\n## 文档\na\n## 文章\nb\n## "+strings.Repeat("word ", 12)+"\nc\n")
 	p.pmoOK("import", "odd.md")

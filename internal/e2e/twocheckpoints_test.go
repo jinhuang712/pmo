@@ -26,6 +26,7 @@ plan cat bee ant --in app-road --first
 }
 
 func TestTwoCheckpointsGiveOneItemAPlaceEach(t *testing.T) {
+	t.Parallel()
 	p := twoRoads(t)
 	p.wantWork("root-road", "ant bee cat")
 	p.wantWork("app-road", "cat bee ant")
@@ -52,6 +53,7 @@ func TestTwoCheckpointsGiveOneItemAPlaceEach(t *testing.T) {
 }
 
 func TestTheNextItemOfEachRoadIsItsOwn(t *testing.T) {
+	t.Parallel()
 	p := twoRoads(t)
 	got := p.pmoOK("summary")
 	for _, want := range []string{"  next: ant  ", "  next: cat  "} {
@@ -65,6 +67,7 @@ func TestTheNextItemOfEachRoadIsItsOwn(t *testing.T) {
 }
 
 func TestTheDashboardHoldsTheWorkOfEachRoadInItsOrder(t *testing.T) {
+	t.Parallel()
 	p := twoRoads(t)
 	p.pmoOK("dashboard")
 	data, _ := splitPage(t, p.read("pmo.html"))

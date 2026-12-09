@@ -14,6 +14,7 @@ func (p *project) exists(name string) bool {
 
 // The docs command lists every doc pmo knows, says whether it is written and why.
 func TestDocsListsEveryDocAndWhyItIsWritten(t *testing.T) {
+	t.Parallel()
 	p := planProject(t)
 	p.pmoInOK("Notes.", "add", "doc", "Notes", "--id", "notes", "--path", "NOTES.md", "--body", "-")
 	want := "GOALS.md      not written  a doc of the plan\n" +
@@ -35,6 +36,7 @@ func TestDocsListsEveryDocAndWhyItIsWritten(t *testing.T) {
 }
 
 func TestADocOfThePlanIsWrittenWhileTheProjectAsksForIt(t *testing.T) {
+	t.Parallel()
 	p := planProject(t)
 	p.pmoOK("upgrade")
 	p.pmoOK("link", "a-checkpoint", "delivers", "a-feature")
@@ -111,6 +113,7 @@ func stopsBeingWritten(t *testing.T, p *project) {
 }
 
 func TestOnlyADocOfThePlanCanBeAskedFor(t *testing.T) {
+	t.Parallel()
 	p := planProject(t)
 	p.pmoOK("upgrade")
 	before := p.storeText()
@@ -128,6 +131,7 @@ func TestOnlyADocOfThePlanCanBeAskedFor(t *testing.T) {
 }
 
 func TestAStoreOfVersion1HasNoSettings(t *testing.T) {
+	t.Parallel()
 	p := planProject(t)
 	p.textOnly("it is about a store of version 1, and a packed store is of version 2")
 	before := p.storeText()
@@ -142,6 +146,7 @@ func TestAStoreOfVersion1HasNoSettings(t *testing.T) {
 
 // A file that pmo did not write is never written over, also when the project asks for a doc of its name.
 func TestAskingForADocDoesNotWriteOverAHandWrittenFile(t *testing.T) {
+	t.Parallel()
 	p := planProject(t)
 	p.pmoOK("upgrade")
 	p.write("ROADMAP.md", "my own roadmap\n")

@@ -30,6 +30,7 @@ func roadProject(t *testing.T) *project {
 }
 
 func TestMilestonesStandBetweenCheckpoints(t *testing.T) {
+	t.Parallel()
 	p := roadProject(t)
 	// the roadmap and the releases are docs of the plan: they are read with the commands, and no file is written
 	if got := p.docFiles(); len(got) != 0 {
@@ -41,6 +42,7 @@ func TestMilestonesStandBetweenCheckpoints(t *testing.T) {
 }
 
 func TestThePhaseOfACheckpointFollowsItsWork(t *testing.T) {
+	t.Parallel()
 	p := roadProject(t)
 	phase := func(want string) {
 		t.Helper()
@@ -62,6 +64,7 @@ func TestThePhaseOfACheckpointFollowsItsWork(t *testing.T) {
 }
 
 func TestDecisionsDesignsAndScreens(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("feature", "The dashboard")
 	p.write("why.md", "The second level held features. See [[one-level]].\n")
@@ -90,6 +93,7 @@ func TestDecisionsDesignsAndScreens(t *testing.T) {
 }
 
 func TestAHandWrittenFileIsNeverWrittenOver(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.write("DESIGNS.md", "# My own rules\n")
 	r := p.pmo("add", "design", "One rule")

@@ -16,6 +16,7 @@ func (p *project) reminders() string {
 
 // What was verified when the store was first committed was done before pmo came. What is verified later needs its proof.
 func TestCheckLeavesAloneWhatCameInVerified(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.pmoInOK(`
 add checkpoint "Old road" --status verified
@@ -47,6 +48,7 @@ link old-road delivers half
 
 // A feature that was delivered and got more planned under it later takes nothing from the checkpoint.
 func TestAReachedCheckpointOutlivesNewWorkUnderItsFeature(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.pmoInOK(`
 add checkpoint "First"

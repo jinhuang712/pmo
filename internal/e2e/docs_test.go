@@ -9,6 +9,7 @@ import (
 )
 
 func TestWritesRenderTheDocs(t *testing.T) {
+	t.Parallel()
 	fx := newFixture(t)
 	fx.writtenDocs()
 	steps := []struct {
@@ -60,6 +61,7 @@ func TestWritesRenderTheDocs(t *testing.T) {
 }
 
 func TestRefusedWriteLeavesTheDocsAlone(t *testing.T) {
+	t.Parallel()
 	fx := newFixture(t)
 	fx.writtenDocs()
 	before := fx.read("NOTES.md")
@@ -72,6 +74,7 @@ func TestRefusedWriteLeavesTheDocsAlone(t *testing.T) {
 }
 
 func TestInitTwiceChangesNothing(t *testing.T) {
+	t.Parallel()
 	p := &project{t: t, dir: t.TempDir()}
 	p.git("init", "-q")
 	p.pmoOK("init")
@@ -100,6 +103,7 @@ func TestInitTwiceChangesNothing(t *testing.T) {
 }
 
 func TestInitDriversUseTheNameOnlyWhenPathFindsThisProgram(t *testing.T) {
+	t.Parallel()
 	// the binary is not on the PATH: full paths
 	p := newProject(t)
 	full := "'" + pmoBin + "'"
@@ -148,6 +152,7 @@ func TestInitDriversUseTheNameOnlyWhenPathFindsThisProgram(t *testing.T) {
 }
 
 func TestInitRepairsADriverThatPointsNowhere(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	for _, key := range []string{"merge.pmo.driver", "merge.pmo-doc.driver"} {
 		p.git("config", key, "'/no/such/dir/pmo' merge-file %O %A %B")
@@ -168,6 +173,7 @@ func TestInitRepairsADriverThatPointsNowhere(t *testing.T) {
 }
 
 func TestReferencesInsideCodeAreNotReferences(t *testing.T) {
+	t.Parallel()
 	fx := newFixture(t)
 	body := "Real reference: [[" + fx.f2 + "]].\n\n" +
 		"```\n[[zzzzz]]\n```\n\n" +
@@ -198,6 +204,7 @@ func TestReferencesInsideCodeAreNotReferences(t *testing.T) {
 }
 
 func TestMergeDocAlwaysExitsZero(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	write := func(name, text string) string {
 		path := filepath.Join(dir, name)

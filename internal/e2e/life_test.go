@@ -16,6 +16,7 @@ func wantLines(t *testing.T, text string, lines ...string) {
 }
 
 func TestAnItemBesideTheLineKeepsTheStageItLeft(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("feature", "Push back", "--status", "building")
 	p.pmoOK("set", "push-back", "status=on-hold")
@@ -47,6 +48,7 @@ func TestAnItemBesideTheLineKeepsTheStageItLeft(t *testing.T) {
 }
 
 func TestAStageThatDoesNotFitTheStatusIsReported(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("feature", "Push back", "--status", "building")
 	text := p.storeText()
@@ -61,6 +63,7 @@ func TestAStageThatDoesNotFitTheStatusIsReported(t *testing.T) {
 }
 
 func TestProofStaysWithTheProvenItem(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("feature", "Push back", "--status", "verified", "--proof", "TestPushBack")
 	wantLines(t, p.pmoOK("show", "push-back"), "proof:    TestPushBack")

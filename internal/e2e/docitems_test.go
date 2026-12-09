@@ -14,6 +14,7 @@ func docFixture(t *testing.T) *project {
 }
 
 func TestEditReplacesOneOccurrence(t *testing.T) {
+	t.Parallel()
 	p := docFixture(t)
 	before := p.storeText()
 	if out := p.pmoOK("edit", "guide-one", "--old", "Unique line here.", "--new", "A changed line."); out != "guide-one  One\n" {
@@ -62,6 +63,7 @@ func TestEditReplacesOneOccurrence(t *testing.T) {
 }
 
 func TestEditChecksReferencesInTheNewTextOnly(t *testing.T) {
+	t.Parallel()
 	p := docFixture(t)
 	p.add("feature", "Push back")
 	// an unknown reference that is already in the body, from an import, does not stop an edit elsewhere in it
@@ -78,6 +80,7 @@ func TestEditChecksReferencesInTheNewTextOnly(t *testing.T) {
 }
 
 func TestReorderAndRenameSectionsFollowInTheDoc(t *testing.T) {
+	t.Parallel()
 	p := docFixture(t)
 	before := p.storeText()
 	p.pmoOK("move", "guide-three", "--before", "guide-one")
@@ -102,6 +105,7 @@ func TestReorderAndRenameSectionsFollowInTheDoc(t *testing.T) {
 }
 
 func TestStatuslessKindsTakeNoStatus(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	for _, c := range [][]string{
 		{"add", "doc", "A doc", "--path", "a.md", "--status", "agreed"},
@@ -143,6 +147,7 @@ func TestStatuslessKindsTakeNoStatus(t *testing.T) {
 }
 
 func TestGitMergeOfTwoEditsInOneDoc(t *testing.T) {
+	t.Parallel()
 	p := docFixture(t)
 	p.git("add", "-A")
 	p.git("commit", "-q", "-m", "base")

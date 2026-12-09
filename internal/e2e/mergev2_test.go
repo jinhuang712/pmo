@@ -38,6 +38,7 @@ func (m *mergeFixture) mergeOther() {
 }
 
 func TestPlacesOnLinksMergeAcrossBranches(t *testing.T) {
+	t.Parallel()
 	m := roadFixture(t, true)
 	m.git("checkout", "-q", "-b", "other")
 	m.pmoOK("plan", "cat", "--first")
@@ -54,6 +55,7 @@ func TestPlacesOnLinksMergeAcrossBranches(t *testing.T) {
 }
 
 func TestTwoPlacesForOneItemAreAConflict(t *testing.T) {
+	t.Parallel()
 	m := roadFixture(t, true)
 	m.git("checkout", "-q", "-b", "other")
 	m.pmoOK("plan", "cat", "--first")
@@ -68,6 +70,7 @@ func TestTwoPlacesForOneItemAreAConflict(t *testing.T) {
 }
 
 func TestSettingsMergeAcrossBranches(t *testing.T) {
+	t.Parallel()
 	m := roadFixture(t, true)
 	m.pmoOK("docs", "--write", "FEATURES.md")
 	m.commit("features")
@@ -101,6 +104,7 @@ func TestSettingsMergeAcrossBranches(t *testing.T) {
 
 // An upgrade on one branch and ordinary changes on another merge cleanly, and the result is of version 2.
 func TestAnUpgradeMergesWithChangesOfVersion1(t *testing.T) {
+	t.Parallel()
 	for _, upgradeOnMain := range []bool{false, true} {
 		m := roadFixture(t, false)
 		m.textOnly("it merges an upgrade on one branch with a store of version 1 on the other")

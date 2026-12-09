@@ -76,6 +76,7 @@ func batchText(cmds [][]string) string {
 }
 
 func TestBatchOfThirtyLandsAtomicallyAndEqualsOneByOne(t *testing.T) {
+	t.Parallel()
 	cmds := batchCommands()
 	if len(cmds) < 30 {
 		t.Fatalf("only %d commands", len(cmds))
@@ -114,6 +115,7 @@ func TestBatchOfThirtyLandsAtomicallyAndEqualsOneByOne(t *testing.T) {
 }
 
 func TestBatchThatFailsWritesNothingAndNamesTheLine(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("feature", "Existing")
 	p.add("screen", "Home")
@@ -152,6 +154,7 @@ func TestBatchThatFailsWritesNothingAndNamesTheLine(t *testing.T) {
 }
 
 func TestBatchLaterLinesUseEarlierItemsAndQuoting(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	text := strings.Join([]string{
 		"# comment",

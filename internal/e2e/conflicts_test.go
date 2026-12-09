@@ -64,6 +64,7 @@ func wantAll(t *testing.T, got string, wants ...string) {
 }
 
 func TestConflictsOfARebaseNameTheSidesRightly(t *testing.T) {
+	t.Parallel()
 	m := newMergeFixture(t)
 	m.stopped(func() { m.pmoOK("set", m.a, "title=Theirs", "status=building") }, func() { m.pmoOK("set", m.a, "title=Ours", "priority=P1") })
 	m.rebaseStops()
@@ -84,6 +85,7 @@ func TestConflictsOfARebaseNameTheSidesRightly(t *testing.T) {
 }
 
 func TestConflictsOfAMergeNameTheSidesRightly(t *testing.T) {
+	t.Parallel()
 	m := newMergeFixture(t)
 	m.stopped(func() { m.pmoOK("set", m.a, "title=Theirs") }, func() { m.pmoOK("set", m.a, "title=Ours") })
 	m.mergeStops()
@@ -95,6 +97,7 @@ func TestConflictsOfAMergeNameTheSidesRightly(t *testing.T) {
 }
 
 func TestConflictsOfAnItemAddedOnBothSidesWithOneID(t *testing.T) {
+	t.Parallel()
 	m := newMergeFixture(t)
 	m.stopped(func() { m.add("feature", "Twin from other", "--id", "twin") }, func() { m.add("feature", "Twin from main", "--id", "twin") })
 	m.rebaseStops()
@@ -104,6 +107,7 @@ func TestConflictsOfAnItemAddedOnBothSidesWithOneID(t *testing.T) {
 }
 
 func TestConflictsOfAnItemRemovedOnOneSideAndChangedOnTheOther(t *testing.T) {
+	t.Parallel()
 	m := newMergeFixture(t)
 	m.stopped(func() { m.pmoOK("rm", m.b) }, func() { m.pmoOK("set", m.b, "summary=changed on main") })
 	m.rebaseStops()
@@ -118,6 +122,7 @@ func TestConflictsOfAnItemRemovedOnOneSideAndChangedOnTheOther(t *testing.T) {
 }
 
 func TestConflictsOfABodyShowOnlyTheLinesThatConflict(t *testing.T) {
+	t.Parallel()
 	m := newMergeFixture(t)
 	m.pmoIn("line one\nline two\nline three\n", "set", m.a, "--body", "-")
 	m.commit("body")
@@ -134,6 +139,7 @@ func TestConflictsOfABodyShowOnlyTheLinesThatConflict(t *testing.T) {
 }
 
 func TestConflictsInTwoItems(t *testing.T) {
+	t.Parallel()
 	m := newMergeFixture(t)
 	m.stopped(
 		func() { m.pmoOK("set", m.a, "title=Alpha theirs"); m.pmoOK("set", m.b, "summary=theirs") },
@@ -149,6 +155,7 @@ func TestConflictsInTwoItems(t *testing.T) {
 }
 
 func TestConflictsAsJSON(t *testing.T) {
+	t.Parallel()
 	m := newMergeFixture(t)
 	m.pmoIn("line one\nline two\n", "set", m.a, "--body", "-")
 	m.commit("body")
@@ -192,6 +199,7 @@ func TestConflictsAsJSON(t *testing.T) {
 }
 
 func TestConflictsOfAStoreThatIsNotUnmerged(t *testing.T) {
+	t.Parallel()
 	m := newMergeFixture(t)
 	r := m.pmo("conflicts")
 	if r.code != 0 || r.out != "the store is not unmerged in git, so no conflict is waiting\n" || r.err != "" {
@@ -220,6 +228,7 @@ func TestConflictsOfAStoreThatIsNotUnmerged(t *testing.T) {
 // The agent settles a conflict with the ordinary commands, marks the store as merged and goes on. The list then
 // holds nothing, and the rebase is over.
 func TestAfterTheAgentSettlesAConflictTheRebaseGoesOn(t *testing.T) {
+	t.Parallel()
 	m := newMergeFixture(t)
 	m.stopped(func() { m.pmoOK("set", m.a, "title=Theirs") }, func() { m.pmoOK("set", m.a, "title=Ours") })
 	m.rebaseStops()
@@ -246,6 +255,7 @@ func TestAfterTheAgentSettlesAConflictTheRebaseGoesOn(t *testing.T) {
 }
 
 func TestCheckRemindsOfConflictsAndStaysAReminder(t *testing.T) {
+	t.Parallel()
 	m := newMergeFixture(t)
 	m.stopped(func() { m.pmoOK("set", m.a, "title=Theirs") }, func() { m.pmoOK("set", m.a, "title=Ours") })
 	m.rebaseStops()
@@ -263,6 +273,7 @@ func TestCheckRemindsOfConflictsAndStaysAReminder(t *testing.T) {
 
 // A store that lies in a folder of the repository works the same way.
 func TestConflictsOfAStoreInAFolder(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	if r := run(root, "", "git", "init", "-q"); r.code != 0 {
 		t.Fatal(r.err)

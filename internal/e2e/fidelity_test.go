@@ -60,6 +60,7 @@ var fixtures = []struct {
 }
 
 func TestImportKeepsEveryLineOfEachKindOfFile(t *testing.T) {
+	t.Parallel()
 	for _, f := range fixtures {
 		t.Run(f.name, func(t *testing.T) {
 			p := newProject(t)
@@ -106,6 +107,7 @@ func TestImportKeepsEveryLineOfEachKindOfFile(t *testing.T) {
 }
 
 func TestGeneratedCommentStaysAfterFrontMatter(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.write("fm.md", fixtures[0].text)
 	p.pmoOK("import", "fm.md")
@@ -135,6 +137,7 @@ func TestGeneratedCommentStaysAfterFrontMatter(t *testing.T) {
 }
 
 func TestPagesAndLeads(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.pmoInOK("A banner line.\n\n---\nnot front matter\n", "add", "page", "Readme", "--path", "README.md", "--body", "-")
 	p.pmoOK("add", "section", "Install", "--in", "readme")

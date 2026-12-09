@@ -69,6 +69,7 @@ func newModules(t *testing.T) *modules {
 }
 
 func TestModulesHaveTheirOwnDocs(t *testing.T) {
+	t.Parallel()
 	m := newModules(t)
 	// the docs of the plan (features, roadmap, issues) are written nowhere
 	want := []string{"DESIGNS.md", "UIUX.md", "docs/app/DESIGNS.md", "docs/app/UIUX.md", "docs/lib/DESIGNS.md"}
@@ -106,6 +107,7 @@ func TestModulesHaveTheirOwnDocs(t *testing.T) {
 }
 
 func TestMovingAnItemToAnotherModuleUpdatesBothModules(t *testing.T) {
+	t.Parallel()
 	m := newModules(t)
 	out := m.pmoOK("move", "app-design-two", "--in", "lib")
 	if out != "app-design-two  2  App design two\n" {
@@ -130,6 +132,7 @@ func TestMovingAnItemToAnotherModuleUpdatesBothModules(t *testing.T) {
 }
 
 func TestDeliversAcrossModulesRendersNoLinkToThePlan(t *testing.T) {
+	t.Parallel()
 	m := newModules(t)
 	m.pmoOK("link", "root-checkpoint", "delivers", "lib-feature")
 	m.pmoOK("link", "lib-checkpoint", "delivers", "root-feature")
@@ -157,6 +160,7 @@ func TestDeliversAcrossModulesRendersNoLinkToThePlan(t *testing.T) {
 }
 
 func TestReferencesAreRightAcrossRootAndModulesAndAfterAFolderMoves(t *testing.T) {
+	t.Parallel()
 	m := newModules(t)
 	m.add("doc", "Notes", "--path", "docs/app/NOTES.md", "--in", "app")
 	m.pmoInOK("Back to [[root-design]] and [[lib-design]] and [[app-design]], and the plan [[app-feature]].", "add", "section", "Intro", "--id", "notes-intro", "--in", "notes", "--body", "-")
@@ -211,6 +215,7 @@ func TestReferencesAreRightAcrossRootAndModulesAndAfterAFolderMoves(t *testing.T
 }
 
 func TestADocGoesWithItsLastItem(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("design", "First rule")
 	p.add("design", "Second rule")
@@ -247,6 +252,7 @@ func TestADocGoesWithItsLastItem(t *testing.T) {
 }
 
 func TestPathsAreRefusedWhenTheyCollideOrAreNotPaths(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("module", "App", "--path", "docs/app")
 	p.add("doc", "First", "--path", "docs/first.md")

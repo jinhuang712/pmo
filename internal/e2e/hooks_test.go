@@ -25,6 +25,7 @@ func stale(t *testing.T) *project {
 
 // After a merge and after a rebase the docs on disk are those of the merged store, with no command of anybody. The hook says what is left to commit.
 func TestGitHooksWriteTheDocsAfterAMergeAndARebase(t *testing.T) {
+	t.Parallel()
 	for what, args := range map[string][]string{"merge": {"merge", "-q", "--no-edit"}, "rebase": {"rebase", "-q"}} {
 		t.Run(what, func(t *testing.T) {
 			p := stale(t)
@@ -43,6 +44,7 @@ func TestGitHooksWriteTheDocsAfterAMergeAndARebase(t *testing.T) {
 
 // A project may keep a store as the data of a test, and one project of a repository may sit in a folder of it.
 func TestGitHooksKeepToTheStoresThatInitSetUp(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	for _, dir := range []string{"app", "testdata"} {
 		if err := os.Mkdir(filepath.Join(p.dir, dir), 0o750); err != nil {
@@ -70,6 +72,7 @@ func TestGitHooksKeepToTheStoresThatInitSetUp(t *testing.T) {
 
 // A hook of somebody else stays as it is, and so does a folder of hooks that belongs to the project.
 func TestInitLeavesOtherHooksAlone(t *testing.T) {
+	t.Parallel()
 	p := &project{t: t, dir: t.TempDir()}
 	p.git("init", "-q")
 	hook := filepath.Join(".git", "hooks", "post-merge")

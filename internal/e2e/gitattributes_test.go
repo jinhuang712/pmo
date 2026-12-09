@@ -13,6 +13,7 @@ const (
 )
 
 func TestAttributesBlockFollowsTheDocs(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	base := p.read(".gitattributes")
 	if base != storeAttr() {
@@ -51,6 +52,7 @@ func TestAttributesBlockFollowsTheDocs(t *testing.T) {
 }
 
 func TestAttributesBlockMigratesTheOldLines(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.write(".gitattributes", "*.pmo merge=pmo\nFEATURES.md merge=pmo-doc\nROADMAP.md merge=pmo-doc\n*.png binary\n")
 	p.add("feature", "A feature")
@@ -78,6 +80,7 @@ func TestAttributesBlockMigratesTheOldLines(t *testing.T) {
 }
 
 func TestRenderCheckReportsTheBlockWhenItIsOutOfDate(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("design", "A rule")
 	p.pmoOK("render", "--check")
@@ -111,6 +114,7 @@ func TestRenderCheckReportsTheBlockWhenItIsOutOfDate(t *testing.T) {
 }
 
 func TestAttributesBlockQuotesAPathWithASpace(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("doc", "Spaced", "--path", "my docs/Notes.md")
 	want := "# pmo: generated docs, do not edit this block\n\"my docs/Notes.md\" merge=pmo-doc\n# pmo: end\n"
@@ -128,6 +132,7 @@ func TestAttributesBlockQuotesAPathWithASpace(t *testing.T) {
 }
 
 func TestNoGitattributesOutsideGit(t *testing.T) {
+	t.Parallel()
 	p := &project{t: t, dir: t.TempDir()}
 	p.pmoOK("init")
 	p.add("feature", "A feature")

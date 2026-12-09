@@ -18,6 +18,7 @@ func wantFactsInAWrittenDoc(t *testing.T) {
 }
 
 func TestClassEffortAndTagsOnAnItem(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.pmoOK("add", "feature", "Push back", "--priority", "P1", "--class", "magical", "--effort", "M", "--tag", "ux", "--tag", "api,core")
 	p.add("feature", "Plain one")
@@ -94,6 +95,7 @@ func toStrings(v any) []string {
 }
 
 func TestValuesOfTheAttributesAreChecked(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("feature", "A feature")
 	p.add("task", "A task")
@@ -127,6 +129,7 @@ func TestValuesOfTheAttributesAreChecked(t *testing.T) {
 }
 
 func TestTagAndUntag(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("feature", "One", "--tag", "performance", "--tag", "interfaces")
 	p.add("feature", "Two")
@@ -183,6 +186,7 @@ func TestTagAndUntag(t *testing.T) {
 }
 
 func TestTagsMergeThroughGitAndClassConflicts(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("feature", "Shared", "--class", "magical")
 	p.git("add", "-A")

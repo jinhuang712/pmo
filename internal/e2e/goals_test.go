@@ -24,6 +24,7 @@ link fast watches diff-size
 }
 
 func TestAnEvalSaysItsTargetItsValueAndItsResult(t *testing.T) {
+	t.Parallel()
 	p := goalsProject(t)
 	shown := p.pmoOK("show", "speed")
 	for _, want := range []string{"target:   50 ms\n", "value:    98 ms\n", "result:   ❌ missed\n", "class:    threshold\n", "runs-on  public-brief", "must-pass-for  fast"} {
@@ -40,6 +41,7 @@ func TestAnEvalSaysItsTargetItsValueAndItsResult(t *testing.T) {
 }
 
 func TestANewValueDropsTheOldResult(t *testing.T) {
+	t.Parallel()
 	p := goalsProject(t)
 	p.pmoOK("set", "speed", "value=41 ms")
 	if shown := p.pmoOK("show", "speed"); !strings.Contains(shown, "result:   📊 none") || strings.Contains(shown, "proof:") {
@@ -56,6 +58,7 @@ func TestANewValueDropsTheOldResult(t *testing.T) {
 }
 
 func TestACheckpointWaitsForTheEvalsThatMustPass(t *testing.T) {
+	t.Parallel()
 	p := goalsProject(t)
 	const reminder = "verified while an eval that must pass has not (1): fast"
 	p.pmoOK("set", "fast", "status=verified")
@@ -69,6 +72,7 @@ func TestACheckpointWaitsForTheEvalsThatMustPass(t *testing.T) {
 }
 
 func TestDashboardShowsTheGoalsAndTheTaskSets(t *testing.T) {
+	t.Parallel()
 	p := goalsProject(t)
 	p.pmoOK("dashboard")
 	page := filepath.Join(p.dir, "pmo.html")
@@ -88,6 +92,7 @@ func TestDashboardShowsTheGoalsAndTheTaskSets(t *testing.T) {
 }
 
 func TestASectionBecomesAnItemOnTheMove(t *testing.T) {
+	t.Parallel()
 	p := goalsProject(t)
 	p.pmoInOK(`
 add doc "Plan" --id plan --path plan.md
@@ -106,6 +111,7 @@ move rename-it --root --kind feature
 }
 
 func TestOnlyAnEvalHasAResult(t *testing.T) {
+	t.Parallel()
 	p := goalsProject(t)
 	for _, c := range []struct{ args, want string }{
 		{"set fast result=met", "kind checkpoint takes no result"},

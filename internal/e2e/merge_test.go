@@ -67,6 +67,7 @@ func (m *mergeFixture) wantMergedStore() {
 }
 
 func TestGitMergesDifferentRegionsCleanly(t *testing.T) {
+	t.Parallel()
 	m := newMergeFixture(t)
 	m.diverge()
 	r := run(m.dir, "", "git", "merge", "--no-edit", "other")
@@ -90,6 +91,7 @@ func TestGitMergesDifferentRegionsCleanly(t *testing.T) {
 }
 
 func TestGitRebaseDifferentRegionsCleanly(t *testing.T) {
+	t.Parallel()
 	m := newMergeFixture(t)
 	m.diverge()
 	m.git("checkout", "-q", "other")
@@ -101,6 +103,7 @@ func TestGitRebaseDifferentRegionsCleanly(t *testing.T) {
 
 // The merge driver alone, as in a repository with hooks of its own, where init writes none.
 func TestGitMergeOfTheSameDocLinesLeavesTheDocStaleNotUnmerged(t *testing.T) {
+	t.Parallel()
 	m := newMergeFixture(t)
 	m.git("config", "core.hooksPath", "none")
 	m.git("checkout", "-q", "-b", "other")
@@ -134,6 +137,7 @@ func TestGitMergeOfTheSameDocLinesLeavesTheDocStaleNotUnmerged(t *testing.T) {
 }
 
 func TestGitMergeConflictOnTheSameField(t *testing.T) {
+	t.Parallel()
 	m := newMergeFixture(t)
 	m.git("checkout", "-q", "-b", "other")
 	m.pmoOK("set", m.a, "title=Theirs")
@@ -159,6 +163,7 @@ func TestGitMergeConflictOnTheSameField(t *testing.T) {
 }
 
 func TestMergeFileExitCodeAndStderr(t *testing.T) {
+	t.Parallel()
 	m := newMergeFixture(t)
 	dir := t.TempDir()
 	basePath, oursPath, theirsPath := filepath.Join(dir, "base"), filepath.Join(dir, "ours"), filepath.Join(dir, "theirs")
@@ -202,6 +207,7 @@ func TestMergeFileExitCodeAndStderr(t *testing.T) {
 }
 
 func TestGitMergeBodyConflictLeavesMarkers(t *testing.T) {
+	t.Parallel()
 	m := newMergeFixture(t)
 	m.pmoIn("line one\nline two\n", "set", m.a, "--body", "-")
 	m.commit("body")

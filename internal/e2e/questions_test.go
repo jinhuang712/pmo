@@ -7,6 +7,7 @@ import (
 
 // What waits for the owner is a question that holds up work and that can be answered now.
 func TestSummaryNamesTheQuestionsThatHoldUpWork(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.pmoInOK(`
 add feature "Fly" --id fly

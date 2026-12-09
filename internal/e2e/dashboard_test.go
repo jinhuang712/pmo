@@ -60,6 +60,7 @@ func checkPageCode(t *testing.T, rest string) {
 }
 
 func TestDashboardPageIsOneSelfContainedFile(t *testing.T) {
+	t.Parallel()
 	p := evilProject(t)
 	out := p.pmoOK("dashboard")
 	want := filepath.Join(p.dir, "pmo.html")
@@ -105,6 +106,7 @@ func TestDashboardPageIsOneSelfContainedFile(t *testing.T) {
 }
 
 func TestDashboardGitignoreOutAndRepeat(t *testing.T) {
+	t.Parallel()
 	p := viewsProject(t)
 	p.pmoOK("dashboard")
 	p.pmoOK("dashboard")
@@ -166,6 +168,7 @@ func dumpDOM(t *testing.T, page, hash string) string {
 }
 
 func TestDashboardPageRunsInABrowserAndRunsNothingFromTheStore(t *testing.T) {
+	t.Parallel()
 	p := evilProject(t)
 	p.pmoOK("dashboard")
 	page := filepath.Join(p.dir, "pmo.html")
@@ -207,6 +210,7 @@ func TestDashboardPageRunsInABrowserAndRunsNothingFromTheStore(t *testing.T) {
 }
 
 func TestDashboardShowsTheNewKindsWithTheirPicturesAndTimes(t *testing.T) {
+	t.Parallel()
 	p := roadProject(t)
 	p.write("look.png", "\x89PNG\r\n\x1a\n")
 	p.pmoInOK(`
@@ -236,6 +240,7 @@ attach the-roadmap look.png
 }
 
 func TestDashboardOfALargePlanShowsOneThingAtATime(t *testing.T) {
+	t.Parallel()
 	p := roadProject(t)
 	if err := os.Mkdir(filepath.Join(p.dir, "docs"), 0o750); err != nil {
 		t.Fatal(err)
@@ -278,6 +283,7 @@ link facts shapes edges
 }
 
 func TestEveryCommandKeepsTheDashboardUpToDate(t *testing.T) {
+	t.Parallel()
 	p := roadProject(t)
 	has := func(step, text string, want bool) {
 		t.Helper()
@@ -314,6 +320,7 @@ func TestEveryCommandKeepsTheDashboardUpToDate(t *testing.T) {
 }
 
 func TestAnOpenDashboardCanAskItsFileWhenItWasWritten(t *testing.T) {
+	t.Parallel()
 	p := roadProject(t)
 	p.pmoOK("dashboard")
 	p.write("frame.html", `<body><iframe src="pmo.html?look#stamp"></iframe><script>addEventListener("message", (e) => { document.body.append("heard " + e.data); });</script>`)
@@ -327,6 +334,7 @@ func TestAnOpenDashboardCanAskItsFileWhenItWasWritten(t *testing.T) {
 }
 
 func TestAWorktreeHasTheNameOfItsRepository(t *testing.T) {
+	t.Parallel()
 	p := roadProject(t)
 	p.git("add", "-A")
 	p.git("commit", "-q", "-m", "x")

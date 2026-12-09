@@ -7,6 +7,7 @@ import (
 
 // An agent is told at its first look to read the rules, and one call gives it all of them.
 func TestTheRulesAreReadInOneCall(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	if sum := p.pmoOK("summary"); strings.Contains(sum, "--full") {
 		t.Errorf("a project with no rule is told to read them:\n%s", sum)

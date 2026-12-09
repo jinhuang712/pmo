@@ -61,6 +61,7 @@ func (p *project) wantTimes(id, want string) {
 }
 
 func TestTimesComeFromGit(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("feature", "One")
 	p.commitAt(100)
@@ -87,6 +88,7 @@ func TestTimesComeFromGit(t *testing.T) {
 }
 
 func TestAMergeIsOneStepInTheHistory(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("feature", "One")
 	p.commitAt(100)
@@ -117,6 +119,7 @@ func (p *project) wantSameTimes(step, id string) {
 }
 
 func TestTheKeptPastGivesTheTimesOfAFullRead(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.add("feature", "One")
 	p.commitAt(100)
@@ -154,6 +157,7 @@ func TestTheKeptPastGivesTheTimesOfAFullRead(t *testing.T) {
 }
 
 func TestNoTimesOutsideGit(t *testing.T) {
+	t.Parallel()
 	p := &project{t: t, dir: t.TempDir()}
 	p.pmoOK("init")
 	p.add("feature", "One")
@@ -163,6 +167,7 @@ func TestNoTimesOutsideGit(t *testing.T) {
 // The upgrade moves every place in the work of a checkpoint from the items to the links, and changes no item for
 // the past; nor does a new place in version 2.
 func TestAHistoryAcrossTheUpgradeSeesNoChangeAtTheUpgrade(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.pmoInOK(`
 add checkpoint "Near" --id near
@@ -184,6 +189,7 @@ plan ant bee --in near --first
 
 // A history of packed versions, read by fingerprints, gives the same times as the same history in text form.
 func TestAPackedHistoryGivesTheTimesOfTheText(t *testing.T) {
+	t.Parallel()
 	steps := []string{
 		"add feature Ant --id ant\nadd feature Bee --id bee\nadd checkpoint Near --id near",
 		"set ant status=building\nadd feature Cat --id cat",

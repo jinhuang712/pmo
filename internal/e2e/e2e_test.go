@@ -34,6 +34,7 @@ func (fx *fixture) writtenDocs() {
 }
 
 func TestInitInGitRepo(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	p := &project{t: t, dir: dir}
 	p.git("init", "-q")
@@ -62,6 +63,7 @@ func TestInitInGitRepo(t *testing.T) {
 }
 
 func TestInitOutsideGit(t *testing.T) {
+	t.Parallel()
 	p := &project{t: t, dir: t.TempDir()}
 	out := p.pmoOK("init")
 	if out != "created project.pmo\n" {
@@ -73,6 +75,7 @@ func TestInitOutsideGit(t *testing.T) {
 }
 
 func TestAddSetMoveLinkAndReads(t *testing.T) {
+	t.Parallel()
 	fx := newFixture(t)
 	fx.pmoOK("link", fx.c1, "delivers", fx.f11)
 	fx.pmoOK("link", fx.f11, "blocks", fx.f2)
@@ -167,6 +170,7 @@ func checkListFilters(t *testing.T, fx *fixture) {
 }
 
 func TestMoveChangesOnlyTheMovedItem(t *testing.T) {
+	t.Parallel()
 	fx := newFixture(t)
 	more := fx.add("feature", "Third")
 	before := fx.storeText()
@@ -220,6 +224,7 @@ func assertOnlyItemChanged(t *testing.T, before, after, id string) {
 }
 
 func TestPresetRefusals(t *testing.T) {
+	t.Parallel()
 	fx := newFixture(t)
 	cases := []struct {
 		what string
@@ -265,6 +270,7 @@ func TestPresetRefusals(t *testing.T) {
 }
 
 func TestLinkAndUnlinkAreIdempotent(t *testing.T) {
+	t.Parallel()
 	fx := newFixture(t)
 	want := fx.c1 + " delivers " + fx.f11 + "\n"
 	if got := fx.pmoOK("link", fx.c1, "delivers", fx.f11); got != want {
@@ -282,6 +288,7 @@ func TestLinkAndUnlinkAreIdempotent(t *testing.T) {
 }
 
 func TestRmIsRefusedWhileReferenced(t *testing.T) {
+	t.Parallel()
 	fx := newFixture(t)
 	fx.pmoOK("link", fx.c1, "delivers", fx.f11)
 	fx.pmoIn("see [["+fx.f2+"]]", "set", fx.c2, "--body", "-")
@@ -311,6 +318,7 @@ func TestRmIsRefusedWhileReferenced(t *testing.T) {
 }
 
 func TestIDPrefixes(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	sync := p.add("task", "Sync")
 	engine := p.add("task", "Sync engine")
@@ -341,6 +349,7 @@ func TestIDPrefixes(t *testing.T) {
 }
 
 func TestRenderAndCheck(t *testing.T) {
+	t.Parallel()
 	fx := newFixture(t)
 	fx.writtenDocs()
 	fx.pmoOK("link", fx.c1, "delivers", fx.f11)
@@ -385,6 +394,7 @@ func TestRenderAndCheck(t *testing.T) {
 }
 
 func TestRenameTouchesOneLineOfTheStoreAndEveryDoc(t *testing.T) {
+	t.Parallel()
 	fx := newFixture(t)
 	fx.writtenDocs()
 	fx.pmoOK("link", fx.c1, "delivers", fx.f11)
@@ -427,6 +437,7 @@ func TestRenameTouchesOneLineOfTheStoreAndEveryDoc(t *testing.T) {
 }
 
 func TestUsageAndFailureCodes(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	for _, c := range []struct {
 		args []string
@@ -477,6 +488,7 @@ func TestUsageAndFailureCodes(t *testing.T) {
 }
 
 func TestStoreOfUnknownFormatIsRefused(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	// a store of a format this pmo does not know is refused
 	p.write("project.pmo", "pmo 3\n")
@@ -489,6 +501,7 @@ func TestStoreOfUnknownFormatIsRefused(t *testing.T) {
 }
 
 func TestJSONOutputs(t *testing.T) {
+	t.Parallel()
 	fx := newFixture(t)
 	fx.pmoOK("link", fx.c1, "delivers", fx.f11)
 	for _, args := range [][]string{
@@ -521,6 +534,7 @@ func TestJSONOutputs(t *testing.T) {
 }
 
 func TestBodyFromFileAndStdin(t *testing.T) {
+	t.Parallel()
 	fx := newFixture(t)
 	fx.write("body.md", "from a file\n\n\n")
 	fx.pmoOK("set", fx.f1, "--body", "@body.md")
@@ -538,6 +552,7 @@ func TestBodyFromFileAndStdin(t *testing.T) {
 }
 
 func TestParallelAddsAllLand(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	var cmds []*cmdRun
 	for i := range 20 {
@@ -575,6 +590,7 @@ func titles(list string) string {
 }
 
 func TestPlacingAmongEqualAndCrowdedRanks(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		what  string
 		ranks []string

@@ -38,6 +38,7 @@ func viewsProject(t *testing.T) *project {
 }
 
 func TestBoard(t *testing.T) {
+	t.Parallel()
 	p := viewsProject(t)
 	closed := "1 items at verified, not-planned or archived are not shown; --all shows them\n"
 	want := "💭 idea (3)\n  it-is-slow  P0  It is slow\n  merge-docs  -  Merge docs\n  unrated  -  Unrated\n" +
@@ -93,6 +94,7 @@ func TestBoard(t *testing.T) {
 }
 
 func TestSummary(t *testing.T) {
+	t.Parallel()
 	p := viewsProject(t)
 	want := filepath.Base(p.dir) + "\n  checkpoint: no checkpoints\n  feature: 1 idea\n  bug: 1 building\n  task: 1 agreed\n  open P0/P1:\n    it-crashes  P1  building  It crashes\n\n" +
 		"App [app]\n  checkpoint: 🟨 2 Second checkpoint [second-checkpoint] — implementation, 1 of 3 delivered items verified\n" +
@@ -133,6 +135,7 @@ func TestSummary(t *testing.T) {
 }
 
 func TestMatrix(t *testing.T) {
+	t.Parallel()
 	p := viewsProject(t)
 	want := "              S           M                 L  XL           (none)\n" +
 		"------------  ----------  ----------------  -  -----------  -------\n" +
@@ -157,6 +160,7 @@ func TestMatrix(t *testing.T) {
 }
 
 func TestMatrixWrapsAWideCellAndLinesUp(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	for i := 1; i <= 5; i++ {
 		p.add("feature", "Feature "+string(rune('0'+i)), "--id", "aaaaaaaaaaaa-"+string(rune('0'+i)), "--class", "magical", "--effort", "M")
@@ -186,6 +190,7 @@ func TestMatrixWrapsAWideCellAndLinesUp(t *testing.T) {
 }
 
 func TestFind(t *testing.T) {
+	t.Parallel()
 	p := viewsProject(t)
 	p.add("feature", "Zebra rank", "--summary", "unrelated")
 	p.pmoInOK("A zebra is mentioned only here, in a body.", "add", "feature", "Body only", "--body", "-")

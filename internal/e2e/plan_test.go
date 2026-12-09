@@ -46,6 +46,7 @@ func countSteps(text string) int {
 }
 
 func TestPlanPutsTheWorkOfACheckpointInOrder(t *testing.T) {
+	t.Parallel()
 	p := planned(t)
 	p.wantWork("near", "ant bee cat dog")
 	if got := p.storeText(); countSteps(got) > 0 {
@@ -73,6 +74,7 @@ func TestPlanPutsTheWorkOfACheckpointInOrder(t *testing.T) {
 
 // One command takes an item out of one checkpoint and puts it in another, so it is never in two or in none.
 func TestPlanMovesWorkToAnotherCheckpoint(t *testing.T) {
+	t.Parallel()
 	p := planned(t)
 	p.pmoOK("plan", "bee", "--first")
 	p.pmoOK("plan", "bee", "cat", "--in", "next-one")
@@ -97,6 +99,7 @@ func TestPlanMovesWorkToAnotherCheckpoint(t *testing.T) {
 
 // Each module has a road of its own, so the plan of one takes nothing from another.
 func TestPlanLeavesTheRoadOfAnotherModuleAlone(t *testing.T) {
+	t.Parallel()
 	p := planned(t)
 	p.pmoInOK(`
 add module "Lib" --id lib --path lib
@@ -111,6 +114,7 @@ plan ant --in lib-step
 }
 
 func TestPlanSaysWhatItCannotDo(t *testing.T) {
+	t.Parallel()
 	p := planned(t)
 	p.add("feature", "Elk", "--id", "elk")
 	for _, c := range []struct {
@@ -140,6 +144,7 @@ func TestPlanSaysWhatItCannotDo(t *testing.T) {
 // Two people place two items at the same spot on two branches: both stay, in an order that is the same for everyone,
 // and the next placement finds room.
 func TestTwoBranchesPlaceWorkAtOneSpot(t *testing.T) {
+	t.Parallel()
 	p := planned(t)
 	p.git("add", "-A")
 	p.git("commit", "-qm", "base")
@@ -159,6 +164,7 @@ func TestTwoBranchesPlaceWorkAtOneSpot(t *testing.T) {
 }
 
 func TestTheSummaryAndTheTreeSayHowFarTheWorkIs(t *testing.T) {
+	t.Parallel()
 	p := planned(t)
 	if got := p.pmoOK("summary"); strings.Contains(got, "  next: ") {
 		t.Errorf("nobody put the work in order, and the summary says what is next:\n%s", got)
@@ -182,6 +188,7 @@ set cat priority=P2
 
 // The question about the nearest work comes first, and one about work with no plan yet can wait.
 func TestTheSummaryBringsUpTheNearestQuestionFirst(t *testing.T) {
+	t.Parallel()
 	p := planned(t)
 	p.pmoInOK(`
 add checkpoint "Later" --id later

@@ -7,6 +7,7 @@ import (
 
 // A project that has no copy of CLI.md can still learn what a command takes.
 func TestACommandSaysWhichFlagsItTakes(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	asked := p.pmoOK("help", "move")
 	for _, want := range []string{"usage: pmo move <id>\n", "  --before <value>   put it before this sibling\n", "  --root             give it no parent\n"} {
@@ -29,6 +30,7 @@ func TestACommandSaysWhichFlagsItTakes(t *testing.T) {
 
 // Every command can be asked, so a new one cannot be left out.
 func TestEveryCommandCanBeAsked(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	for line := range strings.SplitSeq(p.pmoOK("help"), "\n") {
 		name, ok := strings.CutPrefix(line, "  ")
@@ -44,6 +46,7 @@ func TestEveryCommandCanBeAsked(t *testing.T) {
 
 // A number moves when an item is added before it, so a doc that only refers to the item must not hold it.
 func TestAnItemAddedInTheMiddleLeavesOtherDocsAlone(t *testing.T) {
+	t.Parallel()
 	p := newProject(t)
 	p.pmoOK("add", "design", "Second", "--id", "second")
 	p.pmoInOK("See [[second]].", "add", "doc", "Notes", "--id", "notes", "--path", "NOTES.md", "--body", "-")

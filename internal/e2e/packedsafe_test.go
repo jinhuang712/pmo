@@ -30,6 +30,7 @@ func baseOf(t *testing.T, data string) (string, int) {
 
 // The ordinary commands write the changes over the base, and leave the bytes of the base as they are.
 func TestOrdinaryCommandsKeepTheBytesOfTheBase(t *testing.T) {
+	t.Parallel()
 	fx := packedFixture(t)
 	base, _ := baseOf(t, fx.read("project.pmo"))
 	for _, args := range [][]string{
@@ -54,6 +55,7 @@ func TestOrdinaryCommandsKeepTheBytesOfTheBase(t *testing.T) {
 
 // A damaged file is refused by every command, and the error names the part that is damaged; check says the same.
 func TestADamagedPackedFileIsRefused(t *testing.T) {
+	t.Parallel()
 	fx := packedFixture(t)
 	good := fx.read("project.pmo")
 	baseLen := len(good) - packedHeader
@@ -96,6 +98,7 @@ func flipAt(s string, i int) string {
 
 // A write that is killed part way leaves the store as it was, or as the write made it, and never between.
 func TestAWriteCutShortLeavesTheOldFile(t *testing.T) {
+	t.Parallel()
 	p := packedCopy(t, synth.Store(synth.Spec{Modules: 2, Docs: 120, Items: 2500, BodyBytes: 1300}))
 	path := filepath.Join(p.dir, "project.pmo")
 	start := time.Now()
@@ -146,6 +149,7 @@ func removeTemps(t *testing.T, path string) {
 
 // Writers at once on a packed store wait for each other, and every change lands.
 func TestTwoWritersAtOnceOnAPackedStore(t *testing.T) {
+	t.Parallel()
 	fx := packedFixture(t)
 	before := strings.Count(fx.pmoOK("list"), "\n")
 	var cmds []*cmdRun

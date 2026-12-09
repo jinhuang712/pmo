@@ -24,6 +24,7 @@ func names(re *regexp.Regexp, text string) map[string]bool {
 
 // Every symbol in the list of a panel stands in the legend, and a row says its type with the symbol alone.
 func TestDashboardHasALegendOfItsSymbols(t *testing.T) {
+	t.Parallel()
 	p := goalsProject(t)
 	p.pmoInOK(`
 add feature "Look inside" --class magical --priority P1

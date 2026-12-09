@@ -1,11 +1,13 @@
-// Package index loads a model into an in-memory SQLite database and answers
-// the read commands from SQL. The schema is private to this package: it is not
-// a contract, and nothing outside reads the tables.
+// Package index answers the read commands about a model. It lays the items out in Go, and loads them into an
+// in-memory SQLite database only when a question needs SQL, such as the problems of the store. The schema is private
+// to this package: it is not a contract, and nothing outside reads the tables.
 package index
 
 import (
-	"context"
+	"cmp"
 	"database/sql"
+	"maps"
+	"slices"
 	"strings"
 	"sync"
 
@@ -13,19 +15,36 @@ import (
 	_ "modernc.org/sqlite"
 
 	"github.com/jinhuang712/pmo/internal/preset"
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
-// Index is a model loaded into memory. It is read-only after Build.
+// Index is a model loaded into memory. It is read-only after Build, and not safe for use by more than one
+// goroutine at a time.
 type Index struct {
-	db       *sql.DB
 	p        *preset.Preset
+	m        *store.Model   // the model, with every pointer at a current ID
+	rows     []Row          // every item, laid out, in tree order
+	at       map[string]int // the place of each item in rows
+	links    []LinkRow      // every link, by source, type and target
+	linksOut map[string][]int
+	linksIn  map[string][]int
+	was      map[string][]string // the former IDs of each item
+	heldBy   map[string][]string // the items that had each former ID
 	tagCount int
-	bodies   map[string]string // the body of each item that has one, by ID
-	files    map[string][]string
-	refsOnce sync.Once
-	refsErr  error
 	version  int      // the version of the format of the store
 	writes   []string // the docs of the plan that the project asked to have written, in order
+
+	fetch      func() (map[string]string, error) // reads the bodies of the model
+	rewrite    func(ptr string) string           // puts a current ID for a former one in a body, or nil
+	bodiesOnce sync.Once
+	bodies     map[string]string // the body of each item that has one, by ID
+	bodiesErr  error
+	refsOnce   sync.Once
+	refsTo     map[string][]string // the items whose body refers to each ID
+	refsErr    error
+	dbOnce     sync.Once
+	db         *sql.DB
+	dbErr      error
 }
 
 // Version is the version of the format of the store.
@@ -114,69 +133,27 @@ func (r Row) NumberOrMark() string {
 	return r.Number
 }
 
-// targets lists where a query puts the columns of rowCols.
-func (r *Row) targets() []any {
-	return []any{&r.ID, &r.Number, &r.Kind, &r.Title, &r.Summary, &r.Status, &r.From, &r.Proof, &r.Priority, &r.Class, &r.Effort, &r.Target, &r.Value, &r.Result, &r.Parent, &r.Rank, &r.Step, &r.Path,
-		&r.EParent, &r.Depth, &r.Module, &r.KDepth, &r.Order}
+// out is a row as a question gives it: a copy, with the number taken off for a kind that has none.
+func (x *Index) out(r Row) Row {
+	x.unnumber(&r)
+	return r
 }
 
-const rowCols = `i.id, COALESCE(l.num,''), i.kind, i.title, i.summary, i.status, i.stage, i.proof, i.priority, i.class, i.effort, i.target, i.value, i.result, i.parent, i.rank, i.step, i.filepath,
- COALESCE(l.parent,''), COALESCE(l.depth,0), COALESCE(l.module,''), COALESCE(l.kdepth,0), COALESCE(l.path,'')`
-
-const rowFrom = ` FROM items i LEFT JOIN layout l ON l.id = i.id`
-
-const treeOrder = ` ORDER BY (l.path IS NULL), l.path, i.id`
-
-func scanRow(s interface{ Scan(...any) error }) (Row, error) {
-	var r Row
-	err := s.Scan(r.targets()...)
-	return r, err
-}
-
-func (x *Index) query(q string, args ...any) ([]Row, error) {
-	rs, err := x.db.QueryContext(context.Background(), q, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rs.Close() }()
-	var out []Row
-	for rs.Next() {
-		r, err := scanRow(rs)
-		if err != nil {
-			return nil, err
+// rowsOf gives the rows of the IDs, in tree order.
+func (x *Index) rowsOf(ids []string) []Row {
+	places := make([]int, 0, len(ids))
+	for _, id := range ids {
+		if k, ok := x.at[id]; ok {
+			places = append(places, k)
 		}
-		r.Files = x.files[r.ID]
-		x.unnumber(&r)
-		out = append(out, r)
 	}
-	if err := rs.Err(); err != nil {
-		return nil, err
+	slices.Sort(places)
+	places = slices.Compact(places)
+	out := make([]Row, len(places))
+	for i, k := range places {
+		out[i] = x.out(x.rows[k])
 	}
-	return out, x.fillTags(out)
-}
-
-// fillTags gives each row its tags.
-func (x *Index) fillTags(rows []Row) error {
-	if x.tagCount == 0 || len(rows) == 0 {
-		return nil
-	}
-	rs, err := x.db.QueryContext(context.Background(), `SELECT id, tag FROM tags ORDER BY id, tag`)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = rs.Close() }()
-	byID := map[string][]string{}
-	for rs.Next() {
-		var id, tag string
-		if err := rs.Scan(&id, &tag); err != nil {
-			return err
-		}
-		byID[id] = append(byID[id], tag)
-	}
-	for i := range rows {
-		rows[i].Tags = byID[rows[i].ID]
-	}
-	return rs.Err()
+	return out
 }
 
 // TagCount is how many items have a tag.
@@ -187,20 +164,17 @@ type TagCount struct {
 
 // Tags lists the tags of the project with how many items have each, by tag.
 func (x *Index) Tags() ([]TagCount, error) {
-	rs, err := x.db.QueryContext(context.Background(), `SELECT tag, count(*) FROM tags GROUP BY tag ORDER BY tag`)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rs.Close() }()
-	var out []TagCount
-	for rs.Next() {
-		var t TagCount
-		if err := rs.Scan(&t.Tag, &t.Items); err != nil {
-			return nil, err
+	count := map[string]int{}
+	for _, r := range x.rows {
+		for _, t := range r.Tags {
+			count[t]++
 		}
-		out = append(out, t)
 	}
-	return out, rs.Err()
+	out := make([]TagCount, 0, len(count))
+	for _, t := range slices.Sorted(maps.Keys(count)) {
+		out = append(out, TagCount{Tag: t, Items: count[t]})
+	}
+	return out, nil
 }
 
 // Filter narrows List. An empty field keeps everything.
@@ -216,55 +190,62 @@ type Filter struct {
 	In string
 }
 
-func inClause(col string, vals []string, args *[]any) string {
-	if len(vals) == 0 {
-		return ""
+// keeps reports whether a row passes the filter. under is the Order of the item of In.
+func (f Filter) keeps(r Row, under string) bool {
+	in := func(vals []string, v string) bool { return len(vals) == 0 || slices.Contains(vals, v) }
+	switch {
+	case !in(f.Kinds, r.Kind), !in(f.Statuses, r.Status), !in(f.Priorities, r.Priority), !in(f.Classes, r.Class), !in(f.Efforts, r.Effort):
+		return false
+	case len(f.Tags) > 0 && !slices.ContainsFunc(r.Tags, func(t string) bool { return slices.Contains(f.Tags, t) }):
+		return false
+	case f.In != "":
+		return under != "" && len(r.Order) > len(under) && strings.HasPrefix(r.Order, under)
 	}
-	for _, v := range vals {
-		*args = append(*args, v)
-	}
-	return " AND " + col + " IN (" + strings.TrimSuffix(strings.Repeat("?,", len(vals)), ",") + ")"
-}
-
-func tagClause(tags []string, args *[]any) string {
-	if len(tags) == 0 {
-		return ""
-	}
-	for _, t := range tags {
-		*args = append(*args, t)
-	}
-	return " AND EXISTS (SELECT 1 FROM tags t WHERE t.id = i.id AND t.tag IN (" + strings.TrimSuffix(strings.Repeat("?,", len(tags)), ",") + "))"
+	return true
 }
 
 // List returns the items that pass the filter, in tree order.
 func (x *Index) List(f Filter) ([]Row, error) {
-	var args []any
-	where := " WHERE 1=1" + inClause("i.kind", f.Kinds, &args) + inClause("i.status", f.Statuses, &args) +
-		inClause("i.priority", f.Priorities, &args) + inClause("i.class", f.Classes, &args) + inClause("i.effort", f.Efforts, &args) +
-		tagClause(f.Tags, &args)
-	if f.In != "" {
-		where += ` AND EXISTS (SELECT 1 FROM layout a WHERE a.id = ? AND length(l.path) > length(a.path)
-		  AND substr(l.path, 1, length(a.path)) = a.path)`
-		args = append(args, f.In)
+	under := ""
+	if k, ok := x.at[f.In]; ok && f.In != "" {
+		under = x.rows[k].Order
 	}
-	return x.query(`SELECT `+rowCols+rowFrom+where+treeOrder, args...)
+	var out []Row
+	for _, r := range x.rows {
+		if f.keeps(r, under) {
+			out = append(out, x.out(r))
+		}
+	}
+	return out, nil
 }
 
 // Get returns one item.
 func (x *Index) Get(id string) (Row, bool, error) {
-	rows, err := x.query(`SELECT `+rowCols+rowFrom+` WHERE i.id = ?`, id)
-	if err != nil || len(rows) == 0 {
-		return Row{}, false, err
+	k, ok := x.at[id]
+	if !ok {
+		return Row{}, false, nil
 	}
-	return rows[0], true, nil
+	return x.out(x.rows[k]), true, nil
 }
 
 // Body returns the body of an item.
-func (x *Index) Body(id string) (string, error) { return x.bodies[id], nil }
+func (x *Index) Body(id string) (string, error) {
+	if err := x.ensureBodies(); err != nil {
+		return "", err
+	}
+	return x.bodies[id], nil
+}
 
 // Children returns the items whose parent is id, in order.
 func (x *Index) Children(id string) ([]Row, error) {
-	return x.query(`SELECT `+rowCols+rowFrom+` WHERE i.parent = ? ORDER BY i.rank, i.id`, id)
+	var out []Row
+	for _, r := range x.rows {
+		if r.Parent == id {
+			out = append(out, x.out(r))
+		}
+	}
+	slices.SortFunc(out, func(a, b Row) int { return cmp.Or(strings.Compare(a.Rank, b.Rank), strings.Compare(a.ID, b.ID)) })
+	return out, nil
 }
 
 // Edge is a link as seen from one end.
@@ -278,49 +259,56 @@ type Edge struct {
 // Missing reports whether the other end names no item.
 func (e Edge) Missing() bool { return e.Other.ID == "" }
 
-func (x *Index) edges(q string, args ...any) ([]Edge, error) {
-	rs, err := x.db.QueryContext(context.Background(), q, args...)
-	if err != nil {
-		return nil, err
+// edge is a link seen from one end: the row of the item at the other end, without its tags and files, with the
+// step that is given, or no row when the other end names no item.
+func (x *Index) edge(typ, other, step string) Edge {
+	e := Edge{Type: typ, OtherID: other}
+	if k, ok := x.at[other]; ok {
+		e.Other = x.out(x.rows[k])
+		e.Other.Tags, e.Other.Files, e.Other.Step = nil, nil, step
 	}
-	defer func() { _ = rs.Close() }()
-	var out []Edge
-	for rs.Next() {
-		var e Edge
-		var r Row
-		err := rs.Scan(append([]any{&e.Type, &e.OtherID}, r.targets()...)...)
-		if err != nil {
-			return nil, err
-		}
-		x.unnumber(&r)
-		e.Other = r
-		out = append(out, e)
-	}
-	return out, rs.Err()
+	return e
 }
 
-// edgeCols are the columns of the item at the other end of a link. step is the column that gives its step.
-func edgeCols(step string) string {
-	return `COALESCE(i.id,''), COALESCE(l.num,''), COALESCE(i.kind,''), COALESCE(i.title,''), COALESCE(i.summary,''),
- COALESCE(i.status,''), COALESCE(i.stage,''), COALESCE(i.proof,''), COALESCE(i.priority,''), COALESCE(i.class,''), COALESCE(i.effort,''), COALESCE(i.target,''), COALESCE(i.value,''), COALESCE(i.result,''), COALESCE(i.parent,''), COALESCE(i.rank,''), ` + step + `, COALESCE(i.filepath,''),
- COALESCE(l.parent,''), COALESCE(l.depth,0), COALESCE(l.module,''), COALESCE(l.kdepth,0), COALESCE(l.path,'')`
+// sortEdges puts edges in the order of their type, and then of the item at the other end in tree order, those that
+// name no item last.
+func sortEdges(edges []Edge) {
+	placed := func(e Edge) int {
+		if e.Other.Placed() {
+			return 0
+		}
+		return 1
+	}
+	slices.SortStableFunc(edges, func(a, b Edge) int {
+		return cmp.Or(strings.Compare(a.Type, b.Type), cmp.Compare(placed(a), placed(b)),
+			strings.Compare(a.Other.Order, b.Other.Order), strings.Compare(a.OtherID, b.OtherID))
+	})
 }
 
 // LinksOut returns the links that start at id, in tree order of their targets. What a checkpoint delivers comes in
 // the order of its work. The step of the item at the other end is its place in the work of id, which the link holds.
 func (x *Index) LinksOut(id string) ([]Edge, error) {
-	out, err := x.edges(`SELECT k.type, k.dst, `+edgeCols("k.step")+` FROM links k
-	  LEFT JOIN items i ON i.id = k.dst LEFT JOIN layout l ON l.id = i.id
-	  WHERE k.src = ? ORDER BY k.type, (l.path IS NULL), l.path, k.dst`, id)
+	var out []Edge
+	for _, i := range x.linksOut[id] {
+		l := x.links[i]
+		out = append(out, x.edge(l.Type, l.Dst, l.Step))
+	}
+	sortEdges(out)
 	x.sortWork(out)
-	return out, err
+	return out, nil
 }
 
 // LinksIn returns the links that end at id, in tree order of their sources.
 func (x *Index) LinksIn(id string) ([]Edge, error) {
-	return x.edges(`SELECT k.type, k.src, `+edgeCols("i.step")+` FROM links k
-	  JOIN items i ON i.id = k.src LEFT JOIN layout l ON l.id = i.id
-	  WHERE k.dst = ? ORDER BY k.type, (l.path IS NULL), l.path, k.src`, id)
+	var out []Edge
+	for _, i := range x.linksIn[id] {
+		l := x.links[i]
+		if src, ok := x.at[l.Src]; ok {
+			out = append(out, x.edge(l.Type, l.Src, x.rows[src].Step))
+		}
+	}
+	sortEdges(out)
+	return out, nil
 }
 
 // ReferredBy returns the items whose body refers to id.
@@ -328,7 +316,7 @@ func (x *Index) ReferredBy(id string) ([]Row, error) {
 	if err := x.ensureRefs(); err != nil {
 		return nil, err
 	}
-	return x.query(`SELECT `+rowCols+rowFrom+` WHERE i.id IN (SELECT src FROM refs WHERE dst = ?)`+treeOrder, id)
+	return x.rowsOf(x.refsTo[id]), nil
 }
 
 // Blockers lists what stops an item from being removed: its children, the other
@@ -352,11 +340,13 @@ func (x *Index) RemovalBlockers(id string) (Blockers, error) {
 	if b.Children, err = x.Children(id); err != nil {
 		return b, err
 	}
-	if b.LinkedBy, err = x.query(`SELECT `+rowCols+rowFrom+
-		` WHERE i.id <> ?1 AND i.id IN (SELECT src FROM links WHERE dst = ?1)`+treeOrder, id); err != nil {
-		return b, err
+	var linkers []string
+	for _, i := range x.linksIn[id] {
+		linkers = append(linkers, x.links[i].Src)
 	}
-	b.ReferBy, err = x.query(`SELECT `+rowCols+rowFrom+
-		` WHERE i.id <> ?1 AND i.id IN (SELECT src FROM refs WHERE dst = ?1)`+treeOrder, id)
-	return b, err
+	others := func(ids []string) []string {
+		return slices.DeleteFunc(slices.Clone(ids), func(s string) bool { return s == id })
+	}
+	b.LinkedBy, b.ReferBy = x.rowsOf(others(linkers)), x.rowsOf(others(x.refsTo[id]))
+	return b, nil
 }

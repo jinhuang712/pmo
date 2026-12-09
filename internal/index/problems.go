@@ -81,7 +81,11 @@ func (x checker) pairs(q string, n int, fn func(v []string)) error {
 
 // pairsArgs is pairs with arguments for the query.
 func (x checker) pairsArgs(q string, n int, args []any, fn func(v []string)) error {
-	rs, err := x.db.QueryContext(context.Background(), q, args...)
+	db, err := x.sqlDB()
+	if err != nil {
+		return err
+	}
+	rs, err := db.QueryContext(context.Background(), q, args...)
 	if err != nil {
 		return err
 	}
@@ -149,8 +153,12 @@ func hasMergeMarkers(body string) bool {
 
 // loopProblems finds the items that sit on a loop of parents.
 func (x checker) loopProblems() ([]Problem, error) {
+	db, err := x.sqlDB()
+	if err != nil {
+		return nil, err
+	}
 	var unreached int
-	err := x.db.QueryRowContext(context.Background(), `SELECT count(*) FROM items i WHERE NOT EXISTS (SELECT 1 FROM layout l WHERE l.id = i.id)`).Scan(&unreached)
+	err = db.QueryRowContext(context.Background(), `SELECT count(*) FROM items i WHERE NOT EXISTS (SELECT 1 FROM layout l WHERE l.id = i.id)`).Scan(&unreached)
 	if err != nil || unreached == 0 {
 		return nil, err // every item is reached from the root, so none is on a loop
 	}
@@ -175,7 +183,11 @@ type itemFacts struct {
 }
 
 func (x checker) itemProblems() ([]Problem, error) {
-	rs, err := x.db.QueryContext(context.Background(), `SELECT i.id, i.kind, i.title, i.status, i.stage, i.proof, i.priority, i.class, i.effort, i.target, i.value, i.result, i.rank, i.filepath,
+	db, err := x.sqlDB()
+	if err != nil {
+		return nil, err
+	}
+	rs, err := db.QueryContext(context.Background(), `SELECT i.id, i.kind, i.title, i.status, i.stage, i.proof, i.priority, i.class, i.effort, i.target, i.value, i.result, i.rank, i.filepath,
 	  COALESCE(p.kind, ''), COALESCE(l.kdepth, 0), p.id IS NOT NULL
 	  FROM items i LEFT JOIN items p ON p.id = i.parent LEFT JOIN layout l ON l.id = i.id`)
 	if err != nil {
@@ -265,7 +277,11 @@ func (x checker) fieldProblems(kind preset.Kind, f itemFacts) []codeMsg {
 }
 
 func (x checker) linkProblems() ([]Problem, error) {
-	rs, err := x.db.QueryContext(context.Background(), `SELECT k.src, k.type, k.dst, s.kind, d.kind
+	db, err := x.sqlDB()
+	if err != nil {
+		return nil, err
+	}
+	rs, err := db.QueryContext(context.Background(), `SELECT k.src, k.type, k.dst, s.kind, d.kind
 	  FROM links k JOIN items s ON s.id = k.src LEFT JOIN items d ON d.id = k.dst`)
 	if err != nil {
 		return nil, err

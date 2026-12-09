@@ -1,8 +1,8 @@
 package index
 
 import (
-	"context"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -32,22 +32,7 @@ func (e *ResolveError) Error() string {
 const maxClose = 3
 
 // Was returns the former IDs of an item.
-func (x *Index) Was(id string) ([]string, error) {
-	rs, err := x.db.QueryContext(context.Background(), `SELECT was FROM former WHERE id = ? ORDER BY was`, id)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rs.Close() }()
-	var out []string
-	for rs.Next() {
-		var w string
-		if err := rs.Scan(&w); err != nil {
-			return nil, err
-		}
-		out = append(out, w)
-	}
-	return out, rs.Err()
-}
+func (x *Index) Was(id string) ([]string, error) { return slices.Clone(x.was[id]), nil }
 
 // Holder says which item has an ID: as its ID, or as a former ID.
 type Holder struct {
@@ -58,20 +43,11 @@ type Holder struct {
 // Holders returns the items that have id as their ID or as a former ID.
 func (x *Index) Holders(id string) ([]Holder, error) {
 	var out []Holder
-	for _, q := range []struct {
-		sql    string
-		former bool
-	}{
-		{`SELECT ` + rowCols + rowFrom + ` WHERE i.id = ?`, false},
-		{`SELECT ` + rowCols + rowFrom + ` WHERE i.id IN (SELECT id FROM former WHERE was = ?)` + treeOrder, true},
-	} {
-		rows, err := x.query(q.sql, id)
-		if err != nil {
-			return nil, err
-		}
-		for _, r := range rows {
-			out = append(out, Holder{Row: r, Former: q.former})
-		}
+	if r, ok, _ := x.Get(id); ok {
+		out = append(out, Holder{Row: r})
+	}
+	for _, r := range x.rowsOf(x.heldBy[id]) {
+		out = append(out, Holder{Row: r, Former: true})
 	}
 	return out, nil
 }
@@ -89,7 +65,7 @@ func (x *Index) Resolve(ref string) (string, error) {
 			return id, err
 		}
 	}
-	all, err := x.query(`SELECT ` + rowCols + rowFrom + treeOrder)
+	all, err := x.List(Filter{})
 	if err != nil {
 		return "", err
 	}
@@ -112,10 +88,13 @@ func (x *Index) resolveExact(ref string) (id string, err error, done bool) {
 
 // resolveStart looks for the one ID that starts with ref.
 func (x *Index) resolveStart(ref string) (id string, err error, done bool) {
-	rows, err := x.query(`SELECT `+rowCols+rowFrom+` WHERE substr(i.id, 1, ?) = ?`+treeOrder, len(ref), ref)
+	var rows []Row
+	for _, r := range x.rows {
+		if strings.HasPrefix(r.ID, ref) {
+			rows = append(rows, x.out(r))
+		}
+	}
 	switch {
-	case err != nil:
-		return "", err, true
 	case len(rows) == 1:
 		return rows[0].ID, nil, true
 	case len(rows) > 1:
@@ -133,25 +112,15 @@ func ambiguous(ref string, held []Holder) error {
 }
 
 // Bodies returns the body of every item that has one, by ID. The map is the index's own, and is not to be changed.
-func (x *Index) Bodies() (map[string]string, error) { return x.bodies, nil }
+func (x *Index) Bodies() (map[string]string, error) {
+	if err := x.ensureBodies(); err != nil {
+		return nil, err
+	}
+	return x.bodies, nil
+}
 
 // LinkRow is one link of the store. Step is the place of Dst in the work of Src, when Src delivers it.
 type LinkRow struct{ Src, Type, Dst, Step string }
 
 // Links returns every link of the store.
-func (x *Index) Links() ([]LinkRow, error) {
-	rs, err := x.db.QueryContext(context.Background(), `SELECT src, type, dst, step FROM links ORDER BY src, type, dst`)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rs.Close() }()
-	var out []LinkRow
-	for rs.Next() {
-		var l LinkRow
-		if err := rs.Scan(&l.Src, &l.Type, &l.Dst, &l.Step); err != nil {
-			return nil, err
-		}
-		out = append(out, l)
-	}
-	return out, rs.Err()
-}
+func (x *Index) Links() ([]LinkRow, error) { return slices.Clone(x.links), nil }

@@ -181,3 +181,14 @@ func sortedLinks(in []Link) []Link {
 	}
 	return res
 }
+
+// Bodies gives the body of every item that has one, by ID.
+func (m *Model) Bodies() (map[string]string, error) {
+	out := make(map[string]string, len(m.Items))
+	for id, it := range m.Items {
+		if it.Body != "" {
+			out[id] = it.Body
+		}
+	}
+	return out, nil
+}

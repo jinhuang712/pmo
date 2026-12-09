@@ -45,6 +45,8 @@ The numbers were measured on 2026-12-09 on the store of a real project with 697 
 | `pmo find` of a word | 27.2 ms | at most 15 ms | 14.2 ms, in `TestSpeedOfAPackedRealStore` |
 | A read of a store with 5,591 items | 90 ms | at most 45 ms | 13.9 ms for `pmo list`, in `TestSpeedOfALargePackedStore` |
 | A write to a store with 5,591 items | 830 ms | at most 150 ms | 86.8 ms for `pmo set`, in `TestSpeedOfALargePackedStore` |
+| What git keeps of a young store after it packs | 2.54 times the text form | at most 1.5 times the text form | **missed**: 1.92 times on the 98 versions of pmo's own store; `TestRebaseShares` prints it and no test holds it, see the issue A young store costs git twice its text after a gc (`young-store-git-cost`) |
+| One run of the end-to-end tests | 78 s | no limit set | 26 s, since the tests run in parallel |
 
 The last column was measured on 2026-12-09 on the packed form, as the median of 31 runs of the built program, with `PMO_BENCH_REPO` naming the real project. A program that only starts and ends took 5.9 ms before the packed form and 4.1 ms then, so the commands above have little room left above that floor. The floor is part of the measure: what the engine does not need for a command, it does not start.
 
@@ -217,3 +219,17 @@ After a change the engine writes again only the docs whose fingerprints no longe
 5. Links that carry values, and the settings of a project. Done on 2026-12-09.
 
 A real project is changed to the packed form only after all five are done.
+
+<a id="engine-what-the-build-taught"></a>
+## What the build taught
+
+Six things the numbers showed, written down on 2026-12-09 so that the next change starts from them.
+
+- **The speed came from the index, not from the packing.** The same program answers `pmo show` in 6.4 ms on the text form and in 6.7 ms on the packed form. What it stopped doing is building every SQLite table for every command.
+- **Packing makes the file small and leaves git where it was.** The file is under a third of its text. Once git has packed, git keeps 1.03 times what it kept for the text, since git packs the history of a text file well by itself.
+- **One file sets a floor for git.** Until git packs, every change stores the file whole, and 0.78 times the text is near what one file can reach. A base in a file of its own measured about an eighth. The owner chose one file (The store is one file that holds its pieces and their fingerprints (`one-file-of-pieces`)).
+- **A young store pays more in git.** It grows fast, so it writes a new base often: about 1.9 times its text after git packs (A young store costs git twice its text after a gc (`young-store-git-cost`)). Its changes left unpacked would reach 1.21 times, at the price of a file as large as its text.
+- **A real project kept four of its six plan docs.** Its code cites its decisions by the name of the doc, and a test of its own checks each citation (A real project cites its decisions from its code (`decisions-cited-from-code`)).
+- **A check that reads its switch too early checks nothing.** The run of the tests on packed stores was served from the test cache and passed in half a second (The run of the tests on packed stores was served from the cache (`packed-run-was-cached`)). The time a step takes is worth reading.
+
+The price of all this is about ten thousand more lines of Go, and a store that no editor opens: `pmo text` prints it.

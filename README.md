@@ -4,6 +4,19 @@
 
 A project's context kept as items in one file (`project.pmo`), with every doc for readers outside the work generated from it. The plan has no file: read it with `pmo tree`, `pmo list` and `pmo show`, and on the dashboard. Contracts: `PROPOSAL.md`, `specs/FORMAT.md`, `CLI.md`.
 
+In numbers, measured on 2026-12-09 on a real project with 697 items:
+
+| What | Number |
+|---|---|
+| The store against its text | 238 KB of 805 KB, under 30% |
+| `pmo show`, `pmo list --open`, `pmo summary` | 6 to 7 ms each, where a program that only starts takes 4 ms |
+| `pmo find` | 14 ms |
+| A read and a write of a store with 5,591 items | 14 ms and 87 ms |
+| What git keeps against the text form | 0.78 times before git packs, 1.03 times after |
+| The same for a young store, after git packs | about 1.9 times, over the limit of 1.5 |
+
+`specs/ENGINE.md` has every number, the limit it must keep and the test that holds it.
+
 - Build: `go build -o bin/pmo ./cmd/pmo` (Go 1.27, darwin or linux; needs `git` for the merge driver).
 - Test: `go test ./...` (the end-to-end tests build the binary and use real git repositories), then `go vet ./...` and `gofmt -l .`.
 - Use: an agent runs pmo, and a person reads the dashboard and talks to the agent. For the agent: `go install ./cmd/pmo` once, `pmo init` once per clone, then `pmo help`. `pmo dashboard` writes the page.

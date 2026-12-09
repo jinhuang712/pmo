@@ -1098,7 +1098,7 @@ rank: zzzj
 == conflict-no-command
 kind: issue
 
-title: A conflict cannot be listed or settled with a command
+title: A conflict cannot be listed with both of its values
 
 summary: when a rebase stops, the value of the other side stands in one line on stderr and nowhere else, and `pmo check` says nothing
 
@@ -1112,6 +1112,8 @@ rank: zzzzzt
 Found on 2026-12-09 in a scratch repository: both branches changed the title of one item. The priority and the status, each changed on one side, merged by themselves. The rebase stopped on the title, the file kept the value of the base branch, and the value of the feature branch was printed once. An agent has to remember that line, set the field again, and tell git to go on.
 
 git keeps all three versions while the file is unmerged, so a command can read them and nothing new has to be stored.
+
+The owner said on 2026-12-09 that pmo need not settle every conflict: some need the model to step in. pmo therefore shows a conflict in full, and settling it stays with the agent.
 
 == custom-preset
 kind: feature
@@ -1534,7 +1536,7 @@ The engine merges two versions against the version both came from.
 
 The result is written on the base of the version that is being merged into, so a branch that is rebased ends on the base of the branch it lands on.
 
-**Conflicts.** A field that both sides changed to different values is a conflict. git keeps all three versions of the file while it is unmerged, so the engine can work every conflict out again at any time and has nothing to store. One command lists each conflict with the item, the field and both values. Another settles one, by taking a side or a new value. When none is left the store is marked as merged, and the rebase goes on.
+**Conflicts.** A field that both sides changed to different values is a conflict. git keeps all three versions of the file while it is unmerged, so the engine can work every conflict out again at any time and has nothing to store. pmo does not try to settle every conflict. What a rule can merge is merged, and what is left needs judgment, which is the agent's and not pmo's. So pmo shows each conflict in full: the item, the field, the value both sides started from and the value of each side. The agent writes what it decides with the ordinary commands, marks the store as merged in git, and the rebase goes on. While the store is unmerged, the check says how many conflicts it holds.
 
 git cannot merge the packed form by itself. A hosted merge button therefore refuses a change that touches the store on both sides, and the branch is rebased where pmo is.
 
@@ -1574,7 +1576,7 @@ rank: q
 
 1. The docs of the plan are no longer written. Done on 2026-12-09.
 2. The rules move out of the command layer into the engine, with no change that a user can see.
-3. Conflicts can be listed and settled.
+3. Conflicts can be listed in full, so that the agent can settle them.
 4. The packed form, with the command that changes a store to it and the one that writes the text form.
 5. Links that carry values, and the settings of a project.
 

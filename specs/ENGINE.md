@@ -132,7 +132,7 @@ The engine merges two versions against the version both came from.
 
 The result is written on the base of the version that is being merged into, so a branch that is rebased ends on the base of the branch it lands on.
 
-**Conflicts.** A field that both sides changed to different values is a conflict. git keeps all three versions of the file while it is unmerged, so the engine can work every conflict out again at any time and has nothing to store. One command lists each conflict with the item, the field and both values. Another settles one, by taking a side or a new value. When none is left the store is marked as merged, and the rebase goes on.
+**Conflicts.** A field that both sides changed to different values is a conflict. git keeps all three versions of the file while it is unmerged, so the engine can work every conflict out again at any time and has nothing to store. pmo does not try to settle every conflict. What a rule can merge is merged, and what is left needs judgment, which is the agent's and not pmo's. So pmo shows each conflict in full: the item, the field, the value both sides started from and the value of each side. The agent writes what it decides with the ordinary commands, marks the store as merged in git, and the rebase goes on. While the store is unmerged, the check says how many conflicts it holds.
 
 git cannot merge the packed form by itself. A hosted merge button therefore refuses a change that touches the store on both sides, and the branch is rebased where pmo is.
 
@@ -180,7 +180,7 @@ After a change the engine writes again only the docs whose fingerprints no longe
 
 1. The docs of the plan are no longer written. Done on 2026-12-09.
 2. The rules move out of the command layer into the engine, with no change that a user can see.
-3. Conflicts can be listed and settled.
+3. Conflicts can be listed in full, so that the agent can settle them.
 4. The packed form, with the command that changes a store to it and the one that writes the text form.
 5. Links that carry values, and the settings of a project.
 

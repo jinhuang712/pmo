@@ -1,7 +1,6 @@
 package views
 
 import (
-	"fmt"
 	"strings"
 	"unicode"
 
@@ -14,8 +13,6 @@ type FindOpts struct {
 	Kinds []string
 	In    string
 	Limit int
-	// Tables are the tables of the search, made ahead by StartSearch, or nil to make them now.
-	Tables *Tables
 }
 
 // Hit is an item that holds the words searched for.
@@ -37,7 +34,7 @@ const (
 )
 
 // query is the words of the text searched for, apart by what finds them: the words of the languages that a
-// space parts, which the full-text table finds as prefixes, and the words of the languages that it does not part,
+// space parts, which are found as prefixes of tokens, and the words of the languages that a space does not part,
 // such as Chinese, which are found as pieces of the text.
 type query struct {
 	words []string // lowercase words of letters and digits
@@ -87,17 +84,7 @@ func isUnspaced(r rune) bool {
 
 func (q query) empty() bool { return len(q.words) == 0 && len(q.runs) == 0 }
 
-// match writes the words as the match expression of the full-text table: each word a quoted prefix, all of them required.
-func (q query) match() string {
-	parts := make([]string, len(q.words))
-	for i, w := range q.words {
-		parts[i] = `"` + w + `"*`
-	}
-	return strings.Join(parts, " ")
-}
-
-// Find searches the titles, the summaries and the bodies. The full-text table is made now, in memory, from the
-// items, and thrown away after.
+// Find searches the titles, the summaries and the bodies.
 func Find(x *index.Index, o FindOpts) ([]Hit, error) {
 	q := parseQuery(o.Text)
 	if q.empty() {
@@ -111,10 +98,7 @@ func Find(x *index.Index, o FindOpts) ([]Hit, error) {
 	if err != nil {
 		return nil, err
 	}
-	ids, err := search(rows, bodies, q, o.Tables)
-	if err != nil {
-		return nil, err
-	}
+	ids := search(rows, bodies, q)
 	byID := map[string]index.Row{}
 	for _, r := range rows {
 		byID[r.ID] = r
@@ -131,5 +115,3 @@ func Find(x *index.Index, o FindOpts) ([]Hit, error) {
 	}
 	return hits, nil
 }
-
-func weight(w float64) string { return fmt.Sprintf("%g", w) }

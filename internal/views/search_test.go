@@ -24,9 +24,6 @@ func TestParseQueryIsPlainWords(t *testing.T) {
 			t.Errorf("parseQuery(%q) = %+v, want %+v", text, got, want)
 		}
 	}
-	if m := parseQuery("merg docs").match(); m != `"merg"* "docs"*` {
-		t.Errorf("match = %s", m)
-	}
 }
 
 func TestSnippetShowsAboutTwelveWordsAroundTheFirstMatch(t *testing.T) {

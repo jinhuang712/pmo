@@ -5,10 +5,14 @@ import (
 	"io/fs"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/jinhuang712/pmo/internal/index"
 )
+
+// goldenDir holds the golden sets.
+var goldenDir = os.DirFS("testdata")
 
 // goldenSet is a set of items and the hits of each query in them, best first, as SQLite's FTS5 ranked them.
 //
@@ -20,9 +24,6 @@ import (
 // alone and with words, items of the same rank, empty columns, a long and a short item, and letters that SQLite
 // parts and Go does not; "mixed" holds 400 items of random length drawn from a vocabulary of plain words, words with
 // diacritics and digits, and runs, with queries of one to three words and runs.
-// goldenDir holds the golden sets.
-var goldenDir = os.DirFS("testdata")
-
 type goldenSet struct {
 	Name    string        `json:"name"`
 	Rows    []goldenRow   `json:"rows"`
@@ -56,10 +57,7 @@ func TestSearchKeepsTheOrderOfSQLite(t *testing.T) {
 			for i, n := range q.Hits {
 				want[i] = rows[n].ID
 			}
-			got, err := search(rows, bodies, parseQuery(q.Text), nil)
-			if err != nil {
-				t.Fatal(err)
-			}
+			got := search(rows, bodies, parseQuery(q.Text))
 			if !slices.Equal(got, want) {
 				t.Errorf("%s %q:\n got %v\nwant %v", set.Name, q.Text, got, want)
 			}
@@ -96,4 +94,28 @@ func (s goldenSet) items() ([]index.Row, map[string]string) {
 		}
 	}
 	return rows, bodies
+}
+
+// A search finds words by prefix and runs of a language without spaces, and gives items of the same rank in the
+// order of their IDs.
+func TestSearch(t *testing.T) {
+	rows := []index.Row{{ID: "cat", Title: "Merge the docs"}, {ID: "ant", Title: "Other", Summary: "merge here"},
+		{ID: "bee", Title: "合并 docs"}, {ID: "dog", Title: "Nothing"}, {ID: "eel", Title: "Merge the docs"}}
+	bodies := map[string]string{"dog": "a merge in the body", "bee": "合并 merge", "fox": strings.Repeat("a", 40000)}
+	rows = append(rows, index.Row{ID: "fox"})
+	for text, want := range map[string][]string{
+		"merge":                          {"cat", "eel", "ant", "bee", "dog"},
+		"mer docs":                       {"cat", "eel", "bee"},
+		"合并":                             {"bee"},
+		"merge 合并":                       {"bee"},
+		"nothing else":                   nil,
+		"ᦰ":                              nil,
+		strings.Repeat("a", 33000):       {"fox"},
+		strings.Repeat("a", 32768):       {"fox"},
+		strings.Repeat("a", 32767) + "b": nil,
+	} {
+		if got := search(rows, bodies, parseQuery(text)); !slices.Equal(got, want) {
+			t.Errorf("%.20q: %v, want %v", text, got, want)
+		}
+	}
 }

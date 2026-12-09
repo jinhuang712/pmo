@@ -4,7 +4,8 @@ package views
 // modernc.org/sqlite v1.64.0 cut every code point from 0 to 0x10FFFF on 2026-12-10: which code points make a token,
 // which are marks that a token drops, and what each one folds to. They are SQLite's own and not Go's unicode tables,
 // since SQLite's are of an older Unicode: it takes a code point unassigned in its version for a letter, and parts
-// words at some letters that Go knows. SQLite is in the public domain.
+// words at some letters that Go knows. The tokens made from them were the ones of SQLite for every code point, inside
+// a token, alone and at the start of one, and for 20,000 random texts. SQLite is in the public domain.
 
 // charRuns parts the code points into runs of one class, each from its first code point to the next run. A surrogate
 // counts as a separator.

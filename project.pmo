@@ -2570,6 +2570,23 @@ class: discussion
 
 rank: zzj
 
+== one-engine
+kind: decision
+
+title: One engine does the work, and the command only calls it
+
+summary: the store, the questions put to it, the merge and the docs belong together, and a second caller then needs no second copy of the rules
+
+rank: zzzzzx
+
+---
+The owner said on 2026-12-09: the engine of pmo is SQLite, a file system and the rest in one, one engine settles everything, and the CLI does no more than call it.
+
+- The engine owns the file, the index that answers questions, the comparing and merging of pieces, the conflicts, and the writing of docs and the dashboard.
+- The command reads its arguments, calls the engine and prints what comes back.
+
+Measured the same day: the command layer holds 4,545 of the about 11,400 lines that are not tests, and rules live in it, such as the order of a checkpoint's work, a rename and a move. Those go down into the engine.
+
 == one-file-of-pieces
 kind: decision
 

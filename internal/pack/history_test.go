@@ -2,10 +2,11 @@ package pack
 
 import (
 	"bytes"
-	"os"
 	"os/exec"
 	"strings"
 	"testing"
+
+	"github.com/jinhuang712/pmo/internal/testutil"
 )
 
 // version is one version of a text store in git.
@@ -93,13 +94,7 @@ func ownRepo(t testing.TB) string {
 
 // benchRepo is the repository that PMO_BENCH_REPO names, for measuring
 // only. Its content stays out of this repository.
-func benchRepo(t testing.TB) string {
-	dir := os.Getenv("PMO_BENCH_REPO")
-	if dir == "" {
-		t.Skip("PMO_BENCH_REPO is not set")
-	}
-	return dir
-}
+func benchRepo(t testing.TB) string { return testutil.BenchRepo(t) }
 
 // replay writes every version on the one before, and returns the files.
 func replay(t testing.TB, versions []version) [][]byte {

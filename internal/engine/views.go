@@ -38,12 +38,14 @@ func (e *Engine) Find(q FindRequest) ([]Hit, error) {
 		return nil, err
 	}
 	var hits []Hit
+	tables := views.StartSearch() // SQLite makes its tables while the store is read
+	defer tables.Close()
 	err := e.read(func(_ string, x *index.Index) error {
 		id, err := resolveIn(x, q.In)
 		if err != nil {
 			return err
 		}
-		hits, err = views.Find(x, views.FindOpts{Text: q.Text, Kinds: q.Kinds, In: id, Limit: q.Limit})
+		hits, err = views.Find(x, views.FindOpts{Text: q.Text, Kinds: q.Kinds, In: id, Limit: q.Limit, Tables: tables})
 		return err
 	})
 	return nonNil(hits), err

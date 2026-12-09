@@ -2089,9 +2089,11 @@ kind: checkpoint
 
 title: One engine does the work
 
-summary: the store is a packed file, the rules live in one engine, and each number in the engine's spec is held by a benchmark
+summary: the store is a packed file, the rules live in one engine, and tests hold the numbers of the engine's spec, all but one that is missed and says so
 
-status: building
+status: verified
+
+proof: its six features are verified, each with its tests; go test ./... and PMO_E2E_PACKED=1 go test ./internal/e2e/ passed on 2026-12-09, and the measures of specs/ENGINE.md were run with PMO_BENCH_REPO the same day; young-store-git-cost is the number that is missed
 
 rank: qj
 
@@ -4171,7 +4173,7 @@ rank: m
 - **Ask and not read**: what is open, what a checkpoint delivers and what points at an item each come back from one call.
 - **One item from idea to proof**: an item keeps its identity while it moves through its stages, and no doc has to hand it to another.
 - **Docs for readers outside the work**: the repo keeps readable Markdown for a visitor, a contributor and another model, so they need no tool. The plan is read on the dashboard and through pmo.
-- **Work that travels with git**: the store is text that git can merge, and anyone who clones the repo and installs pmo gets the same database.
+- **Work that travels with git**: the store is one file in the repository that pmo compares and merges item by item, and anyone who clones the repo and installs pmo gets the same database.
 - **Several views of the same items**: a tree, a board by stage and a summary by product line come from the same data.
 - **A method that works on day one and can be swapped**: pmo ships with one set of item kinds, docs and stages, and that set is data on top of the engine and not part of it.
 
@@ -4801,7 +4803,7 @@ The files left the tree on 2026-12-08, and `.gitignore` keeps new ones out. They
 == text-file-not-server
 kind: decision
 
-title: The store is one text file in the repository
+title: The store is one file in the repository
 
 summary: a repository is already the place a team shares, and a local tool has nothing to host, pay for or log in to
 
@@ -4812,7 +4814,7 @@ link: shapes one-text-file
 link: shapes working-with-git
 
 ---
-Not chosen: a server with accounts, and a database file, which git cannot merge.
+Not chosen: a server with accounts, and a database file that nothing can merge. The store was plain text until 2026-12-09. Since [[one-file-of-pieces]] it is a packed file that pmo compares and merges item by item, and pmo writes it as text on request.
 
 == three-options-first
 kind: design

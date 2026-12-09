@@ -13,12 +13,18 @@ import (
 
 // Conflict is a change that could not be merged. The result holds ours for it,
 // or, for a body, the merge markers.
+//
+// For a field, Base, Ours and Theirs are its values. For Field "item" they are the text of the whole item on each
+// side, and empty where the side has no such item. For Field "body" the places that conflict are in Hunks.
 type Conflict struct {
-	ID     string
-	Field  string // a field name, "body", or "item"
-	Ours   string
-	Theirs string
-	Note   string // for Field "item": what happened
+	ID     string `json:"id"`
+	Title  string `json:"title"` // the title of the item in the result
+	Field  string `json:"field"` // a field name, "body", or "item"
+	Base   string `json:"base"`
+	Ours   string `json:"ours"`
+	Theirs string `json:"theirs"`
+	Note   string `json:"note,omitempty"` // for Field "item": what happened
+	Hunks  []Hunk `json:"hunks,omitempty"`
 }
 
 // String is the line pmo prints on stderr.
@@ -78,6 +84,11 @@ func Models(base, ours, theirs *store.Model) (*store.Model, []Conflict, error) {
 		}
 		conflicts = append(conflicts, cs...)
 	}
+	for i, c := range conflicts {
+		if it := out.Items[c.ID]; it != nil {
+			conflicts[i].Title = it.Title
+		}
+	}
 	return out, conflicts, nil
 }
 
@@ -86,6 +97,15 @@ func canon(it *store.Item) string {
 	m := store.New()
 	m.Put(it)
 	return string(m.Bytes())
+}
+
+// text is the text of one item without the head of the file, as a person reads it in a conflict.
+func text(it *store.Item) string {
+	whole := canon(it)
+	if _, item, ok := strings.Cut(whole, "\n== "); ok {
+		return strings.TrimSpace("== " + item)
+	}
+	return strings.TrimSpace(whole)
 }
 
 func mergeItem(id string, b, o, t *store.Item) (*store.Item, []Conflict, error) {
@@ -114,7 +134,7 @@ func mergeAdded(id string, o, t *store.Item) (*store.Item, []Conflict, error) {
 	}
 	note := fmt.Sprintf("added on both sides with different content (ours %q, theirs %q); ours is kept and nothing of theirs is merged; "+
 		"one side renames its item and the merge is run again", o.Title, t.Title)
-	c := Conflict{ID: id, Field: "item", Note: note}
+	c := Conflict{ID: id, Field: "item", Ours: text(o), Theirs: text(t), Note: note}
 	return o, []Conflict{c}, nil
 }
 
@@ -124,7 +144,13 @@ func mergeRemoved(id string, b, other *store.Item, remover, keeper string) (*sto
 		return nil, nil, nil
 	}
 	note := fmt.Sprintf("removed on %s, changed on %s; the changed item is kept", remover, keeper)
-	return other, []Conflict{{ID: id, Field: "item", Note: note}}, nil
+	c := Conflict{ID: id, Field: "item", Base: text(b), Note: note}
+	if remover == "ours" {
+		c.Theirs = text(other)
+	} else {
+		c.Ours = text(other)
+	}
+	return other, []Conflict{c}, nil
 }
 
 type scalar struct {
@@ -158,7 +184,7 @@ func mergeBoth(id string, b, o, t *store.Item) (*store.Item, []Conflict, error) 
 		v, c := three(*f.ref(b), *f.ref(o), *f.ref(t))
 		*f.ref(out) = v
 		if c {
-			conflicts = append(conflicts, Conflict{ID: id, Field: f.name, Ours: *f.ref(o), Theirs: *f.ref(t)})
+			conflicts = append(conflicts, Conflict{ID: id, Field: f.name, Base: *f.ref(b), Ours: *f.ref(o), Theirs: *f.ref(t)})
 		}
 	}
 	extra, cs := mergeExtra(id, b.Extra, o.Extra, t.Extra)
@@ -173,7 +199,11 @@ func mergeBoth(id string, b, o, t *store.Item) (*store.Item, []Conflict, error) 
 	}
 	out.Body = body
 	if bodyConflict {
-		cs = append(cs, Conflict{ID: id, Field: "body", Note: "both sides changed the same lines; merge markers are in the body"})
+		hunks, err := Hunks(b.Body, o.Body, t.Body)
+		if err != nil {
+			return nil, nil, fmt.Errorf("item %s: %w", id, err)
+		}
+		cs = append(cs, Conflict{ID: id, Field: "body", Note: "both sides changed the same lines; merge markers are in the body", Hunks: hunks})
 	}
 	return out, append(conflicts, cs...), nil
 }
@@ -206,7 +236,7 @@ func mergeExtra(id string, b, o, t []store.KV) ([]store.KV, []Conflict) {
 		bv, ov, tv := values(b, key), values(o, key), values(t, key)
 		v, c := three(bv, ov, tv)
 		if c {
-			conflicts = append(conflicts, Conflict{ID: id, Field: key, Ours: ov, Theirs: tv})
+			conflicts = append(conflicts, Conflict{ID: id, Field: key, Base: bv, Ours: ov, Theirs: tv})
 		}
 		for val := range strings.SplitSeq(v, "\n") {
 			if val != "" {

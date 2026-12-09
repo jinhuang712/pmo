@@ -38,7 +38,7 @@ func alignRenames(base, ours, theirs *store.Model) (b, o, t *store.Model, confli
 			name = rt[w]
 		}
 		if ro[w] != "" && rt[w] != "" && ro[w] != rt[w] {
-			conflicts = append(conflicts, Conflict{ID: name, Field: "id", Ours: ro[w], Theirs: rt[w]})
+			conflicts = append(conflicts, Conflict{ID: name, Field: "id", Base: w, Ours: ro[w], Theirs: rt[w]})
 		}
 		baseMap[w] = name
 		oursMap[current(ro, w)] = name

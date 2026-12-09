@@ -46,6 +46,19 @@ func lines(body string) string {
 // Text merges three versions of a text file line by line with git merge-file.
 // On a conflict it returns the merge with markers and true.
 func Text(base, ours, theirs []byte) ([]byte, bool, error) {
+	return mergeFiles(base, ours, theirs, oursAndTheirs)
+}
+
+// markerStyle says what a conflict shows.
+type markerStyle int
+
+const (
+	oursAndTheirs markerStyle = iota // the lines of each side
+	withBase                         // and the lines both started from
+)
+
+// mergeFiles runs git merge-file on three versions.
+func mergeFiles(base, ours, theirs []byte, style markerStyle) ([]byte, bool, error) {
 	dir, err := os.MkdirTemp("", "pmo-merge-")
 	if err != nil {
 		return nil, false, err
@@ -57,7 +70,7 @@ func Text(base, ours, theirs []byte) ([]byte, bool, error) {
 			return nil, false, err
 		}
 	}
-	cmd := exec.CommandContext(context.Background(), "git", "merge-file", "-p", "-L", "ours", "-L", "base", "-L", "theirs", "ours", "base", "theirs")
+	cmd := mergeCommand(style)
 	cmd.Dir = dir
 	out, err := cmd.Output()
 	var exit *exec.ExitError
@@ -68,4 +81,11 @@ func Text(base, ours, theirs []byte) ([]byte, bool, error) {
 		return out, true, nil
 	}
 	return nil, false, fmt.Errorf("git merge-file: %w", err)
+}
+
+func mergeCommand(style markerStyle) *exec.Cmd {
+	if style == withBase {
+		return exec.CommandContext(context.Background(), "git", "merge-file", "-p", "--diff3", "-L", "ours", "-L", "base", "-L", "theirs", "ours", "base", "theirs")
+	}
+	return exec.CommandContext(context.Background(), "git", "merge-file", "-p", "-L", "ours", "-L", "base", "-L", "theirs", "ours", "base", "theirs")
 }

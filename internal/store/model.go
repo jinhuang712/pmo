@@ -120,11 +120,17 @@ func (m *Model) IDs() []string {
 // Exists reports whether an item has the ID.
 func (m *Model) Exists(id string) bool { _, ok := m.Items[id]; return ok }
 
-// NormalizeBody gives the canonical form of a body: LF line ends and no empty
-// line at its start or end.
+// NormalizeBody gives the canonical form of a body: LF line ends, no carriage return at the end of a line, and no
+// empty line at its start or end. A carriage return at the end of a line belongs to the line end, however many
+// there are: the text form cannot keep one there, since a reader takes it and the newline after it for one line
+// end. One inside a line stays.
 func NormalizeBody(s string) string {
-	if strings.Contains(s, "\r\n") {
-		s = strings.ReplaceAll(s, "\r\n", "\n")
+	if strings.Contains(s, "\r") {
+		lines := strings.Split(s, "\n")
+		for i, line := range lines {
+			lines[i] = strings.TrimRight(line, "\r")
+		}
+		s = strings.Join(lines, "\n")
 	}
 	return strings.Trim(s, "\n")
 }

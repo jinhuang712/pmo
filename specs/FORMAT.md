@@ -118,7 +118,7 @@ Which kinds, statuses and link types exist is the preset's business and not the 
 <a id="format-the-body"></a>
 ## The body
 
-The body is Markdown. It starts after the first line `---` of the item. Empty lines at its start and end are dropped. An item with no body has no `---` line.
+The body is Markdown. It starts after the first line `---` of the item. Empty lines at its start and end are dropped. A carriage return at the end of a body line belongs to the line end and is dropped, however many there are, so a file with CRLF line ends reads as the same body. A carriage return inside a line stays. An item with no body has no `---` line.
 
 A body line that starts with `== `, or with backslashes followed by `== `, is written with one more backslash in front, and a reader takes that backslash off. No body line can then be read as the start of an item.
 

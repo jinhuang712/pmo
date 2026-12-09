@@ -566,3 +566,27 @@ func TestClassEffortAndTagsKeepTheCanonicalOrder(t *testing.T) {
 		}
 	}
 }
+
+// A carriage return at the end of a body line belongs to the line end, and one inside a line stays. The canonical
+// form of such a body reads back as itself.
+func TestACarriageReturnAtTheEndOfABodyLineIsALineEnd(t *testing.T) {
+	t.Parallel()
+	for in, want := range map[string]string{
+		"\r": "", "a\r": "a", "a\r\r\nb": "a\nb", "a\r\nb\r\n": "a\nb", "\r\na": "a", "a\rb": "a\rb", "\ra": "\ra", "a\n\r\nb": "a\n\nb",
+	} {
+		if got := NormalizeBody(in); got != want {
+			t.Errorf("NormalizeBody(%q) = %q, want %q", in, got, want)
+		}
+	}
+	m, err := Parse([]byte("pmo 1\n== a0\n---\nx\ry\r\r\n\r"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := m.Items["a0"].Body; got != "x\ry" {
+		t.Errorf("the body is %q, want %q", got, "x\ry")
+	}
+	again, err := Parse(m.Bytes())
+	if err != nil || !bytes.Equal(again.Bytes(), m.Bytes()) {
+		t.Errorf("the canonical form is not stable: %v\n%q\n%q", err, m.Bytes(), again.Bytes())
+	}
+}

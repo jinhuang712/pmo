@@ -363,14 +363,16 @@ title: Run the six checks in CI on macOS and Linux
 
 summary: the checks run by hand today
 
-status: claimed
+status: verified
+
+proof: run 48223792712 on GitHub, 2026-12-09: Ubuntu and macOS passed
 
 priority: P1
 
 rank: zzq
 
 ---
-`.github/workflows/check.yml` runs the six checks on Ubuntu and on macOS. The first push, on 2026-12-09, started it. Ubuntu passed in 3 minutes. The job on macOS never started: GitHub gave it no machine, and cancelled it after 15 minutes, twice. The tests passed on the Mac of the owner the same day.
+`.github/workflows/check.yml` runs the six checks on Ubuntu and on macOS. The first push, on 2026-12-09, started it. Ubuntu passed in 3 minutes. The job on macOS never started: GitHub gave it no machine, and cancelled it after 15 minutes, twice. The second push, the same day, passed on both in under 2 minutes.
 
 == class-and-effort
 kind: feature

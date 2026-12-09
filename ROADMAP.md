@@ -190,7 +190,7 @@ a contributor installs it and works in a shared repository
 - 💭 [A preset others can write](FEATURES.md#custom-preset)
 - ❔ [The pmo plugin](FEATURES.md#pmo-plugin)
 - ✅ Try both skills of the plugin in a fresh session (`plugin-fresh-session`)
-- ❔ Run the six checks in CI on macOS and Linux (`ci-checks`)
+- ✅ Run the six checks in CI on macOS and Linux (`ci-checks`)
 
 **Blocked by** (4):
 

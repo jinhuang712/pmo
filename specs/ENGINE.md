@@ -34,19 +34,19 @@ The numbers were measured on 2026-12-09 on the store of a real project with 697 
 
 | What | Today | The engine | How it is measured |
 |---|---|---|---|
-| The size of the file | 804 KB | at most 30% of the text form | a prototype came to 229 KB |
-| What git keeps after it packs | 265 KB | at most 1.05 times the text form | a prototype came to 275 KB |
-| What git keeps before it packs | 5,574 KB | at most 0.8 times the text form | a prototype came to 4,223 KB |
-| Unpacking every item | no step today | at most 1 ms | a prototype took 0.37 ms |
-| Unpacking the fields without the bodies | no step today | at most 0.2 ms | a prototype took 0.06 ms |
-| `pmo show` of one item | 14.4 ms | at most 8 ms | not measured yet |
-| `pmo list --open` | 13.8 ms | at most 9 ms | not measured yet |
-| `pmo summary` | 19.9 ms | at most 12 ms | not measured yet |
-| `pmo find` of a word | 27.2 ms | at most 15 ms | not measured yet |
-| A read of a store with 5,591 items | 90 ms | at most 45 ms | not measured yet |
-| A write to a store with 5,591 items | 830 ms | at most 150 ms | not measured yet |
+| The size of the file | 804 KB | at most 30% of the text form | 238 KB, 29.6%, in `TestBenchHistorySize` |
+| What git keeps after it packs | 265 KB | at most 1.05 times the text form | 267 KB, 1.03 times, in `TestBenchGitCost` |
+| What git keeps before it packs | 5,574 KB | at most 0.8 times the text form | 4,492 KB, 0.78 times, in `TestBenchGitCost` |
+| Unpacking every item | no step today | at most 1 ms | 0.69 ms, in `TestBenchSpeed` |
+| Unpacking the fields without the bodies | no step today | at most 0.2 ms | 0.13 ms, in `TestBenchSpeed` |
+| `pmo show` of one item | 14.4 ms | at most 8 ms | 6.8 ms, in `TestSpeedOfAPackedRealStore` |
+| `pmo list --open` | 13.8 ms | at most 9 ms | 6.1 ms, in `TestSpeedOfAPackedRealStore` |
+| `pmo summary` | 19.9 ms | at most 12 ms | 6.4 ms, in `TestSpeedOfAPackedRealStore` |
+| `pmo find` of a word | 27.2 ms | at most 15 ms | 14.2 ms, in `TestSpeedOfAPackedRealStore` |
+| A read of a store with 5,591 items | 90 ms | at most 45 ms | 13.9 ms for `pmo list`, in `TestSpeedOfALargePackedStore` |
+| A write to a store with 5,591 items | 830 ms | at most 150 ms | 86.8 ms for `pmo set`, in `TestSpeedOfALargePackedStore` |
 
-A program that only starts and ends takes 5.9 ms today, so the commands above have little room left above that floor. The floor is part of the measure: what the engine does not need for a command, it does not start.
+The last column was measured on 2026-12-09 on the packed form, as the median of 31 runs of the built program, with `PMO_BENCH_REPO` naming the real project. A program that only starts and ends took 5.9 ms before the packed form and 4.1 ms then, so the commands above have little room left above that floor. The floor is part of the measure: what the engine does not need for a command, it does not start.
 
 ---
 
@@ -211,9 +211,9 @@ After a change the engine writes again only the docs whose fingerprints no longe
 5 steps, each landed by itself with its tests:
 
 1. The docs of the plan are no longer written. Done on 2026-12-09.
-2. The rules move out of the command layer into the engine, with no change that a user can see.
-3. Conflicts can be listed in full, so that the agent can settle them.
-4. The packed form, with the command that changes a store to it and the one that writes the text form.
-5. Links that carry values, and the settings of a project.
+2. The rules move out of the command layer into the engine, with no change that a user can see. Done on 2026-12-09.
+3. Conflicts can be listed in full, so that the agent can settle them. Done on 2026-12-09.
+4. The packed form, with the command that changes a store to it and the one that writes the text form. Done on 2026-12-09: `pmo upgrade` packs a store, `pmo text` writes the text form and `pmo replace` puts a text back.
+5. Links that carry values, and the settings of a project. Done on 2026-12-09.
 
 A real project is changed to the packed form only after all five are done.

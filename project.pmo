@@ -1833,10 +1833,10 @@ rank: q
 5 steps, each landed by itself with its tests:
 
 1. The docs of the plan are no longer written. Done on 2026-12-09.
-2. The rules move out of the command layer into the engine, with no change that a user can see.
-3. Conflicts can be listed in full, so that the agent can settle them.
-4. The packed form, with the command that changes a store to it and the one that writes the text form.
-5. Links that carry values, and the settings of a project.
+2. The rules move out of the command layer into the engine, with no change that a user can see. Done on 2026-12-09.
+3. Conflicts can be listed in full, so that the agent can settle them. Done on 2026-12-09.
+4. The packed form, with the command that changes a store to it and the one that writes the text form. Done on 2026-12-09: `pmo upgrade` packs a store, `pmo text` writes the text form and `pmo replace` puts a text back.
+5. Links that carry values, and the settings of a project. Done on 2026-12-09.
 
 A real project is changed to the packed form only after all five are done.
 
@@ -1971,19 +1971,19 @@ The numbers were measured on 2026-12-09 on the store of a real project with 697 
 
 | What | Today | The engine | How it is measured |
 |---|---|---|---|
-| The size of the file | 804 KB | at most 30% of the text form | a prototype came to 229 KB |
-| What git keeps after it packs | 265 KB | at most 1.05 times the text form | a prototype came to 275 KB |
-| What git keeps before it packs | 5,574 KB | at most 0.8 times the text form | a prototype came to 4,223 KB |
-| Unpacking every item | no step today | at most 1 ms | a prototype took 0.37 ms |
-| Unpacking the fields without the bodies | no step today | at most 0.2 ms | a prototype took 0.06 ms |
-| `pmo show` of one item | 14.4 ms | at most 8 ms | not measured yet |
-| `pmo list --open` | 13.8 ms | at most 9 ms | not measured yet |
-| `pmo summary` | 19.9 ms | at most 12 ms | not measured yet |
-| `pmo find` of a word | 27.2 ms | at most 15 ms | not measured yet |
-| A read of a store with 5,591 items | 90 ms | at most 45 ms | not measured yet |
-| A write to a store with 5,591 items | 830 ms | at most 150 ms | not measured yet |
+| The size of the file | 804 KB | at most 30% of the text form | 238 KB, 29.6%, in `TestBenchHistorySize` |
+| What git keeps after it packs | 265 KB | at most 1.05 times the text form | 267 KB, 1.03 times, in `TestBenchGitCost` |
+| What git keeps before it packs | 5,574 KB | at most 0.8 times the text form | 4,492 KB, 0.78 times, in `TestBenchGitCost` |
+| Unpacking every item | no step today | at most 1 ms | 0.69 ms, in `TestBenchSpeed` |
+| Unpacking the fields without the bodies | no step today | at most 0.2 ms | 0.13 ms, in `TestBenchSpeed` |
+| `pmo show` of one item | 14.4 ms | at most 8 ms | 6.8 ms, in `TestSpeedOfAPackedRealStore` |
+| `pmo list --open` | 13.8 ms | at most 9 ms | 6.1 ms, in `TestSpeedOfAPackedRealStore` |
+| `pmo summary` | 19.9 ms | at most 12 ms | 6.4 ms, in `TestSpeedOfAPackedRealStore` |
+| `pmo find` of a word | 27.2 ms | at most 15 ms | 14.2 ms, in `TestSpeedOfAPackedRealStore` |
+| A read of a store with 5,591 items | 90 ms | at most 45 ms | 13.9 ms for `pmo list`, in `TestSpeedOfALargePackedStore` |
+| A write to a store with 5,591 items | 830 ms | at most 150 ms | 86.8 ms for `pmo set`, in `TestSpeedOfALargePackedStore` |
 
-A program that only starts and ends takes 5.9 ms today, so the commands above have little room left above that floor. The floor is part of the measure: what the engine does not need for a command, it does not start.
+The last column was measured on 2026-12-09 on the packed form, as the median of 31 runs of the built program, with `PMO_BENCH_REPO` naming the real project. A program that only starts and ends took 5.9 ms before the packed form and 4.1 ms then, so the commands above have little room left above that floor. The floor is part of the measure: what the engine does not need for a command, it does not start.
 
 ---
 
@@ -3594,9 +3594,11 @@ kind: feature
 
 title: The packed form of the store
 
-summary: one file with a base and the changes over it, compared by fingerprints, with a command that changes a store to it and one that writes it as text
+summary: one file with a base and the changes over it, compared by fingerprints, with a command that changes a store to it, one that writes it as text and one that puts a text back
 
-status: building
+status: verified
+
+proof: go test ./... and PMO_E2E_PACKED=1 go test ./internal/e2e/ on 2026-12-09: TestTextOutAndBackIsTheSameFile, TestGitTakesAPackedStoreAsBinary, TestGitDiffOfAPackedStoreIsText, TestPackedBranchesMergeAndRebase, TestAnUpgradeMergesWithChangesOfVersion1, TestAConflictOnAPackedStoreIsSettled, TestAHistoryAcrossTheUpgradeSeesNoChangeAtTheUpgrade, TestADamagedPackedFileIsRefused, TestAWriteCutShortLeavesTheOldFile, TestTwoWritersAtOnceOnAPackedStore, TestOrdinaryCommandsKeepTheBytesOfTheBase; with PMO_BENCH_REPO, TestSpeedOfAPackedRealStore, TestSpeedOfALargePackedStore, TestBenchGitCost, TestBenchHistorySize
 
 priority: P1
 
@@ -3607,28 +3609,29 @@ rank: t
 step: k
 
 ---
-The package `internal/pack` turns a set of items into the bytes of the packed form and back. It is one half of this feature: wiring it into loading, saving, the commands and the merge driver comes next. The byte layout is in its `doc.go`, ready to be copied into [[format]].
+The package `internal/pack` turns a set of items into the bytes of the packed form and back, and the store reads and writes it. The layout and how an item and the settings map to it are in [[format-the-packed-form]].
 
-- An item is an ID, a head and a body, opaque bytes. Its fingerprint is 8 bytes of a SHA-256 over all three.
-- The base holds an index of IDs, sizes and fingerprints, all heads in one zstd frame, and the bodies in segments of about 256 KB. The first segment is packed on the heads, and each later one on the heads and the first segment.
-- The changes hold each changed or added item, packed on the text of the base near it, and each removed ID. A new version on the same base copies the base and every untouched entry byte for byte.
-- A new base is written when the changes pass 40% of the base, counted as at least 8 KB.
-- Every part has a CRC-32C, and a damaged or cut file gives an error that names the part.
+- An item is an ID, a head and a body. The head is the field lines of version 2, the body is the body with no escaping, and the settings are one more item, `.settings`. Its fingerprint is 8 bytes of a SHA-256 over all three.
+- The base holds an index of IDs, sizes and fingerprints, all heads in one zstd frame, and the bodies in segments of about 256 KB.
+- The changes hold each changed or added item, packed on the text of the base near it, and each removed ID. A packed store is written on the file it was read from, so a new version copies the base and every untouched entry byte for byte.
+- A new base is written when the changes pass 100% of the base, counted as at least 8 KB.
+- Every part has a CRC-32C. Every command refuses a damaged or cut file and names the part, and `pmo check` reads every checksum and fingerprint.
+- `pmo upgrade` packs a store of either version, `pmo text` writes the text form and `pmo replace` puts a text back. `pmo init` sets git to take the store as binary, merge it with pmo and diff it as text. The merge driver reads both forms and writes packed when ours is packed.
+- The past of a packed store is read by fingerprints, and only the items that differ are opened.
+- A store keeps its form: only `pmo upgrade` packs it. This repository's own store is still text of version 1.
 
-Measured on 2026-12-09 by replaying every version, each written on the one before:
+Measured on 2026-12-09:
 
-| What | Target | pmo's own 71 versions | a real store of 19 versions, 805 KB |
+| What | Target | pmo's own 94 versions | a real store of 19 versions, 805 KB |
 |---|---|---|---|
-| The last file against its text | 36% / 30% | 33.7% | 29.6% |
-| git before gc against text | 0.8 times | 0.93 times | 0.78 times |
-| git after gc against text | 1.05 times | 2.35 times, no target | 1.03 times |
-| Unpacking every item | 1 ms | 0.20 ms | 0.73 to 0.91 ms on 18 cores, 1.06 ms on one |
-| Unpacking the heads | 0.2 ms | 0.05 ms | 0.14 ms |
-| One item | | 0.11 ms | 0.10 to 0.14 ms |
-| Writing one change | 3 ms | 1.0 ms | 1.2 to 1.4 ms |
-| Writing a new base | | 5 ms | 36 to 75 ms |
+| The last file against its text | 36% / 30% | 34.3% | 29.6% |
+| git before gc against text | 0.8 times | 0.94 times | 0.78 times |
+| git after gc against text | 1.5 / 1.05 times | 1.94 times, see [[young-store-git-cost]] | 1.03 times |
+| Unpacking every item | 1 ms | | 0.69 ms |
+| Unpacking the heads | 0.2 ms | | 0.13 ms |
+| Writing one change | 3 ms | | 0.97 ms |
 
-Each read includes reading the file. The real store's file is 238 KB against the prototype's 229 KB, since the segments and the fingerprints cost what one frame did not.
+The commands on the real store, packed, and on a synthetic store of 5,591 items are in [[engine-what-it-is-measured-by]]: all within their limits, `pmo find` at 14.2 ms against 15.
 
 == page-design-rejected
 kind: issue
@@ -4636,9 +4639,11 @@ kind: issue
 
 title: git keeps a whole copy of the store for every change
 
-summary: the store of grafical takes 4,955 KB in git for 17 versions, a fifth of the repository, until git packs it
+summary: a real store took 5,732 KB in git for 19 versions until git packed it; packed, it takes 4,492 KB, 0.78 times, and 1.03 times after git packs
 
-status: agreed
+status: verified
+
+proof: TestBenchGitCost with PMO_BENCH_REPO on 2026-12-09: 0.78 times before gc, 1.03 times after
 
 priority: P1
 
@@ -4658,6 +4663,15 @@ Measured on 2026-12-09 by replaying the history of grafical's store in three sha
 A change touches 3 or 4 items of about 700 at the median, and a store in pieces stores only those again. Compressing a piece before git sees it costs 2 to 3 times more than leaving it plain, since git compresses every object itself and can then no longer keep the difference alone.
 
 A write to several files is no longer one replacement, so a store in pieces has to say how it stays whole when a write is cut short.
+
+The packed form ([[packed-store]]) was chosen instead: still one file and one replacement, but about 30% of the text, with the bytes of the base kept from one version to the next. Measured on 2026-12-09 by `TestBenchGitCost`, replaying the same 19 versions of the real store:
+
+| Shape | Before git packs | After a plain pack |
+|---|---|---|
+| text, as before | 5,732 KB | 258 KB |
+| packed | 4,492 KB, 0.78 times | 267 KB, 1.03 times |
+
+Both meet the targets of [[engine]], at most 0.8 and 1.05 times. git still keeps a whole copy of the file for every change until it packs, but a copy of 238 KB in place of 805 KB. A store gets the packed form with `pmo upgrade`; until then it keeps the old cost.
 
 == store-works
 kind: checkpoint
@@ -5045,15 +5059,37 @@ kind: issue
 
 title: A young store costs git twice its text after a gc
 
-summary: the packed history of pmo itself takes 2.35 times its text form after git gc, against 1.03 times for a store that has settled
+summary: pmo's own history, packed, costs git 1.94 times its text after a gc against the target of 1.5; reaching it means keeping a young store's changes uncompressed
 
-status: idea
+status: agreed
+
+class: discussion
 
 rank: zzzzzzi
 
 link: relates packed-store
 
 ---
-Found on 2026-12-09 while measuring `internal/pack`. Replayed with a new base at 40% of the old, pmo's own history of 71 versions, which grew from 9 KB to 143 KB of text, takes 2.35 times what git keeps of the same history as text after `git gc`, and the real store of 19 versions takes 1.03 times. A store that is still growing writes a new base often, and git can keep little of one base against the next, since each is packed anew. A changed item is also packed again whole against the base, where git keeps only the lines that changed.
+Found on 2026-12-09 while measuring `internal/pack`. A store that is still growing writes a new base often, and git can keep little of one base against the next, since each is packed anew. A changed item is also packed again whole against the base, where git keeps only the lines that changed.
 
-A share of 100% brings it to 1.76 times at the cost of files of up to 66% of their text. No target was set for a young store.
+The target is at most 1.5 times the text after `git gc`, for pmo's own history replayed from its first version, while the real store of 19 versions keeps at most 30% of the text in the file, 0.8 times before gc and 1.05 times after.
+
+Measured on 2026-12-09 with `TestRebaseShares` and `PMO_BENCH_REPO`, on pmo's own 94 versions, 9 KB to 182 KB of text:
+
+| A new base when the changes pass | Bases | Largest file | Last file | git before gc | git after gc |
+|---|---|---|---|---|---|
+| 20% of the base | 13 | 41.1% | 32.0% | 0.89 times | 3.31 times |
+| 40% (the rule before) | 8 | 41.1% | 32.4% | 0.91 times | 2.54 times |
+| 80% | 4 | 66.0% | 35.9% | 0.95 times | 1.91 times |
+| 100% (the rule now) | 4 | 66.0% | 34.3% | 0.94 times | 1.94 times |
+| 150% | 4 | 66.0% | 31.1% | 0.98 times | 2.17 times |
+| 200% | 3 | 66.0% | 38.7% | 1.00 times | 2.08 times |
+| 400% | 2 | 66.0% | 44.2% | 1.11 times | 2.05 times |
+| never | 1 | 66.0% | 54.5% | 1.34 times | 2.11 times |
+| a young store, below | 1 | 141.0% | 103.5% | 1.14 times | 1.21 times |
+
+The real store has one base at every share, at 29.6%, 0.78 times and 1.03 times, so the rule changes nothing for it.
+
+No rule that compresses the changes reaches 1.5 times: the best is about 1.9 times. The last row reaches it with a rule for a young store: while the base is under 32 KB, the changes are kept as text, not compressed, and a new base comes when they pass 256 KB. git then keeps each change as a small difference. The cost is the file: it is as large as the text, and larger while the store is a few KB. That breaks `TestOwnHistorySize`, which holds the last file of pmo's history at 36% of its text, so it was not taken. The rule now is 100%, which costs git the least of the rules that keep the file small.
+
+Which one counts more for a young store, its file or what git keeps, is for the owner to decide. A store becomes packed only by `pmo upgrade`, so a store is young in the packed form only when it is upgraded early.

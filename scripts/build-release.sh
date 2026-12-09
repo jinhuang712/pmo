@@ -13,6 +13,8 @@ dist=${PMO_DIST:-$root/dist}
 
 rm -rf "$dist"
 mkdir -p "$dist"
+# An archive carries the licence of pmo and the one of the library that is built into the program, which asks for it.
+library=$(cd "$root" && go list -m -f '{{.Dir}}' github.com/klauspost/compress)
 for target in darwin/arm64 darwin/amd64 linux/arm64 linux/amd64; do
 	os=${target%/*}
 	arch=${target#*/}
@@ -21,7 +23,9 @@ for target in darwin/arm64 darwin/amd64 linux/arm64 linux/amd64; do
 	mkdir -p "$stage"
 	(cd "$root" && CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath \
 		-ldflags "-s -w -X github.com/jinhuang712/pmo/internal/cli.Version=$version" -o "$stage/pmo" ./cmd/pmo)
-	tar -czf "$dist/pmo_${os}_${arch}.tar.gz" -C "$stage" pmo
+	cp "$root/LICENSE" "$stage/LICENSE"
+	cp "$library/LICENSE" "$stage/LICENSE-klauspost-compress"
+	tar -czf "$dist/pmo_${os}_${arch}.tar.gz" -C "$stage" pmo LICENSE LICENSE-klauspost-compress
 done
 rm -rf "$dist/stage"
 (cd "$dist" && shasum -a 256 pmo_*.tar.gz >checksums.txt)

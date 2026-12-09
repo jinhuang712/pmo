@@ -53,6 +53,10 @@ func TestInstallPutsThePmoOfAReleaseInAFolder(t *testing.T) {
 	if again, _ := install(t, root, releases); again.code != 0 {
 		t.Errorf("a second install over the first: %+v", again)
 	}
+	archive := filepath.Join(releases, releaseVersion, "pmo_linux_amd64.tar.gz")
+	if list := run(root, "", "tar", "-tzf", archive); list.code != 0 || list.out != "pmo\nLICENSE\nLICENSE-klauspost-compress\n" {
+		t.Errorf("an archive holds the program, its licence and the licence of its library: %+v", list)
+	}
 	entries, err := os.ReadDir(dir)
 	if err != nil || len(entries) != 1 {
 		t.Errorf("the folder holds %d files, want pmo alone: %v", len(entries), err)

@@ -19,6 +19,7 @@ In numbers, measured on 2026-12-09 on a real project with 697 items:
 `specs/ENGINE.md` has every number, the limit it must keep and the test that holds it.
 
 - Install: `curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | sh` puts the one program `pmo` in `~/.local/bin`, for macOS and Linux on arm64 and amd64. It needs `git`, and nothing else. With Go, `go install github.com/jinhuang712/pmo/cmd/pmo@latest` does the same.
+- Licence: MIT, in `LICENSE`. An archive of a release also carries the licence of the one library that is built into the program.
 - Build: `go build -o bin/pmo ./cmd/pmo` (Go 1.27, darwin or linux; needs `git` for the merge driver).
 - Test: `go test ./...` (the end-to-end tests build the binary and use real git repositories), then `go vet ./...` and `gofmt -l .`.
 - Use: an agent runs pmo, and a person reads the dashboard and talks to the agent. For the agent: install `pmo` once, `pmo init` once per clone, then `pmo help`. `pmo dashboard` writes the page.

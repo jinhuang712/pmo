@@ -1,6 +1,8 @@
 package e2e
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -69,5 +71,37 @@ link second delivers swim
 	p.pmoOK("set", "second", "status=verified")
 	if got, want := p.reminders(), "a checkpoint is verified and something it delivers is not (1): second\n"; got != want {
 		t.Errorf("got %swant %s", got, want)
+	}
+}
+
+// A path in a body is read from the folder of the doc that its item is written in, so a link breaks when the item
+// moves to a doc in another folder. pmo check names the item until the body gives the path from the new place.
+func TestCheckRemindsOfALinkThatBrokeWhenItsItemMoved(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	if err := os.MkdirAll(filepath.Join(p.dir, "plan", "evidence"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	p.write("plan/evidence/look.png", "x")
+	p.pmoOK("add", "doc", "Notes", "--id", "notes", "--path", "plan/NOTES.md")
+	p.pmoOK("add", "doc", "Top", "--id", "top", "--path", "TOP.md")
+	body := "See ![the look](evidence/look.png), [the same](evidence/look.png#top) and [the web](https://example.com/x.png).\n\n" +
+		"In code it is text: `[none](evidence/none.png)`.\n"
+	if r := p.pmoIn(body, "add", "section", "Looks", "--id", "looks", "--in", "notes", "--body", "-"); r.code != 0 {
+		t.Fatalf("add: %+v", r)
+	}
+	if r := p.pmo("check"); r.code != 0 || r.err != "" {
+		t.Errorf("the link holds while the section is in the doc of its folder: %+v", r)
+	}
+	p.pmoOK("move", "looks", "--in", "top")
+	want := "pmo: reminder: the body links to a file that is missing (1): looks\n"
+	if r := p.pmo("check"); r.code != 0 || r.out != "" || r.err != want {
+		t.Errorf("check after the move: exit %d %q\n%s\nwant:\n%s", r.code, r.out, r.err, want)
+	}
+	if r := p.pmoIn(strings.ReplaceAll(body, "(evidence/", "(plan/evidence/"), "set", "looks", "--body", "-"); r.code != 0 {
+		t.Fatalf("set: %+v", r)
+	}
+	if r := p.pmo("check"); r.code != 0 || r.err != "" {
+		t.Errorf("the body gives the path from the new place: %+v", r)
 	}
 }

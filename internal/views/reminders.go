@@ -3,12 +3,14 @@ package views
 import (
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
 // Reminder is something that is worth a look and breaks no rule, with the items it is about.
@@ -42,9 +44,13 @@ func Reminders(x *index.Index, p *preset.Preset, dir string, read Past) ([]Remin
 	if err != nil {
 		return nil, err
 	}
+	bodies, err := x.Bodies()
+	if err != nil {
+		return nil, err
+	}
 	r := newRoad(p, rows, links)
 	var out []Reminder
-	for _, rule := range r.rules(rows, dir, newPast(read)) {
+	for _, rule := range r.rules(rows, files{dir: dir, bodies: bodies, folders: foldersOf(rows)}, newPast(read)) {
 		var ids []string
 		for _, row := range rows {
 			if rule.test(row) {
@@ -64,7 +70,15 @@ type rule struct {
 	test func(index.Row) bool
 }
 
-func (r *road) rules(rows []index.Row, dir string, was past) []rule {
+// files is what the reminders about files look at: the folder of the store, the bodies, and the folder of the doc
+// that each item is written in.
+type files struct {
+	dir     string
+	bodies  map[string]string
+	folders map[string]string
+}
+
+func (r *road) rules(rows []index.Row, f files, was past) []rule {
 	return []rule{
 		{"verified with no proof", func(row index.Row) bool { return r.unproven(row) && !was.cameIn(row.ID, r.p.DoneStatus) }},
 		{"a checkpoint is verified and something it delivers is not", func(row index.Row) bool { return r.early(row, was) }},
@@ -72,7 +86,8 @@ func (r *road) rules(rows []index.Row, dir string, was past) []rule {
 		{"an eval has a result and no proof", func(row index.Row) bool { return row.Result != "" && row.Proof == "" }},
 		{"a feature is agreed and no checkpoint delivers it", r.offRoad(rows)},
 		{"a feature is being built and its screen has no picked option", r.unpicked},
-		{"a file that hangs on the item is missing", func(row index.Row) bool { return fileGone(dir, row.Files) }},
+		{"a file that hangs on the item is missing", func(row index.Row) bool { return fileGone(f.dir, row.Files) }},
+		{"the body links to a file that is missing", func(row index.Row) bool { return f.linkGone(row.ID) }},
 	}
 }
 
@@ -130,6 +145,21 @@ func (r *road) unpicked(row index.Row) bool {
 		return !r.p.IsAway(screen.Status) && !r.reached(screen, stagePicked)
 	}
 	return r.openFeature(row) && r.reached(row, stageStarted) && slices.ContainsFunc(r.drew[row.ID], undecided)
+}
+
+// linkGone reports whether the body of an item links to a file, or shows one, that is not there. A path in a body is
+// read from the folder of the doc that the item is written in, as a reader of the doc and the dashboard read it,
+// so a link breaks when its item moves to a doc in another folder. A path that leaves the folder of the store is
+// not looked at.
+func (f files) linkGone(id string) bool {
+	return slices.ContainsFunc(store.FileLinks(f.bodies[id]), func(link string) bool {
+		p := path.Join(f.folders[id], link)
+		if !filepath.IsLocal(p) {
+			return false
+		}
+		_, err := os.Stat(filepath.Join(f.dir, filepath.FromSlash(p)))
+		return err != nil
+	})
 }
 
 func fileGone(dir string, files []string) bool {

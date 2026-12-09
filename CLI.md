@@ -335,6 +335,7 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 - a feature is agreed on and open, and no checkpoint delivers it or an item it sits under. A feature with features under it is a group, and its parts are looked at one by one
 - a feature is being built, and a screen that draws it has no picked option
 - a file that hangs on an item is missing
+- a body links to a file, or shows one, that is missing. A path in a body is read from the folder of the doc that the item is written in, as the doc and the dashboard read it, so a link breaks when its item moves to a doc in another folder. Addresses on the web, places in the same doc and links inside code are not looked at
 - git holds the store as unmerged. The reminder gives how many conflicts are left and the items they are in, and says that `pmo conflicts` lists them. A store that is unmerged can still be read and changed, so this is a reminder and not a problem
 
 The first two leave alone what has been `verified` since the store was first committed: a project that moves to pmo brings it along. Git tells them, so before that commit, and outside git, they know no past and remind of all of it.

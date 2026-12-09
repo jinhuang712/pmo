@@ -157,14 +157,23 @@ func (p *Pack) Item(id string) (Item, bool, error) {
 // Items returns every item whole in ID order, each checked against its
 // fingerprint. It unpacks the segments after the first at the same time,
 // and then the items on as many goroutines as there are processors.
-func (p *Pack) Items() ([]Item, error) {
+func (p *Pack) Items() ([]Item, error) { return p.items(p.item) }
+
+// Unchecked is Items without the check of the fingerprints, for a reader
+// that only asks questions: Read has checked every checksum already, and a
+// check of the whole file uses Items.
+func (p *Pack) Unchecked() ([]Item, error) { return p.items(p.unpackItem) }
+
+// items unpacks every item with one, on as many goroutines as there are
+// processors.
+func (p *Pack) items(one func(entry) (Item, error)) ([]Item, error) {
 	if err := p.base.unpackAll(); err != nil {
 		return nil, err
 	}
 	out := make([]Item, len(p.view))
 	err := parallel(len(p.view), itemsPerTask, func(lo, hi int) error {
 		for k := lo; k < hi; k++ {
-			it, err := p.item(p.view[k])
+			it, err := one(p.view[k])
 			if err != nil {
 				return err
 			}
@@ -178,16 +187,12 @@ func (p *Pack) Items() ([]Item, error) {
 	return out, nil
 }
 
+// item unpacks one item and checks it against its fingerprint.
 func (p *Pack) item(e entry) (Item, error) {
-	h, err := p.text(e, headHalf)
+	it, err := p.unpackItem(e)
 	if err != nil {
 		return Item{}, err
 	}
-	b, err := p.text(e, bodyHalf)
-	if err != nil {
-		return Item{}, err
-	}
-	it := Item{ID: e.id, Head: h, Body: b}
 	if Fingerprint(it) != e.sum {
 		part := "base"
 		if e.ch >= 0 {
@@ -196,6 +201,19 @@ func (p *Pack) item(e entry) (Item, error) {
 		return Item{}, damaged(part, "%q does not match its fingerprint", e.id)
 	}
 	return it, nil
+}
+
+// unpackItem unpacks one item.
+func (p *Pack) unpackItem(e entry) (Item, error) {
+	h, err := p.text(e, headHalf)
+	if err != nil {
+		return Item{}, err
+	}
+	b, err := p.text(e, bodyHalf)
+	if err != nil {
+		return Item{}, err
+	}
+	return Item{ID: e.id, Head: h, Body: b}, nil
 }
 
 // text returns the head or the body of e.

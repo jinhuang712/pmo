@@ -133,7 +133,7 @@ func (x checker) fileProblems() ([]Problem, error) {
 	if err != nil {
 		return nil, err
 	}
-	for id, body := range x.bodies {
+	for id, body := range x.raw {
 		if hasMergeMarkers(body) {
 			add(id, CodeMergeMarkers, "the body holds merge markers")
 		}

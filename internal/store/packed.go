@@ -204,9 +204,10 @@ func (m *Model) sameAs(p *pack.Pack, items []pack.Item) bool {
 	return true
 }
 
-// packedBodies unpacks the body of every item of a model read without them.
+// packedBodies unpacks the body of every item of a model read without them. It leaves the fingerprints unchecked,
+// since every checksum was checked when the file was read; Verify checks them.
 func (m *Model) packedBodies() (map[string]string, error) {
-	items, err := m.packed.p.Items()
+	items, err := m.packed.p.Unchecked()
 	if err != nil {
 		return nil, err
 	}

@@ -37,8 +37,10 @@ type Index struct {
 	fetch      func() (map[string]string, error) // reads the bodies of the model
 	rewrite    func(ptr string) string           // puts a current ID for a former one in a body, or nil
 	bodiesOnce sync.Once
-	bodies     map[string]string // the body of each item that has one, by ID
+	raw        map[string]string // the body of each item that has one, by ID, as the model holds it
 	bodiesErr  error
+	allOnce    sync.Once
+	bodies     map[string]string // the bodies with every reference at a current ID, once Bodies is called
 	refsOnce   sync.Once
 	refsTo     map[string][]string // the items whose body refers to each ID
 	refsErr    error
@@ -233,7 +235,7 @@ func (x *Index) Body(id string) (string, error) {
 	if err := x.ensureBodies(); err != nil {
 		return "", err
 	}
-	return x.bodies[id], nil
+	return x.current(x.raw[id]), nil
 }
 
 // Children returns the items whose parent is id, in order.
@@ -311,12 +313,35 @@ func (x *Index) LinksIn(id string) ([]Edge, error) {
 	return out, nil
 }
 
-// ReferredBy returns the items whose body refers to id.
+// ReferredBy returns the items whose body refers to id. It reads the references of the bodies that hold the
+// reference as text, and not of every body.
 func (x *Index) ReferredBy(id string) ([]Row, error) {
-	if err := x.ensureRefs(); err != nil {
+	if err := x.ensureBodies(); err != nil {
 		return nil, err
 	}
-	return x.rowsOf(x.refsTo[id]), nil
+	names := []string{"[[" + id + "]]"}
+	for _, w := range x.was[id] {
+		if x.rewrite != nil && x.rewrite(w) == id {
+			names = append(names, "[["+w+"]]")
+		}
+	}
+	var srcs []string
+	for src, body := range x.raw {
+		if slices.ContainsFunc(names, func(n string) bool { return strings.Contains(body, n) }) && x.refersTo(body, id) {
+			srcs = append(srcs, src)
+		}
+	}
+	return x.rowsOf(srcs), nil
+}
+
+// refersTo says whether a body refers to id, also by a former ID of it.
+func (x *Index) refersTo(body, id string) bool {
+	for _, dst := range store.Refs(body) {
+		if dst == id || x.rewrite != nil && x.rewrite(dst) == id {
+			return true
+		}
+	}
+	return false
 }
 
 // Blockers lists what stops an item from being removed: its children, the other

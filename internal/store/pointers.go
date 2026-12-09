@@ -1,5 +1,7 @@
 package store
 
+import "slices"
+
 // Pointers: a parent, a link target and a reference in a body name an item by
 // its ID, or by a former ID of it. A former ID counts only when no item has it
 // as its ID, and only when one item holds it.
@@ -13,9 +15,11 @@ type Resolver struct {
 // Resolver builds the resolver of the model.
 func (m *Model) Resolver() *Resolver {
 	r := &Resolver{items: m.Items, former: map[string][]string{}}
-	for _, id := range m.IDs() {
-		for _, w := range m.Items[id].Was {
-			r.former[w] = append(r.former[w], id)
+	for id, it := range m.Items { // the order does not matter: a former ID that two items hold resolves to none
+		for _, w := range it.Was {
+			if !slices.Contains(r.former[w], id) {
+				r.former[w] = append(r.former[w], id)
+			}
 		}
 	}
 	return r
@@ -97,15 +101,17 @@ func (m *Model) Normalized() *Model {
 	return c
 }
 
-// NormalizedHeads is Normalized for the pointers outside the bodies: the bodies of the copy are those of the model,
-// and a reader that needs them with current IDs rewrites them itself.
-func (m *Model) NormalizedHeads() *Model {
+// NormalizedHeads is Normalized for the pointers outside the bodies: the bodies of the copy are those of the model.
+// It also gives the function that puts the current ID for a pointer, with which a reader that needs a body with
+// current IDs rewrites it itself, or nil when no item has a former ID and the model itself is given.
+func (m *Model) NormalizedHeads() (*Model, func(ptr string) string) {
 	if !m.hasFormerIDs() {
-		return m
+		return m, nil
 	}
 	c := m.Copy()
-	c.rewriteHeads(m.Resolver().Current)
-	return c
+	current := m.Resolver().Current
+	c.rewriteHeads(current)
+	return c, current
 }
 
 // rekeyed copies the values of the links, with each target changed by fn.

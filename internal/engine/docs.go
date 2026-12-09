@@ -233,10 +233,18 @@ type Checked struct {
 	Reminders []Reminder
 }
 
-// Check lists the problems in the store and the reminders.
+// Check lists the problems in the store and the reminders. It first reads the whole file: every checksum and every
+// fingerprint of a packed store, which a question does not need.
 func (e *Engine) Check() (Checked, error) {
 	var out Checked
-	err := e.read(func(path string, x *index.Index) error {
+	path, err := e.storePath()
+	if err != nil {
+		return out, err
+	}
+	if err := store.Verify(path); err != nil {
+		return out, fail("%v", err)
+	}
+	err = e.read(func(path string, x *index.Index) error {
 		var err error
 		if out.Problems, err = x.Problems(); err != nil {
 			return err

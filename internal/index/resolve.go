@@ -116,6 +116,15 @@ func (x *Index) Bodies() (map[string]string, error) {
 	if err := x.ensureBodies(); err != nil {
 		return nil, err
 	}
+	x.allOnce.Do(func() {
+		x.bodies = x.raw
+		if x.rewrite != nil {
+			x.bodies = make(map[string]string, len(x.raw))
+			for id, body := range x.raw {
+				x.bodies[id] = x.current(body)
+			}
+		}
+	})
 	return x.bodies, nil
 }
 

@@ -74,6 +74,14 @@ func LoadForReading(path string) (*Model, error) {
 	return m, nil
 }
 
+// Verify reads the store at path whole and says what is wrong with the file, if anything: a line that does not read
+// in a store in text form, and in a packed store a part whose checksum is wrong or an item that does not match its
+// fingerprint, named.
+func Verify(path string) error {
+	_, err := Load(path)
+	return err
+}
+
 // Update takes the lock, loads the store, calls fn, and writes the result back
 // whole in one step, in the form the model has, when fn succeeds and the bytes changed. Two Updates at once
 // never lose each other's change. When saved is not nil, it runs after the store

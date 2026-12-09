@@ -69,7 +69,7 @@ func git(t testing.TB, dir string, args ...string) []byte {
 }
 
 // history returns every version of project.pmo in the repository at dir,
-// oldest first. It skips the test when git or the history is not there.
+// oldest first, up to the first that is packed. It skips the test when git or the history is not there.
 func history(t testing.TB, dir string) []version {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -82,7 +82,13 @@ func history(t testing.TB, dir string) []version {
 	var out []version
 	for _, rev := range revs {
 		text := git(t, dir, "show", rev+":project.pmo")
+		if IsPacked(text) {
+			break // the history in text form ends where the store was packed
+		}
 		out = append(out, version{rev: rev, text: text, items: splitItems(text)})
+	}
+	if len(out) < 2 {
+		t.Skip("fewer than two versions of project.pmo in text form here")
 	}
 	return out
 }

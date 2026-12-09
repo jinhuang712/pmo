@@ -11,21 +11,28 @@ import (
 // costs git a whole new base more often. TestRebaseShares replays real
 // histories to choose it; with MinBase at 8 KB it measured on 2026-12-09:
 //
-//	pmo's own 71 versions, 9 KB to 143 KB of text:
+//	pmo's own 91 versions, 9 KB to 181 KB of text:
 //	share  bases  largest file  last file  git before gc  git after gc
-//	 20%    11       41.1%        33.7%       0.91 x         2.97 x
-//	 30%     9       41.1%        32.3%       0.92 x         2.68 x
-//	 40%     7       41.1%        33.7%       0.93 x         2.35 x
-//	 50%     6       66.0%        32.2%       0.95 x         2.45 x
-//	100%     4       66.0%        32.3%       0.98 x         1.76 x
+//	 20%    13       41.1%        32.0%       0.90 x         3.35 x
+//	 40%     8       41.1%        32.3%       0.91 x         2.57 x
+//	 80%     4       66.0%        35.8%       0.95 x         1.92 x
+//	100%     4       66.0%        34.2%       0.95 x         1.95 x
+//	150%     4       66.0%        31.0%       0.99 x         2.20 x
+//	200%     3       66.0%        38.6%       1.00 x         2.11 x
+//	400%     2       66.0%        44.2%       1.11 x         1.91 x
+//	never    1       66.0%        54.5%       1.34 x         2.08 x
 //
 //	a real store of 19 versions, 790 KB to 805 KB of text: one base at
 //	every share from 20% up, 29.6% of the text, 0.78 x and 1.03 x.
 //
 // The sizes are of the file against the text of its items, and git's are
-// against the same history kept as text. 40% gives the fewest bases that
-// keep every file under 42% of its text.
-const RebaseShare = 40
+// against the same history kept as text. A store that is still growing costs
+// git about twice its text after a gc at any share: a new base is packed
+// anew, and so is each change to an item that the base does not hold, and
+// git can keep neither as a small difference. 100% gives close to the least
+// for git, with the last file near a third of its text; the largest file,
+// 66%, is of a store of a few KB.
+const RebaseShare = 100
 
 // MinBase is the size, in bytes, that a base counts as when it is smaller,
 // so a tiny store does not write a new base on every change.

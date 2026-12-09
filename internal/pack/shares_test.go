@@ -21,7 +21,7 @@ func TestRebaseShares(t *testing.T) {
 		textLoose, textPacked := gitCost(t, texts)
 		t.Logf("%d versions, from %d to %d bytes of text", len(versions),
 			itemText(versions[0].items), itemText(versions[len(versions)-1].items))
-		for _, share := range []int{20, 30, 40, 50, 100} {
+		for _, share := range []int{20, 40, 80, 100, 150, 200, 400, neverRebase} {
 			rebaseShare = share
 			t.Log(shareLine(t, versions, share, textLoose, textPacked))
 		}
@@ -43,5 +43,8 @@ func shareLine(t *testing.T, versions []version, share, textLoose, textPacked in
 		share, bases, worst, ratio(len(files[last]), itemText(versions[last].items)),
 		float64(loose)/float64(textLoose), float64(packed)/float64(textPacked))
 }
+
+// neverRebase is a share that no history here reaches, so the first base stays.
+const neverRebase = 100000
 
 func ratio(a, b int) float64 { return 100 * float64(a) / float64(b) }

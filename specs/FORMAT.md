@@ -309,7 +309,7 @@ The data is the data of every changed and added entry in order, its head's and t
 <a id="format-a-new-base"></a>
 ### A new base
 
-A write on a previous file keeps its base while the changes it would have, in bytes, times 100 are at most 40 times the length of the base, or of 8 KB when the base is shorter. Otherwise the file gets a new base of all its items and no changes. Two files with the same content can therefore differ in their bytes when they stand on different bases.
+A write on a previous file keeps its base while the changes it would have, in bytes, times 100 are at most 100 times the length of the base, or of 8 KB when the base is shorter. Otherwise the file gets a new base of all its items and no changes. Two files with the same content can therefore differ in their bytes when they stand on different bases.
 
 <a id="format-packed-whole"></a>
 ### What keeps it whole

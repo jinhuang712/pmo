@@ -1500,6 +1500,291 @@ rank: q
 ---
 Proven on 2026-12-08: the working rules of this project were changed with `pmo edit`.
 
+== engine
+kind: doc
+
+title: The engine
+
+rank: zzzzzz
+
+path: specs/ENGINE.md
+
+---
+The engine is the part of pmo that does the work: it keeps the store, answers questions, compares and merges versions, and writes the docs and the dashboard. The `pmo` command reads its arguments, calls the engine and prints what comes back.
+
+This doc is a design. Each part is built in a step of its own, and the step changes `CLI.md` and `specs/FORMAT.md` in the commit that builds it. Until then those two say what the program does today.
+
+---
+
+== engine-comparing-and-merging
+kind: section
+
+title: Comparing and merging
+
+parent: engine
+
+rank: m
+
+---
+The engine merges two versions against the version both came from.
+
+1. It compares the three by fingerprint. An item that only one side changed is taken from that side and never opened.
+2. An item that both sides changed is merged field by field, and its body line by line.
+3. A link that either side added or removed is added or removed.
+
+The result is written on the base of the version that is being merged into, so a branch that is rebased ends on the base of the branch it lands on.
+
+**Conflicts.** A field that both sides changed to different values is a conflict. git keeps all three versions of the file while it is unmerged, so the engine can work every conflict out again at any time and has nothing to store. One command lists each conflict with the item, the field and both values. Another settles one, by taking a side or a new value. When none is left the store is marked as merged, and the rebase goes on.
+
+git cannot merge the packed form by itself. A hosted merge button therefore refuses a change that touches the store on both sides, and the branch is rebased where pmo is.
+
+For a person who reads a diff, git shows the text form of both versions.
+
+---
+
+== engine-fingerprints
+kind: section
+
+title: Fingerprints
+
+parent: engine-the-two-forms-of-a-store
+
+rank: i
+
+---
+The fingerprint of an item is a short hash of its text form. It depends on the content alone, and never on how or when the item was packed.
+
+- Two versions of a store are compared by the fingerprints of their items, and only an item whose fingerprint differs is opened.
+- A doc that is written records the fingerprints it was made from, so a doc that is out of date is known without making it again.
+- A fingerprint that does not match its item says that the file is damaged.
+
+---
+
+== engine-how-it-is-built
+kind: section
+
+title: How it is built
+
+parent: engine
+
+rank: q
+
+---
+5 steps, each landed by itself with its tests:
+
+1. The docs of the plan are no longer written. Done on 2026-12-09.
+2. The rules move out of the command layer into the engine, with no change that a user can see.
+3. Conflicts can be listed and settled.
+4. The packed form, with the command that changes a store to it and the one that writes the text form.
+5. Links that carry values, and the settings of a project.
+
+A real project is changed to the packed form only after all five are done.
+
+== engine-the-base-and-the-changes
+kind: section
+
+title: The base and the changes
+
+parent: engine-the-two-forms-of-a-store
+
+rank: j
+
+---
+The packed form holds two layers in the one file.
+
+- **The base** is every item as it was at one moment, packed together. Items packed together come out far smaller than items packed one by one, since they share their words.
+- **The changes** are the items that differ from the base now: each one that was changed or added, with its newest content, and the ID of each one that was removed. A changed item is packed against its own text in the base, so a change of status costs a few tens of bytes.
+
+The base is cut in two, the fields of all items and their bodies, and the bodies are cut into segments. A command that needs no body, such as a list or a summary, unpacks the fields alone, and a command that shows one item unpacks one segment.
+
+While the base stays as it is, its bytes in the file stay the same, and git keeps only what was added to the changes.
+
+---
+
+== engine-the-past
+kind: section
+
+title: The past
+
+parent: engine
+
+rank: n
+
+---
+Times and earlier values come from git, as they do today. The engine reads the fingerprints of a past version first and opens only the items that differ from the version after it.
+
+A store on another branch can be read the same way, without checking that branch out.
+
+---
+
+== engine-the-two-forms-of-a-store
+kind: section
+
+title: The two forms of a store
+
+parent: engine
+
+rank: l
+
+---
+A store has one content and two forms.
+
+- **The text form** is what a person can read: the format of version 1 with the additions above. The engine writes it on request and reads it back, so a store can always be taken out of pmo, looked at, repaired and put in again.
+- **The packed form** is the file `project.pmo` in the repository. The engine reads and writes it, and nothing else does.
+
+The first bytes say which form a file has, so the engine reads either. A store in the format of version 1 keeps working as it is, and it changes to the packed form only when it is told to, since every clone needs a pmo that can read the packed form from then on.
+
+---
+
+== engine-what-a-project-is
+kind: section
+
+title: What a project is
+
+parent: engine
+
+rank: k
+
+---
+A project is a set of items and a few settings.
+
+- **An item** has an ID that people can read, a kind, fields of one line each, a place in one tree, an order among its siblings, and a body in Markdown.
+- **A link** goes from one item to another and has a type. A link may carry values of its own, such as the place of an item in the work of the checkpoint that delivers it. Such a value belongs to the two items together, so neither item is the place to keep it.
+- **A reference** in a body points at an item by its ID. A file that a body links to is named by its place in the repository, so the link holds when the item is written in another doc.
+- **A setting** belongs to the project and to no item, such as which docs of the plan the developers want as files.
+- **The method** is the set of kinds, stages and link types. It is data that the engine is given, and the engine knows no kind by name.
+
+What can be worked out is never stored: a time comes from git, the phase of a checkpoint from its work, and an index from the items.
+
+---
+
+== engine-what-it-is-measured-by
+kind: section
+
+title: What it is measured by
+
+parent: engine
+
+rank: j
+
+---
+The numbers were measured on 2026-12-09 on the store of a real project with 697 items and 767 KB of text, and on its 19 versions in git. A benchmark in the repository holds each of them, so a change that loses one fails.
+
+| What | Today | The engine | How it is measured |
+|---|---|---|---|
+| The size of the file | 804 KB | at most 30% of the text form | a prototype came to 229 KB |
+| What git keeps after it packs | 265 KB | at most 1.05 times the text form | a prototype came to 275 KB |
+| What git keeps before it packs | 5,574 KB | at most 0.8 times the text form | a prototype came to 4,223 KB |
+| Unpacking every item | no step today | at most 1 ms | a prototype took 0.37 ms |
+| Unpacking the fields without the bodies | no step today | at most 0.2 ms | a prototype took 0.06 ms |
+| `pmo show` of one item | 14.4 ms | at most 8 ms | not measured yet |
+| `pmo list --open` | 13.8 ms | at most 9 ms | not measured yet |
+| `pmo summary` | 19.9 ms | at most 12 ms | not measured yet |
+| `pmo find` of a word | 27.2 ms | at most 15 ms | not measured yet |
+| A read of a store with 5,591 items | 90 ms | at most 45 ms | not measured yet |
+| A write to a store with 5,591 items | 830 ms | at most 150 ms | not measured yet |
+
+A program that only starts and ends takes 5.9 ms today, so the commands above have little room left above that floor. The floor is part of the measure: what the engine does not need for a command, it does not start.
+
+---
+
+== engine-what-keeps-the-file-whole
+kind: section
+
+title: What keeps the file whole
+
+parent: engine-the-two-forms-of-a-store
+
+rank: l
+
+---
+- A write replaces the file in one step, so a write that is cut short leaves the old file or the new one.
+- Each part of the file carries a checksum, and the engine refuses a file whose checksum is wrong and says which part it is.
+- The same content on the same base gives the same bytes, whoever writes it.
+- A field that a newer pmo wrote and an older one does not know is kept and written back unchanged.
+
+---
+
+== engine-what-the-engine-never-does
+kind: section
+
+title: What the engine never does
+
+parent: engine
+
+rank: p
+
+---
+- It runs no server, no daemon and no cache. The store is the one file.
+- It takes the state of a project out of the commit that earns it. The store is in the working tree and is committed with the code.
+- It uses nothing that is not pure Go.
+- It formats nothing for a terminal and reads no flags. A caller gets values back and prints them.
+- It lets no caller read the file. The commands and what they print are the contract.
+- It blocks no one. It reminds, and it refuses only what would break the store or the method.
+- It tells no agent how to work with the user.
+
+---
+
+== engine-what-the-engine-writes
+kind: section
+
+title: What the engine writes
+
+parent: engine
+
+rank: o
+
+---
+- **Docs for readers outside the work**: every doc that someone wrote as a doc, the design rules and the screens. They are files in git.
+- **Docs of the plan**: the goals, the features, the roadmap, the releases, the issues and the decisions. They are not written. A project that wants one as a file says so in its settings.
+- **The dashboard**: one file that loads nothing but itself.
+
+After a change the engine writes again only the docs whose fingerprints no longer match.
+
+---
+
+== engine-what-the-owner-asked-for
+kind: section
+
+title: What the owner asked for
+
+parent: engine
+
+rank: i
+
+---
+11 points, said on 2026-12-09 after a real project had run on pmo:
+
+- pmo keeps, manages and shows information. How an agent works with the user is theirs.
+- A conflict is settled with a pmo command. A feature branch is rebased onto its base, and it lands only when no conflict is left.
+- `.pmo` is pmo's own kind of file, made by pmo's own small database. It is not plain text.
+- Two versions are compared piece by piece and not line by line.
+- What pmo keeps takes little room in git.
+- No text is in the repository twice.
+- Every doc is a product of the store. A doc for readers outside the work is written as a file, and a doc of the plan is not, unless the developers ask for it.
+- The store is one file.
+- That file is as small as it can be.
+- One engine does everything, and the command only calls it.
+- Everything but the dashboard is pure Go.
+
+---
+
+== engine-when-a-new-base-is-written
+kind: section
+
+title: When a new base is written
+
+parent: engine-the-two-forms-of-a-store
+
+rank: k
+
+---
+When the changes grow past a share of the base, the engine packs everything into a new base and starts the changes again. The share is chosen by replaying real histories, and the choice is held by a benchmark: a low share keeps the file small and costs git a whole new base more often.
+
+Two versions with the same content can differ in their bytes, when they stand on different bases. They have the same fingerprints, and the engine compares those.
+
+---
+
 == far-questions-first
 kind: issue
 
@@ -2579,6 +2864,8 @@ summary: the store, the questions put to it, the merge and the docs belong toget
 
 rank: zzzzzx
 
+link: shapes engine
+
 ---
 The owner said on 2026-12-09: the engine of pmo is SQLite, a file system and the rest in one, one engine settles everything, and the CLI does no more than call it.
 
@@ -2597,13 +2884,13 @@ summary: one file is replaced in one step, and the fingerprints let pmo compare,
 rank: zzzzzw
 
 ---
-The owner chose this on 2026-12-09 over a folder with a file for each item. It keeps to [[text-file-not-server]]: the store stays one file in the repository.
+The owner chose this on 2026-12-09 over a folder with a file for each item, and held to it the same day when a second file for the base came up. It keeps to [[text-file-not-server]]: the store stays one file in the repository.
 
-- A piece is one item. The file starts with a list that gives each piece its ID and its fingerprint, and the pieces follow.
-- Two versions are compared by their lists, and only a piece whose fingerprint differs is opened.
-- A piece is not compressed. git compresses every object itself, and a piece that was compressed before cost 2 to 3 times more in the replay of two real histories.
+- A piece is one item, and its fingerprint is a hash of its text. Two versions are compared by their fingerprints, and only an item whose fingerprint differs is opened.
+- The file is packed: a base that holds every item packed together, and over it the items that changed since. [[engine-the-base-and-the-changes]] says how.
+- Packing each item by itself was tried first and came to 42% of the text. A base with the changes over it came to 29%, and git keeps no more of it after a pack than of plain text.
 
-The cost is known: git stores the file again whole for every change until it packs. For the 17 versions of grafical's store that is 4,959 KB before a pack against 939 KB for a file per item, and 287 KB against 479 KB after one. [[store-copied-whole]] stays open for that reason.
+The cost is known: git stores the file again whole for every change until it packs, 4,223 KB for 19 versions of a real store against 671 KB with the base in a file of its own. After a pack the two are the same, 275 KB. [[store-copied-whole]] stays open for that reason.
 
 == one-file-page
 kind: design
@@ -3225,7 +3512,7 @@ rank: m
 - **Written by agents, read by both**: only agents run pmo, and a person and an agent both read, so every item has to serve an eye on the dashboard and a command that answers in a few lines.
 - **Ask and not read**: what is open, what a checkpoint delivers and what points at an item each come back from one call.
 - **One item from idea to proof**: an item keeps its identity while it moves through its stages, and no doc has to hand it to another.
-- **Docs that are still there**: the repo keeps readable Markdown, so a reader needs no tool.
+- **Docs for readers outside the work**: the repo keeps readable Markdown for a visitor, a contributor and another model, so they need no tool. The plan is read on the dashboard and through pmo.
 - **Work that travels with git**: the store is text that git can merge, and anyone who clones the repo and installs pmo gets the same database.
 - **Several views of the same items**: a tree, a board by stage and a summary by product line come from the same data.
 - **A method that works on day one and can be swapped**: pmo ships with one set of item kinds, docs and stages, and that set is data on top of the engine and not part of it.

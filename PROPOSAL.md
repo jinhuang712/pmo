@@ -95,7 +95,7 @@ An item has an ID that never changes. Other items point at the ID. The title, th
 - **Written by agents, read by both**: only agents run pmo, and a person and an agent both read, so every item has to serve an eye on the dashboard and a command that answers in a few lines.
 - **Ask and not read**: what is open, what a checkpoint delivers and what points at an item each come back from one call.
 - **One item from idea to proof**: an item keeps its identity while it moves through its stages, and no doc has to hand it to another.
-- **Docs that are still there**: the repo keeps readable Markdown, so a reader needs no tool.
+- **Docs for readers outside the work**: the repo keeps readable Markdown for a visitor, a contributor and another model, so they need no tool. The plan is read on the dashboard and through pmo.
 - **Work that travels with git**: the store is text that git can merge, and anyone who clones the repo and installs pmo gets the same database.
 - **Several views of the same items**: a tree, a board by stage and a summary by product line come from the same data.
 - **A method that works on day one and can be swapped**: pmo ships with one set of item kinds, docs and stages, and that set is data on top of the engine and not part of it.

@@ -6,5 +6,6 @@ DESIGNS.md merge=pmo-doc
 PROPOSAL.md merge=pmo-doc
 README.md merge=pmo-doc
 UIUX.md merge=pmo-doc
+specs/ENGINE.md merge=pmo-doc
 specs/FORMAT.md merge=pmo-doc
 # pmo: end

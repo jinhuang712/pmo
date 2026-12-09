@@ -119,3 +119,21 @@ func TestSearch(t *testing.T) {
 		}
 	}
 }
+
+// A scan in parts finds what a scan in one finds, item by item.
+func TestScanInPartsIsTheScanInOne(t *testing.T) {
+	set := readGolden(t, "search_mixed.json")
+	rows, bodies := set.items()
+	items := make([]searchItem, len(rows))
+	for i, r := range rows {
+		items[i] = searchItem{id: r.ID, title: r.Title, summary: r.Summary, body: bodies[r.ID]}
+	}
+	ps := phrases([]string{"alpha", "be", "x86", "naïve"})
+	one := scanIn(items, ps, 1)
+	for _, parts := range []int{2, 7, len(items)} {
+		got := scanIn(items, ps, parts)
+		if !slices.Equal(got.size, one.size) || !slices.Equal(got.freq, one.freq) {
+			t.Errorf("%d parts differ from one", parts)
+		}
+	}
+}

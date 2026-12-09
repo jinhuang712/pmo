@@ -29,9 +29,10 @@ const (
 	summaryRunScore = 1
 )
 
-// scanBytes is about how much text one goroutine scans: a store with less is scanned on one, since starting more
-// costs more than it saves.
-const scanBytes = 256 << 10
+// scanBytes is about how much text one goroutine scans, and a store with less is scanned on one. A pass over 700 kB
+// takes 1.9 ms on one core and 0.4 ms on twelve, and parts of 64 kB gave `pmo find` its best time, against parts of
+// 32 kB and of 256 kB.
+const scanBytes = 64 << 10
 
 // search finds the items that hold every word and every run of the query, best first, and gives their IDs. The
 // words are ranked by bm25 with the title above the summary above the body, and items of the same rank come in
@@ -105,12 +106,16 @@ func byWords(items []searchItem, words []string) []int {
 
 // scan looks for the phrases in every item, on several goroutines when the text is large.
 func scan(items []searchItem, ps [][]string) scanned {
-	s := scanned{size: make([]int, len(items)), freq: make([]float64, len(items)*len(ps))}
 	text := 0
 	for _, it := range items {
 		text += len(it.title) + len(it.summary) + len(it.body)
 	}
-	parts := min(runtime.GOMAXPROCS(0), 1+text/scanBytes, len(items))
+	return scanIn(items, ps, min(runtime.GOMAXPROCS(0), 1+text/scanBytes, len(items)))
+}
+
+// scanIn looks for the phrases in every item, with the items cut in parts, each scanned on a goroutine of its own.
+func scanIn(items []searchItem, ps [][]string, parts int) scanned {
+	s := scanned{size: make([]int, len(items)), freq: make([]float64, len(items)*len(ps))}
 	var wg sync.WaitGroup
 	for p := range parts {
 		lo, hi := p*len(items)/parts, (p+1)*len(items)/parts

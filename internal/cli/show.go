@@ -3,6 +3,8 @@ package cli
 import (
 	"cmp"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
@@ -44,7 +46,7 @@ func (c *call) printShow(it *engine.Item) {
 		if l.Missing {
 			return fmt.Sprintf("%s  %s  (missing)", l.Type, l.ID)
 		}
-		return fmt.Sprintf("%s  %s  %s  %s", l.Type, l.ID, l.Number, l.Title)
+		return fmt.Sprintf("%s  %s  %s  %s", l.Type, l.ID, l.Number, l.Title) + linkValues(l)
 	})
 	printSection(c, "referred by:", it.ReferredBy, func(r engine.Ref) string {
 		return fmt.Sprintf("%s  %s  %s", r.ID, r.Number, r.Title)
@@ -52,6 +54,15 @@ func (c *call) printShow(it *engine.Item) {
 	if it.Body != "" {
 		c.printf("\n%s\n", it.Body)
 	}
+}
+
+// linkValues writes the values that a link holds as the store does, " step=a0", in the order of their keys.
+func linkValues(l engine.ItemLink) string {
+	var b strings.Builder
+	for _, key := range slices.Sorted(maps.Keys(l.Values)) {
+		b.WriteString("  " + key + "=" + l.Values[key])
+	}
+	return b.String()
 }
 
 // printSection prints a heading and one indented line for each row, or nothing when there are no rows.

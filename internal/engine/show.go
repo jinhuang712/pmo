@@ -2,6 +2,7 @@ package engine
 
 import (
 	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
 // Item is an item in full: its row, its body and what stands around it.
@@ -29,6 +30,17 @@ type ItemLink struct {
 	Direction string `json:"direction"` // "out" or "in"
 	Ref
 	Missing bool `json:"missing,omitempty"`
+	// Values are the values that the link holds, by key, such as the step of what a checkpoint delivers. Only a
+	// store of version 2 has them, and they are the same from both ends of the link.
+	Values map[string]string `json:"values,omitempty"`
+}
+
+// valuesOf gives the values that the link of an edge holds, or nil when it holds none.
+func valuesOf(ed index.Edge) map[string]string {
+	if ed.Step == "" {
+		return nil
+	}
+	return map[string]string{store.StepKey: ed.Step}
 }
 
 func refOf(r index.Row) Ref {
@@ -97,7 +109,7 @@ func (e *Engine) gatherLinks(x *index.Index, id string, it *Item) error {
 		return err
 	}
 	for _, ed := range out {
-		l := ItemLink{Type: ed.Type, Direction: "out", Ref: refOf(ed.Other), Missing: ed.Missing()}
+		l := ItemLink{Type: ed.Type, Direction: "out", Ref: refOf(ed.Other), Missing: ed.Missing(), Values: valuesOf(ed)}
 		if ed.Missing() {
 			l.Ref = Ref{ID: ed.OtherID}
 		}
@@ -108,7 +120,7 @@ func (e *Engine) gatherLinks(x *index.Index, id string, it *Item) error {
 		if lt, ok := e.p.LinkType(ed.Type); ok {
 			name = lt.Inverse
 		}
-		it.Links = append(it.Links, ItemLink{Type: name, Direction: "in", Ref: refOf(ed.Other)})
+		it.Links = append(it.Links, ItemLink{Type: name, Direction: "in", Ref: refOf(ed.Other), Values: valuesOf(ed)})
 	}
 	return nil
 }

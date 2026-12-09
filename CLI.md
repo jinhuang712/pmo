@@ -190,6 +190,15 @@ Prints `removed <id>  <title>`.
 
 Prints the item in full: its ID, its former IDs, number, kind, title, summary, status and priority, its parent and children, its links in both directions with the title of the other item, the items that refer to it, and its body.
 
+A link that holds values prints them after the title, as the store writes them. In a store of version 2 that is the place of an item in the work of a checkpoint, and both ends of the link print it:
+
+```
+links:
+  delivered-by  store-works  1  The store works  step=a0
+```
+
+`--json` gives each link as `{"type", "direction", "id", "number", "status", "title"}`, with `"values":{"step":"a0"}` when the link holds values and `"missing":true` when it names no item.
+
 <a id="cli-pmo-list"></a>
 ### ✅ `pmo list`
 

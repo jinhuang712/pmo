@@ -256,6 +256,9 @@ type Edge struct {
 	// Other is the item at the other end; its ID is empty when the link names no item.
 	Other   Row
 	OtherID string
+	// Step is the value step that the link holds: the place of its target in the work of its source. It is the
+	// same from both ends, and empty in a store of version 1, where the item holds its place.
+	Step string
 }
 
 // Missing reports whether the other end names no item.
@@ -268,6 +271,14 @@ func (x *Index) edge(typ, other, step string) Edge {
 	if k, ok := x.at[other]; ok {
 		e.Other = x.out(x.rows[k])
 		e.Other.Tags, e.Other.Files, e.Other.Step = nil, nil, step
+	}
+	return e
+}
+
+// onLink gives an edge the value step of its link, which only a store of version 2 holds.
+func (x *Index) onLink(e Edge, l LinkRow) Edge {
+	if x.version >= 2 {
+		e.Step = l.Step
 	}
 	return e
 }
@@ -293,7 +304,7 @@ func (x *Index) LinksOut(id string) ([]Edge, error) {
 	var out []Edge
 	for _, i := range x.linksOut[id] {
 		l := x.links[i]
-		out = append(out, x.edge(l.Type, l.Dst, l.Step))
+		out = append(out, x.onLink(x.edge(l.Type, l.Dst, l.Step), l))
 	}
 	sortEdges(out)
 	x.sortWork(out)
@@ -306,7 +317,7 @@ func (x *Index) LinksIn(id string) ([]Edge, error) {
 	for _, i := range x.linksIn[id] {
 		l := x.links[i]
 		if src, ok := x.at[l.Src]; ok {
-			out = append(out, x.edge(l.Type, l.Src, x.rows[src].Step))
+			out = append(out, x.onLink(x.edge(l.Type, l.Src, x.rows[src].Step), l))
 		}
 	}
 	sortEdges(out)

@@ -217,3 +217,32 @@ link q-near blocks ant-part
 		t.Errorf("the question about the current checkpoint is left out:\n%s", got)
 	}
 }
+
+// TestShowPrintsTheStepThatALinkHolds covers the values of a link in pmo show: both ends of the link print the step,
+// the JSON carries it, and a store of version 1, where the item holds its place, prints none.
+func TestShowPrintsTheStepThatALinkHolds(t *testing.T) {
+	t.Parallel()
+	p := planned(t)
+	p.pmoOK("plan", "dog", "--first")
+	if got := p.pmoOK("show", "dog"); !packedRun() && strings.Contains(got, "step=") {
+		t.Errorf("a store of version 1 has no values on a link:\n%s", got)
+	}
+	p.pmoOK("upgrade")
+	_, step, found := strings.Cut(p.storeText(), "link: delivers dog step=")
+	if !found {
+		t.Fatalf("the store holds no step for dog:\n%s", p.storeText())
+	}
+	step, _, _ = strings.Cut(step, "\n")
+	if got, want := p.pmoOK("show", "near"), "  delivers  dog  1  Dog  step="+step+"\n"; !strings.Contains(got, want) {
+		t.Errorf("show near has no line %q:\n%s", want, got)
+	}
+	if got := p.pmoOK("show", "near"); strings.Count(got, "step=") != 1 {
+		t.Errorf("only the work that was placed has a step:\n%s", got)
+	}
+	if got, want := p.pmoOK("show", "dog"), "  delivered-by  near  1  Near  step="+step+"\n"; !strings.Contains(got, want) {
+		t.Errorf("show dog has no line %q:\n%s", want, got)
+	}
+	if got, want := p.pmoOK("show", "dog", "--json"), `"values":{"step":"`+step+`"}`; !strings.Contains(got, want) {
+		t.Errorf("show dog --json has no %s:\n%s", want, got)
+	}
+}

@@ -1,4 +1,4 @@
-*.pmo merge=pmo
+*.pmo binary merge=pmo diff=pmo
 # pmo: generated docs, do not edit this block
 AGENTS.md merge=pmo-doc
 CLI.md merge=pmo-doc

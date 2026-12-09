@@ -21,7 +21,7 @@ CREATE TABLE items (
 CREATE TABLE tags (id TEXT NOT NULL, tag TEXT NOT NULL, PRIMARY KEY (id, tag));
 CREATE INDEX tags_tag ON tags (tag);
 CREATE TABLE scope_kinds (kind TEXT PRIMARY KEY);
-CREATE TABLE links (src TEXT NOT NULL, type TEXT NOT NULL, dst TEXT NOT NULL, PRIMARY KEY (src, type, dst));
+CREATE TABLE links (src TEXT NOT NULL, type TEXT NOT NULL, dst TEXT NOT NULL, step TEXT NOT NULL, PRIMARY KEY (src, type, dst));
 CREATE TABLE refs (src TEXT NOT NULL, dst TEXT NOT NULL, PRIMARY KEY (src, dst));
 CREATE TABLE former (id TEXT NOT NULL, was TEXT NOT NULL, PRIMARY KEY (id, was));
 CREATE INDEX former_was ON former (was);
@@ -107,6 +107,7 @@ func (x *Index) loadScopes(ctx context.Context) error {
 // inserter holds the statements that fill the tables, prepared once.
 type inserter struct {
 	ctx                            context.Context
+	m                              *store.Model
 	item, items, tag, former, link *sql.Stmt
 	pending                        []any // the columns of the items that wait for a batch to fill
 	bodies                         map[string]string
@@ -149,13 +150,13 @@ func (x *Index) insertAll(ctx context.Context, m *store.Model) error {
 		return err
 	}
 	st, err := prepare(ctx, tx, itemsInsert(1), itemsInsert(itemBatch), `INSERT OR IGNORE INTO tags VALUES (?,?)`,
-		`INSERT OR IGNORE INTO former VALUES (?,?)`, `INSERT OR IGNORE INTO links VALUES (?,?,?)`)
+		`INSERT OR IGNORE INTO former VALUES (?,?)`, `INSERT OR IGNORE INTO links VALUES (?,?,?,?)`)
 	if err != nil {
 		_ = tx.Rollback()
 		return err
 	}
 	defer closeAll(st)
-	in := &inserter{ctx: ctx, item: st[0], items: st[1], tag: st[2], former: st[3], link: st[4], bodies: map[string]string{}, files: map[string][]string{}}
+	in := &inserter{ctx: ctx, m: m, item: st[0], items: st[1], tag: st[2], former: st[3], link: st[4], bodies: map[string]string{}, files: map[string][]string{}}
 	pos := siblingPositions(m)
 	for _, id := range m.IDs() {
 		if err := in.insert(m.Items[id], pos[id]); err != nil {
@@ -244,7 +245,11 @@ func (in *inserter) relations(it *store.Item) error {
 		}
 	}
 	for _, l := range it.Links {
-		if _, err := in.link.ExecContext(in.ctx, it.ID, l.Type, l.Target); err != nil {
+		step := ""
+		if dst, ok := in.m.Items[l.Target]; ok {
+			step = in.m.Step(it, l, dst) // the place of dst in the work of it, when it delivers dst
+		}
+		if _, err := in.link.ExecContext(in.ctx, it.ID, l.Type, l.Target, step); err != nil {
 			return err
 		}
 	}

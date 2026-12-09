@@ -131,8 +131,9 @@ func (e *Engine) takeOver(m *store.Model, x *index.Index, cp index.Row, id strin
 		}
 	}
 	if !slices.ContainsFunc(in, func(r index.Row) bool { return r.ID == cp.ID }) {
-		m.Items[cp.ID].AddLink(store.Link{Type: e.p.DeliveryLink, Target: id})
-		m.Items[id].Step = ""
+		l := store.Link{Type: e.p.DeliveryLink, Target: id}
+		m.Items[cp.ID].AddLink(l)
+		m.SetStep(m.Items[cp.ID], l, m.Items[id], "")
 	}
 	return nil
 }
@@ -140,10 +141,35 @@ func (e *Engine) takeOver(m *store.Model, x *index.Index, cp index.Row, id strin
 // dropWork takes an item out of the work of a checkpoint, also where the link still uses a former ID.
 func (e *Engine) dropWork(m *store.Model, x *index.Index, checkpoint, id string) {
 	it := m.Items[checkpoint]
-	it.Links = slices.DeleteFunc(slices.Clone(it.Links), func(l store.Link) bool {
-		target, err := x.Resolve(l.Target)
-		return l.Type == e.p.DeliveryLink && err == nil && target == id
-	})
+	for _, l := range slices.Clone(it.Links) {
+		if target, err := x.Resolve(l.Target); l.Type == e.p.DeliveryLink && err == nil && target == id {
+			it.RemoveLink(l)
+		}
+	}
+}
+
+// workPlace is an item in the work of a checkpoint, with the link that delivers it. Its step is read and set
+// through the store, which keeps it on the item in version 1 and on the link in version 2.
+type workPlace struct {
+	m    *store.Model
+	cp   *store.Item
+	link store.Link
+	it   *store.Item
+}
+
+func (w workPlace) step() string        { return w.m.Step(w.cp, w.link, w.it) }
+func (w workPlace) setStep(step string) { w.m.SetStep(w.cp, w.link, w.it, step) }
+
+// placeOf finds the link by which a checkpoint delivers an item, also where it still uses a former ID.
+func (e *Engine) placeOf(m *store.Model, x *index.Index, checkpoint, id string) workPlace {
+	cp := m.Items[checkpoint]
+	w := workPlace{m: m, cp: cp, link: store.Link{Type: e.p.DeliveryLink, Target: id}, it: m.Items[id]}
+	for _, l := range cp.Links {
+		if target, err := x.Resolve(l.Target); l.Type == e.p.DeliveryLink && err == nil && target == id {
+			w.link = l
+		}
+	}
+	return w
 }
 
 // workOrder is a place in the work of a checkpoint: next to an item, or first when there is none.
@@ -164,13 +190,14 @@ func (e *Engine) orderWork(m *store.Model, x *index.Index, w workOrder) error {
 	if err != nil {
 		return err
 	}
-	placed := make([]*store.Item, 0, len(w.ids))
+	placed := make([]workPlace, 0, len(w.ids))
 	for _, id := range w.ids {
-		m.Items[id].Step = ""
-		placed = append(placed, m.Items[id])
+		p := e.placeOf(m, x, w.checkpoint, id)
+		p.setStep("")
+		placed = append(placed, p)
 	}
 	work, end := slices.Concat(rest[:at], placed, rest[at:]), at+len(placed)
-	for end < len(work) && work[end].Step != "" {
+	for end < len(work) && work[end].step() != "" {
 		end++
 	}
 	giveSteps(work[:end])
@@ -178,26 +205,26 @@ func (e *Engine) orderWork(m *store.Model, x *index.Index, w workOrder) error {
 }
 
 // otherWork lists what the checkpoint delivers besides the items to place, in order.
-func (e *Engine) otherWork(m *store.Model, x *index.Index, w workOrder) ([]*store.Item, error) {
+func (e *Engine) otherWork(m *store.Model, x *index.Index, w workOrder) ([]workPlace, error) {
 	edges, err := x.LinksOut(w.checkpoint)
 	if err != nil {
 		return nil, err
 	}
-	var rest []*store.Item
+	var rest []workPlace
 	for _, ed := range edges {
 		if ed.Type == e.p.DeliveryLink && !ed.Missing() && !slices.Contains(w.ids, ed.OtherID) {
-			rest = append(rest, m.Items[ed.OtherID])
+			rest = append(rest, e.placeOf(m, x, w.checkpoint, ed.OtherID))
 		}
 	}
 	return rest, nil
 }
 
 // indexIn finds where in the other work the items go.
-func (w workOrder) indexIn(rest []*store.Item) (int, error) {
+func (w workOrder) indexIn(rest []workPlace) (int, error) {
 	if w.beside == "" {
 		return 0, nil
 	}
-	at := slices.IndexFunc(rest, func(it *store.Item) bool { return it.ID == w.beside })
+	at := slices.IndexFunc(rest, func(p workPlace) bool { return p.it.ID == w.beside })
 	switch {
 	case at < 0:
 		return 0, fail("%s does not deliver %s", w.checkpoint, w.beside)
@@ -209,11 +236,11 @@ func (w workOrder) indexIn(rest []*store.Item) (int, error) {
 
 // giveSteps gives each item a step above the one before it. An item that has one keeps it, so placing one item
 // changes no other, unless two branches gave two items the same step or there is no room between two.
-func giveSteps(work []*store.Item) {
+func giveSteps(work []workPlace) {
 	low := ""
-	for i, it := range work {
-		if it.Step > low {
-			low = it.Step
+	for i, p := range work {
+		if s := p.step(); s > low {
+			low = s
 			continue
 		}
 		step, err := rank.Between(low, stepAbove(low, work[i+1:]))
@@ -221,22 +248,23 @@ func giveSteps(work []*store.Item) {
 			spreadSteps(work)
 			return
 		}
-		it.Step, low = step, step
+		p.setStep(step)
+		low = step
 	}
 }
 
 // stepAbove finds the first step in the work that is above low, or "" when there is none.
-func stepAbove(low string, work []*store.Item) string {
-	for _, it := range work {
-		if it.Step > low {
-			return it.Step
+func stepAbove(low string, work []workPlace) string {
+	for _, p := range work {
+		if s := p.step(); s > low {
+			return s
 		}
 	}
 	return ""
 }
 
-func spreadSteps(work []*store.Item) {
+func spreadSteps(work []workPlace) {
 	for i, r := range rank.Spread(len(work)) {
-		work[i].Step = r
+		work[i].setStep(r)
 	}
 }

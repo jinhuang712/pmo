@@ -224,7 +224,9 @@ func newGen(x *index.Index, p *preset.Preset, all []index.Row) (*gen, error) {
 func (g *gen) edges(links []index.LinkRow) (out, in map[string][]index.Edge) {
 	out, in = map[string][]index.Edge{}, map[string][]index.Edge{}
 	for _, l := range links {
-		out[l.Src] = append(out[l.Src], index.Edge{Type: l.Type, Other: g.byID[l.Dst], OtherID: l.Dst})
+		dst := g.byID[l.Dst]
+		dst.Step = l.Step // its place in the work of the item the link starts at
+		out[l.Src] = append(out[l.Src], index.Edge{Type: l.Type, Other: dst, OtherID: l.Dst})
 		if src, ok := g.byID[l.Src]; ok {
 			in[l.Dst] = append(in[l.Dst], index.Edge{Type: l.Type, Other: src, OtherID: l.Src})
 		}

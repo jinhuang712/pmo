@@ -135,12 +135,12 @@ func ambiguous(ref string, held []Holder) error {
 // Bodies returns the body of every item that has one, by ID. The map is the index's own, and is not to be changed.
 func (x *Index) Bodies() (map[string]string, error) { return x.bodies, nil }
 
-// LinkRow is one link of the store.
-type LinkRow struct{ Src, Type, Dst string }
+// LinkRow is one link of the store. Step is the place of Dst in the work of Src, when Src delivers it.
+type LinkRow struct{ Src, Type, Dst, Step string }
 
 // Links returns every link of the store.
 func (x *Index) Links() ([]LinkRow, error) {
-	rs, err := x.db.QueryContext(context.Background(), `SELECT src, type, dst FROM links ORDER BY src, type, dst`)
+	rs, err := x.db.QueryContext(context.Background(), `SELECT src, type, dst, step FROM links ORDER BY src, type, dst`)
 	if err != nil {
 		return nil, err
 	}
@@ -148,7 +148,7 @@ func (x *Index) Links() ([]LinkRow, error) {
 	var out []LinkRow
 	for rs.Next() {
 		var l LinkRow
-		if err := rs.Scan(&l.Src, &l.Type, &l.Dst); err != nil {
+		if err := rs.Scan(&l.Src, &l.Type, &l.Dst, &l.Step); err != nil {
 			return nil, err
 		}
 		out = append(out, l)

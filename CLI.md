@@ -141,12 +141,14 @@ Puts work in a checkpoint, at its place in the order of that work. The checkpoin
 
 Without a place, an item that is new in the checkpoint goes to the work that has no order yet, which comes last and stands in tree order. One that is there already keeps its place. `pmo unlink` takes an item out of a checkpoint.
 
+Where the place is kept depends on the version of the store. A store of version 1 keeps it on the item as its `step`, so an item that checkpoints of two modules deliver has one place for both, and placing it in one moves it in the other. A store of version 2 keeps it on the link of each checkpoint, so the item has a place in each, and `list --checkpoint`, the summary and the dashboard read the place of the checkpoint they show.
+
 Prints `<id>  <checkpoint>  <title>` for each item.
 
 <a id="cli-pmo-link-id-type-id-pmo-unlink-id"></a>
 ### ✅ `pmo link <id> <type> <id>` · `pmo unlink <id> <type> <id>`
 
-Adds or removes a relation. Adding one that exists, or removing one that does not, changes nothing and is not a failure.
+Adds or removes a relation. Adding one that exists, or removing one that does not, changes nothing and is not a failure. Removing a `delivers` link takes the item's place in the work of that checkpoint away with it.
 
 Prints `<id> <type> <id>`.
 

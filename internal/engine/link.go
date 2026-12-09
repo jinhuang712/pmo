@@ -58,10 +58,10 @@ func (e *Engine) linkOrUnlink(m *store.Model, x *index.Index, l Linked, op linkO
 
 // unlink removes a relation. Work that leaves a checkpoint leaves its place in the order there behind.
 func (e *Engine) unlink(m *store.Model, from string, l store.Link) {
-	m.Items[from].RemoveLink(l)
 	if it, ok := m.Items[l.Target]; ok && l.Type == e.p.DeliveryLink {
-		it.Step = ""
+		m.SetStep(m.Items[from], l, it, "")
 	}
+	m.Items[from].RemoveLink(l)
 }
 
 // resolveEnd finds the item a link points at. When removing, a target that names no item is

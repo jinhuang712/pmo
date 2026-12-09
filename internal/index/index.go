@@ -291,14 +291,17 @@ func (x *Index) edges(q string, args ...any) ([]Edge, error) {
 	return out, rs.Err()
 }
 
-const edgeCols = `COALESCE(i.id,''), COALESCE(l.num,''), COALESCE(i.kind,''), COALESCE(i.title,''), COALESCE(i.summary,''),
- COALESCE(i.status,''), COALESCE(i.stage,''), COALESCE(i.proof,''), COALESCE(i.priority,''), COALESCE(i.class,''), COALESCE(i.effort,''), COALESCE(i.target,''), COALESCE(i.value,''), COALESCE(i.result,''), COALESCE(i.parent,''), COALESCE(i.rank,''), COALESCE(i.step,''), COALESCE(i.filepath,''),
+// edgeCols are the columns of the item at the other end of a link. step is the column that gives its step.
+func edgeCols(step string) string {
+	return `COALESCE(i.id,''), COALESCE(l.num,''), COALESCE(i.kind,''), COALESCE(i.title,''), COALESCE(i.summary,''),
+ COALESCE(i.status,''), COALESCE(i.stage,''), COALESCE(i.proof,''), COALESCE(i.priority,''), COALESCE(i.class,''), COALESCE(i.effort,''), COALESCE(i.target,''), COALESCE(i.value,''), COALESCE(i.result,''), COALESCE(i.parent,''), COALESCE(i.rank,''), ` + step + `, COALESCE(i.filepath,''),
  COALESCE(l.parent,''), COALESCE(l.depth,0), COALESCE(l.module,''), COALESCE(l.kdepth,0), COALESCE(l.path,'')`
+}
 
 // LinksOut returns the links that start at id, in tree order of their targets. What a checkpoint delivers comes in
-// the order of its work.
+// the order of its work. The step of the item at the other end is its place in the work of id, which the link holds.
 func (x *Index) LinksOut(id string) ([]Edge, error) {
-	out, err := x.edges(`SELECT k.type, k.dst, `+edgeCols+` FROM links k
+	out, err := x.edges(`SELECT k.type, k.dst, `+edgeCols("k.step")+` FROM links k
 	  LEFT JOIN items i ON i.id = k.dst LEFT JOIN layout l ON l.id = i.id
 	  WHERE k.src = ? ORDER BY k.type, (l.path IS NULL), l.path, k.dst`, id)
 	x.sortWork(out)
@@ -307,7 +310,7 @@ func (x *Index) LinksOut(id string) ([]Edge, error) {
 
 // LinksIn returns the links that end at id, in tree order of their sources.
 func (x *Index) LinksIn(id string) ([]Edge, error) {
-	return x.edges(`SELECT k.type, k.src, `+edgeCols+` FROM links k
+	return x.edges(`SELECT k.type, k.src, `+edgeCols("i.step")+` FROM links k
 	  JOIN items i ON i.id = k.src LEFT JOIN layout l ON l.id = i.id
 	  WHERE k.dst = ? ORDER BY k.type, (l.path IS NULL), l.path, k.src`, id)
 }

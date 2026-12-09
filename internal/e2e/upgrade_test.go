@@ -120,6 +120,7 @@ link: delivers old-ant step=a1
 func TestUpgradeMovesTheStepsToTheLinksAndChangesNothingElse(t *testing.T) {
 	p := newProject(t)
 	p.write("project.pmo", upgradeBefore)
+	before := p.pmoOK("list", "--checkpoint", "near")
 	r := p.pmo("upgrade")
 	if r.code != 0 {
 		t.Fatalf("upgrade: %+v", r)
@@ -135,6 +136,9 @@ func TestUpgradeMovesTheStepsToTheLinksAndChangesNothingElse(t *testing.T) {
 	}
 	if !strings.Contains(r.err, "every clone of this project needs a pmo that reads format 2") {
 		t.Errorf("upgrade did not remind of the clones: %q", r.err)
+	}
+	if after := p.pmoOK("list", "--checkpoint", "near"); after != before {
+		t.Errorf("the work of the checkpoint changed:\n%s\nwant:\n%s", after, before)
 	}
 	again := p.pmo("upgrade")
 	if again.code != 0 || again.out != "project.pmo is already format 2; nothing changed\n" || again.err != "" {

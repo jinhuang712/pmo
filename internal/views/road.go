@@ -32,18 +32,19 @@ const (
 type road struct {
 	p    *preset.Preset
 	byID map[string]index.Row
-	out  map[string][]string // what a checkpoint delivers
-	stop map[string][]string // what blocks an item
-	hold map[string][]string // what an item blocks
-	ship map[string][]string // the releases that ship an item
-	in   map[string][]string // the checkpoints that deliver an item
-	drew map[string][]string // the screens that draw a feature
-	pass map[string][]string // the evals that must pass for a point on the road
+	out  map[string][]string  // what a checkpoint delivers
+	stop map[string][]string  // what blocks an item
+	hold map[string][]string  // what an item blocks
+	ship map[string][]string  // the releases that ship an item
+	in   map[string][]string  // the checkpoints that deliver an item
+	at   map[[2]string]string // the place of an item in the work of a checkpoint, by checkpoint and item
+	drew map[string][]string  // the screens that draw a feature
+	pass map[string][]string  // the evals that must pass for a point on the road
 }
 
 func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 	r := &road{p: p, byID: map[string]index.Row{}, out: map[string][]string{}, stop: map[string][]string{}, hold: map[string][]string{}, ship: map[string][]string{},
-		in: map[string][]string{}, drew: map[string][]string{}, pass: map[string][]string{}}
+		in: map[string][]string{}, drew: map[string][]string{}, pass: map[string][]string{}, at: map[[2]string]string{}}
 	for _, row := range rows {
 		r.byID[row.ID] = row
 	}
@@ -52,6 +53,7 @@ func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 		case p.DeliveryLink:
 			r.out[l.Src] = append(r.out[l.Src], l.Dst)
 			r.in[l.Dst] = append(r.in[l.Dst], l.Src)
+			r.at[[2]string{l.Src, l.Dst}] = l.Step
 		case p.BlockLink:
 			r.stop[l.Dst] = append(r.stop[l.Dst], l.Src)
 			r.hold[l.Src] = append(r.hold[l.Src], l.Dst)
@@ -63,10 +65,17 @@ func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 			r.pass[l.Src] = append(r.pass[l.Src], l.Dst)
 		}
 	}
-	for _, work := range r.out {
-		slices.SortStableFunc(work, func(a, b string) int { return index.CompareWork(r.byID[a], r.byID[b]) })
+	for cp, work := range r.out {
+		slices.SortStableFunc(work, func(a, b string) int { return index.CompareWork(r.workRow(cp, a), r.workRow(cp, b)) })
 	}
 	return r
+}
+
+// workRow is an item as the work of a checkpoint holds it: with its place in that work as its step.
+func (r *road) workRow(checkpoint, id string) index.Row {
+	row := r.byID[id]
+	row.Step = r.at[[2]string{checkpoint, id}]
+	return row
 }
 
 // owed lists what a checkpoint still has to deliver or has delivered. An item that was put away is not owed.
@@ -74,7 +83,7 @@ func (r *road) owed(id string) []index.Row {
 	var out []index.Row
 	for _, dst := range r.out[id] {
 		if row, ok := r.byID[dst]; ok && !r.p.IsAway(row.Status) {
-			out = append(out, row)
+			out = append(out, r.workRow(id, dst))
 		}
 	}
 	return out

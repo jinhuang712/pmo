@@ -806,7 +806,7 @@ parent: cli-commands
 rank: p
 
 ---
-Adds or removes a relation. Adding one that exists, or removing one that does not, changes nothing and is not a failure.
+Adds or removes a relation. Adding one that exists, or removing one that does not, changes nothing and is not a failure. Removing a `delivers` link takes the item's place in the work of that checkpoint away with it.
 
 Prints `<id> <type> <id>`.
 
@@ -904,6 +904,8 @@ Puts work in a checkpoint, at its place in the order of that work. The checkpoin
 | `--first` | puts them at the start |
 
 Without a place, an item that is new in the checkpoint goes to the work that has no order yet, which comes last and stands in tree order. One that is there already keeps its place. `pmo unlink` takes an item out of a checkpoint.
+
+Where the place is kept depends on the version of the store. A store of version 1 keeps it on the item as its `step`, so an item that checkpoints of two modules deliver has one place for both, and placing it in one moves it in the other. A store of version 2 keeps it on the link of each checkpoint, so the item has a place in each, and `list --checkpoint`, the summary and the dashboard read the place of the checkpoint they show.
 
 Prints `<id>  <checkpoint>  <title>` for each item.
 
@@ -4517,13 +4519,20 @@ title: Two checkpoints can deliver one item, and nothing says so
 
 summary: `pmo link` adds the second `delivers`, `pmo check` is silent, and the item has one `step` for both
 
-status: agreed
+status: verified
+
+proof: e2e TestTwoCheckpointsGiveOneItemAPlaceEach, TestTheNextItemOfEachRoadIsItsOwn, TestTheDashboardHoldsTheWorkOfEachRoadInItsOrder; go test ./... on 2026-12-09
 
 priority: P3
 
 rank: zzzzzv
 
 link: relates links-carry-values
+
+---
+This holds for a store of version 2: each `delivers` link carries its own `step`, so an item that two checkpoints deliver has a place in the work of each. `pmo plan`, `pmo list --checkpoint`, the summary's `next:` line, the docs and the dashboard read the place on the link of the checkpoint they show.
+
+A store of version 1 is left as it is: it keeps one `step` on the item, which both checkpoints share. `pmo upgrade` moves it to every link that delivers the item.
 
 == type-symbols-alike
 kind: issue

@@ -34,7 +34,7 @@ func TestMilestonesStandBetweenCheckpoints(t *testing.T) {
 	if doc := p.read("ROADMAP.md"); !strings.Contains(doc, want) || !strings.Contains(doc, "<a id=\"mvp\"></a>\n## MVP\n") {
 		t.Errorf("ROADMAP.md:\n%s", doc)
 	}
-	wantLines(t, p.read("RELEASES.md"), "└── ✅ v0.1.0  [release-0-1-0]", "- ✅ [1 First step](ROADMAP.md#first-step)")
+	wantLines(t, p.read("RELEASES.md"), "└── ✅ v0.1.0  [release-0-1-0]", "- ✅ [First step](ROADMAP.md#first-step)")
 	wantLines(t, p.pmoOK("tree", "milestone"), "✅ POC  [poc]")
 	wantLines(t, p.pmoOK("list", "--kind", "milestone"), "poc  -  verified  -  milestone  POC")
 }
@@ -70,12 +70,12 @@ func TestDecisionsDesignsAndScreens(t *testing.T) {
 	p.pmoOK("link", "no-second-level", "shapes", "one-level")
 	p.pmoOK("link", "roadmap-top", "draws", "the-dashboard")
 	doc := p.read("DECISIONS.md")
-	wantLines(t, doc, "└── 1 No second level  [no-second-level]", "The second level held features. See [1 Checkpoints have one level](DESIGNS.md#one-level).")
+	wantLines(t, doc, "└── 1 No second level  [no-second-level]", "The second level held features. See [Checkpoints have one level](DESIGNS.md#one-level).")
 	if strings.Contains(doc, "Status:") {
 		t.Errorf("a decision has no status, so its doc has no legend:\n%s", doc)
 	}
-	wantLines(t, p.read("DESIGNS.md"), "**Shaped by** (1):", "- [1 No second level](DECISIONS.md#no-second-level)")
-	wantLines(t, p.read("FEATURES.md"), "**Drawn by** (1):", "- 📐 [1 The top of the roadmap](UIUX.md#roadmap-top)")
+	wantLines(t, p.read("DESIGNS.md"), "**Shaped by** (1):", "- [No second level](DECISIONS.md#no-second-level)")
+	wantLines(t, p.read("FEATURES.md"), "**Drawn by** (1):", "- 📐 [The top of the roadmap](UIUX.md#roadmap-top)")
 	for _, c := range []struct {
 		args []string
 		want string

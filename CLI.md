@@ -251,7 +251,7 @@ Prints the path of the file. pmo never opens it.
 <a id="cli-pmo-render"></a>
 ### ✅ `pmo render`
 
-Writes every doc of the project: the docs the preset makes from the items of a kind, and one file for each `doc` item. *Docs* below says where each one goes. Each doc starts with a comment that says it is generated and must not be edited. A reference in a body becomes the item's number, title and link. Prints one line for each file it wrote or left unchanged.
+Writes every doc of the project: the docs the preset makes from the items of a kind, and one file for each `doc` item. *Docs* below says where each one goes. Each doc starts with a comment that says it is generated and must not be edited. A reference in a body becomes the title and link of the item. It has no number, so an item added before that one leaves the doc as it is. Prints one line for each file it wrote or left unchanged.
 
 `--check` writes nothing, prints each doc that is out of date and exits with `4` when there is one.
 
@@ -285,6 +285,11 @@ Called by git, never by a person. Merges the three files as `specs/FORMAT.md` sa
 ### ✅ `pmo merge-doc <base> <ours> <theirs> <path>`
 
 Called by git, never by a person. Merges a generated doc line by line and writes the result to `<ours>`. Where both sides changed the same lines it keeps ours and says on stderr that `<path>` is out of date until `pmo render` writes it again, which the hooks of `pmo init` do. It always exits with `0`: a doc can be written again from the store, so it is never a conflict a person has to settle.
+
+<a id="cli-pmo-help"></a>
+### ✅ `pmo help [<command>]`
+
+Prints one line for each command. With a command, it prints what that command does and every flag it takes, so a project needs no copy of this file. `--help` and `-h` after a command do the same, and nothing is changed. A line of a `batch` cannot ask.
 
 <a id="cli-pmo-version"></a>
 ### ✅ `pmo version`

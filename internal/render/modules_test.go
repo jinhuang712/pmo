@@ -82,9 +82,9 @@ func TestReferencesAreRelativeLinksBetweenFiles(t *testing.T) {
 		}
 	}
 	check("docs/app/NOTES.md",
-		"[1 App feature \\[x\\]](FEATURES.md#f-app)",
-		"[1 Root feature](../../FEATURES.md#f-root)",
-		"[1 Lib feature](../lib/FEATURES.md#f-lib)",
+		"[App feature \\[x\\]](FEATURES.md#f-app)",
+		"[Root feature](../../FEATURES.md#f-root)",
+		"[Lib feature](../lib/FEATURES.md#f-lib)",
 		"[Intro `code` here](#notes-intro)",
 		"`[[nothing]]`",
 		"```\n[[nothing]]\n```",
@@ -92,15 +92,15 @@ func TestReferencesAreRelativeLinksBetweenFiles(t *testing.T) {
 	check("FEATURES.md",
 		"See [Intro `code` here](docs/app/NOTES.md#notes-intro), the doc [Notes: **the app**](docs/app/NOTES.md) and the module App.")
 	check("docs/app/FEATURES.md",
-		"Same module [2 App two](#f-app-2), root [1 Root feature](../../FEATURES.md#f-root), other module [1 Lib feature](../lib/FEATURES.md#f-lib).",
-		"- 💭 [1 Root feature](../../FEATURES.md#f-root)")
+		"Same module [App two](#f-app-2), root [Root feature](../../FEATURES.md#f-root), other module [Lib feature](../lib/FEATURES.md#f-lib).",
+		"- 💭 [Root feature](../../FEATURES.md#f-root)")
 	check("docs/lib/FEATURES.md",
-		"Deep in a doc: [Deep](../app/NOTES.md#notes-deep), and a task 1 A task (`a-task`).")
-	check("README.md", "Back to [1 Lib feature](docs/lib/FEATURES.md#f-lib).")
+		"Deep in a doc: [Deep](../app/NOTES.md#notes-deep), and a task A task (`a-task`).")
+	check("README.md", "Back to [Lib feature](docs/lib/FEATURES.md#f-lib).")
 	// a delivers link across modules renders on both sides
-	check("ROADMAP.md", "**Delivers** (2):", "- 🟨 [1 App feature \\[x\\]](docs/app/FEATURES.md#f-app)", "- 💭 [1 Lib feature](docs/lib/FEATURES.md#f-lib)")
-	check("docs/app/FEATURES.md", "**Delivered by** (1):", "- 💭 [1 Root checkpoint](../../ROADMAP.md#c-root)", "- 💭 [1 App checkpoint](ROADMAP.md#c-app)")
-	check("docs/lib/FEATURES.md", "**Delivered by** (1):", "- 💭 [1 Root checkpoint](../../ROADMAP.md#c-root)")
+	check("ROADMAP.md", "**Delivers** (2):", "- 🟨 [App feature \\[x\\]](docs/app/FEATURES.md#f-app)", "- 💭 [Lib feature](docs/lib/FEATURES.md#f-lib)")
+	check("docs/app/FEATURES.md", "**Delivered by** (1):", "- 💭 [Root checkpoint](../../ROADMAP.md#c-root)", "- 💭 [App checkpoint](ROADMAP.md#c-app)")
+	check("docs/lib/FEATURES.md", "**Delivered by** (1):", "- 💭 [Root checkpoint](../../ROADMAP.md#c-root)")
 }
 
 func TestDocItemIsWrittenAsItsPath(t *testing.T) {
@@ -126,7 +126,7 @@ func TestIssuesDocHasPartsForIssuesAndBugs(t *testing.T) {
 	docs := renderAll(t, modulesStore())
 	app := docs["docs/app/ISSUES.md"]
 	for _, w := range []string{"# Issues\n\nStatus: ", "## Issues\n\n```\nIssues\n├── 💭 1 App issue  [i-app]\n└── 💭 2 Second issue  [i-app-2]\n```",
-		"## Bugs\n\n```\nBugs\n└── 🟨 1 App bug  [b-app]\n```", "<a id=\"b-app\"></a>\n### 1 App bug\n\n`b-app` · 🟨 building · P0\n\nCrashes, see [1 App feature \\[x\\]](FEATURES.md#f-app)."} {
+		"## Bugs\n\n```\nBugs\n└── 🟨 1 App bug  [b-app]\n```", "<a id=\"b-app\"></a>\n### 1 App bug\n\n`b-app` · 🟨 building · P0\n\nCrashes, see [App feature \\[x\\]](FEATURES.md#f-app)."} {
 		if !strings.Contains(app, w) {
 			t.Errorf("docs/app/ISSUES.md lacks %q:\n%s", w, app)
 		}

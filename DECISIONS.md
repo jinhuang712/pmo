@@ -33,8 +33,8 @@ Not chosen: a server with accounts, and a database file, which git cannot merge.
 
 **Shapes** (2):
 
-- ✅ [4 Working with git](FEATURES.md#working-with-git)
-- ✅ [4.1 One text file as the store](FEATURES.md#one-text-file)
+- ✅ [Working with git](FEATURES.md#working-with-git)
+- ✅ [One text file as the store](FEATURES.md#one-text-file)
 
 ---
 
@@ -49,8 +49,8 @@ Not chosen: random IDs, which never clash and never mean anything. `pmo rename` 
 
 **Shapes** (2):
 
-- ✅ [1.1 Add an item](FEATURES.md#add-item)
-- ✅ [1.6 Refer to an item in text](FEATURES.md#refer-in-text)
+- ✅ [Add an item](FEATURES.md#add-item)
+- ✅ [Refer to an item in text](FEATURES.md#refer-in-text)
 
 ---
 
@@ -65,8 +65,8 @@ Not chosen: a milestone that picks features across checkpoints.
 
 **Shapes** (2):
 
-- ✅ [5.8 Milestones](FEATURES.md#milestones)
-- [6 A checkpoint is a solid square with its number, and a milestone is a small square in brackets](DESIGNS.md#road-symbols)
+- ✅ [Milestones](FEATURES.md#milestones)
+- [A checkpoint is a solid square with its number, and a milestone is a small square in brackets](DESIGNS.md#road-symbols)
 
 ---
 
@@ -85,8 +85,8 @@ Not chosen: two levels, such as 1.1 and 1.2. A second level can be allowed again
 
 **Shapes** (2):
 
-- ✅ [5.7 Phases of a checkpoint](FEATURES.md#checkpoint-phases)
-- ✅ [5.8 Milestones](FEATURES.md#milestones)
+- ✅ [Phases of a checkpoint](FEATURES.md#checkpoint-phases)
+- ✅ [Milestones](FEATURES.md#milestones)
 
 ---
 
@@ -103,7 +103,7 @@ Not chosen: a status that cannot be set before its conditions are met.
 
 **Shapes** (1):
 
-- ✅ [4.5 A check for the store](FEATURES.md#store-check)
+- ✅ [A check for the store](FEATURES.md#store-check)
 
 ---
 
@@ -118,7 +118,7 @@ Not chosen: a field for the phase.
 
 **Shapes** (1):
 
-- ✅ [5.7 Phases of a checkpoint](FEATURES.md#checkpoint-phases)
+- ✅ [Phases of a checkpoint](FEATURES.md#checkpoint-phases)
 
 ---
 
@@ -133,7 +133,7 @@ Not chosen: fields for when an item was added and changed. The cost is that a pr
 
 **Shapes** (1):
 
-- ✅ [1.10 When things happened](FEATURES.md#item-times)
+- ✅ [When things happened](FEATURES.md#item-times)
 
 ---
 
@@ -150,9 +150,9 @@ Not chosen: one kind for all three, where a search for a rule would return pictu
 
 **Shapes** (3):
 
-- ✅ [5.11 UI and UX](FEATURES.md#uiux)
-- ✅ [5.12 Decisions](FEATURES.md#decisions)
-- ✅ [5.13 Design rules](FEATURES.md#design-rules)
+- ✅ [UI and UX](FEATURES.md#uiux)
+- ✅ [Decisions](FEATURES.md#decisions)
+- ✅ [Design rules](FEATURES.md#design-rules)
 
 ---
 
@@ -175,8 +175,8 @@ Not chosen: a command line that is also pleasant to use by hand.
 
 **Shapes** (2):
 
-- ❔ [3.5 The pmo dashboard](FEATURES.md#html-page)
-- ❔ [6 The pmo plugin](FEATURES.md#pmo-plugin)
+- ❔ [The pmo dashboard](FEATURES.md#html-page)
+- ❔ [The pmo plugin](FEATURES.md#pmo-plugin)
 
 ---
 
@@ -196,7 +196,7 @@ Decided by the owner on 2026-12-08, after the goals of a real project came into 
 
 **Shapes** (1):
 
-- ✅ [5.15 Goals](FEATURES.md#goals)
+- ✅ [Goals](FEATURES.md#goals)
 
 ---
 
@@ -213,7 +213,7 @@ The list, the board and the matrix stay as three shapes. What they show follows 
 
 **Shapes** (1):
 
-- ✅ [3.9 Filter, group and sort the work](FEATURES.md#arrange-work)
+- ✅ [Filter, group and sort the work](FEATURES.md#arrange-work)
 
 ---
 
@@ -233,5 +233,5 @@ Not chosen: a number in the top bar, a block on top of the roadmap, a mark at th
 
 **Shapes** (2):
 
-- ✅ [2.6 A summary](FEATURES.md#summary)
-- ❔ [6 The pmo plugin](FEATURES.md#pmo-plugin)
+- ✅ [A summary](FEATURES.md#summary)
+- ❔ [The pmo plugin](FEATURES.md#pmo-plugin)

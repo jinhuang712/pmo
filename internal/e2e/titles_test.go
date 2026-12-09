@@ -38,5 +38,5 @@ func TestATitleReadsInTheDocsAsItWasTyped(t *testing.T) {
 	p.pmoOK("add", "checkpoint", "First", "--id", "first")
 	p.pmoOK("link", "first", "delivers", "odd")
 	wantLines(t, p.read("FEATURES.md"), `## 1 Set \<id> and 2 \* 3 \* 4`, "takes \\_\\_all\\_\\_ of `<b>`")
-	wantLines(t, p.read("ROADMAP.md"), `- 💭 [1 Set \<id> and 2 \* 3 \* 4](FEATURES.md#odd)`)
+	wantLines(t, p.read("ROADMAP.md"), `- 💭 [Set \<id> and 2 \* 3 \* 4](FEATURES.md#odd)`)
 }

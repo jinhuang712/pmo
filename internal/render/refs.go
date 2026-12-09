@@ -10,7 +10,7 @@ import (
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
-// expandRefs turns every [[id]] in a body into the number, title and link of the item.
+// expandRefs turns every [[id]] in a body into the title and link of the item.
 func (g *gen) expandRefs(body string) string {
 	return store.MapRefs(body, func(id string) string {
 		r, ok := g.byID[id]
@@ -22,15 +22,15 @@ func (g *gen) expandRefs(body string) string {
 }
 
 // itemRef writes a reference to an item as a link from the file being written to the file that holds
-// the item: a feature as its number and title, a section and a doc as their titles, a module as plain
-// text, and an item whose kind has no doc, such as a task, without a link.
+// the item: a module as plain text, and an item whose kind has no doc, such as a task, without a link.
+// It has no number: a number moves when an item is added before it, and every doc that refers to it would change.
 func (g *gen) itemRef(r index.Row) string {
 	k, _ := g.p.Kind(r.Kind)
 	if k.Role == preset.RoleModule {
 		return asText(r.Title)
 	}
 	file := g.fileOf(r)
-	label := asLabel(r.Label())
+	label := asLabel(r.Title)
 	switch {
 	case k.Role == preset.RoleSection || k.IsDocFile() || k.Role == preset.RoleLead:
 		// a title in a doc is Markdown already

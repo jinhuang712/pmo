@@ -128,16 +128,16 @@ func TestDeliversAcrossModulesRendersOnBothSides(t *testing.T) {
 	m.pmoOK("link", "root-checkpoint", "delivers", "lib-feature")
 	m.pmoOK("link", "lib-checkpoint", "delivers", "root-feature")
 	roadmap := m.read("ROADMAP.md")
-	if want := "**Delivers** (1):\n\n- 💭 [1 Lib feature](docs/lib/FEATURES.md#lib-feature)"; !strings.Contains(roadmap, want) {
+	if want := "**Delivers** (1):\n\n- 💭 [Lib feature](docs/lib/FEATURES.md#lib-feature)"; !strings.Contains(roadmap, want) {
 		t.Errorf("ROADMAP.md lacks %q:\n%s", want, roadmap)
 	}
-	if lib := m.read("docs/lib/FEATURES.md"); !strings.Contains(lib, "**Delivered by** (1):\n\n- 💭 [1 Root checkpoint](../../ROADMAP.md#root-checkpoint)") {
+	if lib := m.read("docs/lib/FEATURES.md"); !strings.Contains(lib, "**Delivered by** (1):\n\n- 💭 [Root checkpoint](../../ROADMAP.md#root-checkpoint)") {
 		t.Errorf("docs/lib/FEATURES.md:\n%s", lib)
 	}
-	if root := m.read("FEATURES.md"); !strings.Contains(root, "- 💭 [1 Lib checkpoint](docs/lib/ROADMAP.md#lib-checkpoint)") {
+	if root := m.read("FEATURES.md"); !strings.Contains(root, "- 💭 [Lib checkpoint](docs/lib/ROADMAP.md#lib-checkpoint)") {
 		t.Errorf("FEATURES.md:\n%s", root)
 	}
-	if libRoad := m.read("docs/lib/ROADMAP.md"); !strings.Contains(libRoad, "- 💭 [1 Root feature](../../FEATURES.md#root-feature)") {
+	if libRoad := m.read("docs/lib/ROADMAP.md"); !strings.Contains(libRoad, "- 💭 [Root feature](../../FEATURES.md#root-feature)") {
 		t.Errorf("docs/lib/ROADMAP.md:\n%s", libRoad)
 	}
 	// a module, a doc and a section are not delivered
@@ -171,10 +171,10 @@ func TestReferencesAreRightAcrossRootAndModulesAndAfterAFolderMoves(t *testing.T
 		}
 	}
 	check("docs/app/NOTES.md",
-		"Back to [1 Root feature](../../FEATURES.md#root-feature) and [1 Lib feature](../lib/FEATURES.md#lib-feature) and [1 App feature](FEATURES.md#app-feature).")
+		"Back to [Root feature](../../FEATURES.md#root-feature) and [Lib feature](../lib/FEATURES.md#lib-feature) and [App feature](FEATURES.md#app-feature).")
 	check("FEATURES.md", "A root feature body: [Intro](docs/app/NOTES.md#notes-intro), [Notes](docs/app/NOTES.md), App.")
 	check("docs/lib/FEATURES.md", "Lib feature body: [Intro](../app/NOTES.md#notes-intro).")
-	check("docs/app/FEATURES.md", "App feature body: [Intro](NOTES.md#notes-intro) and [1 Root feature](../../FEATURES.md#root-feature).")
+	check("docs/app/FEATURES.md", "App feature body: [Intro](NOTES.md#notes-intro) and [Root feature](../../FEATURES.md#root-feature).")
 
 	// the folder of a module moves: the old docs go, the new ones are written, and every link follows
 	m.pmoOK("set", "app", "path=docs/application")
@@ -189,8 +189,8 @@ func TestReferencesAreRightAcrossRootAndModulesAndAfterAFolderMoves(t *testing.T
 			t.Errorf("%s should be written: %v", now, got)
 		}
 	}
-	check("docs/app/NOTES.md", "and [1 App feature](../application/FEATURES.md#app-feature).")
-	check("docs/application/FEATURES.md", "App feature body: [Intro](../app/NOTES.md#notes-intro) and [1 Root feature](../../FEATURES.md#root-feature).")
+	check("docs/app/NOTES.md", "and [App feature](../application/FEATURES.md#app-feature).")
+	check("docs/application/FEATURES.md", "App feature body: [Intro](../app/NOTES.md#notes-intro) and [Root feature](../../FEATURES.md#root-feature).")
 	m.pmoOK("render", "--check")
 
 	// a doc item moves to another path: the old file goes and the new one is written

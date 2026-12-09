@@ -177,7 +177,7 @@ func TestReferencesInsideCodeAreNotReferences(t *testing.T) {
 		t.Errorf("check: %q", got)
 	}
 	doc := fx.read("FEATURES.md")
-	for _, want := range []string{"```\n[[zzzzz]]\n```", "list [[yyyyy]] here", "`[[zzzzz]]`", "``[[xxxxx]]``", "Real reference: [2 Keeping the context](#" + fx.f2 + ")."} {
+	for _, want := range []string{"```\n[[zzzzz]]\n```", "list [[yyyyy]] here", "`[[zzzzz]]`", "``[[xxxxx]]``", "Real reference: [Keeping the context](#" + fx.f2 + ")."} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("FEATURES.md lacks %q:\n%s", want, doc)
 		}

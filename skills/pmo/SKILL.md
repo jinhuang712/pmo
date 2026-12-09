@@ -33,7 +33,7 @@ pmo find <text>      search titles, summaries and bodies
 pmo show <id>        one item in full, with its links in both directions
 ```
 
-`pmo help` lists every command.
+`pmo help` lists every command, and `pmo help <command>` the flags of one.
 
 ## Write
 

@@ -14,7 +14,7 @@ Features
 │   ├── ✅ 1.3 Place an item — `pmo move` changes its parent or its place and touches no other item  [place-item]
 │   ├── ✅ 1.4 Relate two items — `pmo link` and `pmo unlink`, with each relation readable from both ends  [relate-items]
 │   ├── ✅ 1.5 Remove an item — `pmo rm` refuses while something still points at it  [remove-item]
-│   ├── ✅ 1.6 Refer to an item in text — `[[id]]` in a body, checked on write and shown as number, title and link  [refer-in-text]
+│   ├── ✅ 1.6 Refer to an item in text — `[[id]]` in a body, checked on write and shown as title and link  [refer-in-text]
 │   ├── ✅ 1.7 Name an item by the start of its ID — any start that fits one item only  [id-by-its-start]
 │   ├── ✅ 1.8 Several changes in one call — many adds, sets and links in one step, written once  [batch-changes]
 │   ├── ✅ 1.9 Change part of a body — `pmo edit` replaces one place in a body, so a caller sends only what changes  [edit-body]
@@ -86,11 +86,11 @@ every item lives once, in one store
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#store-works)
+- ✅ [The store works](ROADMAP.md#store-works)
 
 **Shaped by** (1):
 
-- [2 An ID is a name that people can read](DECISIONS.md#readable-ids)
+- [An ID is a name that people can read](DECISIONS.md#readable-ids)
 
 <a id="change-item"></a>
 ### 1.2 Change an item
@@ -103,7 +103,7 @@ every item lives once, in one store
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#store-works)
+- ✅ [The store works](ROADMAP.md#store-works)
 
 <a id="place-item"></a>
 ### 1.3 Place an item
@@ -116,7 +116,7 @@ every item lives once, in one store
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#store-works)
+- ✅ [The store works](ROADMAP.md#store-works)
 
 <a id="relate-items"></a>
 ### 1.4 Relate two items
@@ -129,7 +129,7 @@ every item lives once, in one store
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#store-works)
+- ✅ [The store works](ROADMAP.md#store-works)
 
 <a id="remove-item"></a>
 ### 1.5 Remove an item
@@ -142,14 +142,14 @@ every item lives once, in one store
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#store-works)
+- ✅ [The store works](ROADMAP.md#store-works)
 
 <a id="refer-in-text"></a>
 ### 1.6 Refer to an item in text
 
 `refer-in-text` · ✅ verified
 
-`[[id]]` in a body, checked on write and shown as number, title and link
+`[[id]]` in a body, checked on write and shown as title and link
 
 A reference is stored with the full ID, so a rename or a move of the target changes nothing here.
 
@@ -159,11 +159,11 @@ A `[[id]]` inside code is left alone.
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#store-works)
+- ✅ [The store works](ROADMAP.md#store-works)
 
 **Shaped by** (1):
 
-- [2 An ID is a name that people can read](DECISIONS.md#readable-ids)
+- [An ID is a name that people can read](DECISIONS.md#readable-ids)
 
 <a id="id-by-its-start"></a>
 ### 1.7 Name an item by the start of its ID
@@ -176,7 +176,7 @@ any start that fits one item only
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#store-works)
+- ✅ [The store works](ROADMAP.md#store-works)
 
 <a id="batch-changes"></a>
 ### 1.8 Several changes in one call
@@ -202,7 +202,7 @@ Proven on 2026-12-08: the working rules of this project were changed with `pmo e
 
 **Delivered by** (1):
 
-- ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
+- ❔ [The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
 <a id="item-times"></a>
 ### 1.10 When things happened
@@ -215,11 +215,11 @@ when an item was added and last changed, and when it reached each stage
 
 **Delivered by** (1):
 
-- ❔ [4 The whole plan is in the store](ROADMAP.md#plan-in-store)
+- ❔ [The whole plan is in the store](ROADMAP.md#plan-in-store)
 
 **Shaped by** (1):
 
-- [7 Times come from git and are not stored](DECISIONS.md#times-from-git)
+- [Times come from git and are not stored](DECISIONS.md#times-from-git)
 
 <a id="item-files"></a>
 ### 1.11 Files on an item
@@ -232,7 +232,7 @@ pictures and other files can be attached to an item
 
 **Delivered by** (1):
 
-- ❔ [4 The whole plan is in the store](ROADMAP.md#plan-in-store)
+- ❔ [The whole plan is in the store](ROADMAP.md#plan-in-store)
 
 ---
 
@@ -254,7 +254,7 @@ an answer from one call, with no file to read
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#store-works)
+- ✅ [The store works](ROADMAP.md#store-works)
 
 <a id="list-items"></a>
 ### 2.2 List items
@@ -267,7 +267,7 @@ an answer from one call, with no file to read
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#store-works)
+- ✅ [The store works](ROADMAP.md#store-works)
 
 <a id="see-tree"></a>
 ### 2.3 See the tree
@@ -280,7 +280,7 @@ an answer from one call, with no file to read
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#store-works)
+- ✅ [The store works](ROADMAP.md#store-works)
 
 <a id="search-text"></a>
 ### 2.4 Search the text
@@ -293,7 +293,7 @@ full-text search over titles and bodies
 
 **Delivered by** (1):
 
-- 🟨 [5 Views](ROADMAP.md#views)
+- 🟨 [Views](ROADMAP.md#views)
 
 <a id="board"></a>
 ### 2.5 A board by stage
@@ -306,7 +306,7 @@ one column for each stage of the pipeline
 
 **Delivered by** (1):
 
-- 🟨 [5 Views](ROADMAP.md#views)
+- 🟨 [Views](ROADMAP.md#views)
 
 <a id="summary"></a>
 ### 2.6 A summary
@@ -319,11 +319,11 @@ counts by kind, stage and module
 
 **Delivered by** (1):
 
-- 🟨 [5 Views](ROADMAP.md#views)
+- 🟨 [Views](ROADMAP.md#views)
 
 **Shaped by** (1):
 
-- [12 A question reaches the owner in the conversation](DECISIONS.md#ask-in-talk)
+- [A question reaches the owner in the conversation](DECISIONS.md#ask-in-talk)
 
 <a id="saved-queries"></a>
 ### 2.7 Saved queries
@@ -336,7 +336,7 @@ The commands are the contract and the tables are not. A saved query lets a proje
 
 **Delivered by** (1):
 
-- 🟨 [5 Views](ROADMAP.md#views)
+- 🟨 [Views](ROADMAP.md#views)
 
 <a id="clear-references"></a>
 ### 2.8 References a person can follow
@@ -347,7 +347,7 @@ the dashboard shows what an item belongs to, needs, blocks and is mentioned by, 
 
 **Delivered by** (1):
 
-- 🟨 [5 Views](ROADMAP.md#views)
+- 🟨 [Views](ROADMAP.md#views)
 
 ---
 
@@ -369,7 +369,7 @@ every doc is a view that pmo writes
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#store-works)
+- ✅ [The store works](ROADMAP.md#store-works)
 
 <a id="docs-follow-writes"></a>
 ### 3.2 Docs follow every write
@@ -382,7 +382,7 @@ a command that changes the store writes the docs again
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#store-works)
+- ✅ [The store works](ROADMAP.md#store-works)
 
 <a id="stale-doc-check"></a>
 ### 3.3 A check for a doc out of date
@@ -395,7 +395,7 @@ a command that changes the store writes the docs again
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#store-works)
+- ✅ [The store works](ROADMAP.md#store-works)
 
 <a id="narrative-docs"></a>
 ### 3.4 Narrative docs in the store
@@ -410,11 +410,11 @@ Proven on 2026-12-08: this project's five hand-written docs (`PROPOSAL.md`, `REA
 
 **Delivered by** (1):
 
-- ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
+- ❔ [The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
 **Blocks** (1):
 
-- ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
+- ❔ [The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
 <a id="html-page"></a>
 ### 3.5 The pmo dashboard
@@ -425,23 +425,23 @@ a page that shows the same items to a person
 
 **Delivered by** (1):
 
-- 🟨 [5 Views](ROADMAP.md#views)
+- 🟨 [Views](ROADMAP.md#views)
 
 **Shaped by** (1):
 
-- [9 Only agents run the pmo command](DECISIONS.md#agents-run-pmo)
+- [Only agents run the pmo command](DECISIONS.md#agents-run-pmo)
 
 **Drawn by** (4):
 
-- ❔ [2 The roadmap](UIUX.md#roadmap-panel)
-- ❔ [3 The features](UIUX.md#features-panel)
-- ❔ [4 One item in full](UIUX.md#item-pane)
-- ❔ [6 The dashboard on a phone](UIUX.md#phone-page)
+- ❔ [The roadmap](UIUX.md#roadmap-panel)
+- ❔ [The features](UIUX.md#features-panel)
+- ❔ [One item in full](UIUX.md#item-pane)
+- ❔ [The dashboard on a phone](UIUX.md#phone-page)
 
 **Relates** (2):
 
-- ✅ [6 The dashboard misread a large plan](ISSUES.md#dashboard-at-scale)
-- ✅ [26 The dashboard goes stale until an agent writes it again](ISSUES.md#dashboard-goes-stale)
+- ✅ [The dashboard misread a large plan](ISSUES.md#dashboard-at-scale)
+- ✅ [The dashboard goes stale until an agent writes it again](ISSUES.md#dashboard-goes-stale)
 
 <a id="issue-doc"></a>
 ### 3.6 A doc for issues and bugs
@@ -456,7 +456,7 @@ Proven on 2026-12-08: `ISSUES.md` of this project is written from its issues and
 
 **Delivered by** (1):
 
-- ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
+- ❔ [The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
 <a id="import-doc"></a>
 ### 3.7 Bring in a doc written by hand
@@ -469,7 +469,7 @@ Proven on 2026-12-08: `ISSUES.md` of this project is written from its issues and
 
 **Delivered by** (1):
 
-- ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
+- ❔ [The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
 <a id="panel-contents"></a>
 ### 3.8 Contents on the left of a long panel
@@ -489,7 +489,7 @@ The owner said on 2026-12-08 that the roadmap, the features and the other panels
 
 **Delivered by** (1):
 
-- 🟨 [5 Views](ROADMAP.md#views)
+- 🟨 [Views](ROADMAP.md#views)
 
 <a id="arrange-work"></a>
 ### 3.9 Filter, group and sort the work
@@ -498,7 +498,7 @@ The owner said on 2026-12-08 that the roadmap, the features and the other panels
 
 a person picks the fields that a list or a board follows
 
-The owner asked for it on 2026-12-08, with the bar of a Lark table as the example: tools for filtering, grouping and sorting in place of fixed views. The first build had a menu for each of the three, and the owner found the menus too large. [12 Choices lie open on the page, and a menu is short](DESIGNS.md#choices-lie-open) is the rule that came of it.
+The owner asked for it on 2026-12-08, with the bar of a Lark table as the example: tools for filtering, grouping and sorting in place of fixed views. The first build had a menu for each of the three, and the owner found the menus too large. [Choices lie open on the page, and a menu is short](DESIGNS.md#choices-lie-open) is the rule that came of it.
 
 - **Filter**: the numbers under the bar of a panel. Values of one field widen the filter, and a second field narrows it. Each number says what the list would show of it, and the bar pales where the filter leaves something out.
 - **Group**: a button for each field. One more press on the lit one takes the groups away.
@@ -513,11 +513,11 @@ A choice lives in the address of the page. It cannot be saved under a name.
 
 **Delivered by** (1):
 
-- 🟨 [5 Views](ROADMAP.md#views)
+- 🟨 [Views](ROADMAP.md#views)
 
 **Shaped by** (1):
 
-- [11 A view is a choice of fields and not a page](DECISIONS.md#views-from-fields)
+- [A view is a choice of fields and not a page](DECISIONS.md#views-from-fields)
 
 ---
 
@@ -532,7 +532,7 @@ the store is text that git can merge
 
 **Shaped by** (1):
 
-- [1 The store is one text file in the repository](DECISIONS.md#text-file-not-server)
+- [The store is one text file in the repository](DECISIONS.md#text-file-not-server)
 
 <a id="one-text-file"></a>
 ### 4.1 One text file as the store
@@ -545,11 +545,11 @@ the store is text that git can merge
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#store-works)
+- ✅ [The store works](ROADMAP.md#store-works)
 
 **Shaped by** (1):
 
-- [1 The store is one text file in the repository](DECISIONS.md#text-file-not-server)
+- [The store is one text file in the repository](DECISIONS.md#text-file-not-server)
 
 <a id="merge-by-item"></a>
 ### 4.2 Merge item by item
@@ -562,7 +562,7 @@ two people who change different fields of one item both keep their change
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#store-works)
+- ✅ [The store works](ROADMAP.md#store-works)
 
 <a id="docs-never-conflict"></a>
 ### 4.3 Docs are never a conflict
@@ -575,7 +575,7 @@ git merges a generated doc with pmo, and a doc it cannot merge is written again
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#store-works)
+- ✅ [The store works](ROADMAP.md#store-works)
 
 <a id="clone-setup"></a>
 ### 4.4 Set up a clone
@@ -588,7 +588,7 @@ git merges a generated doc with pmo, and a doc it cannot merge is written again
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#store-works)
+- ✅ [The store works](ROADMAP.md#store-works)
 
 <a id="store-check"></a>
 ### 4.5 A check for the store
@@ -601,11 +601,11 @@ git merges a generated doc with pmo, and a doc it cannot merge is written again
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#store-works)
+- ✅ [The store works](ROADMAP.md#store-works)
 
 **Shaped by** (1):
 
-- [5 pmo reminds and does not block](DECISIONS.md#remind-not-block)
+- [pmo reminds and does not block](DECISIONS.md#remind-not-block)
 
 ---
 
@@ -627,7 +627,7 @@ the kinds, the stages, the relations and the docs that pmo ships with
 
 **Delivered by** (1):
 
-- ✅ [1 The store works](ROADMAP.md#store-works)
+- ✅ [The store works](ROADMAP.md#store-works)
 
 <a id="modules"></a>
 ### 5.2 Modules
@@ -640,7 +640,7 @@ Built, and covered by end-to-end tests with two modules: nine docs in the right 
 
 **Delivered by** (1):
 
-- ❔ [3 The whole doc set is in the store](ROADMAP.md#docs-in-store)
+- ❔ [The whole doc set is in the store](ROADMAP.md#docs-in-store)
 
 <a id="class-and-effort"></a>
 ### 5.3 Class and effort
@@ -653,7 +653,7 @@ what a feature is worth and how large it is, for a view that weighs one against 
 
 **Relates** (1):
 
-- ✅ [5.14 Feature types](#feature-types)
+- ✅ [Feature types](#feature-types)
 
 <a id="tags"></a>
 ### 5.4 Tags
@@ -673,7 +673,7 @@ another method on the same engine
 
 **Delivered by** (1):
 
-- 💭 [6 Others can use it](ROADMAP.md#others-can-use)
+- 💭 [Others can use it](ROADMAP.md#others-can-use)
 
 <a id="delivery-tasks"></a>
 ### 5.6 Tasks before delivery
@@ -686,7 +686,7 @@ work a delivery needs that is neither a feature nor an issue, such as CI, e2e te
 
 **Delivered by** (1):
 
-- ❔ [4 The whole plan is in the store](ROADMAP.md#plan-in-store)
+- ❔ [The whole plan is in the store](ROADMAP.md#plan-in-store)
 
 <a id="checkpoint-phases"></a>
 ### 5.7 Phases of a checkpoint
@@ -699,17 +699,17 @@ a checkpoint moves through a life of its own, such as planning, implementation, 
 
 **Delivered by** (1):
 
-- ❔ [4 The whole plan is in the store](ROADMAP.md#plan-in-store)
+- ❔ [The whole plan is in the store](ROADMAP.md#plan-in-store)
 
 **Shaped by** (2):
 
-- [4 Checkpoints have one level](DECISIONS.md#one-level)
-- [6 The phase of a checkpoint is read from its work](DECISIONS.md#phase-from-work)
+- [Checkpoints have one level](DECISIONS.md#one-level)
+- [The phase of a checkpoint is read from its work](DECISIONS.md#phase-from-work)
 
 **Relates** (2):
 
-- ✅ [21 A large checkpoint has no parts](ISSUES.md#checkpoint-parts)
-- ✅ [22 New work under an old feature makes a reached checkpoint look unfinished](ISSUES.md#reached-then-reopened)
+- ✅ [A large checkpoint has no parts](ISSUES.md#checkpoint-parts)
+- ✅ [New work under an old feature makes a reached checkpoint look unfinished](ISSUES.md#reached-then-reopened)
 
 <a id="milestones"></a>
 ### 5.8 Milestones
@@ -718,22 +718,22 @@ a checkpoint moves through a life of its own, such as planning, implementation, 
 
 a bar the project has to clear, such as a POC or an MVP, which works together with the checkpoints
 
-A milestone is a gate on the same road as the checkpoints, and not a second plan. It is cleared when every checkpoint before it is reached and its own bar is met. The reasons are in [3 Milestones stand on the same road as the checkpoints](DECISIONS.md#one-road) and [4 Checkpoints have one level](DECISIONS.md#one-level).
+A milestone is a gate on the same road as the checkpoints, and not a second plan. It is cleared when every checkpoint before it is reached and its own bar is met. The reasons are in [Milestones stand on the same road as the checkpoints](DECISIONS.md#one-road) and [Checkpoints have one level](DECISIONS.md#one-level).
 
 **Proof**: TestMilestonesStandBetweenCheckpoints
 
 **Delivered by** (1):
 
-- ❔ [4 The whole plan is in the store](ROADMAP.md#plan-in-store)
+- ❔ [The whole plan is in the store](ROADMAP.md#plan-in-store)
 
 **Shaped by** (2):
 
-- [3 Milestones stand on the same road as the checkpoints](DECISIONS.md#one-road)
-- [4 Checkpoints have one level](DECISIONS.md#one-level)
+- [Milestones stand on the same road as the checkpoints](DECISIONS.md#one-road)
+- [Checkpoints have one level](DECISIONS.md#one-level)
 
 **Drawn by** (1):
 
-- ❔ [1 The line on top of the roadmap](UIUX.md#roadmap-line)
+- ❔ [The line on top of the roadmap](UIUX.md#roadmap-line)
 
 <a id="releases"></a>
 ### 5.9 Releases
@@ -746,7 +746,7 @@ a release tag, and what was delivered with it
 
 **Delivered by** (1):
 
-- ❔ [4 The whole plan is in the store](ROADMAP.md#plan-in-store)
+- ❔ [The whole plan is in the store](ROADMAP.md#plan-in-store)
 
 <a id="item-life"></a>
 ### 5.10 The life of an item
@@ -774,11 +774,11 @@ The page does not draw the whole machine. It draws the main line, and a state be
 
 **Delivered by** (1):
 
-- ❔ [4 The whole plan is in the store](ROADMAP.md#plan-in-store)
+- ❔ [The whole plan is in the store](ROADMAP.md#plan-in-store)
 
 **Relates** (1):
 
-- ✅ [14 There is no status for work on hold, halted or archived](ISSUES.md#no-hold-status)
+- ✅ [There is no status for work on hold, halted or archived](ISSUES.md#no-hold-status)
 
 <a id="uiux"></a>
 ### 5.11 UI and UX
@@ -799,20 +799,20 @@ Why it is needed: in the redesign of the dashboard, the rejected drawings and th
 
 **Delivered by** (1):
 
-- ❔ [4 The whole plan is in the store](ROADMAP.md#plan-in-store)
+- ❔ [The whole plan is in the store](ROADMAP.md#plan-in-store)
 
 **Shaped by** (1):
 
-- [8 The why, the rules and the looks are three kinds](DECISIONS.md#why-rules-looks)
+- [The why, the rules and the looks are three kinds](DECISIONS.md#why-rules-looks)
 
 **Drawn by** (1):
 
-- ❔ [7 The screens](UIUX.md#uiux-panel)
+- ❔ [The screens](UIUX.md#uiux-panel)
 
 **Relates** (2):
 
-- ✅ [11 pmo does not manage designs and prototypes](ISSUES.md#designs-unmanaged)
-- ✅ [17 Nothing shows what waits for a person](ISSUES.md#decisions-unseen)
+- ✅ [pmo does not manage designs and prototypes](ISSUES.md#designs-unmanaged)
+- ✅ [Nothing shows what waits for a person](ISSUES.md#decisions-unseen)
 
 <a id="decisions"></a>
 ### 5.12 Decisions
@@ -823,21 +823,21 @@ why the product works as it does: the choice, the reason and what was not chosen
 
 A decision is a choice that shapes what the product does, such as "checkpoints have one level". A choice about the day's work, such as "do not push yet", is not one. The owner drew this line on 2026-12-08.
 
-The look of one screen stays with that screen in [5.11 UI and UX](#uiux). A rule that follows from a decision is a design, in [5.13 Design rules](#design-rules), and points back at it, so the reason is written once.
+The look of one screen stays with that screen in [UI and UX](#uiux). A rule that follows from a decision is a design, in [Design rules](#design-rules), and points back at it, so the reason is written once.
 
 **Proof**: TestDecisionsDesignsAndScreens
 
 **Delivered by** (1):
 
-- ❔ [4 The whole plan is in the store](ROADMAP.md#plan-in-store)
+- ❔ [The whole plan is in the store](ROADMAP.md#plan-in-store)
 
 **Shaped by** (1):
 
-- [8 The why, the rules and the looks are three kinds](DECISIONS.md#why-rules-looks)
+- [The why, the rules and the looks are three kinds](DECISIONS.md#why-rules-looks)
 
 **Drawn by** (1):
 
-- ❔ [5 Decisions and designs](UIUX.md#why-panels)
+- ❔ [Decisions and designs](UIUX.md#why-panels)
 
 <a id="design-rules"></a>
 ### 5.13 Design rules
@@ -846,17 +846,17 @@ The look of one screen stays with that screen in [5.11 UI and UX](#uiux). A rule
 
 what all later work must follow, such as: open items come before completed ones
 
-A design is a rule that stays in force until it is changed. Its reason lives in the decision it follows from, in [5.12 Decisions](#decisions), and its look lives in [5.11 UI and UX](#uiux).
+A design is a rule that stays in force until it is changed. Its reason lives in the decision it follows from, in [Decisions](#decisions), and its look lives in [UI and UX](#uiux).
 
 **Proof**: TestDecisionsDesignsAndScreens
 
 **Delivered by** (1):
 
-- ❔ [4 The whole plan is in the store](ROADMAP.md#plan-in-store)
+- ❔ [The whole plan is in the store](ROADMAP.md#plan-in-store)
 
 **Shaped by** (1):
 
-- [8 The why, the rules and the looks are three kinds](DECISIONS.md#why-rules-looks)
+- [The why, the rules and the looks are three kinds](DECISIONS.md#why-rules-looks)
 
 <a id="feature-types"></a>
 ### 5.14 Feature types
@@ -869,11 +869,11 @@ magical, must-have, good-to-have and normal, in place of the five classes of tod
 
 **Delivered by** (1):
 
-- ❔ [4 The whole plan is in the store](ROADMAP.md#plan-in-store)
+- ❔ [The whole plan is in the store](ROADMAP.md#plan-in-store)
 
 **Relates** (1):
 
-- ✅ [5.3 Class and effort](#class-and-effort)
+- ✅ [Class and effort](#class-and-effort)
 
 <a id="goals"></a>
 ### 5.15 Goals
@@ -890,19 +890,19 @@ what the project wants, the evals that say whether it is reached, and the task s
 
 **Delivered by** (1):
 
-- 🟨 [5 Views](ROADMAP.md#views)
+- 🟨 [Views](ROADMAP.md#views)
 
 **Shaped by** (1):
 
-- [10 Goals are objectives, evals and task sets](DECISIONS.md#goals-have-evals)
+- [Goals are objectives, evals and task sets](DECISIONS.md#goals-have-evals)
 
 **Drawn by** (1):
 
-- ❔ [8 The goals](UIUX.md#goals-panel)
+- ❔ [The goals](UIUX.md#goals-panel)
 
 **Relates** (1):
 
-- ✅ [23 A goal with a number has no kind](ISSUES.md#goals-have-no-kind)
+- ✅ [A goal with a number has no kind](ISSUES.md#goals-have-no-kind)
 
 ---
 
@@ -915,9 +915,9 @@ a skill named `pmo` that tells an agent the project is managed by pmo, and a ski
 
 **Delivered by** (1):
 
-- 💭 [6 Others can use it](ROADMAP.md#others-can-use)
+- 💭 [Others can use it](ROADMAP.md#others-can-use)
 
 **Shaped by** (2):
 
-- [9 Only agents run the pmo command](DECISIONS.md#agents-run-pmo)
-- [12 A question reaches the owner in the conversation](DECISIONS.md#ask-in-talk)
+- [Only agents run the pmo command](DECISIONS.md#agents-run-pmo)
+- [A question reaches the owner in the conversation](DECISIONS.md#ask-in-talk)

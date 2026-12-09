@@ -63,7 +63,7 @@ The owner said on 2026-12-08: let the layout, the UI and the logos do the explai
 - An item in full says the word too, since it is there to be read.
 - A symbol has to be told apart at 16 pixels. The type of a feature is a wand, a pin or a thumb up, in place of a star, an asterisk and a plus. A type that has no drawing yet shows its first letter, so a new one needs no work on the page.
 
-[10 Away from its own panel, an item says in a word what it is](#kind-in-words) is the exception: what sort of thing an item is.
+[Away from its own panel, an item says in a word what it is](#kind-in-words) is the exception: what sort of thing an item is.
 
 ---
 
@@ -85,7 +85,7 @@ the two stand on one line, and a person has to tell them apart at a glance
 
 **Shaped by** (1):
 
-- [3 Milestones stand on the same road as the checkpoints](DECISIONS.md#one-road)
+- [Milestones stand on the same road as the checkpoints](DECISIONS.md#one-road)
 
 ---
 
@@ -133,7 +133,7 @@ The owner said on 2026-12-08 that away from their own place issues, features, fe
 - In a sentence the word has no colon, and it is left out where the sentence says it already.
 - In its own panel, or in a block that is named for its kind, an item needs no word.
 
-This is the exception to [4 A symbol or a place says what it can, and words are kept for names](#form-before-words).
+This is the exception to [A symbol or a place says what it can, and words are kept for names](#form-before-words).
 
 ---
 

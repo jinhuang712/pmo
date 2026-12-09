@@ -42,8 +42,8 @@ Issues
 ├── 🟨 32 No command shows the open work of a checkpoint  [checkpoint-open-work]
 ├── 🟨 33 Moving work to another checkpoint takes two commands  [checkpoint-move-two-steps]
 ├── 🟨 34 The summary brings up questions about far work first  [far-questions-first]
-├── 🟨 35 The program does not say which flags a command takes  [no-command-help]
-└── 🟨 36 A new item changes the numbers in unrelated docs  [numbers-in-references]
+├── ✅ 35 The program does not say which flags a command takes  [no-command-help]
+└── ✅ 36 A new item changes the numbers in unrelated docs  [numbers-in-references]
 ```
 
 ---
@@ -68,11 +68,11 @@ Measured on 2026-12-08 with a real project of 5,591 items and 527 docs in a stor
 
 a pull request that git cannot merge line by line has to be merged on a machine
 
-This limits [4.2 Merge item by item](FEATURES.md#merge-by-item) to merges done where pmo is installed.
+This limits [Merge item by item](FEATURES.md#merge-by-item) to merges done where pmo is installed.
 
 **Blocks** (1):
 
-- 💭 [6 Others can use it](ROADMAP.md#others-can-use)
+- 💭 [Others can use it](ROADMAP.md#others-can-use)
 
 ---
 
@@ -83,7 +83,7 @@ This limits [4.2 Merge item by item](FEATURES.md#merge-by-item) to merges done w
 
 when both branches changed the same lines of a doc, one side is kept until the next `pmo render`
 
-See [4.3 Docs are never a conflict](FEATURES.md#docs-never-conflict). `pmo render --check` catches it.
+See [Docs are never a conflict](FEATURES.md#docs-never-conflict). `pmo render --check` catches it.
 
 **Proof**: TestGitHooksWriteTheDocsAfterAMergeAndARebase
 
@@ -100,7 +100,7 @@ every run so far was on macOS
 
 **Blocks** (1):
 
-- 💭 [6 Others can use it](ROADMAP.md#others-can-use)
+- 💭 [Others can use it](ROADMAP.md#others-can-use)
 
 ---
 
@@ -115,7 +115,7 @@ whether a link to an item jumps to it on a GitHub page
 
 **Blocks** (1):
 
-- 💭 [6 Others can use it](ROADMAP.md#others-can-use)
+- 💭 [Others can use it](ROADMAP.md#others-can-use)
 
 ---
 
@@ -128,7 +128,7 @@ a contributor needs Go
 
 **Blocks** (1):
 
-- 💭 [6 Others can use it](ROADMAP.md#others-can-use)
+- 💭 [Others can use it](ROADMAP.md#others-can-use)
 
 ---
 
@@ -180,7 +180,7 @@ headless Chrome drew it and clicked through it, and the owner has seen the proto
 
 **Blocks** (1):
 
-- 🟨 [5 Views](ROADMAP.md#views)
+- 🟨 [Views](ROADMAP.md#views)
 
 ---
 
@@ -195,7 +195,7 @@ a design question, its options and its prototype files have no kind, so they liv
 
 **Relates** (1):
 
-- ✅ [5.11 UI and UX](FEATURES.md#uiux)
+- ✅ [UI and UX](FEATURES.md#uiux)
 
 ---
 
@@ -210,7 +210,7 @@ the tree should show the roadmap only, and features and issues each need a panel
 
 **Blocks** (1):
 
-- 🟨 [5 Views](ROADMAP.md#views)
+- 🟨 [Views](ROADMAP.md#views)
 
 ---
 
@@ -223,7 +223,7 @@ read by the owner on 2026-12-08 and found poor; drawn again step by step with th
 
 **Blocks** (1):
 
-- 🟨 [5 Views](ROADMAP.md#views)
+- 🟨 [Views](ROADMAP.md#views)
 
 ---
 
@@ -238,7 +238,7 @@ a feature that is paused or stuck looks the same as one under way, and a closed 
 
 **Relates** (1):
 
-- ✅ [5.10 The life of an item](FEATURES.md#item-life)
+- ✅ [The life of an item](FEATURES.md#item-life)
 
 ---
 
@@ -262,7 +262,7 @@ checkpoints have one level since 2026-12-08, so there is no 1.1 to draw
 
 **Blocks** (1):
 
-- 🟨 [5 Views](ROADMAP.md#views)
+- 🟨 [Views](ROADMAP.md#views)
 
 ---
 
@@ -279,7 +279,7 @@ grafical keeps 22 open questions for its owner and 3 ideas in a list of their ow
 
 **Relates** (1):
 
-- ✅ [5.11 UI and UX](FEATURES.md#uiux)
+- ✅ [UI and UX](FEATURES.md#uiux)
 
 ---
 
@@ -327,17 +327,17 @@ The owner chose one level of checkpoints before this was seen on a real project.
 
 On 2026-12-09 the move of grafical to pmo came down to this: the text of the 52 parts is there, and which of the items belongs to which part is the one thing of its plan that has no place.
 
-The owner kept one level, as [4 Checkpoints have one level](DECISIONS.md#one-level) says. The parts became tags: each of the 269 items that the checkpoints of grafical deliver carries the name of its old part, such as `default-look`, and the panels group by tag.
+The owner kept one level, as [Checkpoints have one level](DECISIONS.md#one-level) says. The parts became tags: each of the 269 items that the checkpoints of grafical deliver carries the name of its old part, such as `default-look`, and the panels group by tag.
 
 **Proof**: the owner, 2026-12-09: checkpoints keep one level
 
 **Blocks** (1):
 
-- ✅ 5 Move a real project to pmo (`real-project-switch`)
+- ✅ Move a real project to pmo (`real-project-switch`)
 
 **Relates** (1):
 
-- ✅ [5.7 Phases of a checkpoint](FEATURES.md#checkpoint-phases)
+- ✅ [Phases of a checkpoint](FEATURES.md#checkpoint-phases)
 
 ---
 
@@ -354,7 +354,7 @@ Found on 2026-12-08 by loading the plan of grafical into a trial store. Two chec
 
 **Relates** (1):
 
-- ✅ [5.7 Phases of a checkpoint](FEATURES.md#checkpoint-phases)
+- ✅ [Phases of a checkpoint](FEATURES.md#checkpoint-phases)
 
 ---
 
@@ -377,7 +377,7 @@ The owner missed them on the dashboard the same day and called the objectives an
 
 **Relates** (1):
 
-- ✅ [5.15 Goals](FEATURES.md#goals)
+- ✅ [Goals](FEATURES.md#goals)
 
 ---
 
@@ -414,7 +414,7 @@ Found on 2026-12-08 by loading the plan of grafical into a trial store. `pmo che
 
 a person cannot refresh the page, and no change of the store does it for them
 
-Found when [9 Only agents run the pmo command](DECISIONS.md#agents-run-pmo) was agreed: no person runs `pmo dashboard`, so the page a person had open stayed as it was until an agent wrote it again.
+Found when [Only agents run the pmo command](DECISIONS.md#agents-run-pmo) was agreed: no person runs `pmo dashboard`, so the page a person had open stayed as it was until an agent wrote it again.
 
 Built on 2026-12-08. Every command writes the page again when the store has changed, and an open page loads itself again where the reader was. With 400 commits of a store of 753 KB, `pmo dashboard` took 0.78 s before pmo kept what it had read of the history, and takes 0.05 s since. A change together with the page takes 0.08 s.
 
@@ -426,7 +426,7 @@ Left open: after a landing in git, the page of that checkout follows at the next
 
 **Relates** (1):
 
-- ❔ [3.5 The pmo dashboard](FEATURES.md#html-page)
+- ❔ [The pmo dashboard](FEATURES.md#html-page)
 
 ---
 
@@ -494,7 +494,7 @@ What comes first in a checkpoint had to go into its body as a numbered list, a s
 
 **Delivered by** (1):
 
-- 🟨 [5 Views](ROADMAP.md#views)
+- 🟨 [Views](ROADMAP.md#views)
 
 ---
 
@@ -509,7 +509,7 @@ Found on 2026-12-09, when an agent put the roadmap of a real project in a new or
 
 **Delivered by** (1):
 
-- 🟨 [5 Views](ROADMAP.md#views)
+- 🟨 [Views](ROADMAP.md#views)
 
 ---
 
@@ -524,7 +524,7 @@ Found on 2026-12-09, when an agent put the roadmap of a real project in a new or
 
 **Delivered by** (1):
 
-- 🟨 [5 Views](ROADMAP.md#views)
+- 🟨 [Views](ROADMAP.md#views)
 
 ---
 
@@ -539,37 +539,41 @@ The questions that hold up work stood in the order of their own priority. One th
 
 **Delivered by** (1):
 
-- 🟨 [5 Views](ROADMAP.md#views)
+- 🟨 [Views](ROADMAP.md#views)
 
 ---
 
 <a id="no-command-help"></a>
 ### 35 The program does not say which flags a command takes
 
-`no-command-help` · 🟨 building · P2 · todo
+`no-command-help` · ✅ verified · P2 · todo
 
 Found on 2026-12-09, when an agent put the roadmap of a real project in a new order: 749 items, 10 checkpoints, 122 commands.
 
 `pmo help move` printed the general list, and `pmo move --help` failed. The flags stood in `CLI.md` alone, which another project does not have.
 
+**Proof**: TestACommandSaysWhichFlagsItTakes
+
 **Delivered by** (1):
 
-- 🟨 [5 Views](ROADMAP.md#views)
+- 🟨 [Views](ROADMAP.md#views)
 
 ---
 
 <a id="numbers-in-references"></a>
 ### 36 A new item changes the numbers in unrelated docs
 
-`numbers-in-references` · 🟨 building · P2 · todo
+`numbers-in-references` · ✅ verified · P2 · todo
 
 Found on 2026-12-09, when an agent put the roadmap of a real project in a new order: 749 items, 10 checkpoints, 122 commands.
 
 A reference in a doc showed the number of the item. One decision added in the middle of the list rewrote 10 files that do not speak of it.
 
+**Proof**: TestAnItemAddedInTheMiddleLeavesOtherDocsAlone
+
 **Delivered by** (1):
 
-- 🟨 [5 Views](ROADMAP.md#views)
+- 🟨 [Views](ROADMAP.md#views)
 
 ## Bugs
 
@@ -659,7 +663,7 @@ Found on 2026-12-08 by loading the plan of grafical into a trial store. Issues a
 
 **Relates** (1):
 
-- ❔ [3.5 The pmo dashboard](FEATURES.md#html-page)
+- ❔ [The pmo dashboard](FEATURES.md#html-page)
 
 ---
 

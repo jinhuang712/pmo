@@ -32,25 +32,25 @@ Proven on 2026-12-08 with the feature tree and the roadmap of a real project of 
 
 **Delivers** (19):
 
-- ✅ [1.1 Add an item](FEATURES.md#add-item)
-- ✅ [1.2 Change an item](FEATURES.md#change-item)
-- ✅ [1.3 Place an item](FEATURES.md#place-item)
-- ✅ [1.4 Relate two items](FEATURES.md#relate-items)
-- ✅ [1.5 Remove an item](FEATURES.md#remove-item)
-- ✅ [1.6 Refer to an item in text](FEATURES.md#refer-in-text)
-- ✅ [1.7 Name an item by the start of its ID](FEATURES.md#id-by-its-start)
-- ✅ [2.1 See one item](FEATURES.md#show-item)
-- ✅ [2.2 List items](FEATURES.md#list-items)
-- ✅ [2.3 See the tree](FEATURES.md#see-tree)
-- ✅ [3.1 The feature and roadmap docs](FEATURES.md#feature-and-roadmap-docs)
-- ✅ [3.2 Docs follow every write](FEATURES.md#docs-follow-writes)
-- ✅ [3.3 A check for a doc out of date](FEATURES.md#stale-doc-check)
-- ✅ [4.1 One text file as the store](FEATURES.md#one-text-file)
-- ✅ [4.2 Merge item by item](FEATURES.md#merge-by-item)
-- ✅ [4.3 Docs are never a conflict](FEATURES.md#docs-never-conflict)
-- ✅ [4.4 Set up a clone](FEATURES.md#clone-setup)
-- ✅ [4.5 A check for the store](FEATURES.md#store-check)
-- ✅ [5.1 A built-in preset](FEATURES.md#built-in-preset)
+- ✅ [Add an item](FEATURES.md#add-item)
+- ✅ [Change an item](FEATURES.md#change-item)
+- ✅ [Place an item](FEATURES.md#place-item)
+- ✅ [Relate two items](FEATURES.md#relate-items)
+- ✅ [Remove an item](FEATURES.md#remove-item)
+- ✅ [Refer to an item in text](FEATURES.md#refer-in-text)
+- ✅ [Name an item by the start of its ID](FEATURES.md#id-by-its-start)
+- ✅ [See one item](FEATURES.md#show-item)
+- ✅ [List items](FEATURES.md#list-items)
+- ✅ [See the tree](FEATURES.md#see-tree)
+- ✅ [The feature and roadmap docs](FEATURES.md#feature-and-roadmap-docs)
+- ✅ [Docs follow every write](FEATURES.md#docs-follow-writes)
+- ✅ [A check for a doc out of date](FEATURES.md#stale-doc-check)
+- ✅ [One text file as the store](FEATURES.md#one-text-file)
+- ✅ [Merge item by item](FEATURES.md#merge-by-item)
+- ✅ [Docs are never a conflict](FEATURES.md#docs-never-conflict)
+- ✅ [Set up a clone](FEATURES.md#clone-setup)
+- ✅ [A check for the store](FEATURES.md#store-check)
+- ✅ [A built-in preset](FEATURES.md#built-in-preset)
 
 ---
 
@@ -87,22 +87,22 @@ no doc of a project is written by hand
 
 Every doc of this project is written by pmo from the store since 2026-12-08, and `CLAUDE.md`, a one-line loader, is the only file still kept by hand.
 
-Not yet proven: [5.2 Modules](FEATURES.md#modules) on a real project.
+Not yet proven: [Modules](FEATURES.md#modules) on a real project.
 
-On 2026-12-08 a trial store took in all of the plan of grafical and 22 of its docs. It has one roadmap and no modules, so it does not prove [5.2 Modules](FEATURES.md#modules).
+On 2026-12-08 a trial store took in all of the plan of grafical and 22 of its docs. It has one roadmap and no modules, so it does not prove [Modules](FEATURES.md#modules).
 
 **Delivers** (6):
 
-- ✅ [1.9 Change part of a body](FEATURES.md#edit-body)
-- ✅ [3.4 Narrative docs in the store](FEATURES.md#narrative-docs)
-- ✅ [3.6 A doc for issues and bugs](FEATURES.md#issue-doc)
-- ✅ [3.7 Bring in a doc written by hand](FEATURES.md#import-doc)
-- ❔ [5.2 Modules](FEATURES.md#modules)
-- ⬜ 1 Run pmo on a real project with modules (`modules-real-project`)
+- ✅ [Change part of a body](FEATURES.md#edit-body)
+- ✅ [Narrative docs in the store](FEATURES.md#narrative-docs)
+- ✅ [A doc for issues and bugs](FEATURES.md#issue-doc)
+- ✅ [Bring in a doc written by hand](FEATURES.md#import-doc)
+- ❔ [Modules](FEATURES.md#modules)
+- ⬜ Run pmo on a real project with modules (`modules-real-project`)
 
 **Blocked by** (1):
 
-- ✅ [3.4 Narrative docs in the store](FEATURES.md#narrative-docs)
+- ✅ [Narrative docs in the store](FEATURES.md#narrative-docs)
 
 ---
 
@@ -117,17 +117,17 @@ Built on 2026-12-08. It is reached when the owner has read this project's plan o
 
 **Delivers** (11):
 
-- ✅ [1.10 When things happened](FEATURES.md#item-times)
-- ✅ [1.11 Files on an item](FEATURES.md#item-files)
-- ✅ [5.6 Tasks before delivery](FEATURES.md#delivery-tasks)
-- ✅ [5.7 Phases of a checkpoint](FEATURES.md#checkpoint-phases)
-- ✅ [5.8 Milestones](FEATURES.md#milestones)
-- ✅ [5.9 Releases](FEATURES.md#releases)
-- ✅ [5.10 The life of an item](FEATURES.md#item-life)
-- ✅ [5.11 UI and UX](FEATURES.md#uiux)
-- ✅ [5.12 Decisions](FEATURES.md#decisions)
-- ✅ [5.13 Design rules](FEATURES.md#design-rules)
-- ✅ [5.14 Feature types](FEATURES.md#feature-types)
+- ✅ [When things happened](FEATURES.md#item-times)
+- ✅ [Files on an item](FEATURES.md#item-files)
+- ✅ [Tasks before delivery](FEATURES.md#delivery-tasks)
+- ✅ [Phases of a checkpoint](FEATURES.md#checkpoint-phases)
+- ✅ [Milestones](FEATURES.md#milestones)
+- ✅ [Releases](FEATURES.md#releases)
+- ✅ [The life of an item](FEATURES.md#item-life)
+- ✅ [UI and UX](FEATURES.md#uiux)
+- ✅ [Decisions](FEATURES.md#decisions)
+- ✅ [Design rules](FEATURES.md#design-rules)
+- ✅ [Feature types](FEATURES.md#feature-types)
 
 ---
 
@@ -140,30 +140,30 @@ a board, a summary, search and the dashboard over the same items
 
 **Delivers** (17):
 
-- ✅ [2.4 Search the text](FEATURES.md#search-text)
-- ✅ [2.5 A board by stage](FEATURES.md#board)
-- ✅ [2.6 A summary](FEATURES.md#summary)
-- 💭 [2.7 Saved queries](FEATURES.md#saved-queries)
-- ❔ [2.8 References a person can follow](FEATURES.md#clear-references)
-- ❔ [3.5 The pmo dashboard](FEATURES.md#html-page)
-- ✅ [3.8 Contents on the left of a long panel](FEATURES.md#panel-contents)
-- ✅ [3.9 Filter, group and sort the work](FEATURES.md#arrange-work)
-- ✅ [5.15 Goals](FEATURES.md#goals)
-- ❔ 2 Open the dashboard in Safari, in Firefox and on a phone (`dashboard-other-browsers`)
-- ✅ 5 Move a real project to pmo (`real-project-switch`)
-- 🟨 [31 The work of a checkpoint has no order](ISSUES.md#checkpoint-no-order)
-- 🟨 [32 No command shows the open work of a checkpoint](ISSUES.md#checkpoint-open-work)
-- 🟨 [33 Moving work to another checkpoint takes two commands](ISSUES.md#checkpoint-move-two-steps)
-- 🟨 [34 The summary brings up questions about far work first](ISSUES.md#far-questions-first)
-- 🟨 [35 The program does not say which flags a command takes](ISSUES.md#no-command-help)
-- 🟨 [36 A new item changes the numbers in unrelated docs](ISSUES.md#numbers-in-references)
+- ✅ [Search the text](FEATURES.md#search-text)
+- ✅ [A board by stage](FEATURES.md#board)
+- ✅ [A summary](FEATURES.md#summary)
+- 💭 [Saved queries](FEATURES.md#saved-queries)
+- ❔ [References a person can follow](FEATURES.md#clear-references)
+- ❔ [The pmo dashboard](FEATURES.md#html-page)
+- ✅ [Contents on the left of a long panel](FEATURES.md#panel-contents)
+- ✅ [Filter, group and sort the work](FEATURES.md#arrange-work)
+- ✅ [Goals](FEATURES.md#goals)
+- ❔ Open the dashboard in Safari, in Firefox and on a phone (`dashboard-other-browsers`)
+- ✅ Move a real project to pmo (`real-project-switch`)
+- 🟨 [The work of a checkpoint has no order](ISSUES.md#checkpoint-no-order)
+- 🟨 [No command shows the open work of a checkpoint](ISSUES.md#checkpoint-open-work)
+- 🟨 [Moving work to another checkpoint takes two commands](ISSUES.md#checkpoint-move-two-steps)
+- 🟨 [The summary brings up questions about far work first](ISSUES.md#far-questions-first)
+- ✅ [The program does not say which flags a command takes](ISSUES.md#no-command-help)
+- ✅ [A new item changes the numbers in unrelated docs](ISSUES.md#numbers-in-references)
 
 **Blocked by** (4):
 
-- ⬜ [10 No person has used the dashboard yet](ISSUES.md#html-page-unseen)
-- ✅ [12 The page shows every kind in one tree](ISSUES.md#page-tree-mixes-kinds)
-- ❔ [13 The page's design did not pass its first reader](ISSUES.md#page-design-rejected)
-- 🚫 [16 The dashboard draws 1.1 as a stop beside 1](ISSUES.md#dashboard-flat-checkpoints)
+- ⬜ [No person has used the dashboard yet](ISSUES.md#html-page-unseen)
+- ✅ [The page shows every kind in one tree](ISSUES.md#page-tree-mixes-kinds)
+- ❔ [The page's design did not pass its first reader](ISSUES.md#page-design-rejected)
+- 🚫 [The dashboard draws 1.1 as a stop beside 1](ISSUES.md#dashboard-flat-checkpoints)
 
 ---
 
@@ -187,17 +187,17 @@ a contributor installs it and works in a shared repository
 
 **Delivers** (4):
 
-- 💭 [5.5 A preset others can write](FEATURES.md#custom-preset)
-- ❔ [6 The pmo plugin](FEATURES.md#pmo-plugin)
-- ✅ 3 Try both skills of the plugin in a fresh session (`plugin-fresh-session`)
-- ❔ 4 Run the six checks in CI on macOS and Linux (`ci-checks`)
+- 💭 [A preset others can write](FEATURES.md#custom-preset)
+- ❔ [The pmo plugin](FEATURES.md#pmo-plugin)
+- ✅ Try both skills of the plugin in a fresh session (`plugin-fresh-session`)
+- ❔ Run the six checks in CI on macOS and Linux (`ci-checks`)
 
 **Blocked by** (4):
 
-- ⬜ [2 GitHub's merge button does not run the pmo merge](ISSUES.md#github-merge-button)
-- ✅ [4 Linux is not tested](ISSUES.md#linux-untested)
-- ✅ [5 Links in the docs are not proven on GitHub](ISSUES.md#doc-links-on-github)
-- ⬜ [6 There is no way to install pmo but to build it](ISSUES.md#no-install-path)
+- ⬜ [GitHub's merge button does not run the pmo merge](ISSUES.md#github-merge-button)
+- ✅ [Linux is not tested](ISSUES.md#linux-untested)
+- ✅ [Links in the docs are not proven on GitHub](ISSUES.md#doc-links-on-github)
+- ⬜ [There is no way to install pmo but to build it](ISSUES.md#no-install-path)
 
 ---
 

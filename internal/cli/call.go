@@ -62,6 +62,9 @@ func (c *call) parse() ([]string, error) {
 			pos = append(pos, a)
 			continue
 		}
+		if c.asksHelp(a) {
+			return nil, &helpAsked{c.helpText()}
+		}
 		rest, err := c.setFlag(a, args)
 		if err != nil {
 			return nil, err

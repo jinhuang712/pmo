@@ -46,7 +46,7 @@ What is built: a checkpoint is a solid square with its number, and a milestone i
 
 **Draws** (1):
 
-- ✅ [5.8 Milestones](FEATURES.md#milestones)
+- ✅ [Milestones](FEATURES.md#milestones)
 
 ---
 
@@ -67,7 +67,7 @@ Features, tasks, blockers and what stands still each have a block with an edge, 
 
 **Draws** (1):
 
-- ❔ [3.5 The pmo dashboard](FEATURES.md#html-page)
+- ❔ [The pmo dashboard](FEATURES.md#html-page)
 
 ---
 
@@ -87,7 +87,7 @@ Open work comes first in every group. The bar on top is cut by stage, the larges
 
 **Draws** (1):
 
-- ❔ [3.5 The pmo dashboard](FEATURES.md#html-page)
+- ❔ [The pmo dashboard](FEATURES.md#html-page)
 
 ---
 
@@ -106,7 +106,7 @@ The life of an item is drawn as one line. The full state machine was drawn first
 
 **Draws** (1):
 
-- ❔ [3.5 The pmo dashboard](FEATURES.md#html-page)
+- ❔ [The pmo dashboard](FEATURES.md#html-page)
 
 ---
 
@@ -130,7 +130,7 @@ On 2026-12-08 the owner found the first version plain beside the features and th
 
 **Draws** (1):
 
-- ✅ [5.12 Decisions](FEATURES.md#decisions)
+- ✅ [Decisions](FEATURES.md#decisions)
 
 ---
 
@@ -149,7 +149,7 @@ Looked at in a narrow Chrome window only, and not on a phone.
 
 **Draws** (1):
 
-- ❔ [3.5 The pmo dashboard](FEATURES.md#html-page)
+- ❔ [The pmo dashboard](FEATURES.md#html-page)
 
 ---
 
@@ -168,7 +168,7 @@ Drawn on 2026-12-08 with no options beside it. The owner has not seen it yet.
 
 **Draws** (1):
 
-- ✅ [5.11 UI and UX](FEATURES.md#uiux)
+- ✅ [UI and UX](FEATURES.md#uiux)
 
 ---
 
@@ -187,4 +187,4 @@ Three options were drawn on 2026-12-08 with the goals of a real project: a list 
 
 **Draws** (1):
 
-- ✅ [5.15 Goals](FEATURES.md#goals)
+- ✅ [Goals](FEATURES.md#goals)

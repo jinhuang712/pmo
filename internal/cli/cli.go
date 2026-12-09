@@ -124,8 +124,12 @@ func Run(args []string, env Env) int {
 	a := &app{env: env, p: preset.V1}
 	err := a.dispatch(args)
 	var ee *exitError
+	var asked *helpAsked
 	switch {
 	case err == nil:
+		return ExitOK
+	case errors.As(err, &asked):
+		a.printf("%s", asked.text)
 		return ExitOK
 	case errors.As(err, &ee):
 		if !ee.quiet {
@@ -144,8 +148,11 @@ func (a *app) dispatch(args []string) error {
 		a.usage(a.env.Stderr)
 		return &exitError{code: ExitUsage, quiet: true}
 	case "help", "-h", "--help":
-		a.usage(a.env.Stdout)
-		return nil
+		if len(rest) == 0 {
+			a.usage(a.env.Stdout)
+			return nil
+		}
+		name, rest = rest[0], []string{"--help"}
 	}
 	for _, cmd := range commands {
 		if cmd.name == name {
@@ -183,6 +190,8 @@ func (a *app) usage(w io.Writer) {
 	for _, c := range commands {
 		fmt.Fprintf(w, "  %-11s %-26s %s\n", c.name, c.args, c.help)
 	}
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "`pmo help <command>` lists the flags of a command")
 }
 
 // printJSON writes one JSON value.

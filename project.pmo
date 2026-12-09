@@ -704,6 +704,18 @@ rank: si
 ---
 Searches titles, summaries and bodies for the words of `<text>`. Prints two lines for each item found, best first: `<id>  <kind>  <title>`, and the place where the words stand, with a few words around it. `--kind <k>` and `--in <id>` narrow it as in `list`. Finding nothing is not a failure.
 
+== cli-pmo-help
+kind: section
+
+title: ✅ `pmo help [<command>]`
+
+parent: cli-commands
+
+rank: xi
+
+---
+Prints one line for each command. With a command, it prints what that command does and every flag it takes, so a project needs no copy of this file. `--help` and `-h` after a command do the same, and nothing is changed. A line of a `batch` cannot ask.
+
 == cli-pmo-import-file
 kind: section
 
@@ -864,7 +876,7 @@ parent: cli-commands
 rank: u
 
 ---
-Writes every doc of the project: the docs the preset makes from the items of a kind, and one file for each `doc` item. *Docs* below says where each one goes. Each doc starts with a comment that says it is generated and must not be edited. A reference in a body becomes the item's number, title and link. Prints one line for each file it wrote or left unchanged.
+Writes every doc of the project: the docs the preset makes from the items of a kind, and one file for each `doc` item. *Docs* below says where each one goes. Each doc starts with a comment that says it is generated and must not be edited. A reference in a body becomes the title and link of the item. It has no number, so an item added before that one leaves the doc as it is. Prints one line for each file it wrote or left unchanged.
 
 `--check` writes nothing, prints each doc that is out of date and exits with `4` when there is one.
 
@@ -1691,7 +1703,7 @@ The body is Markdown. It starts after the first line `---` of the item. Empty li
 
 A body line that starts with `== `, or with backslashes followed by `== `, is written with one more backslash in front, and a reader takes that backslash off. No body line can then be read as the start of an item.
 
-**References.** `[[<id>]]` in a body points at another item. It is stored with the item's current ID. A doc shows it as the item's number, title and link.
+**References.** `[[<id>]]` in a body points at another item. It is stored with the item's current ID. A doc shows it as the title and link of the item.
 
 ---
 
@@ -2359,7 +2371,9 @@ kind: issue
 
 title: The program does not say which flags a command takes
 
-status: building
+status: verified
+
+proof: TestACommandSaysWhichFlagsItTakes
 
 priority: P2
 
@@ -2424,7 +2438,9 @@ kind: issue
 
 title: A new item changes the numbers in unrelated docs
 
-status: building
+status: verified
+
+proof: TestAnItemAddedInTheMiddleLeavesOtherDocsAlone
 
 priority: P2
 
@@ -3207,7 +3223,7 @@ kind: feature
 
 title: Refer to an item in text
 
-summary: `[[id]]` in a body, checked on write and shown as number, title and link
+summary: `[[id]]` in a body, checked on write and shown as title and link
 
 status: verified
 

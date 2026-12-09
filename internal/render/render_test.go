@@ -141,20 +141,20 @@ the first thing
 the agent says what does not fit and why
 
 The agent names the part of the idea that does not fit.
-See [2 Keeping the context](#k7f3q) for how a rejected point is dropped, and [1 First \[beta\]](ROADMAP.md#c1111) for the date.
-Also 1.1.1 Write it (` + "`m2222`" + `), a task, and ` + "`zzzzz` (missing)" + `, which is gone.
+See [Keeping the context](#k7f3q) for how a rejected point is dropped, and [First \[beta\]](ROADMAP.md#c1111) for the date.
+Also Write it (` + "`m2222`" + `), a task, and ` + "`zzzzz` (missing)" + `, which is gone.
 
 **Delivered by** (1):
 
-- 🟨 [1 First \[beta\]](ROADMAP.md#c1111)
+- 🟨 [First \[beta\]](ROADMAP.md#c1111)
 
 **Blocks** (1):
 
-- ⬜ [2 Keeping the context](#k7f3q)
+- ⬜ [Keeping the context](#k7f3q)
 
 **Relates** (1):
 
-- ⬜ [2 Keeping the context](#k7f3q)
+- ⬜ [Keeping the context](#k7f3q)
 
 ---
 
@@ -165,15 +165,15 @@ Also 1.1.1 Write it (` + "`m2222`" + `), a task, and ` + "`zzzzz` (missing)" + `
 
 **Delivered by** (1):
 
-- 🟨 [1 First \[beta\]](ROADMAP.md#c1111)
+- 🟨 [First \[beta\]](ROADMAP.md#c1111)
 
 **Blocked by** (1):
 
-- ✅ [1.1 Push back](#a48w8)
+- ✅ [Push back](#a48w8)
 
 **Relates** (1):
 
-- ✅ [1.1 Push back](#a48w8)
+- ✅ [Push back](#a48w8)
 `
 	if got != want {
 		t.Fatalf("got:\n%s\n--- want:\n%s", got, want)
@@ -186,7 +186,7 @@ func TestRoadmapDoc(t *testing.T) {
 		"# Roadmap",
 		"└── 🟨 1 First [beta]  [c1111]",
 		"<a id=\"c1111\"></a>\n## 1 First [beta]",
-		"**Delivers** (2):\n\n- ✅ [1.1 Push back](FEATURES.md#a48w8)\n- ⬜ [2 Keeping the context](FEATURES.md#k7f3q)",
+		"**Delivers** (2):\n\n- ✅ [Push back](FEATURES.md#a48w8)\n- ⬜ [Keeping the context](FEATURES.md#k7f3q)",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("ROADMAP.md lacks %q:\n%s", want, got)

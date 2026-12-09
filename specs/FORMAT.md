@@ -117,7 +117,7 @@ The body is Markdown. It starts after the first line `---` of the item. Empty li
 
 A body line that starts with `== `, or with backslashes followed by `== `, is written with one more backslash in front, and a reader takes that backslash off. No body line can then be read as the start of an item.
 
-**References.** `[[<id>]]` in a body points at another item. It is stored with the item's current ID. A doc shows it as the item's number, title and link.
+**References.** `[[<id>]]` in a body points at another item. It is stored with the item's current ID. A doc shows it as the title and link of the item.
 
 ---
 

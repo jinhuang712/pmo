@@ -1,6 +1,6 @@
 ---
 name: pmo
-description: pmo is installed on this machine. It keeps a project's goals, features, roadmap, issues, bugs, tasks and docs as items in a file named project.pmo. Use this skill before any work in a repository that has a project.pmo, and whenever the user asks what is open, what is next, where the project stands, or wants a goal, eval, task set, feature, issue, bug, task, checkpoint, milestone, release, decision, design rule or screen recorded, changed or found.
+description: pmo keeps a project's goals, features, roadmap, issues, bugs, tasks and docs as items in a file named project.pmo. Use this skill before any work in a repository that has a project.pmo, and whenever the user asks what is open, what is next, where the project stands, or wants a goal, eval, task set, feature, issue, bug, task, checkpoint, milestone, release, decision, design rule or screen recorded, changed or found.
 ---
 
 # Working in a project that pmo manages
@@ -8,6 +8,14 @@ description: pmo is installed on this machine. It keeps a project's goals, featu
 A repository with a `project.pmo` at its root keeps its plan there. Agents do all of the writing, and people and agents both read, so write every title and summary for a person who sees it on the dashboard with no other context.
 
 Without a `project.pmo`, the project is not managed by pmo, and nothing here applies to it.
+
+When the project has a `project.pmo` and the shell does not find `pmo`, the program is missing on this machine. Ask the user whether you may install it, and then run:
+
+```
+curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | sh
+```
+
+It puts one program in `~/.local/bin`, checked against the checksums of its release, and installs nothing else. `pmo init`, once in each clone, then lets git merge the store with pmo.
 
 The `pmo` command is made for agents, and the dashboard for people. This skill says what pmo holds and how to keep it true. How you work, and how you talk with the user, is between the two of you.
 

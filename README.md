@@ -18,7 +18,8 @@ In numbers, measured on 2026-12-09 on a real project with 697 items:
 
 `specs/ENGINE.md` has every number, the limit it must keep and the test that holds it.
 
+- Install: `curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | sh` puts the one program `pmo` in `~/.local/bin`, for macOS and Linux on arm64 and amd64. It needs `git`, and nothing else. With Go, `go install github.com/jinhuang712/pmo/cmd/pmo@latest` does the same.
 - Build: `go build -o bin/pmo ./cmd/pmo` (Go 1.27, darwin or linux; needs `git` for the merge driver).
 - Test: `go test ./...` (the end-to-end tests build the binary and use real git repositories), then `go vet ./...` and `gofmt -l .`.
-- Use: an agent runs pmo, and a person reads the dashboard and talks to the agent. For the agent: `go install ./cmd/pmo` once, `pmo init` once per clone, then `pmo help`. `pmo dashboard` writes the page.
-- Agents: the plugin in this repository teaches Claude Code to use pmo. Run `claude plugin marketplace add <path of this repository>`, then `claude plugin install pmo@pmo`.
+- Use: an agent runs pmo, and a person reads the dashboard and talks to the agent. For the agent: install `pmo` once, `pmo init` once per clone, then `pmo help`. `pmo dashboard` writes the page.
+- Agents: the plugin in this repository teaches Claude Code to use pmo. Run `claude plugin marketplace add jinhuang712/pmo`, then `claude plugin install pmo@pmo`. Its skill tells the agent to install `pmo` when a project has a `project.pmo` and the machine has no `pmo`.

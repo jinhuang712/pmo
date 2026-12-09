@@ -1,0 +1,28 @@
+#!/bin/sh
+# Builds what a release of pmo holds, into dist/: one archive for each system pmo runs on, and their checksums.
+#
+#   scripts/build-release.sh <version>      such as 0.2.0, without a v
+#
+# The release workflow runs it for a tag, and the test of install.sh runs it too, so that the install is tried on
+# the same files a release has. pmo is pure Go, so one machine builds for all four systems.
+set -eu
+
+version=${1:?usage: scripts/build-release.sh <version>}
+root=$(cd "$(dirname "$0")/.." && pwd)
+dist=${PMO_DIST:-$root/dist}
+
+rm -rf "$dist"
+mkdir -p "$dist"
+for target in darwin/arm64 darwin/amd64 linux/arm64 linux/amd64; do
+	os=${target%/*}
+	arch=${target#*/}
+	stage=$dist/stage
+	rm -rf "$stage"
+	mkdir -p "$stage"
+	(cd "$root" && CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath \
+		-ldflags "-s -w -X github.com/jinhuang712/pmo/internal/cli.Version=$version" -o "$stage/pmo" ./cmd/pmo)
+	tar -czf "$dist/pmo_${os}_${arch}.tar.gz" -C "$stage" pmo
+done
+rm -rf "$dist/stage"
+(cd "$dist" && shasum -a 256 pmo_*.tar.gz >checksums.txt)
+ls -l "$dist"

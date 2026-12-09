@@ -1,0 +1,31 @@
+# A release of pmo: a tag v<version> builds the archives for the four systems and puts them in a release on GitHub,
+# where install.sh takes them from. The seven checks of AGENTS.md run first, so a tag on a commit that fails them
+# makes no release.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # pmo check reads the past of the store from git
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go build -o bin/pmo ./cmd/pmo
+      - run: go vet ./...
+      - run: test -z "$(gofmt -l .)"
+      - run: bin/pmo check
+      - run: bin/pmo render --check
+      - run: go test ./...
+      - run: PMO_E2E_PACKED=1 go test ./internal/e2e/
+      - run: scripts/build-release.sh "${GITHUB_REF_NAME#v}"
+      - name: Make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/pmo_*.tar.gz dist/checksums.txt --title "pmo ${GITHUB_REF_NAME#v}" --generate-notes

@@ -1,6 +1,7 @@
 # local test data and build output
 /testdata/local/
 /bin/
+/dist/
 *.db
 *.test
 .DS_Store

@@ -1,0 +1,86 @@
+package engine_test
+
+import (
+	"testing"
+
+	"github.com/jinhuang712/pmo/internal/engine"
+)
+
+// smallProject holds a module with a feature under it, a feature under none, and an issue.
+func smallProject(t *testing.T) *engine.Engine {
+	t.Helper()
+	e, _ := newProject(t)
+	_, err := e.Batch([]engine.Change{
+		engine.Add{Kind: "module", Title: "Core", Path: "core"},
+		engine.Add{Kind: "feature", Title: "Search the text", Place: engine.Place{In: "core"}, Body: "find words in [[core]]"},
+		engine.Add{Kind: "feature", Title: "Loose", Status: "building"},
+		engine.Add{Kind: "issue", Title: "A slow page"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e
+}
+
+func TestListFilters(t *testing.T) {
+	e := smallProject(t)
+	rows, err := e.List(engine.ListRequest{Kinds: []string{"feature"}, Statuses: []string{"building"}})
+	if err != nil || len(rows) != 1 || rows[0].ID != "loose" {
+		t.Errorf("%v %v", rows, err)
+	}
+	rows, err = e.List(engine.ListRequest{In: "core"})
+	if err != nil || len(rows) != 1 || rows[0].ID != "search-the-text" {
+		t.Errorf("in: %v %v", rows, err)
+	}
+	if _, err := e.List(engine.ListRequest{Kinds: []string{"nonsense"}}); err == nil {
+		t.Error("a kind the preset does not know")
+	}
+}
+
+func TestTreeGroupsByModule(t *testing.T) {
+	e := smallProject(t)
+	tr, err := e.Tree(engine.TreeRequest{Kinds: []string{"feature"}, Full: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tr.Groups) != 2 || tr.Groups[0].Module != nil || tr.Groups[1].Module.ID != "core" {
+		t.Fatalf("groups %+v", tr.Groups)
+	}
+	if n := tr.Groups[1].Nodes[0]; n.ID != "search-the-text" || n.Body == "" {
+		t.Errorf("node %+v", n)
+	}
+}
+
+func TestShowGivesWhatStandsAround(t *testing.T) {
+	e := smallProject(t)
+	it, err := e.Show("core")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(it.Children) != 1 || len(it.ReferredBy) != 1 || it.ReferredBy[0].ID != "search-the-text" {
+		t.Errorf("%+v", it)
+	}
+}
+
+func TestViewsAnswer(t *testing.T) {
+	e := smallProject(t)
+	hits, err := e.Find(engine.FindRequest{Text: "words"})
+	if err != nil || len(hits) != 1 || hits[0].ID != "search-the-text" {
+		t.Errorf("find %v %v", hits, err)
+	}
+	if b, err := e.Board(engine.BoardRequest{}); err != nil || b.Text() == "" {
+		t.Errorf("board %v", err)
+	}
+	if _, err := e.Board(engine.BoardRequest{By: "colour"}); err == nil {
+		t.Error("a board by a field that is not one")
+	}
+	if s, err := e.Summary("core"); err != nil || len(s.Scopes) != 1 {
+		t.Errorf("summary %v %v", s, err)
+	}
+	if _, err := e.Summary("loose"); err == nil {
+		t.Error("a summary of an item that is not a module")
+	}
+	if _, err := e.Matrix(""); err != nil {
+		t.Errorf("matrix %v", err)
+	}
+}

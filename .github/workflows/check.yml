@@ -1,9 +1,12 @@
-# The six checks of AGENTS.md, on the two systems that pmo runs on.
+# The seven checks of AGENTS.md. A push runs them on Linux. macOS runs only when someone starts the workflow by
+# hand: GitHub often has no macOS machine to give, and cancels the job after 15 minutes, which marked a good
+# commit as failed. Every change passes the seven checks on a Mac before it lands.
 name: check
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -11,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

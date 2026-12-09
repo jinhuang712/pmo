@@ -13,11 +13,11 @@ import (
 //
 //	pmo's own 71 versions, 9 KB to 143 KB of text:
 //	share  bases  largest file  last file  git before gc  git after gc
-//	 20%    11       41.1%        33.7%       0.91 x         2.98 x
-//	 30%     9       41.1%        32.3%       0.92 x         2.48 x
-//	 40%     7       41.1%        33.7%       0.93 x         2.16 x
-//	 50%     6       66.0%        32.2%       0.95 x         2.47 x
-//	100%     4       66.0%        32.3%       0.98 x         1.78 x
+//	 20%    11       41.1%        33.7%       0.91 x         2.97 x
+//	 30%     9       41.1%        32.3%       0.92 x         2.68 x
+//	 40%     7       41.1%        33.7%       0.93 x         2.35 x
+//	 50%     6       66.0%        32.2%       0.95 x         2.45 x
+//	100%     4       66.0%        32.3%       0.98 x         1.76 x
 //
 //	a real store of 19 versions, 790 KB to 805 KB of text: one base at
 //	every share from 20% up, 29.6% of the text, 0.78 x and 1.03 x.

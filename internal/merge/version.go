@@ -44,11 +44,11 @@ func mergeLinkValues(id string, b, o, t, out *store.Item) []Conflict {
 			}
 		}
 		for _, key := range slices.Sorted(maps.Keys(keys)) {
-			ov, tv := o.LinkValue(l, key), t.LinkValue(l, key)
-			v, c := three(b.LinkValue(l, key), ov, tv)
+			bv, ov, tv := b.LinkValue(l, key), o.LinkValue(l, key), t.LinkValue(l, key)
+			v, c := three(bv, ov, tv)
 			out.SetLinkValue(l, key, v)
 			if c {
-				conflicts = append(conflicts, Conflict{ID: id, Field: "link " + l.Type + " " + l.Target + " " + key, Ours: ov, Theirs: tv})
+				conflicts = append(conflicts, Conflict{ID: id, Field: "link " + l.Type + " " + l.Target + " " + key, Base: bv, Ours: ov, Theirs: tv})
 			}
 		}
 	}

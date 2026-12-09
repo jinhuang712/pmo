@@ -365,6 +365,24 @@ When git does not hold the store as unmerged, or there is no git, it prints one 
 
 `pmo check` reminds of an unmerged store while it lasts.
 
+<a id="cli-pmo-upgrade"></a>
+### ✅ `pmo upgrade`
+
+Changes a store of version 1 to version 2 of the format in one step. The `step` of each item moves to every `delivers` link that points at it, also one that names the item by a former ID, and nothing else changes: not the items, not their order and not the docs. A step that no link delivers has nowhere to go and is dropped. `specs/FORMAT.md` says what version 2 is.
+
+```
+$ pmo upgrade
+upgraded project.pmo from format 1 to format 2
+moved the step of 12 items to the 13 links that deliver them
+pmo: reminder: every clone of this project needs a pmo that reads format 2 from now on; `pmo version` names the formats a pmo reads
+```
+
+A line `dropped the step of <n> items that nothing delivers` follows when there are some. The reminder is on stderr. On a store that is version 2 already, it prints `project.pmo is already format 2; nothing changed` and changes nothing. `--json` prints `{"from":1,"to":2,"steps":12,"links":13,"dropped":0}`.
+
+It refuses, with exit code `1`, a store that git holds unmerged, and a store that does not read. A merge is finished first, so the upgrade is a change of its own, and a person who settles conflicts by hand never reads a file that changed under them. A store that reads but holds problems, such as a link that names no item, is upgraded: the upgrade moves the steps and makes no problem better or worse.
+
+A store is upgraded only when someone runs this command, since every clone needs a pmo that reads version 2 from then on. Every other command keeps the version a store has.
+
 <a id="cli-pmo-merge-file-base-ours-theirs"></a>
 ### ✅ `pmo merge-file <base> <ours> <theirs>`
 

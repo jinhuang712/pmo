@@ -134,7 +134,7 @@ func TestUpgradeMovesTheStepsToTheLinksAndChangesNothingElse(t *testing.T) {
 		t.Fatalf("after the upgrade:\n%s\nwant:\n%s", got, upgradeAfter)
 	}
 	for _, want := range []string{"upgraded project.pmo from format 1, text, to format 2, packed\n", "moved the step of 2 items to the 2 links that deliver them\n",
-		"dropped the step of 1 items that nothing delivers\n", "414 bytes before, "} {
+		"dropped the step of 1 item that nothing delivers\n", "414 bytes before, "} {
 		if !strings.Contains(r.out, want) {
 			t.Errorf("upgrade did not say %q:\n%s", want, r.out)
 		}
@@ -228,5 +228,16 @@ func TestAStoreOfVersion1StaysVersion1(t *testing.T) {
 	}
 	if out := p.pmoOK("list", "--checkpoint", "near"); !strings.Contains(out, "ant") || strings.Index(out, "ant") > strings.Index(out, "bee") {
 		t.Errorf("the work of near:\n%s", out)
+	}
+}
+
+// TestUpgradeSaysOneItemAndOneLink covers the wording for a single step: "1 item", "1 link" and "delivers it".
+func TestUpgradeSaysOneItemAndOneLink(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.write("project.pmo", "pmo 1\n\n== bee\nkind: feature\n\ntitle: Bee\n\nstatus: idea\n\nrank: a0\n\nstep: a0\n\n== near\nkind: checkpoint\n\ntitle: Near\n\nstatus: idea\n\nrank: a0\n\nlink: delivers bee\n")
+	out := p.pmoOK("upgrade")
+	if want := "moved the step of 1 item to the 1 link that delivers it\n"; !strings.Contains(out, want) {
+		t.Errorf("upgrade did not say %q:\n%s", want, out)
 	}
 }

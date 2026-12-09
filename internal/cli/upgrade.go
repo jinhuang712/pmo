@@ -25,10 +25,10 @@ func (c *call) upgrade() error {
 	}
 	c.printf("upgraded project.pmo from format %d, %s, to format %d, %s\n", done.From, done.FromForm, done.To, done.ToForm)
 	if done.From != done.To {
-		c.printf("moved the step of %d items to the %d links that deliver them\n", done.Steps, done.Links)
+		c.printf("moved the step of %s to the %s that %s\n", count(done.Steps, "item"), count(done.Links, "link"), oneOrMany(done.Links, "delivers it", "deliver them"))
 	}
 	if done.Dropped > 0 {
-		c.printf("dropped the step of %d items that nothing delivers\n", done.Dropped)
+		c.printf("dropped the step of %s that nothing delivers\n", count(done.Dropped, "item"))
 	}
 	c.printf("%d bytes before, %d bytes after, %d%%\n", done.Before, done.After, percent(done.After, done.Before))
 	for _, line := range done.Git {

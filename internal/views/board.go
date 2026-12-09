@@ -231,7 +231,11 @@ func (b *Board) Text() string {
 		}
 	}
 	if !b.All {
-		fmt.Fprintf(&out, "%d items at %s are not shown; --all shows them\n", b.Hidden, orList(b.Closed))
+		tail := "are not shown; --all shows them"
+		if b.Hidden == 1 {
+			tail = "is not shown; --all shows it"
+		}
+		fmt.Fprintf(&out, "%s at %s %s\n", plural(b.Hidden, "item", "items"), orList(b.Closed), tail)
 	}
 	return out.String()
 }

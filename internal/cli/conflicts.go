@@ -132,6 +132,14 @@ func count(n int, word string) string {
 	return fmt.Sprintf("%d %ss", n, word)
 }
 
+// oneOrMany picks the words for one thing or for several.
+func oneOrMany(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
+}
+
 // itemsOf is how many items the conflicts are in.
 func itemsOf(cs []engine.Conflict) int {
 	ids := map[string]bool{}

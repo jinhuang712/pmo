@@ -42,7 +42,7 @@ func TestAnItemBesideTheLineKeepsTheStageItLeft(t *testing.T) {
 		t.Errorf("board:\n%s", out)
 	}
 	p.pmoOK("set", "push-back", "status=archived")
-	if out := p.pmoOK("board"); !strings.Contains(out, "1 items at verified, not-planned or archived are not shown") {
+	if out := p.pmoOK("board"); !strings.Contains(out, "1 item at verified, not-planned or archived is not shown") {
 		t.Errorf("board:\n%s", out)
 	}
 }

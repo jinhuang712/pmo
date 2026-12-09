@@ -40,7 +40,7 @@ func viewsProject(t *testing.T) *project {
 func TestBoard(t *testing.T) {
 	t.Parallel()
 	p := viewsProject(t)
-	closed := "1 items at verified, not-planned or archived are not shown; --all shows them\n"
+	closed := "1 item at verified, not-planned or archived is not shown; --all shows it\n"
 	want := "💭 idea (3)\n  it-is-slow  P0  It is slow\n  merge-docs  -  Merge docs\n  unrated  -  Unrated\n" +
 		"⬜ agreed (2)\n  keep-the-context  P1  Keep the context\n  write-tests  P2  Write tests\n" +
 		"📐 specced (1)\n  lib-feature  P1  Lib feature\n" +

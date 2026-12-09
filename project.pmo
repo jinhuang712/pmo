@@ -253,6 +253,60 @@ parent: keeping-items
 
 rank: j
 
+== checkpoint-move-two-steps
+kind: issue
+
+title: Moving work to another checkpoint takes two commands
+
+status: building
+
+priority: P2
+
+class: todo
+
+rank: zzzzzn
+
+---
+Found on 2026-12-09, when an agent put the roadmap of a real project in a new order: 749 items, 10 checkpoints, 122 commands.
+
+63 of the commands were links. A forgotten `unlink` leaves an item in two checkpoints, and a forgotten `link` takes it off the road.
+
+== checkpoint-no-order
+kind: issue
+
+title: The work of a checkpoint has no order
+
+status: building
+
+priority: P1
+
+class: todo
+
+rank: zzzzzl
+
+---
+Found on 2026-12-09, when an agent put the roadmap of a real project in a new order: 749 items, 10 checkpoints, 122 commands.
+
+What comes first in a checkpoint had to go into its body as a numbered list, a second copy of its links that goes stale.
+
+== checkpoint-open-work
+kind: issue
+
+title: No command shows the open work of a checkpoint
+
+status: building
+
+priority: P1
+
+class: todo
+
+rank: zzzzzm
+
+---
+Found on 2026-12-09, when an agent put the roadmap of a real project in a new order: 749 items, 10 checkpoints, 122 commands.
+
+`pmo tree checkpoint` gave titles alone, `pmo list` had no filter for a checkpoint, and `pmo show` mixes done and open items. The agent wrote a script to see that 21 of 35 were done.
+
 == checkpoint-parts
 kind: issue
 
@@ -1383,6 +1437,24 @@ rank: q
 ---
 Proven on 2026-12-08: the working rules of this project were changed with `pmo edit`.
 
+== far-questions-first
+kind: issue
+
+title: The summary brings up questions about far work first
+
+status: building
+
+priority: P2
+
+class: todo
+
+rank: zzzzzo
+
+---
+Found on 2026-12-09, when an agent put the roadmap of a real project in a new order: 749 items, 10 checkpoints, 122 commands.
+
+The questions that hold up work stood in the order of their own priority. One that held up only the last checkpoint, which has no plan yet, led the list.
+
 == feature-and-roadmap-docs
 kind: feature
 
@@ -2282,6 +2354,24 @@ link: blocks docs-in-store
 ---
 Proven on 2026-12-08: this project's five hand-written docs (`PROPOSAL.md`, `README.md`, `AGENTS.md`, `CLI.md`, `specs/FORMAT.md`) were imported with `pmo import`, and the files that came back differ from the originals only by the generated comment and the anchors. On two real projects, 73 of 76 and 527 of 528 Markdown files were imported; the files refused were the ones whose path a doc of the preset uses.
 
+== no-command-help
+kind: issue
+
+title: The program does not say which flags a command takes
+
+status: building
+
+priority: P2
+
+class: todo
+
+rank: zzzzzp
+
+---
+Found on 2026-12-09, when an agent put the roadmap of a real project in a new order: 749 items, 10 checkpoints, 122 commands.
+
+`pmo help move` printed the general list, and `pmo move --help` failed. The flags stood in `CLI.md` alone, which another project does not have.
+
 == no-hold-status
 kind: issue
 
@@ -2328,6 +2418,24 @@ proof: TestSlug: Café menu becomes cafe-menu. A title with no Latin letters ask
 priority: P3
 
 rank: zi
+
+== numbers-in-references
+kind: issue
+
+title: A new item changes the numbers in unrelated docs
+
+status: building
+
+priority: P2
+
+class: todo
+
+rank: zzzzzq
+
+---
+Found on 2026-12-09, when an agent put the roadmap of a real project in a new order: 749 items, 10 checkpoints, 122 commands.
+
+A reference in a doc showed the number of the item. One decision added in the middle of the list rewrote 10 files that do not speak of it.
 
 == one-branch-seen
 kind: issue
@@ -3640,13 +3748,25 @@ link: delivers arrange-work
 
 link: delivers board
 
+link: delivers checkpoint-move-two-steps
+
+link: delivers checkpoint-no-order
+
+link: delivers checkpoint-open-work
+
 link: delivers clear-references
 
 link: delivers dashboard-other-browsers
 
+link: delivers far-questions-first
+
 link: delivers goals
 
 link: delivers html-page
+
+link: delivers no-command-help
+
+link: delivers numbers-in-references
 
 link: delivers panel-contents
 

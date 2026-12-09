@@ -138,7 +138,7 @@ Built on 2026-12-08. It is reached when the owner has read this project's plan o
 
 a board, a summary, search and the dashboard over the same items
 
-**Delivers** (11):
+**Delivers** (17):
 
 - ✅ [2.4 Search the text](FEATURES.md#search-text)
 - ✅ [2.5 A board by stage](FEATURES.md#board)
@@ -151,6 +151,12 @@ a board, a summary, search and the dashboard over the same items
 - ✅ [5.15 Goals](FEATURES.md#goals)
 - ❔ 2 Open the dashboard in Safari, in Firefox and on a phone (`dashboard-other-browsers`)
 - ✅ 5 Move a real project to pmo (`real-project-switch`)
+- 🟨 [31 The work of a checkpoint has no order](ISSUES.md#checkpoint-no-order)
+- 🟨 [32 No command shows the open work of a checkpoint](ISSUES.md#checkpoint-open-work)
+- 🟨 [33 Moving work to another checkpoint takes two commands](ISSUES.md#checkpoint-move-two-steps)
+- 🟨 [34 The summary brings up questions about far work first](ISSUES.md#far-questions-first)
+- 🟨 [35 The program does not say which flags a command takes](ISSUES.md#no-command-help)
+- 🟨 [36 A new item changes the numbers in unrelated docs](ISSUES.md#numbers-in-references)
 
 **Blocked by** (4):
 

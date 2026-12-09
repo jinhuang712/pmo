@@ -37,7 +37,13 @@ Issues
 ├── ✅ 27 An agent at work on a feature is not told which rules hold for it — a design is not tied to the features it rules, so showing a feature leaves it out  [rules-unseen-at-work]
 ├── 💭 28 A phone has no contents — a long panel on a phone is read by scrolling alone  [phone-no-contents]
 ├── ✅ 29 The issues show no class — a bug, a discussion and a todo look alike in the list, and the tags that say so are not shown  [issues-show-no-class]
-└── ✅ 30 The symbols of the feature types look alike — a star, an asterisk and a plus, which the owner wants replaced  [type-symbols-alike]
+├── ✅ 30 The symbols of the feature types look alike — a star, an asterisk and a plus, which the owner wants replaced  [type-symbols-alike]
+├── 🟨 31 The work of a checkpoint has no order  [checkpoint-no-order]
+├── 🟨 32 No command shows the open work of a checkpoint  [checkpoint-open-work]
+├── 🟨 33 Moving work to another checkpoint takes two commands  [checkpoint-move-two-steps]
+├── 🟨 34 The summary brings up questions about far work first  [far-questions-first]
+├── 🟨 35 The program does not say which flags a command takes  [no-command-help]
+└── 🟨 36 A new item changes the numbers in unrelated docs  [numbers-in-references]
 ```
 
 ---
@@ -474,6 +480,96 @@ The owner named the classes: todo, bug and discussion. Three ways to show them w
 a star, an asterisk and a plus, which the owner wants replaced
 
 **Proof**: TestDashboardHasALegendOfItsSymbols, and pictures of 14 views
+
+---
+
+<a id="checkpoint-no-order"></a>
+### 31 The work of a checkpoint has no order
+
+`checkpoint-no-order` · 🟨 building · P1 · todo
+
+Found on 2026-12-09, when an agent put the roadmap of a real project in a new order: 749 items, 10 checkpoints, 122 commands.
+
+What comes first in a checkpoint had to go into its body as a numbered list, a second copy of its links that goes stale.
+
+**Delivered by** (1):
+
+- 🟨 [5 Views](ROADMAP.md#views)
+
+---
+
+<a id="checkpoint-open-work"></a>
+### 32 No command shows the open work of a checkpoint
+
+`checkpoint-open-work` · 🟨 building · P1 · todo
+
+Found on 2026-12-09, when an agent put the roadmap of a real project in a new order: 749 items, 10 checkpoints, 122 commands.
+
+`pmo tree checkpoint` gave titles alone, `pmo list` had no filter for a checkpoint, and `pmo show` mixes done and open items. The agent wrote a script to see that 21 of 35 were done.
+
+**Delivered by** (1):
+
+- 🟨 [5 Views](ROADMAP.md#views)
+
+---
+
+<a id="checkpoint-move-two-steps"></a>
+### 33 Moving work to another checkpoint takes two commands
+
+`checkpoint-move-two-steps` · 🟨 building · P2 · todo
+
+Found on 2026-12-09, when an agent put the roadmap of a real project in a new order: 749 items, 10 checkpoints, 122 commands.
+
+63 of the commands were links. A forgotten `unlink` leaves an item in two checkpoints, and a forgotten `link` takes it off the road.
+
+**Delivered by** (1):
+
+- 🟨 [5 Views](ROADMAP.md#views)
+
+---
+
+<a id="far-questions-first"></a>
+### 34 The summary brings up questions about far work first
+
+`far-questions-first` · 🟨 building · P2 · todo
+
+Found on 2026-12-09, when an agent put the roadmap of a real project in a new order: 749 items, 10 checkpoints, 122 commands.
+
+The questions that hold up work stood in the order of their own priority. One that held up only the last checkpoint, which has no plan yet, led the list.
+
+**Delivered by** (1):
+
+- 🟨 [5 Views](ROADMAP.md#views)
+
+---
+
+<a id="no-command-help"></a>
+### 35 The program does not say which flags a command takes
+
+`no-command-help` · 🟨 building · P2 · todo
+
+Found on 2026-12-09, when an agent put the roadmap of a real project in a new order: 749 items, 10 checkpoints, 122 commands.
+
+`pmo help move` printed the general list, and `pmo move --help` failed. The flags stood in `CLI.md` alone, which another project does not have.
+
+**Delivered by** (1):
+
+- 🟨 [5 Views](ROADMAP.md#views)
+
+---
+
+<a id="numbers-in-references"></a>
+### 36 A new item changes the numbers in unrelated docs
+
+`numbers-in-references` · 🟨 building · P2 · todo
+
+Found on 2026-12-09, when an agent put the roadmap of a real project in a new order: 749 items, 10 checkpoints, 122 commands.
+
+A reference in a doc showed the number of the item. One decision added in the middle of the list rewrote 10 files that do not speak of it.
+
+**Delivered by** (1):
+
+- 🟨 [5 Views](ROADMAP.md#views)
 
 ## Bugs
 

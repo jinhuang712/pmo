@@ -3409,7 +3409,7 @@ title: The packed form of the store
 
 summary: one file with a base and the changes over it, compared by fingerprints, with a command that changes a store to it and one that writes it as text
 
-status: agreed
+status: building
 
 priority: P1
 

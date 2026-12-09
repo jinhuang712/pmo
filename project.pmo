@@ -1548,7 +1548,9 @@ title: One engine under the command
 
 summary: the command reads its arguments, calls the engine and prints what comes back
 
-status: building
+status: verified
+
+proof: go test ./... on 2026-12-09: the boundary tests TestCommandImportsOnlyTheEngine, TestEngineNeitherParsesNorPrints and TestLowerPackagesDoNotReachUp in internal/engine/boundary_test.go; the engine tests in internal/engine (change_test, list_test, docs_test, merge_test, importdoc_test, setup_test) that call it without the command; and internal/e2e, unchanged, passing
 
 parent: method
 

@@ -47,6 +47,9 @@ func TestTwoValuesForOneKeyAreAConflict(t *testing.T) {
 	if len(cs) != 1 || cs[0].String() != `conflict road link delivers ant step: ours "b", theirs "c"` {
 		t.Fatalf("conflicts: %v", cs)
 	}
+	if cs[0].Base != "a" {
+		t.Fatalf("the conflict starts from %q, want the value both sides came from", cs[0].Base)
+	}
 	if got != o {
 		t.Fatalf("ours is kept:\n%s", got)
 	}

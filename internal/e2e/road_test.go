@@ -106,3 +106,29 @@ func TestAHandWrittenFileIsNeverWrittenOver(t *testing.T) {
 	// other docs are not held up by it
 	p.add("feature", "A feature")
 }
+
+func TestCurrentCheckpointPrefersActiveWorkOverEarlierOpenOne(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint "Measure later" --id cp-wait --status agreed
+add feature "Shipped feature" --id shipped --status verified --proof TestShipped
+link cp-wait delivers shipped
+add checkpoint "Active step" --id cp-active --status agreed
+add feature "In progress" --id wip --status building
+link cp-active delivers wip
+`, "batch")
+	if got := p.pmoOK("summary"); !strings.Contains(got, "Active step [cp-active]") {
+		t.Errorf("summary should pick active checkpoint cp-active over earlier agreed cp-wait:\n%s", got)
+	}
+	p.pmoOK("dashboard")
+	dom := dumpDOM(t, p.dir+"/pmo.html", "")
+	if !strings.Contains(dom, `<section class="stop is-here place"><span class="stop-node"><span class="twig-node is-aim">2</span>`) {
+		t.Errorf("dashboard should highlight checkpoint 2 (cp-active) as is-here")
+	}
+	// when no open checkpoint has building/claimed work, it falls back to the first open one in order
+	p.pmoOK("set", "wip", "status=agreed")
+	if got := p.pmoOK("summary"); !strings.Contains(got, "Measure later [cp-wait]") {
+		t.Errorf("summary should fall back to first open checkpoint cp-wait:\n%s", got)
+	}
+}

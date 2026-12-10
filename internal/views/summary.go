@@ -157,19 +157,44 @@ func (s *summarizer) isModule(r index.Row) bool {
 	return ok && k.Role == preset.RoleModule
 }
 
-// checkpoint finds the current checkpoint: the first one in order that is not closed.
+// checkpoint finds the current checkpoint: the first open one in order with active work,
+// or else the first open one in order.
 func (s *summarizer) checkpoint(rows []index.Row) (string, *CheckpointState) {
-	state := "none"
+	open, anyCP := s.openCheckpoints(rows)
+	if !anyCP {
+		return "none", nil
+	}
+	if len(open) == 0 {
+		return "none open", nil
+	}
+	for _, r := range open {
+		if s.isActiveCheckpoint(r) {
+			return "open", s.progress(r)
+		}
+	}
+	return "open", s.progress(open[0])
+}
+
+func (s *summarizer) openCheckpoints(rows []index.Row) (open []index.Row, anyCP bool) {
 	for _, r := range rows {
 		if r.Kind != s.p.CheckpointKind() {
 			continue
 		}
-		state = "none open"
+		anyCP = true
 		if !s.p.IsClosed(r.Status) {
-			return "open", s.progress(r)
+			open = append(open, r)
 		}
 	}
-	return state, nil
+	return open, anyCP
+}
+
+func (s *summarizer) isActiveCheckpoint(cp index.Row) bool {
+	if cp.Status == stageStarted || cp.Status == stageClaimed {
+		return true
+	}
+	return slices.ContainsFunc(s.road.owed(cp.ID), func(it index.Row) bool {
+		return it.Status == stageStarted || it.Status == stageClaimed
+	})
 }
 
 // milestone finds the next milestone that is not cleared, and counts the open checkpoints before it.

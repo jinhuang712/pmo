@@ -83,8 +83,15 @@
   function ofKind(...names) { return DATA.items.filter((it) => names.indexOf(it.kind) >= 0 && (!MODULES.length || it.module === state.module)); }
   function out(it, type) { return it.links.filter((l) => l.type === type).map((l) => byId[l.target]).filter(Boolean); }
   function into(it, type) { return (incoming[it.id] || []).filter((l) => l.type === type).map((l) => byId[l.from]).filter(Boolean); }
-  // The checkpoint that a road is at: the first one that is open, or the last one when all are reached.
-  function current(road) { const cps = road.filter((it) => it.kind === "checkpoint"); return cps.find(isOpen) || cps.at(-1); }
+  function isActiveCP(cp) {
+    if (cp.status === "building" || cp.status === "claimed") { return true; }
+    return out(cp, "delivers").some((it) => !isAway(it) && (it.status === "building" || it.status === "claimed"));
+  }
+  // The checkpoint that a road is at: the first open one with active work, else the first open one, else the last reached.
+  function current(road) {
+    const cps = road.filter((it) => it.kind === "checkpoint"), open = cps.filter(isOpen);
+    return open.find(isActiveCP) || open[0] || cps.at(-1);
+  }
   // Open first, then what is done, and what is put away last.
   function openFirst(items) { return items.toSorted((a, b) => isClosed(a.status) - isClosed(b.status) || isAway(a) - isAway(b) || a.pos - b.pos); }
   /* ---- times, kept in seconds ---- */

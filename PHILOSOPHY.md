@@ -27,6 +27,40 @@ If a build fits in one window or lasts a few days, `pmo` adds more structure tha
 
 Solving context alone (notes or search over files) still leaves **Drift**, **Hallucination**, **Collision** and **Opacity** unsolved. Solving management alone (traditional trackers) splits the plan from git and cuts off AI agents. `pmo` unifies both in one repository file.
 
+<a id="philosophy-beyond-markdown"></a>
+## What Markdown cannot do — and how large open-source projects survive
+
+Plain Markdown is a great view and a poor database. Five or ten small docs work fine; at scale, plain text files lack six structural primitives:
+
+### Six things plain Markdown structurally cannot do
+
+| Primitive | What fails in plain Markdown | What `pmo` gives you |
+|---|---|---|
+| **Stable identity** | File names, headings and `1.4` numbers break links whenever things move | Immutable IDs plus `was` aliases; `rename`, `merge` and `order` rewrite every `[[id]]` reference |
+| **Typed graph queries** | Text has no typed edges — finding blockers or affected rules needs brute-force scanning | 12 bidirectional link types answered in milliseconds by `summary`, `tree`, `list`, `show` and `find` |
+| **Schema & invariants** | Nothing stops untested claims, conflicting deliveries or missing proof | Invalid structures fail on write; `pmo check` surfaces missing `proof`, unmet evals and broken `#anchors` |
+| **Derived truth** | Progress tables, phases and summary counts drift across hand-edited copies | Store each fact once; phases, generated docs and the dashboard are computed from it |
+| **Item- & field-level merge** | Two branches editing the same `ROADMAP.md` or `TODO.md` hit line conflicts | Fractional ranks and custom git drivers merge parallel items, docs and `.gitattributes` cleanly |
+| **Split human & agent UI** | One Markdown file is too verbose for agent context and too flat for human oversight | Terse atomic CLI commands for agents; one self-contained offline HTML dashboard for humans |
+
+### How large open-source projects actually survive complexity
+
+No major open-source project manages real scale with a few loose Markdown files. They survive by pairing external trackers or structured metadata with **dozens of human maintainers acting as living memory and manual glue**:
+
+| Project | How work and memory are kept | What prevents rot and drift |
+|---|---|---|
+| **Rust** | RFC repo + GitHub tracking issues + `triagebot` and `bors` automation | Dedicated triage teams and core leads maintaining tags, states and historical context |
+| **Kubernetes** | Enhancement Proposals with structured `kep.yaml` metadata + GitHub issues + CI grids | A multi-dozen-person **Release Team** per cycle chasing status, tests and docs by hand |
+| **Go / Python** | Formal Proposals / PEPs + issue trackers and milestones + strict code review | Core maintainers who carry years of rejected options in their heads |
+| **Linux / Chromium** | Mailing lists or dedicated issue trackers + subsystem maintainer trees + custom bots | Hierarchical human maintainers and dedicated tooling teams keeping bugs linked to commits |
+
+Notice two lessons:
+
+- Even large open-source projects outgrew plain Markdown (`kep.yaml`, external issue trackers, sync bots).
+- Their real defense against rot, drift and laziness is **dozens of human maintainers** triaging daily and remembering five-year-old trade-offs.
+
+One builder or a small team working with parallel AI agents has **no 30-person release team**, and scattered web issue threads cut agents off from the git repository. `pmo` compresses that anti-rot, anti-drift machinery into one git-native file inside the repo.
+
 <a id="philosophy-why-scrum-broke"></a>
 ## Why traditional agile and scrum-master style do not fit the AI era
 

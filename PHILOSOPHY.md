@@ -169,12 +169,67 @@ Because single-turn instructions decay in long sessions and disappear on compact
 
 > **Note on hooks (half-window):** `pmo init` keeps only `post-merge` and `post-rewrite` strictly for mechanical doc sync — never as a workflow policeman.
 
+<a id="philosophy-harness-and-autonomy"></a>
+## Model, harness and bounded autonomous loops
+
+An **agent harness** is the runtime shell wrapped around a stateless model: the tool-execution loop, context-window compaction, filesystem sandboxing, permission gates, verification hooks and subagent scheduling. Coding tools and autonomous runners are harnesses; `pmo` is not.
+
+| Layer | Role | Examples | Lifetime | Question it answers |
+|---|---|---|---|---|
+| **Model** | Stateless reasoning and generation | Gemini, Claude, GPT | Single turn | How should I think through or write this step? |
+| **Harness** | Runtime control loop and guardrails | Antigravity, Claude Code, Codex, CI loops | One session or run (tool-specific) | How do tools, context, retries and checks execute? |
+| **Project ledger (`pmo`)** | Repo-native state and anti-entropy layer | `project.pmo`, CLI, offline dashboard | Whole project (in git, harness-agnostic) | What are we building, why, under what rules and what is proved done? |
+
+> A harness makes an agent run reliably inside a session. `pmo` keeps a complex project from drifting across dozens of sessions, models and harnesses. Because `project.pmo` lives in git and speaks through a quiet CLI rather than harness-specific hooks, switching harnesses or models loses zero project memory.
+
+### Two-stage bounded autonomous loops
+
+Pair a loop-driving harness with `pmo` and autonomy scales in two stages without collapsing into drift or reward hacking:
+
+- **Stage 1 — Execute an agreed roadmap**: the human settles goals, `design` rules, `eval` gates and an autonomy budget up front; the agent reads scoped rules (`--for <path>`), decides engineering details, writes code and tests, records `proof` and logs side findings into the unplanned queue (`pmo add issue` / `bug` / `idea`) without losing focus.
+- **Stage 2 — Self-extract and roll forward**: after closing a checkpoint, the agent reviews `pmo list --unplanned` and `pmo check`, groups in-bounds bugs or technical debt into the next checkpoint, records engineering `decision`s and starts the next cycle — while leaving out-of-scope product proposals for human review.
+
+### Human accountability vs agent autonomy
+
+| Phase | Human owns (low-frequency, high-leverage) | Agent owns (high-frequency, continuous) | `pmo` primitives |
+|---|---|---|---|
+| **0. Charter & budget** | Vision, acceptance gates, rules and autonomy ceiling (e.g. target checkpoint) | Turning intent into a linked store and flagging missing gates or contradictions | `objective`, `eval`, `design`, `decision`, `checkpoint` |
+| **1. Roadmap execution** | Hands-off unless a circuit breaker fires | Scoped rule lookup, implementation choices, tests, `proof` and frictionless side capture | `list --for`, `set verified --proof`, `add bug/issue/idea` |
+| **2. Self-extraction & rolling** | Async review of blockers, proposals and key trade-offs | Triaging `unplanned` debt/bugs inside agreed scope into the next checkpoint | `list --unplanned`, `check`, `inbox`, `note` |
+
+Four responsibilities stay strictly human even in Stage 2:
+
+- **Direction and scope**: agents may capture `idea` or `discussion` items, never self-approve product pivots or new core `objective`s.
+- **Rules and evals**: agents may propose changes to `design` rules or `eval` targets, never weaken a gate to pass it (preventing reward hacking).
+- **Taste and kill**: humans judge UX feel, mark items `not-planned` with reasons and stop branches that are over-engineered or off-track.
+- **Release and accountability**: humans own tags, pushes and external commitments — verifying `proof`, `eval` and `pmo inbox` instead of micromanaging every diff ([Claimed work is not verified without proof](DESIGNS.md#claimed-is-not-verified)).
+
+### Four circuit breakers
+
+A reliable autonomous loop does not run forever — it halts cleanly, attaches context as a `note` (or `halted` / `discussion`) and waits for human input via `pmo inbox` whenever it hits one of four lines:
+
+- **Product ambiguity**: two reasonable behaviors change user-facing semantics rather than internal implementation.
+- **Guardrail conflict**: completing a task would break a `design` rule or regress an `eval`.
+- **Irreversible external action**: version bumps, release tags, remote pushes or destructive external changes.
+- **Autonomy budget reached**: the approved target checkpoint is delivered, or the loop stalls on repeated failures.
+
+### In practice
+
+> **Case 1 — Stage 1 in-bounds autonomy (zero interruptions):** Before a patch release, the human settles three product decisions and authorizes the agent to finish the checkpoint while deciding technical details on its own. Along the way, headless-browser tests hit a concurrency watchdog timeout, static analysis flags function complexity and `proof` audit catches a renamed test symbol. The agent adds a concurrency semaphore, extracts cohesive helpers, fixes the test reference, updates docs and passes every check without waking the human.
+
+> **Case 2 — Stage 2 boundary split:** During an indexing pass, the agent notices both a memory-allocation regression (`bug`) and a UI shortcut-palette suggestion (`idea`), capturing both as `unplanned` in one command each. After verifying the current checkpoint, it schedules and fixes the allocation regression in the next patch checkpoint with a benchmark `proof`, while leaving the new UI feature in `unplanned` with a `note` for the human.
+
+> **Case 3 — Circuit breaker against reward hacking:** A feature pulls in a dependency that pushes binary size to 11 MB, breaking a `< 10 MB` `eval`. Instead of raising the `eval` threshold to mark itself done, the agent sets the item `halted`, attaches a `note` comparing a slim 200-line hand-written implementation against relaxing the ceiling, and pauses for a one-line answer in `pmo inbox`.
+
+> **Case 4 — Ten-minute daily human review:** Instead of auditing dozens of commits line by line, the human opens the offline dashboard or asks the agent for `pmo inbox`, trusts green `verified` checkpoints backed by real `proof` and `eval` runs, answers the two paused trade-offs in plain words, and authorizes the next cycle.
+
 <a id="philosophy-boundaries"></a>
 ## Hard boundaries
 
 Every refusal in [What we don't want](PROPOSAL.md#proposal-what-we-don-t-want) follows from these premises, sharpened by real projects (`gotato`, `grafical`, `broom`):
 
 - **One file in git, never a server**: no accounts, daemon, sync cache, SQLite blob or cross-branch dashboard aggregator (comparing branches is git's job).
+- **Project ledger, never a harness**: pmo does not drive model loops, manage sandboxes or replace your coding harness — it provides the git-native state and anti-entropy guardrails that any harness can drive safely.
 - **General primitives, never one-off migration parsers**: invest in atomic commands (`import`, `batch`, `plan`, `move`) so an agent can migrate any legacy layout.
 - **Skeleton of fields, body of prose**: store only fields a view or check uses; derive git dates, numbers and phases; keep one level of checkpoints and one delivering checkpoint per item.
 - **Audience decides what becomes a file**: write Markdown for outside readers, keep plans in the store unless opted in, and never hand-edit generated docs.

@@ -40,7 +40,7 @@ Plain Markdown is a great view and a poor database. Five or ten small docs work 
 | **Typed graph queries** | Text has no typed edges — finding blockers or affected rules needs brute-force scanning | 12 bidirectional link types answered in milliseconds by `summary`, `tree`, `list`, `show` and `find` |
 | **Schema & invariants** | Nothing stops untested claims, conflicting deliveries or missing proof | Invalid structures fail on write; `pmo check` surfaces missing `proof`, unmet evals and broken `#anchors` |
 | **Derived truth** | Progress tables, phases and summary counts drift across hand-edited copies | Store each fact once; phases, generated docs and the dashboard are computed from it |
-| **Item- & field-level merge** | Two branches editing the same `ROADMAP.md` or `TODO.md` hit line conflicts | Fractional ranks and custom git drivers merge parallel items, docs and `.gitattributes` cleanly |
+| **Item- & field-level merge** | Two branches editing the same Markdown checklist or plan file hit line conflicts | Fractional ranks and custom git drivers merge parallel items, docs and `.gitattributes` cleanly |
 | **Split human & agent UI** | One Markdown file is too verbose for agent context and too flat for human oversight | Terse atomic CLI commands for agents; one self-contained offline HTML dashboard for humans |
 
 ### How large open-source projects actually survive complexity

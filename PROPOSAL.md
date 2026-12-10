@@ -20,12 +20,12 @@ pmo keeps each fact once, as an item in one file of the repository, and writes t
 <a id="proposal-the-story"></a>
 ## How it starts — and how it quietly breaks
 
-- **Day 1 — spreadsheets and Markdown feel great.** Before structured trackers existed, teams ran projects on spreadsheets and scattered docs too: zero setup, instant clarity. Starting an AI-assisted build with a chat window and two Markdown files feels the exact same way.
-- **Week 3 — hot-context laziness leaves silent gaps.** The build moves fast. While a session's context is hot, the agent has no immediate incentive to pause and record trade-offs, rejected paths or half-finished follow-ups. Because AI writes ten times more code and prose than a human can read file by file, missing context goes completely unnoticed.
-- **Month 2 — rot, drift and parallel clashes surface.** You rename a feature, split a module, and run two agents on parallel branches. Links break silently, `ROADMAP.md` collides on every merge, two docs disagree on what is done, and a fresh session innocently refactors code back into a pitfall you rejected a month ago.
-- **Month 3 — the real-project breaking point.** In real projects tracked in prose, the numbers tell the story: **76 Markdown files** citing 37 IDs **219 times** with **191 cross-links**; one monorepo accumulating **526 Markdown files (7.3 MB)** where the feature index changed **371 times** and the roadmap **320 times** in three months just mirroring status from file to file.
+- **Day 1 — chat and rough notes feel enough.** Most teams start an AI-assisted build with chat windows, a `README`, and a few scratch notes — no formal roadmap, zero setup. Just like spreadsheets before structured trackers existed, it works effortlessly at small scale.
+- **Week 3 — hot-context laziness leaves silent gaps.** The build moves fast. While a session's context is hot, the agent has no immediate incentive to pause and record trade-offs, rejected paths or half-finished follow-ups. Because AI writes ten times more code and prose than a human can audit by hand, missing context goes unnoticed.
+- **Month 2 — staying informal or writing disciplined Markdown both break.** If you stay informal in chat and scratch notes, fresh sessions forget rules, repeat rejected work and claim half-tested tasks are done. If you discipline yourself with hand-kept Markdown checklists, design docs or roadmaps, renames leave broken links, copies go stale and parallel branches clash on shared files.
+- **Month 3 — the real-project breaking point.** When teams push prose tracking to the limit, the numbers show the tax: **76 Markdown files** citing 37 IDs **219 times** with **191 cross-links**; one monorepo accumulating **526 Markdown files (7.3 MB)** where the feature index changed **371 times** and the roadmap **320 times** in three months just copying status from file to file.
 
-`pmo` was built for that inflection point — when simple notes stop scaling and complex builds need one git-native source of truth.
+`pmo` was built for that inflection point — when chat and ad-hoc notes stop scaling, yet hand-maintaining dozens of Markdown docs turns into a full-time tax.
 
 ---
 

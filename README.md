@@ -24,11 +24,12 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 <a id="readme-why-pmo"></a>
 ## Why pmo
 
-**Week 1** with coding agents and a few Markdown files feels effortless.
+**Week 1** with coding agents feels effortless — just chat sessions, a `README`, maybe a few scratch notes.
 
-**Month 2** breaks quietly: you rename a feature and miss three links; two branches clash on `ROADMAP.md`; an agent in a hot context skips writing down a trade-off; next week a fresh session undoes a settled decision — while AI ships too fast to audit fifty docs by hand.
+**Month 2** breaks quietly from either direction:
 
-On one real monorepo, hand-kept plans swelled to **526 Markdown files (7.3 MB)**, with the feature index edited **371 times** and the roadmap **320 times** in three months just copying status around ([full story in PROPOSAL.md](PROPOSAL.md#proposal-the-story)).
+- **Stay informal (chat & scratch notes)?** Decisions vanish after compactions, fresh sessions undo settled trade-offs, ideas and bugs slip away, and nobody knows what was truly verified vs merely claimed.
+- **Get disciplined with hand-kept Markdown?** Renames break links, docs drift apart, parallel branches clash on shared files — on one real monorepo, those docs swelled to **526 Markdown files (7.3 MB)** with **691 status-copy edits** in three months ([full story in PROPOSAL.md](PROPOSAL.md#proposal-the-story)).
 
 Simple builds do not need `pmo`. Complex, multi-session, multi-agent builds fail silently on two fronts — **context** and **management**:
 

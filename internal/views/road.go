@@ -122,7 +122,11 @@ func (r *road) heldUp(id string) []string {
 
 // unmet reports whether an eval that must pass for a point on the road has not passed.
 func (r *road) unmet(id string) bool {
-	return slices.ContainsFunc(r.pass[id], func(eval string) bool { return !r.p.Passes(r.byID[eval].Result) })
+	return slices.ContainsFunc(r.pass[id], func(eval string) bool { return !r.evalSatisfied(r.byID[eval]) })
+}
+
+func (r *road) evalSatisfied(row index.Row) bool {
+	return r.p.Passes(row.Result) || (row.Class == "measure" && row.Result == "" && row.Value != "" && row.Proof != "")
 }
 
 // ahead reports whether a milestone or a release was called reached while something it waits for is not.

@@ -263,7 +263,7 @@ The phase of a checkpoint is read from its work, so nobody has to keep it up to 
 |---|---|
 | `planning` | no work has started |
 | `implementation` | some feature is not yet `claimed` |
-| `testing` | something is not yet `verified`, an open item blocks the checkpoint, or an `eval` that must pass is not `met` |
+| `testing` | something is not yet `verified`, an open item blocks the checkpoint, or an `eval` that must pass is not `met` (or, for a `measure` eval, recorded with value and proof) |
 | `delivery` | all of it is proven, and no release has shipped it |
 | `delivered` | a `verified` release ships it |
 
@@ -354,7 +354,7 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 
 - a `feature`, `issue`, `bug`, `task` or `screen` is `verified` and has no `proof`
 - a checkpoint is `verified` and something it delivers was not at that moment. A feature that was opened again later takes nothing from it
-- a checkpoint, milestone or release is `verified` and an `eval` that must pass for it is not `met`
+- a checkpoint, milestone or release is `verified` and an `eval` that must pass for it is not `met` (or, for a `measure` eval, recorded with value and proof)
 - an `eval` has a `result` and no `proof`
 - a feature is agreed on and open, and no checkpoint delivers it or an item it sits under. A feature with features under it is a group, and its parts are looked at one by one
 - a feature is being built, and a screen that draws it has no picked option

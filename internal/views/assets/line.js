@@ -15,9 +15,11 @@
     return h("a", { class: "node" + look(cp, at), href: hashFor({ id: cp.id }), "data-peek": cp.id, "aria-label": cp.title + ", " + done + " of " + fs.length + " verified", text: cp.number });
   }
   function held(m, at) { return h("a", { class: "held" + look(m, at), href: hashFor({ id: m.id }), "data-peek": m.id, "aria-label": m.title + (isClosed(m.status) ? ", cleared" : ", not cleared yet") }, h("span", { class: "held-in" })); }
-  // The line that leaves a checkpoint fills as its work is verified. The line that leaves a milestone is full once it is cleared.
+  // The line that leaves a checkpoint fills as its work is verified. The line that leaves a milestone is full once it is cleared,
+  // and one that names what it waits for fills as those are reached.
   function way(it) {
-    const share = it.kind === "checkpoint" ? PMO.share(it) : Number(isClosed(it.status));
+    const waits = PMO.awaited(it), cleared = waits.all.length && !isClosed(it.status) ? waits.done / waits.all.length : Number(isClosed(it.status));
+    const share = it.kind === "checkpoint" ? PMO.share(it) : cleared;
     return h("span", { class: "way-on" }, h("span", { class: "way-done", style: "width:" + share * 100 + "%" }));
   }
   function leg(it, at) {

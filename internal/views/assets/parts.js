@@ -17,6 +17,10 @@
     return top && (kids[it.id] || []).some((k) => k.kind === "feature") ? "feature group" : KINDS[it.kind] || it.kind;
   }
   function kindWord(it) { return h("span", { class: "kind", text: kindName(it) + ": " }); }
+  // An item of another level says whose it is: the page shows one level at a time, so a row from elsewhere would pass for one of its own.
+  function moduleWord(it) {
+    return PMO.MODULES.length && it.kind !== "module" && it.module !== state.module ? h("span", { class: "kind", text: PMO.levelTitle(it.module) + " · " }) : null;
+  }
   // Each stage has its own drawing and its own colour, and each priority its own colour: red is the soonest.
   function statusIcon(status) { return status ? icon("s-" + status, { title: status.replace("-", " "), cls: "st-" + status }) : h("span", { class: "icon" }); }
   function prioMark(p) { return icon(p.toLowerCase(), { title: p, cls: "pr-" + p.toLowerCase() }); }
@@ -62,7 +66,7 @@
     opts = opts || {};
     return h("a", { class: rowClass(it, opts.cls), href: hashFor({ id: it.id }), "data-id": it.id },
       labels(it, opts.said), opts.depth > 1 ? h("span", { style: "width:" + STEP * (opts.depth - 1) + "px" }) : null, opts.lead || statusIcon(it.status),
-      h("span", { class: "row-title" }, opts.kind ? kindWord(it) : null, ticks(it.title)), note(opts.note),
+      h("span", { class: "row-title" }, moduleWord(it), opts.kind ? kindWord(it) : null, ticks(it.title)), note(opts.note),
       h("span", { class: "row-meta" }, opts.meta, clip(it), when(it)));
   }
 
@@ -136,5 +140,5 @@
   // A person reads this page and never runs pmo, so an empty panel names no command.
   function empty(text) { return h("div", { class: "empty" }, h("p", { text: text })); }
 
-  Object.assign(PMO, { folded, kindName, kindWord, ticks, sentence, classOf, ISSUE_CLASSES, typeIcon, typeMark, labels, rowClass, when, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, choice, bar, head, empty });
+  Object.assign(PMO, { folded, kindName, kindWord, moduleWord, ticks, sentence, classOf, ISSUE_CLASSES, typeIcon, typeMark, labels, rowClass, when, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, choice, bar, head, empty });
 })();

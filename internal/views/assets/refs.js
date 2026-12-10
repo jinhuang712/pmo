@@ -26,7 +26,7 @@
   /* ---- the block ---- */
   function refRow(it, quote) {
     return h("a", { class: "tie" + (isOpen(it) || !it.status ? "" : " is-done"), href: hashFor({ id: it.id }), "data-peek": it.id },
-      PMO.leadOf(it), h("span", { class: "tie-title" }, PMO.kindWord(it), ticks(it.title)),
+      PMO.leadOf(it), h("span", { class: "tie-title" }, PMO.moduleWord(it), PMO.kindWord(it), ticks(it.title)),
       quote ? h("span", { class: "tie-quote", text: quote }) : null);
   }
   function relations(it) {

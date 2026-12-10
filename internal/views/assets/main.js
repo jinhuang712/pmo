@@ -7,19 +7,34 @@
   const PANELS = { roadmap: "Roadmap", goals: "Goals", features: "Features", tasks: "Tasks", issues: "Issues", decisions: "Decisions", designs: "Designs", uiux: "UI/UX", docs: "Docs" };
   const FRESH = { id: "", view: "", q: "", open: "", group: "", sort: "", pick: "" };
   // HEAD is the height of a group's name, which may lie over the top of the list.
-  const HEAD = 40;
+  const HEAD = 40, RING = 16;
   // held: the row that last kept the list in its place.
   // kept: the panel and the view on the page, which say whether the list stays where the reader left it.
   let search = null, theme = null, scope = null, kept = "", held = "";
 
   function isDark() { return state.theme ? state.theme === "dark" : dark.matches; }
-  // A project with modules can be read one module at a time.
+  // A project with modules is read one level at a time. The top left says which: the project, and after it the module.
+  // Its arrow opens the short list of them, the project first.
+  function levelRow(id) {
+    const road = DATA.items.filter((it) => it.module === id && (id ? it.kind === "checkpoint" : it.kind === "milestone")), done = road.filter((it) => PMO.isClosed(it.status)).length;
+    return h("a", { class: "toc toc-top", role: "menuitem", href: hashFor(Object.assign({}, FRESH, { module: id })), "aria-current": id === state.module ? "true" : null },
+      PMO.ring(done, road.length || 1, RING, done + " of " + road.length + (id ? " checkpoints reached" : " milestones cleared")), h("span", { class: "toc-name", text: PMO.levelTitle(id) }),
+      h("span", { class: "ties-count", text: road.length || "" }));
+  }
+  function markScope() {
+    if (!scope) { return; }
+    const open = scope.dataset.open === "true", at = PMO.byId[state.module];
+    PMO.clear(scope);
+    PMO.add(scope, [h("a", { class: "top-name", href: hashFor(Object.assign({}, FRESH, { module: "" })), text: DATA.project }),
+      at ? [h("span", { class: "level-sep", text: "/" }), h("span", { class: "level-at", text: at.title })] : null,
+      h("button", { class: "level-open", type: "button", "aria-label": "Choose the project or a module", "aria-expanded": String(open),
+        onclick: (e) => { e.stopPropagation(); scope.dataset.open = String(!open); markScope(); } }, PMO.icon("chevron")),
+      open ? h("div", { class: "level-menu", role: "menu" }, [""].concat(PMO.MODULES.map((m) => m.id)).map(levelRow)) : null]);
+  }
   function buildScope() {
-    const modules = DATA.items.filter((it) => it.kind === "module");
-    if (!modules.length) { return; }
-    scope = h("select", { class: "scope", "aria-label": "Module", onchange: () => PMO.go({ module: scope.value, id: "" }) },
-      h("option", { value: "", text: "every module" }), modules.map((m) => h("option", { value: m.id, text: m.title })));
-    top.appendChild(scope);
+    if (!PMO.MODULES.length) { top.appendChild(h("a", { class: "top-name", href: "#", text: DATA.project })); return; }
+    scope = top.appendChild(h("div", { class: "level" }));
+    document.addEventListener("click", () => { if (scope.dataset.open === "true") { scope.dataset.open = "false"; markScope(); } });
   }
   function buildTop() {
     search = h("input", { class: "search-box", type: "search", placeholder: "Search", "aria-label": "Search every item", oninput: () => {
@@ -27,7 +42,6 @@
       draw();
     } });
     theme = h("button", { class: "top-theme", type: "button", onclick: () => PMO.go({ theme: isDark() ? "light" : "dark" }) }, PMO.icon("sun", { cls: "theme-sun" }), PMO.icon("moon", { cls: "theme-moon" }));
-    top.appendChild(h("a", { class: "top-name", href: "#", text: DATA.project }));
     buildScope();
     top.appendChild(h("nav", { class: "top-nav", "aria-label": "Panels" }, Object.keys(PANELS).map((p) => h("a", { class: "tab", "data-nav": p }, PMO.icon(p), PANELS[p]))));
     top.appendChild(h("label", { class: "search" }, PMO.icon("search", { cls: "search-icon" }), search, h("kbd", { class: "search-key", text: "/" })));
@@ -40,7 +54,7 @@
       if (a.dataset.nav === state.panel) { a.setAttribute("aria-current", "page"); } else { a.removeAttribute("aria-current"); }
     });
     if (document.activeElement !== search) { search.value = state.q; }
-    if (scope) { scope.value = state.module; }
+    if (scope) { scope.dataset.open = "false"; markScope(); }
     theme.setAttribute("aria-label", isDark() ? "Use the light theme" : "Use the dark theme");
     theme.classList.toggle("is-dark", isDark());
     if (state.theme) { document.documentElement.dataset.theme = state.theme; } else { delete document.documentElement.dataset.theme; }
@@ -80,6 +94,7 @@
     markTop();
     PMO.clear(mid);
     panel.render(body);
+    PMO.moduleRows(body, state.panel);
     body.appendChild(foot());
     mid.appendChild(PMO.withContents(typeof panel.contents === "function" ? panel.contents() : panel.contents, body));
     const id = selected(panel);

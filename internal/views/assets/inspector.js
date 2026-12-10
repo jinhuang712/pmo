@@ -39,6 +39,8 @@
   function progressFacts(dl, it) {
     const group = PMO.progress(it).fs;
     fact(dl, "Status", it.status && !PMO.hasLife(it) ? [PMO.markOf(it), stateName(it)] : "");
+    const waits = PMO.awaited(it);
+    fact(dl, "Reached", waits.all.length ? [PMO.ring(waits.done, waits.all.length, RING), waits.done + " of " + waits.all.length] : "");
     fact(dl, "Verified", group.length ? [PMO.ring(PMO.verified(group), group.length, RING), PMO.verified(group) + " of " + group.length] : "");
     fact(dl, "Proof", it.proof && h("span", { class: "proof" }, ticks(it.proof)));
   }

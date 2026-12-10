@@ -35,7 +35,6 @@ pre code { background: none; padding: 0; }
 /* ---- the bar on top ---- */
 .top { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 28px; height: 52px; padding: 0 32px; background: var(--bg); border-bottom: 1px solid var(--line); }
 .top-name { font-weight: 650; letter-spacing: -.01em; }
-.scope { max-width: 160px; margin-left: -16px; font: inherit; color: var(--ink-2); background: transparent; border: 0; }
 .top-nav { display: flex; gap: 22px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .tab { display: flex; align-items: center; gap: 7px; color: var(--ink-3); }
 .tab:hover { color: var(--ink); }
@@ -284,6 +283,36 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .is-wide .is-large .shot-img { max-height: none; }
 .proof { min-width: 0; overflow-wrap: anywhere; }
 
+/* ---- the level on the top left: the project, and the module that is being read ---- */
+.level { position: relative; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.level-sep { color: var(--ink-3); }
+.level-at { font-weight: 500; }
+.level-open { display: flex; padding: 4px; margin: -4px; border-radius: 4px; color: var(--ink-3); }
+.level-open:hover, .level-open[aria-expanded="true"] { color: var(--ink); }
+.level-menu { position: absolute; left: -10px; top: 32px; z-index: 5; width: 264px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); box-shadow: 0 6px 24px rgb(0 0 0 / .1); }
+.level-menu .toc { width: 100%; margin: 0; }
+.level-menu .toc[aria-current] { background: var(--wash); }
+/* ---- what a milestone waits for: a branch for each module, and a twig for each point of its road ---- */
+.gate-open { display: flex; flex: 0 1 auto; align-items: center; gap: 12px; min-width: 0; }
+.gate-count { flex: none; color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
+.branch { margin: 4px 0 12px 4px; }
+.branch-row { display: flex; flex-wrap: wrap; gap: 0 28px; margin: 0 0 6px 4px; color: var(--ink-2); }
+.branch-name { display: inline-flex; align-items: center; gap: 10px; height: 30px; font-weight: 600; }
+.branch-row .branch-name { font-weight: 500; }
+.branch-name .ties-count { font-weight: 400; font-size: 13px; }
+.twigs { margin-left: 7px; border-left: 1.5px solid var(--rail); }
+.twig { position: relative; display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 8px 0 22px; border-radius: 0 6px 6px 0; }
+.twig::before { content: ""; position: absolute; left: 0; top: 50%; width: 14px; border-top: 1.5px solid var(--rail); }
+.twig:hover, .twig[aria-current] { background: var(--wash); }
+.twig-node { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--rail); color: var(--ink-2); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.twig-node.is-past { background: var(--verified); color: var(--bg); }
+.twig-node.is-aim { background: var(--ink); color: var(--bg); }
+/* ---- a row for each module, on the page of the project ---- */
+.head-modules { margin-top: 40px; }
+.body > .head-modules:first-child { margin-top: 0; }
+.module-row .row-title { font-weight: 600; }
+.twig.is-done .row-title { color: var(--ink-3); }
+.module-at { display: flex; align-items: center; gap: 10px; }
 /* ---- the contents on the left of a long panel, which stay while the panel moves. They look like the list of the docs. ---- */
 .with-contents { display: grid; grid-template-columns: 308px minmax(0, 1fr); gap: 0 16px; }
 .with-contents > .body { max-width: 880px; }

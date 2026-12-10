@@ -63,8 +63,12 @@
   // The main line of an item. The other states lie beside it.
   const LINE = P.statuses.filter((s) => !s.side).map((s) => s.name);
   function prio(it) { const i = P.priorities.indexOf(it.priority); return i < 0 ? P.priorities.length : i; }
-  // The items of these kinds, in the module that the reader picked, or in all of them.
-  function ofKind(...names) { return DATA.items.filter((it) => names.indexOf(it.kind) >= 0 && (!state.module || it.module === state.module)); }
+  // A project with modules is read one level at a time: the project itself, which is what lies in no module, or one module.
+  // The work is done in the modules, so their rows are never run together.
+  const MODULES = DATA.items.filter((it) => it.kind === "module");
+  function levelTitle(module) { return byId[module] ? byId[module].title : DATA.project; }
+  // The items of these kinds on the level that the reader picked.
+  function ofKind(...names) { return DATA.items.filter((it) => names.indexOf(it.kind) >= 0 && (!MODULES.length || it.module === state.module)); }
   function out(it, type) { return it.links.filter((l) => l.type === type).map((l) => byId[l.target]).filter(Boolean); }
   function into(it, type) { return (incoming[it.id] || []).filter((l) => l.type === type).map((l) => byId[l.from]).filter(Boolean); }
   // The checkpoint that a road is at: the first one that is open, or the last one when all are reached.
@@ -93,7 +97,7 @@
   }
 
   window.PMO = {
-    DATA, P, byId, kids, inverse, state, h, add, clear, readHash, hashFor, go,
+    DATA, P, byId, kids, inverse, state, h, add, clear, readHash, hashFor, go, MODULES, levelTitle,
     LINE, isClosed, isOpen, isAway, prio, ofKind, out, into, current, openFirst, dated, plural, day, moment, ago, stage, byStage, panels: {},
   };
 })();

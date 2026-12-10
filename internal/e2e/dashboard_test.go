@@ -345,3 +345,53 @@ func TestAWorktreeHasTheNameOfItsRepository(t *testing.T) {
 		t.Errorf("summary starts with %.30q, want %q", got, want)
 	}
 }
+
+// A project with modules is read one level at a time, and a milestone of the project shows the checkpoints it waits for, by module.
+func TestDashboardReadsAProjectWithModulesOneLevelAtATime(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add module "The harness" --id harness --path docs/harness
+add module "The desktop app" --id desktop --path docs/desktop
+add module "The models" --id models --path docs/models
+add checkpoint "Tools" --id tools --in harness --status verified --proof "TestTools"
+add checkpoint "Sessions" --id sessions --in harness
+add checkpoint "Composer" --id composer --in desktop
+add feature "A text box" --id text-box --in desktop
+add milestone "MVP" --id mvp
+link mvp waits-for tools
+link mvp waits-for composer
+link composer delivers text-box
+`, "batch")
+	p.pmoOK("dashboard")
+	page := filepath.Join(p.dir, "pmo.html")
+	has := func(dom, what string, want ...string) {
+		t.Helper()
+		for _, w := range want {
+			if !strings.Contains(dom, w) {
+				t.Errorf("%s lacks %q", what, w)
+			}
+		}
+	}
+	lacks := func(dom, what string, bad ...string) {
+		t.Helper()
+		for _, w := range bad {
+			if strings.Contains(dom, w) {
+				t.Errorf("%s has %q", what, w)
+			}
+		}
+	}
+	whole := dumpDOM(t, page, "")
+	// the milestone with what it waits for, by module, and a row that leads into each module
+	has(whole, "the page of the project", `class="level"`, `data-id="mvp"`, `class="gate-count">1 of 2<`, `class="twig is-done" href="#id=tools"`, `class="twig" href="#id=composer"`,
+		`class="row module-row" href="#module=harness"`, `class="row module-row" href="#module=models"`, ">Milestones<")
+	// the road of a module is not on the page of the project
+	lacks(whole, "the page of the project", `data-id="sessions"`, "<p>This project has no checkpoint yet.</p>")
+	features := dumpDOM(t, page, "panel=features")
+	has(features, "the features of the project", `class="row module-row" href="#panel=features&amp;module=desktop"`)
+	lacks(features, "the features of the project", `data-id="text-box"`, "<p>This project has no feature yet.</p>")
+	inside := dumpDOM(t, page, "module=harness&id=tools")
+	has(inside, "the page of a module", `class="level-at">The harness<`, `data-id="sessions"`, "awaited by", `class="kind">`+filepath.Base(p.dir)+` · <`)
+	lacks(inside, "the page of a module", `data-id="composer"`, `class="row module-row"`)
+	has(dumpDOM(t, page, "module=models"), "a module with no road", "<p>This module has no checkpoint yet.</p>")
+}

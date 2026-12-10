@@ -15,7 +15,8 @@ UI and UX
 ├── ❔ 5 Decisions and designs — one open column by category, with what each decision or rule affects as a tree  [why-panels]
 ├── ❔ 6 The dashboard on a phone — one column, and an item covers the list  [phone-page]
 ├── ❔ 7 The screens — each screen as its picture, with the options that were tried behind it  [uiux-panel]
-└── ❔ 8 The goals — each objective with its evals, and each task set with the evals that run on it  [goals-panel]
+├── ❔ 8 The goals — each objective with its evals, and each task set with the evals that run on it  [goals-panel]
+└── ❔ 9 The page of a project with modules — a tree of milestones whose trunk runs down, with the checkpoints each waits for, by module  [project-page]
 ```
 
 ---
@@ -188,3 +189,47 @@ Three options were drawn on 2026-12-08 with the goals of a real project: a list 
 **Draws** (1):
 
 - ✅ Goals (`goals`)
+
+---
+
+<a id="project-page"></a>
+## 9 The page of a project with modules
+
+`project-page` · ❔ claimed
+
+a tree of milestones whose trunk runs down, with the checkpoints each waits for, by module
+
+What a person sees of a project with modules, as The project has milestones and releases, which name the checkpoints of its modules (`project-line`) decided it. The pictures show the trial store of gotato with three milestones that were made up for the drawing: gotato keeps none of its own yet.
+
+The level is chosen on the top left. The first sheet drew that switch with three pages for the project:
+
+![The switch on the top left, and three options for the page of the project](design/project-tree/1-switch-and-page.jpg)
+
+The page of the project was then drawn as milestones over a lane for each module. The owner turned it down on 2026-12-10 for four faults: it is no tree, a number stands where a name should, a tie shows only under the pointer, and the whole road of every module crowds a page that is about the project.
+
+![The page that was turned down: milestones over lanes](design/project-tree/2-lanes.jpg)
+
+Three trees followed, and the owner picked A on 2026-12-10: the trunk runs down, each milestone is a knot on it, and the checkpoints it waits for hang under it by module.
+
+![Three trees for the project: A was picked](design/project-tree/3-three-trees.jpg)
+
+As built:
+
+- A milestone says how many of the points it waits for are reached. The one the project works towards is open, and the others are folded.
+- Open, a branch for each module names the module with its count, and each point is a row with the square and the number it has on its own road: green once reached, ink while its module works on it.
+- Folded, the names of the branches stand on one line with their counts.
+- Every name is written out and every tie is a line, so nothing waits for a pointer, as [A symbol or a place says what it can, and words are kept for names](DESIGNS.md#form-before-words) asks. The list of levels has one level and a line for each module, as [Choices lie open on the page, and a menu is short](DESIGNS.md#choices-lie-open) asks of a menu.
+- The roads of the modules are not on this page. A row for each module under the tree says where its road stands and leads into it.
+
+![The page of the project as built](design/screens/project.jpg)
+
+![The list of levels on the top left](design/screens/level-menu.jpg)
+
+**Files** (2):
+
+- ![level-menu.jpg](<design/screens/level-menu.jpg>)
+- ![project.jpg](<design/screens/project.jpg>)
+
+**Draws** (1):
+
+- ✅ The dashboard reads a project with modules one level at a time (`level-page`)

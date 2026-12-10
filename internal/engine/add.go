@@ -78,14 +78,15 @@ type Add struct {
 func (a Add) guarded() bool { return true }
 
 func (a Add) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
-	id, err := s.e.addItem(m, x, a)
+	id, err := s.addItem(m, x, a)
 	if err != nil {
 		return nil, err
 	}
 	return func(after *index.Index) (any, error) { return rowOf(after, id) }, nil
 }
 
-func (e *Engine) addItem(m *store.Model, x *index.Index, sp Add) (string, error) {
+func (s *session) addItem(m *store.Model, x *index.Index, sp Add) (string, error) {
+	e := s.e
 	parent, at, err := sp.Place.resolve(x, m, "")
 	if err != nil {
 		return "", err
@@ -94,7 +95,7 @@ func (e *Engine) addItem(m *store.Model, x *index.Index, sp Add) (string, error)
 	if err != nil {
 		return "", err
 	}
-	if it.Body, err = resolveRefs(x, store.NormalizeBody(sp.Body)); err != nil {
+	if it.Body, err = s.refs(x, it.ID, store.NormalizeBody(sp.Body)); err != nil {
 		return "", err
 	}
 	it.Parent = parent

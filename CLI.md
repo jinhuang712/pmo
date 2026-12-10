@@ -172,7 +172,7 @@ Prints `<id>  <files in order>`.
 <a id="cli-pmo-batch"></a>
 ### ✅ `pmo batch`
 
-Runs several commands in one step. It reads stdin, one command a line, written as on a command line without the word `pmo` and with the same quoting as a shell. An empty line and a line that starts with `#` are skipped. The commands are those that change the store: `add`, `set`, `edit`, `move`, `plan`, `link`, `unlink`, `tag`, `untag`, `attach`, `detach`, `rename` and `rm`. A body comes from `--body @<file>`, since stdin is taken.
+Runs several commands in one step. It reads stdin, one command a line, written as on a command line without the word `pmo` and with the same quoting as a shell. An empty line and a line that starts with `#` are skipped. The commands are those that change the store: `add`, `set`, `edit`, `move`, `plan`, `link`, `unlink`, `tag`, `untag`, `attach`, `detach`, `rename` and `rm`. A body comes from `--body @<file>`, since stdin is taken. A body may name an item that a later line makes: its references are checked when the batch ends, and one that still fits no item fails the line that gave the body.
 
 The store is locked, read and written once, and the docs are written once. When one command fails, nothing is written, and stderr gives the line number and the reason.
 

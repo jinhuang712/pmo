@@ -55,6 +55,48 @@ func (e *StepError) Unwrap() error { return e.Err }
 type session struct {
 	e       *Engine
 	applied Applied
+	// late holds the bodies of a batch whose references are checked when the batch ends. It is nil outside a batch.
+	late *lateRefs
+}
+
+// lateRefs are the items whose body names an item that no change of the batch has made yet, each with the
+// change that gave the body. A later change may make the item, so the reference is kept as written until the end.
+type lateRefs struct {
+	step  int
+	owing []lateRef
+}
+
+type lateRef struct {
+	step int
+	id   string
+}
+
+// refs checks every [[id]] in a body that a change gives the item id, and writes each with the full ID. In a batch,
+// a body with a reference that fits no item yet is taken as it is, and checked when the batch ends.
+func (s *session) refs(x *index.Index, id, body string) (string, error) {
+	out, err := resolveRefs(x, body)
+	if err == nil || s.late == nil {
+		return out, err
+	}
+	s.late.owing = append(s.late.owing, lateRef{step: s.late.step, id: id})
+	return out, nil
+}
+
+// settleRefs checks the bodies that a batch took as they were, now that every change is made. A reference that
+// still fits no item fails the change that gave the body. An item that a later change removed owes nothing.
+func (s *session) settleRefs(m *store.Model, x *index.Index) error {
+	for _, l := range s.late.owing {
+		it := m.Items[l.id]
+		if it == nil {
+			continue
+		}
+		body, err := resolveRefs(x, it.Body)
+		if err != nil {
+			return &StepError{Index: l.step, Err: err}
+		}
+		it.Body = body
+	}
+	return nil
 }
 
 // guard says whether a change is checked against the rules of the preset.
@@ -148,7 +190,9 @@ func (s *session) runAll(m *store.Model, x0 *index.Index, changes []Change) erro
 		}
 	}
 	defer release()
+	s.late = &lateRefs{}
 	for i, ch := range changes {
+		s.late.step = i
 		v, next, err := s.runOne(m, x, x0, ch)
 		if err != nil {
 			return &StepError{Index: i, Err: err}
@@ -157,7 +201,7 @@ func (s *session) runAll(m *store.Model, x0 *index.Index, changes []Change) erro
 		x, owned = next, true
 		s.applied.Results = append(s.applied.Results, v)
 	}
-	return nil
+	return s.settleRefs(m, x)
 }
 
 // runOne makes one change of a run, and returns what it made and the index of the model after it.

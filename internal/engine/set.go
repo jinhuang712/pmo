@@ -23,14 +23,15 @@ type Field struct{ Name, Value string }
 func (sp Set) guarded() bool { return true }
 
 func (sp Set) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
-	id, err := s.e.applySet(m, x, sp)
+	id, err := s.applySet(m, x, sp)
 	if err != nil {
 		return nil, err
 	}
 	return func(after *index.Index) (any, error) { return rowOf(after, id) }, nil
 }
 
-func (e *Engine) applySet(m *store.Model, x *index.Index, sp Set) (string, error) {
+func (s *session) applySet(m *store.Model, x *index.Index, sp Set) (string, error) {
+	e := s.e
 	id, err := x.Resolve(sp.Ref)
 	if err != nil {
 		return "", fail("%v", err)
@@ -45,7 +46,7 @@ func (e *Engine) applySet(m *store.Model, x *index.Index, sp Set) (string, error
 	followStatus(e.p, it, was)
 	followValue(it, was, sp.Fields)
 	if sp.Body != nil {
-		if it.Body, err = resolveRefs(x, store.NormalizeBody(*sp.Body)); err != nil {
+		if it.Body, err = s.refs(x, id, store.NormalizeBody(*sp.Body)); err != nil {
 			return "", err
 		}
 	}

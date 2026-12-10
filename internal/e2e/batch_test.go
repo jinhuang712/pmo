@@ -189,3 +189,41 @@ func TestBatchLaterLinesUseEarlierItemsAndQuoting(t *testing.T) {
 		t.Errorf("an empty batch: %d %q", r.code, r.out)
 	}
 }
+
+func TestBatchBodyMayNameAnItemOfALaterLine(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.write("first.md", "Read [[second-thing]] and [[third]] first.\n")
+	p.write("edit.md", "And [[fourth-thing]].\n")
+	r := p.pmoIn(strings.Join([]string{
+		"add feature 'First thing' --body @first.md",
+		"add feature 'Second thing'",
+		"add feature 'Third thing' --id third-thing",
+		"set second-thing --body @edit.md",
+		"add feature 'Fourth thing'",
+	}, "\n")+"\n", "batch")
+	if r.code != 0 {
+		t.Fatalf("exit %d\n%s", r.code, r.err)
+	}
+	// the short form of an ID is written in full, as it is outside a batch
+	if out := p.pmoOK("show", "first-thing"); !strings.Contains(out, "Read [[second-thing]] and [[third-thing]] first.") {
+		t.Errorf("show:\n%s", out)
+	}
+	if out := p.pmoOK("show", "fourth-thing"); !strings.Contains(out, "second-thing") {
+		t.Errorf("the later item must know who names it:\n%s", out)
+	}
+	if out := p.pmoOK("check"); out != "" {
+		t.Errorf("check: %s", out)
+	}
+	// an item that no line makes is refused at the line that named it, and nothing is written
+	stored := p.storeText()
+	p.write("bad.md", "Read [[no-such-thing]].\n")
+	r = p.pmoIn("add feature 'Fifth thing'\nadd feature 'Sixth thing' --body @bad.md\nadd feature 'Seventh thing'\n", "batch")
+	if r.code != 1 || !strings.Contains(r.err, "line 2:") || !strings.Contains(r.err, "[[no-such-thing]]") || p.storeText() != stored {
+		t.Errorf("exit %d, stderr %q", r.code, r.err)
+	}
+	// outside a batch a body is checked at once, as before
+	if r := p.pmo("add", "feature", "Eighth thing", "--body", "@bad.md"); r.code != 1 || !strings.Contains(r.err, "[[no-such-thing]]") {
+		t.Errorf("one command: exit %d, stderr %q", r.code, r.err)
+	}
+}

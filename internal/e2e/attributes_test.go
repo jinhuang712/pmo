@@ -185,6 +185,21 @@ func TestTagAndUntag(t *testing.T) {
 	p.pmoOK("render", "--check")
 }
 
+func TestNumberedSiblingTagsDoNotWarnAsClose(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.add("feature", "Items", "--id", "items")
+	for _, tag := range []string{"cp1", "cp2", "cp3", "cp10", "cp12", "phase-1", "phase-2", "phase-10"} {
+		if r := p.pmo("tag", "items", tag); r.code != 0 || r.err != "" {
+			t.Errorf("sibling numbered tag %s: exit %d stderr %q", tag, r.code, r.err)
+		}
+	}
+	// genuine typos still warn even when ending with a digit
+	if r := p.pmo("tag", "items", "cq1"); r.code != 0 || !strings.Contains(r.err, "cp1") {
+		t.Errorf("typo cq1 expected warning naming cp1, got exit %d %q", r.code, r.err)
+	}
+}
+
 func TestTagsMergeThroughGitAndClassConflicts(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)

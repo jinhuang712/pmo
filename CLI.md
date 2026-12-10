@@ -158,7 +158,7 @@ Prints `<id> <type> <id>`.
 <a id="cli-pmo-tag"></a>
 ### ✅ `pmo tag <id> <tag>...` · `pmo untag <id> <tag>...`
 
-Adds or removes tags. Adding one the item has, or removing one it lacks, changes nothing. When a tag is new to the project and another tag is close to it, stderr names the close one, so a slip does not make a second tag.
+Adds or removes tags. Adding one the item has, or removing one it lacks, changes nothing. When a tag is new to the project and another tag is close to it, stderr names the close one, so a slip does not make a second tag. Sibling numbered tags that differ only in their trailing digits (such as `cp1` and `cp2`, or `phase-1` and `phase-2`) are not treated as close.
 
 Prints `<id>  <tags in order>`.
 

@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/store"
@@ -118,10 +119,26 @@ const (
 )
 
 func isClose(a, b string) bool {
+	if ba, okA := numberedBase(a); okA {
+		if bb, okB := numberedBase(b); okB && ba == bb {
+			return false
+		}
+	}
 	if strings.HasPrefix(a, b) || strings.HasPrefix(b, a) {
 		return true
 	}
-	short := min(len(a), len(b))
+	short := min(utf8.RuneCountInString(a), utf8.RuneCountInString(b))
 	d := index.EditDistance(a, b)
 	return (short >= minLenForOne && d <= 1) || (short >= minLenForTwo && d <= 2)
+}
+
+func numberedBase(s string) (string, bool) {
+	i := len(s)
+	for i > 0 && s[i-1] >= '0' && s[i-1] <= '9' {
+		i--
+	}
+	if i == 0 || i == len(s) {
+		return "", false
+	}
+	return s[:i], true
 }

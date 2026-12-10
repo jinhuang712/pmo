@@ -28,8 +28,9 @@ func closest(ref string, all []Row) []Row {
 }
 
 func commonPrefix(a, b string) int {
+	ra, rb := []rune(a), []rune(b)
 	n := 0
-	for n < len(a) && n < len(b) && a[n] == b[n] {
+	for n < len(ra) && n < len(rb) && ra[n] == rb[n] {
 		n++
 	}
 	return n
@@ -37,21 +38,22 @@ func commonPrefix(a, b string) int {
 
 // EditDistance counts the single-character changes that turn a into b.
 func EditDistance(a, b string) int {
-	prev := make([]int, len(b)+1)
+	ra, rb := []rune(a), []rune(b)
+	prev := make([]int, len(rb)+1)
 	for j := range prev {
 		prev[j] = j
 	}
-	for i := 1; i <= len(a); i++ {
-		cur := make([]int, len(b)+1)
+	for i := 1; i <= len(ra); i++ {
+		cur := make([]int, len(rb)+1)
 		cur[0] = i
-		for j := 1; j <= len(b); j++ {
+		for j := 1; j <= len(rb); j++ {
 			cost := 1
-			if a[i-1] == b[j-1] {
+			if ra[i-1] == rb[j-1] {
 				cost = 0
 			}
 			cur[j] = min(prev[j]+1, cur[j-1]+1, prev[j-1]+cost)
 		}
 		prev = cur
 	}
-	return prev[len(b)]
+	return prev[len(rb)]
 }

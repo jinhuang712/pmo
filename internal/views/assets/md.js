@@ -5,8 +5,13 @@
   // The pictures that the text being drawn may show, by the address it gives them. SHORT is the longest code that is kept on one line.
   let pictures = {};
   const SHORT = 30, IMAGE = /^\[?!\[([^\]]*)\]\(([^)\s]+)\)(?:\]\(([^)\s]+)\))?$/;
-  const INLINE = /(`+[^`]+`+|\[!\[[^\]\n]*\]\([^)\s]+\)\]\([^)\s]+\)|!\[[^\]\n]*\]\([^)\s]+\)|\[\[[0-9a-z]+(?:-[0-9a-z]+)*\]\]|\[[^\]\n]+\]\([^)\s]+\)|\*\*[^*\n]+\*\*|(?<![A-Za-z0-9])__[^_\n]+__(?![A-Za-z0-9])|\*[^*\n]+\*|(?<![A-Za-z0-9])_[^_\n]+_(?![A-Za-z0-9]))/;
+  const INLINE = /(`+[^`]+`+|\[!\[[^\]\n]*\]\([^)\s]+\)\]\([^)\s]+\)|!\[[^\]\n]*\]\([^)\s]+\)|\[\[[0-9a-z]+(?:-[0-9a-z]+)*\]\]|\[[^\]\n]+\]\([^)\s]+\)|\*\*[^*\n]+\*\*|(?<![A-Za-z0-9])__[^_\n]+__(?![A-Za-z0-9])|\*[^*\n]+\*|(?<![A-Za-z0-9])_[^_\n]+_(?![A-Za-z0-9])|\x3cimg\s[^>\n]*>|<br\s*\/?>|<a\s[^>\n]*>[^\n]*?<\/a>|<(?:sub|sup|kbd|b|i|strong|em|u|s|small|mark)>[^\n]*?<\/(?:sub|sup|kbd|b|i|strong|em|u|s|small|mark)>)/;
   const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/, HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/, RULE = /^ {0,3}([-*_])( ?\1){2,}\s*$/;
+  // A doc that is also read on a code host may carry HTML. A tag on these short lists is drawn, as a node like all else, with the attributes named here.
+  // Any other tag stays text, and so does a listed tag with any other attribute, so that nothing in the store can become code.
+  const WRAPS = ["sub", "sup", "kbd", "b", "i", "strong", "em", "u", "s", "small", "mark"], BOXES = ["div", "p", "center", "details", "summary"];
+  const ATTRS = { div: ["align"], p: ["align"], details: ["open"], img: ["src", "alt", "width", "height", "align"], a: ["href"] };
+  const BOX = new RegExp("^ {0,3}<(" + BOXES.join("|") + ")((?:\\s[^>]*)?)>"), ATTR = /\s+([a-zA-Z-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/y, COMMENT = /^\s*<!--.*-->\s*$/;
   const QUOTE = /^\s*>/, ITEM = /^\s*([-*+]|\d+[.)])\s+/, TABLE_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 
   // said: the text before the reference. A sentence often names the kind itself, as "decision [[one-level]]" does.
@@ -23,10 +28,47 @@
     if (pictures[src]) { return h("img", { class: "figure", src: PMO.DATA.pictures[pictures[src]], alt: alt }); }
     return href ? h("a", { class: "ref", href: href, text: alt, rel: "noopener" }) : h("em", { text: alt });
   }
+  // The attributes of a tag by name, or null when one of them is not on the list of the tag.
+  function attrs(tag, src) {
+    const out = {}, allowed = ATTRS[tag] || [];
+    let at = 0;
+    for (ATTR.lastIndex = 0; at < src.length;) {
+      const m = ATTR.exec(src);
+      if (!m || allowed.indexOf(m[1].toLowerCase()) < 0) { return /^\s*\/?\s*$/.test(src.slice(at)) ? out : null; }
+      out[m[1].toLowerCase()] = m[2] || m[3] || m[4] || "";
+      at = ATTR.lastIndex;
+    }
+    return out;
+  }
+  // A picture in a tag is drawn like any other: one that the page holds is shown, and another is named by its words.
+  function tagImage(a) {
+    const width = /^\d+$/.test(a.width || "") ? a.width : null;
+    if (pictures[a.src]) { return h("img", { class: "figure", src: PMO.DATA.pictures[pictures[a.src]], alt: a.alt || "", width }); }
+    return a.alt ? h("em", { text: a.alt }) : null;
+  }
+  function tagPicture(src) {
+    const m = /^\x3cimg(\s[^>]*)>$/.exec(src), a = m && attrs("img", m[1]);
+    return a ? { node: tagImage(a) } : null;
+  }
+  function tagLink(src) {
+    const m = /^<a(\s[^>]*)>(.*)<\/a>$/.exec(src), a = m && attrs("a", m[1]);
+    return a && a.href ? { node: h("a", { class: "ref", href: a.href, rel: "noopener" }, inline(m[2])) } : null;
+  }
+  function tagWrap(src) {
+    const m = /^<([a-z]+)>(.*)<\/\1>$/.exec(src);
+    return m && WRAPS.indexOf(m[1]) >= 0 ? { node: h(m[1], null, inline(m[2])) } : null;
+  }
+  // A tag inside a line. What does not fit the lists comes back as the text it is.
+  function tagged(src) {
+    if (/^<br\s*\/?>$/.test(src)) { return h("br"); }
+    const drawn = tagPicture(src) || tagLink(src) || tagWrap(src);
+    return drawn ? drawn.node : src;
+  }
   function code(text) { return h("code", { class: text.length > SHORT ? null : "is-short", text: text }); }
   function piece(src, said) {
     const pic = IMAGE.exec(src);
     if (pic) { return image(pic); }
+    if (src[0] === "<") { return tagged(src); }
     return words(src, said);
   }
   function words(src, said) {
@@ -93,9 +135,33 @@
     frag.appendChild(h("p", null, inline(text.join(" "))));
     return i;
   }
+  // The line on which a block in a tag ends: the one that closes the tag, with the same tag inside it counted. -1 when it is never closed.
+  function boxEnd(lines, i, tag) {
+    const open = new RegExp("<" + tag + "[\\s>]", "g"), close = new RegExp("</" + tag + ">", "g"), count = (l, re) => (l.match(re) || []).length;
+    for (let end = i, depth = 0; end < lines.length; end++) {
+      depth += count(lines[end], open) - count(lines[end], close);
+      if (depth <= 0) { return end; }
+    }
+    return -1;
+  }
+  function boxNode(tag, a, inner) {
+    const centred = tag === "center" || (a.align || "").toLowerCase() === "center";
+    return h(tag === "center" ? "div" : tag, { class: centred ? "md-center" : null, open: "open" in a ? "" : null }, tag === "summary" ? inline(inner.trim()) : markdown(inner));
+  }
+  // A block in a tag, such as a div that centres what it holds: the lines up to the tag that closes it are drawn inside it.
+  // One that is never closed, or that has text after its end, stays a paragraph of text.
+  function box(lines, i, frag) {
+    const m = BOX.exec(lines[i]), tag = m[1], a = attrs(tag, m[2]), end = boxEnd(lines, i, tag), close = "</" + tag + ">";
+    const all = lines.slice(i, end + 1).join("\n").trim();
+    if (!a || end < 0 || !all.endsWith(close)) { return para(lines, i, frag); }
+    const inner = all.slice(m[0].trim().length, -close.length).split("\n").map((l) => l.trim()).join("\n");
+    frag.appendChild(boxNode(tag, a, inner));
+    return end + 1;
+  }
   function reader(lines, i) {
     const line = lines[i];
     if (FENCE.test(line)) { return fence; }
+    if (BOX.test(line)) { return box; }
     if (QUOTE.test(line)) { return quote; }
     if (ITEM.test(line)) { return list; }
     if (line.indexOf("|") >= 0 && i + 1 < lines.length && TABLE_RULE.test(lines[i + 1])) { return table; }
@@ -108,7 +174,7 @@
       const m = HEADING.exec(lines[i]);
       if (m) { frag.appendChild(h("h" + Math.min(6, m[1].length + 2), null, inline(m[2]))); i++; }
       else if (RULE.test(lines[i])) { frag.appendChild(h("hr")); i++; }
-      else if (!lines[i].trim()) { i++; }
+      else if (!lines[i].trim() || COMMENT.test(lines[i])) { i++; }
       else { i = reader(lines, i)(lines, i, frag); }
     }
     return frag;

@@ -33,15 +33,17 @@ type album struct {
 	shown map[string]string // the pictures that bodies show, by their path from the store
 }
 
-// bodyPicture finds a picture in a body, such as ![How it works](images/flow.png).
-var bodyPicture = regexp.MustCompile(`!\[[^\]\n]*\]\(([^)\s]+)\)`)
+// bodyPicture finds a picture in a body, such as ![How it works](images/flow.png), and one in a tag, such as
+// <img src="images/flow.png">, which a doc for a code host uses to give a picture a width.
+var bodyPicture = regexp.MustCompile(`!\[[^\]\n]*\]\(([^)\s]+)\)|<img\s[^>\n]*?src=["']([^"'\s>]+)["']`)
 
 // inBody takes in the pictures that a body shows, and gives the path of each one by the address the body has for it.
 // folder is where the doc of the body lies. A picture outside the folder of the store is left out.
 func (a *album) inBody(body, folder string) map[string]string {
 	out := map[string]string{}
 	for _, m := range bodyPicture.FindAllStringSubmatch(body, -1) {
-		p := path.Join(folder, m[1])
+		src := m[1] + m[2]
+		p := path.Join(folder, src)
 		if !filepath.IsLocal(p) {
 			continue
 		}
@@ -52,7 +54,7 @@ func (a *album) inBody(body, folder string) map[string]string {
 			delete(a.shown, p)
 			continue
 		}
-		out[m[1]] = p
+		out[src] = p
 	}
 	return out
 }

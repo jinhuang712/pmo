@@ -384,6 +384,12 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .prose > * { max-width: var(--text); }
 .prose > :is(pre, table) { width: fit-content; min-width: min(100%, var(--text)); max-width: 100%; }
 .figure { display: block; max-width: 100%; border-radius: 6px; background: #FFFFFF; }
+.figure[width] { height: auto; }
+.md-center { text-align: center; }
+.md-center .figure { margin-inline: auto; }
+.prose :is(sub, sup) { font-size: 12px; line-height: 0; }
+.prose kbd { padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; font: inherit; font-size: 12px; }
+.prose summary { cursor: pointer; font-weight: 600; }
 .prose > p:has(> .figure:only-child) { max-width: 900px; }
 .prose p, .prose ul, .prose ol, .prose pre, .prose table, .prose blockquote { margin: 0 0 12px; }
 .prose ul, .prose ol { padding-left: 20px; }

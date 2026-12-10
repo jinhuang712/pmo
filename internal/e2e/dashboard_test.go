@@ -395,3 +395,32 @@ link composer delivers text-box
 	lacks(inside, "the page of a module", `data-id="composer"`, `class="row module-row"`)
 	has(dumpDOM(t, page, "module=models"), "a module with no road", "<p>This module has no checkpoint yet.</p>")
 }
+
+// A doc that is also read on a code host carries a little HTML. The page draws the tags on its short list, and any other stays text.
+func TestDashboardDrawsTheHTMLOfADocAndNothingElse(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.write("look.png", "\x89PNG\r\n\x1a\n")
+	p.write("body.md", "<!-- a note for the writer -->\n<div align=\"center\">\n\n<img src=\"look.png\" alt=\"The look\" width=\"120\">\n\n**Bold** in the middle.\n\n"+
+		"<sub>Built with [a tool](https://example.com/tool).</sub>\n\n</div>\n\nPress <kbd>j</kbd> to move.<br>A second line, and <img src=\"gone.png\" alt=\"a picture that is not here\">.\n\n"+
+		"<details>\n<summary>More</summary>\n\nHidden words.\n\n</details>\n\n"+
+		"<img src=\"look.png\" onerror=\"document.title='pwned'\">\n\n<div onclick=\"document.title='pwned'\">\n\nstill text\n\n</div>\n\n<a href=\"javascript:document.title='pwned'\">a bad link</a> and <iframe src=\"look.png\"></iframe>\n")
+	p.pmoOK("add", "feature", "A doc with tags", "--id", "tags", "--body", "@body.md")
+	p.pmoOK("dashboard")
+	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "panel=features&id=tags")
+	for _, w := range []string{`<div class="md-center">`, `<img class="figure" src="data:image/png;base64,`, `alt="The look" width="120">`, `<strong>Bold</strong> in the middle.`,
+		`<sub>Built with <a class="ref" href="https://example.com/tool"`, `<kbd>j</kbd>`, `<br>A second line`, `<em>a picture that is not here</em>`, `<details><summary>More</summary><p>Hidden words.</p></details>`} {
+		if !strings.Contains(dom, w) {
+			t.Errorf("the page lacks %q", w)
+		}
+	}
+	// a tag with an attribute that is not on the list stays text, and a link with a script in it goes nowhere
+	for _, w := range []string{`&lt;img src="look.png" onerror=`, `&lt;div onclick=`, `&lt;iframe src="look.png"&gt;`, `<a class="ref" href="#" rel="noopener">a bad link</a>`} {
+		if !strings.Contains(dom, w) {
+			t.Errorf("the page lacks the text %q", w)
+		}
+	}
+	if strings.Contains(dom, "&lt;!-- a note for the writer") || strings.Contains(dom, "<title>pwned") || strings.Contains(dom, "<iframe") || strings.Contains(dom, "<div onclick") {
+		t.Error("the page drew what it must not")
+	}
+}

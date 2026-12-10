@@ -1,6 +1,8 @@
 package e2e
 
 import (
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -225,5 +227,31 @@ func TestNonLatinHeadingsAndUnicodeRefs(t *testing.T) {
 	}
 	if got := p.pmoOK("check"); got != "" {
 		t.Errorf("check reported problems: %q", got)
+	}
+}
+
+func TestImportRewritesOldAnchorsToSectionIDs(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	if err := os.MkdirAll(filepath.Join(p.dir, "docs"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	smells := "# Smells Spec\n\n## Code lines\n\nDetails about code lines.\n\n## When a fix counts\n\nSee [Code lines](#code-lines) and [that earlier rule](#when-a-fix-counts).\n"
+	guide := "# Guide\n\nRead [When a fix counts](smells.md#when-a-fix-counts) and [custom label](smells.md#code-lines) and [missing](smells.md#nope).\n"
+	p.write("docs/smells.md", smells)
+	p.write("docs/guide.md", guide)
+	p.pmoOK("import", "docs/smells.md", "--id", "smells")
+	p.pmoOK("import", "docs/guide.md", "--id", "guide")
+	smellsSec := p.pmoOK("show", "smells-when-a-fix-counts")
+	if !strings.Contains(smellsSec, "[[smells-code-lines]]") || !strings.Contains(smellsSec, "[that earlier rule](#smells-when-a-fix-counts)") {
+		t.Errorf("smells section anchors not rewritten:\n%s", smellsSec)
+	}
+	guideDoc := p.pmoOK("show", "guide")
+	if !strings.Contains(guideDoc, "[[smells-when-a-fix-counts]]") || !strings.Contains(guideDoc, "[custom label](smells.md#smells-code-lines)") {
+		t.Errorf("guide doc cross-file anchors not rewritten:\n%s", guideDoc)
+	}
+	r := p.pmo("check")
+	if r.code != 0 || !strings.Contains(r.err, "the body links to a heading or anchor that is missing (1): guide") {
+		t.Errorf("check expected missing anchor reminder on guide, got exit %d %q %q", r.code, r.out, r.err)
 	}
 }

@@ -152,3 +152,22 @@ link v0-2-0 waits-for mvp
 		t.Errorf("all it waits for is reached:\n%s", got)
 	}
 }
+
+func TestCheckRemindsOfBrokenMarkdownAnchors(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	if err := os.MkdirAll(filepath.Join(p.dir, "docs"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	p.write("docs/EXT.md", "# External\n\n<a id=\"here\"></a>\n\n## Details\n\ntext\n")
+	p.pmoInOK(`{"cmd":"add","args":["doc","Notes","--id","notes","--path","docs/NOTES.md"]}
+{"cmd":"add","args":["section","Real","--id","notes-real","--in","notes"],"body":"See [ext](EXT.md#details), [id](EXT.md#here), and [self](#notes-real)."}
+{"cmd":"add","args":["section","BadSelf","--id","notes-bad","--in","notes"],"body":"Broken [same](#no-such-heading)."}
+{"cmd":"add","args":["section","BadExt","--id","notes-ext","--in","notes"],"body":"Broken [ext](EXT.md#missing-anchor)."}
+`, "batch", "--jsonl")
+	got := p.reminders()
+	want := "the body links to a heading or anchor that is missing (2): notes-bad, notes-ext\n"
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}

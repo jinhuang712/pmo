@@ -2,7 +2,9 @@ package engine
 
 import (
 	"fmt"
+	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"unicode/utf8"
@@ -109,7 +111,118 @@ func (e *Engine) importInto(m *store.Model, x *index.Index, sp importSpec) (id s
 	if err := e.importSections(m, x, d, doc, used); err != nil {
 		return "", 0, nil, err
 	}
+	e.rewriteImportedAnchors(m, sp.file, d.ID)
 	return id, len(doc.sections), doc.notes, nil
+}
+
+type anchorTarget struct {
+	id, title string
+}
+
+func (e *Engine) rewriteImportedAnchors(m *store.Model, curDocPath, curDocID string) {
+	targets := e.buildImportAnchorTargets(m)
+	docDir := path.Dir(curDocPath)
+	curDoc := m.Items[curDocID]
+	var ids []string
+	ids = append(ids, curDocID)
+	if leadID := curDocID + "-lead"; m.Items[leadID] != nil {
+		ids = append(ids, leadID)
+	}
+	for _, id := range m.IDs() {
+		if ownerDoc(e.p, m, m.Items[id].Parent) == curDocID {
+			ids = append(ids, id)
+		}
+	}
+	for _, id := range ids {
+		it := m.Items[id]
+		if it == nil || it.Body == "" || curDoc == nil {
+			continue
+		}
+		it.Body = rewriteItemAnchorLinks(it.Body, curDocPath, docDir, targets)
+	}
+}
+
+func (e *Engine) buildImportAnchorTargets(m *store.Model) map[string]anchorTarget {
+	out := map[string]anchorTarget{}
+	for _, id := range m.IDs() {
+		doc := m.Items[id]
+		k, ok := e.p.Kind(doc.Kind)
+		if !ok || !k.IsDocFile() || doc.Path == "" {
+			continue
+		}
+		e.collectDocAnchors(m, doc, out)
+	}
+	return out
+}
+
+func (e *Engine) collectDocAnchors(m *store.Model, doc *store.Item, out map[string]anchorTarget) {
+	if a := store.GitHubAnchor(doc.Title); a != "" {
+		out[doc.Path+"#"+a] = anchorTarget{doc.ID, doc.Title}
+	}
+	var secs []*store.Item
+	e.walkDocSections(m, doc.ID, &secs)
+	titles := make([]string, len(secs))
+	for i, s := range secs {
+		titles[i] = s.Title
+	}
+	for i, a := range store.UniqueGitHubAnchors(titles) {
+		if a != "" {
+			out[doc.Path+"#"+a] = anchorTarget{secs[i].ID, secs[i].Title}
+		}
+	}
+}
+
+func (e *Engine) walkDocSections(m *store.Model, parent string, out *[]*store.Item) {
+	secKind := e.p.KindOfRole(preset.RoleSection)
+	var kids []*store.Item
+	for _, s := range siblingsOf(m, parent, "") {
+		if s.Kind == secKind {
+			kids = append(kids, s)
+		}
+	}
+	for _, s := range kids {
+		*out = append(*out, s)
+		e.walkDocSections(m, s.ID, out)
+	}
+}
+
+func rewriteItemAnchorLinks(body, curDocPath, docDir string, targets map[string]anchorTarget) string {
+	return store.MapMarkdownLinks(body, func(label, addr string) (string, bool) {
+		return rewriteOneAnchorLink(label, addr, curDocPath, docDir, targets)
+	})
+}
+
+func rewriteOneAnchorLink(label, addr, curDocPath, docDir string, targets map[string]anchorTarget) (string, bool) {
+	if strings.HasPrefix(addr, "/") || strings.Contains(addr, ":") {
+		return "", false
+	}
+	rawPath, frag, hasFrag := strings.Cut(addr, "#")
+	if !hasFrag || frag == "" {
+		return "", false
+	}
+	cleanPath, _, _ := strings.Cut(rawPath, "?")
+	target, ok := lookupAnchorTarget(cleanPath, frag, curDocPath, docDir, targets)
+	if !ok {
+		return "", false
+	}
+	if strings.EqualFold(strings.TrimSpace(label), strings.TrimSpace(target.title)) {
+		return "[[" + target.id + "]]", true
+	}
+	return "[" + label + "](" + cleanPath + "#" + target.id + ")", true
+}
+
+func lookupAnchorTarget(cleanPath, frag, curDocPath, docDir string, targets map[string]anchorTarget) (anchorTarget, bool) {
+	resolved := curDocPath
+	if cleanPath != "" {
+		unescPath, _ := url.PathUnescape(cleanPath)
+		resolved = path.Clean(path.Join(docDir, unescPath))
+	}
+	unescFrag, _ := url.PathUnescape(frag)
+	if t, ok := targets[resolved+"#"+unescFrag]; ok {
+		return t, true
+	}
+	t, ok := targets[resolved+"#"+strings.ToLower(unescFrag)]
+	return t, ok
 }
 
 // importID takes the ID asked for, or makes one from the file name, and checks that it is free.

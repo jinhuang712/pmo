@@ -21,3 +21,30 @@ func TestFileLinksAreThePathsABodyLinksTo(t *testing.T) {
 		}
 	}
 }
+
+func TestAnchorHelpersAndLinkMapping(t *testing.T) {
+	t.Parallel()
+	if got := GitHubAnchor("When a `fix` counts (v2)"); got != "when-a-fix-counts-v2" {
+		t.Errorf("GitHubAnchor = %q", got)
+	}
+	md := "# Title\n\n<a id=\"custom\"></a>\n\n## Repeat\n\n## Repeat\n\n```\n## Fenced\n```\n"
+	anchors := ExtractAnchors(md)
+	for _, want := range []string{"title", "custom", "repeat", "repeat-1"} {
+		if !anchors[want] {
+			t.Errorf("missing anchor %q in %v", want, anchors)
+		}
+	}
+	if anchors["fenced"] {
+		t.Errorf("fenced heading leaked into anchors: %v", anchors)
+	}
+	in := "See [Code lines](smells.md#code-lines), ![pic](a.png#x), and `[ignored](#foo)`.\n"
+	out := MapMarkdownLinks(in, func(label, addr string) (string, bool) {
+		if addr == "smells.md#code-lines" {
+			return "[[spec-code-lines]]", true
+		}
+		return "", false
+	})
+	if out != "See [[spec-code-lines]], ![pic](a.png#x), and `[ignored](#foo)`.\n" {
+		t.Errorf("MapMarkdownLinks = %q", out)
+	}
+}

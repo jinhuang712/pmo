@@ -49,8 +49,9 @@ func Reminders(x *index.Index, p *preset.Preset, dir string, read Past) ([]Remin
 		return nil, err
 	}
 	r := newRoad(p, rows, links)
+	f := newFiles(p, x, rows, dir, bodies)
 	var out []Reminder
-	for _, rule := range r.rules(rows, files{dir: dir, bodies: bodies, folders: foldersOf(rows)}, newPast(read)) {
+	for _, rule := range r.rules(rows, f, newPast(read)) {
 		if ids := matchingIDs(rows, rule.test); len(ids) > 0 {
 			out = append(out, Reminder{Text: rule.text, IDs: ids})
 		}
@@ -84,9 +85,85 @@ type rule struct {
 // files is what the reminders about files look at: the folder of the store, the bodies, and the folder of the doc
 // that each item is written in.
 type files struct {
-	dir     string
-	bodies  map[string]string
-	folders map[string]string
+	dir        string
+	bodies     map[string]string
+	folders    map[string]string
+	docIDs     map[string]string
+	pathToDoc  map[string]string
+	docAnchors map[string]map[string]bool
+	presetDocs map[string]map[string]bool
+}
+
+func newFiles(p *preset.Preset, x *index.Index, rows []index.Row, dir string, bodies map[string]string) files {
+	f := files{dir: dir, bodies: bodies, folders: foldersOf(rows), docIDs: map[string]string{},
+		pathToDoc: map[string]string{}, docAnchors: map[string]map[string]bool{}, presetDocs: map[string]map[string]bool{}}
+	f.indexDocs(p, x, rows)
+	return f
+}
+
+func (f files) indexDocs(p *preset.Preset, x *index.Index, rows []index.Row) {
+	modPaths := map[string]string{}
+	byID := map[string]index.Row{}
+	for _, r := range rows {
+		byID[r.ID] = r
+		if k, ok := p.Kind(r.Kind); ok && k.Role == preset.RoleModule && r.Path != "" {
+			modPaths[r.ID] = r.Path
+		} else if ok && k.IsDocFile() && r.Path != "" {
+			f.pathToDoc[r.Path] = r.ID
+			f.docAnchors[r.ID] = store.ExtractAnchors("# " + r.Title + "\n" + f.bodies[r.ID])
+		}
+	}
+	f.indexSectionsAndPresetDocs(p, x, rows, byID, modPaths)
+}
+
+func (f files) indexSectionsAndPresetDocs(p *preset.Preset, x *index.Index, rows []index.Row, byID map[string]index.Row, modPaths map[string]string) {
+	for _, r := range rows {
+		f.indexDocMember(p, byID, r)
+		f.indexPresetDocRow(p, x, r, modPaths)
+	}
+}
+
+func (f files) indexDocMember(p *preset.Preset, byID map[string]index.Row, r index.Row) {
+	k, ok := p.Kind(r.Kind)
+	if !ok || (!k.IsDocFile() && k.Role != preset.RoleSection && k.Role != preset.RoleLead) {
+		return
+	}
+	doc := findOwnerDoc(p, byID, r)
+	f.docIDs[r.ID] = doc
+	if doc == "" || f.docAnchors[doc] == nil {
+		return
+	}
+	f.docAnchors[doc][r.ID] = true
+	for a := range store.ExtractAnchors("# " + r.Title + "\n" + f.bodies[r.ID]) {
+		f.docAnchors[doc][a] = true
+	}
+}
+
+func (f files) indexPresetDocRow(p *preset.Preset, x *index.Index, r index.Row, modPaths map[string]string) {
+	d, _, ok := p.DocOf(r.Kind)
+	if !ok || (d.Plan && !slices.Contains(x.Writes(), d.File)) {
+		return
+	}
+	pPath := d.File
+	if r.Module != "" && modPaths[r.Module] != "" {
+		pPath = modPaths[r.Module] + "/" + d.File
+	}
+	if f.presetDocs[pPath] == nil {
+		f.presetDocs[pPath] = map[string]bool{}
+	}
+	f.presetDocs[pPath][r.ID] = true
+}
+
+func findOwnerDoc(p *preset.Preset, byID map[string]index.Row, r index.Row) string {
+	seen := map[string]bool{}
+	for cur := r; cur.ID != "" && !seen[cur.ID]; {
+		seen[cur.ID] = true
+		if k, ok := p.Kind(cur.Kind); ok && k.IsDocFile() {
+			return cur.ID
+		}
+		cur = byID[cur.EParent]
+	}
+	return ""
 }
 
 func (r *road) rules(rows []index.Row, f files, was past) []rule {
@@ -100,6 +177,7 @@ func (r *road) rules(rows []index.Row, f files, was past) []rule {
 		{"a feature is being built and its screen has no picked option", r.unpicked},
 		{"a file that hangs on the item is missing", func(row index.Row) bool { return fileGone(f.dir, row.Files) }},
 		{"the body links to a file that is missing", func(row index.Row) bool { return f.linkGone(row.ID) }},
+		{"the body links to a heading or anchor that is missing", func(row index.Row) bool { return f.anchorGone(row.ID) }},
 	}
 }
 
@@ -159,10 +237,7 @@ func (r *road) unpicked(row index.Row) bool {
 	return r.openFeature(row) && r.reached(row, stageStarted) && slices.ContainsFunc(r.drew[row.ID], undecided)
 }
 
-// linkGone reports whether the body of an item links to a file, or shows one, that is not there. A path in a body is
-// read from the folder of the doc that the item is written in, as a reader of the doc and the dashboard read it,
-// so a link breaks when its item moves to a doc in another folder. A path that leaves the folder of the store is
-// not looked at.
+// linkGone reports whether the body of an item links to a file, or shows one, that is not there.
 func (f files) linkGone(id string) bool {
 	return slices.ContainsFunc(store.FileLinks(f.bodies[id]), func(link string) bool {
 		p := path.Join(f.folders[id], link)
@@ -172,6 +247,58 @@ func (f files) linkGone(id string) bool {
 		_, err := os.Stat(filepath.Join(f.dir, filepath.FromSlash(p)))
 		return err != nil
 	})
+}
+
+func (f files) anchorGone(id string) bool {
+	return slices.ContainsFunc(store.FileLinkTargets(f.bodies[id]), func(t store.LinkTarget) bool {
+		return f.missingTargetAnchor(id, t)
+	})
+}
+
+func (f files) missingTargetAnchor(id string, t store.LinkTarget) bool {
+	if t.Fragment == "" {
+		return false
+	}
+	var anchors map[string]bool
+	if t.Path == "" {
+		anchors = f.sameDocAnchors(id)
+	} else {
+		ext := strings.ToLower(path.Ext(t.Path))
+		if ext != ".md" && ext != ".markdown" {
+			return false
+		}
+		p := path.Join(f.folders[id], t.Path)
+		if !filepath.IsLocal(filepath.FromSlash(p)) {
+			return false
+		}
+		var known bool
+		anchors, known = f.anchorsForPath(p)
+		if !known {
+			return false
+		}
+	}
+	return !anchors[t.Fragment] && !anchors[strings.ToLower(t.Fragment)]
+}
+
+func (f files) sameDocAnchors(id string) map[string]bool {
+	if docID := f.docIDs[id]; docID != "" {
+		return f.docAnchors[docID]
+	}
+	return store.ExtractAnchors(f.bodies[id])
+}
+
+func (f files) anchorsForPath(p string) (map[string]bool, bool) {
+	if docID := f.pathToDoc[p]; docID != "" {
+		return f.docAnchors[docID], true
+	}
+	if anchors := f.presetDocs[p]; anchors != nil {
+		return anchors, true
+	}
+	data, err := os.ReadFile(filepath.Clean(filepath.Join(f.dir, filepath.FromSlash(p))))
+	if err != nil {
+		return nil, false
+	}
+	return store.ExtractAnchors(string(data)), true
 }
 
 func fileGone(dir string, files []string) bool {

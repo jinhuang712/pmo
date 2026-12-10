@@ -105,6 +105,8 @@ A file is taken as it is written, so that what comes back differs only by the ge
 | `--id <id>` | gives the doc that ID. Without it, the ID is made from the file name, such as `proposal` from `PROPOSAL.md` |
 | `--in <id>` | puts the doc under that module |
 
+Any Markdown `#heading` links pointing into the imported doc or already-imported docs are rewritten automatically to `[[section-id]]` (when the link text matches the heading title) or `#section-id`.
+
 A section's ID is the doc's ID, a hyphen and the ID made from its title, cut to 40 characters. When two sections of one doc would get the same ID, the later ones get `-2`, `-3` and so on, since an import cannot ask. It fails when the file is already a generated doc, or when the doc's ID is taken.
 
 Prints `<id>  <n> sections  <path>`.
@@ -342,6 +344,7 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 - a feature is being built, and a screen that draws it has no picked option
 - a file that hangs on an item is missing
 - a body links to a file, or shows one, that is missing. A path in a body is read from the folder of the doc that the item is written in, as the doc and the dashboard read it, so a link breaks when its item moves to a doc in another folder. Addresses on the web, places in the same doc and links inside code are not looked at
+- a body links to a `#fragment` anchor in the same doc or a relative Markdown file that matches no heading or anchor there
 - git holds the store as unmerged. The reminder gives how many conflicts are left and the items they are in, and says that `pmo conflicts` lists them. A store that is unmerged can still be read and changed, so this is a reminder and not a problem
 
 The first two leave alone what has been `verified` since the store was first committed: a project that moves to pmo brings it along. Git tells them, so before that commit, and outside git, they know no past and remind of all of it.

@@ -57,15 +57,16 @@
   }
   // What a checkpoint delivers hangs on the trunk, a row each: its features, then its issues and bugs, then its tasks, and each of the last two says what it is.
   // What stops the work or stands still keeps a block with an edge, so that a problem is not read as a feature: what blocks the checkpoint, the evals, what is halted or on hold, and what is put away.
+  // The line that names what blocks the checkpoint and what is halted wears the colour of a halt, since both ask for someone to act. What is on hold asks nobody, and has none.
   function blocks(cp) {
     const { fs } = progress(cp), gone = out(cp, "delivers").filter(isAway);
-    const rows = (items) => items.map((it) => row(it, { kind: true })), look = (one, many) => ({ cls: "head-block", box: true, one, many });
+    const rows = (items) => items.map((it) => row(it, { kind: true })), look = (one, many, stops) => ({ cls: "head-block" + (stops ? " st-halted" : ""), box: true, one, many });
     const still = (s) => fs.filter((f) => f.status === s), moving = fs.filter((f) => f.status !== "on-hold" && f.status !== "halted");
     const rank = (f) => ["feature", "issue", "bug", "task"].indexOf(f.kind), work = inOrder(moving.toSorted((a, b) => rank(a) - rank(b)));
     return [
-      block(cp.id + ":blockers", icon("issues"), rows(blockers(cp)), look("blocker", "blockers")),
+      block(cp.id + ":blockers", icon("issues"), rows(blockers(cp)), look("blocker", "blockers", true)),
       PMO.goalBlocks(cp),
-      block(cp.id + ":halted", statusIcon("halted"), rows(still("halted")), look("halted")),
+      block(cp.id + ":halted", statusIcon("halted"), rows(still("halted")), look("halted", "", true)),
       block(cp.id + ":on-hold", statusIcon("on-hold"), rows(still("on-hold")), look("on hold")),
       work.map((it) => row(it, { kind: it.kind !== "feature", cls: "on-trunk" })),
       awayBlocks(cp.id, gone, (it) => row(it, { kind: true }), { cls: "head-block", box: true })];

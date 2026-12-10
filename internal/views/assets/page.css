@@ -123,6 +123,7 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .lead + .head, .bar + .head, .meter + .head { margin-top: 0; }
 /* A block under a checkpoint or under a feature sits closer to what it belongs to. */
 .head-block { min-height: 32px; margin: 0; }
+.head-block.st-halted { color: var(--halted); }
 .head-in { padding-left: 50px; }
 /* ---- the legend: what each symbol on the page means, always in sight ---- */
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 9px 32px; background: var(--wash); color: var(--ink-2); font-size: 12px; line-height: 18px; list-style: none; }

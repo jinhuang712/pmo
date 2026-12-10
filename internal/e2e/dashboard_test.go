@@ -428,3 +428,31 @@ func TestDashboardDrawsTheHTMLOfADocAndNothingElse(t *testing.T) {
 		t.Error("the page drew what it must not")
 	}
 }
+
+// What blocks a checkpoint and what is halted name their block in the colour of a halt. What is on hold has no colour.
+func TestDashboardNamesWhatStopsACheckpointInTheColourOfAHalt(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint "The step" --id the-step
+add issue "A wall" --id wall --status agreed
+add feature "Stuck" --id stuck --status halted
+add feature "Waiting" --id waiting --status on-hold
+link wall blocks the-step
+link the-step delivers stuck
+link the-step delivers waiting
+`, "batch")
+	p.pmoOK("dashboard")
+	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "")
+	for _, w := range []string{`<span>1 blocker</span>`, `<span>1 halted</span>`, `<span>1 on hold</span>`} {
+		if !strings.Contains(dom, w) {
+			t.Fatalf("the page lacks the block %q", w)
+		}
+	}
+	if n := strings.Count(dom, `<h2 class="head head-block st-halted">`); n != 2 {
+		t.Errorf("%d blocks are named in the colour of a halt, want the blockers and the halted", n)
+	}
+	if !strings.Contains(dom, `<h2 class="head head-block"><svg viewBox="0 0 16 16" width="16" height="16" class="icon st-on-hold"`) {
+		t.Error("what is on hold must have no colour")
+	}
+}

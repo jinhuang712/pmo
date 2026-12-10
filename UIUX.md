@@ -78,6 +78,10 @@ As built:
 
 ![A long road as built: the harness of the gotato trial](design/road-tree/2-built-long-road.jpg)
 
+The owner then asked whether what blocks a checkpoint and what is on hold should not have a faint colour. Three were drawn on the built page: a wash under the block, a bar on its edge, and the line of the block alone. The owner picked C on 2026-12-10: the line that names what blocks the checkpoint, and the one that names what is halted, are red, the colour of a halt. What is on hold stays as it was, since [Colour says a stage or a priority, and nothing else](DESIGNS.md#colour-has-meaning) gives a colour only to what asks someone to act.
+
+![Three options for a faint colour on what stops or holds a checkpoint: C was picked](design/road-tree/3-three-colours.jpg)
+
 **Files** (1):
 
 - ![roadmap.jpg](<design/screens/roadmap.jpg>)

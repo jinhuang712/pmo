@@ -197,7 +197,7 @@ Prints the line each command would print, in order.
 <a id="cli-pmo-rm-id"></a>
 ### ✅ `pmo rm <id>`
 
-Removes an item. It is refused while the item has children, or while another item links to it or refers to it in a body; stderr lists them. `--force` removes it anyway and leaves the links and references for `check` to report.
+Removes an item. It is refused while the item has children, or while another item links to it or refers to it in a body; stderr lists them. `--unlink` deletes its incoming and outgoing links cleanly (still refusing if it has children or any body refers to it). `--force` removes it anyway and leaves the links and references for `check` to report.
 
 Prints `removed <id>  <title>`.
 

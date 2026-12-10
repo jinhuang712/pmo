@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/index"
@@ -77,10 +78,12 @@ func resolveEnd(x *index.Index, src *store.Item, typ, ref string, op linkOp) (st
 	return "", fail("%v", err)
 }
 
-// Remove deletes an item. Unless Force is set, nothing may hold it in place. Its result is a Removed.
+// Remove deletes an item. Unless Force is set, nothing may hold it in place; Unlink removes incoming and outgoing
+// links cleanly before deleting while still refusing if it has children or is referred to in a body. Its result is a Removed.
 type Remove struct {
-	Ref   string
-	Force bool
+	Ref    string
+	Force  bool
+	Unlink bool
 }
 
 // Removed is an item that was deleted.
@@ -88,14 +91,21 @@ type Removed struct{ ID, Title string }
 
 func (r Remove) guarded() bool { return !r.Force }
 
-func (r Remove) apply(_ *session, m *store.Model, x *index.Index) (outcome, error) {
+func (r Remove) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
 	id, err := x.Resolve(r.Ref)
 	if err != nil {
 		return nil, fail("%v", err)
 	}
 	if !r.Force {
-		if err := checkRemovable(x, id); err != nil {
+		mode := removeStrict
+		if r.Unlink {
+			mode = removeUnlink
+		}
+		if err := checkRemovable(x, id, mode); err != nil {
 			return nil, err
+		}
+		if r.Unlink {
+			s.e.unlinkAll(m, id)
 		}
 	}
 	title := m.Items[id].Title
@@ -103,24 +113,58 @@ func (r Remove) apply(_ *session, m *store.Model, x *index.Index) (outcome, erro
 	return func(*index.Index) (any, error) { return Removed{ID: id, Title: title}, nil }, nil
 }
 
+type removeMode int
+
+const (
+	removeStrict removeMode = iota
+	removeUnlink
+)
+
+type blockerGroup struct {
+	what string
+	rows []index.Row
+}
+
 // checkRemovable lists what holds an item in place and refuses when there is something.
-func checkRemovable(x *index.Index, id string) error {
+func checkRemovable(x *index.Index, id string, mode removeMode) error {
 	b, err := x.RemovalBlockers(id)
 	if err != nil {
 		return err
 	}
-	if !b.Any() {
+	groups := blockerGroups(b, mode)
+	if !anyBlocker(groups) {
 		return nil
 	}
 	var msg strings.Builder
 	fmt.Fprintf(&msg, "%s is still in use; remove or change these first, or use --force:", id)
-	for _, g := range []struct {
-		what string
-		rows []index.Row
-	}{{"child", b.Children}, {"linked from", b.LinkedBy}, {"referred to by", b.ReferBy}} {
+	for _, g := range groups {
 		for _, r := range g.rows {
 			fmt.Fprintf(&msg, "\n  %s  %s  %s  %s", g.what, r.ID, r.NumberOrMark(), r.Title)
 		}
 	}
 	return fail("%s", msg.String())
+}
+
+func blockerGroups(b index.Blockers, mode removeMode) []blockerGroup {
+	if mode == removeUnlink {
+		return []blockerGroup{{"child", b.Children}, {"referred to by", b.ReferBy}}
+	}
+	return []blockerGroup{{"child", b.Children}, {"linked from", b.LinkedBy}, {"referred to by", b.ReferBy}}
+}
+
+func anyBlocker(groups []blockerGroup) bool {
+	return slices.ContainsFunc(groups, func(g blockerGroup) bool { return len(g.rows) > 0 })
+}
+
+func (e *Engine) unlinkAll(m *store.Model, id string) {
+	for _, l := range slices.Clone(m.Items[id].Links) {
+		e.unlink(m, id, l)
+	}
+	for _, otherID := range m.IDs() {
+		for _, l := range slices.Clone(m.Items[otherID].Links) {
+			if l.Target == id {
+				e.unlink(m, otherID, l)
+			}
+		}
+	}
 }

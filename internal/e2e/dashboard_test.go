@@ -255,6 +255,8 @@ func TestDashboardOfALargePlanShowsOneThingAtATime(t *testing.T) {
 add checkpoint "Far ahead" --id far-ahead
 add task "A far task" --id far-task
 link far-ahead delivers far-task
+add task "An old task" --id old-task --status verified --proof TestOld
+link first-step delivers old-task
 add feature "Drawing" --id drawing
 add feature "Edges" --id edges --in drawing
 add decision "Facts over places" --id facts
@@ -263,8 +265,10 @@ link facts shapes edges
 	p.pmoOK("dashboard")
 	page := filepath.Join(p.dir, "pmo.html")
 	for _, c := range []struct{ hash, want, not string }{
-		{"", `data-id="far-ahead"`, `data-id="far-task"`},
-		{"id=far-task", `data-id="far-task"`, ""},
+		// every open checkpoint shows its work without a press, and a reached one is folded until something of it is opened
+		{"", `data-id="far-task"`, `data-id="old-task"`},
+		{"", `data-id="far-ahead"`, `class="leg-name" href="#id=far-ahead"`},
+		{"id=old-task", `data-id="old-task"`, ""},
 		{"panel=decisions", `<h2 class="why-head"><span class="kind">feature group: </span>Drawing<span class="ties-count">1 decision</span>`, ""},
 		{"panel=decisions", `<span class="kind">feature: </span>Edges`, `class="fold"`},
 		{"panel=decisions", `<button class="toc toc-top" type="button" title="Drawing" aria-current="location"><span class="toc-name">Drawing</span>`, ""},

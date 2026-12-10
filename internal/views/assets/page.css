@@ -71,14 +71,14 @@ a.key { margin: -3px -6px; padding: 3px 6px; border-radius: 6px; }
 a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .key-num { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 /* The line that opens the roadmap. --w is the weight of the line and of the brackets. The padding leaves room for the focus ring. */
-.line { --w: 3px; --tall: 34px; position: relative; display: flex; margin: -12px -4px 40px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
-.leg { --on: var(--rail); flex: 1 0 0; min-width: min-content; }
+.line { --w: 3px; --tall: 28px; position: relative; display: flex; margin: -12px -4px 40px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
+.leg { --on: var(--rail); flex: 1 0 0; min-width: calc(var(--tall) + 8px); }
 .leg.is-past { --on: var(--verified); }
 .leg.is-aim { --on: var(--ink); }
 .leg.is-end { flex: none; }
 .run { display: flex; align-items: center; height: var(--tall); }
 .node, .held { flex: none; display: grid; place-items: center; width: var(--tall); height: var(--tall); }
-.node { border-radius: 10px; background: var(--on); color: var(--ink-2); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.node { border-radius: 8px; background: var(--on); color: var(--ink-2); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .node.is-past, .node.is-aim { color: var(--bg); }
 /* Brackets are two boxes with one side open. Their arms stay short: long ones nearly meet, and then they read as a camera frame. */
 .held { position: relative; width: calc(var(--tall) + 6px); }
@@ -88,8 +88,8 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .held::after { right: 0; border-left: 0; border-radius: 0 2px 2px 0; }
 .way-on { flex: 1 0 0; min-width: 10px; height: var(--w); background: var(--rail); }
 .way-done { display: block; height: 100%; background: var(--verified); }
-/* A name takes the room of its leg, and widens it only for a long word. The last one, which has no line after it, keeps its own width. */
-.leg-name { display: block; width: min-content; min-width: 100%; margin-top: 10px; padding-right: 12px; font-size: 13px; line-height: 18px; color: var(--ink-3); text-wrap: balance; }
+/* Only a milestone has a name on the line. It does not widen its leg, so every stop stays as wide as the next. */
+.leg-name { display: block; width: max-content; max-width: 150px; margin-top: 10px; padding-right: 12px; font-size: 13px; line-height: 18px; color: var(--ink-3); text-wrap: balance; }
 .is-end .leg-name { width: auto; max-width: 110px; padding-right: 0; }
 .is-gate .leg-name, .is-aim .leg-name { font-weight: 600; }
 .is-aim .leg-name, .leg-name:hover { color: var(--ink); }
@@ -175,13 +175,9 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .road-name { font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -.012em; margin-bottom: 28px; }
 .road + .road-name { margin-top: 40px; }
 .stop { position: relative; padding: 0 0 18px 46px; }
-.stop::before { content: ""; position: absolute; left: 13.25px; top: 36px; bottom: -2px; border-left: 1.5px dotted var(--ink-3); }
-.is-reached::before { border-left: 1.5px solid var(--line); }
+.stop::before { content: ""; position: absolute; left: 12.5px; top: 34px; bottom: -4px; border-left: 3px solid var(--rail); }
 .stop:last-child::before { display: none; }
 .stop-node { position: absolute; left: 0; top: 4px; display: grid; place-items: center; width: 28px; height: 28px; }
-.stop-num { position: absolute; font-size: 13px; font-variant-numeric: tabular-nums; }
-.is-here .stop-num { font-weight: 650; }
-.is-reached .stop-num { color: var(--ink-3); }
 
 /* The phase of a checkpoint: four marks and a name, or the tag that shipped it. */
 .phase { display: inline-flex; align-items: center; gap: 3px; }
@@ -307,6 +303,9 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .twig-node { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--rail); color: var(--ink-2); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .twig-node.is-past { background: var(--verified); color: var(--bg); }
 .twig-node.is-aim { background: var(--ink); color: var(--bg); }
+.stop-node .twig-node { width: 28px; height: 28px; border-radius: 8px; font-size: 13px; }
+/* The work of a checkpoint hangs on the trunk. */
+.on-trunk::before { content: ""; position: absolute; left: -20.5px; top: 50%; width: 22px; border-top: 1.5px solid var(--rail); }
 /* ---- a row for each module, on the page of the project ---- */
 .head-modules { margin-top: 40px; }
 .body > .head-modules:first-child { margin-top: 0; }

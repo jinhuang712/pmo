@@ -37,7 +37,7 @@ the whole road in one look: where we are, what is behind, what is ahead and how 
 | milestones as flags | ugly |
 | milestones as three kinds of box | C, changed to a small square in brackets, so that a milestone is not read as a checkpoint |
 
-What is built: a checkpoint is a solid square with its number, and a milestone is a small square in brackets. The line after a checkpoint fills as its work is verified. Green is reached, ink is where we are, and pale is ahead.
+What is built: a checkpoint is a solid square with its number, and a milestone is a small square in brackets. The line after a checkpoint fills as its work is verified. @/private/tmp/claude-501/s/563535092258/scratchpad/fix/body-line.md
 
 **Files** (3):
 
@@ -60,7 +60,7 @@ the open road first, and under each checkpoint what it delivers, what blocks it 
 
 The whole page was drawn in three directions first: A a line of stations, B a workbench with a list beside the selected item, and C a briefing in sentences. The owner picked B on 2026-12-08, and then found its first drawing to be stock dashboard parts. It was drawn again with fewer boxes, squares for the status and a symbol wherever one will do.
 
-Features, tasks, blockers and what stands still each have a block with an edge, since the owner could not tell a problem from a feature without one.
+@/private/tmp/claude-501/s/563535092258/scratchpad/fix/body-panel.md
 
 **Files** (1):
 

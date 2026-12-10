@@ -1,10 +1,10 @@
 // The roadmap: checkpoints and milestones on one road, the phase each checkpoint is in, and the work it holds.
-// The road starts where the project stands now and runs on to what is ahead, on a broken line. What is reached follows, quieter.
+// The road starts with what is open, and every open checkpoint shows its work on the trunk without a press. What is reached follows, quieter and folded.
 (function () {
   "use strict";
   const { h, add, state, hashFor, isClosed, isOpen, isAway, out, into, plural, P, MODULES, levelTitle } = PMO;
   const { row, parent, block, awayBlocks, icon, statusIcon, ring, empty, verified, place } = PMO;
-  const NODE = 28, SMALL = 16;
+  const SMALL = 16;
   const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
 
   /* ---- what a checkpoint holds, and how far it is ---- */
@@ -42,35 +42,39 @@
   }
 
   /* ---- a stop on the road ---- */
-  function node(cp) {
+  // The square of the checkpoint, as the line draws it: green once reached, ink for the one the road is at, and pale ahead.
+  function node(cp, here) {
+    const look = [isClosed(cp.status) && " is-past", cp === here && " is-aim"].find(Boolean) || "";
+    return h("span", { class: "stop-node" }, h("span", { class: "twig-node" + look, text: cp.number }));
+  }
+  function count(cp) {
     const { fs, done } = progress(cp);
-    return h("span", { class: "stop-node" }, ring(share(cp), 1, NODE, done + " of " + fs.length + " verified"), h("span", { class: "stop-num", text: cp.number }));
+    return fs.length ? h("span", { class: "gate-count", title: done + " of " + fs.length + " verified", text: done + " of " + fs.length }) : null;
   }
   function stopClass(cp, here) {
     if (cp === here) { return "stop is-here"; }
     return isClosed(cp.status) ? "stop is-reached" : "stop";
   }
-  // Each sort of item has a block of its own: what blocks the checkpoint, what stands still, its features, its issues and bugs, its tasks, and what is put away.
+  // What a checkpoint delivers hangs on the trunk, a row each: its features, then its issues and bugs, then its tasks, and each of the last two says what it is.
+  // What stops the work or stands still keeps a block with an edge, so that a problem is not read as a feature: what blocks the checkpoint, the evals, what is halted or on hold, and what is put away.
   function blocks(cp) {
     const { fs } = progress(cp), gone = out(cp, "delivers").filter(isAway);
-    const rows = (items, kind) => items.map((it) => row(it, { kind: it.kind !== kind })), look = (one, many) => ({ cls: "head-block", box: true, one, many });
+    const rows = (items) => items.map((it) => row(it, { kind: true })), look = (one, many) => ({ cls: "head-block", box: true, one, many });
     const still = (s) => fs.filter((f) => f.status === s), moving = fs.filter((f) => f.status !== "on-hold" && f.status !== "halted");
-    const wrong = (f) => f.kind === "issue" || f.kind === "bug", of = (kind, test) => rows(inOrder(moving.filter(test)), kind);
+    const rank = (f) => ["feature", "issue", "bug", "task"].indexOf(f.kind), work = inOrder(moving.toSorted((a, b) => rank(a) - rank(b)));
     return [
       block(cp.id + ":blockers", icon("issues"), rows(blockers(cp)), look("blocker", "blockers")),
       PMO.goalBlocks(cp),
       block(cp.id + ":halted", statusIcon("halted"), rows(still("halted")), look("halted")),
       block(cp.id + ":on-hold", statusIcon("on-hold"), rows(still("on-hold")), look("on hold")),
-      block(cp.id + ":features", icon("features"), of("feature", (f) => f.kind !== "task" && !wrong(f)), look("feature", "features")),
-      block(cp.id + ":issues", icon("issues"), inOrder(moving.filter(wrong)).map((it) => row(it)), look("issue", "issues")),
-      block(cp.id + ":tasks", icon("tasks"), of("task", (f) => f.kind === "task"), look("task", "tasks")),
+      work.map((it) => row(it, { kind: it.kind !== "feature", cls: "on-trunk" })),
       awayBlocks(cp.id, gone, (it) => row(it, { kind: true }), { cls: "head-block", box: true })];
   }
-  // The checkpoint the project is at shows its work, and so does one that the reader opened, itself or through something it holds. The others wait folded.
-  function isShut(cp, here) { return cp !== here && ![cp].concat(out(cp, "delivers"), out(cp, "must-pass"), out(cp, "watches"), blockers(cp)).some((it) => it.id === state.id); }
+  // An open checkpoint shows its work. A reached one waits folded, until the reader opens it, itself or through something it holds.
+  function isShut(cp) { return isClosed(cp.status) && ![cp].concat(out(cp, "delivers"), out(cp, "must-pass"), out(cp, "watches"), blockers(cp)).some((it) => it.id === state.id); }
   function stop(cp, here) {
-    const shut = isShut(cp, here);
-    const box = h("section", { class: stopClass(cp, here) }, node(cp), parent(cp, { note: cp.summary, meta: phaseMark(cp), shut }));
+    const shut = isShut(cp);
+    const box = h("section", { class: stopClass(cp, here) }, node(cp, here), parent(cp, { note: cp.summary, meta: [count(cp), phaseMark(cp)], shut }));
     if (!PMO.isFolded(cp.id, shut)) { add(box, blocks(cp)); }
     return box;
   }

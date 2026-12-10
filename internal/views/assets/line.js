@@ -1,11 +1,10 @@
-// The line that opens the roadmap. A checkpoint is a solid square with its number, and a milestone is a small square held by brackets.
+// The line that opens the roadmap, as a map of the road. A checkpoint is a solid square with its number, and a milestone is a small square held by brackets.
 // Green is reached, ink is the checkpoint the project is at and the milestone it works towards, and pale is ahead.
+// Each stop is as wide as the next, and a checkpoint has no name here: the tree under the line names it, beside the same number.
+// A milestone has no number, so it keeps its name.
 (function () {
   "use strict";
   const { h, hashFor, isClosed } = PMO;
-  // The checkpoint the project is at gets more of the line, since its progress and its name are read most.
-  const NOW_ROOM = 1.45;
-
   function look(it, at) {
     if (isClosed(it.status)) { return " is-past"; }
     return it === at.here || it === at.next ? " is-aim" : "";
@@ -23,10 +22,10 @@
     return h("span", { class: "way-on" }, h("span", { class: "way-done", style: "width:" + share * 100 + "%" }));
   }
   function leg(it, at) {
-    const gate = it.kind === "milestone", now = it === at.here, end = gate && it === at.last;
-    return h("div", { class: "leg" + look(it, at) + (gate ? " is-gate" : "") + (end ? " is-end" : ""), style: now ? "flex-grow:" + NOW_ROOM : null },
+    const gate = it.kind === "milestone", end = it === at.last;
+    return h("div", { class: "leg" + look(it, at) + (gate ? " is-gate" : "") + (end ? " is-end" : "") },
       h("div", { class: "run" }, gate ? held(it, at) : node(it, at), end ? null : way(it)),
-      h("a", { class: "leg-name", href: hashFor({ id: it.id }), "data-peek": it.id, tabindex: "-1" }, PMO.ticks(it.title)));
+      gate ? h("a", { class: "leg-name", href: hashFor({ id: it.id }), "data-peek": it.id, tabindex: "-1" }, PMO.ticks(it.title)) : null);
   }
   // road: the checkpoints and milestones in order. here: the checkpoint the project is at.
   function line(root, said, { road, here }) {

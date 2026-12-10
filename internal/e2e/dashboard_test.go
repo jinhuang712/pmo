@@ -157,10 +157,14 @@ func chrome(t *testing.T) string {
 	return ""
 }
 
+var chromeSlots = make(chan struct{}, 4)
+
 // dumpDOM runs the page in a headless browser, which shows no window, and returns the page as it stands after its code ran.
 func dumpDOM(t *testing.T, page, hash string) string {
 	t.Helper()
 	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	chromeSlots <- struct{}{}
+	defer func() { <-chromeSlots }()
 	profile := t.TempDir()
 	r := run(t.TempDir(), "", chrome(t), "--headless", "--disable-gpu", "--window-size=1440,900", "--user-data-dir="+profile, "--dump-dom", "--virtual-time-budget=500", "file://"+page+"#"+hash)
 	if r.code != 0 || !strings.Contains(r.out, "<html") {

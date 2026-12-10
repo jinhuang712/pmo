@@ -7,6 +7,7 @@ INSTALL.md merge=pmo-doc
 PHILOSOPHY.md merge=pmo-doc
 PROPOSAL.md merge=pmo-doc
 README.md merge=pmo-doc
+README_CN.md merge=pmo-doc
 UIUX.md merge=pmo-doc
 specs/ENGINE.md merge=pmo-doc
 specs/FORMAT.md merge=pmo-doc

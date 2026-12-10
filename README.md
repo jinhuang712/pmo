@@ -13,7 +13,7 @@
 
 One git-merged file (`project.pmo`) in your repository — terse CLI for AI agents, offline HTML dashboard for humans, generated Markdown for outside readers.
 
-[Why pmo](#readme-why-pmo) · [How it works](#readme-what-it-does) · [Quick start](#readme-how-to-use) · [Architecture](#readme-architecture) · [Docs](#readme-docs) · [Philosophy](PHILOSOPHY.md)
+[中文](README_CN.md) · [Why pmo](#readme-why-pmo) · [How it works](#readme-what-it-does) · [Quick start](#readme-how-to-use) · [Architecture](#readme-architecture) · [Docs](#readme-docs) · [Philosophy](PHILOSOPHY.md)
 
 ![The dashboard of pmo's own project: a line of checkpoints and milestones on top, and under it the features and work in progress](assets/dashboard.png)
 

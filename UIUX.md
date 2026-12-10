@@ -37,7 +37,9 @@ the whole road in one look: where we are, what is behind, what is ahead and how 
 | milestones as flags | ugly |
 | milestones as three kinds of box | C, changed to a small square in brackets, so that a milestone is not read as a checkpoint |
 
-What is built: a checkpoint is a solid square with its number, and a milestone is a small square in brackets. The line after a checkpoint fills as its work is verified. @/private/tmp/claude-501/s/563535092258/scratchpad/fix/body-line.md
+What is built: a checkpoint is a solid square with its number, and a milestone is a small square in brackets. The line after a checkpoint fills as its work is verified. Green is reached, ink is where we are, and pale is ahead.
+
+On 2026-12-10 the owner called the line of a road with 19 checkpoints ugly. Each stop was as wide as its name, so the squares stood at uneven gaps, the names broke into four lines, and the end of the road was cut off. With the pick of C for [The roadmap](#roadmap-panel) the line became a map: squares alone, each as wide as the next, and smaller. A checkpoint has no name on it, since the tree under the line names it beside the same number. A milestone has no number, so it keeps its name. The checkpoint the road is at no longer takes more room than the others.
 
 **Files** (3):
 
@@ -60,7 +62,21 @@ the open road first, and under each checkpoint what it delivers, what blocks it 
 
 The whole page was drawn in three directions first: A a line of stations, B a workbench with a list beside the selected item, and C a briefing in sentences. The owner picked B on 2026-12-08, and then found its first drawing to be stock dashboard parts. It was drawn again with fewer boxes, squares for the status and a symbol wherever one will do.
 
-@/private/tmp/claude-501/s/563535092258/scratchpad/fix/body-panel.md
+Features, tasks, blockers and what stands still each had a block with an edge, since the owner could not tell a problem from a feature without one.
+
+On 2026-12-10 the owner saw the road of a module with 19 checkpoints and called it ugly: all but one checkpoint stood folded, and the numbers of the open ones jumped. A tree that stands open is better, the owner said. Three open trees were drawn, and the owner picked C: what is open comes first, under a line of squares.
+
+![Three options for the road of a module as an open tree: C was picked](design/road-tree/1-three-open-trees.jpg)
+
+As built:
+
+- Every open checkpoint shows its work without a press, and a reached one is one quiet line until it is opened.
+- A checkpoint is the solid square of [A checkpoint is a solid square with its number, and a milestone is a small square in brackets](DESIGNS.md#road-symbols) with its number, on a trunk that is one solid line.
+- What a checkpoint delivers hangs on the trunk, a row each: features first, then issues and bugs, then tasks, the open ones before the done. An issue, a bug and a task say what they are in a word, as [Away from its own panel, an item says in a word what it is](DESIGNS.md#kind-in-words) asks, which is what tells a problem from a feature now.
+- What stops the work or stands still keeps its block with an edge, as [An item that stands still has a block of its own](DESIGNS.md#side-states-apart) asks: what blocks the checkpoint, the evals, what is halted or on hold, and what is put away.
+- The head of a checkpoint says how many of its items are verified, before the marks of its phase.
+
+![A long road as built: the harness of the gotato trial](design/road-tree/2-built-long-road.jpg)
 
 **Files** (1):
 

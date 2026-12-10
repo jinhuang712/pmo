@@ -25,6 +25,7 @@ func names(re *regexp.Regexp, text string) map[string]bool {
 // Every symbol in the list of a panel stands in the legend, and a row says its type with the symbol alone.
 func TestDashboardHasALegendOfItsSymbols(t *testing.T) {
 	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
 	p := goalsProject(t)
 	p.pmoInOK(`
 add feature "Look inside" --class magical --priority P1
@@ -35,25 +36,28 @@ add issue "Odd"
 	p.pmoOK("dashboard")
 	page := filepath.Join(p.dir, "pmo.html")
 	for _, hash := range []string{"panel=roadmap", "panel=goals", "panel=features", "panel=features&view=board", "panel=issues", "panel=tasks"} {
-		dom := dumpDOM(t, page, hash)
-		_, rest, _ := strings.Cut(dom, `id="mid"`)
-		list, rest, _ := strings.Cut(rest, `id="side"`)
-		_, legend, _ := strings.Cut(rest, `id="legend"`)
-		legend, _, _ = strings.Cut(legend, "</ul>")
-		means := names(meansRe, legend)
-		if len(means) < 2 {
-			t.Errorf("#%s has no legend", hash)
-		}
-		for sym := range names(symbolRe, list) {
-			if !means[sym] {
-				t.Errorf("#%s: the legend does not say what %s means", hash, sym)
+		t.Run(hash, func(t *testing.T) {
+			t.Parallel()
+			dom := dumpDOM(t, page, hash)
+			_, rest, _ := strings.Cut(dom, `id="mid"`)
+			list, rest, _ := strings.Cut(rest, `id="side"`)
+			_, legend, _ := strings.Cut(rest, `id="legend"`)
+			legend, _, _ = strings.Cut(legend, "</ul>")
+			means := names(meansRe, legend)
+			if len(means) < 2 {
+				t.Errorf("#%s has no legend", hash)
 			}
-		}
-		if typeWordRe.MatchString(list) {
-			t.Errorf("#%s says a type in a word beside its symbol", hash)
-		}
-		if strings.HasPrefix(hash, "panel=features") && !means["t-magical"] {
-			t.Errorf("#%s does not show the type of a feature", hash)
-		}
+			for sym := range names(symbolRe, list) {
+				if !means[sym] {
+					t.Errorf("#%s: the legend does not say what %s means", hash, sym)
+				}
+			}
+			if typeWordRe.MatchString(list) {
+				t.Errorf("#%s says a type in a word beside its symbol", hash)
+			}
+			if strings.HasPrefix(hash, "panel=features") && !means["t-magical"] {
+				t.Errorf("#%s does not show the type of a feature", hash)
+			}
+		})
 	}
 }

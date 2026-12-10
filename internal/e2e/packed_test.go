@@ -10,6 +10,7 @@ import (
 // packedFixture is the fixture with its store upgraded to the packed form.
 func packedFixture(t *testing.T) *fixture {
 	t.Helper()
+	skipIfPacked(t, "already exercises packed stores directly")
 	fx := newFixture(t)
 	fx.pmoOK("link", fx.c1, "delivers", fx.f11)
 	fx.pmoInOK("A body.\n== a line that looks like an item\n", "set", fx.f2, "--body", "-")

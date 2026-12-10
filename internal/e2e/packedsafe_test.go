@@ -99,6 +99,7 @@ func flipAt(s string, i int) string {
 // A write that is killed part way leaves the store as it was, or as the write made it, and never between.
 func TestAWriteCutShortLeavesTheOldFile(t *testing.T) {
 	t.Parallel()
+	skipIfPacked(t, "already exercises packed stores directly")
 	p := packedCopy(t, synth.Store(synth.Spec{Modules: 2, Docs: 120, Items: 2500, BodyBytes: 1300}))
 	start := time.Now()
 	p.pmoOK("set", "doc-0007", "title=Timed")

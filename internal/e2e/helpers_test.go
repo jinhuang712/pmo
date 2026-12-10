@@ -16,13 +16,34 @@ import (
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
-var pmoBin string
+var (
+	pmoBin          string
+	releaseCacheDir string
+)
 
 func TestMain(m *testing.M) {
 	os.Exit(buildAndRun(m))
 }
 
 func buildAndRun(m *testing.M) int {
+	defer func() {
+		if releaseCacheDir != "" {
+			_ = os.RemoveAll(releaseCacheDir)
+		}
+	}()
+	if bin := strings.TrimSpace(os.Getenv("PMO_TEST_BIN")); bin != "" {
+		abs, err := filepath.Abs(filepath.Clean(bin))
+		if err != nil {
+			panic(err)
+		}
+		abs = filepath.Clean(abs)
+		info, err := os.Stat(abs) // #nosec G703 -- PMO_TEST_BIN explicitly selects the prebuilt binary under test
+		if err != nil || info.IsDir() || info.Mode()&0o111 == 0 {
+			panic("PMO_TEST_BIN must point to an executable binary: " + bin)
+		}
+		pmoBin = abs
+		return m.Run()
+	}
 	dir, err := os.MkdirTemp("", "pmo-e2e-")
 	if err != nil {
 		panic(err)
@@ -144,6 +165,15 @@ func (p *project) textOnly(reason string) {
 	p.t.Helper()
 	if packedRun() {
 		p.t.Skip("text form only: " + reason)
+	}
+}
+
+// skipIfPacked skips a test under PMO_E2E_PACKED=1 when the packed store form makes no difference or is already
+// tested directly in normal runs.
+func skipIfPacked(t *testing.T, reason string) {
+	t.Helper()
+	if packedRun() {
+		t.Skip("skipped under PMO_E2E_PACKED=1: " + reason)
 	}
 }
 

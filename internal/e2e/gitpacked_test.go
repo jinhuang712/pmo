@@ -8,6 +8,7 @@ import (
 // newPackedMergeFixture is the merge fixture with its store packed and committed.
 func newPackedMergeFixture(t *testing.T) *mergeFixture {
 	t.Helper()
+	skipIfPacked(t, "already exercises packed stores directly")
 	m := newMergeFixture(t)
 	if !m.isPacked() {
 		m.pmoOK("upgrade")

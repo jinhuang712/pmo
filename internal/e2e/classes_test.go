@@ -70,6 +70,7 @@ func TestDashboardGroupsIssuesByClassAndByPriority(t *testing.T) {
 // The list follows the filter, the grouping and the sorting that its address names.
 func TestDashboardArrangesAList(t *testing.T) {
 	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
 	p := newProject(t)
 	p.pmoInOK(classesSetup+`
 add checkpoint "First light"
@@ -88,9 +89,12 @@ link it-broke blocks first-light
 		"panel=issues&group=status&sort=title":                        "Idea: | It broke | No hurry | Which way to go | Write it down | Verified: | Old talk",
 		"panel=issues&group=nothing&sort=nothing&pick=nothing&view=x": "Discussion: | Which way to go | Bug: | It broke | Todo: | Write it down | No hurry | 1 verified: | Old talk",
 	} {
-		if got := issueOrder(dumpDOM(t, page, hash)); got != want {
-			t.Errorf("#%s\n got %s\nwant %s", hash, got, want)
-		}
+		t.Run(hash, func(t *testing.T) {
+			t.Parallel()
+			if got := issueOrder(dumpDOM(t, page, hash)); got != want {
+				t.Errorf("#%s\n got %s\nwant %s", hash, got, want)
+			}
+		})
 	}
 }
 
@@ -99,6 +103,7 @@ var keyRe = regexp.MustCompile(`<a class="key( is-off)?"[^>]*>.*?data-sym="([^"]
 // The numbers that filter a list: each says what the list would show of it, and a pale one is left out.
 func TestDashboardFiltersByItsNumbers(t *testing.T) {
 	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
 	p := newProject(t)
 	p.pmoInOK(classesSetup, "batch")
 	p.pmoOK("dashboard")
@@ -109,17 +114,20 @@ func TestDashboardFiltersByItsNumbers(t *testing.T) {
 		"panel=issues&pick=status.verified": "(p0 0), (p1 0), (p2 0), (p9 0), discussion 1, (bug 0), (todo 0), (s-idea 4), s-verified 1",
 		"panel=issues&open=1":               "p0 1, p1 1, p2 1, p9 1, discussion 1, bug 1, todo 2, s-idea 4, (s-verified 0)",
 	} {
-		var got []string
-		for _, m := range keyRe.FindAllStringSubmatch(dumpDOM(t, page, hash), -1) {
-			key := m[2] + " " + m[3]
-			if m[1] != "" {
-				key = "(" + key + ")"
+		t.Run(hash, func(t *testing.T) {
+			t.Parallel()
+			var got []string
+			for _, m := range keyRe.FindAllStringSubmatch(dumpDOM(t, page, hash), -1) {
+				key := m[2] + " " + m[3]
+				if m[1] != "" {
+					key = "(" + key + ")"
+				}
+				got = append(got, key)
 			}
-			got = append(got, key)
-		}
-		if strings.Join(got, ", ") != want {
-			t.Errorf("#%s\n got %s\nwant %s", hash, strings.Join(got, ", "), want)
-		}
+			if strings.Join(got, ", ") != want {
+				t.Errorf("#%s\n got %s\nwant %s", hash, strings.Join(got, ", "), want)
+			}
+		})
 	}
 }
 

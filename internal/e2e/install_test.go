@@ -1,29 +1,92 @@
 package e2e
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 )
 
 // releaseVersion is the version that the test release is built as.
 const releaseVersion = "9.8.7"
 
-// builtRelease builds the archives of a release as the release workflow does, and lays them out as install.sh
-// finds them: <folder>/<version>/<file>. It gives the address of the folder.
+var (
+	releaseCacheOnce sync.Once
+	releaseCacheRoot string
+	releaseCacheErr  error
+)
+
+// cachedRelease builds the archives of a release once per test process so tests do not repeat 4 cross-builds.
+func cachedRelease() (root, dist string, err error) {
+	releaseCacheOnce.Do(func() {
+		releaseCacheRoot, releaseCacheErr = moduleRoot()
+		if releaseCacheErr != nil {
+			return
+		}
+		dir, err := os.MkdirTemp("", "pmo-e2e-release-")
+		if err != nil {
+			releaseCacheErr = err
+			return
+		}
+		releaseCacheDir = dir
+		distDir := filepath.Join(dir, releaseVersion)
+		env := append(os.Environ(), "PMO_DIST="+distDir)
+		if r := runEnv(releaseCacheRoot, env, filepath.Join(releaseCacheRoot, "scripts", "build-release.sh"), releaseVersion); r.code != 0 {
+			releaseCacheErr = os.ErrInvalid
+			panic("build-release.sh: " + r.out + r.err)
+		}
+	})
+	if releaseCacheErr != nil {
+		return "", "", releaseCacheErr
+	}
+	return releaseCacheRoot, filepath.Join(releaseCacheDir, releaseVersion), nil
+}
+
+// builtRelease copies the cached release archives into a per-test directory so destructive checksum tests stay isolated.
 func builtRelease(t *testing.T) (root, releases string) {
 	t.Helper()
-	root, err := moduleRoot()
+	skipIfPacked(t, "release archive install does not depend on packed store")
+	root, srcDist, err := cachedRelease()
 	if err != nil {
 		t.Fatal(err)
 	}
 	releases = t.TempDir()
-	env := append(os.Environ(), "PMO_DIST="+filepath.Join(releases, releaseVersion))
-	if r := runEnv(root, env, filepath.Join(root, "scripts", "build-release.sh"), releaseVersion); r.code != 0 {
-		t.Fatalf("build-release.sh: %s%s", r.out, r.err)
+	dstDist := filepath.Join(releases, releaseVersion)
+	if err := os.MkdirAll(dstDist, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(srcDist)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, ent := range entries {
+		if ent.IsDir() {
+			continue
+		}
+		if err := copyFile(filepath.Join(srcDist, ent.Name()), filepath.Join(dstDist, ent.Name())); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return root, releases
+}
+
+func copyFile(src, dst string) error {
+	in, err := os.Open(filepath.Clean(src))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = in.Close() }()
+	out, err := os.Create(filepath.Clean(dst))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = out.Close() }()
+	if _, err := io.Copy(out, in); err != nil {
+		return err
+	}
+	return out.Close()
 }
 
 // install runs install.sh against a folder of releases, and gives what it said and the folder it installed in.

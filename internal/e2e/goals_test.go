@@ -73,6 +73,7 @@ func TestACheckpointWaitsForTheEvalsThatMustPass(t *testing.T) {
 
 func TestDashboardShowsTheGoalsAndTheTaskSets(t *testing.T) {
 	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
 	p := goalsProject(t)
 	p.pmoOK("dashboard")
 	page := filepath.Join(p.dir, "pmo.html")
@@ -82,12 +83,15 @@ func TestDashboardShowsTheGoalsAndTheTaskSets(t *testing.T) {
 		"id=fast":                   {"1 eval must pass", "1 eval watched"},
 		"id=speed":                  {`<dt class="fact-name">Target</dt><dd class="fact-value">50 ms</dd>`, "must pass for"},
 	} {
-		dom := dumpDOM(t, page, hash)
-		for _, want := range wants {
-			if !strings.Contains(dom, want) {
-				t.Errorf("#%s lacks %q", hash, want)
+		t.Run(hash, func(t *testing.T) {
+			t.Parallel()
+			dom := dumpDOM(t, page, hash)
+			for _, want := range wants {
+				if !strings.Contains(dom, want) {
+					t.Errorf("#%s lacks %q", hash, want)
+				}
 			}
-		}
+		})
 	}
 }
 

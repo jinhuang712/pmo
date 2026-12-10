@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -159,8 +160,9 @@ func chrome(t *testing.T) string {
 // dumpDOM runs the page in a headless browser, which shows no window, and returns the page as it stands after its code ran.
 func dumpDOM(t *testing.T, page, hash string) string {
 	t.Helper()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
 	profile := t.TempDir()
-	r := run(t.TempDir(), "", chrome(t), "--headless", "--disable-gpu", "--window-size=1440,900", "--user-data-dir="+profile, "--dump-dom", "--virtual-time-budget=5000", "file://"+page+"#"+hash)
+	r := run(t.TempDir(), "", chrome(t), "--headless", "--disable-gpu", "--window-size=1440,900", "--user-data-dir="+profile, "--dump-dom", "--virtual-time-budget=500", "file://"+page+"#"+hash)
 	if r.code != 0 || !strings.Contains(r.out, "<html") {
 		t.Fatalf("chrome: exit %d\n%s", r.code, r.err)
 	}
@@ -195,22 +197,32 @@ func TestDashboardPageRunsInABrowserAndRunsNothingFromTheStore(t *testing.T) {
 	}
 	// each view draws, and a hash selects the filters
 	for _, hash := range []string{"", "panel=features", "panel=features&view=board", "panel=features&view=matrix", "panel=tasks", "panel=issues", "panel=decisions", "panel=designs", "panel=uiux", "panel=docs", "panel=search&q=ux"} {
-		if dom := dumpDOM(t, page, hash); !regexp.MustCompile(`data-ready="\d+"`).MatchString(dom) {
-			t.Errorf("view %q did not draw", hash)
+		t.Run("view/"+hash, func(t *testing.T) {
+			t.Parallel()
+			if dom := dumpDOM(t, page, hash); !regexp.MustCompile(`data-ready="\d+"`).MatchString(dom) {
+				t.Errorf("view %q did not draw", hash)
+			}
+		})
+	}
+	t.Run("search-merge", func(t *testing.T) {
+		t.Parallel()
+		found := dumpDOM(t, page, "panel=search&q=merge")
+		if !strings.Contains(found, `data-id="merge-docs"`) || strings.Contains(found, `data-id="push-back"`) {
+			t.Error("the search in the hash was not made")
 		}
-	}
-	found := dumpDOM(t, page, "panel=search&q=merge")
-	if !strings.Contains(found, `data-id="merge-docs"`) || strings.Contains(found, `data-id="push-back"`) {
-		t.Error("the search in the hash was not made")
-	}
-	inLib := dumpDOM(t, page, "panel=features&module=lib")
-	if !strings.Contains(inLib, `data-id="lib-feature"`) || strings.Contains(inLib, `data-id="push-back"`) {
-		t.Error("the module in the hash was not applied")
-	}
+	})
+	t.Run("module-lib", func(t *testing.T) {
+		t.Parallel()
+		inLib := dumpDOM(t, page, "panel=features&module=lib")
+		if !strings.Contains(inLib, `data-id="lib-feature"`) || strings.Contains(inLib, `data-id="push-back"`) {
+			t.Error("the module in the hash was not applied")
+		}
+	})
 }
 
 func TestDashboardShowsTheNewKindsWithTheirPicturesAndTimes(t *testing.T) {
 	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
 	p := roadProject(t)
 	p.write("look.png", "\x89PNG\r\n\x1a\n")
 	p.pmoInOK(`
@@ -234,14 +246,18 @@ attach the-roadmap look.png
 		"id=release-0-1-0":        `<time class="when" title="changed `,
 		"panel=decisions&id=gone": "No item has the ID gone.",
 	} {
-		if dom := dumpDOM(t, page, hash); !strings.Contains(dom, want) {
-			t.Errorf("#%s lacks %q", hash, want)
-		}
+		t.Run(hash, func(t *testing.T) {
+			t.Parallel()
+			if dom := dumpDOM(t, page, hash); !strings.Contains(dom, want) {
+				t.Errorf("#%s lacks %q", hash, want)
+			}
+		})
 	}
 }
 
 func TestDashboardOfALargePlanShowsOneThingAtATime(t *testing.T) {
 	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
 	p := roadProject(t)
 	if err := os.Mkdir(filepath.Join(p.dir, "docs"), 0o750); err != nil {
 		t.Fatal(err)
@@ -264,7 +280,7 @@ link facts shapes edges
 `, "batch")
 	p.pmoOK("dashboard")
 	page := filepath.Join(p.dir, "pmo.html")
-	for _, c := range []struct{ hash, want, not string }{
+	for i, c := range []struct{ hash, want, not string }{
 		// every open checkpoint shows its work without a press, and a reached one is folded until something of it is opened
 		{"", `data-id="far-task"`, `data-id="old-task"`},
 		{"", `data-id="far-ahead"`, `class="leg-name" href="#id=far-ahead"`},
@@ -280,10 +296,13 @@ link facts shapes edges
 		{"panel=docs&id=guide", "<em>a badge</em>", `src="https:`},
 		{"panel=docs", `<h2 class="folder-name">Docs<span class="ties-count">2</span></h2>`, ""},
 	} {
-		dom := dumpDOM(t, page, c.hash)
-		if !strings.Contains(dom, c.want) || (c.not != "" && strings.Contains(dom, c.not)) {
-			t.Errorf("#%s: want %q and not %q", c.hash, c.want, c.not)
-		}
+		t.Run(fmt.Sprintf("%d", i), func(t *testing.T) {
+			t.Parallel()
+			dom := dumpDOM(t, page, c.hash)
+			if !strings.Contains(dom, c.want) || (c.not != "" && strings.Contains(dom, c.not)) {
+				t.Errorf("#%s: want %q and not %q", c.hash, c.want, c.not)
+			}
+		})
 	}
 }
 

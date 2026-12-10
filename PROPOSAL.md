@@ -17,6 +17,18 @@ pmo keeps each fact once, as an item in one file of the repository, and writes t
 
 ---
 
+<a id="proposal-the-story"></a>
+## How it starts — and how it quietly breaks
+
+- **Day 1 — spreadsheets and Markdown feel great.** Before structured trackers existed, teams ran projects on spreadsheets and scattered docs too: zero setup, instant clarity. Starting an AI-assisted build with a chat window and two Markdown files feels the exact same way.
+- **Week 3 — hot-context laziness leaves silent gaps.** The build moves fast. While a session's context is hot, the agent has no immediate incentive to pause and record trade-offs, rejected paths or half-finished follow-ups. Because AI writes ten times more code and prose than a human can read file by file, missing context goes completely unnoticed.
+- **Month 2 — rot, drift and parallel clashes surface.** You rename a feature, split a module, and run two agents on parallel branches. Links break silently, `ROADMAP.md` collides on every merge, two docs disagree on what is done, and a fresh session innocently refactors code back into a pitfall you rejected a month ago.
+- **Month 3 — the real-project breaking point.** In real projects tracked in prose, the numbers tell the story: **76 Markdown files** citing 37 IDs **219 times** with **191 cross-links**; one monorepo accumulating **526 Markdown files (7.3 MB)** where the feature index changed **371 times** and the roadmap **320 times** in three months just mirroring status from file to file.
+
+`pmo` was built for that inflection point — when simple notes stop scaling and complex builds need one git-native source of truth.
+
+---
+
 <a id="proposal-why-it-should-exist"></a>
 ## Why it should exist
 

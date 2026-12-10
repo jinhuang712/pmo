@@ -24,9 +24,13 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 <a id="readme-why-pmo"></a>
 ## Why pmo
 
-Simple builds do not need `pmo`. A single-session script or weekend prototype is lighter in plain Markdown and chat.
+**Week 1** with coding agents and a few Markdown files feels effortless.
 
-Complex, multi-session, multi-agent builds fail silently on two fronts — **context** and **management**:
+**Month 2** breaks quietly: you rename a feature and miss three links; two branches clash on `ROADMAP.md`; an agent in a hot context skips writing down a trade-off; next week a fresh session undoes a settled decision — while AI ships too fast to audit fifty docs by hand.
+
+On one real monorepo, hand-kept plans swelled to **526 Markdown files (7.3 MB)**, with the feature index edited **371 times** and the roadmap **320 times** in three months just copying status around ([full story in PROPOSAL.md](PROPOSAL.md#proposal-the-story)).
+
+Simple builds do not need `pmo`. Complex, multi-session, multi-agent builds fail silently on two fronts — **context** and **management**:
 
 ### Context failures
 

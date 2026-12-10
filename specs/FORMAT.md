@@ -198,6 +198,7 @@ link: delivers writing-the-docs
 **Settings.** The lines between the first line and the first item are the settings of the project. They are written as fields are, with one empty line between two of them.
 
 - `write: <file>` names a doc of the plan that the project wants as a file, such as `ROADMAP.md`. The key may repeat.
+- `translations: <file>` names a JSON translation file for the dashboard, relative to the store, such as `docs/zh-CN.json`. At most one `translations` setting may be present.
 - Settings are written in this order: every `write` sorted by value, then every unknown key sorted by key and value.
 - A setting the reader does not know is kept and written back unchanged.
 - A setting stands before the first item. In version 2 an item may not hold the key `write`, so a setting written after the first item is refused and not taken for a field.

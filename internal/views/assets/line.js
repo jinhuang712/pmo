@@ -4,16 +4,16 @@
 // A milestone has no number, so it keeps its name.
 (function () {
   "use strict";
-  const { h, hashFor, isClosed } = PMO;
+  const { h, hashFor, isClosed, t } = PMO;
   function look(it, at) {
     if (isClosed(it.status)) { return " is-past"; }
     return it === at.here || it === at.next ? " is-aim" : "";
   }
   function node(cp, at) {
     const { fs, done } = PMO.progress(cp);
-    return h("a", { class: "node" + look(cp, at), href: hashFor({ id: cp.id }), "data-peek": cp.id, "aria-label": cp.title + ", " + done + " of " + fs.length + " verified", text: cp.number });
+    return h("a", { class: "node" + look(cp, at), href: hashFor({ id: cp.id }), "data-peek": cp.id, "aria-label": t("road.node_aria", "{title}, {done} of {total} verified", { title: cp.title, done, total: fs.length }), text: cp.number });
   }
-  function held(m, at) { return h("a", { class: "held" + look(m, at), href: hashFor({ id: m.id }), "data-peek": m.id, "aria-label": m.title + (isClosed(m.status) ? ", cleared" : ", not cleared yet") }, h("span", { class: "held-in" })); }
+  function held(m, at) { return h("a", { class: "held" + look(m, at), href: hashFor({ id: m.id }), "data-peek": m.id, "aria-label": m.title + (isClosed(m.status) ? t("road.gate_cleared_suffix", ", cleared") : t("road.gate_not_cleared_suffix", ", not cleared yet")) }, h("span", { class: "held-in" })); }
   // The line that leaves a checkpoint fills as its work is verified. The line that leaves a milestone is full once it is cleared,
   // and one that names what it waits for fills as those are reached.
   function way(it) {

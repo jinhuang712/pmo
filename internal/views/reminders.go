@@ -51,17 +51,28 @@ func Reminders(x *index.Index, p *preset.Preset, dir string, read Past) ([]Remin
 	r := newRoad(p, rows, links)
 	var out []Reminder
 	for _, rule := range r.rules(rows, files{dir: dir, bodies: bodies, folders: foldersOf(rows)}, newPast(read)) {
-		var ids []string
-		for _, row := range rows {
-			if rule.test(row) {
-				ids = append(ids, row.ID)
-			}
-		}
-		if len(ids) > 0 {
+		if ids := matchingIDs(rows, rule.test); len(ids) > 0 {
 			out = append(out, Reminder{Text: rule.text, IDs: ids})
 		}
 	}
-	return out, nil
+	return append(out, settingReminders(x, dir)...), nil
+}
+
+func matchingIDs(rows []index.Row, test func(index.Row) bool) []string {
+	var ids []string
+	for _, row := range rows {
+		if test(row) {
+			ids = append(ids, row.ID)
+		}
+	}
+	return ids
+}
+
+func settingReminders(x *index.Index, dir string) []Reminder {
+	if i18n := x.I18n(); i18n != "" && fileGone(dir, []string{i18n}) {
+		return []Reminder{{Text: "the dashboard translation file is missing", IDs: []string{i18n}}}
+	}
+	return nil
 }
 
 // rule is a reminder in words, and the test that an item it is about passes.

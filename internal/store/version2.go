@@ -20,6 +20,9 @@ const StepKey = "step"
 // WriteSetting is the setting that names a doc of the plan that the project wants as a file. It may repeat.
 const WriteSetting = "write"
 
+// I18nSetting names a JSON translation file for the dashboard, relative to the store.
+const I18nSetting = "translations"
+
 // LinkValue is the value of a key on a link of the item, or "" when it has none.
 func (it *Item) LinkValue(l Link, key string) string {
 	for _, kv := range it.LinkValues[l] {
@@ -115,6 +118,8 @@ func checkItemKey(key string, version int) error {
 		return errors.New("an item has no field step in version 2; its place in the work of a checkpoint is the value step on the link that delivers it")
 	case key == WriteSetting:
 		return errors.New("write is a setting of the project, and the settings stand before the first item")
+	case key == I18nSetting:
+		return errors.New("translations is a setting of the project, and the settings stand before the first item")
 	}
 	return nil
 }
@@ -133,6 +138,8 @@ func (m *Model) parseSetting(line string) error {
 		return fmt.Errorf("the value of %q is empty", key)
 	case key == WriteSetting && !ValidPath(val):
 		return fmt.Errorf("write %q: %s", val, PathRules)
+	case key == I18nSetting && !ValidPath(val):
+		return fmt.Errorf("translations %q: %s", val, PathRules)
 	}
 	m.Settings = append(m.Settings, KV{key, val})
 	return nil

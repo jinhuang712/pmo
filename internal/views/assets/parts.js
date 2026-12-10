@@ -2,7 +2,7 @@
 // A symbol or a place says what it can, and words are kept for names. Open always comes before completed, and completed goes quiet.
 (function () {
   "use strict";
-  const { h, state, byId, kids, hashFor, isClosed, isOpen, isAway, dated, icon, place, P } = PMO;
+  const { h, state, byId, kids, hashFor, isClosed, isOpen, isAway, dated, icon, place, P, t, tp, tk } = PMO;
   // STEP is how far a row steps in for each level of the tree, with the gap that follows it.
   const TIMED = PMO.DATA.items.some((it) => it.time), STEP = 12;
 
@@ -14,15 +14,16 @@
   const KINDS = { taskset: "task set" };
   function kindName(it) {
     const top = it.kind === "feature" && !(byId[it.parent] && byId[it.parent].kind === "feature");
-    return top && (kids[it.id] || []).some((k) => k.kind === "feature") ? "feature group" : KINDS[it.kind] || it.kind;
+    if (top && (kids[it.id] || []).some((k) => k.kind === "feature")) { return t("kind.feature-group", "feature group"); }
+    return tk("kind", it.kind, KINDS[it.kind] || it.kind);
   }
-  function kindWord(it) { return h("span", { class: "kind", text: kindName(it) + ": " }); }
+  function kindWord(it) { return h("span", { class: "kind", text: kindName(it) + t("colon", ": ") }); }
   // An item of another level says whose it is: the page shows one level at a time, so a row from elsewhere would pass for one of its own.
   function moduleWord(it) {
     return PMO.MODULES.length && it.kind !== "module" && it.module !== state.module ? h("span", { class: "kind", text: PMO.levelTitle(it.module) + " · " }) : null;
   }
   // Each stage has its own drawing and its own colour, and each priority its own colour: red is the soonest.
-  function statusIcon(status) { return status ? icon("s-" + status, { title: status.replace("-", " "), cls: "st-" + status }) : h("span", { class: "icon" }); }
+  function statusIcon(status) { return status ? icon("s-" + status, { title: tk("status", status, status.replace("-", " ")), cls: "st-" + status }) : h("span", { class: "icon" }); }
   function prioMark(p) { return icon(p.toLowerCase(), { title: p, cls: "pr-" + p.toLowerCase() }); }
   // A closed item shows no priority: there is nothing left to act on.
   function prioIcon(it) {
@@ -36,7 +37,7 @@
   }
   // The plain type has no symbol. Only a feature, an issue and a bug have a type here: the class of an eval is another thing.
   const ISSUE_CLASSES = ["discussion", "bug", "todo"], TYPED = P.classKinds.concat(["issue", "bug"]);
-  function typeIcon(name) { return name && name !== P.plainClass ? icon(ISSUE_CLASSES.indexOf(name) >= 0 ? name : "t-" + name, { title: name, cls: "is-quiet" }) : null; }
+  function typeIcon(name) { return name && name !== P.plainClass ? icon(ISSUE_CLASSES.indexOf(name) >= 0 ? name : "t-" + name, { title: tk("type", name, name), cls: "is-quiet" }) : null; }
   function typeMark(it) { return TYPED.indexOf(it.kind) >= 0 ? typeIcon(classOf(it)) : null; }
   // How soon and what it is worth stand first in a row, and the status stands beside the title. Each has a place of its own, also where a row has none, so that the titles stand under one another.
   // said: what the groups of the list say already. Where they say the type, a closed item has its type in the place of the priority that it no longer has.
@@ -48,9 +49,9 @@
   // A project outside git has no times, and then no row keeps room for one.
   function when(it) {
     if (!TIMED) { return null; }
-    return it.time ? h("time", { class: "when", title: "changed " + PMO.moment(it.time.changed), text: PMO.ago(it.time.changed) }) : h("span", { class: "when" });
+    return it.time ? h("time", { class: "when", title: t("time.changed_prefix", "changed ") + PMO.moment(it.time.changed), text: PMO.ago(it.time.changed) }) : h("span", { class: "when" });
   }
-  function clip(it) { return it.files.length ? h("span", { class: "type", title: PMO.plural(it.files.length, "file", "files") }, icon("clip"), it.files.length) : null; }
+  function clip(it) { return it.files.length ? h("span", { class: "type", title: tp("files.count", it.files.length, "{n} file", "{n} files") }, icon("clip"), it.files.length) : null; }
 
   /* ---- a row: one item on one line ---- */
   function rowClass(it, extra) {
@@ -76,7 +77,7 @@
   function isFolded(id, shut) { return id in folded ? folded[id] : !!shut; }
   function arrow(id, shut) {
     const now = isFolded(id, shut);
-    return h("button", { class: "fold" + (now ? " is-folded" : ""), type: "button", "aria-expanded": String(!now), "aria-label": now ? "Unfold" : "Fold",
+    return h("button", { class: "fold" + (now ? " is-folded" : ""), type: "button", "aria-expanded": String(!now), "aria-label": now ? t("action.unfold", "Unfold") : t("action.fold", "Fold"),
       onclick: () => { folded[id] = !now; PMO.redraw(); } }, icon("chevron"));
   }
   // opts: lead, note, meta, cls, and shut for one that starts folded. It starts at the edge, so a label of its own stands after its symbol. The title opens the item, and the arrow folds its rows.
@@ -104,7 +105,7 @@
   }
   // What is put away: a shut block for what was dropped, and one for what is archived.
   function awayBlocks(key, items, toRow, look) {
-    return [["not-planned", "dropped"], ["archived", "archived"]].map(([status, name]) =>
+    return [["not-planned", t("block.dropped", "dropped")], ["archived", t("block.archived", "archived")]].map(([status, name]) =>
       block(key + ":" + status, statusIcon(status), items.filter((it) => isAway(it) && it.status === status).map(toRow), Object.assign({ one: name, shut: true }, look)));
   }
 
@@ -132,9 +133,9 @@
   // views: the ways to look at this panel. hides: whether this view has completed items to hide. tools: the buttons that arrange it.
   function bar(root, views, hides, tools) {
     const now = state.view || views[0], on = openOnly();
-    const eye = hides ? choice(on ? "eye-off" : "eye", on ? "Show completed items" : "Hide completed items", { open: on ? "" : "1" }, false) : null;
-    root.appendChild(h("nav", { class: "bar", "aria-label": "View" },
-      views.map((v) => choice(v, v[0].toUpperCase() + v.slice(1), { view: v === views[0] ? "" : v, id: "" }, v === now)), tools, h("span", { class: "bar-gap" }), eye));
+    const eye = hides ? choice(on ? "eye-off" : "eye", on ? t("action.show_completed", "Show completed items") : t("action.hide_completed", "Hide completed items"), { open: on ? "" : "1" }, false) : null;
+    root.appendChild(h("nav", { class: "bar", "aria-label": t("aria.view", "View") },
+      views.map((v) => choice(v, tk("view", v, v[0].toUpperCase() + v.slice(1)), { view: v === views[0] ? "" : v, id: "" }, v === now)), tools, h("span", { class: "bar-gap" }), eye));
   }
   function head(nodes, cls) { return h("h2", { class: "head" + (cls ? " " + cls : "") }, nodes); }
   // A person reads this page and never runs pmo, so an empty panel names no command.

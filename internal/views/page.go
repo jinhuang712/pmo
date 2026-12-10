@@ -27,6 +27,7 @@ type PageInput struct {
 	Now     time.Time
 	Stamp   string                    // what the page shows, as Stamp names it
 	Times   map[string]*history.Times // when each item changed, by ID; nil outside git
+	I18n    *PageI18n                 // optional dashboard translation catalog baked into the page
 }
 
 // pageData is everything the page shows. It is written into the page as JSON, and the page builds itself from it.
@@ -37,6 +38,7 @@ type pageData struct {
 	Items     []pageItem `json:"items"`
 	// The pictures that the bodies show, by their path from the store.
 	Pictures map[string]string `json:"pictures"`
+	I18n     *PageI18n         `json:"i18n,omitempty"`
 }
 
 type pagePreset struct {
@@ -127,7 +129,12 @@ func Page(x *index.Index, p *preset.Preset, in PageInput) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := strings.Replace(shell, "{{STAMP}}", in.Stamp+" "+strconv.FormatInt(in.Now.UnixNano(), 10), 1)
+	lang := "en"
+	if in.I18n != nil && in.I18n.Lang != "" {
+		lang = in.I18n.Lang
+	}
+	out := strings.Replace(shell, "{{LANG}}", html.EscapeString(lang), 1)
+	out = strings.Replace(out, "{{STAMP}}", in.Stamp+" "+strconv.FormatInt(in.Now.UnixNano(), 10), 1)
 	out = strings.Replace(out, "{{TITLE}}", html.EscapeString(in.Project+" · pmo"), 1)
 	return []byte(strings.Replace(out, "{{DATA}}", string(raw), 1)), nil
 }
@@ -167,7 +174,7 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 	if err != nil {
 		return nil, err
 	}
-	d := &pageData{Project: in.Project, Generated: in.Now.Format("2006-01-02 15:04"), Preset: presetData(p)}
+	d := &pageData{Project: in.Project, Generated: in.Now.Format("2006-01-02 15:04"), Preset: presetData(p), I18n: in.I18n}
 	road := newRoad(p, rows, links)
 	edges := road.pageEdges(links)
 	album, folders := &album{dir: in.Dir, shown: map[string]string{}}, foldersOf(rows)

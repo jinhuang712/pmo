@@ -2,7 +2,7 @@
 // a reader needs the main line, and a state beside it only when the item is there.
 (function () {
   "use strict";
-  const { icon, svg, P } = PMO;
+  const { icon, svg, P, t, tk } = PMO;
   const WIDTH = 384, LEFT = 28, RIGHT = 354;
   // Heights: the main line, where a branch leaves it, where the branch lands, and the state at its end.
   const LINE_Y = 15, LEAVE_Y = 61, LAND_Y = 73, SIDE_Y = 88, SHORT = 60, TALL = 132, DATE = 14;
@@ -14,12 +14,12 @@
   function way(d, cls) { return svg("path", { d: d, class: "way " + cls }); }
   // what: name, status (its symbol), date, and look, which is now, past or ahead. Only what the item has been through wears its colour.
   function state(what, x, y) {
-    const { name, status, look, date } = what, g = svg("g", { class: "state is-" + look }), mark = icon("s-" + status, { cls: look === "ahead" ? "is-quiet" : "st-" + status });
+    const { label, status, look, date } = what, g = svg("g", { class: "state is-" + look }), mark = icon("s-" + status, { cls: look === "ahead" ? "is-quiet" : "st-" + status });
     if (look === "now") { g.appendChild(svg("rect", { x: x - CLEAR, y: y - CLEAR, width: 2 * CLEAR, height: 2 * CLEAR, rx: ROUND, class: "state-now" })); }
     mark.setAttribute("x", x - HALF);
     mark.setAttribute("y", y - HALF);
     g.appendChild(mark);
-    g.appendChild(svg("text", { x: x, y: y + LABEL, "text-anchor": "middle" })).textContent = name.replace("-", " ");
+    g.appendChild(svg("text", { x: x, y: y + LABEL, "text-anchor": "middle" })).textContent = label;
     if (date) { g.appendChild(svg("text", { x: x, y: y + LABEL + DATE, "text-anchor": "middle", class: "state-date" })).textContent = date; }
     return g;
   }
@@ -34,21 +34,22 @@
   function where(it) {
     const cp = it.kind === "checkpoint", line = cp ? P.phases : PMO.LINE;
     const at = line.indexOf(cp ? it.phase : it.from || it.status);
-    return { line, at: Math.max(0, at), side: SIDES.find((s) => s === it.status) || "", mark: (name) => (cp ? PHASE_MARKS[name] : name) };
+    return { cp, line, at: Math.max(0, at), side: SIDES.find((s) => s === it.status) || "", mark: (name) => (cp ? PHASE_MARKS[name] : name) };
   }
   function lookOf(i, w) {
     if (i === w.at && !w.side) { return "now"; }
     return i <= w.at ? "past" : "ahead";
   }
+  function stageText(w, name) { return w.cp ? tk("phase", name, name) : tk("status", name, name.replace("-", " ")); }
   // The branch hangs from the stage that the item left.
-  function branch(it, w, x) { return w.side ? [way("M" + x + " " + LEAVE_Y + "V" + LAND_Y, "is-lit"), state({ name: w.side, status: w.side, look: "now", date: dateOf(it, w.side) }, x, SIDE_Y)] : []; }
+  function branch(it, w, x) { return w.side ? [way("M" + x + " " + LEAVE_Y + "V" + LAND_Y, "is-lit"), state({ label: tk("status", w.side, w.side.replace("-", " ")), status: w.side, look: "now", date: dateOf(it, w.side) }, x, SIDE_Y)] : []; }
   function life(it) {
     const w = where(it), gap = (RIGHT - LEFT) / (w.line.length - 1), xs = w.line.map((_, i) => LEFT + gap * i);
-    const said = w.side ? w.side.replace("-", " ") + ", after " + w.line[w.at] : w.line[w.at];
+    const cur = stageText(w, w.line[w.at]), said = w.side ? t("life.after", "{side}, after {stage}", { side: tk("status", w.side, w.side.replace("-", " ")), stage: cur }) : cur;
     const short = w.line.some((name) => dateOf(it, name)) ? SHORT : SHORT - DATE;
-    const map = svg("svg", { viewBox: "0 0 " + WIDTH + " " + (w.side ? TALL : short), class: "life", role: "img", "aria-label": "Status: " + said });
+    const map = svg("svg", { viewBox: "0 0 " + WIDTH + " " + (w.side ? TALL : short), class: "life", role: "img", "aria-label": t("life.status", "Status: {said}", { said }) });
     const line = xs.slice(1).map((x, i) => way("M" + (xs[i] + CLEAR) + " " + LINE_Y + "H" + (x - CLEAR), i < w.at ? "is-lit" : "is-ahead"));
-    const stages = w.line.map((name, i) => state({ name, status: w.mark(name), look: lookOf(i, w), date: i > w.at ? "" : dateOf(it, name) }, xs[i], LINE_Y));
+    const stages = w.line.map((name, i) => state({ label: stageText(w, name), status: w.mark(name), look: lookOf(i, w), date: i > w.at ? "" : dateOf(it, name) }, xs[i], LINE_Y));
     line.concat(stages, branch(it, w, xs[w.at])).forEach((x) => map.appendChild(x));
     return map;
   }

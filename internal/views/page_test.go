@@ -50,3 +50,36 @@ func TestPageCodeParses(t *testing.T) {
 		t.Error("the template has one place for the data and one for the title")
 	}
 }
+
+// TestPageI18nCatalogCoversAssets checks that every translation key referenced statically in the dashboard scripts
+// exists in DefaultI18nCatalog, and that baking a catalog sets the page lang and embeds the translations cleanly.
+func TestPageI18nCatalogCoversAssets(t *testing.T) {
+	cat := DefaultI18nCatalog()
+	scripts, err := pageFiles.ReadDir("assets")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tCallRe := regexp.MustCompile(`\bt\(\s*"([a-z0-9_.-]+)"\s*,`)
+	tpCallRe := regexp.MustCompile(`\btp\(\s*"([a-z0-9_.-]+)"\s*,`)
+	for _, f := range scripts {
+		if !strings.HasSuffix(f.Name(), ".js") {
+			continue
+		}
+		raw, err := pageFiles.ReadFile("assets/" + f.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range tCallRe.FindAllStringSubmatch(string(raw), -1) {
+			if _, ok := cat.Strings[m[1]]; !ok {
+				t.Errorf("%s uses key %q missing from DefaultI18nCatalog", f.Name(), m[1])
+			}
+		}
+		for _, m := range tpCallRe.FindAllStringSubmatch(string(raw), -1) {
+			for _, suffix := range []string{".one", ".many"} {
+				if _, ok := cat.Strings[m[1]+suffix]; !ok {
+					t.Errorf("%s uses plural key %q missing from DefaultI18nCatalog", f.Name(), m[1]+suffix)
+				}
+			}
+		}
+	}
+}

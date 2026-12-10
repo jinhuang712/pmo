@@ -1,7 +1,7 @@
 // The contents on the left of a panel: its groups, and the parts of the group that is being read. They follow the reader, and a press goes there.
 (function () {
   "use strict";
-  const { h } = PMO;
+  const { h, t } = PMO;
   // HEAD is how far under the top of the list a place still counts as reached. After a press the line that was pressed stays marked for QUIET_MS, also where the list ends before its place can reach the top.
   const mid = document.getElementById("mid"), HEAD = 50, QUIET_MS = 250, said = new WeakMap();
   // shown: the group whose parts are in sight, or the list itself where a panel has no contents.
@@ -71,7 +71,7 @@
     lines = [];
     quiet = 0;
     if (!places.length) { return body; }
-    side = h("nav", { class: "contents", "aria-label": "Contents" }, h("p", { class: "contents-label", text: label }), groupsOf(places).map((g) => [g.top, g.part.firstChild ? g.part : null]));
+    side = h("nav", { class: "contents", "aria-label": t("aria.contents", "Contents") }, h("p", { class: "contents-label", text: label }), groupsOf(places).map((g) => [g.top, g.part.firstChild ? g.part : null]));
     return h("div", { class: "with-contents" }, side, body);
   }
 

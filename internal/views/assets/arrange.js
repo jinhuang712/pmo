@@ -2,13 +2,13 @@
 // The choice is kept in the URL, so a page that is loaded again or sent to someone shows the same list.
 (function () {
   "use strict";
-  const { h, add, state, hashFor, byId, isOpen, isClosed, isAway, prio, stage, into, out, openFirst, icon, statusIcon, prioMark, classOf, typeIcon, ISSUE_CLASSES, place, choice, openOnly, P } = PMO;
+  const { h, add, state, hashFor, byId, isOpen, isClosed, isAway, prio, stage, into, out, openFirst, icon, statusIcon, prioMark, classOf, typeIcon, ISSUE_CLASSES, place, choice, openOnly, P, t, tk } = PMO;
   // PICKED are the fields that filter: each value of theirs has a symbol. They stand in the order that a row has them in.
   const PICKED = ["priority", "type", "status"], GROUPS = ["tree"].concat(PICKED, ["checkpoint", "effort", "tag"]);
 
   /* ---- the fields of an item ---- */
   function capital(s) { return s && s[0].toUpperCase() + s.slice(1); }
-  function noPrio() { return icon("p9", { title: "no priority", cls: "is-quiet" }); }
+  function noPrio() { return icon("p9", { title: t("priority.none", "no priority"), cls: "is-quiet" }); }
   // The checkpoint that an item belongs to: the one that delivers it, the one it blocks, or that of the item it sits under.
   function checkpointOf(it) {
     const own = into(it, "delivers").concat(out(it, "blocks")).find((x) => x.kind === "checkpoint");
@@ -20,14 +20,14 @@
   // many: the name of the groups. values: the groups in order. of: the groups an item is in. mark and name: how a group is shown. word: the group has no symbol that says it.
   // apart: a closed item has no place in these groups, since nothing is left to act on, so the closed ones follow in a block of their own.
   const FIELDS = {
-    status: { one: "status", many: "Stages", values: () => P.statuses.map((s) => s.name), of: (it) => [it.status], mark: statusIcon, name: (s) => capital(s.replace("-", " ")) },
-    priority: { one: "priority", many: "Priorities", values: () => P.priorities.concat([""]), of: (it) => (isOpen(it) ? [it.priority] : []), mark: (p) => (p ? prioMark(p) : noPrio()), name: (p) => p || "No priority", apart: true, said: "prio" },
-    type: { one: "type", many: "Types", values: typesOf, of: (it) => [classOf(it) || P.plainClass], mark: (c) => typeIcon(c) || statusIcon(""), name: capital, apart: true, said: "type" },
-    checkpoint: { one: "checkpoint", many: "Checkpoints", values: checkpoints, of: (it) => [(checkpointOf(it) || { id: "" }).id], mark: (id) => (id ? PMO.markOf(byId[id]) : statusIcon("")), name: (id) => (id ? PMO.ticks(byId[id].title) : "No checkpoint"), word: true, said: "checkpoint" },
-    effort: { one: "effort", many: "Efforts", values: () => P.efforts.concat([""]), of: (it) => [it.effort], mark: () => statusIcon(""), name: (e) => e || "No effort", word: true },
-    tag: { one: "tag", many: "Tags", values: (items) => Array.from(new Set(items.flatMap((it) => it.tags))).toSorted().concat([""]), of: (it) => (it.tags.length ? it.tags : [""]), mark: () => statusIcon(""), name: (t) => t || "No tag", word: true },
-    tree: { one: "feature group", many: "Feature groups" },
-    none: { many: "Items", values: () => ["all"], of: () => ["all"] },
+    status: { one: t("field.status", "status"), many: t("field.stages", "Stages"), values: () => P.statuses.map((s) => s.name), of: (it) => [it.status], mark: statusIcon, name: (s) => tk("status", s, capital(s.replace("-", " "))) },
+    priority: { one: t("field.priority", "priority"), many: t("field.priorities", "Priorities"), values: () => P.priorities.concat([""]), of: (it) => (isOpen(it) ? [it.priority] : []), mark: (p) => (p ? prioMark(p) : noPrio()), name: (p) => p || t("field.no_priority", "No priority"), apart: true, said: "prio" },
+    type: { one: t("field.type", "type"), many: t("field.types", "Types"), values: typesOf, of: (it) => [classOf(it) || P.plainClass], mark: (c) => typeIcon(c) || statusIcon(""), name: (c) => tk("type", c, capital(c)), apart: true, said: "type" },
+    checkpoint: { one: t("field.checkpoint", "checkpoint"), many: t("field.checkpoints", "Checkpoints"), values: checkpoints, of: (it) => [(checkpointOf(it) || { id: "" }).id], mark: (id) => (id ? PMO.markOf(byId[id]) : statusIcon("")), name: (id) => (id ? PMO.ticks(byId[id].title) : t("field.no_checkpoint", "No checkpoint")), word: true, said: "checkpoint" },
+    effort: { one: t("field.effort", "effort"), many: t("field.efforts", "Efforts"), values: () => P.efforts.concat([""]), of: (it) => [it.effort], mark: () => statusIcon(""), name: (e) => (e ? tk("effort", e, e) : t("field.no_effort", "No effort")), word: true },
+    tag: { one: t("field.tag", "tag"), many: t("field.tags", "Tags"), values: (items) => Array.from(new Set(items.flatMap((it) => it.tags))).toSorted().concat([""]), of: (it) => (it.tags.length ? it.tags : [""]), mark: () => statusIcon(""), name: (tag) => tag || t("field.no_tag", "No tag"), word: true },
+    tree: { one: t("field.feature_group", "feature group"), many: t("field.feature_groups", "Feature groups") },
+    none: { many: t("field.items", "Items"), values: () => ["all"], of: () => ["all"] },
   };
   function isIn(it, field, key) { return FIELDS[field].of(it).indexOf(key) >= 0; }
   // A field by which every item is the same arranges nothing.
@@ -54,13 +54,13 @@
   }
   function keys(items) {
     const open = items.filter(isOpen), on = picks().map(fieldOf), shown = PICKED.filter((f) => f === "status" || on.indexOf(f) >= 0 || varies(f, open));
-    return shown.map((f) => h("span", { class: "keys", role: "group", "aria-label": "Filter by " + FIELDS[f].one }, FIELDS[f].values(items).filter((v) => v !== P.plainClass).map((v) => keyOf(f, v, items))));
+    return shown.map((f) => h("span", { class: "keys", role: "group", "aria-label": t("aria.filter_by", "Filter by {field}", { field: FIELDS[f].one }) }, FIELDS[f].values(items).filter((v) => v !== P.plainClass).map((v) => keyOf(f, v, items))));
   }
 
   /* ---- the order: one field, up or down. What it leaves equal stays in the usual order of the list. ---- */
   function last(i) { return i < 0 ? Infinity : i; }
   const RANKS = { priority: (it) => (isOpen(it) ? prio(it) : Infinity), status: stage, effort: (it) => last(P.efforts.indexOf(it.effort)), changed: (it) => (it.time ? -it.time.changed : Infinity) };
-  const SORTS = { priority: ["Priority", "f-priority"], status: ["Status", "f-status"], effort: ["Effort", "f-effort"], changed: ["Last change", "clock"], title: ["Title", "letters"] };
+  const SORTS = { priority: [t("sort.priority", "Priority"), "f-priority"], status: [t("sort.status", "Status"), "f-status"], effort: [t("sort.effort", "Effort"), "f-effort"], changed: [t("sort.changed", "Last change"), "clock"], title: [t("sort.title", "Title"), "letters"] };
   function sorted() {
     const field = state.sort.replace("-", "");
     return SORTS[field] ? { field, down: state.sort[0] === "-" } : null;
@@ -119,9 +119,9 @@
   function sortTool(items) {
     const now = sorted();
     return h("div", { class: "tool", onkeydown: walk },
-      h("button", { class: "bar-view", type: "button", title: "Sort", "aria-label": "Sort", "aria-expanded": String(shown), "aria-current": now ? "true" : null, onclick: press },
+      h("button", { class: "bar-view", type: "button", title: t("action.sort", "Sort"), "aria-label": t("action.sort", "Sort"), "aria-expanded": String(shown), "aria-current": now ? "true" : null, onclick: press },
         icon("sort", { cls: now && now.down ? "is-flipped" : "" }), now ? h("span", { class: "tool-by" }, icon(SORTS[now.field][1])) : null),
-      shown ? h("div", { class: "menu", role: "group", "aria-label": "Sort" }, Object.keys(SORTS).filter((f) => canSort(f, items)).map((f) => sortLine(f, now))) : null);
+      shown ? h("div", { class: "menu", role: "group", "aria-label": t("action.sort", "Sort") }, Object.keys(SORTS).filter((f) => canSort(f, items)).map((f) => sortLine(f, now))) : null);
   }
   document.addEventListener("click", (e) => { if (shown && !e.target.closest(".tool")) { closeMenu(); } });
 
@@ -132,15 +132,15 @@
     return { board, offered, usual, now: offered.concat(board ? [] : ["none"]).indexOf(state.group) < 0 ? usual : state.group };
   }
   function groupButton(f, { board, usual, now }) {
-    if (f === now && !board) { return choice("f-" + f, "No groups", { group: "none" }, true); }
-    return choice("f-" + f, "Group by " + FIELDS[f].one, { group: f === usual ? "" : f }, f === now);
+    if (f === now && !board) { return choice("f-" + f, t("action.no_groups", "No groups"), { group: "none" }, true); }
+    return choice("f-" + f, t("action.group_by", "Group by {field}", { field: FIELDS[f].one }), { group: f === usual ? "" : f }, f === now);
   }
   function tools(items, groups) {
-    return [h("div", { class: "tools", role: "group", "aria-label": "Group" }, groups.offered.map((f) => groupButton(f, groups))), h("div", { class: "tools" }, sortTool(items))];
+    return [h("div", { class: "tools", role: "group", "aria-label": t("aria.group", "Group") }, groups.offered.map((f) => groupButton(f, groups))), h("div", { class: "tools" }, sortTool(items))];
   }
 
   /* ---- a list in groups ---- */
-  function nothing() { return PMO.empty(picks().length ? "Nothing here passes the filter." : "Nothing here is open."); }
+  function nothing() { return PMO.empty(picks().length ? t("empty.filtered", "Nothing here passes the filter.") : t("empty.open", "Nothing here is open.")); }
   // key: the name of the list. by: the field of its groups. usual: the fields that sort it. toRow: draws an item, and is told what its group says already.
   function grouped(root, by, { key, all, usual, toRow }) {
     const f = FIELDS[by], kept = all.filter((it) => keeps(it) && (!openOnly() || isOpen(it))), live = kept.filter((it) => !isAway(it));
@@ -150,7 +150,7 @@
       const say = { mark: f.mark && f.mark(g.key), name: f.name && f.name(g.key), count: g.rows.length, done: by === "checkpoint" && !!g.key && !isOpen(byId[g.key]) };
       add(root, [f.name ? place(PMO.head([f.mark(g.key), h("span", null, by === "checkpoint" && g.key ? PMO.kindWord(byId[g.key]) : null, f.name(g.key))]), say) : null, draw(g.rows)]);
     });
-    add(root, [f.apart ? PMO.block(key + ":closed", statusIcon("verified"), draw(live.filter((it) => !isOpen(it))), { one: "verified" }) : null,
+    add(root, [f.apart ? PMO.block(key + ":closed", statusIcon("verified"), draw(live.filter((it) => !isOpen(it))), { one: tk("status", "verified", "verified") }) : null,
       PMO.awayBlocks(key, kept, (it) => toRow(it, f.said))]);
   }
 

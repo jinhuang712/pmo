@@ -157,6 +157,10 @@ func (x checker) settingProblems() []Problem {
 				Message: fmt.Sprintf("write: %s names no doc of the plan; only these can be asked for: %s", file, strings.Join(plan, ", "))})
 		}
 	}
+	if len(x.i18n) > 1 {
+		out = append(out, Problem{ID: store.SettingsID, Code: CodeSetting, Preset: true,
+			Message: "translations: only one translation file may be set"})
+	}
 	return out
 }
 

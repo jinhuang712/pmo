@@ -1,10 +1,13 @@
 // The bar on top, the loop that draws the page from the URL, and the keys.
 (function () {
   "use strict";
-  const { h, state, hashFor, DATA } = PMO;
+  const { h, state, hashFor, DATA, t } = PMO;
   const app = document.getElementById("app"), top = document.getElementById("top"), mid = document.getElementById("mid"), side = document.getElementById("side");
   const narrow = window.matchMedia("(max-width: 900px)"), dark = window.matchMedia("(prefers-color-scheme: dark)");
-  const PANELS = { roadmap: "Roadmap", goals: "Goals", features: "Features", tasks: "Tasks", issues: "Issues", decisions: "Decisions", designs: "Designs", uiux: "UI/UX", docs: "Docs" };
+  const PANELS = {
+    roadmap: t("panel.roadmap", "Roadmap"), goals: t("panel.goals", "Goals"), features: t("panel.features", "Features"), tasks: t("panel.tasks", "Tasks"),
+    issues: t("panel.issues", "Issues"), decisions: t("panel.decisions", "Decisions"), designs: t("panel.designs", "Designs"), uiux: t("panel.uiux", "UI/UX"), docs: t("panel.docs", "Docs"),
+  };
   const FRESH = { id: "", view: "", q: "", open: "", group: "", sort: "", pick: "" };
   // HEAD is the height of a group's name, which may lie over the top of the list.
   const HEAD = 40, RING = 16;
@@ -18,7 +21,7 @@
   function levelRow(id) {
     const road = DATA.items.filter((it) => it.module === id && (id ? it.kind === "checkpoint" : it.kind === "milestone")), done = road.filter((it) => PMO.isClosed(it.status)).length;
     return h("a", { class: "toc toc-top", role: "menuitem", href: hashFor(Object.assign({}, FRESH, { module: id })), "aria-current": id === state.module ? "true" : null },
-      PMO.ring(done, road.length || 1, RING, done + " of " + road.length + (id ? " checkpoints reached" : " milestones cleared")), h("span", { class: "toc-name", text: PMO.levelTitle(id) }),
+      PMO.ring(done, road.length || 1, RING, t(id ? "level.checkpoints_reached" : "level.milestones_cleared", id ? "{done} of {total} checkpoints reached" : "{done} of {total} milestones cleared", { done, total: road.length })), h("span", { class: "toc-name", text: PMO.levelTitle(id) }),
       h("span", { class: "ties-count", text: road.length || "" }));
   }
   function markScope() {
@@ -27,7 +30,7 @@
     PMO.clear(scope);
     PMO.add(scope, [h("a", { class: "top-name", href: hashFor(Object.assign({}, FRESH, { module: "" })), text: DATA.project }),
       at ? [h("span", { class: "level-sep", text: "/" }), h("span", { class: "level-at", text: at.title })] : null,
-      h("button", { class: "level-open", type: "button", "aria-label": "Choose the project or a module", "aria-expanded": String(open),
+      h("button", { class: "level-open", type: "button", "aria-label": t("aria.choose_level", "Choose the project or a module"), "aria-expanded": String(open),
         onclick: (e) => { e.stopPropagation(); scope.dataset.open = String(!open); markScope(); } }, PMO.icon("chevron")),
       open ? h("div", { class: "level-menu", role: "menu" }, [""].concat(PMO.MODULES.map((m) => m.id)).map(levelRow)) : null]);
   }
@@ -37,13 +40,14 @@
     document.addEventListener("click", () => { if (scope.dataset.open === "true") { scope.dataset.open = "false"; markScope(); } });
   }
   function buildTop() {
-    search = h("input", { class: "search-box", type: "search", placeholder: "Search", "aria-label": "Search every item", oninput: () => {
+    side.setAttribute("aria-label", t("aria.selected_item", "The selected item"));
+    search = h("input", { class: "search-box", type: "search", placeholder: t("search.placeholder", "Search"), "aria-label": t("search.aria", "Search every item"), oninput: () => {
       history.replaceState(null, "", hashFor(Object.assign({}, FRESH, { panel: search.value ? "search" : "roadmap", q: search.value })));
       draw();
     } });
     theme = h("button", { class: "top-theme", type: "button", onclick: () => PMO.go({ theme: isDark() ? "light" : "dark" }) }, PMO.icon("sun", { cls: "theme-sun" }), PMO.icon("moon", { cls: "theme-moon" }));
     buildScope();
-    top.appendChild(h("nav", { class: "top-nav", "aria-label": "Panels" }, Object.keys(PANELS).map((p) => h("a", { class: "tab", "data-nav": p }, PMO.icon(p), PANELS[p]))));
+    top.appendChild(h("nav", { class: "top-nav", "aria-label": t("aria.panels", "Panels") }, Object.keys(PANELS).map((p) => h("a", { class: "tab", "data-nav": p }, PMO.icon(p), PANELS[p]))));
     top.appendChild(h("label", { class: "search" }, PMO.icon("search", { cls: "search-icon" }), search, h("kbd", { class: "search-key", text: "/" })));
     top.appendChild(theme);
   }
@@ -55,7 +59,7 @@
     });
     if (document.activeElement !== search) { search.value = state.q; }
     if (scope) { scope.dataset.open = "false"; markScope(); }
-    theme.setAttribute("aria-label", isDark() ? "Use the light theme" : "Use the dark theme");
+    theme.setAttribute("aria-label", isDark() ? t("theme.use_light", "Use the light theme") : t("theme.use_dark", "Use the dark theme"));
     theme.classList.toggle("is-dark", isDark());
     if (state.theme) { document.documentElement.dataset.theme = state.theme; } else { delete document.documentElement.dataset.theme; }
   }
@@ -66,8 +70,8 @@
     return state.id || (first ? first.dataset.id : "");
   }
   function foot() {
-    return h("p", { class: "foot" }, h("span", { text: "Written from project.pmo on " + DATA.generated }),
-      h("span", { text: "j and k move, / searches, 1 to 9 switch the panel, t changes the theme" }));
+    return h("p", { class: "foot" }, h("span", { text: t("foot.written", "Written from project.pmo on {date}", { date: DATA.generated }) }),
+      h("span", { text: t("foot.keys", "j and k move, / searches, 1 to 9 switch the panel, t changes the theme") }));
   }
   // Where the list stands before it is drawn again: how far it is scrolled, and the height of the row that the reader opens or closes.
   // The line of the roadmap names a checkpoint too, so the last row with the ID is the one in the list.

@@ -1,7 +1,7 @@
 // The goals: what the project wants, the evals that check it, and the task sets that the evals run on.
 (function () {
   "use strict";
-  const { h, add, byId, kids, hashFor, ofKind, out, into, ticks, icon, place } = PMO;
+  const { h, add, byId, kids, hashFor, ofKind, out, into, ticks, icon, place, t, tp, tk } = PMO;
   const SMALL = 16;
   // What is known of an eval. Colour says a result here as it says a stage elsewhere: green is proven, and red is stopped.
   const STATES = {
@@ -11,27 +11,27 @@
   const ORDER = Object.keys(STATES);
 
   function stateOf(e) { return e.result || (e.value ? "recorded" : "not measured"); }
-  function evalMark(e) { const s = STATES[stateOf(e)]; return icon(s.mark, { title: stateOf(e), cls: s.cls }); }
+  function evalMark(e) { const st = stateOf(e), s = STATES[st]; return icon(s.mark, { title: tk("eval", st, st), cls: s.cls }); }
   function count(evals, state) { return evals.filter((e) => stateOf(e) === state).length; }
   // What needs a look comes first: the missed ones, and then those that nobody has measured.
   function worstFirst(evals) { return evals.toSorted((a, b) => ORDER.indexOf(stateOf(a)) - ORDER.indexOf(stateOf(b)) || a.pos - b.pos); }
   function evalsOf(o) { return worstFirst((kids[o.id] || []).filter((k) => k.kind === "eval")); }
-  function taskSetMark() { return icon("taskset", { title: "task set", cls: "is-quiet" }); }
+  function taskSetMark() { return icon("taskset", { title: tk("kind", "taskset", "task set"), cls: "is-quiet" }); }
   // The square of an objective closes as its evals are met. One that only records a value judges nothing, so it does not count.
   function objectiveMark(o) {
     const judged = evalsOf(o).filter((e) => stateOf(e) !== "recorded");
-    return PMO.ring(count(judged, "met"), judged.length, SMALL, count(judged, "met") + " of " + judged.length + " met");
+    return PMO.ring(count(judged, "met"), judged.length, SMALL, t("eval.of_met", "{done} of {total} met", { done: count(judged, "met"), total: judged.length }));
   }
 
   /* ---- an eval on one line: its type, its value against its target, and what it is tied to ---- */
   // An eval that nobody has measured says so by its mark, so its line only names the target.
   function measured(e) {
     return h("span", { class: "goal-measure fades" }, e.value ? h("span", { class: "goal-value" }, ticks(e.value)) : null,
-      e.target ? h("span", { class: "goal-of" }, "target ", h("span", { class: "goal-target" }, ticks(e.target))) : null);
+      e.target ? h("span", { class: "goal-of" }, t("goal.target_prefix", "target "), h("span", { class: "goal-target" }, ticks(e.target))) : null);
   }
   function evalRow(e, kind, ties, type) {
     return h("a", { class: "row goal" + (type ? " has-type" : ""), href: hashFor({ id: e.id }), "data-id": e.id }, evalMark(e), h("span", { class: "row-title" }, ticks(e.title)), type, measured(e),
-      h("span", { class: "goal-ties" }, ties.map((t) => h("span", { class: "goal-tie" }, icon(kind), h("span", { class: "goal-name fades" }, ticks(t.title))))));
+      h("span", { class: "goal-ties" }, ties.map((tie) => h("span", { class: "goal-tie" }, icon(kind), h("span", { class: "goal-name fades" }, ticks(tie.title))))));
   }
   function withSets(e) { return evalRow(e, "taskset", into(e, "serves"), h("span", { class: "goal-type", text: e.class })); }
   function withObjective(e) { return evalRow(e, "goals", wants(e)); }
@@ -46,21 +46,27 @@
     return evals.length ? place(h("section", { class: "tree" }, h("div", { class: "row is-parent is-quiet" }, PMO.statusIcon(""), h("span", { class: "row-title", text: name })), worstFirst(evals).map(row)),
       { mark: PMO.statusIcon(""), name: name, count: evals.length, done: true }) : null;
   }
-  function list(evals) { return [ofKind("objective").map((o) => group(o, () => objectiveMark(o), evalsOf(o), withSets)), rest("No objective", evals.filter((e) => !wants(e).length), withSets)]; }
+  function list(evals) { return [ofKind("objective").map((o) => group(o, () => objectiveMark(o), evalsOf(o), withSets)), rest(t("goal.no_objective", "No objective"), evals.filter((e) => !wants(e).length), withSets)]; }
   function taskSets(evals) {
     const sets = ofKind("taskset");
-    return [sets.length ? sets.map((s) => group(s, taskSetMark, worstFirst(out(s, "serves")), withObjective)) : PMO.empty("No task set is kept yet. A task set is the work that an eval is run on."),
-      rest("No task set", evals.filter((e) => !into(e, "serves").length), withObjective)];
+    return [sets.length ? sets.map((s) => group(s, taskSetMark, worstFirst(out(s, "serves")), withObjective)) : PMO.empty(t("empty.tasksets", "No task set is kept yet. A task set is the work that an eval is run on.")),
+      rest(t("goal.no_taskset", "No task set"), evals.filter((e) => !into(e, "serves").length), withObjective)];
   }
 
   function view() { return PMO.state.view === "tasksets" ? "tasksets" : ""; }
   function tab(name, of) { return h("a", { class: "tab-view", href: hashFor({ view: of, id: "" }), "aria-current": view() === of ? "true" : null, text: name }); }
-  function said(evals) { return "Of " + PMO.plural(evals.length, "eval", "evals") + ", " + PMO.plural(count(evals, "met"), "is", "are") + " met and " + PMO.plural(count(evals, "missed"), "is", "are") + " missed."; }
+  function said(evals) {
+    return t("goals.said", "Of {total}, {met} and {missed}.", {
+      total: tp("goals.total", evals.length, "{n} eval", "{n} evals"),
+      met: tp("goals.met", count(evals, "met"), "{n} is met", "{n} are met"),
+      missed: tp("goals.missed", count(evals, "missed"), "{n} is missed", "{n} are missed"),
+    });
+  }
   function goals(root) {
     const evals = ofKind("eval");
-    if (!evals.length && !ofKind("objective", "taskset").length) { root.appendChild(PMO.empty("No goal is kept yet. A goal is an objective, with the evals that say whether it is reached.")); return; }
-    if (evals.length) { PMO.meter(root, said(evals), ORDER.map((s) => ({ n: count(evals, s), cls: STATES[s].cls, mark: icon(STATES[s].mark, { title: s, cls: STATES[s].cls }), title: count(evals, s) + " " + s }))); }
-    add(root, h("nav", { class: "tabs", "aria-label": "View" }, tab("Goals", ""), tab("Task sets", "tasksets")));
+    if (!evals.length && !ofKind("objective", "taskset").length) { root.appendChild(PMO.empty(t("empty.goals", "No goal is kept yet. A goal is an objective, with the evals that say whether it is reached."))); return; }
+    if (evals.length) { PMO.meter(root, said(evals), ORDER.map((s) => ({ n: count(evals, s), cls: STATES[s].cls, mark: icon(STATES[s].mark, { title: tk("eval", s, s), cls: STATES[s].cls }), title: count(evals, s) + " " + tk("eval", s, s) }))); }
+    add(root, h("nav", { class: "tabs", "aria-label": t("aria.view", "View") }, tab(t("panel.goals", "Goals"), ""), tab(t("goal.tasksets", "Task sets"), "tasksets")));
     add(root, view() ? taskSets(evals) : list(evals));
   }
 
@@ -68,9 +74,10 @@
   function goalBlocks(cp) {
     const rows = (type) => worstFirst(out(cp, type)).map((e) => PMO.row(e, { lead: evalMark(e), note: e.value }));
     const look = (one, many) => ({ cls: "head-block", box: true, one, many });
-    return [PMO.block(cp.id + ":must-pass", icon("goals"), rows("must-pass"), look("eval must pass", "evals must pass")), PMO.block(cp.id + ":watches", icon("goals"), rows("watches"), look("eval watched", "evals watched"))];
+    return [PMO.block(cp.id + ":must-pass", icon("goals"), rows("must-pass"), look(t("block.eval_must_pass", "eval must pass"), t("block.evals_must_pass", "evals must pass"))),
+      PMO.block(cp.id + ":watches", icon("goals"), rows("watches"), look(t("block.eval_watched", "eval watched"), t("block.evals_watched", "evals watched")))];
   }
 
   Object.assign(PMO, { evalMark, objectiveMark, goalBlocks, evalState: stateOf, taskSetMark });
-  PMO.panels.goals = { render: goals, get contents() { return view() ? "Task sets" : "Objectives"; } };
+  PMO.panels.goals = { render: goals, get contents() { return view() ? t("goal.tasksets", "Task sets") : t("goal.objectives", "Objectives"); } };
 })();

@@ -1,7 +1,7 @@
 // The panels that list work: the features, the tasks, the issues and the search. The roadmap is in road.js.
 (function () {
   "use strict";
-  const { h, add, state, isClosed, isOpen, isAway, prio, ofKind, out, into, openFirst, plural, byStage, kids, P } = PMO;
+  const { h, add, state, isOpen, isAway, prio, ofKind, out, openFirst, byStage, kids, P, t, tp, tk } = PMO;
   const { row, parent, block, awayBlocks, icon, statusIcon, prioMark, ring, lead, meter, bar, head, empty, place } = PMO;
   // BEFORE and AFTER are how much of a body the search shows around the word it found.
   const SMALL = 16, BEFORE = 30, AFTER = 120, DOCS = ["doc", "page", "lead", "section"];
@@ -9,7 +9,7 @@
   function verified(items) { return items.filter((it) => it.status === "verified").length; }
   // One part of the bar for each stage. A stage that holds nothing gets no part.
   function stageSegs(all) {
-    return P.statuses.map((s) => ({ name: s.name, items: all.filter((it) => it.status === s.name) })).map(({ name, items }) => ({ items, cls: "st-" + name, title: items.length + " at " + name }));
+    return P.statuses.map((s) => ({ name: s.name, items: all.filter((it) => it.status === s.name) })).map(({ name, items }) => ({ items, cls: "st-" + name, title: t("summary.at_stage", "{n} at {stage}", { n: items.length, stage: tk("status", name) }) }));
   }
 
   /* ---- what the panels of work share: the bar and its keys, the ways to look, and the list or the board under them ---- */
@@ -42,7 +42,7 @@
   function awayUnder(it) { return subFeatures(it).flatMap((k) => (isAway(k) ? [k] : awayUnder(k))); }
   function featureGroup(top) {
     const subs = subFeatures(top).filter((k) => !isAway(k));
-    const mark = () => (subs.length ? ring(verified(subs), subs.length, SMALL, verified(subs) + " of " + subs.length + " verified") : statusIcon(top.status));
+    const mark = () => (subs.length ? ring(verified(subs), subs.length, SMALL, t("summary.of_verified", "{done} of {total} verified", { done: verified(subs), total: subs.length })) : statusIcon(top.status));
     const gone = PMO.openOnly() ? [] : awayUnder(top).filter(PMO.keeps), rows = subs.flatMap((k) => branch(k, 1));
     const box = h("section", { class: "tree" }, parent(top, { lead: mark(), note: top.summary }),
       PMO.isFolded(top.id) ? null : [rows, awayBlocks(top.id, gone, (k) => row(k, { depth: 1, note: k.summary }), { cls: "head-block head-in" })]);
@@ -55,43 +55,45 @@
     add(root, [openWorkFirst(live).map(featureGroup), awayBlocks("features", gone, (t) => row(t, { note: t.summary }))]);
   }
   function featuresSaid(all) {
-    const open = all.filter(isOpen);
-    return verified(all) + " of " + plural(all.length, "feature is", "features are") + " verified." + (open.length ? " " + plural(open.length, "is", "are") + " open: " + byStage(open) + "." : "");
+    const open = all.filter(isOpen), base = tp("features.verified", all.length, "{done} of {n} feature is verified.", "{done} of {n} features are verified.", { done: verified(all) });
+    return open.length ? base + " " + tp("features.open", open.length, "{n} is open: {stages}.", "{n} are open: {stages}.", { stages: byStage(open) }) : base;
   }
   function features(root) {
     const all = ofKind("feature");
-    if (!all.length) { root.appendChild(empty("This project has no feature yet.")); return; }
+    if (!all.length) { root.appendChild(empty(t("empty.features", "This project has no feature yet."))); return; }
     work(root, { key: "features", all, said: featuresSaid(all), segs: stageSegs(all), views: ["list", "board", "matrix"], by: "tree", toRow: (it, said) => row(it, { note: it.summary, said }) });
   }
 
   /* ---- Tasks: the work a delivery needs that is neither a feature nor an issue, under the checkpoint that needs it ---- */
   function tasks(root) {
     const all = ofKind("task");
-    if (!all.length) { root.appendChild(empty("This project has no task yet. A task is work that a delivery needs, such as a CI run, an end-to-end test or an eval.")); return; }
-    const done = verified(all) + " of " + plural(all.length, "task is", "tasks are") + " verified.";
+    if (!all.length) { root.appendChild(empty(t("empty.tasks", "This project has no task yet. A task is work that a delivery needs, such as a CI run, an end-to-end test or an eval."))); return; }
+    const done = tp("tasks.verified", all.length, "{done} of {n} task is verified.", "{done} of {n} tasks are verified.", { done: verified(all) });
     work(root, { key: "tasks", all, said: done, segs: stageSegs(all), views: ["list", "board"], by: "checkpoint", toRow: (it, said) => row(it, { note: it.summary, said }) });
   }
 
   /* ---- Issues: the open problems, by class and the worst first. A discussion waits for a person, so it leads. What is closed follows, and what is put away starts shut. ---- */
   // An issue that blocks something says what, unless it stands under the checkpoint that it blocks.
   function issueRow(it, said) {
-    const blocks = out(it, "blocks").filter((t) => said !== "checkpoint" || t.kind !== said).map((t) => h("span", { class: "row-rel" }, h("span", null, "blocks ", PMO.kindWord(t), PMO.ticks(t.title))));
+    const blocks = out(it, "blocks").filter((dst) => said !== "checkpoint" || dst.kind !== said).map((it2) => h("span", { class: "row-rel" }, h("span", null, t("rel.blocks", "blocks "), PMO.kindWord(it2), PMO.ticks(it2.title))));
     return row(it, { note: it.summary, meta: blocks, said });
   }
   function issuesSaid(open) {
     const urgent = open.filter((it) => prio(it) <= 1).length, blocking = open.filter((it) => out(it, "blocks").length).length;
-    if (!open.length) { return "No issue and no bug is open."; }
-    return plural(open.length, "issue or bug is", "issues and bugs are") + " open. " + urgent + " at P0 or P1, and " + plural(blocking, "blocks", "block") + " a checkpoint.";
+    if (!open.length) { return t("issues.none_open", "No issue and no bug is open."); }
+    return tp("issues.open", open.length, "{n} issue or bug is open.", "{n} issues and bugs are open.") + " " +
+      t("issues.urgent", "{n} at P0 or P1", { n: urgent }) + ", " +
+      tp("issues.blocking", blocking, "and {n} blocks a checkpoint.", "and {n} block a checkpoint.");
   }
   // The open ones by priority, and the closed ones by how they closed.
   function issueSegs(all) {
     const open = all.filter(isOpen);
-    return P.priorities.concat([""]).map((p) => ({ p, items: open.filter((it) => it.priority === p) })).map(({ p, items }) => ({ items, cls: p ? "pr-" + p.toLowerCase() : "is-quiet", title: items.length + " open at " + (p || "no priority") }))
+    return P.priorities.concat([""]).map((p) => ({ p, items: open.filter((it) => it.priority === p) })).map(({ p, items }) => ({ items, cls: p ? "pr-" + p.toLowerCase() : "is-quiet", title: t("issues.at_priority", "{n} open at {priority}", { n: items.length, priority: p || t("priority.none", "no priority") }) }))
       .concat(stageSegs(all.filter((it) => !isOpen(it))));
   }
   function issues(root) {
     const all = ofKind("issue", "bug");
-    if (!all.length) { root.appendChild(empty("No issue and no bug is recorded.")); return; }
+    if (!all.length) { root.appendChild(empty(t("empty.issues", "No issue and no bug is recorded."))); return; }
     work(root, { key: "issues", all, said: issuesSaid(all.filter(isOpen)), segs: issueSegs(all), views: ["list", "board"], by: "type", usual: ["priority"], toRow: issueRow });
   }
 
@@ -111,14 +113,15 @@
   function search(root) {
     const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
     const hits = words.length ? PMO.DATA.items.filter((it) => words.every((w) => haystack(it).indexOf(w) >= 0)) : [];
-    if (!words.length) { lead(root, "Search every title, summary, body and #tag.", "Type in the box above."); return; }
-    if (!hits.length) { lead(root, "Nothing mentions “" + state.q + "”.", "Try fewer words."); return; }
-    lead(root, plural(hits.length, "item mentions", "items mention") + " “" + state.q + "”.");
+    if (!words.length) { lead(root, t("search.prompt", "Search every title, summary, body and #tag."), t("search.hint", "Type in the box above.")); return; }
+    if (!hits.length) { lead(root, t("search.none", "Nothing mentions “{query}”.", { query: state.q }), t("search.fewer", "Try fewer words.")); return; }
+    lead(root, tp("search.hits", hits.length, "{n} item mentions “{query}”.", "{n} items mention “{query}”.", { query: state.q }));
     const named = (it) => words.every((w) => it.title.toLowerCase().indexOf(w) >= 0), kinds = P.kinds.map((k) => k.name);
     kinds.filter((k) => DOCS.indexOf(k) < 0).concat(DOCS).forEach((k) => {
       const rows = openFirst(hits.filter((it) => it.kind === k)).toSorted((a, b) => named(b) - named(a));
-      const name = k === "taskset" ? "task set" : k;
-      if (rows.length) { add(root, [place(head(plural(rows.length, name, name + "s")), { name: name[0].toUpperCase() + name.slice(1) + "s", count: rows.length }), rows.map((it) => found(it, words))]); }
+      const base = k === "taskset" ? "task set" : k, name = tk("kind", k, base), manyName = tk("kind_many", k, base + "s");
+      const capMany = tk("kind_cap_many", k, base[0].toUpperCase() + base.slice(1) + "s");
+      if (rows.length) { add(root, [place(head(rows.length + " " + (rows.length === 1 ? name : manyName)), { name: capMany, count: rows.length }), rows.map((it) => found(it, words))]); }
     });
   }
 
@@ -127,6 +130,6 @@
     features: { render: features, contents: groupName },
     tasks: { render: tasks, contents: groupName },
     issues: { render: issues, contents: groupName },
-    search: { render: search, contents: "Found" },
+    search: { render: search, contents: () => t("contents.found", "Found") },
   });
 })();

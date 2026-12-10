@@ -28,6 +28,7 @@ type Index struct {
 	tagCount int
 	version  int      // the version of the format of the store
 	writes   []string // the docs of the plan that the project asked to have written, in order
+	i18n     []string // the translation file setting for the dashboard, if configured
 
 	fetch      func() (map[string]string, error) // reads the bodies of the model
 	rewrite    func(ptr string) string           // puts a current ID for a former one in a body, or nil
@@ -46,6 +47,14 @@ func (x *Index) Version() int { return x.version }
 
 // Writes lists the docs of the plan that the settings of the project ask to have written as files, in order.
 func (x *Index) Writes() []string { return x.writes }
+
+// I18n returns the dashboard translation file path from project settings, or "" if none is set.
+func (x *Index) I18n() string {
+	if len(x.i18n) == 0 {
+		return ""
+	}
+	return x.i18n[0]
+}
 
 // Row is an item as the read commands show it.
 type Row struct {

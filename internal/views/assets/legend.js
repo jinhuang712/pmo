@@ -1,7 +1,7 @@
 // The legend at the bottom of the page: every symbol that is on the page now, with what it means. It is read from the page, so it can neither miss a symbol nor name one that is not there.
 (function () {
   "use strict";
-  const { h, P } = PMO;
+  const { h, P, t, tk } = PMO;
   const bar = document.getElementById("legend");
   // What a symbol means where its own title names one item in place of the symbol.
   const WORDS = {
@@ -14,19 +14,20 @@
   // A drawing inside another, such as the life of an item, has its names beside it, and so has one in a menu.
   function inSight(e) { return !e.closest("g, .menu") && e.getClientRects().length > 0; }
   // The name of a stage comes before what the same drawing says of an eval.
-  function isStage(sym, word) { return Number(sym === "s-" + word.replace(" ", "-")); }
+  function isStage(sym, word) { return Number(sym.startsWith("s-") && word === tk("status", sym.slice(2), sym.slice(2).replace("-", " "))); }
   function entry([sym, { drawn, words }]) {
     const mark = drawn.cloneNode(true);
     mark.removeAttribute("title");
     mark.removeAttribute("role");
     mark.setAttribute("aria-hidden", "true");
-    return h("li", { class: "means", "data-means": sym }, mark, Array.from(words).toSorted((a, b) => isStage(sym, b) - isStage(sym, a)).join(", "));
+    return h("li", { class: "means", "data-means": sym }, mark, Array.from(words).toSorted((a, b) => isStage(sym, b) - isStage(sym, a)).join(t("list.sep", ", ")));
   }
   // One drawing may stand for two things: a full square is a feature that is verified and an eval that is met.
   function legend(root) {
+    bar.setAttribute("aria-label", t("aria.legend", "What the symbols mean"));
     const found = new Map();
     root.querySelectorAll("[data-sym]").forEach((e) => {
-      const sym = e.dataset.sym, word = WORDS[sym] || e.dataset.word;
+      const sym = e.dataset.sym, word = WORDS[sym] ? t("legend." + sym, WORDS[sym]) : e.dataset.word;
       if (!word || (found.has(sym) && found.get(sym).words.has(word)) || !inSight(e)) { return; }
       if (!found.has(sym)) { found.set(sym, { drawn: e, words: new Set() }); }
       found.get(sym).words.add(word);

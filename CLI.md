@@ -270,6 +270,12 @@ The file holds everything it needs, loads nothing but itself and is read with an
 
 `--out <file>` names the file. Without it, the file is `pmo.html` next to the store, which `init` adds to `.gitignore`: it is a view for one moment and not a doc of the project.
 
+To show the dashboard in another language in a version 2 store:
+
+- `--i18n <file>` saves the path of a flat JSON translation file (`{"lang": "zh-CN", "strings": {...}}`) in the store settings and bakes it inline into the page, keeping English as the fallback for any missing key.
+- `--no-i18n` clears that setting and writes the dashboard in English again.
+- `--i18n-keys` prints the complete default English catalog as JSON on stdout without changing or requiring a store.
+
 Once `pmo.html` is there, it stays up to date:
 
 - **Every command** that ends well writes it again when the store has changed since, also when git changed it. Only the two merge drivers leave it alone. A file of that name that pmo did not write is never touched, and neither is a page made with `--out`.

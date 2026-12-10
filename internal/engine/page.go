@@ -78,7 +78,14 @@ func (e *Engine) makePage(path string) ([]byte, error) {
 	}
 	defer x.Close()
 	dir, now := filepath.Dir(path), time.Now()
-	return views.Page(x, e.p, views.PageInput{Project: projectName(dir), Dir: dir, Now: now, Stamp: stamp, Times: readTimes(path, m, now)})
+	var i18n *views.PageI18n
+	if rel := x.I18n(); rel != "" {
+		i18n, err = views.LoadI18n(dir, rel)
+		if err != nil {
+			return nil, fail("i18n %s: %v", rel, err)
+		}
+	}
+	return views.Page(x, e.p, views.PageInput{Project: projectName(dir), Dir: dir, Now: now, Stamp: stamp, Times: readTimes(path, m, now), I18n: i18n})
 }
 
 // readTimes reads from git when each item of the store was added, changed and moved.
@@ -159,4 +166,50 @@ func pageStampOf(page string) (string, bool) {
 		return "", false
 	}
 	return views.StampOf(head[:n])
+}
+
+// DefaultI18nCatalog returns the default English dashboard translation catalog.
+func DefaultI18nCatalog() views.PageI18n { return views.DefaultI18nCatalog() }
+
+// SetI18n configures a JSON translation file for the dashboard in a version 2 store.
+func (e *Engine) SetI18n(file string) (string, error) {
+	storePath, err := e.storePath()
+	if err != nil {
+		return "", err
+	}
+	_, rel, err := e.underStore(file)
+	if err != nil {
+		return "", err
+	}
+	if _, err := views.LoadI18n(filepath.Dir(storePath), rel); err != nil {
+		return "", fail("i18n %s: %v", file, err)
+	}
+	return rel, e.mutateI18n(rel)
+}
+
+// ClearI18n removes the dashboard translation setting from the store.
+func (e *Engine) ClearI18n() error { return e.mutateI18n("") }
+
+func (e *Engine) mutateI18n(rel string) error {
+	s := &session{e: e}
+	after, err := s.mutate(mutation{guard: guarded, fn: func(m *store.Model, _ *index.Index) error {
+		if m.Version < 2 {
+			if rel == "" {
+				return nil
+			}
+			return fail("a store of version 1 has no settings; `pmo upgrade` changes it to version 2, which every clone then needs a pmo for")
+		}
+		for _, old := range m.Setting(store.I18nSetting) {
+			m.RemoveSetting(store.I18nSetting, old)
+		}
+		if rel != "" {
+			m.AddSetting(store.I18nSetting, rel)
+		}
+		return nil
+	}})
+	if err != nil {
+		return err
+	}
+	after.Close()
+	return nil
 }

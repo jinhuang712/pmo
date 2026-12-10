@@ -6,6 +6,18 @@
   const state = { panel: "", view: "", id: "", q: "", open: "", group: "", sort: "", pick: "", theme: "", module: "" };
   const DEFAULTS = { panel: "roadmap" };
 
+  const I18N = (DATA.i18n && DATA.i18n.strings) || {}, LANG = (DATA.i18n && DATA.i18n.lang) || "en";
+  function hasKey(k) { return Object.prototype.hasOwnProperty.call(I18N, k) && I18N[k] !== ""; }
+  function format(s, vars) {
+    return vars ? String(s).replace(/\{([a-zA-Z0-9_.]+)\}/g, (_, k) => (vars[k] !== undefined ? String(vars[k]) : "{" + k + "}")) : String(s);
+  }
+  function t(key, fallback, vars) { return format(hasKey(key) ? I18N[key] : fallback, vars); }
+  function tp(key, n, one, many, vars) {
+    const v = Object.assign({ n }, vars);
+    return hasKey(key) ? format(I18N[key], v) : t(n === 1 ? key + ".one" : key + ".many", n === 1 ? one : many, v);
+  }
+  function tk(prefix, name, fallback) { return t(prefix + "." + name, fallback !== undefined ? fallback : String(name).replaceAll("-", " ")); }
+
   DATA.items.forEach((it, i) => { it.pos = i; byId[it.id] = it; });
   DATA.items.forEach((it) => {
     if (it.parent && byId[it.parent]) { (kids[it.parent] = kids[it.parent] || []).push(it); }
@@ -77,13 +89,13 @@
   function openFirst(items) { return items.toSorted((a, b) => isClosed(a.status) - isClosed(b.status) || isAway(a) - isAway(b) || a.pos - b.pos); }
   /* ---- times, kept in seconds ---- */
   const MINUTE = 60, HOUR = 3600, DAY = 86400, WEEK = 604800, MS = 1000;
-  function day(at) { return new Date(at * MS).toLocaleDateString("en", { month: "short", day: "numeric" }); }
-  function moment(at) { return day(at) + ", " + new Date(at * MS).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit", hour12: false }); }
+  function day(at) { return new Date(at * MS).toLocaleDateString(LANG, { month: "short", day: "numeric" }); }
+  function moment(at) { return day(at) + ", " + new Date(at * MS).toLocaleTimeString(LANG, { hour: "2-digit", minute: "2-digit", hour12: false }); }
   // How long ago, in as few letters as will do. After a week the date says more.
   function ago(at) {
-    const gone = Date.now() / MS - at, step = [[MINUTE, 1, ""], [HOUR, MINUTE, "m"], [DAY, HOUR, "h"], [WEEK, DAY, "d"]].find((s) => gone < s[0]);
+    const gone = Date.now() / MS - at, step = [[MINUTE, 1, ""], [HOUR, MINUTE, "time.minutes", "{n}m"], [DAY, HOUR, "time.hours", "{n}h"], [WEEK, DAY, "time.days", "{n}d"]].find((s) => gone < s[0]);
     if (!step) { return day(at); }
-    return step[2] ? Math.floor(gone / step[1]) + step[2] : "now";
+    return step[2] ? t(step[2], step[3], { n: Math.floor(gone / step[1]) }) : t("time.now", "now");
   }
   // A date in a text stays on one line.
   function dated(text) { return text.split(/(\d{4}-\d{2}-\d{2})/).map((s, i) => (i % 2 ? h("span", { class: "date", text: s }) : s)); }
@@ -93,11 +105,11 @@
   // "4 at building, 1 at claimed": how many of the items sit at each stage, in the order of the stages.
   function byStage(items) {
     return P.statuses.map((s) => ({ name: s.name, n: items.filter((it) => it.status === s.name).length }))
-      .filter((s) => s.n).map((s) => s.n + " at " + s.name).join(", ");
+      .filter((s) => s.n).map((s) => t("summary.at_stage", "{n} at {stage}", { n: s.n, stage: tk("status", s.name) })).join(t("list.sep", ", "));
   }
 
   window.PMO = {
-    DATA, P, byId, kids, inverse, state, h, add, clear, readHash, hashFor, go, MODULES, levelTitle,
+    DATA, P, LANG, t, tp, tk, byId, kids, inverse, state, h, add, clear, readHash, hashFor, go, MODULES, levelTitle,
     LINE, isClosed, isOpen, isAway, prio, ofKind, out, into, current, openFirst, dated, plural, day, moment, ago, stage, byStage, panels: {},
   };
 })();

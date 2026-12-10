@@ -1,7 +1,7 @@
 // A small Markdown renderer that builds nodes and never markup.
 (function () {
   "use strict";
-  const { h, byId, hashFor, dated } = PMO;
+  const { h, byId, hashFor, dated, t } = PMO;
   // The pictures that the text being drawn may show, by the address it gives them. SHORT is the longest code that is kept on one line.
   let pictures = {};
   const SHORT = 30, IMAGE = /^\[?!\[([^\]]*)\]\(([^)\s]+)\)(?:\]\(([^)\s]+)\))?$/;
@@ -15,13 +15,19 @@
   const QUOTE = /^\s*>/, ITEM = /^\s*([-*+]|\d+[.)])\s+/, TABLE_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 
   // said: the text before the reference. A sentence often names the kind itself, as "decision [[one-level]]" does.
+  function rawKindName(it) {
+    const top = it.kind === "feature" && !(byId[it.parent] && byId[it.parent].kind === "feature");
+    if (top && (PMO.kids[it.id] || []).some((k) => k.kind === "feature")) { return "feature group"; }
+    return it.kind === "taskset" ? "task set" : it.kind;
+  }
   function kindBefore(it, said) {
-    const name = PMO.kindName(it);
-    return PMO.inPlan(it) && !new RegExp("\\b(" + name.replace(" ", "|") + ")s?\\b[^a-z0-9]*$", "i").test(said) ? h("span", { class: "kind", text: name + " " }) : null;
+    const name = PMO.kindName(it), raw = rawKindName(it);
+    const hasWord = (w) => new RegExp("(^|[^\\p{L}\\p{N}])(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(" ", "|") + ")s?[^\\p{L}\\p{N}]*$", "iu").test(said);
+    return PMO.inPlan(it) && !hasWord(raw) && !hasWord(name) ? h("span", { class: "kind", text: name + " " }) : null;
   }
   function ref(id, said) {
     const it = byId[id];
-    return it ? h("span", null, kindBefore(it, said), h("a", { class: "ref", href: hashFor({ id: it.id }), "data-peek": it.id }, it.status ? PMO.markOf(it) : null, PMO.ticks(it.title))) : h("code", { text: id + " (missing)" });
+    return it ? h("span", null, kindBefore(it, said), h("a", { class: "ref", href: hashFor({ id: it.id }), "data-peek": it.id }, it.status ? PMO.markOf(it) : null, PMO.ticks(it.title))) : h("code", { text: t("ref.missing", "{id} (missing)", { id }) });
   }
   // A picture that the page holds is drawn. Any other is named, since the page loads nothing.
   function image([, alt, src, href]) {

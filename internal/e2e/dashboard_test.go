@@ -456,3 +456,69 @@ link the-step delivers waiting
 		t.Error("what is on hold must have no colour")
 	}
 }
+
+func TestDashboardI18n(t *testing.T) {
+	t.Parallel()
+	p := roadProject(t)
+	rawCatalog := p.pmoOK("dashboard", "--i18n-keys")
+	var cat struct {
+		Lang    string            `json:"lang"`
+		Strings map[string]string `json:"strings"`
+	}
+	if err := json.Unmarshal([]byte(rawCatalog), &cat); err != nil || cat.Lang != "en" || cat.Strings["panel.roadmap"] != "Roadmap" {
+		t.Fatalf("--i18n-keys: %v %+v", err, cat)
+	}
+	if err := os.MkdirAll(filepath.Join(p.dir, "docs"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	p.write("docs/zh-CN.json", `{"lang": "zh-CN", "strings": {"panel.roadmap": "路线图", "panel.features": "功能", "foot.keys": "快捷键提示"}}`)
+	if !packedRun() {
+		if r := p.pmo("dashboard", "--i18n", "docs/zh-CN.json"); r.code != 1 || !strings.Contains(r.err, "pmo upgrade") {
+			t.Fatalf("expected v1 upgrade error, got exit %d %q", r.code, r.err)
+		}
+		p.pmoOK("upgrade")
+	}
+	p.pmoOK("dashboard", "--i18n", "docs/zh-CN.json")
+	page := p.read("pmo.html")
+	_, rest := splitPage(t, page)
+	checkPageCode(t, rest)
+	if !strings.Contains(page, `<html lang="zh-CN">`) {
+		t.Errorf("page lacks zh-CN html lang")
+	}
+	if st := p.storeText(); !strings.Contains(st, "translations: docs/zh-CN.json") {
+		t.Errorf("store missing translations setting:\n%s", st)
+	}
+	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "")
+	for _, want := range []string{"路线图", "功能", "快捷键提示", "Goals"} {
+		if !strings.Contains(dom, want) {
+			t.Errorf("rendered DOM lacks %q", want)
+		}
+	}
+	if r := p.pmo("check"); r.code != 0 || r.err != "" {
+		t.Errorf("check failed: exit %d %q %q", r.code, r.out, r.err)
+	}
+	// missing translation file triggers a reminder on check and fails dashboard loudly
+	checkMissingDashboardI18n(t, p)
+	p.pmoOK("dashboard", "--no-i18n")
+	if !strings.Contains(p.read("pmo.html"), `<html lang="en">`) || strings.Contains(p.storeText(), "translations:") {
+		t.Error("--no-i18n did not restore English")
+	}
+}
+
+func checkMissingDashboardI18n(t *testing.T, p *project) {
+	t.Helper()
+	if err := os.Remove(filepath.Join(p.dir, "docs", "zh-CN.json")); err != nil {
+		t.Fatal(err)
+	}
+	if r := p.pmo("check"); r.code != 0 || !strings.Contains(r.err, "translation file is missing") {
+		t.Errorf("missing i18n check: exit %d stderr %q", r.code, r.err)
+	}
+	if r := p.pmo("dashboard"); r.code != 1 || !strings.Contains(r.err, "i18n") {
+		t.Errorf("missing i18n dashboard: exit %d stderr %q", r.code, r.err)
+	}
+	for _, bad := range [][]string{{"dashboard", "--i18n-keys", "--out", "x.html"}, {"dashboard", "--i18n", "a.json", "--no-i18n"}} {
+		if r := p.pmo(bad...); r.code != 2 {
+			t.Errorf("%v: exit %d, want 2", bad, r.code)
+		}
+	}
+}

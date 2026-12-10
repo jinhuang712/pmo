@@ -1,7 +1,7 @@
 // The board and the matrix, which the panels of work share, and the docs.
 (function () {
   "use strict";
-  const { h, hashFor, isOpen, isClosed, ofKind, plural, kids, P } = PMO;
+  const { h, hashFor, isOpen, isClosed, ofKind, kids, P, t, tp, tk } = PMO;
   const { empty, ticks, statusIcon } = PMO;
 
   /* ---- Board: one column for each stage, headed by its symbol. The column says the stage, so a tile is a title and what else is worth a symbol. ---- */
@@ -41,14 +41,14 @@
   function matrix(root) {
     const rows = ofKind(...P.classKinds).filter((it) => isOpen(it) && PMO.keeps(it)), rated = rows.filter((it) => it.effort);
     if (!rated.length) {
-      root.appendChild(empty("None of the " + plural(rows.length, "open feature", "open features") + " has an effort, so there is nothing to weigh yet."));
+      root.appendChild(empty(tp("matrix.none_rated", rows.length, "None of the {n} open feature has an effort, so there is nothing to weigh yet.", "None of the {n} open features has an effort, so there is nothing to weigh yet.")));
       return;
     }
     const th = (text) => h("th", { class: "matrix-head", text: text });
     root.appendChild(h("table", { class: "matrix" },
-      h("thead", null, h("tr", null, th(""), P.efforts.map(th))),
-      h("tbody", null, P.classes.map((c) => h("tr", null, th(c), P.efforts.map((e) => cell(rated, c, e)))))));
-    if (rated.length < rows.length) { root.appendChild(h("p", { class: "aside aside-after", text: plural(rows.length - rated.length, "open feature without an effort is", "open features without an effort are") + " left out." })); }
+      h("thead", null, h("tr", null, th(""), P.efforts.map((e) => th(tk("effort", e, e))))),
+      h("tbody", null, P.classes.map((c) => h("tr", null, th(tk("type", c, c)), P.efforts.map((e) => cell(rated, c, e)))))));
+    if (rated.length < rows.length) { root.appendChild(h("p", { class: "aside aside-after", text: tp("matrix.left_out", rows.length - rated.length, "{n} open feature without an effort is left out.", "{n} open features without an effort are left out.") })); }
   }
 
   /* ---- Docs: the docs of the project by folder, and the sections of the one that is read. They look like the contents of the other panels. ---- */
@@ -63,12 +63,12 @@
   // The folder of a doc is the class that the project itself gave it. The docs next to the store come first.
   function byFolder(list) {
     const folderOf = (d) => d.path.split("/").slice(0, -1).join(" / "), names = Array.from(new Set([""].concat(list.map(folderOf))));
-    return names.map((name) => ({ name: name ? name[0].toUpperCase() + name.slice(1) : "Project", docs: list.filter((d) => folderOf(d) === name) })).filter((f) => f.docs.length);
+    return names.map((name) => ({ name: name ? name[0].toUpperCase() + name.slice(1) : t("docs.project_folder", "Project"), docs: list.filter((d) => folderOf(d) === name) })).filter((f) => f.docs.length);
   }
   function docOf(it) { return it && PMO.byId[it.parent] && it.kind !== "doc" && it.kind !== "page" ? docOf(PMO.byId[it.parent]) : it; }
   function docs(root) {
     const list = ofKind("doc", "page");
-    if (!list.length) { root.appendChild(empty("This project keeps no doc here yet.")); return; }
+    if (!list.length) { root.appendChild(empty(t("empty.docs", "This project keeps no doc here yet."))); return; }
     const folders = byFolder(list), now = docOf(PMO.byId[PMO.state.id]), read = list.indexOf(now) < 0 ? folders[0].docs[0] : now;
     folders.forEach((f) => root.appendChild(h("section", { class: "folder" },
       h("h2", { class: "folder-name" }, f.name, h("span", { class: "ties-count", text: f.docs.length })),

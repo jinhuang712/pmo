@@ -279,6 +279,21 @@ func (p *Preset) BoardKinds() []string {
 	return out
 }
 
+// WorkKinds lists the schedulable work kinds on the board (board kinds other than UI screens).
+func (p *Preset) WorkKinds() []string {
+	var exclude []string
+	if lt, ok := p.LinkType(p.DrawLink); ok {
+		exclude = lt.From
+	}
+	var out []string
+	for _, k := range p.Kinds {
+		if k.Board && !slices.Contains(exclude, k.Name) {
+			out = append(out, k.Name)
+		}
+	}
+	return out
+}
+
 // kindWith is the first kind that passes the test, or "" when none does.
 func (p *Preset) kindWith(test func(Kind) bool) string {
 	if i := slices.IndexFunc(p.Kinds, test); i >= 0 {

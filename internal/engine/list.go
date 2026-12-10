@@ -26,11 +26,16 @@ type ListRequest struct {
 	In string
 	// Checkpoint keeps what this checkpoint delivers, in the order of its work.
 	Checkpoint string
+	// Unplanned keeps schedulable leaf work items that no checkpoint delivers.
+	Unplanned bool
 	// Open keeps the items that are not done and not put away.
 	Open bool
 }
 
 func (q ListRequest) validate(e *Engine) error {
+	if q.Unplanned && q.Checkpoint != "" {
+		return usageErr("--unplanned and --checkpoint cannot go together")
+	}
 	p := e.p
 	for _, chk := range []error{
 		checkValues("kind", q.Kinds, p.KindNames()),
@@ -61,13 +66,9 @@ func (e *Engine) List(q ListRequest) ([]Row, error) {
 }
 
 func (e *Engine) list(x *index.Index, q ListRequest) ([]Row, error) {
-	f := index.Filter{Kinds: q.Kinds, Statuses: q.Statuses, Priorities: q.Priorities, Classes: q.Classes, Efforts: q.Efforts, Tags: q.Tags}
-	if q.In != "" {
-		id, err := x.Resolve(q.In)
-		if err != nil {
-			return nil, fail("--in: %v", err)
-		}
-		f.In = id
+	f, err := listFilter(x, q)
+	if err != nil {
+		return nil, err
 	}
 	rows, err := x.List(f)
 	if err != nil {
@@ -81,7 +82,32 @@ func (e *Engine) list(x *index.Index, q ListRequest) ([]Row, error) {
 			return nil, err
 		}
 	}
+	if q.Unplanned {
+		if rows, err = e.listUnplanned(x, rows); err != nil {
+			return nil, err
+		}
+	}
 	return nonNil(rows), nil
+}
+
+func listFilter(x *index.Index, q ListRequest) (index.Filter, error) {
+	f := index.Filter{Kinds: q.Kinds, Statuses: q.Statuses, Priorities: q.Priorities, Classes: q.Classes, Efforts: q.Efforts, Tags: q.Tags}
+	if q.In != "" {
+		id, err := x.Resolve(q.In)
+		if err != nil {
+			return f, fail("--in: %v", err)
+		}
+		f.In = id
+	}
+	return f, nil
+}
+
+func (e *Engine) listUnplanned(x *index.Index, rows []index.Row) ([]index.Row, error) {
+	unplanned, err := views.UnplannedSet(x, e.p)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(rows, func(r index.Row) bool { return !unplanned[r.ID] }), nil
 }
 
 // workAmong keeps the rows that a checkpoint delivers, in the order of its work.

@@ -35,6 +35,45 @@ func TestListFilters(t *testing.T) {
 	if _, err := e.List(engine.ListRequest{Kinds: []string{"nonsense"}}); err == nil {
 		t.Error("a kind the preset does not know")
 	}
+	if _, err := e.List(engine.ListRequest{Unplanned: true, Checkpoint: "cp"}); err == nil {
+		t.Error("--unplanned and --checkpoint should conflict")
+	}
+}
+
+func TestListUnplannedFiltersLeafWork(t *testing.T) {
+	e, _ := newProject(t)
+	_, err := e.Batch([]engine.Change{
+		engine.Add{Kind: "checkpoint", Title: "Ship 1", ID: "ship-1"},
+		engine.Add{Kind: "feature", Title: "Parent group", ID: "grp"},
+		engine.Add{Kind: "feature", Title: "Planned leaf", ID: "leaf-plan", Place: engine.Place{In: "grp"}},
+		engine.Add{Kind: "feature", Title: "Unplanned leaf", ID: "leaf-open", Place: engine.Place{In: "grp"}},
+		engine.Add{Kind: "feature", Title: "Done unplanned", ID: "done-unplanned", Status: "verified", Proof: "TestDone"},
+		engine.Add{Kind: "issue", Title: "Open gap", ID: "open-gap"},
+		engine.Add{Kind: "screen", Title: "Some screen", ID: "some-screen"},
+		engine.Add{Kind: "decision", Title: "A choice", ID: "a-choice"},
+		engine.Plan{Refs: []string{"leaf-plan"}, In: "ship-1"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	all, err := e.List(engine.ListRequest{Unplanned: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all) != 3 || all[0].ID != "leaf-open" || all[1].ID != "done-unplanned" || all[2].ID != "open-gap" {
+		t.Fatalf("unplanned all = %v", all)
+	}
+	open, err := e.List(engine.ListRequest{Unplanned: true, Open: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(open) != 2 || open[0].ID != "leaf-open" || open[1].ID != "open-gap" {
+		t.Fatalf("unplanned open = %v", open)
+	}
+	s, err := e.Summary("")
+	if err != nil || len(s.Scopes) != 1 || s.Scopes[0].Unplanned != 2 {
+		t.Fatalf("summary unplanned count = %+v, err=%v", s, err)
+	}
 }
 
 func TestTreeGroupsByModule(t *testing.T) {

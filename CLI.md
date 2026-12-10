@@ -225,6 +225,7 @@ Prints one line for each item, `<id>  <number>  <status>  <priority>  <kind>  <t
 | `--kind <k>` · `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--tag <t>` | items with that value. A flag may repeat, and a comma separates several values |
 | `--in <id>` | that item's descendants |
 | `--checkpoint <id>` | what that checkpoint delivers, in the order of its work |
+| `--unplanned` | schedulable work items that no checkpoint delivers |
 | `--open` | items with a status that are not done and not put away |
 
 <a id="cli-pmo-find"></a>
@@ -251,7 +252,7 @@ Prints the items by stage: one block for each status of the preset that has item
 <a id="cli-pmo-summary"></a>
 ### ✅ `pmo summary`
 
-Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first open one in order with active work (`building` or `claimed`), or else the first open one in order, with its phase and how many of the items it delivers are verified; the item that comes next in it; the next milestone that is not cleared; how many design rules there are, with the advice to read them in full before any work; the questions that hold up work; the count of items of each kind at each status; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
+Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first open one in order with active work (`building` or `claimed`), or else the first open one in order, with its phase and how many of the items it delivers are verified; the item that comes next in it; the next milestone that is not cleared; how many design rules there are, with the advice to read them in full before any work; the questions that hold up work; the count of items of each kind at each status; how many unplanned open work items remain; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
 
 A question holds up work when it is an open `issue` of the class `discussion` that blocks an open item. Left out are one that is `on-hold` or `halted`, one that an open item blocks, since it cannot be answered yet, and one where all that it blocks belongs to a checkpoint that is still an `idea` and has an open one before it. The question about the nearest checkpoint comes first, then the one with the higher priority. `pmo list --class discussion` prints all of them.
 

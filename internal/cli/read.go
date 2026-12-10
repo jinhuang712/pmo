@@ -26,6 +26,7 @@ func (c *call) list() error {
 	c.fs.Var(&tags, "tag", "keep items with this tag")
 	c.fs.StringVar(&q.In, "in", "", "keep the descendants of this item")
 	c.fs.StringVar(&q.Checkpoint, "checkpoint", "", "keep what this checkpoint delivers, in the order of its work")
+	c.fs.BoolVar(&q.Unplanned, "unplanned", false, "keep work items that no checkpoint delivers")
 	c.fs.BoolVar(&q.Open, "open", false, "keep the items that are not done and not put away")
 	pos, err := c.parse()
 	if err != nil {

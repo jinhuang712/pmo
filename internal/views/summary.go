@@ -30,6 +30,7 @@ type Scope struct {
 	// Questions are what only the owner can settle and what holds up work.
 	Questions []Question   `json:"questions,omitempty"`
 	Kinds     []KindCounts `json:"kinds"`
+	Unplanned int          `json:"unplanned,omitempty"`
 	Open      []OpenItem   `json:"open"`
 }
 
@@ -109,6 +110,7 @@ func newSummarizer(x *index.Index, p *preset.Preset, rows []index.Row) (*summari
 		return nil, err
 	}
 	s := &summarizer{p: p, byID: map[string]index.Row{}, road: newRoad(p, rows, links)}
+	s.unplanned = s.road.unplannedSet(rows)
 	for _, r := range rows {
 		s.byID[r.ID] = r
 	}
@@ -122,34 +124,55 @@ func (s *Summary) add(sc *Scope) {
 }
 
 type summarizer struct {
-	p    *preset.Preset
-	byID map[string]index.Row
-	road *road
+	p         *preset.Preset
+	byID      map[string]index.Row
+	road      *road
+	unplanned map[string]bool
 }
 
 // scope summarizes the items of one module, or the items under none; it is nil when there are none.
 func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
+	rows := s.scopeRows(module, all)
+	if len(rows) == 0 {
+		return nil
+	}
+	sc := &Scope{Name: name, Module: module, Kinds: s.kindCounts(rows), Open: s.openItems(rows)}
+	sc.State, sc.Checkpoint = s.checkpoint(rows)
+	sc.Milestone = s.milestone(rows)
+	sc.Rules = s.rules(rows)
+	sc.Questions = s.questions(rows)
+	sc.Unplanned = s.unplannedOpen(rows)
+	return sc
+}
+
+func (s *summarizer) scopeRows(module string, all []index.Row) []index.Row {
 	var rows []index.Row
 	for _, r := range all {
 		if r.Module == module && r.ID != module && !s.isModule(r) {
 			rows = append(rows, r)
 		}
 	}
-	if len(rows) == 0 {
-		return nil
-	}
-	sc := &Scope{Name: name, Module: module, Kinds: []KindCounts{}, Open: []OpenItem{}}
-	sc.State, sc.Checkpoint = s.checkpoint(rows)
-	sc.Milestone = s.milestone(rows)
-	sc.Rules = s.rules(rows)
-	sc.Questions = s.questions(rows)
+	return rows
+}
+
+func (s *summarizer) kindCounts(rows []index.Row) []KindCounts {
+	out := []KindCounts{}
 	for _, k := range s.p.Kinds {
 		if counts := s.counts(k, rows); len(counts) > 0 {
-			sc.Kinds = append(sc.Kinds, KindCounts{Kind: k.Name, Counts: counts})
+			out = append(out, KindCounts{Kind: k.Name, Counts: counts})
 		}
 	}
-	sc.Open = s.openItems(rows)
-	return sc
+	return out
+}
+
+func (s *summarizer) unplannedOpen(rows []index.Row) int {
+	n := 0
+	for _, r := range rows {
+		if s.unplanned[r.ID] && r.Status != "" && !s.p.IsClosed(r.Status) {
+			n++
+		}
+	}
+	return n
 }
 
 func (s *summarizer) isModule(r index.Row) bool {
@@ -341,6 +364,9 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset) {
 			parts[i] = fmt.Sprintf("%d %s", c.Count, c.Status)
 		}
 		fmt.Fprintf(out, "  %s: %s\n", k.Kind, strings.Join(parts, " · "))
+	}
+	if sc.Unplanned > 0 {
+		fmt.Fprintf(out, "  unplanned: %d open\n", sc.Unplanned)
 	}
 	if len(sc.Open) > 0 {
 		fmt.Fprintf(out, "  open %s:\n", strings.Join(p.Priorities[:min(2, len(p.Priorities))], "/"))

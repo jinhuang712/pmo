@@ -33,6 +33,38 @@ func WorkOf(x *index.Index, p *preset.Preset) (map[string]Work, error) {
 	return out, nil
 }
 
+// UnplannedSet reports which items are schedulable leaf work items with no delivering checkpoint,
+// either directly or through an ancestor item.
+func UnplannedSet(x *index.Index, p *preset.Preset) (map[string]bool, error) {
+	rows, err := x.List(index.Filter{})
+	if err != nil {
+		return nil, err
+	}
+	links, err := x.Links()
+	if err != nil {
+		return nil, err
+	}
+	return newRoad(p, rows, links).unplannedSet(rows), nil
+}
+
+func (r *road) unplannedSet(rows []index.Row) map[string]bool {
+	work := r.p.WorkKinds()
+	classes := r.p.ClassKinds()
+	group := map[string]bool{}
+	for _, row := range rows {
+		if slices.Contains(classes, row.Kind) && row.EParent != "" {
+			group[row.EParent] = true
+		}
+	}
+	out := map[string]bool{}
+	for _, row := range rows {
+		if slices.Contains(work, row.Kind) && !group[row.ID] && !r.delivered(row) {
+			out[row.ID] = true
+		}
+	}
+	return out
+}
+
 // next finds what comes next in a checkpoint: the first open item in the order of its work that nothing stops.
 // Where the first has no place in an order, nobody has said what comes next.
 func (r *road) next(checkpoint string) *OpenItem {

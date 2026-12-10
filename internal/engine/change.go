@@ -33,6 +33,8 @@ type Applied struct {
 	NewTags []NewTag
 	// RemovedPlanDocs are the docs of the plan that an older pmo wrote and that this write removed.
 	RemovedPlanDocs []string
+	// HasOpenCheckpoint reports whether the resulting store has at least one open checkpoint.
+	HasOpenCheckpoint bool
 }
 
 // NewTag is a tag that is new to the project, and the tags that stand close to it, so that a slip does not make a second tag.
@@ -246,6 +248,7 @@ func (s *session) mutate(mu mutation) (*index.Index, error) {
 	}, func(*store.Model) error {
 		results, err := e.syncDocs(path, after, prev, syncWrite) // the docs follow the store, under the same lock
 		s.applied.RemovedPlanDocs = e.planDocsRemoved(after, results)
+		s.applied.HasOpenCheckpoint = hasOpenCheckpoint(after, e.p)
 		return err
 	})
 	var pe *store.ParseError

@@ -13,14 +13,20 @@ import (
 // call is one run of one command.
 type call struct {
 	*app
-	name string
-	args []string
-	fs   *flag.FlagSet
-	json bool
-	dir  string
+	name  string
+	args  []string
+	fs    *flag.FlagSet
+	json  bool
+	quiet bool
+	dir   string
 	// inBatch is set for a command that a batch runs: stdin is the batch's, so a body cannot come from it.
 	inBatch    bool
 	inlineBody *string
+}
+
+func envQuiet() bool {
+	v := strings.TrimSpace(strings.ToLower(os.Getenv("PMO_QUIET")))
+	return v == "1" || v == "true"
 }
 
 // stringList is a flag that may repeat and may hold several values with commas.
@@ -42,6 +48,9 @@ func (c *call) flags() {
 	c.fs = flag.NewFlagSet(c.name, flag.ContinueOnError)
 	c.fs.SetOutput(io.Discard)
 	c.fs.BoolVar(&c.json, "json", false, "print the result as JSON")
+	c.quiet = envQuiet()
+	c.fs.BoolVar(&c.quiet, "quiet", c.quiet, "suppress contextual pmo: hint lines on stderr")
+	c.fs.BoolVar(&c.quiet, "q", c.quiet, "short for --quiet")
 	c.fs.StringVar(&c.dir, "C", c.dir, "start the search for project.pmo in this directory")
 }
 

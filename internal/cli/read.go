@@ -90,17 +90,27 @@ func (c *call) list() error {
 func (c *call) writeList(rows []engine.Row, mode granularity) error {
 	if c.json {
 		if mode == granCount {
-			return c.printJSON(map[string]int{"count": len(rows)})
+			if err := c.printJSON(map[string]int{"count": len(rows)}); err != nil {
+				return err
+			}
+			c.emitReadHint(len(rows))
+			return nil
 		}
-		return c.printJSON(rows)
+		if err := c.printJSON(rows); err != nil {
+			return err
+		}
+		c.emitReadHint(len(rows))
+		return nil
 	}
 	if mode == granCount {
 		c.printf("%d\n", len(rows))
+		c.emitReadHint(len(rows))
 		return nil
 	}
 	for _, r := range rows {
 		c.writeListRow(r, mode)
 	}
+	c.emitReadHint(len(rows))
 	return nil
 }
 
@@ -157,22 +167,33 @@ func (c *call) tree() error {
 }
 
 func (c *call) writeTree(q engine.TreeRequest, t *engine.Tree, mode granularity) error {
+	n := countTreeNodes(t.Roots)
 	if mode == granCount {
-		n := countTreeNodes(t.Roots)
 		if c.json {
-			return c.printJSON(map[string]int{"count": n})
+			if err := c.printJSON(map[string]int{"count": n}); err != nil {
+				return err
+			}
+			c.emitReadHint(n)
+			return nil
 		}
 		c.printf("%d\n", n)
+		c.emitReadHint(n)
 		return nil
 	}
 	if c.json {
-		return c.printJSON(t.Roots)
+		if err := c.printJSON(t.Roots); err != nil {
+			return err
+		}
+		c.emitReadHint(n)
+		return nil
 	}
 	if len(q.Kinds) > 0 {
 		c.printByModule(t.Groups, mode)
+		c.emitReadHint(n)
 		return nil
 	}
 	c.printTree(t.Roots, 0, mode)
+	c.emitReadHint(n)
 	return nil
 }
 

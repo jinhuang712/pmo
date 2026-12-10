@@ -143,7 +143,7 @@ func TestAWriteRemovesADocOfThePlanThatAnOlderPmoWrote(t *testing.T) {
 		t.Error("ROADMAP.md is still there")
 	}
 	// nothing is said when there is nothing to remove
-	if r := p.pmo("add", "feature", "Yet another"); r.err != "" {
+	if r := p.pmo("--quiet", "add", "feature", "Yet another"); r.err != "" {
 		t.Errorf("stderr: %q", r.err)
 	}
 }
@@ -162,7 +162,7 @@ func TestAHandWrittenFileWithTheNameOfAPlanDocIsLeftAlone(t *testing.T) {
 	if strings.Contains(out, "removed") {
 		t.Errorf("render removed a file that pmo did not write:\n%s", out)
 	}
-	if r := p.pmo("add", "feature", "Another"); r.code != 0 || r.err != "" {
+	if r := p.pmo("--quiet", "add", "feature", "Another"); r.code != 0 || r.err != "" {
 		t.Errorf("add: exit %d %q", r.code, r.err)
 	}
 	for _, name := range []string{"FEATURES.md", "docs/app/ISSUES.md"} {

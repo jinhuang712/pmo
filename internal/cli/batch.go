@@ -56,7 +56,11 @@ func (c *call) batch() error {
 	if err != nil {
 		return atStep(lines, err)
 	}
-	return c.printBatchOutputs(steps, applied.Results)
+	if err := c.printBatchOutputs(steps, applied.Results); err != nil {
+		return err
+	}
+	c.emitBatchHints(steps, applied)
+	return nil
 }
 
 func (c *call) printBatchOutputs(steps []*step, results []any) error {
@@ -84,7 +88,7 @@ func (c *call) planLines(lines []batchLine) ([]*step, error) {
 		if ln.body != nil && ln.name != "add" && ln.name != "set" {
 			return steps, usageErr("%s does not take a JSON body field; only add and set take body", ln.name)
 		}
-		sub := &call{app: c.app, name: ln.name, args: ln.args, dir: c.dir, inBatch: true, inlineBody: ln.body}
+		sub := &call{app: c.app, name: ln.name, args: ln.args, dir: c.dir, quiet: c.quiet, inBatch: true, inlineBody: ln.body}
 		st, err := ln.plan(sub)
 		if err != nil {
 			return steps, err

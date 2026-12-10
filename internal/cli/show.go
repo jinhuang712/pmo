@@ -24,9 +24,14 @@ func (c *call) show() error {
 		return err
 	}
 	if c.json {
-		return c.printJSON(it)
+		if err := c.printJSON(it); err != nil {
+			return err
+		}
+		c.emitReadHint(1)
+		return nil
 	}
 	c.printShow(it)
+	c.emitReadHint(1)
 	return nil
 }
 

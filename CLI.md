@@ -14,7 +14,7 @@ Status: ✅ built · ⬜ planned.
 - pmo looks for `project.pmo` in the current directory and then in each directory above it. `-C <dir>` starts the search in `<dir>`.
 - An ID is an item's name, such as `push-back`: a short phrase in lowercase that people read and say. `specs/FORMAT.md` gives its rules.
 - Where a command takes an `<id>`, it takes the full ID, a former ID of the item, or any start of the ID that fits one item only. An ID that fits none or several is a failure, and stderr lists up to 3 items that are close.
-- stdout holds the result and nothing else. stderr holds errors and conflict reports.
+- stdout holds the result and nothing else. stderr holds errors, reminders, conflict reports and contextual `pmo: hint:` lines (at most one per command or two deduplicated in `pmo batch`, suppressed with `--quiet`, `-q`, or `PMO_QUIET=1`).
 - `--json` prints the result as one JSON value. Without it, the output is plain text made to be short.
 - A command that changes the store takes a lock on it, reads it, changes it and writes it back whole in one step. Two commands at once never lose each other's change.
 - The store is in text form or packed, and every command reads either: the first bytes of the file say which. A store is written in the form it has, and only `pmo upgrade` packs it. A packed store is written on the file it was read from, so the bytes of its base stay. A packed file that is damaged is refused, and the error names the part, such as `pmo: /work/project.pmo: pack: segment 0: checksum does not match`.
@@ -193,7 +193,7 @@ Runs several commands in one step. It reads stdin, one command a line, written a
 
 The store is locked, read and written once, and the docs are written once. When one command fails, nothing is written, and stderr gives the line number and the reason.
 
-Prints the line each command would print, in order.
+Prints the line each command would print, in order, and deduplicates transition hints across steps to at most two `pmo: hint:` lines on stderr.
 
 <a id="cli-pmo-rm-id"></a>
 ### ✅ `pmo rm <id>`

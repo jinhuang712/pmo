@@ -206,7 +206,7 @@ func TestFind(t *testing.T) {
 	}
 	// words that no item holds together, and operators and quotes, are words and never an error
 	for _, q := range []string{"merge AND zebra", `"merge" OR NOT (docs`, "NEAR(a b)", `a" b`, "col:umn", "^merge", "merge)", "\\"} {
-		if r := p.pmo("find", q); r.code != 0 || r.err != "" {
+		if r := p.pmo("--quiet", "find", q); r.code != 0 || r.err != "" {
 			t.Errorf("find %q: exit %d %q", q, r.code, r.err)
 		}
 	}

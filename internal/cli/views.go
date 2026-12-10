@@ -42,11 +42,16 @@ func (c *call) find() error {
 		return err
 	}
 	if c.json {
-		return c.printJSON(hits)
+		if err := c.printJSON(hits); err != nil {
+			return err
+		}
+		c.emitReadHint(len(hits))
+		return nil
 	}
 	for _, h := range hits {
 		c.printf("%s  %s  %s\n  %s\n", h.ID, h.Kind, h.Title, h.Snippet)
 	}
+	c.emitReadHint(len(hits))
 	return nil
 }
 
@@ -77,10 +82,23 @@ func (c *call) board() error {
 		return err
 	}
 	if c.json {
-		return c.printJSON(b)
+		if err := c.printJSON(b); err != nil {
+			return err
+		}
+		c.emitReadHint(boardCount(b))
+		return nil
 	}
 	c.printf("%s", b.Text())
+	c.emitReadHint(boardCount(b))
 	return nil
+}
+
+func boardCount(b *engine.Board) int {
+	n := 0
+	for _, blk := range b.Blocks {
+		n += blk.Count
+	}
+	return n
 }
 
 func (c *call) summary() error {
@@ -99,9 +117,14 @@ func (c *call) summary() error {
 		return err
 	}
 	if c.json {
-		return c.printJSON(s)
+		if err := c.printJSON(s); err != nil {
+			return err
+		}
+		c.emitSummaryHint(s)
+		return nil
 	}
 	c.printf("%s", s.Text(c.p))
+	c.emitSummaryHint(s)
 	return nil
 }
 
@@ -122,9 +145,14 @@ func (c *call) inbox() error {
 		return err
 	}
 	if c.json {
-		return c.printJSON(ib)
+		if err := c.printJSON(ib); err != nil {
+			return err
+		}
+		c.emitInboxHint()
+		return nil
 	}
 	c.printf("%s", ib.Text())
+	c.emitInboxHint()
 	return nil
 }
 

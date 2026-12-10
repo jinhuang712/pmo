@@ -51,9 +51,14 @@ func (c *call) runPlan(plan planner) error {
 		return err
 	}
 	if c.json {
-		return c.printJSON(v)
+		if err := c.printJSON(v); err != nil {
+			return err
+		}
+		c.emitStepHint(s.change, applied.Results[0], applied.HasOpenCheckpoint)
+		return nil
 	}
 	c.printf("%s", text)
+	c.emitStepHint(s.change, applied.Results[0], applied.HasOpenCheckpoint)
 	return nil
 }
 

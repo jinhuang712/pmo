@@ -218,7 +218,7 @@ func splitCommand(args []string) (string, []string) {
 }
 
 func (a *app) usage(w io.Writer) {
-	fmt.Fprintln(w, "usage: pmo [-C <dir>] [--json] <command> [arguments]")
+	fmt.Fprintln(w, "usage: pmo [-C <dir>] [--json] [--quiet] <command> [arguments]")
 	fmt.Fprintln(w)
 	for _, c := range commands {
 		fmt.Fprintf(w, "  %-11s %-26s %s\n", c.name, c.args, c.help)

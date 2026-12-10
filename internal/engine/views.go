@@ -122,6 +122,14 @@ func (e *Engine) requireModule(x *index.Index, id string) error {
 	return nil
 }
 
+func hasOpenCheckpoint(x *index.Index, p *preset.Preset) bool {
+	rows, err := x.List(index.Filter{Kinds: []string{p.CheckpointKind()}})
+	if err != nil {
+		return false
+	}
+	return slices.ContainsFunc(rows, func(r index.Row) bool { return !p.IsClosed(r.Status) })
+}
+
 // Matrix gives the open features by class and effort, of the descendants of in when it is given.
 func (e *Engine) Matrix(in string) (*Matrix, error) {
 	var m *Matrix

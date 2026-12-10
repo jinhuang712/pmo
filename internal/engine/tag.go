@@ -17,9 +17,15 @@ type Tag struct {
 	Tags []string
 }
 
-// Untag removes tags from an item.
+// Untag removes tags from an item, or clears all of them when All is set.
 type Untag struct {
 	Ref  string
+	Tags []string
+	All  bool
+}
+
+// DropTag removes Tags from every item in the store that holds at least one of them.
+type DropTag struct {
 	Tags []string
 }
 
@@ -29,6 +35,9 @@ type Tagged struct {
 	Tags []string
 }
 
+// DroppedTags lists the items changed by DropTag, in ID order.
+type DroppedTags struct{ Items []Tagged }
+
 // tagOp is what to do with tags.
 type tagOp int
 
@@ -37,15 +46,58 @@ const (
 	tagRemove
 )
 
-func (t Tag) guarded() bool   { return true }
-func (t Untag) guarded() bool { return true }
+func (t Tag) guarded() bool     { return true }
+func (t Untag) guarded() bool   { return true }
+func (d DropTag) guarded() bool { return true }
 
 func (t Tag) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
 	return s.tags(m, x, t.Ref, t.Tags, tagAdd)
 }
 
 func (t Untag) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
+	if t.All {
+		return s.clearTags(m, x, t.Ref)
+	}
 	return s.tags(m, x, t.Ref, t.Tags, tagRemove)
+}
+
+func (d DropTag) apply(_ *session, m *store.Model, _ *index.Index) (outcome, error) {
+	if len(d.Tags) == 0 {
+		return nil, fail("drop tag requires at least one tag")
+	}
+	var changed []string
+	for _, id := range m.IDs() {
+		it := m.Items[id]
+		if !hasAnyTag(it.Tags, d.Tags) {
+			continue
+		}
+		changeTags(it, d.Tags, tagRemove)
+		changed = append(changed, id)
+	}
+	return func(after *index.Index) (any, error) {
+		items := make([]Tagged, 0, len(changed))
+		for _, id := range changed {
+			r, err := rowOf(after, id)
+			if err != nil {
+				return nil, err
+			}
+			items = append(items, Tagged{ID: r.ID, Tags: nonNil(r.Tags)})
+		}
+		return DroppedTags{Items: items}, nil
+	}, nil
+}
+
+func hasAnyTag(have, remove []string) bool {
+	return slices.ContainsFunc(remove, func(t string) bool { return slices.Contains(have, t) })
+}
+
+func (s *session) clearTags(m *store.Model, x *index.Index, ref string) (outcome, error) {
+	id, err := x.Resolve(ref)
+	if err != nil {
+		return nil, fail("%v", err)
+	}
+	m.Items[id].Tags = nil
+	return taggedOutcome(id), nil
 }
 
 func (s *session) tags(m *store.Model, x *index.Index, ref string, tags []string, op tagOp) (outcome, error) {
@@ -57,13 +109,17 @@ func (s *session) tags(m *store.Model, x *index.Index, ref string, tags []string
 		s.noteNewTags(x, tags)
 	}
 	changeTags(m.Items[id], tags, op)
+	return taggedOutcome(id), nil
+}
+
+func taggedOutcome(id string) outcome {
 	return func(after *index.Index) (any, error) {
 		r, err := rowOf(after, id)
 		if err != nil {
 			return nil, err
 		}
 		return Tagged{ID: r.ID, Tags: nonNil(r.Tags)}, nil
-	}, nil
+	}
 }
 
 // changeTags adds tags to an item, or removes them. A tag it has, or lacks, changes nothing.

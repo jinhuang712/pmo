@@ -25,7 +25,7 @@ If a build fits in one window or lasts a few days, `pmo` adds more structure tha
   - **Collision**: parallel agents and branches edit shared roadmaps and trigger git merge conflicts.
   - **Opacity**: high-volume AI output leaves humans blind to true readiness and unaware of decisions waiting on their judgement.
 
-Solving context alone (notes or search over files) still leaves **Drift**, **Hallucination**, **Collision** and **Opacity** unsolved. Solving management alone (traditional trackers) splits the plan from git and cuts off AI agents. `pmo` unifies both in one repository file.
+> Solving context alone (notes or search over files) still leaves **Drift**, **Hallucination**, **Collision** and **Opacity** unsolved. Solving management alone (traditional trackers) splits the plan from git and cuts off AI agents. `pmo` unifies both in one repository file.
 
 <a id="philosophy-beyond-markdown"></a>
 ## What Markdown cannot do — and how large open-source projects survive
@@ -59,7 +59,7 @@ Notice two lessons:
 - Even large open-source projects outgrew plain Markdown (`kep.yaml`, external issue trackers, sync bots).
 - Their real defense against rot, drift and laziness is **dozens of human maintainers** triaging daily and remembering five-year-old trade-offs.
 
-One builder or a small team working with parallel AI agents has **no 30-person release team**, and scattered web issue threads cut agents off from the git repository. `pmo` compresses that anti-rot, anti-drift machinery into one git-native file inside the repo.
+> One builder or a small team working with parallel AI agents has **no 30-person release team**, and scattered web issue threads cut agents off from the git repository. `pmo` compresses that anti-rot, anti-drift machinery into one git-native file inside the repo.
 
 <a id="philosophy-why-scrum-broke"></a>
 ## Why traditional agile and scrum-master style do not fit the AI era
@@ -165,7 +165,9 @@ No two-week sprints and no daily standups — five independent loops run at thei
 | **CLI (`pmo`)** | Continuous dialogue window & atomic mutations | Durable — survives compactions, model switches and every shell session |
 | **Engine & Store** | Fact core (`project.pmo`), validation, merge drivers, docs and offline dashboard | Permanent — versioned in git |
 
-Hooks (`post-merge`, `post-rewrite`) are treated strictly as a minimal half-window for mechanical doc sync — never as a workflow policeman. Because single-turn instructions decay in long sessions and disappear on compaction, durable behavioral calibration belongs on CLI `stderr` as at most one context-matched `pmo: hint:` line per action while keeping `stdout` and `--json` clean (The CLI is the continuous window to the agent; Skill is only a kickstart (`cli-is-the-continuous-window`)).
+Because single-turn instructions decay in long sessions and disappear on compaction, durable behavioral calibration belongs on CLI `stderr` as at most one context-matched `pmo: hint:` line per action while keeping `stdout` and `--json` clean (The CLI is the continuous window to the agent; Skill is only a kickstart (`cli-is-the-continuous-window`)).
+
+> **Note on hooks (half-window):** `pmo init` keeps only `post-merge` and `post-rewrite` strictly for mechanical doc sync — never as a workflow policeman.
 
 <a id="philosophy-boundaries"></a>
 ## Hard boundaries

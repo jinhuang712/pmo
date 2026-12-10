@@ -29,7 +29,9 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 **第 2 个月**会从两个方向同时悄然失控：
 
 - **一直随手记（对话 + 零散笔记）？** 上下文一压缩决策就丢，新会话反复推翻旧定论，随手记的想法和暗坑半路失踪，谁也分不清哪些是真验证过、哪些只是 AI 嘴上说做完了。
-- **严谨维护手工 Markdown？** 一改名链接就断，多份文档互相打架，并行分支天天在共享清单文件上冲突——在一个真实 monorepo 里，手工计划膨大到 **526 个 Markdown 文件（7.3 MB）**，三个月里仅仅为了把状态从一份文档抄到另一份文档，特性索引就改了 **371 次**、路线图改了 **320 次**（完整故事见 [PROPOSAL.md](PROPOSAL.md#proposal-the-story)）。
+- **严谨维护手工 Markdown？** 一改名链接就断，多份文档互相打架，并行分支天天在共享清单文件上冲突。
+
+> **真实案例：** 在一个真实 monorepo 里，手工计划膨大到 **526 个 Markdown 文件（7.3 MB）**，三个月里仅仅为了把状态从一份文档抄到另一份文档，特性索引就改了 **371 次**、路线图改了 **320 次**（完整故事见 [PROPOSAL.md](PROPOSAL.md#proposal-the-story)）。
 
 简单项目根本不需要 `pmo`。只有长期、多会话、多 Agent 的复杂工程，才会在 **Context** 与 **Management** 两面同时溃败：
 
@@ -69,7 +71,7 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 - **发版前核查幻觉**：把“口头宣称完成（`claimed`）”和“有 `proof` 与 `eval` 背书的 `verified`”彻底分开。
 - **跨模型 / 跨工具零绑定**：全套上下文随单文件 `project.pmo` 留在 git 历史里，离线可用。
 
-*写个一次性脚本或几天做完的小原型，请直接跳过 `pmo`——当复杂度不够高时，对话加一份 Markdown 轻快得多。*
+> **什么时候别用：** 写个一次性脚本或几天做完的小原型，请直接跳过 `pmo`——当复杂度不够高时，对话加一份 Markdown 轻快得多。
 
 <a id="readme-cn-how-it-works"></a>
 ## 工作原理
@@ -157,7 +159,7 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 - **零依赖单文件离线面板**：把交互式路线图、看板、矩阵、目标评估、内置图片与可注入多语言打包进单个 `pmo.html`，不依赖任何后端、构建器或 CDN。
 - **数据驱动的可替换方法论**：条目种类、生命周期阶段、链接类型与文档模板全部以数据定义，引擎核心不写死业务类型。
 
-**量化指标：** `7.9 MB` 纯 Go 单二进制 · `1` 个第三方库依赖 · `0` 服务端、账号与后台守护进程 · 697 条目 `6–10 ms` 响应 · MIT 协议。详见 [specs/ENGINE.md](specs/ENGINE.md) 与 [specs/FORMAT.md](specs/FORMAT.md)。
+> **实测指标与出处：** `7.9 MB` 纯 Go 单二进制 · `1` 个第三方库依赖 · `0` 服务端、账号与后台守护进程 · 697 条目 `6–10 ms` 响应 · MIT 协议。完整基准数据与容器格式见 [specs/ENGINE.md](specs/ENGINE.md) 与 [specs/FORMAT.md](specs/FORMAT.md)。
 
 <a id="readme-cn-docs"></a>
 ## 文档地图

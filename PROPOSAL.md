@@ -23,7 +23,9 @@ pmo keeps each fact once, as an item in one file of the repository, and writes t
 - **Day 1 — chat and rough notes feel enough.** Most teams start an AI-assisted build with chat windows, a `README`, and a few scratch notes — no formal roadmap, zero setup. Just like spreadsheets before structured trackers existed, it works effortlessly at small scale.
 - **Week 3 — hot-context laziness leaves silent gaps.** The build moves fast. While a session's context is hot, the agent has no immediate incentive to pause and record trade-offs, rejected paths or half-finished follow-ups. Because AI writes ten times more code and prose than a human can audit by hand, missing context goes unnoticed.
 - **Month 2 — staying informal or writing disciplined Markdown both break.** If you stay informal in chat and scratch notes, fresh sessions forget rules, repeat rejected work and claim half-tested tasks are done. If you discipline yourself with hand-kept Markdown checklists, design docs or roadmaps, renames leave broken links, copies go stale and parallel branches clash on shared files.
-- **Month 3 — the real-project breaking point.** When teams push prose tracking to the limit, the numbers show the tax: **76 Markdown files** citing 37 IDs **219 times** with **191 cross-links**; one monorepo accumulating **526 Markdown files (7.3 MB)** where the feature index changed **371 times** and the roadmap **320 times** in three months just copying status from file to file.
+- **Month 3 — the real-project breaking point.** Pushing prose tracking to scale turns documentation into a maintenance treadmill.
+
+> **Observed numbers (real repositories):** One project grew to **76 Markdown files** citing 37 IDs **219 times** with **191 cross-links**; one monorepo reached **526 Markdown files (7.3 MB)** where the feature index changed **371 times** and the roadmap **320 times** in three months copying status from file to file.
 
 `pmo` was built for that inflection point — when chat and ad-hoc notes stop scaling, yet hand-maintaining dozens of Markdown docs turns into a full-time tax.
 
@@ -48,7 +50,8 @@ But the Markdown does two jobs: it is the store and it is the view. It is a good
 
 In one project of 76 Markdown files, the docs mention 37 item IDs 219 times and link to each other 191 times. An item's title is part of its file name and of every link to it. Its ID follows its place in the tree, so a reorder renumbers it and every mention of it.
 
-That project's own rule says what this costs: "A rename fixes every link and mention in the same change."
+> "A rename fixes every link and mention in the same change."
+> — rule from that 76-file Markdown repository
 
 ---
 
@@ -144,7 +147,7 @@ An item has an ID that never changes. Other items point at the ID. The title, th
 - **An agent that works in the project**: it gets short commands in place of long files, IDs that still point at the right item next week, and a refusal when it writes something the project's method rules out.
 - **A contributor to an open-source project that uses pmo**: they read the generated docs with no tool, and their agent uses pmo to change them.
 
-It is intentionally **not** for single-session scripts or short-lived prototypes where a README and a chat window are simpler.
+> **Not for:** single-session scripts or short-lived prototypes where a `README` and a chat window are simpler.
 
 ---
 

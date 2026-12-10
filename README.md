@@ -29,7 +29,9 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 **Month 2** breaks quietly from either direction:
 
 - **Stay informal (chat & scratch notes)?** Decisions vanish after compactions, fresh sessions undo settled trade-offs, ideas and bugs slip away, and nobody knows what was truly verified vs merely claimed.
-- **Get disciplined with hand-kept Markdown?** Renames break links, docs drift apart, parallel branches clash on shared files — on one real monorepo, those docs swelled to **526 Markdown files (7.3 MB)** with **691 status-copy edits** in three months ([full story in PROPOSAL.md](PROPOSAL.md#proposal-the-story)).
+- **Get disciplined with hand-kept Markdown?** Renames break links, docs drift apart, parallel branches clash on shared files.
+
+> **Real-world case:** On one real monorepo, hand-kept plans swelled to **526 Markdown files (7.3 MB)**, with **691 status-copy edits** across the feature index and roadmap in three months ([full story in PROPOSAL.md](PROPOSAL.md#proposal-the-story)).
 
 Simple builds do not need `pmo`. Complex, multi-session, multi-agent builds fail silently on two fronts — **context** and **management**:
 
@@ -69,7 +71,7 @@ Simple builds do not need `pmo`. Complex, multi-session, multi-agent builds fail
 - **Pre-release gates** — separate unverified `claimed` work from `verified` deliverables backed by `proof` and `eval` runs.
 - **Tool-independent memory** — switch models, IDEs or clones with everything preserved inside git.
 
-*Skip `pmo` for trivial one-off builds — far simpler tools already exist when complexity is low.*
+> **When to skip:** Skip `pmo` for trivial one-off builds — far simpler tools already exist when complexity is low.
 
 <a id="readme-what-it-does"></a>
 ## How it works
@@ -157,7 +159,7 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 - **Self-contained single-file dashboard** — compiles the interactive roadmap, board, matrix, goals, embedded screen images and injectable i18n into one offline `pmo.html` with zero servers, bundlers or CDNs.
 - **Swappable data-driven method** — kinds, statuses, link types and doc templates live as data; the engine knows no kind by name.
 
-**By the numbers:** `7.9 MB` pure Go binary · `1` library dependency · `0` servers, accounts or daemons · `6–10 ms` queries on 697 items · MIT licence. See [specs/ENGINE.md](specs/ENGINE.md) and [specs/FORMAT.md](specs/FORMAT.md).
+> **Measured numbers & sources:** `7.9 MB` pure Go binary · `1` library dependency · `0` servers, accounts or daemons · `6–10 ms` queries on 697 items · MIT licence. Full benchmarks and container design in [specs/ENGINE.md](specs/ENGINE.md) and [specs/FORMAT.md](specs/FORMAT.md).
 
 <a id="readme-docs"></a>
 ## Docs

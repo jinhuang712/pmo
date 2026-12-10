@@ -327,9 +327,10 @@ Because `SKILL.md` is discarded on compaction and attention decays mid-session, 
 - **No spam**: emit at most one context-matched `pmo: hint:` line per command; `pmo batch` deduplicates across steps to at most 1–2 lines at the end; `--quiet` or `PMO_QUIET=1` suppresses hints in CI/scripts.
 - **No new hooks**: never add `pre-commit` or IDE hooks to nudge or block agents; laziness checks belong inside CLI reads (`pmo check`, `pmo summary`).
 
-**Shaped by** (1):
+**Shaped by** (2):
 
 - The CLI is the continuous window to the agent; Skill is only a kickstart (`cli-is-the-continuous-window`)
+- pmo is a repo-native project ledger, never an agent harness (`ledger-never-a-harness`)
 
 ---
 
@@ -345,3 +346,7 @@ expose raw counts, timestamps and age buckets so agents judge tempo at runtime i
 Continuous tempo metrics — commits since the store was last updated, how long `building` or `claimed` work has stayed open, or how active the repository is — depend on a team's own cadence and must never be gated by hardcoded numbers such as `14 days` or `5 commits`.
 
 Expose raw counts, timestamps and fixed disjoint age gradients (`≤3d`, `4–7d`, `8–14d`, `15–30d`, `>30d`) in `pmo summary` and `pmo inbox` without filtering or lecturing so the runtime agent judges what is unusual in context.
+
+**Shaped by** (1):
+
+- Expose raw facts and 5-bucket age gradients instead of guessed thresholds (`no-guessed-thresholds`)

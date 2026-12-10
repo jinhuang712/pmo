@@ -4,6 +4,8 @@
 
 > A project's context kept as data, with every doc generated from it.
 
+For the broader thesis — why traditional agile development and scrum-master-style management break in the AI era and how humans and agents complement each other — see [PHILOSOPHY.md](PHILOSOPHY.md).
+
 ---
 
 <a id="proposal-in-short"></a>
@@ -71,9 +73,11 @@ A feature list is ordered as a tree. To see the same items by stage, by priority
 <a id="proposal-why-now"></a>
 ## Why now
 
-Agents now write most of these docs. To an agent, a command is as easy as an edit, so the old reason to keep everything in prose, that people will not fill in forms, is gone.
+- **Agents now write most code and docs**: a command is as easy as an edit, so the old reason to avoid structure — people will not fill in forms — is gone.
+- **Agents forget between sessions and can call untested work done**: a project needs shared living memory (decisions, design rules, screens, proofs) in git, not a web tracker built for human hours.
+- **Models read prose well**: only what is filtered, sorted, counted or linked needs a field; everything else stays plain prose.
 
-A model also reads prose well. So only what is filtered, sorted or counted needs to be a field, and everything else can stay a sentence. A tracker no longer has to grow a field for every question.
+See [PHILOSOPHY.md](PHILOSOPHY.md) for the full thesis.
 
 ---
 
@@ -94,7 +98,7 @@ An item has an ID that never changes. Other items point at the ID. The title, th
 - **Change a thing in one place**: a rename, a reorder or a move is one command, and nothing else has to be found and fixed.
 - **Written by agents, read by both**: only agents run pmo, and a person and an agent both read, so every item has to serve an eye on the dashboard and a command that answers in a few lines.
 - **Ask and not read**: what is open, what a checkpoint delivers and what points at an item each come back from one call.
-- **One item from idea to proof**: an item keeps its identity while it moves through its stages, and no doc has to hand it to another.
+- **One item from sudden idea to proof**: a passing thought can be caught at once for an agent to pick up later without derailing current work; the item keeps its identity across every stage, and no doc has to hand it to another.
 - **Docs for readers outside the work**: the repo keeps readable Markdown for a visitor, a contributor and another model, so they need no tool. The plan is read on the dashboard and through pmo.
 - **Work that travels with git**: the store is one file in the repository that pmo compares and merges item by item, and anyone who clones the repo and installs pmo gets the same store.
 - **Several views of the same items**: a tree, a board by stage and a summary by product line come from the same data.
@@ -105,14 +109,17 @@ An item has an ID that never changes. Other items point at the ID. The title, th
 <a id="proposal-what-we-don-t-want"></a>
 ## What we don't want
 
-6 things the project refuses to become:
+9 things the project refuses to become:
 
 - **A server or an account**: a local tool has nothing to host, pay for or log in to, and the repo is already the place a team shares.
+- **A cross-branch aggregator**: the dashboard shows the checkout it sits in; comparing branches belongs to git, not to a static page.
 - **A guide for how to work**: pmo keeps, manages and shows information, and how an agent works and talks with the user is a matter between the two.
 - **A form to fill in**: every field that no view uses is a cost on every item, which is how a tracker grows until people avoid it.
 - **Generated docs that are edited by hand**: two places to change a fact are two sources of truth, and they drift apart.
 - **A store that callers read raw**: once scripts read the file, its format can never change, so the commands are the contract.
 - **A tool that needs looking after**: a daemon, a sync service or a cache that can break takes back the time the tool saved.
+- **A one-off migration parser**: pmo provides sharp general primitives so an agent can move any legacy layout, rather than maintaining parsers for specific hand-kept Markdown conventions.
+- **A premature abstraction layer**: pmo builds for real callers today, not for an imagined server or external SDK.
 
 ---
 

@@ -4,33 +4,38 @@
 
 ![pmo: one file, project.pmo, and the doc, the tree, the board and the roadmap that are read from it](assets/hero.svg)
 
-> A project's context kept as data, with every doc generated from it.
-
 [![check](https://github.com/jinhuang712/pmo/actions/workflows/check.yml/badge.svg)](https://github.com/jinhuang712/pmo/actions/workflows/check.yml)
 [![release](https://img.shields.io/github/v/release/jinhuang712/pmo?label=release&color=1A8F4C)](https://github.com/jinhuang712/pmo/releases)
 [![Go](https://img.shields.io/github/go-mod/go-version/jinhuang712/pmo?color=2F6FEB)](go.mod)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-7C4DDB)](LICENSE)
 
-pmo keeps the plan and the docs of a project as items in one file, `project.pmo`, in the project's own git repository. An agent changes the items with the `pmo` command, and a person reads the dashboard and talks to the agent.
+**Project management built for humans and AI agents** — one git-merged file (`project.pmo`), with every doc and view generated from it.
 
-**Every fact is kept once, and no doc is written by hand.** An item has an ID that never changes, and other items point at the ID. The title, the number, the file name and the link are worked out when a doc is written. So a rename is one command, and nothing else has to be found and fixed. This README is written from the store too.
+| | Traditional trackers | pmo |
+|---|---|---|
+| **Where the plan lives** | Hosted web app, split from git | One file (`project.pmo`) in the repo, merged item by item |
+| **Who writes · who reads** | Humans fill forms and drag cards | Agents run short commands; humans read an offline dashboard |
+| **What stops drift** | Status meetings and manual sync | Living memory (decisions, rules, screens) + `claimed` vs `verified` proof |
+
+Read the full thesis in [PHILOSOPHY.md](PHILOSOPHY.md).
 
 <a id="readme-what-it-does"></a>
-## What it does
+## How it works
 
-7 things:
+![How a person and agents work around one store](assets/workflow.svg)
 
-- 🔁 **A change is made in one place**: a rename, a reorder or a move is one command, and every doc that names the item is written again.
-- 💬 **A question gets an answer, and not a file to read**: `pmo tree`, `pmo list`, `pmo show` and `pmo find` answer in a few lines, each in 6 to 10 ms on a project with 697 items.
-- 📄 **Docs are written from the items**: the docs for a reader outside the work are Markdown files in git, so a visitor needs no tool.
-- ✅ **One item goes from an idea to proof**: an item keeps its ID through every stage, and a verified item names the run that proved it.
-- 🔀 **The work travels with git**: the store is one file, and pmo merges two branches item by item.
-- 📊 **One page shows the project**: `pmo dashboard` writes one HTML file with the roadmap, the features, the issues, the decisions, the design rules and the docs. It loads nothing but itself.
-- 🪶 **One small program**: 7.9 MB with one library, and no server, no account and no network.
+![The dashboard of pmo's own project: a line of checkpoints and milestones on top, and under it the features and work in progress](assets/dashboard.png)
 
-The roadmap of pmo itself, on the dashboard:
-
-![The dashboard of pmo's own project: a line of checkpoints and milestones on top, and under it the features and the task of the checkpoint in work](assets/dashboard.png)
+| | |
+|---|---|
+| 🧠 **Living memory** | Decisions (why), design rules (must-follow) and screens live beside the road for every fresh agent |
+| 💡 **Spark to proof** | Catch an idea mid-task without derailing; keep its ID from `idea` to `claimed` to `verified` with proof |
+| 🔁 **Change once** | Rename, move or reorder in one command; every doc citing `[[id]]` updates automatically |
+| 💬 **Ask, don't read** | `tree`, `list`, `show` and `find` answer in a few lines (`6–10 ms` on 697 items) |
+| 📄 **Generated docs** | Outside-reader Markdown (`README`, `DESIGNS`, specs) rendered straight from the store |
+| 🔀 **Git-native merge** | One packed file; parallel branches merge item by item, field by field |
+| 📊 **Offline dashboard** | `pmo dashboard` writes one self-contained HTML file — no server, no account, no network |
+| 🪶 **Tiny binary** | `7.9 MB` pure Go, one dependency, zero daemons or caches |
 
 <a id="readme-install"></a>
 ## Install
@@ -39,22 +44,26 @@ The roadmap of pmo itself, on the dashboard:
 curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | sh
 ```
 
-The script puts the one program `pmo` in `~/.local/bin`, on macOS and Linux. [INSTALL.md](INSTALL.md) has the other ways, the plugin for Claude Code and Antigravity, and how to update and remove pmo.
+- Installs a single `pmo` binary into `~/.local/bin` on macOS and Linux.
+- See [INSTALL.md](INSTALL.md) for other install methods, the Claude Code / Antigravity plugin, updates and removal.
 
 <a id="readme-how-to-use"></a>
-## How to use
+## Quick start
 
-An agent runs pmo, and a person reads. This is the first task of a new project, from an empty repository to a page.
-
-The agent creates the store, and adds a feature and a task under it:
+**1. Create the store and track work**
 
 ```console
+# Start a store and wire git to merge it
 $ pmo init
 created project.pmo
+
+# Add a feature and a task under it
 $ pmo add feature "Show the tide for a harbour" --id tide-table
 tide-table  idea  Show the tide for a harbour
 $ pmo add task "Read the heights from the public feed" --in tide-table --id read-feed
 read-feed  idea  Read the heights from the public feed
+
+# Move the task to building and inspect the tree
 $ pmo set read-feed status=building
 read-feed  building  Read the heights from the public feed
 $ pmo tree
@@ -62,40 +71,37 @@ $ pmo tree
   🟨 1.1 Read the heights from the public feed  [read-feed]
 ```
 
-`pmo init` also wires git to merge the store, in lines that are left out here. A doc is an item too. Its text names the feature by its ID, and pmo writes the title:
+**2. Cite items in a doc — titles stay synced on rename**
 
 ```console
+# Write a doc that cites the feature by ID
 $ echo 'Tide tables for small harbours. First comes [[tide-table]].' > lead.md
 $ pmo add doc "Tide" --id readme --path README.md --body @lead.md
 readme  -  Tide
-$ tail -1 README.md
-Tide tables for small harbours. First comes Show the tide for a harbour (`tide-table`).
-```
 
-The feature gets a better title, and the doc follows without a second command:
-
-```console
+# Rename the feature once — the doc updates on the same command
 $ pmo set tide-table title="Show today's tides for a harbour"
 tide-table  idea  Show today's tides for a harbour
 $ tail -1 README.md
 Tide tables for small harbours. First comes Show today's tides for a harbour (`tide-table`).
 ```
 
-`pmo dashboard` writes `pmo.html`, a page like the one above, and every later command keeps it up to date. `pmo help` lists the commands.
+- Run `pmo dashboard` to write `pmo.html` (auto-updated on every write).
+- Run `pmo help` to list every command.
 
 > [!TIP]
-> With the plugin for Claude Code or Antigravity the agent knows all of this. You say what the project needs, and you read the dashboard.
+> With the plugin for Claude Code or Antigravity, the agent runs all commands for you — you speak in plain words and read the dashboard.
 
 <a id="readme-architecture"></a>
 ## Architecture
 
 ![An agent and git call the engine. The engine keeps project.pmo, and gives answers, docs and the dashboard.](assets/architecture.svg)
 
-3 parts:
-
-- **One engine does the work**: it keeps the store, checks every change, answers, compares, merges and writes. The `pmo` command reads its arguments, calls the engine and prints what comes back.
-- **The store is one file**: `project.pmo` holds the items, their links and a few settings. What can be worked out is never stored: a time comes from git, and a number from the place of an item in the tree.
-- **The method is data**: the kinds, the stages and the link types are given to the engine, and the engine knows no kind by name.
+| Part | Role |
+|---|---|
+| **Engine** | Validates, queries, compares, merges and renders; the CLI is a thin caller |
+| **Store** | One packed file (`project.pmo`); derived facts (git dates, numbers, phases) are never stored |
+| **Method** | Kinds, stages and link types live as swappable data on top of the engine |
 
 <a id="readme-docs"></a>
 ## Docs
@@ -103,11 +109,12 @@ Tide tables for small harbours. First comes Show today's tides for a harbour (`t
 | Doc | What it holds |
 |---|---|
 | [INSTALL.md](INSTALL.md) | Every way to install pmo, and how to update and remove it |
+| [PHILOSOPHY.md](PHILOSOPHY.md) | Why traditional agile and scrum-master-style management break in the AI era, how humans and agents complement each other, and pmo's hard boundaries |
 | [PROPOSAL.md](PROPOSAL.md) | Why pmo exists, what we want and what we do not want |
 | [CLI.md](CLI.md) | Every command and what it prints |
 | [specs/FORMAT.md](specs/FORMAT.md) | The file format of the store, and the rules of a merge |
 | [specs/ENGINE.md](specs/ENGINE.md) | The design of the engine, and every measured number with the test that holds it |
-| [DESIGNS.md](DESIGNS.md) | The design rules of the dashboard, and the logo |
+| [DESIGNS.md](DESIGNS.md) | The design rules for the dashboard, the data model, the CLI and the logo |
 | [UIUX.md](UIUX.md) | The screens of the dashboard, with their pictures |
 | [AGENTS.md](AGENTS.md) | How to work on pmo: the rules, the build and the seven checks |
 

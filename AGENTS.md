@@ -9,7 +9,9 @@ pmo keeps a project's context as items in `project.pmo` and writes the docs from
 
 | What | Where | Changed by |
 |---|---|---|
+| Why traditional agile and scrum-master-style management break in the AI era, human–agent roles and hard boundaries | `PHILOSOPHY.md` | `pmo edit` on a section of the doc `philosophy` |
 | Why pmo exists, what we want and do not want | `PROPOSAL.md` | `pmo edit` on a section of the doc `proposal` |
+| Design rules for the dashboard, data model, CLI and logo | `DESIGNS.md` | `pmo add` / `pmo set` on `design` items |
 | The store's file format and the merge rules | `specs/FORMAT.md` | `pmo edit` on a section of the doc `format` |
 | Every command and what it prints | `CLI.md` | `pmo edit` on a section of the doc `cli` |
 | These rules | `AGENTS.md` | `pmo edit` on a section of the doc `agents` |

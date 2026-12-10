@@ -6,19 +6,29 @@
 
 ```
 Designs
-├── 1 Open items come before completed ones — a person looks for what is left to do. Completed items stay in sight, lower down and quieter  [open-first]
-├── 2 An item that stands still has a block of its own — on hold and halted each get a block, dropped and archived start folded, and none of them shows while it is empty  [side-states-apart]
-├── 3 Colour says a stage or a priority, and nothing else — a colour that only decorates hides the ones that mean something  [colour-has-meaning]
-├── 4 A symbol or a place says what it can, and words are kept for names — a shape is seen at once, and a word has to be read  [form-before-words]
-├── 5 A status is a square, drawn the same everywhere — the box stays, and what is drawn in it says how far the item has come  [square-status]
-├── 6 A checkpoint is a solid square with its number, and a milestone is a small square in brackets — the two stand on one line, and a person has to tell them apart at a glance  [road-symbols]
-├── 7 The dashboard is one file that loads nothing but itself — it can be sent to anyone, and it still opens in ten years  [one-file-page]
-├── 8 A look in doubt is drawn as three options before it is built — the owner judges a picture in seconds, and a built page that misses costs a day  [three-options-first]
-├── 9 An opened item takes more than half of the page — the list has the room until something is opened, and then the text has it  [opened-item-wide]
-├── 10 Away from its own panel, an item says in a word what it is — a symbol alone does not tell an issue from a feature  [kind-in-words]
-├── 11 Labels stand before the title, and titles stand under one another — a symbol at the far end of a row is a long way from the name it belongs to  [labels-first]
-├── 12 Choices lie open on the page, and a menu is short — a person sees what there is to choose without opening anything  [choices-lie-open]
-└── 13 The logo is the word pmo, and its o is a milestone — a mark that the roadmap already draws needs no second symbol  [logo-is-a-milestone]
+├── #dashboard
+│   ├── 1 Open items come before completed ones — a person looks for what is left to do. Completed items stay in sight, lower down and quieter  [open-first]
+│   ├── 2 An item that stands still has a block of its own — on hold and halted each get a block, dropped and archived start folded, and none of them shows while it is empty  [side-states-apart]
+│   ├── 3 Colour says a stage or a priority, and nothing else — a colour that only decorates hides the ones that mean something  [colour-has-meaning]
+│   ├── 4 A symbol or a place says what it can, and words are kept for names — a shape is seen at once, and a word has to be read  [form-before-words]
+│   ├── 5 A status is a square, drawn the same everywhere — the box stays, and what is drawn in it says how far the item has come  [square-status]
+│   ├── 6 A checkpoint is a solid square with its number, and a milestone is a small square in brackets — the two stand on one line, and a person has to tell them apart at a glance  [road-symbols]
+│   ├── 7 The dashboard is one file that loads nothing but itself — it can be sent to anyone, and it still opens in ten years  [one-file-page]
+│   ├── 8 A look in doubt is drawn as three options before it is built — the owner judges a picture in seconds, and a built page that misses costs a day  [three-options-first]
+│   ├── 9 An opened item takes more than half of the page — the list has the room until something is opened, and then the text has it  [opened-item-wide]
+│   ├── 10 Away from its own panel, an item says in a word what it is — a symbol alone does not tell an issue from a feature  [kind-in-words]
+│   ├── 11 Labels stand before the title, and titles stand under one another — a symbol at the far end of a row is a long way from the name it belongs to  [labels-first]
+│   └── 12 Choices lie open on the page, and a menu is short — a person sees what there is to choose without opening anything  [choices-lie-open]
+├── #brand
+│   └── 13 The logo is the word pmo, and its o is a milestone — a mark that the roadmap already draws needs no second symbol  [logo-is-a-milestone]
+├── #model
+│   ├── 14 What can be worked out is never stored — a stored copy of a derived fact drifts as soon as the truth moves  [derive-dont-store]
+│   ├── 15 Every field must be used by a view or a check — a field that nothing filters, sorts, counts or validates is a tax on every item  [fields-earn-their-keep]
+│   ├── 16 One item belongs to one delivering checkpoint — a single owner keeps progress, completion and re-planning unambiguous  [one-item-one-checkpoint]
+│   └── 17 Claimed work is not verified without proof — an agent saying work is done is a claim; a named run or review is what proves it  [claimed-is-not-verified]
+└── #cli
+    ├── 18 Commands are short, atomic and quiet — the CLI is an agent's hands: every line of output costs context, and every multi-step dance invites drift  [quiet-atomic-cli]
+    └── 19 Inform and remind, never police the workflow — pmo refuses only what corrupts the store, and leaves how people and agents work to them  [remind-never-police]
 ```
 
 ---
@@ -26,7 +36,7 @@ Designs
 <a id="open-first"></a>
 ## 1 Open items come before completed ones
 
-`open-first`
+`open-first` · #dashboard
 
 a person looks for what is left to do. Completed items stay in sight, lower down and quieter
 
@@ -35,7 +45,7 @@ a person looks for what is left to do. Completed items stay in sight, lower down
 <a id="side-states-apart"></a>
 ## 2 An item that stands still has a block of its own
 
-`side-states-apart`
+`side-states-apart` · #dashboard
 
 on hold and halted each get a block, dropped and archived start folded, and none of them shows while it is empty
 
@@ -44,7 +54,7 @@ on hold and halted each get a block, dropped and archived start folded, and none
 <a id="colour-has-meaning"></a>
 ## 3 Colour says a stage or a priority, and nothing else
 
-`colour-has-meaning`
+`colour-has-meaning` · #dashboard
 
 a colour that only decorates hides the ones that mean something
 
@@ -53,7 +63,7 @@ a colour that only decorates hides the ones that mean something
 <a id="form-before-words"></a>
 ## 4 A symbol or a place says what it can, and words are kept for names
 
-`form-before-words`
+`form-before-words` · #dashboard
 
 a shape is seen at once, and a word has to be read
 
@@ -71,7 +81,7 @@ The owner said on 2026-12-08: let the layout, the UI and the logos do the explai
 <a id="square-status"></a>
 ## 5 A status is a square, drawn the same everywhere
 
-`square-status`
+`square-status` · #dashboard
 
 the box stays, and what is drawn in it says how far the item has come
 
@@ -80,7 +90,7 @@ the box stays, and what is drawn in it says how far the item has come
 <a id="road-symbols"></a>
 ## 6 A checkpoint is a solid square with its number, and a milestone is a small square in brackets
 
-`road-symbols`
+`road-symbols` · #dashboard
 
 the two stand on one line, and a person has to tell them apart at a glance
 
@@ -93,7 +103,7 @@ the two stand on one line, and a person has to tell them apart at a glance
 <a id="one-file-page"></a>
 ## 7 The dashboard is one file that loads nothing but itself
 
-`one-file-page`
+`one-file-page` · #dashboard
 
 it can be sent to anyone, and it still opens in ten years
 
@@ -104,7 +114,7 @@ An open page may look at its own file on this machine, to see whether pmo has wr
 <a id="three-options-first"></a>
 ## 8 A look in doubt is drawn as three options before it is built
 
-`three-options-first`
+`three-options-first` · #dashboard
 
 the owner judges a picture in seconds, and a built page that misses costs a day
 
@@ -113,7 +123,7 @@ the owner judges a picture in seconds, and a built page that misses costs a day
 <a id="opened-item-wide"></a>
 ## 9 An opened item takes more than half of the page
 
-`opened-item-wide`
+`opened-item-wide` · #dashboard
 
 the list has the room until something is opened, and then the text has it
 
@@ -124,7 +134,7 @@ The owner asked for it on 2026-12-08, after reading the dashboard of a real proj
 <a id="kind-in-words"></a>
 ## 10 Away from its own panel, an item says in a word what it is
 
-`kind-in-words`
+`kind-in-words` · #dashboard
 
 a symbol alone does not tell an issue from a feature
 
@@ -141,7 +151,7 @@ This is the exception to [A symbol or a place says what it can, and words are ke
 <a id="labels-first"></a>
 ## 11 Labels stand before the title, and titles stand under one another
 
-`labels-first`
+`labels-first` · #dashboard
 
 a symbol at the far end of a row is a long way from the name it belongs to
 
@@ -157,7 +167,7 @@ The owner asked for it on 2026-12-08: a label hangs in front and is no suffix, a
 <a id="choices-lie-open"></a>
 ## 12 Choices lie open on the page, and a menu is short
 
-`choices-lie-open`
+`choices-lie-open` · #dashboard
 
 a person sees what there is to choose without opening anything
 
@@ -172,7 +182,7 @@ The owner said on 2026-12-08: no nested menus, as much as possible at a glance, 
 <a id="logo-is-a-milestone"></a>
 ## 13 The logo is the word pmo, and its o is a milestone
 
-`logo-is-a-milestone`
+`logo-is-a-milestone` · #brand
 
 a mark that the roadmap already draws needs no second symbol
 
@@ -206,3 +216,92 @@ The image on top of the README is the second idea of this sheet: one file, and t
 The first sheet of ideas for that image was drawn before there was a logo:
 
 ![The first ideas for the image on top of the README](design/logo/0-image-ideas.jpg)
+
+---
+
+<a id="derive-dont-store"></a>
+## 14 What can be worked out is never stored
+
+`derive-dont-store` · #model
+
+a stored copy of a derived fact drifts as soon as the truth moves
+
+Dates come from git (Times come from git and are not stored (`times-from-git`)), numbers come from tree order, and checkpoint phases come from the work they deliver (The phase of a checkpoint is read from its work (`phase-from-work`)). Only facts that cannot be derived are written to `project.pmo`.
+
+**Shaped by** (2):
+
+- The phase of a checkpoint is read from its work (`phase-from-work`)
+- Times come from git and are not stored (`times-from-git`)
+
+---
+
+<a id="fields-earn-their-keep"></a>
+## 15 Every field must be used by a view or a check
+
+`fields-earn-their-keep` · #model
+
+a field that nothing filters, sorts, counts or validates is a tax on every item
+
+Models read prose well. Keep nuance, context and edge cases in the body, and add a field only when a command, a view or `pmo check` acts on it. Never duplicate a field as a prose line inside the body, such as writing a status or priority again in Markdown.
+
+---
+
+<a id="one-item-one-checkpoint"></a>
+## 16 One item belongs to one delivering checkpoint
+
+`one-item-one-checkpoint` · #model
+
+a single owner keeps progress, completion and re-planning unambiguous
+
+Checkpoints stay one level (Checkpoints have one level (`one-level`)), and an item is delivered by at most one checkpoint of a module. When a capability ships in stages across checkpoints, split the later increment into a child feature under the parent feature rather than assigning the same leaf to two checkpoints.
+
+**Shaped by** (1):
+
+- Checkpoints have one level (`one-level`)
+
+---
+
+<a id="claimed-is-not-verified"></a>
+## 17 Claimed work is not verified without proof
+
+`claimed-is-not-verified` · #model
+
+an agent saying work is done is a claim; a named run or review is what proves it
+
+Every stage transition is earned in the commit that achieves it. Moving an item to `verified` names the test, command or review in `proof`, and a checkpoint's `must-pass` evals record their value, result and proof together.
+
+---
+
+<a id="quiet-atomic-cli"></a>
+## 18 Commands are short, atomic and quiet
+
+`quiet-atomic-cli` · #cli
+
+the CLI is an agent's hands: every line of output costs context, and every multi-step dance invites drift
+
+Only agents, git and CI run `pmo` (Only agents run the pmo command (`agents-run-pmo`)).
+
+- Return only the lines the caller needs to act on, and suppress false-positive warnings such as similarity noise on numbered tags.
+- Provide atomic primitives for common graph mutations (inline batch input, clean unlink-and-remove, sibling reordering, merging items) instead of forcing fragile multi-command scripts.
+- Never silently break existing links or identifiers on import, and produce readable IDs even for non-Latin headings (An ID is a name that people can read (`readable-ids`)).
+
+**Shaped by** (2):
+
+- An ID is a name that people can read (`readable-ids`)
+- Only agents run the pmo command (`agents-run-pmo`)
+
+---
+
+<a id="remind-never-police"></a>
+## 19 Inform and remind, never police the workflow
+
+`remind-never-police` · #cli
+
+pmo refuses only what corrupts the store, and leaves how people and agents work to them
+
+Broken structure, invalid kinds or bad references fail loudly. Missing proofs, unscheduled agreed features or stale docs surface as reminders (pmo reminds and does not block (`remind-not-block`), pmo informs, and how an agent works with the user is theirs (`informs-only`)), never as workflow locks or instructions telling an agent how to talk to a person.
+
+**Shaped by** (2):
+
+- pmo reminds and does not block (`remind-not-block`)
+- pmo informs, and how an agent works with the user is theirs (`informs-only`)

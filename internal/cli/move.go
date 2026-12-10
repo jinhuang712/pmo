@@ -1,6 +1,10 @@
 package cli
 
-import "github.com/jinhuang712/pmo/internal/engine"
+import (
+	"strings"
+
+	"github.com/jinhuang712/pmo/internal/engine"
+)
 
 func planMove(c *call) (*step, error) {
 	var mv engine.Move
@@ -24,5 +28,19 @@ func planMove(c *call) (*step, error) {
 	mv.Ref = pos[0]
 	return stepOf(mv, func(r engine.Row) (string, any) {
 		return r.ID + "  " + r.NumberOrMark() + "  " + r.Title + "\n", r
+	}), nil
+}
+
+func planOrder(c *call) (*step, error) {
+	c.flags()
+	pos, err := c.parse()
+	if err != nil {
+		return nil, err
+	}
+	if err := c.need(pos, 2, -1, "<id> <id>..."); err != nil {
+		return nil, err
+	}
+	return stepOf(engine.Order{Refs: pos}, func(o engine.Ordered) (string, any) {
+		return strings.Join(o.IDs, " ") + "\n", map[string]any{"ordered": o.IDs}
 	}), nil
 }

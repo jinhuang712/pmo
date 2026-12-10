@@ -131,6 +131,13 @@ Changes where an item sits and changes no other item.
 
 An item cannot move under itself or under one of its own descendants. Prints `<id>  <number>  <title>` with the item's new number.
 
+<a id="cli-pmo-order"></a>
+### ✅ `pmo order <id> <id>...`
+
+Reorders two or more siblings under the same parent in the exact order given. Any unlisted siblings under that parent stay in their relative slots.
+
+Prints the ordered IDs on one line.
+
 <a id="cli-pmo-plan"></a>
 ### ✅ `pmo plan <id>...`
 
@@ -181,7 +188,7 @@ Prints `<id>  <files in order>`.
 <a id="cli-pmo-batch"></a>
 ### ✅ `pmo batch`
 
-Runs several commands in one step. It reads stdin, one command a line, written as on a command line without the word `pmo` and with the same quoting as a shell. An empty line and a line that starts with `#` are skipped. The commands are those that change the store: `add`, `set`, `edit`, `move`, `plan`, `link`, `unlink`, `merge`, `tag`, `untag`, `attach`, `detach`, `rename` and `rm`. A body comes from `--body @<file>`, since stdin is taken. With `--jsonl`, stdin holds one JSON object per line (`{"cmd": "add", "args": [...], "body": "..."}`), letting `add` and `set` pass multiline bodies inline (and `edit` pass multiline `--old`/`--new` values in `args`) without writing temporary files. A body may name an item that a later line makes: its references are checked when the batch ends, and one that still fits no item fails the line that gave the body.
+Runs several commands in one step. It reads stdin, one command a line, written as on a command line without the word `pmo` and with the same quoting as a shell. An empty line and a line that starts with `#` are skipped. The commands are those that change the store: `add`, `set`, `edit`, `move`, `order`, `plan`, `link`, `unlink`, `merge`, `tag`, `untag`, `attach`, `detach`, `rename` and `rm`. A body comes from `--body @<file>`, since stdin is taken. With `--jsonl`, stdin holds one JSON object per line (`{"cmd": "add", "args": [...], "body": "..."}`), letting `add` and `set` pass multiline bodies inline (and `edit` pass multiline `--old`/`--new` values in `args`) without writing temporary files. A body may name an item that a later line makes: its references are checked when the batch ends, and one that still fits no item fails the line that gave the body.
 
 The store is locked, read and written once, and the docs are written once. When one command fails, nothing is written, and stderr gives the line number and the reason.
 

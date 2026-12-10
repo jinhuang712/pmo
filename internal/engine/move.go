@@ -1,7 +1,10 @@
 package engine
 
 import (
+	"slices"
+
 	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/rank"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
@@ -66,4 +69,65 @@ func (e *Engine) moveItem(m *store.Model, x *index.Index, id string, pf Place) e
 	}
 	it.Parent, it.Rank = parent, r
 	return nil
+}
+
+// Order arranges sibling items in the order given by Refs while leaving any unlisted siblings in their slots.
+type Order struct {
+	Refs []string
+}
+
+// Ordered reports the IDs placed in order by Order.
+type Ordered struct{ IDs []string }
+
+func (o Order) guarded() bool { return true }
+
+func (o Order) apply(_ *session, m *store.Model, x *index.Index) (outcome, error) {
+	if len(o.Refs) < 2 {
+		return nil, fail("order needs two or more items")
+	}
+	ids, parent, err := resolveOrderIDs(m, x, o.Refs)
+	if err != nil {
+		return nil, err
+	}
+	reorderSiblings(m, parent, ids)
+	return func(*index.Index) (any, error) { return Ordered{IDs: ids}, nil }, nil
+}
+
+func resolveOrderIDs(m *store.Model, x *index.Index, refs []string) ([]string, string, error) {
+	ids := make([]string, len(refs))
+	seen := map[string]bool{}
+	parent := ""
+	for i, ref := range refs {
+		id, err := x.Resolve(ref)
+		if err != nil {
+			return nil, "", fail("%v", err)
+		}
+		if seen[id] {
+			return nil, "", fail("%s appears more than once", id)
+		}
+		seen[id] = true
+		p := effectiveParent(m, m.Items[id])
+		if i > 0 && p != parent {
+			return nil, "", fail("%s and %s do not sit under the same parent", ids[0], id)
+		}
+		parent = p
+		ids[i] = id
+	}
+	return ids, parent, nil
+}
+
+func reorderSiblings(m *store.Model, parent string, ids []string) {
+	all := siblingsOf(m, parent, "")
+	slots := make([]int, 0, len(ids))
+	for i, it := range all {
+		if slices.Contains(ids, it.ID) {
+			slots = append(slots, i)
+		}
+	}
+	for k, idx := range slots {
+		all[idx] = m.Items[ids[k]]
+	}
+	for i, r := range rank.Spread(len(all)) {
+		all[i].Rank = r
+	}
 }

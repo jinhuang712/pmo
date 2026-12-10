@@ -154,7 +154,7 @@ func (c *call) readBatchJSONL() ([]batchLine, error) {
 	return lines, nil
 }
 
-const batchCommands = "add, set, edit, move, plan, link, unlink, merge, tag, untag, attach, detach, rename and rm"
+const batchCommands = "add, set, edit, move, order, plan, link, unlink, merge, tag, untag, attach, detach, rename and rm"
 
 func parseBatchJSONLine(no int, raw string) (batchLine, bool, error) {
 	text := strings.TrimSpace(raw)

@@ -143,7 +143,16 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 | **Engine** | Validates, queries, compares, merges and renders; the CLI is a thin caller |
 | **Store & Method** | One packed file (`project.pmo`) plus swappable kinds, stages and link types (derived facts are never stored) |
 
-**By the numbers:** `7.9 MB` pure Go binary · `1` library dependency · `0` servers, accounts or daemons · `6–10 ms` queries on 697 items · MIT licence.
+### Under the hood
+
+- **Custom pure-Go storage engine (no SQLite, 1 dependency)** — `project.pmo` uses a custom packed binary format with a **base + incremental delta layer** (`29.6%` of text size: `804 KB → 238 KB`), **content fingerprints** and **checksums** for fast diffing and integrity checks.
+- **Split heads & segmented bodies** — `list` and `summary` unpack fields alone (`0.13 ms` unpack, `6–10 ms` end-to-end on 697 items, `13.9 ms` on 5,591 items); `show` unpacks only the target body segment.
+- **Structured 3-way git merge engine** — merges parallel branches item by item, field by field and link-value by link-value (`merge-file`, `merge-doc`, `merge-attrs`), paired with **fractional lexicographic ranks** and `git diff` textconv.
+- **Git-derived timelines** — timestamps are never stored in `project.pmo` (eliminating merge noise); creation and stage-transition dates are derived from git history by fingerprint, inspecting only changed items.
+- **Self-contained single-file dashboard** — compiles the interactive roadmap, board, matrix, goals, embedded screen images and injectable i18n into one offline `pmo.html` with zero servers, bundlers or CDNs.
+- **Swappable data-driven method** — kinds, statuses, link types and doc templates live as data; the engine knows no kind by name.
+
+**By the numbers:** `7.9 MB` pure Go binary · `1` library dependency · `0` servers, accounts or daemons · `6–10 ms` queries on 697 items · MIT licence. See [specs/ENGINE.md](specs/ENGINE.md) and [specs/FORMAT.md](specs/FORMAT.md).
 
 <a id="readme-docs"></a>
 ## Docs

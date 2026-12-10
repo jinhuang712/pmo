@@ -136,11 +136,12 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 
 ![An agent and git call the engine. The engine keeps project.pmo, and gives answers, docs and the dashboard.](assets/architecture.svg)
 
-| Part | Role |
+| Layer | Role |
 |---|---|
+| **Skill** | Optional cold-start kickstart (`pmo summary`, `pmo help`); never holds long-lived rules |
+| **CLI** | Continuous compaction-proof dialogue window: pure `stdout`/`--json` plus 1-line contextual `stderr` hints |
 | **Engine** | Validates, queries, compares, merges and renders; the CLI is a thin caller |
-| **Store** | One packed file (`project.pmo`); derived facts (git dates, numbers, phases) are never stored |
-| **Method** | Kinds, stages and link types live as swappable data on top of the engine |
+| **Store & Method** | One packed file (`project.pmo`) plus swappable kinds, stages and link types (derived facts are never stored) |
 
 **By the numbers:** `7.9 MB` pure Go binary · `1` library dependency · `0` servers, accounts or daemons · `6–10 ms` queries on 697 items · MIT licence.
 

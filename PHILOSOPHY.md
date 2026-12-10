@@ -154,6 +154,19 @@ No two-week sprints and no daily standups — five independent loops run at thei
 - **Parallel & merge** (`continuous`): branches build in parallel and merge field by field in git; only same-field clashes ask.
 - **Check & sync** (`every commit`): hard corruption refuses; missing proof or stale docs raise a gentle reminder.
 
+<a id="philosophy-three-layers"></a>
+## Three layers, one durable window
+
+`pmo` separates into three layers and two agent-facing windows, plus one minimal half-window:
+
+| Layer | Role | Window lifetime |
+|---|---|---|
+| **Skill (`SKILL.md`)** | Cold-start kickstart (`pmo summary`, `pmo help`) | Ephemeral — lost on context compaction and skipped without plugin install |
+| **CLI (`pmo`)** | Continuous dialogue window & atomic mutations | Durable — survives compactions, model switches and every shell session |
+| **Engine & Store** | Fact core (`project.pmo`), validation, merge drivers, docs and offline dashboard | Permanent — versioned in git |
+
+Hooks (`post-merge`, `post-rewrite`) are treated strictly as a minimal half-window for mechanical doc sync — never as a workflow policeman. Because single-turn instructions decay in long sessions and disappear on compaction, durable behavioral calibration belongs on CLI `stderr` as at most one context-matched `pmo: hint:` line per action while keeping `stdout` and `--json` clean (The CLI is the continuous window to the agent; Skill is only a kickstart (`cli-is-the-continuous-window`)).
+
 <a id="philosophy-boundaries"></a>
 ## Hard boundaries
 
@@ -164,6 +177,7 @@ Every refusal in [What we don't want](PROPOSAL.md#proposal-what-we-don-t-want) f
 - **Skeleton of fields, body of prose**: store only fields a view or check uses; derive git dates, numbers and phases; keep one level of checkpoints and one delivering checkpoint per item.
 - **Audience decides what becomes a file**: write Markdown for outside readers, keep plans in the store unless opted in, and never hand-edit generated docs.
 - **Inform and remind, never police the workflow**: refuse only what corrupts the store and leave human–agent process to team rules.
+- **Minimal hooks, durable CLI**: avoid fragile git or IDE hooks for agent discipline; use one-line contextual CLI hints on `stderr` instead of relying on ephemeral skills ([Guide agents through one-line contextual CLI hints, not skills or hooks](DESIGNS.md#cli-hints-not-hooks)).
 - **Build for real callers, not imagined ones**: no speculative error layers or abstractions for a server that does not exist.
 
 <a id="philosophy-what-follows"></a>

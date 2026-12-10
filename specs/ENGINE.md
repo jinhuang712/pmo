@@ -6,6 +6,16 @@ The engine is the part of pmo that does the work: it keeps the store, answers qu
 
 ![An agent and git call the engine. The engine keeps project.pmo, and gives answers, docs and the dashboard.](../assets/architecture.svg)
 
+In agent-facing interaction, those parts sit inside a three-layer stack:
+
+| Layer | Role | Durability |
+|---|---|---|
+| **Skill (`SKILL.md`)** | Optional cold-start kickstart | Ephemeral (lost on compaction) |
+| **CLI (`pmo`)** | Continuous agent dialogue window; carries pure `stdout`/`--json` plus one-line contextual hints on `stderr` | Durable across compactions and tools |
+| **Engine & Store** | Validation, graph queries, merge, rendering and the offline dashboard | Single source of truth in git |
+
+Git `post-merge` and `post-rewrite` hooks act strictly as a mechanical half-window for doc sync; agent calibration never depends on `pre-commit` or IDE hooks.
+
 This doc is a design. Each part is built in a step of its own, and the step changes `CLI.md` and `specs/FORMAT.md` in the commit that builds it. Until then those two say what the program does today.
 
 ---

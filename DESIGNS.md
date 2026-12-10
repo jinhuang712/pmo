@@ -28,7 +28,8 @@ Designs
 │   └── 17 Claimed work is not verified without proof — an agent saying work is done is a claim; a named run or review is what proves it  [claimed-is-not-verified]
 └── #cli
     ├── 18 Commands are short, atomic and quiet — the CLI is an agent's hands: every line of output costs context, and every multi-step dance invites drift  [quiet-atomic-cli]
-    └── 19 Inform and remind, never police the workflow — pmo refuses only what corrupts the store, and leaves how people and agents work to them  [remind-never-police]
+    ├── 19 Inform and remind, never police the workflow — pmo refuses only what corrupts the store, and leaves how people and agents work to them  [remind-never-police]
+    └── 20 Guide agents through one-line contextual CLI hints, not skills or hooks — a skill is only a kickstart and hooks are brittle; keep stdout pure and deliver at most one context-matched hint line on stderr  [cli-hints-not-hooks]
 ```
 
 ---
@@ -284,11 +285,13 @@ Only agents, git and CI run `pmo` (Only agents run the pmo command (`agents-run-
 - Return only the lines the caller needs to act on, and suppress false-positive warnings such as similarity noise on numbered tags.
 - Provide atomic primitives for common graph mutations (inline batch input, clean unlink-and-remove, sibling reordering, merging items) instead of forcing fragile multi-command scripts.
 - Never silently break existing links or identifiers on import, and produce readable IDs even for non-Latin headings (An ID is a name that people can read (`readable-ids`)).
+- Keep `stdout` and `--json` terse and uncluttered; deliver at most one context-matched `pmo: hint:` line on `stderr` (deduplicated in `batch`, silenceable via `--quiet` / `PMO_QUIET=1`) to refresh agent attention across compactions ([Guide agents through one-line contextual CLI hints, not skills or hooks](#cli-hints-not-hooks)).
 
-**Shaped by** (2):
+**Shaped by** (3):
 
 - An ID is a name that people can read (`readable-ids`)
 - Only agents run the pmo command (`agents-run-pmo`)
+- The CLI is the continuous window to the agent; Skill is only a kickstart (`cli-is-the-continuous-window`)
 
 ---
 
@@ -305,3 +308,24 @@ Broken structure, invalid kinds or bad references fail loudly. Missing proofs, u
 
 - pmo reminds and does not block (`remind-not-block`)
 - pmo informs, and how an agent works with the user is theirs (`informs-only`)
+
+---
+
+<a id="cli-hints-not-hooks"></a>
+## 20 Guide agents through one-line contextual CLI hints, not skills or hooks
+
+`cli-hints-not-hooks` · #cli
+
+a skill is only a kickstart and hooks are brittle; keep stdout pure and deliver at most one context-matched hint line on stderr
+
+Because `SKILL.md` is discarded on compaction and attention decays mid-session, `pmo` calibrates agents through its continuous window — the CLI (The CLI is the continuous window to the agent; Skill is only a kickstart (`cli-is-the-continuous-window`)):
+
+- **Pure `stdout` and `--json`**: command output and JSON never carry prose instructions.
+- **Read commands** (`summary`, `list`, `tree`, `board`, `show`, `find`): emit at most one `stderr` hint reminding the agent to rephrase into plain human language rather than dumping raw IDs/numbers, plus any open unplanned count when relevant.
+- **Key transitions**: `add` of schedulable work reminds to run `pmo plan`; `set ... status=claimed` reminds what closing needs (`verified` + `proof`); `set ... status=verified` without `proof` reminds to attach `proof=`.
+- **No spam**: emit at most one context-matched `pmo: hint:` line per command; `pmo batch` deduplicates across steps to at most 1–2 lines at the end; `--quiet` or `PMO_QUIET=1` suppresses hints in CI/scripts.
+- **No new hooks**: never add `pre-commit` or IDE hooks to nudge or block agents; laziness checks belong inside CLI reads (`pmo check`, `pmo summary`).
+
+**Shaped by** (1):
+
+- The CLI is the continuous window to the agent; Skill is only a kickstart (`cli-is-the-continuous-window`)

@@ -2,10 +2,30 @@
 
 # pmo — Philosophy
 
-> Project management built for how humans and AI agents actually work together.
+> The AI-native way of managing complex projects and builds.
 
 - [PROPOSAL.md](PROPOSAL.md) shows the cost of keeping project context in hand-written Markdown.
 - This document sets out the deeper premise: why traditional agile breaks in the AI era, how humans and agents complement each other, and which boundaries pmo refuses to cross.
+
+<a id="philosophy-eight-failures"></a>
+## Eight failures of complex AI builds
+
+Writing context down is easy — a chat window and a few Markdown files are far simpler than `pmo`.
+
+If a build fits in one window or lasts a few days, `pmo` adds more structure than it saves. `pmo` earns its keep only on **complex, long-running builds** where two failure modes compound silently across sessions and branches:
+
+- **Context failures (why Markdown + chat breaks)**:
+  - **Rot**: renames and restructures leave dead links, broken anchors and stale notes behind.
+  - **Misinformation**: the same fact is hand-copied into multiple docs that drift apart and feed fresh agents false authority.
+  - **Bloat**: context docs swell until loading them fills the window and degrades reasoning.
+  - **Laziness**: while a session's context is hot, agents have little incentive to write decisions or left-over findings down — memory disappears quietly, and because AI produces far more than humans can read file by file, losses go unnoticed until regressions surface.
+- **Management failures (why scaling agents breaks)**:
+  - **Drift**: amnesiac sessions miss earlier rules or rejected options and wander off-spec or rework settled choices.
+  - **Hallucination**: fast agents announce work is complete (`claimed`) without proof or regression gates (`eval`).
+  - **Collision**: parallel agents and branches edit shared roadmaps and trigger git merge conflicts.
+  - **Opacity**: high-volume AI output leaves humans blind to true readiness and unaware of decisions waiting on their judgement.
+
+Solving context alone (notes or search over files) still leaves **Drift**, **Hallucination**, **Collision** and **Opacity** unsolved. Solving management alone (traditional trackers) splits the plan from git and cuts off AI agents. `pmo` unifies both in one repository file.
 
 <a id="philosophy-why-scrum-broke"></a>
 ## Why traditional agile and scrum-master style do not fit the AI era

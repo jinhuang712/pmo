@@ -9,15 +9,54 @@
 [![Go](https://img.shields.io/github/go-mod/go-version/jinhuang712/pmo?color=2F6FEB)](go.mod)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-7C4DDB)](LICENSE)
 
-**Project management built for humans and AI agents** — one git-merged file (`project.pmo`), with every doc and view generated from it.
+**The AI-native way of managing complex projects and builds.**
 
-| | Traditional trackers | pmo |
-|---|---|---|
-| **Where the plan lives** | Hosted web app, split from git | One file (`project.pmo`) in the repo, merged item by item |
-| **Who writes · who reads** | Humans fill forms and drag cards | Agents run short commands; humans read an offline dashboard |
-| **What stops drift** | Status meetings and manual sync | Living memory (decisions, rules, screens) + `claimed` vs `verified` proof |
+Writing context down is easy — Markdown and a chat window do that in seconds. `pmo` exists for what happens next on long-running, complex builds: stopping **context rot** and **management breakdown**.
+
+| | Loose Markdown & chat | Traditional trackers | pmo |
+|---|---|---|---|
+| **Where the plan lives** | Scattered files and buried chat logs | Hosted web app, split from git | One file (`project.pmo`) in the repo, merged item by item |
+| **When the build scales** | Dead links, stale truths and silent context loss | Manual meetings and card sync isolate agents | Living memory, atomic commands and git-merged roadmap |
+| **What keeps it true** | Re-reading whole docs and trusting claims | Someone remembering to drag cards after merges | `claimed` vs `verified` proof, `eval` gates and an offline dashboard |
 
 Read the full thesis in [PHILOSOPHY.md](PHILOSOPHY.md).
+
+<a id="readme-why-pmo"></a>
+## Why pmo
+
+Simple builds do not need `pmo`. A single-session script or weekend prototype is lighter in plain Markdown and chat.
+
+Complex, multi-session, multi-agent builds fail silently on two fronts — **context** and **management**:
+
+### Context failures
+
+| Failure | What goes wrong in Markdown & chat | How pmo stops it |
+|---|---|---|
+| **Rot** | Renames and refactors leave dead links, broken anchors and stale notes | Stable IDs, atomic `rename`/`merge`/`order` and `pmo check` |
+| **Misinformation** | The same fact is copied across docs that drift apart and mislead agents | One source of truth (`project.pmo`), with every doc generated |
+| **Bloat** | Context files grow past attention limits and degrade reasoning | Short queries (`summary`, `tree`, `list`, `find`, `show`) instead of reading whole files |
+| **Laziness** | While context is hot, agents skip writing things down — memory vanishes silently | Low-friction one-liners, `batch --jsonl` and a dashboard humans can scan in seconds |
+
+### Management failures
+
+| Failure | What breaks as agents scale | How pmo stops it |
+|---|---|---|
+| **Drift** | Fresh sessions forget prior rules and re-try rejected approaches | `decision`, `design` and `screen` memory read before work (`pmo tree design --full`) |
+| **Hallucination** | Agents claim work is done with no proof or passing checks | Hard split between `claimed` and `verified`, plus `proof` and `must-pass` evals |
+| **Collision** | Parallel branches and agents clash on shared text plans | Item- and field-level git merges, fractional ranks and `.gitattributes` drivers |
+| **Opacity** | AI writes faster than humans can inspect files; blockers stay buried | Derived phases, `discussion` blockers (`blocks`) and an offline HTML radar |
+
+### When pmo earns its keep
+
+- **Cold starts & compactions** — recover rules, state and next steps in seconds with `pmo summary` and `pmo tree design --full`.
+- **Parallel agents & branches** — merge concurrent roadmap and issue edits item by item cleanly in git.
+- **Refactors at scale** — `rename`, `merge`, `order` or `rm --unlink` items once and keep every doc link true.
+- **Mid-task sparks & blockers** — capture an `idea` or `bug` in one line, and float `discussion` blockers to the owner.
+- **Pre-release verification** — separate unverified `claimed` work from `verified` items backed by named `proof` and `eval` runs.
+- **Human oversight at AI speed** — scan project health in a self-contained dashboard instead of reading dozens of generated docs.
+- **Tool-independent memory** — move across models, IDEs or clones with everything stored in git.
+
+*Skip `pmo` for trivial one-off builds — far simpler tools already exist when complexity is low.*
 
 <a id="readme-what-it-does"></a>
 ## How it works

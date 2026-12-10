@@ -2,7 +2,7 @@
 
 # pmo — Proposal
 
-> A project's context kept as data, with every doc generated from it.
+> The AI-native way of managing complex projects and builds — a project's context kept as data, with every doc generated from it.
 
 For the broader thesis — why traditional agile development and scrum-master-style management break in the AI era and how humans and agents complement each other — see [PHILOSOPHY.md](PHILOSOPHY.md).
 
@@ -13,7 +13,7 @@ For the broader thesis — why traditional agile development and scrum-master-st
 
 You rename one feature. Its title sits in a file name, in the feature tree, in the roadmap and in every link that points at it. You or your agent spend the next ten minutes finding them all, and one is still missed.
 
-pmo keeps each fact once, as an item in one file of the repository, and writes the docs from it.
+pmo keeps each fact once, as an item in one file of the repository, and writes the docs from it. For simple one-off builds, plain Markdown and chat are lighter; on complex long-running projects, structured single-source state stops **rot, misinformation, bloat, laziness, drift, hallucination, collision and opacity**.
 
 ---
 
@@ -131,6 +131,8 @@ An item has an ID that never changes. Other items point at the ID. The title, th
 - **A person who runs a project with agents**: they get one place to ask where the project stands, and docs that stay true without a clean-up pass.
 - **An agent that works in the project**: it gets short commands in place of long files, IDs that still point at the right item next week, and a refusal when it writes something the project's method rules out.
 - **A contributor to an open-source project that uses pmo**: they read the generated docs with no tool, and their agent uses pmo to change them.
+
+It is intentionally **not** for single-session scripts or short-lived prototypes where a README and a chat window are simpler.
 
 ---
 

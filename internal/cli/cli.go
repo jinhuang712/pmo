@@ -104,6 +104,7 @@ func init() {
 		plain("replace", "<file>", "put the content of a store file in place of the store's", (*call).replace),
 		plain("merge-file", "<base> <ours> <theirs>", "the git merge driver", (*call).mergeFile),
 		plain("merge-doc", "<base> <ours> <theirs> <path>", "the git merge driver for docs", (*call).mergeDoc),
+		plain("merge-attrs", "<base> <ours> <theirs>", "the git merge driver for .gitattributes", (*call).mergeAttrs),
 		plain("version", "", "print the versions", (*call).version),
 	}
 }

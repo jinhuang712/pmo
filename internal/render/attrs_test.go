@@ -68,3 +68,17 @@ func TestApplyBlock(t *testing.T) {
 		t.Errorf("BlockDocs of old lines: %v", names)
 	}
 }
+
+func TestMergeBlockDocsAndStripBlock(t *testing.T) {
+	base := []string{"FEATURES.md", "DESIGNS.md"}
+	ours := []string{"GOALS.md", "DESIGNS.md"}
+	theirs := []string{"FEATURES.md", "ROADMAP.md", "DESIGNS.md"}
+	got := MergeBlockDocs(base, ours, theirs)
+	if strings.Join(got, "|") != "DESIGNS.md|GOALS.md|ROADMAP.md" {
+		t.Fatalf("MergeBlockDocs: %v", got)
+	}
+	withBlock := ApplyBlock([]byte("*.pmo merge=pmo\n"), got)
+	if stripped := string(StripBlock(withBlock)); stripped != "*.pmo merge=pmo\n" {
+		t.Errorf("StripBlock: %q", stripped)
+	}
+}

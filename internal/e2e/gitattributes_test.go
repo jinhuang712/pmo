@@ -16,7 +16,7 @@ func TestAttributesBlockFollowsTheDocs(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
 	base := p.read(".gitattributes")
-	if base != storeAttr() {
+	if base != initAttrs() {
 		t.Fatalf("a fresh init: %q", base)
 	}
 	// lines outside the block are never touched
@@ -71,7 +71,7 @@ func TestAttributesBlockMigratesTheOldLines(t *testing.T) {
 	if !strings.Contains(out, "updated the block of docs in .gitattributes") {
 		t.Errorf("init printed %q", out)
 	}
-	if got := q.read(".gitattributes"); got != storeAttr()+blockBegin+"UIUX.md merge=pmo-doc\n"+blockEnd {
+	if got := q.read(".gitattributes"); got != initAttrs()+blockBegin+"UIUX.md merge=pmo-doc\n"+blockEnd {
 		t.Errorf("init migrated:\n%s", got)
 	}
 	if again := q.pmoOK("init"); again != "" {

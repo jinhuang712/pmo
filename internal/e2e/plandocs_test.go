@@ -69,11 +69,11 @@ func TestRenderWritesNoDocOfThePlan(t *testing.T) {
 func TestGitattributesNamesNoDocOfThePlan(t *testing.T) {
 	t.Parallel()
 	p := planProject(t)
-	want := storeAttr() + blockBegin + "DESIGNS.md merge=pmo-doc\nUIUX.md merge=pmo-doc\n" + blockEnd
+	want := initAttrs() + blockBegin + "DESIGNS.md merge=pmo-doc\nUIUX.md merge=pmo-doc\n" + blockEnd
 	if got := p.read(".gitattributes"); got != want {
 		t.Errorf(".gitattributes:\n%s\nwant:\n%s", got, want)
 	}
-	old := storeAttr() + blockBegin + "DECISIONS.md merge=pmo-doc\nDESIGNS.md merge=pmo-doc\nFEATURES.md merge=pmo-doc\nISSUES.md merge=pmo-doc\nUIUX.md merge=pmo-doc\n" + blockEnd
+	old := initAttrs() + blockBegin + "DECISIONS.md merge=pmo-doc\nDESIGNS.md merge=pmo-doc\nFEATURES.md merge=pmo-doc\nISSUES.md merge=pmo-doc\nUIUX.md merge=pmo-doc\n" + blockEnd
 	p.write(".gitattributes", old)
 	if r := p.pmo("render", "--check"); r.code != 4 || !strings.Contains(r.out, ".gitattributes  out-of-date") {
 		t.Errorf("render --check: exit %d %q", r.code, r.out)

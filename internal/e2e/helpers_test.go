@@ -136,6 +136,9 @@ func storeAttr() string {
 	return "*.pmo merge=pmo\n"
 }
 
+// initAttrs is the default .gitattributes lines written by pmo init for the store and .gitattributes itself.
+func initAttrs() string { return storeAttr() + ".gitattributes merge=pmo-attrs\n" }
+
 // textOnly skips a test in the run on packed stores, for a test about the text form itself. The reason says why.
 func (p *project) textOnly(reason string) {
 	p.t.Helper()

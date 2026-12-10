@@ -12,6 +12,10 @@ const (
 	BlockEnd   = "# pmo: end"
 	// DocDriver is the merge driver of a generated doc.
 	DocDriver = "pmo-doc"
+	// AttrsDriver is the merge driver of .gitattributes.
+	AttrsDriver = "pmo-attrs"
+	// AttrsLine marks .gitattributes to be merged with AttrsDriver.
+	AttrsLine = ".gitattributes merge=" + AttrsDriver
 )
 
 var oldLineRe = regexp.MustCompile(`^("(?:[^"\\]|\\.)*"|\S+)\s+merge=` + DocDriver + `\s*$`)
@@ -152,4 +156,33 @@ func ApplyBlock(data []byte, docs []string) []byte {
 		return nil
 	}
 	return []byte(strings.Join(kept, "\n") + "\n")
+}
+
+// StripBlock removes the managed block of generated docs and any legacy pmo-doc lines from .gitattributes.
+func StripBlock(data []byte) []byte { return ApplyBlock(data, nil) }
+
+// MergeBlockDocs merges three sets of generated doc paths across branches, keeping docs kept by both sides or added by either.
+func MergeBlockDocs(base, ours, theirs []string) []string {
+	inBase, inOurs, inTheirs := pathSet(base), pathSet(ours), pathSet(theirs)
+	var merged []string
+	for d := range inOurs {
+		if inTheirs[d] || !inBase[d] {
+			merged = append(merged, d)
+		}
+	}
+	for d := range inTheirs {
+		if !inBase[d] && !inOurs[d] {
+			merged = append(merged, d)
+		}
+	}
+	slices.Sort(merged)
+	return merged
+}
+
+func pathSet(list []string) map[string]bool {
+	out := make(map[string]bool, len(list))
+	for _, s := range list {
+		out[s] = true
+	}
+	return out
 }

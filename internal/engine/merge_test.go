@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/jinhuang712/pmo/internal/engine"
@@ -73,5 +74,30 @@ func TestMergeDoc(t *testing.T) {
 	}
 	if got, _ := os.ReadFile(filepath.Clean(q[1])); string(got) != "b\n" {
 		t.Errorf("ours changed: %q", got)
+	}
+}
+
+func TestMergeAttrs(t *testing.T) {
+	base := "*.pmo merge=pmo\n.gitattributes merge=pmo-attrs\n*.png binary\n# pmo: generated docs, do not edit this block\nFEATURES.md merge=pmo-doc\n# pmo: end\n"
+	ours := "*.pmo merge=pmo\n.gitattributes merge=pmo-attrs\n*.png binary\n# pmo: generated docs, do not edit this block\nGOALS.md merge=pmo-doc\n# pmo: end\n"
+	theirs := "*.pmo merge=pmo\n.gitattributes merge=pmo-attrs\n*.png binary\n*.svg binary\n# pmo: generated docs, do not edit this block\nFEATURES.md merge=pmo-doc\nROADMAP.md merge=pmo-doc\n# pmo: end\n"
+	p := writeFiles(t, []byte(base), []byte(ours), []byte(theirs))
+	clean, err := engine.MergeAttrs(p[0], p[1], p[2])
+	if err != nil || !clean {
+		t.Fatalf("clean=%v err=%v", clean, err)
+	}
+	want := "*.pmo merge=pmo\n.gitattributes merge=pmo-attrs\n*.png binary\n*.svg binary\n# pmo: generated docs, do not edit this block\nGOALS.md merge=pmo-doc\nROADMAP.md merge=pmo-doc\n# pmo: end\n"
+	if got, _ := os.ReadFile(filepath.Clean(p[1])); string(got) != want {
+		t.Errorf("merged .gitattributes:\n%s\nwant:\n%s", got, want)
+	}
+	// User lines that conflict outside the block report clean=false while still merging the block.
+	q := writeFiles(t, []byte(base), []byte(strings.Replace(ours, "*.png binary", "*.png ours", 1)), []byte(strings.Replace(theirs, "*.png binary", "*.png theirs", 1)))
+	clean, err = engine.MergeAttrs(q[0], q[1], q[2])
+	if err != nil || clean {
+		t.Fatalf("expected user-line conflict: clean=%v err=%v", clean, err)
+	}
+	gotConflict, _ := os.ReadFile(filepath.Clean(q[1]))
+	if !strings.Contains(string(gotConflict), "<<<<<<<") || !strings.Contains(string(gotConflict), "GOALS.md merge=pmo-doc\nROADMAP.md merge=pmo-doc") {
+		t.Errorf("conflicted merge result:\n%s", gotConflict)
 	}
 }

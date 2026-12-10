@@ -87,8 +87,8 @@ func TestSettingsMergeAcrossBranches(t *testing.T) {
 	if strings.Contains(r.out+r.err, "Merge conflict in project.pmo") {
 		t.Fatalf("the store did not merge: %+v", r)
 	}
-	if unmerged := m.git("ls-files", "--unmerged", "--", "project.pmo"); unmerged != "" {
-		t.Fatalf("the store is unmerged:\n%s", unmerged)
+	if unmerged := m.git("ls-files", "--unmerged", "--", "project.pmo", ".gitattributes"); unmerged != "" {
+		t.Fatalf("project.pmo or .gitattributes remained unmerged:\n%s", unmerged)
 	}
 	m.pmoOK("render")
 	m.git("add", "-A")
@@ -98,6 +98,29 @@ func TestSettingsMergeAcrossBranches(t *testing.T) {
 	}
 	if !m.exists("ROADMAP.md") || m.exists("FEATURES.md") {
 		t.Errorf("the docs after the merge: %v", m.docFiles())
+	}
+	m.pmoOK("render", "--check")
+}
+
+// Two branches adding disjoint new docs and enabling disjoint plan docs merge cleanly without .gitattributes conflicts.
+func TestConcurrentNewDocsMergeCleanly(t *testing.T) {
+	t.Parallel()
+	m := roadFixture(t, true)
+	m.git("checkout", "-q", "-b", "other")
+	m.pmoOK("docs", "--write", "ROADMAP.md")
+	m.add("doc", "Notes", "--path", "NOTES.md")
+	m.commit("notes and roadmap")
+	m.git("checkout", "-q", m.main)
+	m.pmoOK("docs", "--write", "GOALS.md")
+	m.add("doc", "Guide", "--path", "GUIDE.md")
+	m.commit("guide and goals")
+
+	m.mergeOther()
+	attrs := m.read(".gitattributes")
+	for _, want := range []string{"DESIGNS.md merge=pmo-doc", "GUIDE.md merge=pmo-doc", "NOTES.md merge=pmo-doc", "ROADMAP.md merge=pmo-doc"} {
+		if !strings.Contains(attrs, want) {
+			t.Errorf(".gitattributes missing %q:\n%s", want, attrs)
+		}
 	}
 	m.pmoOK("render", "--check")
 }

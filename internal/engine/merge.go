@@ -1,11 +1,13 @@
 package engine
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
 
 	"github.com/jinhuang712/pmo/internal/merge"
+	"github.com/jinhuang712/pmo/internal/render"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
@@ -53,6 +55,46 @@ func MergeDoc(basePath, oursPath, theirsPath string) error {
 		return errors.New("both sides changed the same lines")
 	}
 	return store.WriteAtomic(oursPath, out)
+}
+
+// MergeAttrs is the git merge driver for .gitattributes: outside the managed doc block it merges lines as text, and
+// inside the block it performs a three-way set merge of generated doc paths.
+func MergeAttrs(basePath, oursPath, theirsPath string) (clean bool, err error) {
+	base, ours, theirs, err := readThree(basePath, oursPath, theirsPath)
+	if err != nil {
+		return false, err
+	}
+	docs := render.MergeBlockDocs(render.BlockDocs(base), render.BlockDocs(ours), render.BlockDocs(theirs))
+	outside, conflict, err := mergeOutside(render.StripBlock(base), render.StripBlock(ours), render.StripBlock(theirs))
+	if err != nil {
+		return false, err
+	}
+	return !conflict, store.WriteAtomic(oursPath, render.ApplyBlock(outside, docs))
+}
+
+func readThree(basePath, oursPath, theirsPath string) (base, ours, theirs []byte, err error) {
+	base, err = os.ReadFile(filepath.Clean(basePath))
+	if err != nil && !os.IsNotExist(err) {
+		return nil, nil, nil, err
+	}
+	if ours, err = os.ReadFile(filepath.Clean(oursPath)); err != nil {
+		return nil, nil, nil, err
+	}
+	if theirs, err = os.ReadFile(filepath.Clean(theirsPath)); err != nil {
+		return nil, nil, nil, err
+	}
+	return base, ours, theirs, nil
+}
+
+func mergeOutside(base, ours, theirs []byte) ([]byte, bool, error) {
+	switch {
+	case bytes.Equal(ours, theirs) || bytes.Equal(base, theirs):
+		return ours, false, nil
+	case bytes.Equal(base, ours):
+		return theirs, false, nil
+	default:
+		return merge.Text(base, ours, theirs)
+	}
 }
 
 // MergeError is three versions of the store that could not be merged at all, such as one that cannot be read.

@@ -42,8 +42,8 @@ Status: ✅ built · ⬜ planned.
 
 Called by an agent, once per clone. Creates `project.pmo` when there is none. In a git repository it also does 4 things, so that git merges the store and the docs with pmo and shows a packed store as text:
 
-- writes the line for the store to `.gitattributes`, and the block that names every doc, as `render` does. For a store in text form the line is `*.pmo merge=pmo`. For a packed store it is `*.pmo binary merge=pmo diff=pmo`, which takes the place of the first: git then never merges the file line by line or prints its bytes, it merges it with pmo, and it shows its diff with pmo
-- sets `merge.pmo.driver`, `merge.pmo-doc.driver` and `diff.pmo.textconv` in the repository's git config. The last makes `git diff`, `git log -p` and `git show` print the text form of a packed store, which `pmo text` writes
+- writes the line for the store (`*.pmo merge=pmo`, or `*.pmo binary merge=pmo diff=pmo` for a packed store), `.gitattributes merge=pmo-attrs`, and the block that names every doc, as `render` does
+- sets `merge.pmo.driver`, `merge.pmo-doc.driver`, `merge.pmo-attrs.driver` and `diff.pmo.textconv` in the repository's git config. The last makes `git diff`, `git log -p` and `git show` print the text form of a packed store, which `pmo text` writes
 - adds the lock file to `.gitignore`
 - writes the git hooks `post-merge` and `post-rewrite`. A merge or a rebase can leave a doc one step behind the store, and the hooks write such a doc again and name it on stderr, so that it gets committed. They keep to the stores that `init` set up. A hook that somebody else wrote is left alone, and with `core.hooksPath` set no hook is written
 
@@ -449,6 +449,11 @@ Each of the three files may be in text form, of either version, or packed, since
 ### ✅ `pmo merge-doc <base> <ours> <theirs> <path>`
 
 Called by git, never by a person. Merges a generated doc line by line and writes the result to `<ours>`. Where both sides changed the same lines it keeps ours and says on stderr that `<path>` is out of date until `pmo render` writes it again, which the hooks of `pmo init` do. It always exits with `0`: a doc can be written again from the store, so it is never a conflict a person has to settle.
+
+<a id="cli-pmo-merge-attrs"></a>
+### ✅ `pmo merge-attrs <base> <ours> <theirs>`
+
+Called by git, never by a person. Merges `.gitattributes` and writes the result to `<ours>`: lines outside the generated-docs block merge line by line as text, and the managed block of generated docs is set-merged across branches so adding or removing disjoint docs on both sides merges cleanly. Exits with `1` only when custom lines outside the block conflict.
 
 <a id="cli-pmo-help"></a>
 ### ✅ `pmo help [<command>]`

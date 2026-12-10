@@ -39,8 +39,8 @@ func TestInitInGitRepo(t *testing.T) {
 	p := &project{t: t, dir: dir}
 	p.git("init", "-q")
 	out := p.pmoOK("init")
-	for _, want := range []string{"created project.pmo", "*.pmo merge=pmo",
-		"project.pmo.lock", "set merge.pmo.driver", "set merge.pmo-doc.driver"} {
+	for _, want := range []string{"created project.pmo", "*.pmo merge=pmo", ".gitattributes merge=pmo-attrs",
+		"project.pmo.lock", "set merge.pmo.driver", "set merge.pmo-doc.driver", "set merge.pmo-attrs.driver"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("init output lacks %q:\n%s", want, out)
 		}

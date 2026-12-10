@@ -71,3 +71,23 @@ func (c *call) mergeDoc() error {
 	}
 	return nil
 }
+
+// mergeAttrs is the merge driver git calls for .gitattributes.
+func (c *call) mergeAttrs() error {
+	c.flags()
+	pos, err := c.parse()
+	if err != nil {
+		return err
+	}
+	if err := c.need(pos, 3, 3, "<base> <ours> <theirs>"); err != nil {
+		return err
+	}
+	clean, err := engine.MergeAttrs(pos[0], pos[1], pos[2])
+	if err != nil {
+		return fail("merge-attrs: %v", err)
+	}
+	if !clean {
+		return &exitError{code: ExitFail, quiet: true}
+	}
+	return nil
+}

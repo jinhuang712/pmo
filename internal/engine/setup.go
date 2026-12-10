@@ -22,6 +22,8 @@ const (
 	packedAttrLine = "*.pmo binary merge=" + storeDriver + " diff=" + storeDriver
 	storeDriver    = "pmo"
 	docDriver      = render.DocDriver
+	attrsDriver    = render.AttrsDriver
+	attrsAttrLine  = render.AttrsLine
 )
 
 // Init creates project.pmo in the start folder when there is none and, in a git repository, wires git to merge
@@ -75,8 +77,11 @@ func (e *Engine) wireFiles(dir string) ([]string, error) {
 	if err != nil {
 		return nil, fail("%v", err)
 	}
-	lines := []fileLine{{".gitignore", store.LockName, "added " + store.LockName + " to .gitignore"},
-		{".gitignore", PageName, "added " + PageName + " to .gitignore"}}
+	lines := []fileLine{
+		{".gitattributes", attrsAttrLine, "added `" + attrsAttrLine + "` to .gitattributes"},
+		{".gitignore", store.LockName, "added " + store.LockName + " to .gitignore"},
+		{".gitignore", PageName, "added " + PageName + " to .gitignore"},
+	}
 	for _, l := range lines {
 		added, err := ensureLine(filepath.Join(dir, l.file), l.line)
 		if err != nil {
@@ -97,6 +102,7 @@ func wireDrivers(dir string) ([]string, error) {
 	drivers := []struct{ name, command, doc string }{
 		{storeDriver, prog + " merge-file %O %A %B", "pmo project store"},
 		{docDriver, prog + " merge-doc %O %A %B %P", "pmo generated docs"},
+		{attrsDriver, prog + " merge-attrs %O %A %B", "pmo gitattributes"},
 	}
 	done, err := wireDiff(dir, prog)
 	if err != nil {

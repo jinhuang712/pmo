@@ -2,8 +2,10 @@ package cli
 
 import (
 	"bufio"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
@@ -20,13 +22,16 @@ type batchLine struct {
 	no   int
 	name string
 	args []string
+	body *string
 	plan planner
 }
 
 // batch runs the commands on stdin in one locked step: the store is read once and written once, and the
 // docs are written once. When a command fails, nothing is written.
 func (c *call) batch() error {
+	var jsonl bool
 	c.flags()
+	c.fs.BoolVar(&jsonl, "jsonl", false, "read one JSON object per line instead of shell-quoted command lines")
 	pos, err := c.parse()
 	if err != nil {
 		return err
@@ -34,7 +39,11 @@ func (c *call) batch() error {
 	if err := c.need(pos, 0, 0, "no arguments"); err != nil {
 		return err
 	}
-	lines, err := c.readBatch()
+	reader := c.readBatch
+	if jsonl {
+		reader = c.readBatchJSONL
+	}
+	lines, err := reader()
 	if err != nil {
 		return err
 	}
@@ -47,8 +56,13 @@ func (c *call) batch() error {
 	if err != nil {
 		return atStep(lines, err)
 	}
+	return c.printBatchOutputs(steps, applied.Results)
+}
+
+func (c *call) printBatchOutputs(steps []*step, results []any) error {
 	outputs := make([]string, len(steps))
-	for i, r := range applied.Results {
+	var err error
+	for i, r := range results {
 		if outputs[i], _, err = steps[i].show(r); err != nil {
 			return err
 		}
@@ -67,7 +81,10 @@ func (c *call) batch() error {
 func (c *call) planLines(lines []batchLine) ([]*step, error) {
 	steps := make([]*step, 0, len(lines))
 	for _, ln := range lines {
-		sub := &call{app: c.app, name: ln.name, args: ln.args, dir: c.dir, inBatch: true}
+		if ln.body != nil && ln.name != "add" && ln.name != "set" {
+			return steps, usageErr("%s does not take a JSON body field; only add and set take body", ln.name)
+		}
+		sub := &call{app: c.app, name: ln.name, args: ln.args, dir: c.dir, inBatch: true, inlineBody: ln.body}
 		st, err := ln.plan(sub)
 		if err != nil {
 			return steps, err
@@ -112,7 +129,53 @@ func trimLines(in []string) []string {
 	return out
 }
 
-// readBatch reads and checks every line before anything is changed: a line that cannot be read, or that names
+type jsonBatchCmd struct {
+	Cmd  string   `json:"cmd"`
+	Args []string `json:"args"`
+	Body *string  `json:"body"`
+}
+
+func (c *call) readBatchJSONL() ([]batchLine, error) {
+	var lines []batchLine
+	sc := bufio.NewScanner(c.env.Stdin)
+	sc.Buffer(make([]byte, 0, scanStart), scanMax)
+	for no := 1; sc.Scan(); no++ {
+		ln, skip, err := parseBatchJSONLine(no, sc.Text())
+		if err != nil {
+			return nil, err
+		}
+		if !skip {
+			lines = append(lines, ln)
+		}
+	}
+	if err := sc.Err(); err != nil {
+		return nil, fail("reading stdin: %v", err)
+	}
+	return lines, nil
+}
+
+func parseBatchJSONLine(no int, raw string) (batchLine, bool, error) {
+	text := strings.TrimSpace(raw)
+	if text == "" {
+		return batchLine{}, true, nil
+	}
+	var entry jsonBatchCmd
+	dec := json.NewDecoder(strings.NewReader(text))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&entry); err != nil {
+		return batchLine{}, false, usageErr("line %d: %v", no, err)
+	}
+	var extra any
+	if err := dec.Decode(&extra); err != io.EOF {
+		return batchLine{}, false, usageErr("line %d: trailing data after JSON object", no)
+	}
+	plan, ok := batchPlan(entry.Cmd)
+	if !ok {
+		return batchLine{}, false, usageErr("line %d: %q is not a command a batch runs; it runs add, set, edit, move, plan, link, unlink, tag, untag, attach, detach, rename and rm", no, entry.Cmd)
+	}
+	return batchLine{no: no, name: entry.Cmd, args: entry.Args, body: entry.Body, plan: plan}, false, nil
+}
+
 // a command a batch does not run, is a usage error.
 func (c *call) readBatch() ([]batchLine, error) {
 	var lines []batchLine

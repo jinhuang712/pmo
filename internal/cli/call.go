@@ -19,7 +19,8 @@ type call struct {
 	json bool
 	dir  string
 	// inBatch is set for a command that a batch runs: stdin is the batch's, so a body cannot come from it.
-	inBatch bool
+	inBatch    bool
+	inlineBody *string
 }
 
 // stringList is a flag that may repeat and may hold several values with commas.
@@ -112,6 +113,8 @@ func (c *call) readBody(spec string) (string, error) {
 	var data []byte
 	var err error
 	switch {
+	case spec == "-" && c.inlineBody != nil:
+		return *c.inlineBody, nil
 	case spec == "-" && c.inBatch:
 		return "", usageErr("--body - reads stdin, which a batch uses; write the body to a file and use --body @<file>")
 	case spec == "-":
@@ -125,4 +128,15 @@ func (c *call) readBody(spec string) (string, error) {
 		return "", fail("reading the body: %v", err)
 	}
 	return string(data), nil
+}
+
+// readItemBody reads an inline JSONL body when present, or delegates to readBody.
+func (c *call) readItemBody(bodyFlag string) (string, error) {
+	if c.inlineBody != nil {
+		if bodyFlag != "" && bodyFlag != "-" {
+			return "", usageErr("--body %s and JSON body cannot go together", bodyFlag)
+		}
+		return *c.inlineBody, nil
+	}
+	return c.readBody(bodyFlag)
 }

@@ -68,8 +68,8 @@ func planAdd(c *call) (*step, error) {
 		return nil, err
 	}
 	sp.Kind, sp.Title, sp.Tags = pos[0], strings.Join(pos[1:], " "), tags
-	if bodyFlag != "" {
-		if sp.Body, err = c.readBody(bodyFlag); err != nil {
+	if bodyFlag != "" || c.inlineBody != nil {
+		if sp.Body, err = c.readItemBody(bodyFlag); err != nil {
 			return nil, err
 		}
 	}

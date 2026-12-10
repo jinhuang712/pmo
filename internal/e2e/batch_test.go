@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -225,5 +226,45 @@ func TestBatchBodyMayNameAnItemOfALaterLine(t *testing.T) {
 	// outside a batch a body is checked at once, as before
 	if r := p.pmo("add", "feature", "Eighth thing", "--body", "@bad.md"); r.code != 1 || !strings.Contains(r.err, "[[no-such-thing]]") {
 		t.Errorf("one command: exit %d, stderr %q", r.code, r.err)
+	}
+}
+
+func TestBatchJSONLInlineBody(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	in := strings.Join([]string{
+		`{"cmd":"add","args":["feature","Alpha","--status","agreed"],"body":"Line 1\n\nSee [[beta]]."}`,
+		"",
+		`{"cmd":"add","args":["feature","Beta","--body","-"],"body":"Beta line 1\nBeta line 2"}`,
+		`{"cmd":"set","args":["beta","summary=updated"],"body":"New\nMultiline\nBody"}`,
+		`{"cmd":"edit","args":["alpha","--old","Line 1\n\nSee [[beta]].","--new","Edited line 1\n\nSee [[beta]]."]}`,
+	}, "\n") + "\n"
+	out := p.pmoInOK2(in, "batch", "--jsonl", "--json")
+	var results []string
+	if err := json.Unmarshal([]byte(out), &results); err != nil || len(results) != 4 {
+		t.Fatalf("batch --jsonl --json: %v %q", err, out)
+	}
+	if s := p.pmoOK("show", "alpha"); !strings.Contains(s, "Edited line 1\n\nSee [[beta]].") {
+		t.Errorf("alpha body:\n%s", s)
+	}
+	if s := p.pmoOK("show", "beta"); !strings.Contains(s, "New\nMultiline\nBody") || !strings.Contains(s, "updated") {
+		t.Errorf("beta:\n%s", s)
+	}
+	checkBatchJSONLErrors(t, p)
+}
+
+func checkBatchJSONLErrors(t *testing.T, p *project) {
+	t.Helper()
+	before := p.storeText()
+	for _, tc := range []struct{ in, want string }{
+		{`{"cmd":"show","args":["alpha"]}`, "line 1:"},
+		{`{"cmd":"add","args":["feature","G"],"unknown":1}`, "line 1:"},
+		{`{"cmd":"tag","args":["alpha","ui"],"body":"x"}`, "only add and set take body"},
+		{`{"cmd":"add","args":["feature","Bad"],"body":"See [[missing-item]]"}`, "line 1:"},
+	} {
+		r := p.pmoIn(tc.in+"\n", "batch", "--jsonl")
+		if r.code == 0 || !strings.Contains(r.err, tc.want) || p.storeText() != before {
+			t.Errorf("%q: exit %d %q", tc.in, r.code, r.err)
+		}
 	}
 }

@@ -17,15 +17,15 @@ func planSet(c *call) (*step, error) {
 	if err := c.need(pos, 1, -1, "<id> <field>=<value>... or --body"); err != nil {
 		return nil, err
 	}
-	if len(pos) == 1 && bodyFlag == "" {
+	if len(pos) == 1 && bodyFlag == "" && c.inlineBody == nil {
 		return nil, usageErr("set: nothing to change; give <field>=<value> or --body")
 	}
 	sp := engine.Set{Ref: pos[0]}
 	if sp.Fields, err = parseAssigns(pos[1:]); err != nil {
 		return nil, err
 	}
-	if bodyFlag != "" {
-		body, err := c.readBody(bodyFlag)
+	if bodyFlag != "" || c.inlineBody != nil {
+		body, err := c.readItemBody(bodyFlag)
 		if err != nil {
 			return nil, err
 		}

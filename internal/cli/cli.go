@@ -81,6 +81,7 @@ func init() {
 		changing("plan", "<id>...", "put work in a checkpoint, at its place in the order", planWork),
 		changing("link", "<id> <type> <id>", "add a relation", planLink),
 		changing("unlink", "<id> <type> <id>", "remove a relation", planUnlink),
+		changing("merge", "<from> --into <to>", "merge one item into another", planMerge),
 		changing("tag", "<id> <tag>...", "add tags to an item", planTag),
 		changing("untag", "<id> <tag>...", "remove tags from an item", planUntag),
 		changing("attach", "<id> <file>...", "hang pictures or other files on an item", planAttach),

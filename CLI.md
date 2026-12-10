@@ -155,6 +155,13 @@ Adds or removes a relation. Adding one that exists, or removing one that does no
 
 Prints `<id> <type> <id>`.
 
+<a id="cli-pmo-merge"></a>
+### ✅ `pmo merge <from> --into <to>`
+
+Merges `<from>` into `<to>` in one step. It moves `<from>`'s children, outgoing links (keeping any link values), tags, attached files and body onto `<to>`, rewrites incoming parents, links and body `[[id]]` references from `<from>` to `<to>`, records `<from>` in `<to>`'s former IDs, and removes `<from>`.
+
+Prints `merged <from> into <to>  <title>`.
+
 <a id="cli-pmo-tag"></a>
 ### ✅ `pmo tag <id> <tag>...` · `pmo untag <id> <tag>...`
 
@@ -174,7 +181,7 @@ Prints `<id>  <files in order>`.
 <a id="cli-pmo-batch"></a>
 ### ✅ `pmo batch`
 
-Runs several commands in one step. It reads stdin, one command a line, written as on a command line without the word `pmo` and with the same quoting as a shell. An empty line and a line that starts with `#` are skipped. The commands are those that change the store: `add`, `set`, `edit`, `move`, `plan`, `link`, `unlink`, `tag`, `untag`, `attach`, `detach`, `rename` and `rm`. A body comes from `--body @<file>`, since stdin is taken. With `--jsonl`, stdin holds one JSON object per line (`{"cmd": "add", "args": [...], "body": "..."}`), letting `add` and `set` pass multiline bodies inline (and `edit` pass multiline `--old`/`--new` values in `args`) without writing temporary files. A body may name an item that a later line makes: its references are checked when the batch ends, and one that still fits no item fails the line that gave the body.
+Runs several commands in one step. It reads stdin, one command a line, written as on a command line without the word `pmo` and with the same quoting as a shell. An empty line and a line that starts with `#` are skipped. The commands are those that change the store: `add`, `set`, `edit`, `move`, `plan`, `link`, `unlink`, `merge`, `tag`, `untag`, `attach`, `detach`, `rename` and `rm`. A body comes from `--body @<file>`, since stdin is taken. With `--jsonl`, stdin holds one JSON object per line (`{"cmd": "add", "args": [...], "body": "..."}`), letting `add` and `set` pass multiline bodies inline (and `edit` pass multiline `--old`/`--new` values in `args`) without writing temporary files. A body may name an item that a later line makes: its references are checked when the batch ends, and one that still fits no item fails the line that gave the body.
 
 The store is locked, read and written once, and the docs are written once. When one command fails, nothing is written, and stderr gives the line number and the reason.
 

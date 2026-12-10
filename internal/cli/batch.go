@@ -154,6 +154,8 @@ func (c *call) readBatchJSONL() ([]batchLine, error) {
 	return lines, nil
 }
 
+const batchCommands = "add, set, edit, move, plan, link, unlink, merge, tag, untag, attach, detach, rename and rm"
+
 func parseBatchJSONLine(no int, raw string) (batchLine, bool, error) {
 	text := strings.TrimSpace(raw)
 	if text == "" {
@@ -171,7 +173,7 @@ func parseBatchJSONLine(no int, raw string) (batchLine, bool, error) {
 	}
 	plan, ok := batchPlan(entry.Cmd)
 	if !ok {
-		return batchLine{}, false, usageErr("line %d: %q is not a command a batch runs; it runs add, set, edit, move, plan, link, unlink, tag, untag, attach, detach, rename and rm", no, entry.Cmd)
+		return batchLine{}, false, usageErr("line %d: %q is not a command a batch runs; it runs %s", no, entry.Cmd, batchCommands)
 	}
 	return batchLine{no: no, name: entry.Cmd, args: entry.Args, body: entry.Body, plan: plan}, false, nil
 }
@@ -192,7 +194,7 @@ func (c *call) readBatch() ([]batchLine, error) {
 		}
 		plan, ok := batchPlan(words[0])
 		if !ok {
-			return nil, usageErr("line %d: %q is not a command a batch runs; it runs add, set, edit, move, plan, link, unlink, tag, untag, attach, detach, rename and rm", no, words[0])
+			return nil, usageErr("line %d: %q is not a command a batch runs; it runs %s", no, words[0], batchCommands)
 		}
 		lines = append(lines, batchLine{no: no, name: words[0], args: words[1:], plan: plan})
 	}

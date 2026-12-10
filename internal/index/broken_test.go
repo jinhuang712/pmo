@@ -71,7 +71,7 @@ var brokenCases = []struct {
 	}, []string{
 		"* c  bad-link  link delivers d: delivers links may not end at: module, doc, section",
 		"* k  bad-link  link replaces t: replaces links may end only at: decision, design",
-		"* t  bad-link  link bogus e: link type \"bogus\" is not one of: delivers, ships, blocks, shapes, replaces, draws, must-pass, watches, checks, serves, relates",
+		"* t  bad-link  link bogus e: link type \"bogus\" is not one of: delivers, ships, blocks, shapes, replaces, draws, must-pass, watches, waits-for, checks, serves, relates",
 		"* t  bad-link  link draws f1: draws links may start only at: screen",
 		"  t  missing-link-target  link blocks ghost names no item",
 	}},

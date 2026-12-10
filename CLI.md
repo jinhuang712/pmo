@@ -485,7 +485,7 @@ What the less common kinds are for:
 - **`objective`**: what the project wants, in words. It has no number to reach: its evals say whether it is reached.
 - **`eval`**: a check that says whether an objective is reached, or that watches a risk. It is `met` or `missed`. One with a value and no result is recorded, and one with no value is not measured. Its mark is its result: ✅ met, ❌ missed, 📊 recorded, ⬜ not measured.
 - **`taskset`**: the work that evals are run on, such as a brief, fixtures or reference pictures. What it is for is the evals it `serves`.
-- **`milestone`**: a bar on the road, such as a POC or an MVP. It stands between two checkpoints by its place, and it is cleared once every checkpoint before it is reached and its own bar is met. It has no number.
+- **`milestone`**: a bar on the road, such as a POC or an MVP. It stands between two checkpoints by its place, and it is cleared once every checkpoint before it is reached and its own bar is met. It has no number. A milestone of a project with modules stands on no road, since the roads are those of the modules: it names what it `waits-for`, which may be checkpoints, milestones and releases of any module, and it is cleared once all of them are reached.
 - **`release`**: a version that people can get, with its tag as the title. It is `verified` once the tag is out, and it `ships` checkpoints or other items. It has no number.
 - **`task`**: work that has to be done before a delivery and that no user sees, such as CI, an end-to-end run or building an eval. What an eval found is the `eval` itself.
 - **`decision`**: why the product works as it does. It is a choice that shapes what the product does, with its reason and what was not chosen. A choice about the day's work is not one.
@@ -556,6 +556,7 @@ Any status may follow any other. Priorities are `P0` to `P3`.
 | `draws` | `screen` | `feature` | `drawn-by` |
 | `must-pass` | `checkpoint` · `milestone` · `release` | `eval` | `must-pass-for` |
 | `watches` | `checkpoint` · `milestone` · `release` | `eval` | `watched-by` |
+| `waits-for` | `milestone` · `release` | `checkpoint` · `milestone` · `release` | `awaited-by` |
 | `checks` | `eval` | any item | `checked-by` |
 | `serves` | `taskset` | `eval` | `runs-on` |
 | `relates` | any item | any item | `relates` |

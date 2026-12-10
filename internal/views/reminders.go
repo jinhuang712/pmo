@@ -83,6 +83,7 @@ func (r *road) rules(rows []index.Row, f files, was past) []rule {
 		{"verified with no proof", func(row index.Row) bool { return r.unproven(row) && !was.cameIn(row.ID, r.p.DoneStatus) }},
 		{"a checkpoint is verified and something it delivers is not", func(row index.Row) bool { return r.early(row, was) }},
 		{"verified while an eval that must pass has not", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.unmet(row.ID) }},
+		{"verified while something it waits for is not", r.ahead},
 		{"an eval has a result and no proof", func(row index.Row) bool { return row.Result != "" && row.Proof == "" }},
 		{"a feature is agreed and no checkpoint delivers it", r.offRoad(rows)},
 		{"a feature is being built and its screen has no picked option", r.unpicked},

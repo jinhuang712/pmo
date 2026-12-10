@@ -105,3 +105,50 @@ func TestCheckRemindsOfALinkThatBrokeWhenItsItemMoved(t *testing.T) {
 		t.Errorf("the body gives the path from the new place: %+v", r)
 	}
 }
+
+// The work of a project with modules is done in its modules. A milestone of the project names the checkpoints it waits for.
+func TestAMilestoneOfTheProjectWaitsForCheckpointsOfItsModules(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add module "The harness" --id harness --path docs/harness
+add module "The desktop app" --id desktop --path docs/desktop
+add checkpoint "Tools" --id tools --in harness --status verified --proof "TestTools"
+add checkpoint "Sessions" --id sessions --in harness
+add checkpoint "Composer" --id composer --in desktop
+add milestone "Inside" --id inside --in harness
+add release "v0.2.0" --id v0-2-0
+add milestone "MVP" --id mvp
+link mvp waits-for tools
+link mvp waits-for composer
+link mvp waits-for inside
+link v0-2-0 waits-for mvp
+`, "batch")
+	out := p.pmoOK("show", "mvp")
+	for _, w := range []string{"waits-for  tools", "waits-for  composer", "waits-for  inside", "awaited-by  v0-2-0"} {
+		if !strings.Contains(out, w) {
+			t.Errorf("show mvp lacks %q:\n%s", w, out)
+		}
+	}
+	if out := p.pmoOK("show", "composer"); !strings.Contains(out, "awaited-by  mvp") {
+		t.Errorf("the checkpoint must say who waits for it:\n%s", out)
+	}
+	// only a milestone or a release waits, and only for a point on a road
+	for _, bad := range [][]string{{"sessions", "tools"}, {"mvp", "harness"}} {
+		if r := p.pmo("link", bad[0], "waits-for", bad[1]); r.code != 1 {
+			t.Errorf("link %s waits-for %s: exit %d %s", bad[0], bad[1], r.code, r.err)
+		}
+	}
+	if got := p.reminders(); strings.Contains(got, "waits for") {
+		t.Errorf("an open milestone is no slip:\n%s", got)
+	}
+	p.pmoOK("set", "mvp", "status=verified", "proof=the tag")
+	if got, want := p.reminders(), "verified while something it waits for is not (1): mvp\n"; !strings.Contains(got, want) {
+		t.Errorf("got %swant %s", got, want)
+	}
+	p.pmoOK("set", "composer", "status=verified", "proof=TestComposer")
+	p.pmoOK("set", "inside", "status=verified", "proof=the bar")
+	if got := p.reminders(); strings.Contains(got, "waits for") {
+		t.Errorf("all it waits for is reached:\n%s", got)
+	}
+}

@@ -40,11 +40,12 @@ type road struct {
 	at   map[[2]string]string // the place of an item in the work of a checkpoint, by checkpoint and item
 	drew map[string][]string  // the screens that draw a feature
 	pass map[string][]string  // the evals that must pass for a point on the road
+	wait map[string][]string  // the points on the roads that a milestone or a release waits for
 }
 
 func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 	r := &road{p: p, byID: map[string]index.Row{}, out: map[string][]string{}, stop: map[string][]string{}, hold: map[string][]string{}, ship: map[string][]string{},
-		in: map[string][]string{}, drew: map[string][]string{}, pass: map[string][]string{}, at: map[[2]string]string{}}
+		in: map[string][]string{}, drew: map[string][]string{}, pass: map[string][]string{}, wait: map[string][]string{}, at: map[[2]string]string{}}
 	for _, row := range rows {
 		r.byID[row.ID] = row
 	}
@@ -63,6 +64,8 @@ func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 			r.drew[l.Dst] = append(r.drew[l.Dst], l.Src)
 		case p.PassLink:
 			r.pass[l.Src] = append(r.pass[l.Src], l.Dst)
+		case p.WaitLink:
+			r.wait[l.Src] = append(r.wait[l.Src], l.Dst)
 		}
 	}
 	for cp, work := range r.out {
@@ -120,6 +123,12 @@ func (r *road) heldUp(id string) []string {
 // unmet reports whether an eval that must pass for a point on the road has not passed.
 func (r *road) unmet(id string) bool {
 	return slices.ContainsFunc(r.pass[id], func(eval string) bool { return !r.p.Passes(r.byID[eval].Result) })
+}
+
+// ahead reports whether a milestone or a release was called reached while something it waits for is not.
+func (r *road) ahead(row index.Row) bool {
+	done := r.p.DoneStatus
+	return row.Status == done && slices.ContainsFunc(r.wait[row.ID], func(dst string) bool { return r.byID[dst].Status != done })
 }
 
 func (r *road) shipped(id string) bool {

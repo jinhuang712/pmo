@@ -203,6 +203,7 @@ func mergeBoth(id string, b, o, t *store.Item) (*store.Item, []Conflict, error) 
 	cs = append(cs, mergeLinkValues(id, b, o, t, out)...)
 	out.Was = mergeSet(b.Was, o.Was, t.Was)
 	out.Tags = mergeSet(b.Tags, o.Tags, t.Tags)
+	out.Scopes = mergeSet(b.Scopes, o.Scopes, t.Scopes)
 	out.Files = mergeSet(b.Files, o.Files, t.Files)
 	body, bodyConflict, err := mergeBody(b.Body, o.Body, t.Body)
 	if err != nil {

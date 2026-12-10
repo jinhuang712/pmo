@@ -14,9 +14,39 @@ func orDash(s string) string {
 	return s
 }
 
+type granularity int
+
+const (
+	granDefault granularity = iota
+	granCount
+	granTitles
+	granSummary
+	granFull
+)
+
+func pickGranularity(cmd string, opts []struct {
+	on   bool
+	flag string
+	mode granularity
+}) (granularity, error) {
+	var picked []string
+	out := granDefault
+	for _, o := range opts {
+		if o.on {
+			picked = append(picked, o.flag)
+			out = o.mode
+		}
+	}
+	if len(picked) > 1 {
+		return 0, usageErr("%s: give only one of %s", cmd, strings.Join(picked, ", "))
+	}
+	return out, nil
+}
+
 func (c *call) list() error {
 	var q engine.ListRequest
 	var kinds, statuses, priorities, classes, efforts, tags stringList
+	var countOnly, titlesOnly, showSummary bool
 	c.flags()
 	c.fs.Var(&kinds, "kind", "keep items of this kind")
 	c.fs.Var(&statuses, "status", "keep items with this status")
@@ -24,15 +54,29 @@ func (c *call) list() error {
 	c.fs.Var(&classes, "class", "keep items with this class")
 	c.fs.Var(&efforts, "effort", "keep items with this effort")
 	c.fs.Var(&tags, "tag", "keep items with this tag")
+	c.fs.StringVar(&q.For, "for", "", "keep items matching this path prefix (plus global items)")
 	c.fs.StringVar(&q.In, "in", "", "keep the descendants of this item")
 	c.fs.StringVar(&q.Checkpoint, "checkpoint", "", "keep what this checkpoint delivers, in the order of its work")
 	c.fs.BoolVar(&q.Unplanned, "unplanned", false, "keep work items that no checkpoint delivers")
 	c.fs.BoolVar(&q.Open, "open", false, "keep the items that are not done and not put away")
-	pos, err := c.parse()
-	if err != nil {
+	c.fs.BoolVar(&countOnly, "count", false, "print only the count of matched items")
+	c.fs.BoolVar(&titlesOnly, "titles", false, "print only item IDs and titles")
+	c.fs.BoolVar(&showSummary, "summary", false, "print the summary under each item")
+	c.fs.BoolVar(&q.Full, "full", false, "print summary and body under each item")
+	if err := c.parseNoArgs(); err != nil {
 		return err
 	}
-	if err := c.need(pos, 0, 0, "no arguments"); err != nil {
+	mode, err := pickGranularity("list", []struct {
+		on   bool
+		flag string
+		mode granularity
+	}{
+		{countOnly, "--count", granCount},
+		{titlesOnly, "--titles", granTitles},
+		{showSummary, "--summary", granSummary},
+		{q.Full, "--full", granFull},
+	})
+	if err != nil {
 		return err
 	}
 	q.Kinds, q.Statuses, q.Priorities, q.Classes, q.Efforts, q.Tags = kinds, statuses, priorities, classes, efforts, tags
@@ -40,19 +84,50 @@ func (c *call) list() error {
 	if err != nil {
 		return err
 	}
+	return c.writeList(rows, mode)
+}
+
+func (c *call) writeList(rows []engine.Row, mode granularity) error {
 	if c.json {
+		if mode == granCount {
+			return c.printJSON(map[string]int{"count": len(rows)})
+		}
 		return c.printJSON(rows)
 	}
+	if mode == granCount {
+		c.printf("%d\n", len(rows))
+		return nil
+	}
 	for _, r := range rows {
-		c.printf("%s  %s  %s  %s  %s  %s\n", r.ID, r.NumberOrMark(), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title)
+		c.writeListRow(r, mode)
 	}
 	return nil
 }
 
+func (c *call) writeListRow(r engine.Row, mode granularity) {
+	if mode == granTitles {
+		c.printf("%s  %s\n", r.ID, r.Title)
+		return
+	}
+	c.printf("%s  %s  %s  %s  %s  %s\n", r.ID, r.NumberOrMark(), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title)
+	if (mode == granSummary || mode == granFull) && r.Summary != "" {
+		c.printf("  %s\n", r.Summary)
+	}
+	if mode == granFull && r.Body != "" {
+		c.printf("\n%s\n\n", r.Body)
+	}
+}
+
 func (c *call) tree() error {
 	var q engine.TreeRequest
+	var tags stringList
+	var countOnly, titlesOnly bool
 	c.flags()
+	c.fs.Var(&tags, "tag", "keep items with this tag; the flag may repeat")
+	c.fs.StringVar(&q.For, "for", "", "keep items matching this path prefix (plus global items)")
 	c.fs.StringVar(&q.In, "in", "", "print only this item and what is under it")
+	c.fs.BoolVar(&countOnly, "count", false, "print only the count of matched items")
+	c.fs.BoolVar(&titlesOnly, "titles", false, "print only titles and IDs without summaries")
 	c.fs.BoolVar(&q.Full, "full", false, "print the body of each item too")
 	pos, err := c.parse()
 	if err != nil {
@@ -61,52 +136,84 @@ func (c *call) tree() error {
 	if err := c.need(pos, 0, 1, "[<kind>]"); err != nil {
 		return err
 	}
-	q.Kinds = pos
+	mode, err := pickGranularity("tree", []struct {
+		on   bool
+		flag string
+		mode granularity
+	}{
+		{countOnly, "--count", granCount},
+		{titlesOnly, "--titles", granTitles},
+		{q.Full, "--full", granFull},
+	})
+	if err != nil {
+		return err
+	}
+	q.Kinds, q.Tags = pos, tags
 	t, err := c.engine().Tree(q)
 	if err != nil {
 		return err
 	}
-	switch {
-	case c.json:
-		return c.printJSON(t.Roots)
-	case len(q.Kinds) > 0:
-		c.printByModule(t.Groups)
+	return c.writeTree(q, t, mode)
+}
+
+func (c *call) writeTree(q engine.TreeRequest, t *engine.Tree, mode granularity) error {
+	if mode == granCount {
+		n := countTreeNodes(t.Roots)
+		if c.json {
+			return c.printJSON(map[string]int{"count": n})
+		}
+		c.printf("%d\n", n)
 		return nil
 	}
-	c.printTree(t.Roots, 0)
+	if c.json {
+		return c.printJSON(t.Roots)
+	}
+	if len(q.Kinds) > 0 {
+		c.printByModule(t.Groups, mode)
+		return nil
+	}
+	c.printTree(t.Roots, 0, mode)
 	return nil
+}
+
+func countTreeNodes(ns []*engine.TreeNode) int {
+	n := 0
+	for _, node := range ns {
+		n += 1 + countTreeNodes(node.Children)
+	}
+	return n
 }
 
 // printByModule prints the tree of one kind: the items under no module first,
 // and then the items of each module under a line that names it, since the
 // numbers start again in each module.
-func (c *call) printByModule(groups []engine.TreeGroup) {
+func (c *call) printByModule(groups []engine.TreeGroup, mode granularity) {
 	for _, g := range groups {
 		level := 0
 		if g.Module != nil {
-			c.printf("%s\n", c.treeLine(g.Module))
+			c.printf("%s\n", c.treeLine(g.Module, mode))
 			level = 1
 		}
-		c.printTree(g.Nodes, level)
+		c.printTree(g.Nodes, level, mode)
 	}
 }
 
-func (c *call) printTree(ns []*engine.TreeNode, level int) {
+func (c *call) printTree(ns []*engine.TreeNode, level int, mode granularity) {
 	for _, n := range ns {
-		c.printf("%s%s\n", strings.Repeat("  ", level), c.treeLine(n))
+		c.printf("%s%s\n", strings.Repeat("  ", level), c.treeLine(n, mode))
 		if n.Body != "" {
 			c.printf("\n%s\n\n", n.Body)
 		}
-		c.printTree(n.Children, level+1)
+		c.printTree(n.Children, level+1, mode)
 	}
 }
 
-func (c *call) treeLine(r *engine.TreeNode) string {
+func (c *call) treeLine(r *engine.TreeNode, mode granularity) string {
 	s := r.Label()
 	if mark := r.Mark(c.p); mark != "" {
 		s = mark + " " + s
 	}
-	if r.Summary != "" {
+	if mode != granTitles && r.Summary != "" {
 		s += " — " + r.Summary
 	}
 	if r.Work != nil {

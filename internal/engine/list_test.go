@@ -76,6 +76,34 @@ func TestListUnplannedFiltersLeafWork(t *testing.T) {
 	}
 }
 
+func TestScopedRuleQueriesAndGranularity(t *testing.T) {
+	e, _ := newProject(t)
+	_, err := e.Batch([]engine.Change{
+		engine.Add{Kind: "module", Title: "Engine", ID: "eng", Path: "internal/engine"},
+		engine.Add{Kind: "design", Title: "Global coding rule", ID: "global-coding", Tags: []string{"coding"}, Body: "Global body"},
+		engine.Add{Kind: "design", Title: "CLI output rule", ID: "cli-rule", Tags: []string{"cli"}, Scopes: []string{"internal/cli/"}, Body: "CLI body"},
+		engine.Add{Kind: "design", Title: "Engine purity rule", ID: "eng-rule", Place: engine.Place{In: "eng"}, Body: "Engine body"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr, err := e.Tree(engine.TreeRequest{Kinds: []string{"design"}, For: "internal/cli/read.go"})
+	if err != nil || len(tr.Roots) != 2 || tr.Roots[0].ID != "global-coding" || tr.Roots[1].ID != "cli-rule" {
+		t.Fatalf("tree --for internal/cli/read.go = %+v, err=%v", tr, err)
+	}
+	trTag, err := e.Tree(engine.TreeRequest{Kinds: []string{"design"}, Tags: []string{"cli"}})
+	if err != nil || len(trTag.Roots) != 1 || trTag.Roots[0].ID != "cli-rule" {
+		t.Fatalf("tree --tag cli = %+v, err=%v", trTag, err)
+	}
+	rows, err := e.List(engine.ListRequest{Kinds: []string{"design"}, For: "internal/engine/add.go", Full: true})
+	if err != nil || len(rows) != 2 || rows[0].ID != "eng-rule" || rows[0].Body != "Engine body" || rows[1].ID != "global-coding" {
+		t.Fatalf("list --for internal/engine/add.go --full = %+v, err=%v", rows, err)
+	}
+	if _, err := e.Tree(engine.TreeRequest{For: "../outside"}); err == nil {
+		t.Error("invalid --for should fail")
+	}
+}
+
 func TestTreeGroupsByModule(t *testing.T) {
 	e := smallProject(t)
 	tr, err := e.Tree(engine.TreeRequest{Kinds: []string{"feature"}, Full: true})

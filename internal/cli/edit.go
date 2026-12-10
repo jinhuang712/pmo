@@ -37,7 +37,7 @@ func checkPlace(pf engine.Place, name string) error {
 
 func planAdd(c *call) (*step, error) {
 	var sp engine.Add
-	var tags stringList
+	var tags, scopes stringList
 	var bodyFlag string
 	c.flags()
 	c.fs.StringVar(&sp.Status, "status", "", "status of the item")
@@ -49,6 +49,7 @@ func planAdd(c *call) (*step, error) {
 	c.fs.StringVar(&sp.Value, "value", "", "what an eval came to when it was last run")
 	c.fs.StringVar(&sp.Result, "result", "", "whether that passes: met or missed")
 	c.fs.Var(&tags, "tag", "a tag of the item; the flag may repeat")
+	c.fs.Var(&scopes, "scope", "path prefix the item applies to; the flag may repeat")
 	c.fs.StringVar(&sp.Summary, "summary", "", "summary of the item")
 	c.fs.StringVar(&bodyFlag, "body", "", "body: - for stdin or @<file>")
 	c.fs.StringVar(&sp.ID, "id", "", "the ID of the item; by default it is made from the title")
@@ -67,7 +68,7 @@ func planAdd(c *call) (*step, error) {
 	if err := checkPlace(sp.Place, "add"); err != nil {
 		return nil, err
 	}
-	sp.Kind, sp.Title, sp.Tags = pos[0], strings.Join(pos[1:], " "), tags
+	sp.Kind, sp.Title, sp.Tags, sp.Scopes = pos[0], strings.Join(pos[1:], " "), tags, scopes
 	if bodyFlag != "" || c.inlineBody != nil {
 		if sp.Body, err = c.readItemBody(bodyFlag); err != nil {
 			return nil, err

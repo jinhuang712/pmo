@@ -68,7 +68,7 @@ type Add struct {
 	Status, Priority, Summary string
 	Class, Effort, Proof      string
 	Target, Value, Result     string
-	Tags                      []string
+	Tags, Scopes              []string
 	Body                      string
 	// ID is the ID to give; by default it is made from the title.
 	ID string
@@ -136,7 +136,42 @@ func (e *Engine) newItem(m *store.Model, x *index.Index, sp Add, parent string) 
 		return nil, err
 	}
 	it.Tags = tags
+	scopes, err := CleanScopes(sp.Scopes)
+	if err != nil {
+		return nil, err
+	}
+	it.Scopes = scopes
 	return it, nil
+}
+
+// CleanScopes validates, cleans, deduplicates, and sorts relative scope path prefixes.
+func CleanScopes(in []string) ([]string, error) {
+	var out []string
+	for _, raw := range in {
+		var err error
+		if out, err = appendCleanScopes(out, raw); err != nil {
+			return nil, err
+		}
+	}
+	slices.Sort(out)
+	return out, nil
+}
+
+func appendCleanScopes(out []string, raw string) ([]string, error) {
+	for part := range strings.SplitSeq(raw, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		clean, ok := store.CleanPath(part)
+		if !ok {
+			return nil, fail("scope %q: %s", part, store.PathRules)
+		}
+		if !slices.Contains(out, clean) {
+			out = append(out, clean)
+		}
+	}
+	return out, nil
 }
 
 // CleanTags checks tags and sorts them. A leading # is dropped, since that is how a tag is written in a doc.
@@ -204,7 +239,7 @@ func assign(it *store.Item, field, value string) error {
 		return usageErr("body is not set as a field; pass --body - to read it from stdin, or --body @<file>")
 	}
 	if !ok {
-		return usageErr("%q cannot be set; set changes title, summary, status, proof, priority, class, effort, target, value, result, path and kind (use move for the place)", field)
+		return usageErr("%q cannot be set; set changes title, summary, status, proof, priority, class, effort, target, value, result, path, scope and kind (use move for the place)", field)
 	}
 	if value == "" && required {
 		return fail("%s is required and cannot be empty", field)

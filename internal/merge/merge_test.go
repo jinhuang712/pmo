@@ -360,3 +360,14 @@ func TestTagsMergeLikeLinksAndClassIsAScalar(t *testing.T) {
 		t.Errorf("conflicts: %v", cs)
 	}
 }
+
+func TestScopesMergeAsASet(t *testing.T) {
+	scoped := func(extra ...string) string {
+		return file(item("rule-a", append([]string{"kind: design", "title: R", "rank: a"}, extra...), ""))
+	}
+	b := scoped("scope: cmd/pmo", "scope: internal/cli")
+	o := scoped("scope: cmd/pmo", "scope: internal/views")
+	th := scoped("scope: cmd/pmo", "scope: internal/cli", "scope: internal/engine")
+	got, cs := run(t, b, o, th)
+	wantClean(t, got, cs, scoped("scope: cmd/pmo", "scope: internal/engine", "scope: internal/views"))
+}

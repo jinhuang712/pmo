@@ -596,3 +596,20 @@ func TestACarriageReturnAtTheEndOfABodyLineIsALineEnd(t *testing.T) {
 		t.Errorf("the canonical form is not stable: %v\n%q\n%q", err, m.Bytes(), again.Bytes())
 	}
 }
+
+func TestScopesSortAndValidatePaths(t *testing.T) {
+	in := "pmo 1\n\n== rule-one\nkind: design\n\ntitle: Rule\n\nrank: a\n\nscope: internal/views/\n\nscope: ./cmd/pmo\n"
+	m, err := Parse([]byte(in))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "pmo 1\n\n== rule-one\nkind: design\n\ntitle: Rule\n\nrank: a\n\nscope: cmd/pmo\n\nscope: internal/views\n"
+	if got := string(m.Bytes()); got != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+	for _, bad := range []string{"/abs/path", "../up", "."} {
+		if _, err := Parse([]byte("pmo 1\n\n== rule-bad\nscope: " + bad + "\n")); err == nil {
+			t.Errorf("scope %q should fail", bad)
+		}
+	}
+}

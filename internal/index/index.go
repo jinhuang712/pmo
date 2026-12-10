@@ -97,6 +97,10 @@ type Row struct {
 	Result string `json:"result,omitempty"`
 	// Tags are the labels of the item, in order. List fills them.
 	Tags []string `json:"tags,omitempty"`
+	// Scopes are path prefixes this item applies to, in order.
+	Scopes []string `json:"scopes,omitempty"`
+	// Body is filled only by queries that explicitly ask for full item bodies.
+	Body string `json:"body,omitempty"`
 	// Files are the paths of the files that hang on the item, in order.
 	Files  []string `json:"files,omitempty"`
 	Parent string   `json:"parent,omitempty"`

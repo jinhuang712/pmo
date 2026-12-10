@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/preset"
+	"github.com/jinhuang712/pmo/internal/store"
 	"github.com/jinhuang712/pmo/internal/views"
 )
 
@@ -30,11 +32,18 @@ type ListRequest struct {
 	Unplanned bool
 	// Open keeps the items that are not done and not put away.
 	Open bool
+	// For keeps items matching this relative path prefix (plus global unscoped items).
+	For string
+	// Full fills each returned row's Body.
+	Full bool
 }
 
 func (q ListRequest) validate(e *Engine) error {
 	if q.Unplanned && q.Checkpoint != "" {
 		return usageErr("--unplanned and --checkpoint cannot go together")
+	}
+	if _, err := cleanForPath(q.For); err != nil {
+		return err
 	}
 	p := e.p
 	for _, chk := range []error{
@@ -74,9 +83,22 @@ func (e *Engine) list(x *index.Index, q ListRequest) ([]Row, error) {
 	if err != nil {
 		return nil, err
 	}
+	if rows, err = e.filterListRows(x, rows, q); err != nil {
+		return nil, err
+	}
+	if q.Full {
+		if err := fillRowBodies(x, rows); err != nil {
+			return nil, err
+		}
+	}
+	return nonNil(rows), nil
+}
+
+func (e *Engine) filterListRows(x *index.Index, rows []index.Row, q ListRequest) ([]index.Row, error) {
 	if q.Open {
 		rows = slices.DeleteFunc(rows, func(r index.Row) bool { return r.Status == "" || e.p.IsClosed(r.Status) })
 	}
+	var err error
 	if q.Checkpoint != "" {
 		if rows, err = e.workAmong(x, rows, q.Checkpoint); err != nil {
 			return nil, err
@@ -87,7 +109,7 @@ func (e *Engine) list(x *index.Index, q ListRequest) ([]Row, error) {
 			return nil, err
 		}
 	}
-	return nonNil(rows), nil
+	return e.filterByFor(x, rows, q.For)
 }
 
 func listFilter(x *index.Index, q ListRequest) (index.Filter, error) {
@@ -142,6 +164,10 @@ type TreeNode struct {
 type TreeRequest struct {
 	// Kinds holds one kind, or none for every kind.
 	Kinds []string
+	// Tags keeps items carrying any of these tags.
+	Tags []string
+	// For keeps items matching this relative path prefix (plus global unscoped items).
+	For string
 	// In keeps only this item and what is under it.
 	In string
 	// Full gives each item its body.
@@ -166,6 +192,9 @@ func (e *Engine) Tree(q TreeRequest) (*Tree, error) {
 	if err := checkValues("kind", q.Kinds, e.p.KindNames()); err != nil {
 		return nil, err
 	}
+	if _, err := cleanForPath(q.For); err != nil {
+		return nil, err
+	}
 	var t *Tree
 	err := e.read(func(_ string, x *index.Index) error {
 		roots, err := e.gatherTree(x, q)
@@ -185,6 +214,9 @@ func (e *Engine) Tree(q TreeRequest) (*Tree, error) {
 func (e *Engine) gatherTree(x *index.Index, q TreeRequest) ([]*TreeNode, error) {
 	rows, err := treeRows(x, index.Filter{Kinds: q.Kinds}, q.In)
 	if err != nil {
+		return nil, err
+	}
+	if rows, err = e.filterTreeRows(x, rows, q); err != nil {
 		return nil, err
 	}
 	roots := buildTree(rows)
@@ -295,4 +327,82 @@ func buildTree(rows []index.Row) []*TreeNode {
 // CheckKinds fails when a name is not a kind of the preset.
 func (e *Engine) CheckKinds(kinds []string) error {
 	return checkValues("kind", kinds, e.p.KindNames())
+}
+
+func cleanForPath(raw string) (string, error) {
+	if raw == "" {
+		return "", nil
+	}
+	clean, ok := store.CleanPath(raw)
+	if !ok {
+		return "", usageErr("--for %q: %s", raw, store.PathRules)
+	}
+	return clean, nil
+}
+
+func (e *Engine) filterTreeRows(x *index.Index, rows []index.Row, q TreeRequest) ([]index.Row, error) {
+	if len(q.Tags) > 0 {
+		rows = slices.DeleteFunc(rows, func(r index.Row) bool {
+			return !slices.ContainsFunc(r.Tags, func(t string) bool { return slices.Contains(q.Tags, t) })
+		})
+	}
+	return e.filterByFor(x, rows, q.For)
+}
+
+func (e *Engine) filterByFor(x *index.Index, rows []index.Row, rawFor string) ([]index.Row, error) {
+	target, err := cleanForPath(rawFor)
+	if err != nil || target == "" {
+		return rows, err
+	}
+	modPaths, err := modulePaths(x, e.p)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(rows, func(r index.Row) bool {
+		return !matchesForPath(r, e.p, modPaths, target)
+	}), nil
+}
+
+func modulePaths(x *index.Index, p *preset.Preset) (map[string]string, error) {
+	all, err := x.List(index.Filter{})
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	for _, r := range all {
+		if k, ok := p.Kind(r.Kind); ok && k.Role == preset.RoleModule && r.Path != "" {
+			out[r.ID] = r.Path
+		}
+	}
+	return out, nil
+}
+
+func matchesForPath(r index.Row, p *preset.Preset, modPaths map[string]string, target string) bool {
+	if len(r.Scopes) > 0 {
+		return slices.ContainsFunc(r.Scopes, func(s string) bool { return pathMatches(s, target) })
+	}
+	if r.Module != "" {
+		if mp := modPaths[r.Module]; mp != "" {
+			return pathMatches(mp, target)
+		}
+	}
+	if k, ok := p.Kind(r.Kind); ok && k.Role == preset.RoleModule && r.Path != "" {
+		return pathMatches(r.Path, target)
+	}
+	return true
+}
+
+func pathMatches(a, b string) bool {
+	return a == b || strings.HasPrefix(b, a+"/") || strings.HasPrefix(a, b+"/")
+}
+
+func fillRowBodies(x *index.Index, rows []index.Row) error {
+	for i := range rows {
+		b, err := x.Body(rows[i].ID)
+		if err != nil {
+			return err
+		}
+		rows[i].Body = b
+	}
+	return nil
 }

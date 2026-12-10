@@ -81,6 +81,8 @@ func reparentChildren(m *store.Model, fromID, intoID string) error {
 func mergeItemFields(into, from *store.Item, version int) {
 	into.Tags = appendUnique(into.Tags, from.Tags)
 	slices.Sort(into.Tags)
+	into.Scopes = appendUnique(into.Scopes, from.Scopes)
+	slices.Sort(into.Scopes)
 	into.Files = appendUnique(into.Files, from.Files)
 	into.Body = joinBodies(into.Body, from.Body)
 	appendWas(into, from.ID, from.Was)

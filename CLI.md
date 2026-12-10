@@ -64,6 +64,7 @@ Creates an item with the first status of the preset.
 | `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--proof <text>` · `--summary <text>` · `--path <p>` | set the field |
 | `--target <text>` · `--value <text>` · `--result <r>` | set the field of an `eval` |
 | `--tag <t>` | adds a tag. The flag may repeat |
+| `--scope <path>` | adds a relative path prefix this item applies to. The flag may repeat |
 | `--body -` · `--body @<file>` | read the body from stdin or from a file |
 
 It fails when the ID is taken or when no ID can be made from the title, such as a title with no Latin letters. stderr then says to pass `--id`, and names the item that holds the ID.
@@ -73,7 +74,7 @@ Prints `<id>  <status>  <title>`.
 <a id="cli-pmo-set-id-field-value"></a>
 ### ✅ `pmo set <id> <field>=<value>...`
 
-Changes one or more of `title`, `summary`, `status`, `proof`, `priority`, `class`, `effort`, `target`, `value`, `result`, `path` and `kind`. An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
+Changes one or more of `title`, `summary`, `status`, `proof`, `priority`, `class`, `effort`, `target`, `value`, `result`, `path`, `scope` and `kind`. `scope` takes comma-separated relative path prefixes (`scope=` clears them). An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
 
 Two fields follow the status by themselves. An item that goes to a status beside the main line keeps the stage it left, and drops it on the way back. A verified item that goes back to an open stage loses its proof, since the work is no longer proven.
 
@@ -227,6 +228,8 @@ Prints one line for each item, `<id>  <number>  <status>  <priority>  <kind>  <t
 | `--checkpoint <id>` | what that checkpoint delivers, in the order of its work |
 | `--unplanned` | schedulable work items that no checkpoint delivers |
 | `--open` | items with a status that are not done and not put away |
+| `--for <path>` | items scoped to `<path>` (matching `scope` or module `path`), plus global unscoped items |
+| `--count` · `--titles` · `--summary` · `--full` | choose output granularity: count only, IDs and titles, 1-line row plus summary, or full body (mutually exclusive) |
 
 <a id="cli-pmo-find"></a>
 ### ✅ `pmo find <text>`
@@ -236,7 +239,7 @@ Searches titles, summaries and bodies for the words of `<text>`. Prints two line
 <a id="cli-pmo-tree-kind"></a>
 ### ✅ `pmo tree [<kind>]`
 
-Prints the items as an outline, each line with the status mark, the number, the title, the summary and the ID. A checkpoint also says how many of the items it delivers are verified. With a kind, only that kind's tree. `--in <id>` prints one branch. `--full` prints the body of each item under its line, so `pmo tree design --full` gives every rule in one call.
+Prints the items as an outline, each line with the status mark, the number, the title, the summary and the ID. A checkpoint also says how many of the items it delivers are verified. With a kind, only that kind's tree. `--in <id>` prints one branch, `--tag <t>` filters by tag (repeatable), and `--for <path>` keeps items whose `scope` or module path matches `<path>` together with global unscoped items. Granularity flags (mutually exclusive): `--count` prints the matched node count, `--titles` prints titles and IDs only, default includes summaries, and `--full` prints the body of each item under its line.
 
 <a id="cli-pmo-board"></a>
 ### ✅ `pmo board [<kind>...]`
@@ -252,7 +255,7 @@ Prints the items by stage: one block for each status of the preset that has item
 <a id="cli-pmo-summary"></a>
 ### ✅ `pmo summary`
 
-Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first open one in order with active work (`building` or `claimed`), or else the first open one in order, with its phase and how many of the items it delivers are verified; the item that comes next in it; the next milestone that is not cleared; how many design rules there are, with the advice to read them in full before any work; the questions that hold up work; the count of items of each kind at each status; how many unplanned open work items remain; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
+Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first open one in order with active work (`building` or `claimed`), or else the first open one in order, with its phase and how many of the items it delivers are verified; the item that comes next in it; the next milestone that is not cleared; how many design rules there are (plus available tags, scoped rule count, and `--titles` / `--tag` / `--for <path>` cues when a rule set is tagged, scoped, or larger than 12); the questions that hold up work; the count of items of each kind at each status; how many unplanned open work items remain; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
 
 A question holds up work when it is an open `issue` of the class `discussion` that blocks an open item. Left out are one that is `on-hold` or `halted`, one that an open item blocks, since it cannot be answered yet, and one where all that it blocks belongs to a checkpoint that is still an `idea` and has an open one before it. The question about the nearest checkpoint comes first, then the one with the higher priority. `pmo list --class discussion` prints all of them.
 

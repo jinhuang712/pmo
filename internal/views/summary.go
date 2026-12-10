@@ -63,8 +63,10 @@ type KindCounts struct {
 
 // RuleCount is a kind of rule and how many there are.
 type RuleCount struct {
-	Kind  string `json:"kind"`
-	Count int    `json:"count"`
+	Kind   string   `json:"kind"`
+	Count  int      `json:"count"`
+	Tags   []string `json:"tags,omitempty"`
+	Scoped int      `json:"scoped,omitempty"`
 }
 
 // StatusCount is a status and how many items are at it.
@@ -246,17 +248,31 @@ func (s *summarizer) progress(r index.Row) *CheckpointState {
 func (s *summarizer) rules(rows []index.Row) []RuleCount {
 	var out []RuleCount
 	for _, k := range s.p.Kinds {
-		n := 0
-		for _, r := range rows {
-			if k.Rule && r.Kind == k.Name {
-				n++
-			}
+		if !k.Rule {
+			continue
 		}
-		if n > 0 {
-			out = append(out, RuleCount{Kind: k.Name, Count: n})
+		if rc := s.ruleStats(k.Name, rows); rc.Count > 0 {
+			out = append(out, rc)
 		}
 	}
 	return out
+}
+
+func (s *summarizer) ruleStats(kind string, rows []index.Row) RuleCount {
+	rc := RuleCount{Kind: kind}
+	for _, r := range rows {
+		if r.Kind != kind {
+			continue
+		}
+		rc.Count++
+		if len(r.Scopes) > 0 || r.Module != "" {
+			rc.Scoped++
+		}
+		rc.Tags = append(rc.Tags, r.Tags...)
+	}
+	slices.Sort(rc.Tags)
+	rc.Tags = slices.Compact(rc.Tags)
+	return rc
 }
 
 // evalCounts says how many checks are met, missed, recorded and not measured.
@@ -355,7 +371,7 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset) {
 		fmt.Fprintf(out, "  milestone: %s %s [%s] — %d open checkpoints before it\n", m.Mark, m.Title, m.ID, m.Left)
 	}
 	for _, r := range sc.Rules {
-		fmt.Fprintf(out, "  %s: %d to follow, best read in full before any work: pmo tree %s --full\n", r.Kind, r.Count, r.Kind)
+		sc.writeRule(out, r)
 	}
 	sc.writeQuestions(out)
 	for _, k := range sc.Kinds {
@@ -374,4 +390,20 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset) {
 			fmt.Fprintf(out, "    %s  %s  %s  %s\n", it.ID, it.Priority, it.Status, it.Title)
 		}
 	}
+}
+
+func (sc Scope) writeRule(out *strings.Builder, r RuleCount) {
+	if r.Count <= 12 && r.Scoped == 0 && len(r.Tags) == 0 {
+		fmt.Fprintf(out, "  %s: %d to follow, best read in full before any work: pmo tree %s --full\n", r.Kind, r.Count, r.Kind)
+		return
+	}
+	var notes []string
+	if len(r.Tags) > 0 {
+		notes = append(notes, "tags: "+strings.Join(r.Tags, ", "))
+	}
+	if r.Scoped > 0 {
+		notes = append(notes, fmt.Sprintf("%d scoped", r.Scoped))
+	}
+	notes = append(notes, "use --titles, --tag, or --for <path>")
+	fmt.Fprintf(out, "  %s: %d to follow (%s): pmo tree %s --full\n", r.Kind, r.Count, strings.Join(notes, "; "), r.Kind)
 }

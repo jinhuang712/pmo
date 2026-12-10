@@ -97,7 +97,9 @@ func rowOf(it *store.Item) Row {
 	return Row{ID: it.ID, Kind: it.Kind, Title: it.Title, Summary: it.Summary, Status: it.Status, From: it.From,
 		Proof: it.Proof, Priority: it.Priority, Class: it.Class, Effort: it.Effort, Target: it.Target, Value: it.Value,
 		Result: it.Result, Parent: it.Parent, Rank: it.Rank, Step: it.Step, Path: it.Path,
-		Tags: slices.Compact(slices.Sorted(slices.Values(it.Tags))), Files: it.Files}
+		Tags:   slices.Compact(slices.Sorted(slices.Values(it.Tags))),
+		Scopes: slices.Compact(slices.Sorted(slices.Values(it.Scopes))),
+		Files:  it.Files}
 }
 
 // layOut gives every item its row, laid out, and the rows in tree order.

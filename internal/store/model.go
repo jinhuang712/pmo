@@ -46,6 +46,7 @@ type Item struct {
 	Path     string   // where the item is written as a doc; set for the kinds that have one
 	Was      []string // former IDs, each one an ID this item had
 	Tags     []string // free labels that follow the rules of an ID
+	Scopes   []string // path prefixes this item applies to, relative to the store
 	Files    []string // pictures and other files that hang on the item, by path
 	Extra    []KV
 	Links    []Link

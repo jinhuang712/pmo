@@ -39,7 +39,7 @@ func (s *session) applySet(m *store.Model, x *index.Index, sp Set) (string, erro
 	it := m.Items[id]
 	was := *it
 	for _, a := range sp.Fields {
-		if err := assign(it, a.Name, a.Value); err != nil {
+		if err := assignField(it, a.Name, a.Value); err != nil {
 			return "", err
 		}
 	}
@@ -80,4 +80,16 @@ func followValue(it *store.Item, was store.Item, assigns []Field) {
 	if it.Value != was.Value && !given("proof") {
 		it.Proof = ""
 	}
+}
+
+func assignField(it *store.Item, name, value string) error {
+	if name == "scope" {
+		scopes, err := CleanScopes([]string{value})
+		if err != nil {
+			return err
+		}
+		it.Scopes = scopes
+		return nil
+	}
+	return assign(it, name, value)
 }

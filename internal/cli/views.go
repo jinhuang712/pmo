@@ -3,6 +3,7 @@ package cli
 import (
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jinhuang712/pmo/internal/engine"
 )
@@ -102,6 +103,47 @@ func (c *call) summary() error {
 	}
 	c.printf("%s", s.Text(c.p))
 	return nil
+}
+
+func (c *call) inbox() error {
+	var in, sinceStr string
+	c.flags()
+	c.fs.StringVar(&in, "in", "", "keep items under this module only")
+	c.fs.StringVar(&sinceStr, "since", "7d", "include recent changes within this window, such as 7d or 48h")
+	if err := c.parseNoArgs(); err != nil {
+		return err
+	}
+	since, err := parseSince(sinceStr)
+	if err != nil {
+		return err
+	}
+	ib, err := c.engine().Inbox(engine.InboxRequest{In: in, Since: since})
+	if err != nil {
+		return err
+	}
+	if c.json {
+		return c.printJSON(ib)
+	}
+	c.printf("%s", ib.Text())
+	return nil
+}
+
+func parseSince(raw string) (time.Duration, error) {
+	if raw == "" {
+		return 7 * 24 * time.Hour, nil
+	}
+	if daysStr, ok := strings.CutSuffix(raw, "d"); ok {
+		days, err := strconv.Atoi(daysStr)
+		if err != nil || days < 1 {
+			return 0, usageErr("--since takes a positive duration such as 7d or 48h, not %q", raw)
+		}
+		return time.Duration(days) * 24 * time.Hour, nil
+	}
+	d, err := time.ParseDuration(raw)
+	if err != nil || d <= 0 {
+		return 0, usageErr("--since takes a positive duration such as 7d or 48h, not %q", raw)
+	}
+	return d, nil
 }
 
 func (c *call) matrix() error {

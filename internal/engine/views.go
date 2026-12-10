@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
@@ -127,4 +128,33 @@ func (e *Engine) Matrix(in string) (*Matrix, error) {
 		return err
 	})
 	return m, err
+}
+
+// InboxRequest configures the conversational attention inbox query.
+type InboxRequest struct {
+	In    string
+	Since time.Duration
+}
+
+// Inbox collects questions, claimed items, noted items, unplanned work, and recent git-backed changes.
+func (e *Engine) Inbox(q InboxRequest) (*Inbox, error) {
+	since := q.Since
+	if since <= 0 {
+		since = 7 * 24 * time.Hour
+	}
+	var out *Inbox
+	err := e.read(func(path string, x *index.Index) error {
+		id, err := e.moduleIn(x, q.In)
+		if err != nil {
+			return err
+		}
+		out, err = views.MakeInbox(x, e.p, views.InboxOpts{
+			ModuleID: id,
+			Now:      time.Now(),
+			Since:    since,
+			Times:    timesOf(path),
+		})
+		return err
+	})
+	return out, err
 }

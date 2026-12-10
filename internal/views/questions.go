@@ -12,6 +12,7 @@ type Question struct {
 	ID       string   `json:"id"`
 	Priority string   `json:"priority,omitempty"`
 	Title    string   `json:"title"`
+	Note     string   `json:"note,omitempty"`
 	HoldsUp  []string `json:"holds_up"`
 }
 
@@ -27,7 +28,7 @@ func (s *summarizer) questions(rows []index.Row) []Question {
 	}
 	var out []Question
 	for _, r := range s.nearFirst(in) {
-		out = append(out, Question{ID: r.ID, Priority: r.Priority, Title: r.Title, HoldsUp: s.road.heldUp(r.ID)})
+		out = append(out, Question{ID: r.ID, Priority: r.Priority, Title: r.Title, Note: r.Note, HoldsUp: s.road.heldUp(r.ID)})
 	}
 	return out
 }

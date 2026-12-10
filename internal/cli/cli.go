@@ -95,6 +95,7 @@ func init() {
 		plain("find", "<text>", "search titles, summaries and bodies", (*call).find),
 		plain("board", "[<kind>...]", "print the items by stage", (*call).board),
 		plain("summary", "", "print where the project stands", (*call).summary),
+		plain("inbox", "", "list items needing attention or carrying notes", (*call).inbox),
 		plain("matrix", "", "print the open features by class and effort", (*call).matrix),
 		plain("dashboard", "", "write one page that shows the project", (*call).dashboard),
 		plain("render", "", "write every doc of the project", (*call).render),

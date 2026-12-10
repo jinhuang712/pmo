@@ -86,6 +86,13 @@ func mergeItemFields(into, from *store.Item, version int) {
 	into.Files = appendUnique(into.Files, from.Files)
 	into.Body = joinBodies(into.Body, from.Body)
 	appendWas(into, from.ID, from.Was)
+	if from.Note != "" {
+		if into.Note == "" {
+			into.Note = from.Note
+		} else if into.Note != from.Note {
+			into.Note += "; " + from.Note
+		}
+	}
 	if version < store.FormatVersion && into.Step == "" && from.Step != "" {
 		into.Step = from.Step
 	}

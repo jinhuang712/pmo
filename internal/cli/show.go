@@ -91,7 +91,7 @@ func (c *call) printFields(it *engine.Item) {
 	}
 	for _, f := range []struct{ label, value string }{
 		{"title:    ", it.Title}, {"was:      ", strings.Join(it.Was, ", ")}, {"summary:  ", it.Summary},
-		{"status:   ", status}, {"target:   ", it.Target}, {"value:    ", it.Value}, {"result:   ", result}, {"proof:    ", it.Proof}, {"path:     ", it.Path}, {"priority: ", it.Priority}, {"class:    ", it.Class},
+		{"status:   ", status}, {"target:   ", it.Target}, {"value:    ", it.Value}, {"result:   ", result}, {"proof:    ", it.Proof}, {"note:     ", it.Note}, {"path:     ", it.Path}, {"priority: ", it.Priority}, {"class:    ", it.Class},
 		{"effort:   ", it.Effort}, {"tags:     ", strings.Join(it.Tags, " ")}, {"scopes:   ", strings.Join(it.Scopes, ", ")}, {"files:    ", strings.Join(it.Files, ", ")},
 	} {
 		if f.value != "" {

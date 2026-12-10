@@ -30,6 +30,8 @@ type (
 	Board = views.Board
 	// Summary is where the project stands.
 	Summary = views.Summary
+	// Inbox holds items needing attention or carrying notes.
+	Inbox = views.Inbox
 	// Matrix is the open features by class and effort.
 	Matrix = views.Matrix
 	// Conflict is a place where a merge could not choose.

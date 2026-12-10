@@ -28,10 +28,17 @@ type Scope struct {
 	// Rules are the items that all work must follow, which an agent reads in full before it starts.
 	Rules []RuleCount `json:"rules,omitempty"`
 	// Questions are what only the owner can settle and what holds up work.
-	Questions []Question   `json:"questions,omitempty"`
-	Kinds     []KindCounts `json:"kinds"`
-	Unplanned int          `json:"unplanned,omitempty"`
-	Open      []OpenItem   `json:"open"`
+	Questions []Question        `json:"questions,omitempty"`
+	Attention *AttentionSummary `json:"attention,omitempty"`
+	Kinds     []KindCounts      `json:"kinds"`
+	Unplanned int               `json:"unplanned,omitempty"`
+	Open      []OpenItem        `json:"open"`
+}
+
+// AttentionSummary counts claimed or explicitly noted non-closed items without reading git history.
+type AttentionSummary struct {
+	Claimed int `json:"claimed,omitempty"`
+	Noted   int `json:"noted,omitempty"`
 }
 
 // CheckpointState is a checkpoint and how far its delivery is.
@@ -143,8 +150,25 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 	sc.Milestone = s.milestone(rows)
 	sc.Rules = s.rules(rows)
 	sc.Questions = s.questions(rows)
+	sc.Attention = s.attentionCount(rows)
 	sc.Unplanned = s.unplannedOpen(rows)
 	return sc
+}
+
+func (s *summarizer) attentionCount(rows []index.Row) *AttentionSummary {
+	var a AttentionSummary
+	for _, r := range rows {
+		if r.Status == stageClaimed {
+			a.Claimed++
+		}
+		if r.Note != "" && !s.p.IsClosed(r.Status) {
+			a.Noted++
+		}
+	}
+	if a.Claimed == 0 && a.Noted == 0 {
+		return nil
+	}
+	return &a
 }
 
 func (s *summarizer) scopeRows(module string, all []index.Row) []index.Row {
@@ -374,6 +398,7 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset) {
 		sc.writeRule(out, r)
 	}
 	sc.writeQuestions(out)
+	sc.writeAttention(out)
 	for _, k := range sc.Kinds {
 		parts := make([]string, len(k.Counts))
 		for i, c := range k.Counts {
@@ -406,4 +431,18 @@ func (sc Scope) writeRule(out *strings.Builder, r RuleCount) {
 	}
 	notes = append(notes, "use --titles, --tag, or --for <path>")
 	fmt.Fprintf(out, "  %s: %d to follow (%s): pmo tree %s --full\n", r.Kind, r.Count, strings.Join(notes, "; "), r.Kind)
+}
+
+func (sc Scope) writeAttention(out *strings.Builder) {
+	if sc.Attention == nil {
+		return
+	}
+	var parts []string
+	if sc.Attention.Claimed > 0 {
+		parts = append(parts, fmt.Sprintf("%d claimed", sc.Attention.Claimed))
+	}
+	if sc.Attention.Noted > 0 {
+		parts = append(parts, fmt.Sprintf("%d noted", sc.Attention.Noted))
+	}
+	fmt.Fprintf(out, "  attention: %s (run pmo inbox)\n", strings.Join(parts, ", "))
 }

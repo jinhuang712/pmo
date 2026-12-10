@@ -87,7 +87,9 @@ type Row struct {
 	// From is the stage the item left, while its status lies beside the main line.
 	From string `json:"from,omitempty"`
 	// Proof says what proved the item.
-	Proof    string `json:"proof,omitempty"`
+	Proof string `json:"proof,omitempty"`
+	// Note holds an attention or handoff note attached to the item.
+	Note     string `json:"note,omitempty"`
 	Priority string `json:"priority,omitempty"`
 	Class    string `json:"class,omitempty"`
 	Effort   string `json:"effort,omitempty"`

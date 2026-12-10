@@ -34,6 +34,7 @@ type Item struct {
 	Status   string
 	From     string // the stage the item left, while its status lies beside the main line
 	Proof    string // what proved it
+	Note     string // review or handoff note attached to this item
 	Priority string
 	Class    string // what the item is worth, such as magical
 	Effort   string // how large the work is, such as M

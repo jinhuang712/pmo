@@ -61,7 +61,7 @@ Creates an item with the first status of the preset.
 | `--id <id>` | gives it that ID. Without it, the ID is made from the title: lowercase words without their accents, joined by hyphens, cut at a word to at most 40 characters. A `section` or a `lead` gets the ID of its doc in front, as `import` gives it; a preset-doc `lead` (`--path <FILE>`) gets `<doc>-lead` or `<module>-<doc>-lead` |
 | `--in <id>` | puts it under that item. Without it, the item sits at the root |
 | `--before <id>` · `--after <id>` | puts it next to that sibling. Without either, it goes last |
-| `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--proof <text>` · `--summary <text>` · `--path <p>` | set the field |
+| `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--proof <text>` · `--note <text>` · `--summary <text>` · `--path <p>` | set the field |
 | `--target <text>` · `--value <text>` · `--result <r>` | set the field of an `eval` |
 | `--tag <t>` | adds a tag. The flag may repeat |
 | `--scope <path>` | adds a relative path prefix this item applies to. The flag may repeat |
@@ -74,7 +74,7 @@ Prints `<id>  <status>  <title>`.
 <a id="cli-pmo-set-id-field-value"></a>
 ### ✅ `pmo set <id> <field>=<value>...`
 
-Changes one or more of `title`, `summary`, `status`, `proof`, `priority`, `class`, `effort`, `target`, `value`, `result`, `path`, `scope` and `kind`. `scope` takes comma-separated relative path prefixes (`scope=` clears them). An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
+Changes one or more of `title`, `summary`, `status`, `proof`, `note`, `priority`, `class`, `effort`, `target`, `value`, `result`, `path`, `scope` and `kind`. `scope` takes comma-separated relative path prefixes (`scope=` clears them). An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
 
 Two fields follow the status by themselves. An item that goes to a status beside the main line keeps the stage it left, and drops it on the way back. A verified item that goes back to an open stage loses its proof, since the work is no longer proven.
 
@@ -255,7 +255,7 @@ Prints the items by stage: one block for each status of the preset that has item
 <a id="cli-pmo-summary"></a>
 ### ✅ `pmo summary`
 
-Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first open one in order with active work (`building` or `claimed`), or else the first open one in order, with its phase and how many of the items it delivers are verified; the item that comes next in it; the next milestone that is not cleared; how many design rules there are (plus available tags, scoped rule count, and `--titles` / `--tag` / `--for <path>` cues when a rule set is tagged, scoped, or larger than 12); the questions that hold up work; the count of items of each kind at each status; how many unplanned open work items remain; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
+Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first open one in order with active work (`building` or `claimed`), or else the first open one in order, with its phase and how many of the items it delivers are verified; the item that comes next in it; the next milestone that is not cleared; how many design rules there are (plus available tags, scoped rule count, and `--titles` / `--tag` / `--for <path>` cues when a rule set is tagged, scoped, or larger than 12); the questions that hold up work; a terse attention count when claimed or noted items await review (`pmo inbox`); the count of items of each kind at each status; how many unplanned open work items remain; and the open items of priority `P0` and `P1`, one line each. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
 
 A question holds up work when it is an open `issue` of the class `discussion` that blocks an open item. Left out are one that is `on-hold` or `halted`, one that an open item blocks, since it cannot be answered yet, and one where all that it blocks belongs to a checkpoint that is still an `idea` and has an open one before it. The question about the nearest checkpoint comes first, then the one with the higher priority. `pmo list --class discussion` prints all of them.
 
@@ -272,6 +272,11 @@ The phase of a checkpoint is read from its work, so nobody has to keep it up to 
 | `delivered` | a `verified` release ships it |
 
 An item that is `not-planned` or `archived` is not owed and does not count. One that is `on-hold` or `halted` counts by the stage it left.
+
+<a id="cli-pmo-inbox"></a>
+### ✅ `pmo inbox`
+
+Collects what needs attention or review while keeping notes attached to their items: blocking `discussion` questions, open `claimed` items awaiting verification, non-closed items carrying an explicit `note`, unplanned open work items, and recent git-backed changes within `--since` (default `7d`). `--in <id>` filters to one module, and `--since <dur>` accepts days (`7d`, `14d`) or Go durations (`48h`). Prints `nothing needs attention` when all sections are empty.
 
 <a id="cli-pmo-matrix"></a>
 ### ✅ `pmo matrix`

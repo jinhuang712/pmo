@@ -222,6 +222,8 @@ func scalarOf(it *Item, key string) *string {
 		return &it.From
 	case "proof":
 		return &it.Proof
+	case "note":
+		return &it.Note
 	case "priority":
 		return &it.Priority
 	case "class":
@@ -326,6 +328,7 @@ func fieldLines(it *Item, version int) []string {
 	add("status", it.Status)
 	add("from", it.From)
 	add("proof", it.Proof)
+	add("note", it.Note)
 	add("priority", it.Priority)
 	add("class", it.Class)
 	add("effort", it.Effort)

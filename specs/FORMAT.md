@@ -92,6 +92,7 @@ Two people can choose the same ID for two different items on two branches. The m
 | `status` | the stage it is at, for a kind that has stages | no |
 | `from` | the stage the item left, while its status lies beside the main line | no |
 | `proof` | what proved the item, such as the name of a test, or the run that gave a check its value | no |
+| `note` | an attention or handoff note attached directly to the item | no |
 | `priority` | `P0` to `P3` | no |
 | `class` | the sort of the item within its kind, such as `magical` for a feature | no |
 | `effort` | how large the work is, such as `M` | no |

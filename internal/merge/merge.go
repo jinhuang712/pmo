@@ -175,6 +175,7 @@ var scalars = []scalar{
 	{"status", func(i *store.Item) *string { return &i.Status }},
 	{"from", func(i *store.Item) *string { return &i.From }},
 	{"proof", func(i *store.Item) *string { return &i.Proof }},
+	{"note", func(i *store.Item) *string { return &i.Note }},
 	{"priority", func(i *store.Item) *string { return &i.Priority }},
 	{"class", func(i *store.Item) *string { return &i.Class }},
 	{"effort", func(i *store.Item) *string { return &i.Effort }},

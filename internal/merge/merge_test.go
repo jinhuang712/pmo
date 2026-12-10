@@ -371,3 +371,18 @@ func TestScopesMergeAsASet(t *testing.T) {
 	got, cs := run(t, b, o, th)
 	wantClean(t, got, cs, scoped("scope: cmd/pmo", "scope: internal/engine", "scope: internal/views"))
 }
+
+func TestNoteIsMergedAsAScalar(t *testing.T) {
+	noted := func(note string) string {
+		if note == "" {
+			return file(base("a0000"))
+		}
+		return file(item("a0000", []string{"kind: feature", "title: T a0000", "status: idea", "note: " + note, "rank: a"}, ""))
+	}
+	got, cs := run(t, noted(""), noted("check bounds"), noted(""))
+	wantClean(t, got, cs, noted("check bounds"))
+	_, cs = run(t, noted("old"), noted("ours"), noted("theirs"))
+	if len(cs) != 1 || cs[0].Field != "note" {
+		t.Fatalf("expected note conflict, got %v", cs)
+	}
+}

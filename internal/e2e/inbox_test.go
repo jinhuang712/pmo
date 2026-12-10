@@ -1,0 +1,92 @@
+package e2e
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+)
+
+func setupInboxProject(t *testing.T) *project {
+	t.Helper()
+	p := newProject(t)
+	p.pmoInOK(`
+add module "Core" --id core --path core
+add checkpoint "Alpha" --id alpha --in core
+add feature "Blocked goal" --id blocked-goal --in core
+plan blocked-goal --in alpha
+add issue "Pick cache policy" --id pick-cache --in core --class discussion --priority P0 --note "need owner verdict"
+link pick-cache blocks blocked-goal
+add feature "Ready feature" --id ready-feat --in core --status claimed --note "benchmark looks good"
+add task "Review wording" --id review-wording --priority P1 --note "check CN copy"
+add feature "Already verified" --id done-feat --status verified --proof TestDone --note "stale historical note"
+add feature "Loose work" --id loose-work --priority P2
+`, "batch")
+	p.git("add", "-A")
+	p.git("commit", "-q", "-m", "initial plan")
+	return p
+}
+
+func TestInboxAndNodeNotes(t *testing.T) {
+	t.Parallel()
+	p := setupInboxProject(t)
+	checkNoteLifecycle(t, p)
+	checkInboxTextAndJSON(t, p)
+	checkInboxModuleAndSince(t, p)
+}
+
+func checkNoteLifecycle(t *testing.T, p *project) {
+	t.Helper()
+	if got := p.pmoOK("show", "review-wording"); !strings.Contains(got, "note:     check CN copy") {
+		t.Errorf("show lacks note:\n%s", got)
+	}
+	sum := p.pmoOK("summary")
+	wantAll(t, sum, "attention: 1 claimed, 2 noted (run pmo inbox)", "attention: 1 noted (run pmo inbox)")
+}
+
+func checkInboxTextAndJSON(t *testing.T, p *project) {
+	t.Helper()
+	txt := p.pmoOK("inbox")
+	wantAll(t, txt,
+		"questions (1):", "pick-cache", "note: need owner verdict",
+		"claimed (1):", "ready-feat", "note: benchmark looks good",
+		"noted (1):", "review-wording", "note: check CN copy",
+		"unplanned (4):", "loose-work",
+		"recent (7d,", "blocked-goal",
+	)
+	if strings.Contains(txt, "done-feat") && strings.Contains(txt, "stale historical note") {
+		t.Errorf("closed item note surfaced in noted bucket:\n%s", txt)
+	}
+	var res struct {
+		Questions      []struct{ ID, Note string }
+		Claimed        []struct{ ID, Note string }
+		Noted          []struct{ ID, Note string }
+		UnplannedTotal int `json:"unplanned_total"`
+		Recent         []struct{ ID, Event string }
+	}
+	if err := json.Unmarshal([]byte(p.pmoOK("inbox", "--json")), &res); err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Questions) != 1 || len(res.Claimed) != 1 || len(res.Noted) != 1 || res.UnplannedTotal != 4 || len(res.Recent) == 0 {
+		t.Fatalf("unexpected inbox JSON: %+v", res)
+	}
+	// Clearing the note removes it from noted while keeping the item itself intact.
+	p.pmoOK("set", "review-wording", "note=")
+	after := p.pmoOK("inbox")
+	if strings.Contains(after, "noted (") || strings.Contains(after, "check CN copy") {
+		t.Errorf("cleared note still appeared:\n%s", after)
+	}
+}
+
+func checkInboxModuleAndSince(t *testing.T, p *project) {
+	t.Helper()
+	inCore := p.pmoOK("inbox", "--in", "core", "--since", "48h")
+	wantAll(t, inCore, "pick-cache", "ready-feat")
+	if strings.Contains(inCore, "loose-work") {
+		t.Errorf("inbox --in core leaked root item:\n%s", inCore)
+	}
+	for _, bad := range [][]string{{"inbox", "--since", "0d"}, {"inbox", "--since", "bad"}, {"inbox", "--in", "ready-feat"}} {
+		if r := p.pmo(bad...); r.code == 0 {
+			t.Errorf("%v should fail, got %+v", bad, r)
+		}
+	}
+}

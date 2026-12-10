@@ -45,6 +45,7 @@ func planAdd(c *call) (*step, error) {
 	c.fs.StringVar(&sp.Class, "class", "", "class of the item: what it is worth")
 	c.fs.StringVar(&sp.Effort, "effort", "", "effort of the item: how large the work is")
 	c.fs.StringVar(&sp.Proof, "proof", "", "what proved the item, or the run that gave an eval its value")
+	c.fs.StringVar(&sp.Note, "note", "", "attention or handoff note attached to this item")
 	c.fs.StringVar(&sp.Target, "target", "", "what an eval must come to")
 	c.fs.StringVar(&sp.Value, "value", "", "what an eval came to when it was last run")
 	c.fs.StringVar(&sp.Result, "result", "", "whether that passes: met or missed")

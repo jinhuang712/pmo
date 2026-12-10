@@ -67,6 +67,7 @@ type Add struct {
 	Kind, Title               string
 	Status, Priority, Summary string
 	Class, Effort, Proof      string
+	Note                      string
 	Target, Value, Result     string
 	Tags, Scopes              []string
 	Body                      string
@@ -122,7 +123,7 @@ func (e *Engine) newItem(m *store.Model, x *index.Index, sp Add, parent string) 
 	if e.p.HasStatus(sp.Kind) {
 		it.Status = e.p.FirstStatus()
 	}
-	for _, f := range []struct{ name, val string }{{"status", sp.Status}, {"priority", sp.Priority}, {"class", sp.Class}, {"effort", sp.Effort}, {"proof", sp.Proof},
+	for _, f := range []struct{ name, val string }{{"status", sp.Status}, {"priority", sp.Priority}, {"class", sp.Class}, {"effort", sp.Effort}, {"proof", sp.Proof}, {"note", sp.Note},
 		{"target", sp.Target}, {"value", sp.Value}, {"result", sp.Result}, {"summary", sp.Summary}, {"path", sp.Path}} {
 		if f.val == "" {
 			continue
@@ -201,6 +202,8 @@ func fieldOf(it *store.Item, field string) (dst *string, required bool, ok bool)
 		return &it.Status, false, true
 	case "proof":
 		return &it.Proof, false, true
+	case "note":
+		return &it.Note, false, true
 	case "path":
 		return &it.Path, false, true
 	case "priority":
@@ -239,7 +242,7 @@ func assign(it *store.Item, field, value string) error {
 		return usageErr("body is not set as a field; pass --body - to read it from stdin, or --body @<file>")
 	}
 	if !ok {
-		return usageErr("%q cannot be set; set changes title, summary, status, proof, priority, class, effort, target, value, result, path, scope and kind (use move for the place)", field)
+		return usageErr("%q cannot be set; set changes title, summary, status, proof, note, priority, class, effort, target, value, result, path, scope and kind (use move for the place)", field)
 	}
 	if value == "" && required {
 		return fail("%s is required and cannot be empty", field)

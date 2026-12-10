@@ -58,22 +58,31 @@ func Unwritten(x *index.Index, p *preset.Preset) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	folders := []string{""}
-	for _, r := range all {
-		if k, ok := p.Kind(r.Kind); ok && k.Role == preset.RoleModule && r.Path != "" {
-			folders = append(folders, r.Path+"/")
-		}
-	}
+	folders := moduleFolders(all, p)
+	dir := x.DocsDir()
 	var out []string
 	for _, d := range p.Docs {
 		if Written(x, d) {
 			continue
+		}
+		if dir != "" {
+			out = append(out, dir+"/"+d.File)
 		}
 		for _, folder := range folders {
 			out = append(out, folder+d.File)
 		}
 	}
 	return out, nil
+}
+
+func moduleFolders(all []index.Row, p *preset.Preset) []string {
+	folders := []string{""}
+	for _, r := range all {
+		if k, ok := p.Kind(r.Kind); ok && k.Role == preset.RoleModule && r.Path != "" {
+			folders = append(folders, r.Path+"/")
+		}
+	}
+	return folders
 }
 
 // Written reports whether a doc of the preset is written as a file: a doc for readers outside the work always is,
@@ -136,10 +145,7 @@ func (g *gen) scopeDocs(scope string, all []index.Row) ([]File, error) {
 		if !Written(g.x, d) || len(parts) == 0 {
 			continue
 		}
-		name := d.File
-		if scope != "" {
-			name = g.modulePath[scope] + "/" + d.File
-		}
+		name := g.x.DocPath(d.File, g.modulePath[scope])
 		g.current = name
 		text, err := g.kindDoc(d, parts)
 		if err != nil {

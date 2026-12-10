@@ -23,6 +23,9 @@ const WriteSetting = "write"
 // I18nSetting names a JSON translation file for the dashboard, relative to the store.
 const I18nSetting = "translations"
 
+// DocsDirSetting names an optional subfolder (relative to the store) for root generated preset docs.
+const DocsDirSetting = "docs-dir"
+
 // LinkValue is the value of a key on a link of the item, or "" when it has none.
 func (it *Item) LinkValue(l Link, key string) string {
 	for _, kv := range it.LinkValues[l] {
@@ -120,6 +123,8 @@ func checkItemKey(key string, version int) error {
 		return errors.New("write is a setting of the project, and the settings stand before the first item")
 	case key == I18nSetting:
 		return errors.New("translations is a setting of the project, and the settings stand before the first item")
+	case key == DocsDirSetting:
+		return errors.New("docs-dir is a setting of the project, and the settings stand before the first item")
 	}
 	return nil
 }
@@ -140,6 +145,8 @@ func (m *Model) parseSetting(line string) error {
 		return fmt.Errorf("write %q: %s", val, PathRules)
 	case key == I18nSetting && !ValidPath(val):
 		return fmt.Errorf("translations %q: %s", val, PathRules)
+	case key == DocsDirSetting && !ValidPath(val):
+		return fmt.Errorf("docs-dir %q: %s", val, PathRules)
 	}
 	m.Settings = append(m.Settings, KV{key, val})
 	return nil

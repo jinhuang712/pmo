@@ -21,11 +21,7 @@ func (c *call) dashboard() error {
 	c.fs.StringVar(&opts.i18nFile, "i18n", "", "use this JSON file to translate the dashboard")
 	c.fs.BoolVar(&opts.noI18n, "no-i18n", false, "remove the dashboard translation setting and write in English")
 	c.fs.BoolVar(&opts.i18nKeys, "i18n-keys", false, "print the default English translation catalog as JSON")
-	pos, err := c.parse()
-	if err != nil {
-		return err
-	}
-	if err := c.need(pos, 0, 0, "no arguments"); err != nil {
+	if err := c.parseNoArgs(); err != nil {
 		return err
 	}
 	if err := opts.validate(); err != nil {

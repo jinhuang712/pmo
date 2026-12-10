@@ -11,26 +11,61 @@ var whyWords = map[string]string{
 	engine.WhyStray:  "no doc of the plan",
 }
 
-// docs lists the docs of the project, or with --write or --no-write changes whether a doc of the plan is written.
+type docsOpts struct {
+	write   string
+	noWrite string
+	dir     string
+	noDir   bool
+}
+
+// docs lists the docs of the project, or changes which docs of the plan are written or where method docs live.
 func (c *call) docs() error {
-	var write, noWrite string
+	var opts docsOpts
 	c.flags()
-	c.fs.StringVar(&write, "write", "", "write this doc of the plan as a file, next to the store and in each module")
-	c.fs.StringVar(&noWrite, "no-write", "", "no longer write this doc of the plan, and remove its files")
-	pos, err := c.parse()
+	c.fs.StringVar(&opts.write, "write", "", "write this doc of the plan as a file, next to the store and in each module")
+	c.fs.StringVar(&opts.noWrite, "no-write", "", "no longer write this doc of the plan, and remove its files")
+	c.fs.StringVar(&opts.dir, "dir", "", "write root generated preset docs under this subfolder relative to the store")
+	c.fs.BoolVar(&opts.noDir, "no-dir", false, "write root generated preset docs directly next to the store")
+	if err := c.parseNoArgs(); err != nil {
+		return err
+	}
+	if err := opts.validate(); err != nil {
+		return err
+	}
+	switch {
+	case opts.write != "" || opts.noWrite != "":
+		return c.changeWrite(opts.write, opts.noWrite)
+	case opts.dir != "" || opts.noDir:
+		return c.changeDocsDir(opts.dir)
+	}
+	list, err := c.engine().Docs()
 	if err != nil {
 		return err
 	}
-	if err := c.need(pos, 0, 0, "no arguments"); err != nil {
-		return err
+	return c.printDocInfos(list, list)
+}
+
+func (o docsOpts) validate() error {
+	n := 0
+	for _, set := range []bool{o.write != "", o.noWrite != "", o.dir != "", o.noDir} {
+		if set {
+			n++
+		}
 	}
-	if write != "" && noWrite != "" {
-		return usageErr("docs: --write and --no-write cannot go together")
+	if n > 1 {
+		return usageErr("docs: give only one of --write, --no-write, --dir and --no-dir")
 	}
-	if write != "" || noWrite != "" {
-		return c.changeWrite(write, noWrite)
+	return nil
+}
+
+func (c *call) changeDocsDir(dir string) error {
+	var list []engine.DocInfo
+	var err error
+	if dir != "" {
+		list, err = c.engine().SetDocsDir(dir)
+	} else {
+		list, err = c.engine().ClearDocsDir()
 	}
-	list, err := c.engine().Docs()
 	if err != nil {
 		return err
 	}

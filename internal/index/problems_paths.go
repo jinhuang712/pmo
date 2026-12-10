@@ -66,17 +66,17 @@ func (x checker) heldPaths() []heldPath {
 	return items
 }
 
-// presetPaths is every path at which a doc of the preset is written: next to the
-// store, and in the folder of each module.
+// presetPaths is every path at which a doc of the preset is written: under DocsDir (or next to the store)
+// for the root scope, and in the folder of each module.
 func (x checker) presetPaths(items []heldPath) map[string]bool {
 	taken := map[string]bool{}
 	for _, d := range x.p.Docs {
-		taken[d.File] = true
+		taken[x.DocPath(d.File, "")] = true
 	}
 	for _, h := range items {
 		if k, ok := x.p.Kind(h.kind); ok && k.Role == preset.RoleModule {
 			for _, d := range x.p.Docs {
-				taken[h.path+"/"+d.File] = true
+				taken[x.DocPath(d.File, h.path)] = true
 			}
 		}
 	}
@@ -138,7 +138,12 @@ func (x checker) pathProblemsOf(items []heldPath) []Problem {
 		taken[strings.ToLower(p)] = true
 	}
 	var out []Problem
+	dir := x.DocsDir()
 	for _, h := range items {
+		if dir != "" && h.kind == x.p.KindOfRole(preset.RoleModule) && strings.EqualFold(h.path, dir) {
+			out = append(out, Problem{ID: h.id, Code: CodePathCollides, Preset: true,
+				Message: fmt.Sprintf("path %s collides with docs-dir", h.path)})
+		}
 		if taken[strings.ToLower(h.path)] {
 			out = append(out, Problem{ID: h.id, Code: CodePathCollides, Preset: true,
 				Message: fmt.Sprintf("path %s is where a doc of the preset is written", h.path)})

@@ -63,13 +63,47 @@ func (e *Engine) docsOf(x *index.Index) ([]DocInfo, error) {
 }
 
 func presetDocInfo(x *index.Index, d preset.Doc) DocInfo {
+	file := x.DocPath(d.File, "")
 	switch {
 	case !d.Plan:
-		return DocInfo{File: d.File, Written: true, Why: WhyMethod}
+		return DocInfo{File: file, Written: true, Why: WhyMethod}
 	case render.Written(x, d):
-		return DocInfo{File: d.File, Written: true, Why: WhyAsked}
+		return DocInfo{File: file, Written: true, Why: WhyAsked}
 	}
-	return DocInfo{File: d.File, Why: WhyPlan}
+	return DocInfo{File: file, Why: WhyPlan}
+}
+
+// SetDocsDir configures the subfolder where root generated preset docs are written.
+func (e *Engine) SetDocsDir(dir string) ([]DocInfo, error) {
+	clean, ok := store.CleanPath(dir)
+	if !ok {
+		return nil, fail("path %q: %s", dir, store.PathRules)
+	}
+	return e.mutateDocsDir(clean)
+}
+
+// ClearDocsDir resets generated preset docs back to the repository root next to the store.
+func (e *Engine) ClearDocsDir() ([]DocInfo, error) { return e.mutateDocsDir("") }
+
+func (e *Engine) mutateDocsDir(clean string) ([]DocInfo, error) {
+	s := &session{e: e}
+	after, err := s.mutate(mutation{guard: guarded, fn: func(m *store.Model, _ *index.Index) error {
+		if m.Version < 2 {
+			return fail("a store of version 1 has no settings; `pmo upgrade` changes it to version 2, which every clone then needs a pmo for")
+		}
+		for _, old := range m.Setting(store.DocsDirSetting) {
+			m.RemoveSetting(store.DocsDirSetting, old)
+		}
+		if clean != "" {
+			m.AddSetting(store.DocsDirSetting, clean)
+		}
+		return nil
+	}})
+	if err != nil {
+		return nil, err
+	}
+	defer after.Close()
+	return e.docsOf(after)
 }
 
 // WriteDoc asks for a doc of the plan to be written as a file. The doc is written in the same step, next to the

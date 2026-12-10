@@ -29,6 +29,7 @@ type Index struct {
 	version  int      // the version of the format of the store
 	writes   []string // the docs of the plan that the project asked to have written, in order
 	i18n     []string // the translation file setting for the dashboard, if configured
+	docsDir  []string // optional subfolder for root generated preset docs
 
 	fetch      func() (map[string]string, error) // reads the bodies of the model
 	rewrite    func(ptr string) string           // puts a current ID for a former one in a body, or nil
@@ -54,6 +55,25 @@ func (x *Index) I18n() string {
 		return ""
 	}
 	return x.i18n[0]
+}
+
+// DocsDir returns the optional subfolder for root generated preset docs, or "" if none is set.
+func (x *Index) DocsDir() string {
+	if len(x.docsDir) == 0 {
+		return ""
+	}
+	return x.docsDir[0]
+}
+
+// DocPath returns the relative file path where a preset doc is written for modulePath ("" for root).
+func (x *Index) DocPath(file, modulePath string) string {
+	if modulePath != "" {
+		return modulePath + "/" + file
+	}
+	if dir := x.DocsDir(); dir != "" {
+		return dir + "/" + file
+	}
+	return file
 }
 
 // Row is an item as the read commands show it.

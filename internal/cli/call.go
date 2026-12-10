@@ -103,6 +103,15 @@ func (c *call) need(pos []string, lo, hi int, what string) error {
 	return nil
 }
 
+// parseNoArgs parses registered flags and enforces that no positional arguments remain.
+func (c *call) parseNoArgs() error {
+	pos, err := c.parse()
+	if err != nil {
+		return err
+	}
+	return c.need(pos, 0, 0, "no arguments")
+}
+
 // engine is the engine that works where the command was pointed.
 func (c *call) engine() *engine.Engine {
 	return engine.New(engine.Options{Dir: c.dir, WorkDir: c.env.Dir})

@@ -14,7 +14,7 @@ import (
 // read the first time a question needs them.
 func Build(m *store.Model, p *preset.Preset) (*Index, error) {
 	n, rewrite := m.NormalizedHeads()
-	x := &Index{p: p, m: n, version: m.Version, writes: m.Setting(store.WriteSetting), i18n: m.Setting(store.I18nSetting), fetch: m.Bodies, rewrite: rewrite}
+	x := &Index{p: p, m: n, version: m.Version, writes: m.Setting(store.WriteSetting), i18n: m.Setting(store.I18nSetting), docsDir: m.Setting(store.DocsDirSetting), fetch: m.Bodies, rewrite: rewrite}
 	x.rows = layOut(n, p)
 	x.at = make(map[string]int, len(x.rows))
 	for i, r := range x.rows {

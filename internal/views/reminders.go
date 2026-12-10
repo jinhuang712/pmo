@@ -144,10 +144,10 @@ func (f files) indexPresetDocRow(p *preset.Preset, x *index.Index, r index.Row, 
 	if !ok || (d.Plan && !slices.Contains(x.Writes(), d.File)) {
 		return
 	}
-	pPath := d.File
-	if r.Module != "" && modPaths[r.Module] != "" {
-		pPath = modPaths[r.Module] + "/" + d.File
+	if r.Module != "" && modPaths[r.Module] == "" {
+		return
 	}
+	pPath := x.DocPath(d.File, modPaths[r.Module])
 	if f.presetDocs[pPath] == nil {
 		f.presetDocs[pPath] = map[string]bool{}
 	}

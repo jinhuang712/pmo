@@ -68,10 +68,10 @@ func (g *gen) fileOf(r index.Row) string {
 		return ""
 	}
 	if r.Module == "" {
-		return d.File
+		return g.x.DocPath(d.File, "")
 	}
 	if mp := g.modulePath[r.Module]; mp != "" {
-		return mp + "/" + d.File
+		return g.x.DocPath(d.File, mp)
 	}
 	return ""
 }

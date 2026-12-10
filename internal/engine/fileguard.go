@@ -2,7 +2,6 @@ package engine
 
 import (
 	"os"
-	"path"
 	"path/filepath"
 	"slices"
 
@@ -82,7 +81,7 @@ func (g fileGuard) handWritten(x *index.Index) ([]string, error) {
 	var out []string
 	for _, folder := range folders {
 		for _, d := range g.p.Docs {
-			name := path.Join(folder, d.File)
+			name := x.DocPath(d.File, folder)
 			if render.Written(x, d) && g.holdsOthersFile(name) {
 				out = append(out, name)
 			}

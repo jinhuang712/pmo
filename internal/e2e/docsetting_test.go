@@ -190,3 +190,43 @@ func TestASettingThatAsksForNoDocIsAProblem(t *testing.T) {
 		t.Errorf("docs --no-write of a name the settings do not hold: %+v", r)
 	}
 }
+
+func TestMethodDocsOutputDir(t *testing.T) {
+	t.Parallel()
+	p := planProject(t)
+	if !packedRun() {
+		if r := p.pmo("docs", "--dir", "docs"); r.code != 1 || !strings.Contains(r.err, "`pmo upgrade`") {
+			t.Errorf("v1 docs --dir: %+v", r)
+		}
+		p.pmoOK("upgrade")
+	}
+	p.add("design", "App rule", "--id", "app-rule", "--in", "app")
+	p.pmoInOK("See [[a-rule]].", "add", "doc", "Guide", "--id", "guide", "--path", "GUIDE.md", "--body", "-")
+	out := p.pmoOK("docs", "--dir", "docs")
+	if !strings.Contains(out, "docs/DESIGNS.md") || p.exists("DESIGNS.md") || !p.exists("docs/DESIGNS.md") {
+		t.Fatalf("docs --dir docs failed: exists(DESIGNS.md)=%v exists(docs/DESIGNS.md)=%v\n%s", p.exists("DESIGNS.md"), p.exists("docs/DESIGNS.md"), out)
+	}
+	if !strings.Contains(p.read("GUIDE.md"), "[A rule](docs/DESIGNS.md#a-rule)") {
+		t.Errorf("GUIDE.md link not updated:\n%s", p.read("GUIDE.md"))
+	}
+	if !strings.Contains(p.read(".gitattributes"), "docs/DESIGNS.md merge=pmo-doc\n") || strings.Contains(p.read(".gitattributes"), "\nDESIGNS.md merge=pmo-doc\n") {
+		t.Errorf(".gitattributes not updated:\n%s", p.read(".gitattributes"))
+	}
+	// module docs keep their own path even when root docs use docs-dir
+	if !p.exists("docs/app/DESIGNS.md") || p.exists("docs/docs/app/DESIGNS.md") {
+		t.Errorf("module doc paths unexpected: %v", p.docFiles())
+	}
+	// adding a doc at the new docs-dir path is refused
+	if r := p.pmo("add", "doc", "Clash", "--path", "docs/DESIGNS.md"); r.code == 0 {
+		t.Error("expected path collision with docs/DESIGNS.md")
+	}
+	// --no-dir moves docs back to the repo root and removes stale docs/DESIGNS.md
+	p.pmoOK("docs", "--no-dir")
+	if !p.exists("DESIGNS.md") || p.exists("docs/DESIGNS.md") {
+		t.Errorf("--no-dir did not restore root DESIGNS.md: %v", p.docFiles())
+	}
+	p.pmoOK("render", "--check")
+	if got := p.pmoOK("check"); got != "" {
+		t.Errorf("check: %q", got)
+	}
+}

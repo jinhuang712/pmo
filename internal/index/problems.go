@@ -161,6 +161,10 @@ func (x checker) settingProblems() []Problem {
 		out = append(out, Problem{ID: store.SettingsID, Code: CodeSetting, Preset: true,
 			Message: "translations: only one translation file may be set"})
 	}
+	if len(x.docsDir) > 1 {
+		out = append(out, Problem{ID: store.SettingsID, Code: CodeSetting, Preset: true,
+			Message: "docs-dir: only one method-doc directory may be set"})
+	}
 	return out
 }
 

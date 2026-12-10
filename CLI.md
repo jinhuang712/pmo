@@ -322,6 +322,8 @@ The docs of the preset come first, in its order, and then each `doc` and `page`,
 |---|---|
 | `--write <file>` | writes that doc of the plan as a file from now on, next to the store and in each module |
 | `--no-write <file>` | no longer writes it, and removes its files that pmo wrote |
+| `--dir <folder>` | writes root generated preset docs under this subfolder relative to the store |
+| `--no-dir` | resets root generated preset docs to live directly next to the store |
 
 Each flag changes the setting `write` of the store and writes the docs in the same step, so the file, the block of `.gitattributes`, `render --check` and the links to its items from other docs all follow. It prints the line of the doc, and stderr names each file it removed. Asking for what is asked already changes nothing and is not a failure.
 

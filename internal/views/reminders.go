@@ -50,12 +50,14 @@ func Reminders(x *index.Index, p *preset.Preset, dir string, read Past) ([]Remin
 	}
 	r := newRoad(p, rows, links)
 	f := newFiles(p, x, rows, dir, bodies)
+	was := newPast(read)
 	var out []Reminder
-	for _, rule := range r.rules(rows, f, newPast(read)) {
+	for _, rule := range r.rules(rows, f, was) {
 		if ids := matchingIDs(rows, rule.test); len(ids) > 0 {
 			out = append(out, Reminder{Text: rule.text, IDs: ids})
 		}
 	}
+	out = append(out, auditReminders(p, rows, dir, was)...)
 	return append(out, settingReminders(x, dir)...), nil
 }
 

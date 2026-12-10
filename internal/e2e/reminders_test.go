@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func (p *project) reminders() string {
@@ -31,7 +32,8 @@ link old-road delivers half
 	if got := p.reminders(); got != want {
 		t.Errorf("before the first commit nothing tells old from new:\n%s", got)
 	}
-	p.commitAt(100)
+	base := int(time.Now().Unix()) - 1000
+	p.commitAt(base + 100)
 	if got := p.reminders(); got != "" {
 		t.Errorf("what came in verified is a slip of nobody:\n%s", got)
 	}
@@ -39,9 +41,9 @@ link old-road delivers half
 	if got, want := p.reminders(), "verified with no proof (1): later\n"; got != want {
 		t.Errorf("got %swant %s", got, want)
 	}
-	p.commitAt(200)
+	p.commitAt(base + 200)
 	p.pmoOK("set", "old", "status=building")
-	p.commitAt(300)
+	p.commitAt(base + 300)
 	p.pmoOK("set", "old", "status=verified")
 	if got, want := p.reminders(), "verified with no proof (2): old, later\n"; got != want {
 		t.Errorf("an item that is verified again needs its proof: got %swant %s", got, want)
@@ -60,14 +62,15 @@ add feature "Swim"
 link first delivers fly
 link second delivers swim
 `, "batch")
-	p.commitAt(100)
+	base := int(time.Now().Unix()) - 1000
+	p.commitAt(base + 100)
 	p.pmoInOK("set fly status=verified proof=seen\nset first status=verified\n", "batch")
-	p.commitAt(200)
+	p.commitAt(base + 200)
 	p.pmoInOK("add feature \"Higher\" --in fly --status agreed\nset fly status=building\n", "batch")
 	if got := p.reminders(); got != "" {
 		t.Errorf("a feature was opened again after its checkpoint was reached:\n%s", got)
 	}
-	p.commitAt(300)
+	p.commitAt(base + 300)
 	p.pmoOK("set", "second", "status=verified")
 	if got, want := p.reminders(), "a checkpoint is verified and something it delivers is not (1): second\n"; got != want {
 		t.Errorf("got %swant %s", got, want)

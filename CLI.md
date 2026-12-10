@@ -372,6 +372,8 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 - a body links to a `#fragment` anchor in the same doc or a relative Markdown file that matches no heading or anchor there
 - git holds the store as unmerged. The reminder gives how many conflicts are left and the items they are in, and says that `pmo conflicts` lists them. A store that is unmerged can still be read and changed, so this is a reminder and not a problem
 - code commits have moved ahead of `project.pmo` without updating the plan (default `5` commits, configurable via `PMO_DRIFT_COMMITS`), while `project.pmo` has no uncommitted local changes
+- an active `building` or `claimed` item has gone untouched in git for `14+` days (configurable via `PMO_ZOMBIE_DAYS`)
+- a `proof` on a verified item or measured eval names a Go `TestXxx` symbol or explicit relative file path that does not exist in the repository
 
 The first two leave alone what has been `verified` since the store was first committed: a project that moves to pmo brings it along. Git tells them, so before that commit, and outside git, they know no past and remind of all of it.
 

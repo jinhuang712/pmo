@@ -57,7 +57,7 @@ func Reminders(x *index.Index, p *preset.Preset, dir string, read Past) ([]Remin
 			out = append(out, Reminder{Text: rule.text, IDs: ids})
 		}
 	}
-	out = append(out, auditReminders(p, rows, dir, was)...)
+	out = append(out, auditReminders(p, rows, dir)...)
 	return append(out, settingReminders(x, dir)...), nil
 }
 

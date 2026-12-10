@@ -93,8 +93,8 @@ func (e *Engine) Summary(in string) (*Summary, error) {
 		if err != nil {
 			return err
 		}
-		if n, drifted := codeCommitsSinceStore(filepath.Dir(path), filepath.Base(path)); drifted {
-			s.DriftCommits = n
+		if n, at := storeLag(filepath.Dir(path), filepath.Base(path)); n > 0 {
+			s.Store = &views.StoreState{CommitsBehind: n, LastUpdatedAt: at}
 		}
 		return nil
 	})
@@ -146,18 +146,13 @@ func (e *Engine) Matrix(in string) (*Matrix, error) {
 
 // InboxRequest configures the conversational attention inbox query.
 type InboxRequest struct {
-	In    string
-	Since time.Duration
+	In         string
+	Since      time.Duration
+	SinceLabel string
 }
 
-const defaultInboxDays = 7
-
-// Inbox collects questions, claimed items, noted items, unplanned work, and recent git-backed changes.
+// Inbox collects activity gradients, questions, active building/claimed items, noted items, unplanned work, and recent changes.
 func (e *Engine) Inbox(q InboxRequest) (*Inbox, error) {
-	since := q.Since
-	if since <= 0 {
-		since = defaultInboxDays * 24 * time.Hour
-	}
 	var out *Inbox
 	err := e.read(func(path string, x *index.Index) error {
 		id, err := e.moduleIn(x, q.In)
@@ -165,10 +160,11 @@ func (e *Engine) Inbox(q InboxRequest) (*Inbox, error) {
 			return err
 		}
 		out, err = views.MakeInbox(x, e.p, views.InboxOpts{
-			ModuleID: id,
-			Now:      time.Now(),
-			Since:    since,
-			Times:    timesOf(path),
+			ModuleID:   id,
+			Now:        time.Now(),
+			Since:      q.Since,
+			SinceLabel: q.SinceLabel,
+			Times:      timesOf(path),
 		})
 		return err
 	})

@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,46 +11,110 @@ import (
 
 func TestProofAndZombieAudit(t *testing.T) {
 	t.Parallel()
-	checkZombieAudit(t)
+	checkHonestAgeGradients(t)
 	checkProofAudit(t)
 }
 
 const (
 	secondsPerDay    = 24 * 3600
-	staleZombieDays  = 20
+	staleOver30Days  = 40
+	bucket30Days     = 20
+	bucket14Days     = 10
+	bucket7Days      = 5
 	recentActiveDays = 2
 )
 
-func checkZombieAudit(t *testing.T) {
+func checkHonestAgeGradients(t *testing.T) {
+	t.Helper()
+	p, ts := seedStagedAgeProject(t)
+	if out := p.reminders(); out != "" {
+		t.Errorf("pmo check should not invent age warnings, got:\n%s", out)
+	}
+	if tight := runEnv(p.dir, []string{"PMO_ZOMBIE_DAYS=1"}, pmoBin, "check"); tight.code != 0 || strings.Contains(tight.err, "untouched") {
+		t.Errorf("PMO_ZOMBIE_DAYS must not trigger reminders: %+v", tight)
+	}
+	verifyInboxAgeText(t, p, ts)
+	verifyInboxAgeJSON(t, p, ts[0])
+}
+
+func seedStagedAgeProject(t *testing.T) (*project, [5]int) {
 	t.Helper()
 	p := newProject(t)
+	now := int(time.Now().Unix())
+	ts := [5]int{
+		now - staleOver30Days*secondsPerDay,
+		now - bucket30Days*secondsPerDay,
+		now - bucket14Days*secondsPerDay,
+		now - bucket7Days*secondsPerDay,
+		now - recentActiveDays*secondsPerDay,
+	}
 	p.pmoInOK(`
 add feature "Old idea" --id old-idea --status idea
-add feature "Old agreed" --id old-agreed --status agreed
-add feature "Stale build" --id stale-build --status building
-add task "Stale claim" --id stale-claim --status claimed
+add feature "Old build" --id old-build --status building
 add feature "Old done" --id old-done --status verified --proof "verified before"
 `, "batch")
-	now := int(time.Now().Unix())
-	p.commitAt(now - staleZombieDays*secondsPerDay)
+	p.commitAt(ts[0])
+	steps := []struct {
+		kind, title, id, status string
+		at                      int
+	}{
+		{"task", "Mid claim", "mid-claim", "claimed", ts[1]},
+		{"task", "Ten day build", "ten-day-build", "building", ts[2]},
+		{"task", "Week claim", "week-claim", "claimed", ts[3]},
+		{"feature", "Fresh build", "fresh-build", "building", ts[4]},
+	}
+	for _, s := range steps {
+		p.add(s.kind, s.title, "--id", s.id, "--status", s.status)
+		p.commitAt(s.at)
+	}
+	return p, ts
+}
 
-	p.add("feature", "Fresh build", "--id", "fresh-build", "--status", "building")
-	p.commitAt(now - recentActiveDays*secondsPerDay)
-
-	out := p.reminders()
-	wantAll(t, out,
-		"building item untouched for 14+ days (1): stale-build",
-		"claimed item awaiting verification for 14+ days (1): stale-claim",
+func verifyInboxAgeText(t *testing.T, p *project, ts [5]int) {
+	t.Helper()
+	txt := p.pmoOK("inbox")
+	d := make([]string, len(ts))
+	for i, unix := range ts {
+		d[i] = time.Unix(int64(unix), 0).UTC().Format("2006-01-02")
+	}
+	wantAll(t, txt,
+		"activity: 1 ≤3d · 1 4–7d · 1 8–14d · 1 15–30d · 3 >30d",
+		"building (3: 1 ≤3d · 1 8–14d · 1 >30d):",
+		"old-build  -  building  feature  Old build  (since "+d[0]+")",
+		"ten-day-build  -  building  task  Ten day build  (since "+d[2]+")",
+		"fresh-build  -  building  feature  Fresh build  (since "+d[4]+")",
+		"claimed (2: 1 4–7d · 1 15–30d):",
+		"mid-claim  -  claimed  task  Mid claim  (since "+d[1]+")",
+		"week-claim  -  claimed  task  Week claim  (since "+d[3]+")",
 	)
-	for _, quiet := range []string{"old-idea", "old-agreed", "old-done", "fresh-build"} {
-		if strings.Contains(out, quiet) {
-			t.Errorf("zombie audit unexpectedly flagged %q:\n%s", quiet, out)
+	if strings.Index(txt, "old-build") > strings.Index(txt, "ten-day-build") || strings.Index(txt, "ten-day-build") > strings.Index(txt, "fresh-build") {
+		t.Errorf("building items should be sorted oldest-first:\n%s", txt)
+	}
+}
+
+func verifyInboxAgeJSON(t *testing.T, p *project, oldest int) {
+	t.Helper()
+	var ib struct {
+		Activity    struct{ D3, D7, D14, D30, Over30 int }
+		BuildingAge struct{ D3, D7, D14, D30, Over30 int } `json:"building_age"`
+		ClaimedAge  struct{ D3, D7, D14, D30, Over30 int } `json:"claimed_age"`
+		Building    []struct {
+			ID        string
+			ChangedAt int64 `json:"changed_at"`
 		}
 	}
-
-	tight := runEnv(p.dir, []string{"PMO_ZOMBIE_DAYS=1"}, pmoBin, "check")
-	if tight.code != 0 || !strings.Contains(tight.err, "fresh-build") {
-		t.Errorf("PMO_ZOMBIE_DAYS=1 should flag 2d-old building item: %+v", tight)
+	raw := p.pmoOK("inbox", "--json")
+	if err := json.Unmarshal([]byte(raw), &ib); err != nil {
+		t.Fatalf("inbox --json: %v\n%s", err, raw)
+	}
+	if ib.Activity.D3 != 1 || ib.Activity.D7 != 1 || ib.Activity.D14 != 1 || ib.Activity.D30 != 1 || ib.Activity.Over30 != 3 {
+		t.Errorf("activity buckets = %+v", ib.Activity)
+	}
+	if ib.BuildingAge.D3 != 1 || ib.BuildingAge.D14 != 1 || ib.BuildingAge.Over30 != 1 || ib.ClaimedAge.D7 != 1 || ib.ClaimedAge.D30 != 1 {
+		t.Errorf("stage buckets building=%+v claimed=%+v", ib.BuildingAge, ib.ClaimedAge)
+	}
+	if len(ib.Building) != 3 || ib.Building[0].ID != "old-build" || ib.Building[0].ChangedAt != int64(oldest) {
+		t.Errorf("building slice = %+v", ib.Building)
 	}
 }
 

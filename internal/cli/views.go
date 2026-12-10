@@ -132,7 +132,7 @@ func (c *call) inbox() error {
 	var in, sinceStr string
 	c.flags()
 	c.fs.StringVar(&in, "in", "", "keep items under this module only")
-	c.fs.StringVar(&sinceStr, "since", "7d", "include recent changes within this window, such as 7d or 48h")
+	c.fs.StringVar(&sinceStr, "since", "", "filter recent changes to a window, such as 7d or 48h")
 	if err := c.parseNoArgs(); err != nil {
 		return err
 	}
@@ -140,7 +140,7 @@ func (c *call) inbox() error {
 	if err != nil {
 		return err
 	}
-	ib, err := c.engine().Inbox(engine.InboxRequest{In: in, Since: since})
+	ib, err := c.engine().Inbox(engine.InboxRequest{In: in, Since: since, SinceLabel: sinceStr})
 	if err != nil {
 		return err
 	}
@@ -158,7 +158,7 @@ func (c *call) inbox() error {
 
 func parseSince(raw string) (time.Duration, error) {
 	if raw == "" {
-		return 7 * 24 * time.Hour, nil
+		return 0, nil
 	}
 	if daysStr, ok := strings.CutSuffix(raw, "d"); ok {
 		days, err := strconv.Atoi(daysStr)

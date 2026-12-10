@@ -2,22 +2,16 @@ package views
 
 import (
 	"bufio"
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"sync"
-	"time"
 
-	"github.com/jinhuang712/pmo/internal/history"
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
 )
-
-const defaultZombieDays = 14
 
 var (
 	goTestSymRe  = regexp.MustCompile(`\bTest[A-Z][A-Za-z0-9_]*\b`)
@@ -30,61 +24,11 @@ var proofFileExts = map[string]bool{
 	".pmo": true, ".html": true, ".css": true, ".sql": true,
 }
 
-func zombieDays() int {
-	if raw := strings.TrimSpace(os.Getenv("PMO_ZOMBIE_DAYS")); raw != "" {
-		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
-			return n
-		}
-	}
-	return defaultZombieDays
-}
-
-func auditReminders(p *preset.Preset, rows []index.Row, dir string, was past) []Reminder {
-	var out []Reminder
-	out = append(out, zombieReminders(rows, was)...)
+func auditReminders(p *preset.Preset, rows []index.Row, dir string) []Reminder {
 	if ids := staleProofIDs(p, rows, dir); len(ids) > 0 {
-		out = append(out, Reminder{Text: "proof names a test or file that was not found", IDs: ids})
+		return []Reminder{{Text: "proof names a test or file that was not found", IDs: ids}}
 	}
-	return out
-}
-
-func zombieReminders(rows []index.Row, was past) []Reminder {
-	var building, claimed []index.Row
-	for _, r := range rows {
-		switch r.Status {
-		case stageStarted:
-			building = append(building, r)
-		case stageClaimed:
-			claimed = append(claimed, r)
-		}
-	}
-	if len(building) == 0 && len(claimed) == 0 {
-		return nil
-	}
-	times := was.times()
-	if len(times) == 0 {
-		return nil
-	}
-	days := zombieDays()
-	cutoff := time.Now().Add(-time.Duration(days) * hoursPerDay * time.Hour).Unix()
-	var out []Reminder
-	if ids := staleActiveIDs(building, times, cutoff); len(ids) > 0 {
-		out = append(out, Reminder{Text: fmt.Sprintf("building item untouched for %d+ days", days), IDs: ids})
-	}
-	if ids := staleActiveIDs(claimed, times, cutoff); len(ids) > 0 {
-		out = append(out, Reminder{Text: fmt.Sprintf("claimed item awaiting verification for %d+ days", days), IDs: ids})
-	}
-	return out
-}
-
-func staleActiveIDs(rows []index.Row, times map[string]*history.Times, cutoff int64) []string {
-	var ids []string
-	for _, r := range rows {
-		if t := times[r.ID]; t != nil && t.Changed > 0 && t.Changed <= cutoff {
-			ids = append(ids, r.ID)
-		}
-	}
-	return ids
+	return nil
 }
 
 type proofScanner struct {

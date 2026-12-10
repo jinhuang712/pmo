@@ -2,7 +2,6 @@ package engine
 
 import (
 	"bytes"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -252,11 +251,6 @@ func (e *Engine) Check() (Checked, error) {
 		}
 		out.Reminders, err = views.Reminders(x, e.p, filepath.Dir(path), func() map[string]*history.Times { return timesOf(path) })
 		out.Reminders = append(out.Reminders, e.conflictReminders()...)
-		if n, drifted := codeCommitsSinceStore(filepath.Dir(path), filepath.Base(path)); drifted {
-			out.Reminders = append(out.Reminders, views.Reminder{
-				Text: fmt.Sprintf("code moved %d commits ahead of %s — log newly found issues (pmo add issue) or update status (pmo set)", n, filepath.Base(path)),
-			})
-		}
 		return err
 	})
 	out.Problems = nonNil(out.Problems)

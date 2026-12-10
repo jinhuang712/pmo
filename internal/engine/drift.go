@@ -9,9 +9,8 @@ import (
 )
 
 const (
-	defaultDriftCommits = 5
-	driftCacheFile      = "pmo-drift.json"
-	driftCacheVersion   = 1
+	driftCacheFile    = "pmo-drift.json"
+	driftCacheVersion = 2
 )
 
 type driftCache struct {
@@ -21,15 +20,7 @@ type driftCache struct {
 	StoreSize int64  `json:"store_size"`
 	IndexMod  int64  `json:"index_mod"`
 	Count     int    `json:"count"`
-}
-
-func driftThreshold() int {
-	if raw := strings.TrimSpace(os.Getenv("PMO_DRIFT_COMMITS")); raw != "" {
-		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
-			return n
-		}
-	}
-	return defaultDriftCommits
+	LastAt    int64  `json:"last_at"`
 }
 
 type headState int
@@ -40,43 +31,39 @@ const (
 	headFallback
 )
 
-// codeCommitsSinceStore reports how many commits landed since storeFile was last committed.
-// Outside git, before the store's first commit, or while storeFile has uncommitted edits it returns 0, false.
-func codeCommitsSinceStore(dir, storeFile string) (int, bool) {
+// storeLag reports how many commits landed since storeFile was last committed, and when it was last committed.
+// Outside git, before the store's first commit, or while storeFile has uncommitted edits it returns 0, 0.
+func storeLag(dir, storeFile string) (int, int64) {
 	gitDir := resolveGitDir(dir)
 	if gitDir == "" {
-		return 0, false
+		return 0, 0
 	}
 	headSHA, state := fastHeadSHA(gitDir)
 	if state == headUnborn {
-		return 0, false
+		return 0, 0
 	}
-	count := measureDrift(dir, gitDir, storeFile, headSHA, state)
-	if count < driftThreshold() {
-		return 0, false
-	}
-	return count, true
+	return measureStoreLag(dir, gitDir, storeFile, headSHA, state)
 }
 
-func measureDrift(dir, gitDir, storeFile, headSHA string, state headState) int {
+func measureStoreLag(dir, gitDir, storeFile, headSHA string, state headState) (int, int64) {
 	storeMod, storeSize := fileStatKey(filepath.Join(dir, storeFile))
 	indexMod, _ := fileStatKey(filepath.Join(gitDir, "index"))
 	if state == headExact {
-		if n, ok := readDriftCache(gitDir, headSHA, storeMod, storeSize, indexMod); ok {
-			return n
+		if n, at, ok := readDriftCache(gitDir, headSHA, storeMod, storeSize, indexMod); ok {
+			return n, at
 		}
 	}
 	if !inGitRepo(dir) {
-		return 0
+		return 0, 0
 	}
 	if headSHA == "" {
 		out, err := gitCmd(dir, "rev-parse", "HEAD").Output()
 		if err != nil {
-			return 0
+			return 0, 0
 		}
 		headSHA = strings.TrimSpace(string(out))
 	}
-	n := computeGitDrift(dir, storeFile)
+	n, at := computeStoreLag(dir, storeFile)
 	writeDriftCache(gitDir, driftCache{
 		Version:   driftCacheVersion,
 		Head:      headSHA,
@@ -84,28 +71,36 @@ func measureDrift(dir, gitDir, storeFile, headSHA string, state headState) int {
 		StoreSize: storeSize,
 		IndexMod:  indexMod,
 		Count:     n,
+		LastAt:    at,
 	})
-	return n
+	return n, at
 }
 
-func computeGitDrift(dir, storeFile string) int {
+func computeStoreLag(dir, storeFile string) (int, int64) {
 	if st, err := gitCmd(dir, "status", "--porcelain", "--", storeFile).Output(); err == nil && strings.TrimSpace(string(st)) != "" {
-		return 0
+		return 0, 0
 	}
-	last, err := gitCmd(dir, "log", "-n", "1", "--format=%H", "--", storeFile).Output()
-	hash := strings.TrimSpace(string(last))
-	if err != nil || hash == "" {
-		return 0
+	last, err := gitCmd(dir, "log", "-n", "1", "--format=%H %ct", "--", storeFile).Output()
+	fields := strings.Fields(strings.TrimSpace(string(last)))
+	if err != nil || len(fields) == 0 {
+		return 0, 0
+	}
+	hash := fields[0]
+	var lastAt int64
+	if len(fields) >= 2 {
+		if t, parseErr := strconv.ParseInt(fields[1], 10, 64); parseErr == nil && t > 0 {
+			lastAt = t
+		}
 	}
 	cnt, err := gitCmd(dir, "rev-list", "--count", hash+"..HEAD").Output()
 	if err != nil {
-		return 0
+		return 0, lastAt
 	}
 	n, err := strconv.Atoi(strings.TrimSpace(string(cnt)))
 	if err != nil || n < 0 {
-		return 0
+		return 0, lastAt
 	}
-	return n
+	return n, lastAt
 }
 
 func resolveGitDir(dir string) string {
@@ -159,19 +154,19 @@ func fileStatKey(p string) (modNano, size int64) {
 	return st.ModTime().UnixNano(), st.Size()
 }
 
-func readDriftCache(gitDir, head string, storeMod, storeSize, indexMod int64) (int, bool) {
+func readDriftCache(gitDir, head string, storeMod, storeSize, indexMod int64) (int, int64, bool) {
 	data, err := os.ReadFile(filepath.Clean(filepath.Join(gitDir, driftCacheFile))) // #nosec G703
 	if err != nil {
-		return 0, false
+		return 0, 0, false
 	}
 	var c driftCache
 	if err := json.Unmarshal(data, &c); err != nil {
-		return 0, false
+		return 0, 0, false
 	}
 	if c.Version != driftCacheVersion || c.Head != head || c.StoreMod != storeMod || c.StoreSize != storeSize || c.IndexMod != indexMod {
-		return 0, false
+		return 0, 0, false
 	}
-	return c.Count, true
+	return c.Count, c.LastAt, true
 }
 
 func writeDriftCache(gitDir string, c driftCache) {

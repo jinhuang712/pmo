@@ -47,18 +47,28 @@ func checkInboxTextAndJSON(t *testing.T, p *project) {
 	t.Helper()
 	txt := p.pmoOK("inbox")
 	wantAll(t, txt,
+		"activity:", "≤3d",
 		"questions (1):", "pick-cache", "note: need owner verdict",
-		"claimed (1):", "ready-feat", "note: benchmark looks good",
+		"claimed (1: 1 ≤3d):", "ready-feat", "note: benchmark looks good", "(since ",
 		"noted (1):", "review-wording", "note: check CN copy",
 		"unplanned (4):", "loose-work",
-		"recent (7d,", "blocked-goal",
+		"recent (", "blocked-goal",
 	)
+	if strings.Contains(txt, "recent (7d") {
+		t.Errorf("default inbox should not impose a 7d window:\n%s", txt)
+	}
 	if strings.Contains(txt, "done-feat") && strings.Contains(txt, "stale historical note") {
 		t.Errorf("closed item note surfaced in noted bucket:\n%s", txt)
 	}
 	var res struct {
-		Questions      []struct{ ID, Note string }
-		Claimed        []struct{ ID, Note string }
+		Since     string
+		Activity  *struct{ D3 int }
+		Questions []struct{ ID, Note string }
+		Claimed   []struct {
+			ID, Note  string
+			ChangedAt int64 `json:"changed_at"`
+		}
+		ClaimedAge     *struct{ D3 int } `json:"claimed_age"`
 		Noted          []struct{ ID, Note string }
 		UnplannedTotal int `json:"unplanned_total"`
 		Recent         []struct{ ID, Event string }
@@ -66,7 +76,10 @@ func checkInboxTextAndJSON(t *testing.T, p *project) {
 	if err := json.Unmarshal([]byte(p.pmoOK("inbox", "--json")), &res); err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Questions) != 1 || len(res.Claimed) != 1 || len(res.Noted) != 1 || res.UnplannedTotal != 4 || len(res.Recent) == 0 {
+	if res.Since != "" || res.Activity == nil || res.Activity.D3 == 0 || res.ClaimedAge == nil || res.ClaimedAge.D3 != 1 {
+		t.Fatalf("unexpected activity/age JSON: %+v", res)
+	}
+	if len(res.Questions) != 1 || len(res.Claimed) != 1 || res.Claimed[0].ChangedAt <= 0 || len(res.Noted) != 1 || res.UnplannedTotal != 4 || len(res.Recent) == 0 {
 		t.Fatalf("unexpected inbox JSON: %+v", res)
 	}
 	// Clearing the note removes it from noted while keeping the item itself intact.
@@ -80,7 +93,7 @@ func checkInboxTextAndJSON(t *testing.T, p *project) {
 func checkInboxModuleAndSince(t *testing.T, p *project) {
 	t.Helper()
 	inCore := p.pmoOK("inbox", "--in", "core", "--since", "48h")
-	wantAll(t, inCore, "pick-cache", "ready-feat")
+	wantAll(t, inCore, "activity:", "pick-cache", "ready-feat", "recent (48h,")
 	if strings.Contains(inCore, "loose-work") {
 		t.Errorf("inbox --in core leaked root item:\n%s", inCore)
 	}

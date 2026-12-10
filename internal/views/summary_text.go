@@ -1,0 +1,123 @@
+package views
+
+import (
+	"cmp"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/jinhuang712/pmo/internal/preset"
+)
+
+// Text writes the summary as plain text.
+func (s *Summary) Text(p *preset.Preset) string {
+	var out strings.Builder
+	for i, sc := range s.Scopes {
+		if i > 0 {
+			out.WriteString("\n")
+		}
+		sc.writeText(&out, p)
+	}
+	if s.Store != nil && s.Store.CommitsBehind > 0 {
+		if out.Len() > 0 {
+			out.WriteString("\n")
+		}
+		writeStoreLag(&out, s.Store)
+	}
+	return out.String()
+}
+
+func writeStoreLag(out *strings.Builder, st *StoreState) {
+	unit := "commits"
+	if st.CommitsBehind == 1 {
+		unit = "commit"
+	}
+	if st.LastUpdatedAt > 0 {
+		when := time.Unix(st.LastUpdatedAt, 0).UTC().Format("2006-01-02")
+		fmt.Fprintf(out, "store: %d %s behind HEAD (last updated %s)\n", st.CommitsBehind, unit, when)
+		return
+	}
+	fmt.Fprintf(out, "store: %d %s behind HEAD\n", st.CommitsBehind, unit)
+}
+
+// writeCheckpoint says where on the road the project is, and what comes next there.
+func (sc Scope) writeCheckpoint(out *strings.Builder) {
+	switch {
+	case sc.Checkpoint != nil:
+		c := sc.Checkpoint
+		fmt.Fprintf(out, "  checkpoint: %s %s %s [%s] — %s, %d of %d delivered items verified\n", c.Mark, c.Number, c.Title, c.ID, c.Phase, c.Done, c.Delivered)
+		if n := c.Next; n != nil {
+			fmt.Fprintf(out, "  next: %s  %s  %s  %s\n", n.ID, cmp.Or(n.Priority, "-"), n.Status, n.Title)
+		}
+	case sc.State == "none open":
+		out.WriteString("  checkpoint: none open\n")
+	default:
+		out.WriteString("  checkpoint: no checkpoints\n")
+	}
+}
+
+func (sc Scope) writeText(out *strings.Builder, p *preset.Preset) {
+	if sc.Module != "" {
+		fmt.Fprintf(out, "%s [%s]\n", sc.Name, sc.Module)
+	} else {
+		fmt.Fprintf(out, "%s\n", sc.Name)
+	}
+	sc.writeCheckpoint(out)
+	if m := sc.Milestone; m != nil {
+		fmt.Fprintf(out, "  milestone: %s %s [%s] — %d open checkpoints before it\n", m.Mark, m.Title, m.ID, m.Left)
+	}
+	for _, r := range sc.Rules {
+		sc.writeRule(out, r)
+	}
+	sc.writeQuestions(out)
+	sc.writeAttention(out)
+	for _, k := range sc.Kinds {
+		parts := make([]string, len(k.Counts))
+		for i, c := range k.Counts {
+			parts[i] = fmt.Sprintf("%d %s", c.Count, c.Status)
+		}
+		fmt.Fprintf(out, "  %s: %s\n", k.Kind, strings.Join(parts, " · "))
+	}
+	if sc.Unplanned > 0 {
+		fmt.Fprintf(out, "  unplanned: %d open\n", sc.Unplanned)
+	}
+	if len(sc.Open) > 0 {
+		fmt.Fprintf(out, "  open %s:\n", strings.Join(p.Priorities[:min(2, len(p.Priorities))], "/"))
+		for _, it := range sc.Open {
+			fmt.Fprintf(out, "    %s  %s  %s  %s\n", it.ID, it.Priority, it.Status, it.Title)
+		}
+	}
+}
+
+func (sc Scope) writeRule(out *strings.Builder, r RuleCount) {
+	if r.Count <= 12 && r.Scoped == 0 && len(r.Tags) == 0 {
+		fmt.Fprintf(out, "  %s: %d to follow, best read in full before any work: pmo tree %s --full\n", r.Kind, r.Count, r.Kind)
+		return
+	}
+	var notes []string
+	if len(r.Tags) > 0 {
+		notes = append(notes, "tags: "+strings.Join(r.Tags, ", "))
+	}
+	if r.Scoped > 0 {
+		notes = append(notes, fmt.Sprintf("%d scoped", r.Scoped))
+	}
+	notes = append(notes, "use --titles, --tag, or --for <path>")
+	fmt.Fprintf(out, "  %s: %d to follow (%s): pmo tree %s --full\n", r.Kind, r.Count, strings.Join(notes, "; "), r.Kind)
+}
+
+func (sc Scope) writeAttention(out *strings.Builder) {
+	if sc.Attention == nil {
+		return
+	}
+	var parts []string
+	if sc.Attention.Building > 0 {
+		parts = append(parts, fmt.Sprintf("%d building", sc.Attention.Building))
+	}
+	if sc.Attention.Claimed > 0 {
+		parts = append(parts, fmt.Sprintf("%d claimed", sc.Attention.Claimed))
+	}
+	if sc.Attention.Noted > 0 {
+		parts = append(parts, fmt.Sprintf("%d noted", sc.Attention.Noted))
+	}
+	fmt.Fprintf(out, "  attention: %s (run pmo inbox)\n", strings.Join(parts, ", "))
+}

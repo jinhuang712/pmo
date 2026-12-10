@@ -29,7 +29,8 @@ Designs
 └── #cli
     ├── 18 Commands are short, atomic and quiet — the CLI is an agent's hands: every line of output costs context, and every multi-step dance invites drift  [quiet-atomic-cli]
     ├── 19 Inform and remind, never police the workflow — pmo refuses only what corrupts the store, and leaves how people and agents work to them  [remind-never-police]
-    └── 20 Guide agents through one-line contextual CLI hints, not skills or hooks — a skill is only a kickstart and hooks are brittle; keep stdout pure and deliver at most one context-matched hint line on stderr  [cli-hints-not-hooks]
+    ├── 20 Guide agents through one-line contextual CLI hints, not skills or hooks — a skill is only a kickstart and hooks are brittle; keep stdout pure and deliver at most one context-matched hint line on stderr  [cli-hints-not-hooks]
+    └── 21 Report honest facts and distributions, never guess thresholds — expose raw counts, timestamps and age buckets so agents judge tempo at runtime instead of hardcoding magic numbers  [honest-facts-no-thresholds]
 ```
 
 ---
@@ -329,3 +330,18 @@ Because `SKILL.md` is discarded on compaction and attention decays mid-session, 
 **Shaped by** (1):
 
 - The CLI is the continuous window to the agent; Skill is only a kickstart (`cli-is-the-continuous-window`)
+
+---
+
+<a id="honest-facts-no-thresholds"></a>
+## 21 Report honest facts and distributions, never guess thresholds
+
+`honest-facts-no-thresholds` · #cli #model
+
+expose raw counts, timestamps and age buckets so agents judge tempo at runtime instead of hardcoding magic numbers
+
+`pmo check` verifies objective binary facts: a corrupt store, broken `[[id]]` or `#anchor` links, missing `proof`, a `proof` naming a test symbol or relative file that does not exist, or an unmet `eval`.
+
+Continuous tempo metrics — commits since the store was last updated, how long `building` or `claimed` work has stayed open, or how active the repository is — depend on a team's own cadence and must never be gated by hardcoded numbers such as `14 days` or `5 commits`.
+
+Expose raw counts, timestamps and fixed disjoint age gradients (`≤3d`, `4–7d`, `8–14d`, `15–30d`, `>30d`) in `pmo summary` and `pmo inbox` without filtering or lecturing so the runtime agent judges what is unusual in context.

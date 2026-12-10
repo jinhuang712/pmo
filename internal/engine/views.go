@@ -90,7 +90,13 @@ func (e *Engine) Summary(in string) (*Summary, error) {
 			return err
 		}
 		s, err = views.MakeSummary(x, e.p, projectName(filepath.Dir(path)), id)
-		return err
+		if err != nil {
+			return err
+		}
+		if n, drifted := codeCommitsSinceStore(filepath.Dir(path), filepath.Base(path)); drifted {
+			s.DriftCommits = n
+		}
+		return nil
 	})
 	return s, err
 }
@@ -136,11 +142,13 @@ type InboxRequest struct {
 	Since time.Duration
 }
 
+const defaultInboxDays = 7
+
 // Inbox collects questions, claimed items, noted items, unplanned work, and recent git-backed changes.
 func (e *Engine) Inbox(q InboxRequest) (*Inbox, error) {
 	since := q.Since
 	if since <= 0 {
-		since = 7 * 24 * time.Hour
+		since = defaultInboxDays * 24 * time.Hour
 	}
 	var out *Inbox
 	err := e.read(func(path string, x *index.Index) error {

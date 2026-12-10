@@ -12,7 +12,8 @@ import (
 
 // Summary is where the project stands: one part for each module, and one for the items under none.
 type Summary struct {
-	Scopes []Scope `json:"scopes"`
+	Scopes       []Scope `json:"scopes"`
+	DriftCommits int     `json:"drift_commits,omitempty"`
 }
 
 // Scope is one module, or the items under no module.
@@ -364,6 +365,12 @@ func (s *Summary) Text(p *preset.Preset) string {
 			out.WriteString("\n")
 		}
 		sc.writeText(&out, p)
+	}
+	if s.DriftCommits > 0 {
+		if out.Len() > 0 {
+			out.WriteString("\n")
+		}
+		fmt.Fprintf(&out, "drift: %d commits since project.pmo was updated — capture issues (pmo add issue) or update status (pmo set)\n", s.DriftCommits)
 	}
 	return out.String()
 }

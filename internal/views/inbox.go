@@ -15,6 +15,7 @@ import (
 const (
 	inboxListLimit = 10
 	inboxRecentCap = 15
+	hoursPerDay    = 24
 )
 
 // InboxItem is an item needing review or carrying an attached note.
@@ -68,7 +69,7 @@ func MakeInbox(x *index.Index, p *preset.Preset, opts InboxOpts) (*Inbox, error)
 	scoped := filterInboxScope(s, opts.ModuleID, rows)
 	out := &Inbox{
 		Scope:     opts.ModuleID,
-		SinceDays: max(1, int(opts.Since/(24*time.Hour))),
+		SinceDays: max(1, int(opts.Since/(hoursPerDay*time.Hour))),
 		Questions: s.questions(scoped),
 		Claimed:   []InboxItem{},
 		Noted:     []InboxItem{},

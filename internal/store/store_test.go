@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/jinhuang712/pmo/internal/testutil"
 )
@@ -117,13 +118,13 @@ func TestBadFilesRefused(t *testing.T) {
 }
 
 func TestIDRules(t *testing.T) {
-	good := []string{"ab", "push-back", "writing-the-docs", "a0000", "gp1xf", "x1", "a-b-c", "abcde", "i", strings.Repeat("a", 40)}
+	good := []string{"ab", "push-back", "writing-the-docs", "a0000", "gp1xf", "x1", "a-b-c", "abcde", "i", "文档", "文档-英文", "readme-文档-1", "привет", strings.Repeat("a", 40), strings.Repeat("文", 40)}
 	for _, id := range good {
-		if len(id) >= 2 && !ValidID(id) {
+		if utf8.RuneCountInString(id) >= 2 && !ValidID(id) {
 			t.Errorf("%q should be valid", id)
 		}
 	}
-	bad := []string{"", "i", "a", "-ab", "ab-", "a--b", "1ab", "Ab", "a_b", "a b", "é1", "a.b", strings.Repeat("a", 41)}
+	bad := []string{"", "i", "a", "文", "-ab", "ab-", "a--b", "1ab", "1文档", "Ab", "a_b", "a b", "é1", "Привет", "a.b", strings.Repeat("a", 41), strings.Repeat("文", 41)}
 	for _, id := range bad {
 		if ValidID(id) {
 			t.Errorf("%q should be invalid", id)
@@ -146,7 +147,12 @@ func TestSlug(t *testing.T) {
 		{"a very long title that goes on and on and on forever", "a-very-long-title-that-goes-on-and-on", true},
 		{strings.Repeat("x", 50), strings.Repeat("x", 40), true},
 		{"exactly forty characters long title okay", "exactly-forty-characters-long-title-okay", true},
-		{"文档", "", false},
+		{"文档", "文档", true},
+		{"文档（英文）", "文档-英文", true},
+		{"它做什么", "它做什么", true},
+		{"Привет мир", "привет-мир", true},
+		{strings.Repeat("文", 45), strings.Repeat("文", 40), true},
+		{"文", "文", false},
 		{"2nd pass", "2nd-pass", false},
 		{"  3 things", "3-things", false},
 		{"A", "a", false},
@@ -361,8 +367,8 @@ func TestCanonicalProperty(t *testing.T) {
 }
 
 func TestRefs(t *testing.T) {
-	got := Refs("see [[a0000]] and [[b1111]], again [[a0000]], not [[Has Space]] nor [[]]")
-	if len(got) != 2 || got[0] != "a0000" || got[1] != "b1111" {
+	got := Refs("see [[a0000]], [[文档-英文]] and [[b1111]], again [[a0000]], not [[Has Space]] nor [[]]")
+	if len(got) != 3 || got[0] != "a0000" || got[1] != "文档-英文" || got[2] != "b1111" {
 		t.Fatalf("%v", got)
 	}
 }

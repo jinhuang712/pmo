@@ -3,7 +3,7 @@
   "use strict";
   const { h, add, byId, kids, hashFor, out, into, openFirst, ticks, icon, isOpen, isAway, P } = PMO;
   const KIND_ICONS = { feature: "features", task: "tasks", issue: "issues", bug: "bug", checkpoint: "roadmap", milestone: "gate", release: "tag", decision: "decisions", design: "designs", screen: "uiux", objective: "goals", eval: "eval", taskset: "taskset" };
-  const REF = /\[\[([0-9a-z]+(?:-[0-9a-z]+)*)\]\]/g, AROUND = 70;
+  const REF = /\[\[([\p{Ll}\p{Lo}0-9]+(?:-[\p{Ll}\p{Lo}0-9]+)*)\]\]/gu, AROUND = 70;
 
   function kindIcon(it) { return icon(KIND_ICONS[it.kind] || "docs", { title: it.kind, cls: "is-quiet" }); }
 

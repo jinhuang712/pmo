@@ -5,7 +5,7 @@
   // The pictures that the text being drawn may show, by the address it gives them. SHORT is the longest code that is kept on one line.
   let pictures = {};
   const SHORT = 30, IMAGE = /^\[?!\[([^\]]*)\]\(([^)\s]+)\)(?:\]\(([^)\s]+)\))?$/;
-  const INLINE = /(`+[^`]+`+|\[!\[[^\]\n]*\]\([^)\s]+\)\]\([^)\s]+\)|!\[[^\]\n]*\]\([^)\s]+\)|\[\[[0-9a-z]+(?:-[0-9a-z]+)*\]\]|\[[^\]\n]+\]\([^)\s]+\)|\*\*[^*\n]+\*\*|(?<![A-Za-z0-9])__[^_\n]+__(?![A-Za-z0-9])|\*[^*\n]+\*|(?<![A-Za-z0-9])_[^_\n]+_(?![A-Za-z0-9])|\x3cimg\s[^>\n]*>|<br\s*\/?>|<a\s[^>\n]*>[^\n]*?<\/a>|<(?:sub|sup|kbd|b|i|strong|em|u|s|small|mark)>[^\n]*?<\/(?:sub|sup|kbd|b|i|strong|em|u|s|small|mark)>)/;
+  const INLINE = /(`+[^`]+`+|\[!\[[^\]\n]*\]\([^)\s]+\)\]\([^)\s]+\)|!\[[^\]\n]*\]\([^)\s]+\)|\[\[[\p{Ll}\p{Lo}0-9]+(?:-[\p{Ll}\p{Lo}0-9]+)*\]\]|\[[^\]\n]+\]\([^)\s]+\)|\*\*[^*\n]+\*\*|(?<![A-Za-z0-9])__[^_\n]+__(?![A-Za-z0-9])|\*[^*\n]+\*|(?<![A-Za-z0-9])_[^_\n]+_(?![A-Za-z0-9])|\x3cimg\s[^>\n]*>|<br\s*\/?>|<a\s[^>\n]*>[^\n]*?<\/a>|<(?:sub|sup|kbd|b|i|strong|em|u|s|small|mark)>[^\n]*?<\/(?:sub|sup|kbd|b|i|strong|em|u|s|small|mark)>)/u;
   const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/, HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/, RULE = /^ {0,3}([-*_])( ?\1){2,}\s*$/;
   // A doc that is also read on a code host may carry HTML. A tag on these short lists is drawn, as a node like all else, with the attributes named here.
   // Any other tag stays text, and so does a listed tag with any other attribute, so that nothing in the store can become code.

@@ -32,7 +32,7 @@ func TestIDThatCannotBeMadeOrIsTakenFailsAndNamesTheHolder(t *testing.T) {
 	p := newProject(t)
 	p.add("task", "Push back")
 	count := func() int { return strings.Count(p.pmoOK("list"), "\n") }
-	for _, title := range []string{"文档", "2nd pass", "A", "!!!"} {
+	for _, title := range []string{"文", "2nd pass", "A", "!!!"} {
 		r := p.pmo("add", "task", title)
 		if r.code != 1 || !strings.Contains(r.err, "--id") || r.out != "" {
 			t.Errorf("title %q: exit %d, stdout %q, stderr %q", title, r.code, r.out, r.err)
@@ -50,7 +50,7 @@ func TestIDThatCannotBeMadeOrIsTakenFailsAndNamesTheHolder(t *testing.T) {
 	if got := p.add("task", "Push-back!", "--id", "push-back-2"); got != "push-back-2" {
 		t.Errorf("--id gave %q", got)
 	}
-	if got := p.add("task", "文档", "--id", "docs"); got != "docs" {
+	if got := p.add("task", "!!!", "--id", "docs"); got != "docs" {
 		t.Errorf("--id for a title with no letters gave %q", got)
 	}
 	for _, bad := range []string{"Bad_Id", "x", "-x", "x-", "x--y", "1x", strings.Repeat("a", 41)} {

@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
@@ -125,7 +126,7 @@ func (e *Engine) importID(x *index.Index, given, base string) (string, error) {
 	if err := checkFree(x, id, ""); err != nil {
 		return "", fail("%v; pass --id <id> with another name", err)
 	}
-	if len(id) > maxDocIDForSections {
+	if utf8.RuneCountInString(id) > maxDocIDForSections {
 		return "", fail("the ID %q is too long to make IDs for its sections; pass a shorter --id", id)
 	}
 	return id, nil
@@ -209,7 +210,7 @@ func sectionID(x *index.Index, docID, title string, used map[string]bool) (strin
 		if n > 1 {
 			suffix = fmt.Sprintf("-%d", n)
 		}
-		id := cutKeeping(base, store.MaxIDLen-len(suffix), len(docID)+1) + suffix
+		id := cutKeeping(base, store.MaxIDLen-utf8.RuneCountInString(suffix), utf8.RuneCountInString(docID)+1) + suffix
 		if used[id] {
 			continue
 		}
@@ -223,11 +224,15 @@ func sectionID(x *index.Index, docID, title string, used map[string]bool) (strin
 
 // cutKeeping cuts an ID at a word to at most limit characters, and keeps more than the keep characters at its start.
 func cutKeeping(id string, limit, keep int) string {
+	if limit <= 0 {
+		return ""
+	}
 	cut := store.CutAtWord(id, limit)
-	if len(cut) > keep {
+	if utf8.RuneCountInString(cut) > keep {
 		return cut
 	}
-	return strings.TrimRight(id[:min(limit, len(id))], "-")
+	rs := []rune(id)
+	return strings.TrimRight(string(rs[:min(limit, len(rs))]), "-")
 }
 
 // LeadKind is the kind of the lead of a doc: the text before its title.

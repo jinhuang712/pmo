@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
@@ -226,7 +227,7 @@ func (e *Engine) chooseItemID(m *store.Model, x *index.Index, sp Add, title, par
 		}
 		word = leadWord
 	}
-	id := cutKeeping(owner+"-"+word, store.MaxIDLen, len(owner)+1)
+	id := cutKeeping(owner+"-"+word, store.MaxIDLen, utf8.RuneCountInString(owner)+1)
 	if word == "" || !store.ValidID(id) {
 		return "", fail("no ID can be made from the title %q; pass --id <id> (%s)", title, store.IDRules)
 	}

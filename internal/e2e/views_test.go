@@ -229,11 +229,11 @@ func TestFind(t *testing.T) {
 func checkFindMore(t *testing.T, p *project) {
 	t.Helper()
 	// Chinese: a phrase of 2 characters or more, in a title and in a body
-	if got := p.pmoOK("find", "合并"); got != "notes  doc  Notes 文档\n  这是一个关于«合并»的测试文档，包含中文内容。\n" {
+	if got := p.pmoOK("find", "合并"); got != "notes-文档  doc  Notes 文档\n  这是一个关于«合并»的测试文档，包含中文内容。\n" {
 		t.Errorf("find 合并:\n%s", got)
 	}
 	for _, q := range []string{"中文内容", "文档", "测试文档 中文", "notes 合并"} {
-		if got := p.pmoOK("find", q); !strings.HasPrefix(got, "notes  doc  ") {
+		if got := p.pmoOK("find", q); !strings.HasPrefix(got, "notes-文档  doc  ") {
 			t.Errorf("find %q:\n%s", q, got)
 		}
 	}

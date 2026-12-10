@@ -31,5 +31,11 @@ func plainLetter(r rune) (string, bool) {
 		return "", true
 	}
 	s, ok := plainOf[r]
-	return s, ok
+	if ok {
+		return s, true
+	}
+	if isIDLetter(r) {
+		return string(r), true
+	}
+	return "", false
 }

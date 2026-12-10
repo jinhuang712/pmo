@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 const sampleDoc = `Text before the title.
@@ -176,7 +177,7 @@ func TestImportOptionsAndFailures(t *testing.T) {
 func TestSectionsWithoutWordsAndLongTitlesGetIDs(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
-	p.write("odd.md", "# Odd\n## 文档\na\n## 文章\nb\n## "+strings.Repeat("word ", 12)+"\nc\n")
+	p.write("odd.md", "# Odd\n## !!!\na\n## ???\nb\n## "+strings.Repeat("word ", 12)+"\nc\n")
 	p.pmoOK("import", "odd.md")
 	list := p.pmoOK("list")
 	for _, want := range []string{"odd-section  1.1", "odd-section-2  1.2", "odd-word-word-word-word-word-word-word  1.3"} {
@@ -185,8 +186,44 @@ func TestSectionsWithoutWordsAndLongTitlesGetIDs(t *testing.T) {
 		}
 	}
 	for line := range strings.SplitSeq(strings.TrimSpace(list), "\n") {
-		if id := strings.Fields(line)[0]; len(id) > 40 {
-			t.Errorf("ID %q is longer than 40", id)
+		if id := strings.Fields(line)[0]; utf8.RuneCountInString(id) > 40 {
+			t.Errorf("ID %q is longer than 40 characters", id)
 		}
+	}
+}
+
+func TestNonLatinHeadingsAndUnicodeRefs(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	zhDoc := "# 说明文档\n\n介绍。\n\n## 它做什么\n\n详见 [[readme-zh-文档-英文]]。\n\n## 文档（英文）\n\n英文版内容。\n\n## " + strings.Repeat("中文", 25) + "\n\n长标题截断。\n"
+	p.write("README.zh-CN.md", zhDoc)
+	p.pmoOK("import", "README.zh-CN.md", "--id", "readme-zh")
+	list := p.pmoOK("list")
+	for _, want := range []string{
+		"readme-zh  1  -  -  doc  说明文档",
+		"readme-zh-它做什么  1.1  -  -  section  它做什么",
+		"readme-zh-文档-英文  1.2  -  -  section  文档（英文）",
+	} {
+		if !strings.Contains(list, want) {
+			t.Errorf("list lacks %q:\n%s", want, list)
+		}
+	}
+	for line := range strings.SplitSeq(strings.TrimSpace(list), "\n") {
+		if id := strings.Fields(line)[0]; utf8.RuneCountInString(id) > 40 {
+			t.Errorf("ID %q is longer than 40 characters", id)
+		}
+	}
+	p.pmoOK("tag", "readme-zh-它做什么", "中文标签")
+	p.pmoOK("dashboard")
+	html := p.read("pmo.html")
+	if !strings.Contains(html, "readme-zh-文档-英文") {
+		t.Error("dashboard lacks Unicode section ID")
+	}
+	rendered := p.read("README.zh-CN.md")
+	if !strings.Contains(rendered, "[文档（英文）](#readme-zh-文档-英文)") {
+		t.Errorf("rendered doc did not expand Unicode [[id]] reference:\n%s", rendered)
+	}
+	if got := p.pmoOK("check"); got != "" {
+		t.Errorf("check reported problems: %q", got)
 	}
 }

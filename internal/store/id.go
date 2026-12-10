@@ -1,8 +1,9 @@
 package store
 
 import (
-	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 // ID length limits.
@@ -14,17 +15,42 @@ const (
 // IDRules says in words what an ID may be.
 const IDRules = "an ID is 2 to 40 characters: lowercase letters, digits and single hyphens, starting with a letter and not ending with a hyphen"
 
-var idRe = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
+// isIDLetter reports whether r may appear as a letter in an ID: ASCII lowercase a-z or a non-Latin lowercase/caseless letter.
+func isIDLetter(r rune) bool {
+	if r >= 'a' && r <= 'z' {
+		return true
+	}
+	return unicode.IsLetter(r) && !unicode.Is(unicode.Latin, r) && r == unicode.ToLower(r)
+}
 
 // ValidID reports whether s is a well-formed ID.
 func ValidID(s string) bool {
-	return len(s) >= MinIDLen && len(s) <= MaxIDLen && idRe.MatchString(s)
+	n := utf8.RuneCountInString(s)
+	if n < MinIDLen || n > MaxIDLen {
+		return false
+	}
+	prevHyphen := false
+	for i, r := range s {
+		switch {
+		case i == 0:
+			if !isIDLetter(r) {
+				return false
+			}
+		case isIDLetter(r) || (r >= '0' && r <= '9'):
+			prevHyphen = false
+		case r == '-' && !prevHyphen && i < len(s)-1:
+			prevHyphen = true
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // Slug makes an ID from a title: lowercase, accents dropped, every run of characters
-// that are then outside a-z and 0-9 becomes one hyphen, hyphens are trimmed at both ends, and a long
+// that are not valid ID letters or digits becomes one hyphen, hyphens are trimmed at both ends, and a long
 // result is cut at a word to at most MaxIDLen characters. It reports false when
-// the result is not a valid ID, for example when the title has no Latin letters
+// the result is not a valid ID, for example when the title has no letters
 // or starts with a digit.
 func Slug(title string) (string, bool) {
 	s := CutAtWord(Words(title), MaxIDLen)
@@ -32,7 +58,7 @@ func Slug(title string) (string, bool) {
 }
 
 // Words makes the words of a title lowercase and drops their accents, and joins them with single hyphens: every run of
-// characters that are then outside a-z and 0-9 is one hyphen, and none stands at either end.
+// characters outside ID letters and 0-9 is one hyphen, and none stands at either end.
 func Words(title string) string {
 	var b strings.Builder
 	pendingHyphen := false
@@ -56,14 +82,20 @@ func Words(title string) string {
 
 // CutAtWord cuts an ID-like string to at most limit characters, at a hyphen when it can.
 func CutAtWord(s string, limit int) string {
-	if len(s) <= limit {
+	if limit <= 0 {
+		return ""
+	}
+	rs := []rune(s)
+	if len(rs) <= limit {
 		return s
 	}
-	if s[limit] == '-' {
-		return s[:limit]
+	if rs[limit] == '-' {
+		return string(rs[:limit])
 	}
-	if i := strings.LastIndexByte(s[:limit], '-'); i > 0 {
-		return s[:i]
+	for i := limit - 1; i > 0; i-- {
+		if rs[i] == '-' {
+			return string(rs[:i])
+		}
 	}
-	return s[:limit]
+	return string(rs[:limit])
 }

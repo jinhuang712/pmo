@@ -187,7 +187,7 @@ func TestPagesAndLeads(t *testing.T) {
 	if r := p.pmo("add", "section", "Some Part!", "--in", "guide"); r.code != 1 || !strings.Contains(r.err, "taken by") || !strings.Contains(r.err, "--id") {
 		t.Errorf("a taken ID is not given a counter: exit %d %q", r.code, r.err)
 	}
-	if r := p.pmo("add", "section", "文档", "--in", "guide"); r.code != 1 || !strings.Contains(r.err, "--id") {
+	if r := p.pmo("add", "section", "!!!", "--in", "guide"); r.code != 1 || !strings.Contains(r.err, "--id") {
 		t.Errorf("no ID can be made: exit %d %q", r.code, r.err)
 	}
 	if out := p.pmoOK("add", "section", "On a page", "--in", "readme"); out != "readme-on-a-page  -  On a page\n" {

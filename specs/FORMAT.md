@@ -71,7 +71,7 @@ An ID is the name of an item: a short phrase in lowercase such as `push-back`. P
 
 5 rules:
 
-- An ID is 2 to 40 characters: lowercase letters, digits and single hyphens. It starts with a letter and does not end with a hyphen.
+- An ID is 2 to 40 characters (counted in UTF-8 runes): lowercase letters (or caseless scripts such as CJK), digits and single hyphens. It starts with a letter and does not end with a hyphen.
 - An ID is unique in the file.
 - An ID is chosen when the item is made, from its title or by the writer. It is not made from the item's kind, its place in the tree or the order of creation, since all three can change.
 - An ID does not change when the title changes. A name that no longer fits is changed on purpose, with one command that rewrites every `parent`, `link` and reference to it in the same step.

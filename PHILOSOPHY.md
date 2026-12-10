@@ -14,6 +14,8 @@ Writing context down is easy — a chat window and a few Markdown files are far 
 
 If a build fits in one window or lasts a few days, `pmo` adds more structure than it saves. `pmo` earns its keep only on **complex, long-running builds** where two failure modes compound silently across sessions and branches:
 
+![Eight failures of complex AI builds split across context and management](assets/eight-failures.svg)
+
 - **Context failures (why Markdown + chat breaks)**:
   - **Rot**: renames and restructures leave dead links, broken anchors and stale notes behind.
   - **Misinformation**: the same fact is hand-copied into multiple docs that drift apart and feed fresh agents false authority.
@@ -157,6 +159,8 @@ No two-week sprints and no daily standups — five independent loops run at thei
 <a id="philosophy-three-layers"></a>
 ## Three layers, one durable window
 
+![Three internal layers and two agent-facing windows across compaction](assets/three-windows.svg)
+
 `pmo` separates into three layers and two agent-facing windows, plus one minimal half-window:
 
 | Layer | Role | Window lifetime |
@@ -174,6 +178,8 @@ Because single-turn instructions decay in long sessions and disappear on compact
 
 An **agent harness** is the runtime shell wrapped around a stateless model: the tool-execution loop, context-window compaction, filesystem sandboxing, permission gates, verification hooks and subagent scheduling. Coding tools and autonomous runners are harnesses; `pmo` is not.
 
+![Model, agent harness and pmo project ledger stack](assets/stack-layers.svg)
+
 | Layer | Role | Examples | Lifetime | Question it answers |
 |---|---|---|---|---|
 | **Model** | Stateless reasoning and generation | Gemini, Claude, GPT | Single turn | How should I think through or write this step? |
@@ -183,6 +189,8 @@ An **agent harness** is the runtime shell wrapped around a stateless model: the 
 > A harness makes an agent run reliably inside a session. `pmo` keeps a complex project from drifting across dozens of sessions, models and harnesses. Because `project.pmo` lives in git and speaks through a quiet CLI rather than harness-specific hooks, switching harnesses or models loses zero project memory.
 
 ### Two-stage bounded autonomous loops
+
+![Two-stage bounded autonomous loop with human charter and circuit breakers](assets/autonomous-loop.svg)
 
 Pair a loop-driving harness with `pmo` and autonomy scales in two stages without collapsing into drift or reward hacking:
 

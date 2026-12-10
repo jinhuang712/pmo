@@ -20,6 +20,8 @@ pmo keeps each fact once, as an item in one file of the repository, and writes t
 <a id="proposal-the-story"></a>
 ## How it starts — and how it quietly breaks
 
+![How informal notes and hand-kept Markdown quietly break at scale](assets/markdown-decay.svg)
+
 - **Day 1 — chat and rough notes feel enough.** Most teams start an AI-assisted build with chat windows, a `README`, and a few scratch notes — no formal roadmap, zero setup. Just like spreadsheets before structured trackers existed, it works effortlessly at small scale.
 - **Week 3 — hot-context laziness leaves silent gaps.** The build moves fast. While a session's context is hot, the agent has no immediate incentive to pause and record trade-offs, rejected paths or half-finished follow-ups. Because AI writes ten times more code and prose than a human can audit by hand, missing context goes unnoticed.
 - **Month 2 — staying informal or writing disciplined Markdown both break.** If you stay informal in chat and scratch notes, fresh sessions forget rules, repeat rejected work and claim half-tested tasks are done. If you discipline yourself with hand-kept Markdown checklists, design docs or roadmaps, renames leave broken links, copies go stale and parallel branches clash on shared files.
@@ -99,6 +101,8 @@ See [PHILOSOPHY.md](PHILOSOPHY.md) for the full thesis.
 <a id="proposal-the-idea"></a>
 ## The idea
 
+![Hand-kept Markdown mixes store and view; pmo keeps one store and derives every view](assets/store-vs-views.svg)
+
 Keep the project's context as items in one store, and treat every doc as a view of it.
 
 An item has an ID that never changes. Other items point at the ID. The title, the number, the file name and the link are worked out when a doc is written, so they are always right.
@@ -140,6 +144,8 @@ An item has an ID that never changes. Other items point at the ID. The title, th
 
 <a id="proposal-who-it-is-for"></a>
 ## Who it is for
+
+![Three audiences sharing one git-native repository without a server](assets/audiences.svg)
 
 3 kinds of user:
 

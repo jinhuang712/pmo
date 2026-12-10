@@ -56,16 +56,28 @@ go install ./cmd/pmo
 This is the way to run a change of your own. Check that it worked with `pmo version`, as above. `AGENTS.md` has the seven checks that a change must pass.
 
 <a id="install-the-plugin"></a>
-## The plugin for Claude Code
+## The plugin
 
-The plugin teaches an agent in Claude Code to use pmo, and adds `/pmo:dashboard`, which opens the dashboard.
+The plugin teaches an agent to use pmo, and adds the `dashboard` skill (`/pmo:dashboard` in Claude Code, `/dashboard` in Antigravity), which opens the dashboard.
+
+**Claude Code:**
 
 ```
 claude plugin marketplace add jinhuang712/pmo
 claude plugin install pmo@pmo
 ```
 
-The plugin holds no program. Its skill tells the agent to install `pmo` with the script when a project has a `project.pmo` and the machine has no `pmo`. Check that it worked: `claude plugin list` names `pmo@pmo`.
+Check that it worked: `claude plugin list` names `pmo@pmo`.
+
+**Antigravity (`agy`):**
+
+```
+agy plugin install https://github.com/jinhuang712/pmo
+```
+
+Check that it worked: `agy plugin list` names `pmo`.
+
+The plugin holds no program. Its skill tells the agent to install `pmo` with the script when a project has a `project.pmo` and the machine has no `pmo`.
 
 <a id="install-in-each-repository"></a>
 ## In each repository
@@ -98,7 +110,7 @@ Install again in the way you installed:
 - **The script**: run it again. It replaces `pmo`, also while a `pmo` is running.
 - **Go**: run `go install` again.
 - **A clone**: `git pull`, then `go install ./cmd/pmo`.
-- **The plugin**: `claude plugin update pmo@pmo`.
+- **The plugin**: `claude plugin update pmo@pmo` for Claude Code, or `agy plugin install https://github.com/jinhuang712/pmo` for Antigravity.
 
 A newer pmo reads the store of an older one. `pmo upgrade` changes a store to the newest format.
 
@@ -106,7 +118,7 @@ A newer pmo reads the store of an older one. `pmo upgrade` changes a store to th
 ## Remove
 
 - **The program**: delete the file, which is `~/.local/bin/pmo` after the script.
-- **The plugin**: `claude plugin uninstall pmo@pmo`.
+- **The plugin**: `claude plugin uninstall pmo@pmo` for Claude Code, or `agy plugin uninstall pmo` for Antigravity.
 - **In a repository**: take away what `pmo init` set.
 
 ```

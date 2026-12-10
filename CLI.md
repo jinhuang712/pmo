@@ -84,7 +84,7 @@ Prints `<id>  <status>  <title>`.
 <a id="cli-pmo-edit-id-old-text-new-text"></a>
 ### ✅ `pmo edit <id> --old <text> --new <text>`
 
-Changes part of a body: it replaces the one place where `<text>` of `--old` stands with the text of `--new`. It fails when the old text is not in the body or is there more than once, so a change never lands in the wrong place. A caller sends only the part that changes, and not the whole body. `--old -` or `--new -` reads that text from stdin.
+Changes part of a body: it replaces the one place where `<text>` of `--old` stands with the text of `--new`. It fails when the old text is not in the body or is there more than once, so a change never lands in the wrong place. A caller sends only the part that changes, and not the whole body. `--old -` or `--new -` reads that text from stdin, and `@<file>` reads it from a file.
 
 Prints `<id>  <title>`.
 

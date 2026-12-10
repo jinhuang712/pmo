@@ -39,7 +39,7 @@ The roadmap of pmo itself, on the dashboard:
 curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | sh
 ```
 
-The script puts the one program `pmo` in `~/.local/bin`, on macOS and Linux. [INSTALL.md](INSTALL.md) has the other ways, the plugin for Claude Code, and how to update and remove pmo.
+The script puts the one program `pmo` in `~/.local/bin`, on macOS and Linux. [INSTALL.md](INSTALL.md) has the other ways, the plugin for Claude Code and Antigravity, and how to update and remove pmo.
 
 <a id="readme-how-to-use"></a>
 ## How to use
@@ -84,7 +84,7 @@ Tide tables for small harbours. First comes Show today's tides for a harbour (`t
 `pmo dashboard` writes `pmo.html`, a page like the one above, and every later command keeps it up to date. `pmo help` lists the commands.
 
 > [!TIP]
-> With the plugin for Claude Code the agent knows all of this. You say what the project needs, and you read the dashboard.
+> With the plugin for Claude Code or Antigravity the agent knows all of this. You say what the project needs, and you read the dashboard.
 
 <a id="readme-architecture"></a>
 ## Architecture

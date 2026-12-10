@@ -2,6 +2,8 @@ package cli
 
 import (
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
@@ -23,8 +25,8 @@ func (t *textFlag) Set(v string) error {
 func planEdit(c *call) (*step, error) {
 	var oldText, newText textFlag
 	c.flags()
-	c.fs.Var(&oldText, "old", "the text to replace; - reads it from stdin")
-	c.fs.Var(&newText, "new", "the text to put in its place; - reads it from stdin")
+	c.fs.Var(&oldText, "old", "the text to replace; - reads stdin and @<file> reads a file")
+	c.fs.Var(&newText, "new", "the text to put in its place; - reads stdin and @<file> reads a file")
 	pos, err := c.parse()
 	if err != nil {
 		return nil, err
@@ -41,7 +43,7 @@ func planEdit(c *call) (*step, error) {
 	}), nil
 }
 
-// settleTexts checks the two flags of edit and reads from stdin the one that says "-".
+// settleTexts checks the two flags of edit and reads from stdin or a file the one that says "-" or "@<file>".
 func (c *call) settleTexts(oldText, newText *textFlag) error {
 	if !oldText.set || !newText.set || oldText.val == "" {
 		return usageErr("edit: give --old with the text to replace and --new with the text to put in its place")
@@ -50,17 +52,26 @@ func (c *call) settleTexts(oldText, newText *textFlag) error {
 		return usageErr("edit: only one of --old and --new may read stdin")
 	}
 	for _, t := range []*textFlag{oldText, newText} {
-		if t.val != "-" {
-			continue
+		switch {
+		case t.val == "-":
+			if c.inBatch {
+				return usageErr("edit: - reads stdin, which a batch uses; give the text or @<file>")
+			}
+			text, err := c.readText()
+			if err != nil {
+				return err
+			}
+			t.val = text
+		case strings.HasPrefix(t.val, "@") && len(t.val) > 1:
+			text, err := c.readTextFile(t.val[1:])
+			if err != nil {
+				return err
+			}
+			t.val = text
 		}
-		if c.inBatch {
-			return usageErr("edit: - reads stdin, which a batch uses; give the text itself")
-		}
-		text, err := c.readText()
-		if err != nil {
-			return err
-		}
-		t.val = text
+	}
+	if oldText.val == "" {
+		return usageErr("edit: give --old with the text to replace and --new with the text to put in its place")
 	}
 	return nil
 }
@@ -72,6 +83,23 @@ func (c *call) readText() (string, error) {
 	if err != nil {
 		return "", fail("reading stdin: %v", err)
 	}
+	return trimText(data), nil
+}
+
+// readTextFile reads a file as a piece of text, dropping a single trailing line end.
+func (c *call) readTextFile(name string) (string, error) {
+	p := filepath.Clean(name)
+	if !filepath.IsAbs(p) && c.env.Dir != "" {
+		p = filepath.Join(c.env.Dir, p)
+	}
+	data, err := os.ReadFile(p)
+	if err != nil {
+		return "", fail("reading %s: %v", name, err)
+	}
+	return trimText(data), nil
+}
+
+func trimText(data []byte) string {
 	text := strings.ReplaceAll(string(data), "\r\n", "\n")
-	return strings.TrimSuffix(text, "\n"), nil
+	return strings.TrimSuffix(text, "\n")
 }

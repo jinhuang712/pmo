@@ -188,3 +188,37 @@ func TestGitMergeOfTwoEditsInOneDoc(t *testing.T) {
 		t.Errorf("check: %q", got)
 	}
 }
+
+func TestEditReadsAtFile(t *testing.T) {
+	t.Parallel()
+	p := docFixture(t)
+	p.write("old.txt", "Unique line here.\r\n")
+	p.write("new.txt", "Line A.\nLine B.\n")
+	p.pmoOK("edit", "guide-one", "--old", "@old.txt", "--new", "@new.txt")
+	doc := p.read("GUIDE.md")
+	if !strings.Contains(doc, "Line A.\nLine B.") || strings.Contains(doc, "Unique line here.") {
+		t.Errorf("doc after @file edit:\n%s", doc)
+	}
+	p.pmoOK("render", "--check")
+
+	p.write("batch.txt", "Second, from batch.\n")
+	p.pmoInOK("edit guide-two --old 'Second section.' --new @batch.txt\n", "batch")
+	if doc := p.read("GUIDE.md"); !strings.Contains(doc, "Second, from batch.") || strings.Contains(doc, "@batch.txt") {
+		t.Errorf("doc after batch @file edit:\n%s", doc)
+	}
+
+	stored := p.storeText()
+	if r := p.pmo("edit", "guide-three", "--old", "Third section.", "--new", "@missing.txt"); r.code != 1 || !strings.Contains(r.err, "missing.txt") || p.storeText() != stored {
+		t.Errorf("missing @file: exit %d %q", r.code, r.err)
+	}
+
+	p.write("empty.txt", "")
+	if r := p.pmo("edit", "guide-three", "--old", "@empty.txt", "--new", "x"); r.code != 2 || p.storeText() != stored {
+		t.Errorf("empty --old @file: exit %d %q", r.code, r.err)
+	}
+
+	p.pmoOK("edit", "guide-three", "--old", "Third section.", "--new", "@empty.txt")
+	if doc := p.read("GUIDE.md"); strings.Contains(doc, "Third section.") {
+		t.Errorf("doc after deleting with empty @file:\n%s", doc)
+	}
+}

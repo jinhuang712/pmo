@@ -8,14 +8,14 @@ Status: 💭 idea · ⬜ agreed · 📐 specced · 🟨 building · ❔ claimed 
 
 ```
 UI and UX
-├── ❔ 1 The line on top of the roadmap — the whole road in one look: where we are, what is behind, what is ahead and how far the next milestone is  [roadmap-line]
-├── ❔ 2 The roadmap — the open road first, and under each checkpoint what it delivers, what blocks it and what stands still  [roadmap-panel]
-├── ❔ 3 The features — a tree, a board by stage and a matrix of type against effort  [features-panel]
-├── ❔ 4 One item in full — its life, its facts, its text, its files and what it is tied to  [item-pane]
-├── ❔ 5 Decisions and designs — one open column by category, with what each decision or rule affects as a tree  [why-panels]
+├── ✅ 1 The line on top of the roadmap — the whole road in one look: where we are, what is behind, what is ahead and how far the next milestone is  [roadmap-line]
+├── ✅ 2 The roadmap — the open road first, and under each checkpoint what it delivers, what blocks it and what stands still  [roadmap-panel]
+├── ✅ 3 The features — a tree, a board by stage and a matrix of type against effort  [features-panel]
+├── ✅ 4 One item in full — its life, its facts, its text, its files and what it is tied to  [item-pane]
+├── ✅ 5 Decisions and designs — one open column by category, with what each decision or rule affects as a tree  [why-panels]
 ├── ❔ 6 The dashboard on a phone — one column, and an item covers the list  [phone-page]
-├── ❔ 7 The screens — each screen as its picture, with the options that were tried behind it  [uiux-panel]
-├── ❔ 8 The goals — each objective with its evals, and each task set with the evals that run on it  [goals-panel]
+├── ✅ 7 The screens — each screen as its picture, with the options that were tried behind it  [uiux-panel]
+├── ✅ 8 The goals — each objective with its evals, and each task set with the evals that run on it  [goals-panel]
 └── ❔ 9 The page of a project with modules — a tree of milestones whose trunk runs down, with the checkpoints each waits for, by module  [project-page]
 ```
 
@@ -24,7 +24,7 @@ UI and UX
 <a id="roadmap-line"></a>
 ## 1 The line on top of the roadmap
 
-`roadmap-line` · ❔ claimed
+`roadmap-line` · ✅ verified
 
 the whole road in one look: where we are, what is behind, what is ahead and how far the next milestone is
 
@@ -41,6 +41,8 @@ What is built: a checkpoint is a solid square with its number, and a milestone i
 
 On 2026-12-10 the owner called the line of a road with 19 checkpoints ugly. Each stop was as wide as its name, so the squares stood at uneven gaps, the names broke into four lines, and the end of the road was cut off. With the pick of C for [The roadmap](#roadmap-panel) the line became a map: squares alone, each as wide as the next, and smaller. A checkpoint has no name on it, since the tree under the line names it beside the same number. A milestone has no number, so it keeps its name. The checkpoint the road is at no longer takes more room than the others.
 
+**Proof**: owner reviewed pmo.html on 2026-12-10
+
 **Files** (3):
 
 - ![1-three-ideas.jpg](<design/road-line/1-three-ideas.jpg>)
@@ -56,7 +58,7 @@ On 2026-12-10 the owner called the line of a road with 19 checkpoints ugly. Each
 <a id="roadmap-panel"></a>
 ## 2 The roadmap
 
-`roadmap-panel` · ❔ claimed
+`roadmap-panel` · ✅ verified
 
 the open road first, and under each checkpoint what it delivers, what blocks it and what stands still
 
@@ -82,24 +84,28 @@ The owner then asked whether what blocks a checkpoint and what is on hold should
 
 ![Three options for a faint colour on what stops or holds a checkpoint: C was picked](design/road-tree/3-three-colours.jpg)
 
+**Proof**: owner reviewed pmo.html on 2026-12-10
+
 **Files** (1):
 
 - ![roadmap.jpg](<design/screens/roadmap.jpg>)
 
 **Draws** (1):
 
-- ❔ The pmo dashboard (`html-page`)
+- ✅ The pmo dashboard (`html-page`)
 
 ---
 
 <a id="features-panel"></a>
 ## 3 The features
 
-`features-panel` · ❔ claimed
+`features-panel` · ✅ verified
 
 a tree, a board by stage and a matrix of type against effort
 
 Open work comes first in every group. The bar on top is cut by stage, the largest part first, and it took the place of a sentence that the owner found to be words again.
+
+**Proof**: owner reviewed pmo.html on 2026-12-10
 
 **Files** (2):
 
@@ -108,18 +114,20 @@ Open work comes first in every group. The bar on top is cut by stage, the larges
 
 **Draws** (1):
 
-- ❔ The pmo dashboard (`html-page`)
+- ✅ The pmo dashboard (`html-page`)
 
 ---
 
 <a id="item-pane"></a>
 ## 4 One item in full
 
-`item-pane` · ❔ claimed
+`item-pane` · ✅ verified
 
 its life, its facts, its text, its files and what it is tied to
 
 The life of an item is drawn as one line. The full state machine was drawn first, and the owner found it ugly and unclear. A state beside the line shows only when the item is in it.
+
+**Proof**: owner reviewed pmo.html on 2026-12-10
 
 **Files** (1):
 
@@ -127,14 +135,14 @@ The life of an item is drawn as one line. The full state machine was drawn first
 
 **Draws** (1):
 
-- ❔ The pmo dashboard (`html-page`)
+- ✅ The pmo dashboard (`html-page`)
 
 ---
 
 <a id="why-panels"></a>
 ## 5 Decisions and designs
 
-`why-panels` · ❔ claimed
+`why-panels` · ✅ verified
 
 one open column by category, with what each decision or rule affects as a tree
 
@@ -144,6 +152,8 @@ On 2026-12-08 the owner found the first version plain beside the features and th
 - Built first: a list with a column of symbols for each kind, which dropped down into names. The owner did not like the half with the symbols.
 - Picked: one column with no right half. Everything is open, and there is no button to fold it. What a decision affects stands under it as a tree that names each kind. Contents on the left came after it, since the open column of a real project is about 15 screens long. The owner wanted no line between the contents and the items.
 - Passed over, with no word on why: lines to what was not chosen, a map of ties, a table of names, bands by subject, a map of the product, a small drawing for each decision, a bar for each decision, and one large drawing of the picked decision.
+
+**Proof**: owner reviewed pmo.html on 2026-12-10
 
 **Files** (1):
 
@@ -170,18 +180,20 @@ Looked at in a narrow Chrome window only, and not on a phone.
 
 **Draws** (1):
 
-- ❔ The pmo dashboard (`html-page`)
+- ✅ The pmo dashboard (`html-page`)
 
 ---
 
 <a id="uiux-panel"></a>
 ## 7 The screens
 
-`uiux-panel` · ❔ claimed
+`uiux-panel` · ✅ verified
 
 each screen as its picture, with the options that were tried behind it
 
 Drawn on 2026-12-08 with no options beside it. The owner has not seen it yet.
+
+**Proof**: owner reviewed pmo.html on 2026-12-10
 
 **Files** (1):
 
@@ -196,7 +208,7 @@ Drawn on 2026-12-08 with no options beside it. The owner has not seen it yet.
 <a id="goals-panel"></a>
 ## 8 The goals
 
-`goals-panel` · ❔ claimed
+`goals-panel` · ✅ verified
 
 each objective with its evals, and each task set with the evals that run on it
 
@@ -205,6 +217,8 @@ Three options were drawn on 2026-12-08 with the goals of a real project: a list 
 - Picked: the list. The owner then asked for two tabs, the list and the task sets, since a task set is in essence the goals it is tied to.
 - Both tabs use the same line for an eval: its mark, its name, its value against its target, and at the end what the other tab groups by.
 - What needs a look comes first in a group: missed, then not measured, then recorded, then met.
+
+**Proof**: owner reviewed pmo.html on 2026-12-10
 
 **Draws** (1):
 

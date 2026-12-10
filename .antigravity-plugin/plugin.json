@@ -1,0 +1,26 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "pmo",
+  "displayName": "pmo",
+  "version": "0.1.0",
+  "description": "Manage a project's plan, roadmap, issues, decisions and generated docs through pmo, and open the pmo dashboard.",
+  "logo": "assets/icon.svg",
+  "suggestedPrompts": [
+    "Where does this project stand right now?",
+    "Open the pmo dashboard",
+    "Show the open issues and what is left in the current checkpoint"
+  ],
+  "author": {
+    "name": "Jin Huang"
+  },
+  "homepage": "https://github.com/jinhuang712/pmo",
+  "repository": "https://github.com/jinhuang712/pmo",
+  "license": "MIT",
+  "keywords": [
+    "project-management",
+    "roadmap",
+    "features",
+    "issues",
+    "dashboard"
+  ]
+}

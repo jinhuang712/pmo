@@ -163,7 +163,7 @@ func TestPagesAndLeads(t *testing.T) {
 		{[]string{"add", "lead", "Another", "--in", "guide"}, "has one lead"},
 		{[]string{"add", "lead", "Another", "--in", "guide", "--id", "guide-other-lead"}, "has one lead"},
 		{[]string{"add", "lead", "--in", "readme"}, "lead may sit"},
-		{[]string{"add", "lead"}, "lead may sit"},
+		{[]string{"add", "lead"}, "path is required"},
 	} {
 		if r := p.pmo(c.args...); r.code != 1 || !strings.Contains(r.err, c.want) {
 			t.Errorf("%v: exit %d %q, want a refusal mentioning %q", c.args, r.code, r.err, c.want)
@@ -204,4 +204,68 @@ func (p *project) pmoInOK2(stdin string, args ...string) string {
 		p.t.Fatalf("pmo %v: exit %d\nstdout: %s\nstderr: %s", args, r.code, r.out, r.err)
 	}
 	return r.out
+}
+
+func TestPresetDocLeads(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	if !packedRun() {
+		p.pmoOK("upgrade")
+	}
+	p.add("design", "Keep IDs stable")
+	p.pmoOK("add", "module", "App", "--path", "app")
+	p.pmoOK("add", "design", "App stays fast", "--in", "app")
+	p.pmoOK("add", "checkpoint", "First", "--in", "app")
+	p.pmoOK("add", "checkpoint", "Main")
+	p.pmoOK("docs", "--write", "ROADMAP.md")
+
+	if out := p.pmoInOK2("How root [[keep-ids-stable]] fit together.\n", "add", "lead", "--path", "DESIGNS.md", "--body", "-"); out != "designs-lead  -  Lead\n" {
+		t.Fatalf("root designs lead printed %q", out)
+	}
+	if out := p.pmoInOK2("How app rules hang together.\n", "add", "lead", "--in", "app", "--path", "DESIGNS.md", "--body", "-"); out != "app-designs-lead  -  Lead\n" {
+		t.Fatalf("module designs lead printed %q", out)
+	}
+	if out := p.pmoInOK2("Now & Next orders.\n", "add", "lead", "--path", "ROADMAP.md", "--body", "-"); out != "roadmap-lead  -  Lead\n" {
+		t.Fatalf("roadmap lead printed %q", out)
+	}
+	p.pmoInOK("See [[designs-lead]] and [[app-designs-lead]].\n", "add", "doc", "Notes", "--path", "NOTES.md", "--body", "-")
+
+	// Relocating root preset docs with --dir moves both the doc and relative links targeting its lead.
+	p.pmoOK("docs", "--dir", "docs")
+	rootDesigns := p.read("docs/DESIGNS.md")
+	if !strings.Contains(rootDesigns, "# Designs\n\nHow root [Keep IDs stable](#keep-ids-stable) fit together.\n\n## Summary\n") {
+		t.Errorf("root docs/DESIGNS.md:\n%s", rootDesigns)
+	}
+	appDesigns := p.read("app/DESIGNS.md")
+	if !strings.Contains(appDesigns, "# Designs\n\nHow app rules hang together.\n\n## Summary\n") {
+		t.Errorf("app/DESIGNS.md:\n%s", appDesigns)
+	}
+	rootRoad := p.read("docs/ROADMAP.md")
+	wantRoad := "# Roadmap\n\nStatus: "
+	if i := strings.Index(rootRoad, wantRoad); i < 0 || !strings.Contains(rootRoad[i:], "\n\nNow & Next orders.\n\n## Summary\n") {
+		t.Errorf("docs/ROADMAP.md:\n%s", rootRoad)
+	}
+	notes := p.read("NOTES.md")
+	if !strings.Contains(notes, "[Lead](docs/DESIGNS.md)") || !strings.Contains(notes, "[Lead](app/DESIGNS.md)") {
+		t.Errorf("NOTES.md refs:\n%s", notes)
+	}
+
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"add", "lead", "--path", "DESIGNS.md"}, "has one lead"},
+		{[]string{"add", "lead", "--path", "DESIGNS.md", "--id", "other-designs-lead"}, "has one lead"},
+		{[]string{"add", "lead", "--in", "app", "--path", "DESIGNS.md"}, "has one lead"},
+		{[]string{"add", "lead", "--path", "BOGUS.md"}, "not a doc of the preset"},
+		{[]string{"add", "lead", "--in", "notes", "--path", "DESIGNS.md"}, "lead under a doc takes no path"},
+	} {
+		if r := p.pmo(c.args...); r.code != 1 || !strings.Contains(r.err, c.want) {
+			t.Errorf("%v: exit %d %q, want refusal mentioning %q", c.args, r.code, r.err, c.want)
+		}
+	}
+	if out := p.pmoOK("check"); out != "" {
+		t.Errorf("check reported reminders:\n%s", out)
+	}
+	p.pmoOK("render", "--check")
 }

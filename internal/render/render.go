@@ -147,7 +147,7 @@ func (g *gen) scopeDocs(scope string, all []index.Row) ([]File, error) {
 		}
 		name := g.x.DocPath(d.File, g.modulePath[scope])
 		g.current = name
-		text, err := g.kindDoc(d, parts)
+		text, err := g.kindDoc(d, scope, parts)
 		if err != nil {
 			return nil, err
 		}
@@ -197,27 +197,16 @@ type gen struct {
 	bodies   map[string]string
 	sections map[string][]index.Row // the sections under each parent
 	leads    map[string]index.Row   // the lead of each doc
+	docLeads map[[2]string]index.Row
 	out, in  map[string][]index.Edge
 }
 
 // newGen reads from the index what the docs are made of.
 func newGen(x *index.Index, p *preset.Preset, all []index.Row) (*gen, error) {
 	g := &gen{x: x, p: p, byID: map[string]index.Row{}, modulePath: map[string]string{},
-		sections: map[string][]index.Row{}, leads: map[string]index.Row{}}
+		sections: map[string][]index.Row{}, leads: map[string]index.Row{}, docLeads: map[[2]string]index.Row{}}
 	for _, r := range all {
-		g.byID[r.ID] = r
-		switch k, _ := p.Kind(r.Kind); k.Role {
-		case preset.RoleModule:
-			g.modulePath[r.ID] = r.Path
-		case preset.RoleSection:
-			g.sections[r.EParent] = append(g.sections[r.EParent], r)
-		case preset.RoleLead:
-			if _, have := g.leads[r.EParent]; !have {
-				g.leads[r.EParent] = r
-			}
-		case preset.RoleDoc, preset.RolePage:
-			// written as files of their own, and not held here
-		}
+		g.indexRow(p, r)
 	}
 	var err error
 	if g.bodies, err = x.Bodies(); err != nil {
@@ -229,6 +218,33 @@ func newGen(x *index.Index, p *preset.Preset, all []index.Row) (*gen, error) {
 	}
 	g.out, g.in = g.edges(links)
 	return g, nil
+}
+
+func (g *gen) indexRow(p *preset.Preset, r index.Row) {
+	g.byID[r.ID] = r
+	switch k, _ := p.Kind(r.Kind); k.Role {
+	case preset.RoleModule:
+		g.modulePath[r.ID] = r.Path
+	case preset.RoleSection:
+		g.sections[r.EParent] = append(g.sections[r.EParent], r)
+	case preset.RoleLead:
+		g.recordLead(r)
+	case preset.RoleDoc, preset.RolePage:
+		// written as files of their own, and not held here
+	}
+}
+
+func (g *gen) recordLead(r index.Row) {
+	if r.Path != "" {
+		key := [2]string{r.Module, r.Path}
+		if _, have := g.docLeads[key]; !have {
+			g.docLeads[key] = r
+		}
+		return
+	}
+	if _, have := g.leads[r.EParent]; !have {
+		g.leads[r.EParent] = r
+	}
 }
 
 // edges groups the links by the item they start at and the item they end at, in the order of a list of links:

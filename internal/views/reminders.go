@@ -140,18 +140,50 @@ func (f files) indexDocMember(p *preset.Preset, byID map[string]index.Row, r ind
 }
 
 func (f files) indexPresetDocRow(p *preset.Preset, x *index.Index, r index.Row, modPaths map[string]string) {
+	if r.Module != "" && modPaths[r.Module] == "" {
+		return
+	}
+	if k, ok := p.Kind(r.Kind); ok && k.Role == preset.RoleLead && r.Path != "" {
+		f.indexPresetLeadRow(p, x, r, modPaths)
+		return
+	}
 	d, _, ok := p.DocOf(r.Kind)
 	if !ok || (d.Plan && !slices.Contains(x.Writes(), d.File)) {
 		return
 	}
-	if r.Module != "" && modPaths[r.Module] == "" {
+	pPath := x.DocPath(d.File, modPaths[r.Module])
+	f.ensurePresetDocAnchors(pPath)[r.ID] = true
+}
+
+func (f files) indexPresetLeadRow(p *preset.Preset, x *index.Index, r index.Row, modPaths map[string]string) {
+	d, ok := p.DocByFile(r.Path)
+	if !ok {
 		return
 	}
 	pPath := x.DocPath(d.File, modPaths[r.Module])
+	f.setDocFolder(r.ID, pPath)
+	if d.Plan && !slices.Contains(x.Writes(), d.File) {
+		return
+	}
+	anchors := f.ensurePresetDocAnchors(pPath)
+	for a := range store.ExtractAnchors(f.bodies[r.ID]) {
+		anchors[a] = true
+	}
+}
+
+func (f files) setDocFolder(id, docPath string) {
+	if dir := path.Dir(docPath); dir == "." {
+		f.folders[id] = ""
+	} else {
+		f.folders[id] = dir
+	}
+}
+
+func (f files) ensurePresetDocAnchors(pPath string) map[string]bool {
 	if f.presetDocs[pPath] == nil {
 		f.presetDocs[pPath] = map[string]bool{}
 	}
-	f.presetDocs[pPath][r.ID] = true
+	return f.presetDocs[pPath]
 }
 
 func findOwnerDoc(p *preset.Preset, byID map[string]index.Row, r index.Row) string {

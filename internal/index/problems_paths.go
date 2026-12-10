@@ -22,19 +22,68 @@ func (x checker) oneProblems() []Problem {
 }
 
 // secondOnes finds the items of the kind that come after the first of that kind under their parent.
+// Leads of preset docs are unique per (module, preset doc file) rather than per parent.
 func (x checker) secondOnes(kind string) []Problem {
-	held := x.childrenOfKind(kind)
+	if k, ok := x.p.Kind(kind); ok && k.Role == preset.RoleLead {
+		return x.secondLeads(kind)
+	}
+	return x.secondByKey(x.childrenOfKind(kind), func(r Row) (string, string) { return r.Parent, r.Parent })
+}
+
+func (x checker) secondByKey(held []Row, keyFn func(Row) (key, label string)) []Problem {
+	kind := ""
+	if len(held) > 0 {
+		kind = held[0].Kind
+	}
 	first := map[string]string{}
 	var out []Problem
 	for _, r := range held {
-		if f, ok := first[r.Parent]; ok {
-			out = append(out, Problem{ID: r.ID, Code: CodeOnePerParent, Preset: true,
-				Message: fmt.Sprintf("%s has one %s, and %s is the first", r.Parent, kind, f)})
+		key, label := keyFn(r)
+		if key == "" {
 			continue
 		}
-		first[r.Parent] = r.ID
+		if f, ok := first[key]; ok {
+			out = append(out, Problem{ID: r.ID, Code: CodeOnePerParent, Preset: true,
+				Message: fmt.Sprintf("%s has one %s, and %s is the first", label, kind, f)})
+			continue
+		}
+		first[key] = r.ID
 	}
 	return out
+}
+
+func (x checker) secondLeads(kind string) []Problem {
+	var docHeld, presetHeld []Row
+	for _, r := range x.rows {
+		if r.Kind != kind {
+			continue
+		}
+		if r.Parent != "" && !x.isModuleRow(r.Parent) {
+			docHeld = append(docHeld, r)
+		} else if r.Path != "" {
+			presetHeld = append(presetHeld, r)
+		}
+	}
+	byParentRank := func(a, b Row) int {
+		return cmp.Or(strings.Compare(a.Parent, b.Parent), strings.Compare(a.Rank, b.Rank), strings.Compare(a.ID, b.ID))
+	}
+	slices.SortFunc(docHeld, byParentRank)
+	slices.SortFunc(presetHeld, func(a, b Row) int {
+		return cmp.Or(strings.Compare(a.Module, b.Module), strings.Compare(a.Path, b.Path), strings.Compare(a.Rank, b.Rank), strings.Compare(a.ID, b.ID))
+	})
+	out := x.secondByKey(docHeld, func(r Row) (string, string) { return r.Parent, r.Parent })
+	return append(out, x.secondByKey(presetHeld, func(r Row) (string, string) {
+		label := r.Path
+		if r.Module != "" {
+			label = r.Module + " " + r.Path
+		}
+		return r.Module + "\x00" + r.Path, label
+	})...)
+}
+
+func (x checker) isModuleRow(id string) bool {
+	k, ok := x.at[id]
+	return ok && x.rows[k].Kind == x.p.KindOfRole(preset.RoleModule)
 }
 
 // childrenOfKind gives the items of the kind that name a parent, by parent, rank and ID.
@@ -54,11 +103,13 @@ func (x checker) childrenOfKind(kind string) []Row {
 // heldPath is an item that holds a path.
 type heldPath struct{ id, path, kind string }
 
-// heldPaths gives the items that hold a path, by ID.
+// heldPaths gives the items that hold a path of a file or module, by ID. Preset-doc leads
+// name the doc they introduce rather than owning a file of their own.
 func (x checker) heldPaths() []heldPath {
 	var items []heldPath
+	leadKind := x.p.KindOfRole(preset.RoleLead)
 	for _, r := range x.rows {
-		if r.Path != "" {
+		if r.Path != "" && r.Kind != leadKind {
 			items = append(items, heldPath{r.ID, r.Path, r.Kind})
 		}
 	}

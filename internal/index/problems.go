@@ -241,9 +241,9 @@ func (x checker) parentAt(i int) int {
 }
 
 type itemFacts struct {
-	id, kind, title, status, from, proof, priority, class, effort, target, value, result, rank, path, parentKind string
-	kdepth                                                                                                       int
-	hasParent                                                                                                    bool
+	id, kind, title, status, from, proof, priority, class, effort, target, value, result, rank, path, parent, parentKind string
+	kdepth                                                                                                               int
+	hasParent                                                                                                            bool
 }
 
 // factsOf gives what the rules of an item look at: its fields, the kind of its parent, and its depth in the chain
@@ -251,7 +251,7 @@ type itemFacts struct {
 func (x checker) factsOf(r Row) itemFacts {
 	f := itemFacts{id: r.ID, kind: r.Kind, title: r.Title, status: r.Status, from: r.From, proof: r.Proof,
 		priority: r.Priority, class: r.Class, effort: r.Effort, target: r.Target, value: r.Value, result: r.Result,
-		rank: r.Rank, path: r.Path}
+		rank: r.Rank, path: r.Path, parent: r.Parent}
 	if r.Placed() {
 		f.kdepth = r.KDepth
 	}
@@ -327,6 +327,9 @@ func (x checker) fieldProblems(kind preset.Kind, f itemFacts) []codeMsg {
 	}
 	out = append(out, x.sideProblems(f)...)
 	out = append(out, x.attributeProblems(kind, f)...)
+	if kind.Role == preset.RoleLead {
+		return append(out, x.leadPathProblems(f)...)
+	}
 	switch {
 	case kind.Path && f.path == "":
 		out = append(out, codeMsg{CodeMissingField, "path is required"})
@@ -334,6 +337,33 @@ func (x checker) fieldProblems(kind preset.Kind, f itemFacts) []codeMsg {
 		out = append(out, codeMsg{CodeBadField, fmt.Sprintf("kind %s takes no path", kind.Name)})
 	}
 	return out
+}
+
+// leadPathProblems checks that a lead under a doc has no path, and a lead at the root or under a module names a preset doc.
+func (x checker) leadPathProblems(f itemFacts) []codeMsg {
+	if f.parentKind == x.p.KindOfRole(preset.RoleDoc) {
+		if f.path != "" {
+			return []codeMsg{{CodeBadField, "lead under a doc takes no path"}}
+		}
+		return nil
+	}
+	if f.parent != "" && !f.hasParent {
+		return nil
+	}
+	if f.parentKind != "" && f.parentKind != x.p.KindOfRole(preset.RoleModule) {
+		return nil
+	}
+	return x.presetDocPathProblems(f.path)
+}
+
+func (x checker) presetDocPathProblems(path string) []codeMsg {
+	if path == "" {
+		return []codeMsg{{CodeMissingField, "path is required"}}
+	}
+	if _, ok := x.p.DocByFile(path); !ok {
+		return []codeMsg{{CodeBadField, fmt.Sprintf("lead path %q is not a doc of the preset (%s)", path, strings.Join(x.p.DocFiles(), ", "))}}
+	}
+	return nil
 }
 
 // linkProblems finds the links that the preset does not allow between the kinds of their ends.

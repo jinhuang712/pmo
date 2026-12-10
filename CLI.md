@@ -58,7 +58,7 @@ Creates an item with the first status of the preset.
 
 | Flag | Does |
 |---|---|
-| `--id <id>` | gives it that ID. Without it, the ID is made from the title: lowercase words without their accents, joined by hyphens, cut at a word to at most 40 characters. A `section` or a `lead` gets the ID of its doc in front, as `import` gives it |
+| `--id <id>` | gives it that ID. Without it, the ID is made from the title: lowercase words without their accents, joined by hyphens, cut at a word to at most 40 characters. A `section` or a `lead` gets the ID of its doc in front, as `import` gives it; a preset-doc `lead` (`--path <FILE>`) gets `<doc>-lead` or `<module>-<doc>-lead` |
 | `--in <id>` | puts it under that item. Without it, the item sits at the root |
 | `--before <id>` · `--after <id>` | puts it next to that sibling. Without either, it goes last |
 | `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--proof <text>` · `--summary <text>` · `--path <p>` | set the field |
@@ -472,7 +472,7 @@ One preset is built in. It is data in one place of the code, and no command read
 | `module` | nothing | a `path` | a folder for the docs of its items |
 | `doc` | a `module`, or nothing | a `path` | the file at its `path` |
 | `page` | a `module`, or nothing | a `path` | the file at its `path`, with no title heading |
-| `lead` | a `doc`, one for each | | the text before the title of its doc |
+| `lead` | a `doc`, a `module` or nothing | a preset-doc `path` when outside a `doc` | before the title of a `doc`, or after the legends of a preset doc |
 | `section` | a `doc`, a `page` or a `section`, to 5 levels | | a heading in its doc |
 | `objective` | a `module`, or nothing | | none: part of the plan |
 | `eval` | an `objective`, a `module` or nothing | a target, a value and a result | none: part of the plan |
@@ -529,7 +529,7 @@ The class is the type of a feature: a `magical` one is why people choose the pro
 - **A `doc` item is a doc someone wrote**: its title is the heading of level 1, its body is the text under it, and each `section` under it is a heading with its own body, one level deeper for each level of nesting. A section shows no ID line and no status. It carries an anchor with its ID, so a reference can point at it.
 - **An anchor stands above its heading**, so that a jump on a GitHub page shows the heading under the bar that GitHub keeps on top.
 - **A `page` is a doc with no title heading**, such as a README that opens with a banner. Its title is its name in a list and is not written. Its body comes first, and its sections start at level 2.
-- **A `lead` is the text before the title of a doc**, such as a comment. It has no heading.
+- **A `lead` is the text outside the items of a doc**: before the title of a handwritten `doc` (such as a comment), or right after the legends of a preset doc such as `DESIGNS.md`, `ROADMAP.md` or `GOALS.md` (`--path <FILE>`, at root or under a `module`, one per doc per scope). It has no heading.
 - **Front matter stays first.** When a file's first text is a block between two `---` lines, the generated comment is written after that block and not before it.
 - **An item's line under its heading** shows its ID, status, priority, class, effort and tags, each only when it has one.
 - **A title, a summary and a proof are text.** What looks like Markdown in them is shown as it was typed, and a part between backticks is code. The title of a `doc` or a `section` is Markdown, as its body is.

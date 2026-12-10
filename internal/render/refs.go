@@ -59,11 +59,22 @@ func (g *gen) fileOf(r index.Row) string {
 		return ""
 	case k.IsDocFile():
 		return r.Path
-	case k.Role == preset.RoleSection || k.Role == preset.RoleLead:
+	case k.Role == preset.RoleSection || (k.Role == preset.RoleLead && r.Path == ""):
 		return g.docOfSection(r)
+	case k.Role == preset.RoleLead && r.Path != "":
+		if d, ok := g.p.DocByFile(r.Path); ok {
+			return g.presetDocFile(r, d)
+		}
+		return ""
 	}
-	d, _, ok := g.p.DocOf(r.Kind)
-	if !ok || !Written(g.x, d) {
+	if d, _, ok := g.p.DocOf(r.Kind); ok {
+		return g.presetDocFile(r, d)
+	}
+	return ""
+}
+
+func (g *gen) presetDocFile(r index.Row, d preset.Doc) string {
+	if !Written(g.x, d) {
 		// a doc of the plan that is not written has no file to link to
 		return ""
 	}

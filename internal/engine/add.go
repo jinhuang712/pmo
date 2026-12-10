@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"path"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -217,6 +218,9 @@ func assign(it *store.Item, field, value string) error {
 func (e *Engine) chooseItemID(m *store.Model, x *index.Index, sp Add, title, parent string) (string, error) {
 	k, _ := e.p.Kind(sp.Kind)
 	owner := ownerDoc(e.p, m, parent)
+	if k.Role == preset.RoleLead && owner == "" {
+		return e.choosePresetLeadID(m, x, sp, title, parent)
+	}
 	if sp.ID != "" || owner == "" || (k.Role != preset.RoleSection && k.Role != preset.RoleLead) {
 		return chooseID(x, title, sp.ID)
 	}
@@ -235,6 +239,48 @@ func (e *Engine) chooseItemID(m *store.Model, x *index.Index, sp Add, title, par
 		return "", fail("%v; pass --id <id> with another name", err)
 	}
 	return id, nil
+}
+
+func (e *Engine) choosePresetLeadID(m *store.Model, x *index.Index, sp Add, title, parent string) (string, error) {
+	if sp.Path == "" {
+		return chooseID(x, title, sp.ID)
+	}
+	if have := presetLeadOf(m, sp.Kind, parent, sp.Path); have != "" {
+		scope := sp.Path
+		if parent != "" {
+			scope = parent + " " + sp.Path
+		}
+		return "", fail("%s has one lead, %s, and a doc has at most one", scope, have)
+	}
+	if sp.ID != "" {
+		return chooseID(x, title, sp.ID)
+	}
+	stem := strings.TrimSuffix(sp.Path, path.Ext(sp.Path))
+	word := store.Words(stem)
+	if word == "" {
+		return chooseID(x, title, sp.ID)
+	}
+	base, keep := word+"-"+leadWord, 0
+	if parent != "" {
+		base, keep = parent+"-"+base, utf8.RuneCountInString(parent)+1
+	}
+	id := cutKeeping(base, store.MaxIDLen, keep)
+	if !store.ValidID(id) {
+		return "", fail("no ID can be made from %q; pass --id <id> (%s)", sp.Path, store.IDRules)
+	}
+	if err := checkFree(x, id, ""); err != nil {
+		return "", fail("%v; pass --id <id> with another name", err)
+	}
+	return id, nil
+}
+
+func presetLeadOf(m *store.Model, kind, parent, docPath string) string {
+	for _, id := range m.IDs() {
+		if it := m.Items[id]; it.Kind == kind && it.Parent == parent && it.Path == docPath {
+			return id
+		}
+	}
+	return ""
 }
 
 // leadOf finds the lead that a doc has, by the kind of leads, or "" when it has none.

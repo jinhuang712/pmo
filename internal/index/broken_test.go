@@ -158,21 +158,19 @@ var brokenCases = []struct {
 	}, []string{
 		"* l1  more-than-one  d has one lead, and l0 is the first",
 		"* l2  more-than-one  d has one lead, and l0 is the first",
-		"* l3  bad-place  lead may sit at under doc",
 		"  l3  missing-parent  parent ghost names no item; shown at the root",
 		"* l3  more-than-one  ghost has one lead, and l4 is the first",
-		"* l4  bad-place  lead may sit at under doc",
 		"  l4  missing-parent  parent ghost names no item; shown at the root",
 	}},
 	{"items out of place", func(m *store.Model) {
-		m.Items["f1"].Parent, m.Items["s2"].Parent, m.Items["l1"].Parent = "d", "m", ""
+		m.Items["f1"].Parent, m.Items["s2"].Parent, m.Items["l1"].Parent = "d", "m", "s1"
 		m.Put(&store.Item{ID: "f3", Kind: "feature", Title: "F3", Parent: "f2", Rank: "a", Status: "idea"})
 		m.Put(&store.Item{ID: "f4", Kind: "feature", Title: "F4", Parent: "f3", Rank: "a", Status: "idea"})
 		m.Put(&store.Item{ID: "t2", Kind: "task", Title: "T2", Parent: "s1", Rank: "a", Status: "idea"})
 	}, []string{
 		"* f1  bad-place  feature may sit at the root or under feature or module, to 3 levels",
 		"* f4  bad-place  feature may sit at the root or under feature or module, to 3 levels",
-		"* l1  bad-place  lead may sit at under doc",
+		"* l1  bad-place  lead may sit at the root or under doc or module",
 		"* s2  bad-place  section may sit at under doc or page or section, to 5 levels",
 		"* t2  bad-place  task may sit at the root or under any item but module, doc, section",
 	}},

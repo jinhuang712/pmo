@@ -136,7 +136,7 @@ var V1 = &Preset{
 		{Name: "module", Role: RoleModule, Path: true},
 		{Name: "doc", Role: RoleDoc, Under: []string{"module"}, Path: true},
 		{Name: "page", Role: RolePage, Under: []string{"module"}, Path: true},
-		{Name: "lead", Role: RoleLead, Under: []string{"doc"}, NeedsParent: true, OnePerParent: true},
+		{Name: "lead", Role: RoleLead, Under: []string{"doc", "module"}, NeedsParent: false, OnePerParent: true},
 		{Name: "section", Role: RoleSection, Under: []string{"doc", "page", "section"}, NeedsParent: true, MaxDepth: 5},
 		{Name: "objective", Under: []string{"module"}, Unnumbered: true},
 		{Name: "eval", Under: []string{"objective", "module"}, Unnumbered: true, Eval: true,
@@ -409,6 +409,25 @@ func (p *Preset) DocOf(kind string) (Doc, Part, bool) {
 		}
 	}
 	return Doc{}, Part{}, false
+}
+
+// DocByFile returns the doc of the preset with the given file name.
+func (p *Preset) DocByFile(file string) (Doc, bool) {
+	for _, d := range p.Docs {
+		if d.File == file {
+			return d, true
+		}
+	}
+	return Doc{}, false
+}
+
+// DocFiles lists the file names of the docs of the preset in order.
+func (p *Preset) DocFiles() []string {
+	out := make([]string, len(p.Docs))
+	for i, d := range p.Docs {
+		out[i] = d.File
+	}
+	return out
 }
 
 // KindOfRole returns the kind that has the role, or "" when none has.

@@ -11,34 +11,54 @@ import (
 )
 
 // kindDoc writes a doc that shows the trees of kinds, such as DESIGNS.md or UIUX.md.
-func (g *gen) kindDoc(d preset.Doc, parts []part) (string, error) {
+func (g *gen) kindDoc(d preset.Doc, scope string, parts []part) (string, error) {
 	blocks := append([]string{Banner, "# " + d.Title}, g.legends(d.Parts[0])...)
-	multi := len(d.Parts) > 1
-	if !multi {
+	if body := g.docLeadBody(scope, d.File); body != "" {
+		blocks = append(blocks, body)
+	}
+	if len(d.Parts) == 1 {
 		blocks = append(blocks, "## Summary")
 	}
 	for _, pt := range parts {
-		roots := forest(pt.rows)
-		label := d.Title
-		if multi {
-			label = pt.Title
-			blocks = append(blocks, "## "+pt.Title)
+		more, err := g.kindPart(d, pt)
+		if err != nil {
+			return "", err
 		}
-		outline := roots
-		if pt.ByTag {
-			outline = byTag(roots)
-		}
-		blocks = append(blocks, g.summary(label, outline))
-		for _, n := range roots {
-			blocks = append(blocks, "---")
-			sec, err := g.section(n, 1, headingOffset(d))
-			if err != nil {
-				return "", err
-			}
-			blocks = append(blocks, sec...)
-		}
+		blocks = append(blocks, more...)
 	}
 	return strings.Join(blocks, "\n\n") + "\n", nil
+}
+
+func (g *gen) docLeadBody(scope, file string) string {
+	lead, ok := g.docLeads[[2]string{scope, file}]
+	if !ok || g.bodies[lead.ID] == "" {
+		return ""
+	}
+	return g.expandRefs(g.bodies[lead.ID])
+}
+
+func (g *gen) kindPart(d preset.Doc, pt part) ([]string, error) {
+	var blocks []string
+	roots := forest(pt.rows)
+	label := d.Title
+	if len(d.Parts) > 1 {
+		label = pt.Title
+		blocks = append(blocks, "## "+pt.Title)
+	}
+	outline := roots
+	if pt.ByTag {
+		outline = byTag(roots)
+	}
+	blocks = append(blocks, g.summary(label, outline))
+	for _, n := range roots {
+		blocks = append(blocks, "---")
+		sec, err := g.section(n, 1, headingOffset(d))
+		if err != nil {
+			return nil, err
+		}
+		blocks = append(blocks, sec...)
+	}
+	return blocks, nil
 }
 
 // headingOffset is how many levels deeper the items of a doc with several parts are headed.

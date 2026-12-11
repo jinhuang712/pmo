@@ -180,7 +180,7 @@ Looked at in a narrow Chrome window only, and not on a phone.
 
 **Delivered by** (1):
 
-- ⬜ Real-world install, multi-browser dashboard, and goal evals (`real-world-adoption-v0-1-4`)
+- 💭 Others can use it (`others-can-use`)
 
 **Draws** (1):
 
@@ -272,7 +272,7 @@ As built:
 
 **Delivered by** (1):
 
-- ⬜ Real-world install, multi-browser dashboard, and goal evals (`real-world-adoption-v0-1-4`)
+- ✅ Real-world install, multi-browser dashboard, and goal evals (`real-world-adoption-v0-1-4`)
 
 **Draws** (1):
 

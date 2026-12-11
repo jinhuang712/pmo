@@ -307,10 +307,11 @@ pmo refuses only what corrupts the store, and leaves how people and agents work 
 
 Broken structure, invalid kinds or bad references fail loudly. Missing proofs, unscheduled agreed features or stale docs surface as reminders (pmo reminds and does not block (`remind-not-block`), pmo informs, and how an agent works with the user is theirs (`informs-only`)), never as workflow locks or instructions telling an agent how to talk to a person.
 
-**Shaped by** (2):
+**Shaped by** (3):
 
 - pmo reminds and does not block (`remind-not-block`)
 - pmo informs, and how an agent works with the user is theirs (`informs-only`)
+- Expose raw missing-field counts and reuse standing tasksets instead of required-field enforcement (`honest-missing-fields-over-enforcement`)
 
 ---
 
@@ -349,9 +350,10 @@ Continuous tempo metrics — commits since the store was last updated, how long 
 
 Expose raw counts, timestamps and fixed disjoint age gradients (`≤3d`, `4–7d`, `8–14d`, `15–30d`, `>30d`) in `pmo summary` and `pmo inbox` without filtering or lecturing so the runtime agent judges what is unusual in context.
 
-**Shaped by** (1):
+**Shaped by** (2):
 
 - Expose raw facts and 5-bucket age gradients instead of guessed thresholds (`no-guessed-thresholds`)
+- Expose raw missing-field counts and reuse standing tasksets instead of required-field enforcement (`honest-missing-fields-over-enforcement`)
 
 ---
 
@@ -385,6 +387,7 @@ Keep built-in hints generic; drive project-specific test suites and semantic mod
 - Pass state is tracked per target (`(item, taskset)`), never globally, so reusing a `taskset` across features or checkpoints always starts fresh.
 - Never hardcode project-specific checklists into `pmo`; surface unpassed `taskset`s via contextual hints on closing transitions and report skipped ones calmly in `pmo check`.
 
-**Shaped by** (1):
+**Shaped by** (2):
 
 - Tasksets act as reusable verification gates on any work item or road stop, with per-link pass state and optional standing scope by kind (`taskset-gates-and-standing-checks`)
+- Expose raw missing-field counts and reuse standing tasksets instead of required-field enforcement (`honest-missing-fields-over-enforcement`)

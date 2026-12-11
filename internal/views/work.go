@@ -49,13 +49,7 @@ func UnplannedSet(x *index.Index, p *preset.Preset) (map[string]bool, error) {
 
 func (r *road) unplannedSet(rows []index.Row) map[string]bool {
 	work := r.p.WorkKinds()
-	classes := r.p.ClassKinds()
-	group := map[string]bool{}
-	for _, row := range rows {
-		if slices.Contains(classes, row.Kind) && row.EParent != "" {
-			group[row.EParent] = true
-		}
-	}
+	group := featureGroups(r.p, rows)
 	out := map[string]bool{}
 	for _, row := range rows {
 		if slices.Contains(work, row.Kind) && !group[row.ID] && !r.delivered(row) {

@@ -25,6 +25,9 @@ func (c *call) helpText() string {
 	}
 	var out strings.Builder
 	fmt.Fprintf(&out, "%s\n\n%s\n\n", strings.TrimSpace("usage: pmo "+c.name+" "+commands[at].args), commands[at].help)
+	if commands[at].detail != "" {
+		fmt.Fprintf(&out, "%s\n\n", commands[at].detail)
+	}
 	c.fs.VisitAll(func(f *flag.Flag) {
 		dash := "--"
 		if len(f.Name) == 1 {

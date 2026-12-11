@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -189,6 +190,12 @@ func TestASettingThatAsksForNoDocIsAProblem(t *testing.T) {
 	if r := p.pmo("docs", "--no-write", "NOPE.md"); r.code != 2 || !strings.Contains(r.err, "NOPE.md is not a doc of the plan") {
 		t.Errorf("docs --no-write of a name the settings do not hold: %+v", r)
 	}
+	// A stray write setting containing a comma can still be removed verbatim.
+	commaStore := head + "\n\nwrite: notes,old.md\n" + rest
+	p.write("project.pmo", commaStore)
+	if got := p.pmoOK("docs", "--no-write", "notes,old.md"); got != "notes,old.md  not written  no doc of the plan\n" {
+		t.Errorf("docs --no-write literal comma stray setting: %q", got)
+	}
 }
 
 func TestMethodDocsOutputDir(t *testing.T) {
@@ -229,4 +236,44 @@ func TestMethodDocsOutputDir(t *testing.T) {
 	if got := p.pmoOK("check"); got != "" {
 		t.Errorf("check: %q", got)
 	}
+}
+
+func TestDocsRepeatableWriteFlags(t *testing.T) {
+	t.Parallel()
+	p := planProject(t)
+	if !packedRun() {
+		p.pmoOK("upgrade")
+	}
+	out := p.pmoOK("docs", "--write", "GOALS.md", "--write", "FEATURES.md", "--write", "ROADMAP.md")
+	wantLines(t, out,
+		"GOALS.md     written      the project asked for it",
+		"FEATURES.md  written      the project asked for it",
+		"ROADMAP.md   written      the project asked for it",
+	)
+	for _, f := range []string{"GOALS.md", "FEATURES.md", "ROADMAP.md"} {
+		if !p.exists(f) {
+			t.Errorf("%s was not written", f)
+		}
+	}
+	var arr []struct {
+		File    string `json:"file"`
+		Written bool   `json:"written"`
+	}
+	if err := json.Unmarshal([]byte(p.pmoOK("docs", "--write", "GOALS.md,ROADMAP.md", "--json")), &arr); err != nil || len(arr) != 2 || !arr[0].Written || !arr[1].Written {
+		t.Errorf("comma-separated --write --json: err=%v %+v", err, arr)
+	}
+	before := p.storeText()
+	if r := p.pmo("docs", "--write", "RELEASES.md", "--write", "NOPE.md"); r.code != 2 || p.storeText() != before || p.exists("RELEASES.md") {
+		t.Errorf("invalid repeatable --write must fail atomically: %+v", r)
+	}
+	unw := p.pmo("docs", "--no-write", "GOALS.md", "--no-write", "FEATURES.md", "--no-write", "ROADMAP.md")
+	if unw.code != 0 || !strings.Contains(unw.err, "removed GOALS.md") || !strings.Contains(unw.err, "removed FEATURES.md") || !strings.Contains(unw.err, "removed ROADMAP.md") {
+		t.Errorf("repeatable --no-write: %+v", unw)
+	}
+	for _, f := range []string{"GOALS.md", "FEATURES.md", "ROADMAP.md"} {
+		if p.exists(f) {
+			t.Errorf("%s was not removed", f)
+		}
+	}
+	p.pmoOK("render", "--check")
 }

@@ -204,17 +204,20 @@ func (r *road) rules(rows []index.Row, f files, was past) []rule {
 	return []rule{
 		{"verified with no proof", func(row index.Row) bool { return r.unproven(row) && !was.cameIn(row.ID, r.p.DoneStatus) }},
 		{"a checkpoint is verified and something it delivers is not", func(row index.Row) bool { return r.early(row, was) }},
-		{"verified while an eval that must pass has not", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.unmetEval(row.ID) }},
+		{"verified while an eval that must pass has not", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.unmetEvalAtClosure(row, was) }},
+		{"an eval that must pass regressed after verification", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.regressedEval(row, was) }},
 		{"verified while a required taskset has not passed", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.unpassedTaskset(row, was) }},
 		{"verified while something it waits for is not", r.ahead},
 		{"an eval has a result and no proof", func(row index.Row) bool { return row.Result != "" && row.Proof == "" }},
 		{"a feature is agreed and no checkpoint delivers it", r.offRoad(rows)},
+		{"delivered by more than one checkpoint in the same module", r.multiDelivered},
 		{"a feature is being built and its screen has no picked option", r.unpicked},
 		{"halted with no open blocker", func(row index.Row) bool { return row.Status == stageHalted && !r.blocked(row.ID) }},
 		{"scope names a path that was not found", func(row index.Row) bool { return len(row.Scopes) > 0 && fileGone(f.dir, row.Scopes) }},
 		{"a file that hangs on the item is missing", func(row index.Row) bool { return fileGone(f.dir, row.Files) }},
 		{"the body links to a file that is missing", func(row index.Row) bool { return f.linkGone(row.ID) }},
 		{"the body links to a heading or anchor that is missing", func(row index.Row) bool { return f.anchorGone(row.ID) }},
+		{"tag duplicates the item's own field value", r.redundantTag},
 	}
 }
 

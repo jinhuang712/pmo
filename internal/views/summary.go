@@ -38,7 +38,16 @@ type Scope struct {
 	Attention *AttentionSummary `json:"attention,omitempty"`
 	Kinds     []KindCounts      `json:"kinds"`
 	Unplanned int               `json:"unplanned,omitempty"`
+	Missing   *MissingSummary   `json:"missing,omitempty"`
 	Open      []OpenItem        `json:"open"`
+}
+
+// MissingSummary counts open leaf work items lacking optional planning metadata.
+type MissingSummary struct {
+	Effort   int `json:"effort,omitempty"`
+	Priority int `json:"priority,omitempty"`
+	Class    int `json:"class,omitempty"`
+	Tags     int `json:"tags,omitempty"`
 }
 
 // AttentionSummary counts halted items, missed evals, active building, claimed, or explicitly noted non-closed items without reading git history.
@@ -167,7 +176,40 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 	sc.Questions = s.questions(rows)
 	sc.Attention = s.attentionCount(rows)
 	sc.Unplanned = s.unplannedOpen(rows)
+	sc.Missing = missingSummary(s.p, rows, s.groups)
 	return sc
+}
+
+func missingSummary(p *preset.Preset, rows []index.Row, groups map[string]bool) *MissingSummary {
+	work := p.WorkKinds()
+	classes := p.ClassKinds()
+	var m MissingSummary
+	for _, r := range rows {
+		if r.Status != "" && !p.IsClosed(r.Status) && !groups[r.ID] {
+			countRowMissing(&m, r, work, classes)
+		}
+	}
+	if m == (MissingSummary{}) {
+		return nil
+	}
+	return &m
+}
+
+func countRowMissing(m *MissingSummary, r index.Row, work, classes []string) {
+	if slices.Contains(classes, r.Kind) && r.Effort == "" {
+		m.Effort++
+	}
+	if slices.Contains(work, r.Kind) {
+		if r.Priority == "" {
+			m.Priority++
+		}
+		if len(r.Tags) == 0 {
+			m.Tags++
+		}
+	}
+	if r.Kind == "issue" && r.Class == "" {
+		m.Class++
+	}
 }
 
 func (s *summarizer) isMissedEval(r index.Row) bool {

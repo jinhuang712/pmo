@@ -96,11 +96,11 @@ func TestBoard(t *testing.T) {
 func TestSummary(t *testing.T) {
 	t.Parallel()
 	p := viewsProject(t)
-	want := filepath.Base(p.dir) + "\n  checkpoint: no checkpoints\n  attention: 1 building (run pmo inbox)\n  feature: 1 idea\n  bug: 1 building\n  task: 1 agreed\n  unplanned: 3 open\n  open P0/P1:\n    it-crashes  P1  building  It crashes\n\n" +
+	want := filepath.Base(p.dir) + "\n  checkpoint: no checkpoints\n  attention: 1 building (run pmo inbox)\n  feature: 1 idea\n  bug: 1 building\n  task: 1 agreed\n  unplanned: 3 open\n  missing: 1 feature without effort · 1 without priority · 3 untagged\n  open P0/P1:\n    it-crashes  P1  building  It crashes\n\n" +
 		"App [app]\n  checkpoint: 🟨 2 Second checkpoint [second-checkpoint] — implementation, 1 of 3 delivered items verified\n" +
-		"  attention: 1 building (run pmo inbox)\n  feature: 1 idea · 1 agreed · 1 building · 1 verified\n  checkpoint: 1 building · 1 verified\n  issue: 1 idea\n  unplanned: 2 open\n  open P0/P1:\n" +
+		"  attention: 1 building (run pmo inbox)\n  feature: 1 idea · 1 agreed · 1 building · 1 verified\n  checkpoint: 1 building · 1 verified\n  issue: 1 idea\n  unplanned: 2 open\n  missing: 1 without priority · 1 issue without class · 3 untagged\n  open P0/P1:\n" +
 		"    push-back  P0  building  Push back\n    it-is-slow  P0  idea  It is slow\n    keep-the-context  P1  agreed  Keep the context\n\n" +
-		"Lib [lib]\n  checkpoint: none open\n  feature: 1 specced\n  checkpoint: 1 verified\n  unplanned: 1 open\n  open P0/P1:\n    lib-feature  P1  specced  Lib feature\n"
+		"Lib [lib]\n  checkpoint: none open\n  feature: 1 specced\n  checkpoint: 1 verified\n  unplanned: 1 open\n  missing: 1 untagged\n  open P0/P1:\n    lib-feature  P1  specced  Lib feature\n"
 	if got := p.pmoOK("summary"); got != want {
 		t.Errorf("summary:\n%s\nwant:\n%s", got, want)
 	}
@@ -115,6 +115,7 @@ func TestSummary(t *testing.T) {
 			State      string
 			Checkpoint *struct{ Delivered, Done int }
 			Kinds      []struct{ Kind string }
+			Missing    *struct{ Effort, Priority, Class, Tags int }
 			Open       []struct{ ID string }
 		}
 	}
@@ -123,6 +124,9 @@ func TestSummary(t *testing.T) {
 	}
 	if app := s.Scopes[1]; app.Module != "app" || app.State != "open" || app.Checkpoint == nil || app.Checkpoint.Delivered != 3 || app.Checkpoint.Done != 1 || len(app.Open) != 3 {
 		t.Errorf("app: %+v", app)
+	}
+	if appM := s.Scopes[1].Missing; appM == nil || appM.Effort != 0 || appM.Priority != 1 || appM.Class != 1 || appM.Tags != 3 {
+		t.Errorf("app missing: %+v", appM)
 	}
 	if r := p.pmo("summary", "--in", "push-back"); r.code != 1 || !strings.Contains(r.err, "a module") {
 		t.Errorf("--in a feature: exit %d %q", r.code, r.err)
@@ -156,6 +160,36 @@ func TestMatrix(t *testing.T) {
 	}
 	if err := json.Unmarshal([]byte(p.pmoOK("matrix", "--json")), &m); err != nil || m.Open != 5 || m.Rated != 4 || m.Cells["magical"]["M"][0] != "keep-the-context" {
 		t.Errorf("matrix --json: %v %+v", err, m)
+	}
+}
+
+func TestMatrixAndSummaryExcludeParentFeatureGroups(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add module "App" --id app --path docs/app
+add feature "Elements" --id elements --in app
+add feature "Line" --id line-feat --in elements --effort S --priority P1 --tag ui
+add feature "Box" --id box-feat --in elements --effort M --priority P2 --tag ui
+add feature "Done group" --id done-feat --in app --status verified --proof TestDone
+`, "batch")
+	got := p.pmoOK("matrix")
+	if !strings.HasSuffix(got, "2 open features, 2 with an effort\n") || strings.Contains(got, "elements") {
+		t.Errorf("matrix included parent group:\n%s", got)
+	}
+	if sub := p.pmoOK("matrix", "--in", "elements"); !strings.HasSuffix(sub, "2 open features, 2 with an effort\n") || strings.Contains(sub, "elements") {
+		t.Errorf("matrix --in elements:\n%s", sub)
+	}
+	if sum := p.pmoOK("summary"); strings.Contains(sum, "missing:") {
+		t.Errorf("summary counted parent group or closed item as missing metadata:\n%s", sum)
+	}
+	var sumJSON struct {
+		Scopes []struct {
+			Missing any `json:"missing"`
+		}
+	}
+	if err := json.Unmarshal([]byte(p.pmoOK("summary", "--json")), &sumJSON); err != nil || len(sumJSON.Scopes) != 1 || sumJSON.Scopes[0].Missing != nil {
+		t.Errorf("summary --json missing should be omitted: err=%v %+v", err, sumJSON)
 	}
 }
 

@@ -2,8 +2,6 @@ package engine
 
 import (
 	"slices"
-	"strings"
-	"unicode/utf8"
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/store"
@@ -29,6 +27,12 @@ type DropTag struct {
 	Tags []string
 }
 
+// RenameTag renames or merges one or more tags into To across every item in the store.
+type RenameTag struct {
+	From []string
+	To   string
+}
+
 // Tagged is an item and the tags it has now, in order.
 type Tagged struct {
 	ID   string
@@ -38,6 +42,13 @@ type Tagged struct {
 // DroppedTags lists the items changed by DropTag, in ID order.
 type DroppedTags struct{ Items []Tagged }
 
+// RenamedTags lists the items changed by RenameTag, in ID order.
+type RenamedTags struct {
+	From  []string `json:"from"`
+	To    string   `json:"to"`
+	Items []Tagged `json:"items"`
+}
+
 // tagOp is what to do with tags.
 type tagOp int
 
@@ -46,9 +57,10 @@ const (
 	tagRemove
 )
 
-func (t Tag) guarded() bool     { return true }
-func (t Untag) guarded() bool   { return true }
-func (d DropTag) guarded() bool { return true }
+func (t Tag) guarded() bool       { return true }
+func (t Untag) guarded() bool     { return true }
+func (d DropTag) guarded() bool   { return true }
+func (r RenameTag) guarded() bool { return true }
 
 func (t Tag) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
 	return s.tags(m, x, t.Ref, t.Tags, tagAdd)
@@ -75,16 +87,65 @@ func (d DropTag) apply(_ *session, m *store.Model, _ *index.Index) (outcome, err
 		changed = append(changed, id)
 	}
 	return func(after *index.Index) (any, error) {
-		items := make([]Tagged, 0, len(changed))
-		for _, id := range changed {
-			r, err := rowOf(after, id)
-			if err != nil {
-				return nil, err
-			}
-			items = append(items, Tagged{ID: r.ID, Tags: nonNil(r.Tags)})
+		items, err := taggedList(after, changed)
+		if err != nil {
+			return nil, err
 		}
 		return DroppedTags{Items: items}, nil
 	}, nil
+}
+
+func (r RenameTag) apply(_ *session, m *store.Model, _ *index.Index) (outcome, error) {
+	if len(r.From) == 0 || r.To == "" {
+		return nil, fail("rename tag requires at least one source tag and a target tag")
+	}
+	from, err := CleanTags(r.From)
+	if err != nil {
+		return nil, err
+	}
+	tos, err := CleanTags([]string{r.To})
+	if err != nil {
+		return nil, err
+	}
+	to := tos[0]
+	remove := slices.DeleteFunc(slices.Clone(from), func(t string) bool { return t == to })
+	changed := applyTagRename(m, remove, to)
+	return func(after *index.Index) (any, error) {
+		items, err := taggedList(after, changed)
+		if err != nil {
+			return nil, err
+		}
+		return RenamedTags{From: from, To: to, Items: items}, nil
+	}, nil
+}
+
+func applyTagRename(m *store.Model, remove []string, to string) []string {
+	if len(remove) == 0 {
+		return nil
+	}
+	var changed []string
+	for _, id := range m.IDs() {
+		it := m.Items[id]
+		if !hasAnyTag(it.Tags, remove) {
+			continue
+		}
+		changeTags(it, remove, tagRemove)
+		changeTags(it, []string{to}, tagAdd)
+		changed = append(changed, id)
+	}
+	return changed
+}
+
+func taggedList(after *index.Index, ids []string) ([]Tagged, error) {
+	items := make([]Tagged, 0, len(ids))
+	for _, id := range ids {
+		r, err := rowOf(after, id)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, Tagged{ID: r.ID, Tags: nonNil(r.Tags)})
+	}
+	return items, nil
 }
 
 func hasAnyTag(have, remove []string) bool {
@@ -161,40 +222,9 @@ func (s *session) noteNewTags(x *index.Index, tags []string) {
 func closeTags(known []index.TagCount, tag string) []TagCount {
 	var out []TagCount
 	for _, k := range known {
-		if k.Tag != tag && isClose(k.Tag, tag) {
+		if index.IsCloseTag(k.Tag, tag) {
 			out = append(out, k)
 		}
 	}
 	return out
-}
-
-// The shortest tags that may differ by 1 and by 2 characters and still be called close.
-const (
-	minLenForOne = 3
-	minLenForTwo = 5
-)
-
-func isClose(a, b string) bool {
-	if ba, okA := numberedBase(a); okA {
-		if bb, okB := numberedBase(b); okB && ba == bb {
-			return false
-		}
-	}
-	if strings.HasPrefix(a, b) || strings.HasPrefix(b, a) {
-		return true
-	}
-	short := min(utf8.RuneCountInString(a), utf8.RuneCountInString(b))
-	d := index.EditDistance(a, b)
-	return (short >= minLenForOne && d <= 1) || (short >= minLenForTwo && d <= 2)
-}
-
-func numberedBase(s string) (string, bool) {
-	i := len(s)
-	for i > 0 && s[i-1] >= '0' && s[i-1] <= '9' {
-		i--
-	}
-	if i == 0 || i == len(s) {
-		return "", false
-	}
-	return s[:i], true
 }

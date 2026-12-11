@@ -1,0 +1,106 @@
+package views
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/jinhuang712/pmo/internal/index"
+)
+
+type evalGateStatus uint8
+
+const (
+	evalGateOK evalGateStatus = iota
+	evalGateUnmetAtClosure
+	evalGateRegressed
+)
+
+func (r *road) unmetEvalAtClosure(row index.Row, was past) bool {
+	return r.hasEvalGateStatus(row, was, evalGateUnmetAtClosure)
+}
+
+func (r *road) regressedEval(row index.Row, was past) bool {
+	return r.hasEvalGateStatus(row, was, evalGateRegressed)
+}
+
+func (r *road) hasEvalGateStatus(row index.Row, was past, want evalGateStatus) bool {
+	return slices.ContainsFunc(r.pass[row.ID], func(dst string) bool {
+		return r.classifyEvalLink(row, dst, was) == want
+	})
+}
+
+func (r *road) classifyEvalLink(row index.Row, dst string, was past) evalGateStatus {
+	target, ok := r.byID[dst]
+	if !ok {
+		return evalGateOK
+	}
+	if k, ok := r.p.Kind(target.Kind); !ok || !k.Eval {
+		return evalGateOK
+	}
+	if linkRes := r.passRes[[2]string{row.ID, dst}]; linkRes != "" {
+		return r.snapshotEvalStatus(linkRes, target)
+	}
+	return r.legacyEvalStatus(row, target, was)
+}
+
+func (r *road) snapshotEvalStatus(linkRes string, target index.Row) evalGateStatus {
+	if !r.p.Passes(linkRes) {
+		return evalGateUnmetAtClosure
+	}
+	if !r.evalSatisfied(target) {
+		return evalGateRegressed
+	}
+	return evalGateOK
+}
+
+func (r *road) legacyEvalStatus(row, target index.Row, was past) evalGateStatus {
+	if r.evalSatisfied(target) {
+		return evalGateOK
+	}
+	curMissed := target.Result != "" && !r.p.Passes(target.Result)
+	if curMissed {
+		if closedAt := was.since(row.ID, r.p.DoneStatus); closedAt > 0 && was.changed(target.ID) > closedAt {
+			return evalGateRegressed
+		}
+	}
+	return evalGateUnmetAtClosure
+}
+
+func (r *road) multiDelivered(row index.Row) bool {
+	if len(r.in[row.ID]) < 2 {
+		return false
+	}
+	byMod := map[string]int{}
+	seen := map[string]bool{}
+	cpKind := r.p.CheckpointKind()
+	for _, cpID := range r.in[row.ID] {
+		if seen[cpID] {
+			continue
+		}
+		seen[cpID] = true
+		cp, ok := r.byID[cpID]
+		if !ok || cp.Kind != cpKind || r.p.IsAway(cp.Status) {
+			continue
+		}
+		byMod[cp.Module]++
+		if byMod[cp.Module] > 1 {
+			return true
+		}
+	}
+	return false
+}
+
+func (r *road) redundantTag(row index.Row) bool {
+	if len(row.Tags) == 0 {
+		return false
+	}
+	own := []string{row.Kind, row.Status, row.Class, row.Priority, row.Effort, row.Result}
+	for _, tag := range row.Tags {
+		for _, val := range own {
+			if val != "" && strings.EqualFold(tag, val) {
+				return true
+			}
+		}
+	}
+	return false
+}

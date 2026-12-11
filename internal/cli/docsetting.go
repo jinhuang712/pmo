@@ -1,6 +1,21 @@
 package cli
 
-import "github.com/jinhuang712/pmo/internal/engine"
+import (
+	"strings"
+
+	"github.com/jinhuang712/pmo/internal/engine"
+)
+
+type repeatStrings []string
+
+func (s *repeatStrings) String() string { return strings.Join(*s, ",") }
+
+func (s *repeatStrings) Set(v string) error {
+	if v != "" {
+		*s = append(*s, v)
+	}
+	return nil
+}
 
 // whyWords says in words why a doc is written or not.
 var whyWords = map[string]string{
@@ -12,8 +27,8 @@ var whyWords = map[string]string{
 }
 
 type docsOpts struct {
-	write   string
-	noWrite string
+	write   repeatStrings
+	noWrite repeatStrings
 	dir     string
 	noDir   bool
 }
@@ -22,8 +37,8 @@ type docsOpts struct {
 func (c *call) docs() error {
 	var opts docsOpts
 	c.flags()
-	c.fs.StringVar(&opts.write, "write", "", "write this doc of the plan as a file, next to the store and in each module")
-	c.fs.StringVar(&opts.noWrite, "no-write", "", "no longer write this doc of the plan, and remove its files")
+	c.fs.Var(&opts.write, "write", "write this doc of the plan as a file, next to the store and in each module (repeatable)")
+	c.fs.Var(&opts.noWrite, "no-write", "no longer write this doc of the plan, and remove its files (repeatable)")
 	c.fs.StringVar(&opts.dir, "dir", "", "write root generated preset docs under this subfolder relative to the store")
 	c.fs.BoolVar(&opts.noDir, "no-dir", false, "write root generated preset docs directly next to the store")
 	if err := c.parseNoArgs(); err != nil {
@@ -33,7 +48,7 @@ func (c *call) docs() error {
 		return err
 	}
 	switch {
-	case opts.write != "" || opts.noWrite != "":
+	case len(opts.write) > 0 || len(opts.noWrite) > 0:
 		return c.changeWrite(opts.write, opts.noWrite)
 	case opts.dir != "" || opts.noDir:
 		return c.changeDocsDir(opts.dir)
@@ -47,7 +62,7 @@ func (c *call) docs() error {
 
 func (o docsOpts) validate() error {
 	n := 0
-	for _, set := range []bool{o.write != "", o.noWrite != "", o.dir != "", o.noDir} {
+	for _, set := range []bool{len(o.write) > 0, len(o.noWrite) > 0, o.dir != "", o.noDir} {
 		if set {
 			n++
 		}
@@ -72,21 +87,25 @@ func (c *call) changeDocsDir(dir string) error {
 	return c.printDocInfos(list, list)
 }
 
-// changeWrite asks for a doc of the plan to be written, or no longer written, and prints its line.
-func (c *call) changeWrite(write, noWrite string) error {
-	var d engine.DocInfo
+// changeWrite asks for one or more docs of the plan to be written, or no longer written, and prints their lines.
+func (c *call) changeWrite(write, noWrite []string) error {
+	var list []engine.DocInfo
 	var removed []string
 	var err error
-	if write != "" {
-		d, err = c.engine().WriteDoc(write)
+	if len(write) > 0 {
+		list, err = c.engine().WriteDocs(write)
 	} else {
-		d, removed, err = c.engine().UnwriteDoc(noWrite)
+		list, removed, err = c.engine().UnwriteDocs(noWrite)
 	}
 	if err != nil {
 		return err
 	}
 	c.sayPlanDocsRemoved(removed)
-	return c.printDocInfos([]engine.DocInfo{d}, d)
+	var js any = list
+	if len(list) == 1 {
+		js = list[0]
+	}
+	return c.printDocInfos(list, js)
 }
 
 // printDocInfos prints a line for each doc: <file>  <written|-> <why>, and the item of a doc that someone wrote.

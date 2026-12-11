@@ -52,6 +52,14 @@ func (p past) added(id string) int64 {
 	return 0
 }
 
+// changed is when the item was last modified in git history, or 0.
+func (p past) changed(id string) int64 {
+	if t := p.times()[id]; t != nil {
+		return t.Changed
+	}
+	return 0
+}
+
 // since is when the item last came to the status, or 0.
 func (p past) since(id, status string) int64 {
 	var at int64

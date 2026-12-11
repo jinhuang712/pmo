@@ -161,11 +161,6 @@ func (r *road) unmet(id string) bool {
 	return slices.ContainsFunc(r.gates(id, scope), func(g GateCheck) bool { return !g.Passed })
 }
 
-func (r *road) unmetEval(id string) bool {
-	tsKind := r.p.TasksetKind()
-	return slices.ContainsFunc(r.gates(id, ExplicitGates), func(g GateCheck) bool { return g.Kind != tsKind && !g.Passed })
-}
-
 func (r *road) gates(id string, scope GateScope) []GateCheck {
 	row, ok := r.byID[id]
 	if !ok {
@@ -286,21 +281,26 @@ func (g *GateFinder) ReadyCheckpointGates(workID string) (string, []GateCheck) {
 
 // EvalSatisfied reports whether an eval passes, either via an explicit passing result or a recorded measure with proof.
 func EvalSatisfied(p *preset.Preset, row index.Row) bool {
-	return p.Passes(row.Result) || (row.Class == "measure" && row.Result == "" && row.Value != "" && row.Proof != "")
+	return p.EvalSatisfied(row.Class, row.Value, row.Result, row.Proof)
 }
 
 func (r *road) evalSatisfied(row index.Row) bool {
 	return EvalSatisfied(r.p, row)
 }
 
-func (r *road) featureGroupIDs(rows []index.Row) map[string]bool {
+func featureGroups(p *preset.Preset, rows []index.Row) map[string]bool {
+	classes := p.ClassKinds()
 	group := map[string]bool{}
 	for _, row := range rows {
-		if slices.Contains(r.p.ClassKinds(), row.Kind) {
+		if slices.Contains(classes, row.Kind) && row.EParent != "" {
 			group[row.EParent] = true
 		}
 	}
 	return group
+}
+
+func (r *road) featureGroupIDs(rows []index.Row) map[string]bool {
+	return featureGroups(r.p, rows)
 }
 
 // ahead reports whether a milestone or a release was called reached while something it waits for is not.

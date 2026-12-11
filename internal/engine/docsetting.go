@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/index"
@@ -110,55 +111,159 @@ func (e *Engine) mutateDocsDir(clean string) ([]DocInfo, error) {
 // store and in each module. Only a store of version 2 has settings. Asking for what is asked already changes nothing
 // and is no failure.
 func (e *Engine) WriteDoc(file string) (DocInfo, error) {
-	d, _, err := e.setWrite(file, (*store.Model).AddSetting)
-	return d, err
-}
-
-// UnwriteDoc asks for a doc of the plan to be no longer written, and removes its files in the same step. It also
-// names the files it removed.
-func (e *Engine) UnwriteDoc(file string) (DocInfo, []string, error) {
-	if _, err := e.planDoc(file); err != nil {
-		return e.dropStrayWrite(file, err)
+	list, err := e.WriteDocs([]string{file})
+	if err != nil {
+		return DocInfo{}, err
 	}
-	return e.setWrite(file, (*store.Model).RemoveSetting)
+	return list[0], nil
 }
 
-// dropStrayWrite takes out of the settings a write that names no doc of the plan. A merge can bring such a setting
-// in, `pmo check` names it, and this is how it leaves. A name that the settings do not hold is refused with notPlan.
-func (e *Engine) dropStrayWrite(file string, notPlan error) (DocInfo, []string, error) {
-	s := &session{e: e}
-	after, err := s.mutate(mutation{guard: guarded, fn: func(m *store.Model, _ *index.Index) error {
-		if !m.RemoveSetting(store.WriteSetting, file) {
-			return notPlan
+// WriteDocs asks for one or more docs of the plan to be written as files in one atomic step.
+func (e *Engine) WriteDocs(files []string) ([]DocInfo, error) {
+	files = splitCommaList(files)
+	if len(files) == 0 {
+		return nil, nil
+	}
+	docs := make([]preset.Doc, len(files))
+	for i, f := range files {
+		d, err := e.planDoc(f)
+		if err != nil {
+			return nil, err
 		}
-		return nil
-	}})
-	if err != nil {
-		return DocInfo{}, nil, err
-	}
-	after.Close()
-	return DocInfo{File: file, Why: WhyStray}, nil, nil
-}
-
-// setWrite changes the setting write for a doc of the plan with change.
-func (e *Engine) setWrite(file string, change func(m *store.Model, key, value string) bool) (DocInfo, []string, error) {
-	d, err := e.planDoc(file)
-	if err != nil {
-		return DocInfo{}, nil, err
+		docs[i] = d
 	}
 	s := &session{e: e}
 	after, err := s.mutate(mutation{guard: guarded, fn: func(m *store.Model, _ *index.Index) error {
 		if m.Version < 2 {
 			return fail("a store of version 1 has no settings; `pmo upgrade` changes it to version 2, which every clone then needs a pmo for")
 		}
-		change(m, store.WriteSetting, d.File)
+		for _, d := range docs {
+			m.AddSetting(store.WriteSetting, d.File)
+		}
 		return nil
 	}})
 	if err != nil {
-		return DocInfo{}, nil, err
+		return nil, err
 	}
 	defer after.Close()
-	return presetDocInfo(after, d), s.applied.RemovedPlanDocs, nil
+	out := make([]DocInfo, len(docs))
+	for i, d := range docs {
+		out[i] = presetDocInfo(after, d)
+	}
+	return out, nil
+}
+
+// UnwriteDoc asks for a doc of the plan to be no longer written, and removes its files in the same step. It also
+// names the files it removed.
+func (e *Engine) UnwriteDoc(file string) (DocInfo, []string, error) {
+	list, removed, err := e.UnwriteDocs([]string{file})
+	if err != nil {
+		return DocInfo{}, nil, err
+	}
+	return list[0], removed, nil
+}
+
+type unwriteTarget struct {
+	file string
+	doc  preset.Doc
+	plan bool
+	err  error
+}
+
+// UnwriteDocs asks for one or more docs of the plan (or stray write settings) to be no longer written, and removes
+// their files in one atomic step.
+func (e *Engine) UnwriteDocs(files []string) ([]DocInfo, []string, error) {
+	if len(files) == 0 {
+		return nil, nil, nil
+	}
+	var targets []unwriteTarget
+	s := &session{e: e}
+	after, err := s.mutate(mutation{guard: guarded, fn: func(m *store.Model, _ *index.Index) error {
+		targets = e.resolveUnwriteTargets(m, files)
+		return applyUnwriteTargets(m, targets)
+	}})
+	if err != nil {
+		return nil, nil, err
+	}
+	defer after.Close()
+	return unwriteInfos(after, targets), s.applied.RemovedPlanDocs, nil
+}
+
+func (e *Engine) resolveUnwriteTargets(m *store.Model, files []string) []unwriteTarget {
+	held := m.Setting(store.WriteSetting)
+	var expanded []string
+	for _, f := range files {
+		if strings.Contains(f, ",") && !slices.Contains(held, f) {
+			expanded = append(expanded, splitCommaList([]string{f})...)
+			continue
+		}
+		expanded = append(expanded, f)
+	}
+	expanded = dedupStrings(expanded)
+	targets := make([]unwriteTarget, len(expanded))
+	for i, f := range expanded {
+		d, err := e.planDoc(f)
+		targets[i] = unwriteTarget{file: f, doc: d, plan: err == nil, err: err}
+	}
+	return targets
+}
+
+func splitCommaList(in []string) []string {
+	var out []string
+	for _, raw := range in {
+		added := 0
+		for part := range strings.SplitSeq(raw, ",") {
+			if part = strings.TrimSpace(part); part != "" {
+				out = append(out, part)
+				added++
+			}
+		}
+		if added == 0 && raw != "" {
+			out = append(out, raw)
+		}
+	}
+	return dedupStrings(out)
+}
+
+func applyUnwriteTargets(m *store.Model, targets []unwriteTarget) error {
+	hasPlan := slices.ContainsFunc(targets, func(t unwriteTarget) bool { return t.plan })
+	if hasPlan && m.Version < 2 {
+		return fail("a store of version 1 has no settings; `pmo upgrade` changes it to version 2, which every clone then needs a pmo for")
+	}
+	for _, t := range targets {
+		if t.plan {
+			m.RemoveSetting(store.WriteSetting, t.doc.File)
+			continue
+		}
+		if !m.RemoveSetting(store.WriteSetting, t.file) {
+			return t.err
+		}
+	}
+	return nil
+}
+
+func unwriteInfos(after *index.Index, targets []unwriteTarget) []DocInfo {
+	out := make([]DocInfo, len(targets))
+	for i, t := range targets {
+		if t.plan {
+			out[i] = presetDocInfo(after, t.doc)
+		} else {
+			out[i] = DocInfo{File: t.file, Why: WhyStray}
+		}
+	}
+	return out
+}
+
+func dedupStrings(in []string) []string {
+	var out []string
+	seen := make(map[string]bool, len(in))
+	for _, s := range in {
+		if !seen[s] {
+			seen[s] = true
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 // planDoc finds the doc of the plan that a file names.

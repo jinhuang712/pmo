@@ -32,8 +32,9 @@ func MakeMatrix(x *index.Index, p *preset.Preset, in string) (*Matrix, error) {
 		Efforts: append(slices.Clone(p.Efforts), ""),
 		Cells:   map[string]map[string][]string{},
 	}
+	groups := featureGroups(p, rows)
 	for _, r := range rows {
-		if p.IsClosed(r.Status) {
+		if p.IsClosed(r.Status) || groups[r.ID] {
 			continue
 		}
 		m.Open++

@@ -64,3 +64,18 @@ func TestSummaryTextCheckpointMustPassEvals(t *testing.T) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
+
+func TestSummaryTextMissing(t *testing.T) {
+	t.Parallel()
+	s := &Summary{
+		Scopes: []Scope{{
+			Name:    "pmo",
+			State:   "none",
+			Missing: &MissingSummary{Effort: 1, Priority: 2, Class: 1, Tags: 3},
+		}},
+	}
+	want := "pmo\n  checkpoint: no checkpoints\n  missing: 1 feature without effort · 2 without priority · 1 issue without class · 3 untagged\n"
+	if got := s.Text(preset.V1); got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

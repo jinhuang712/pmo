@@ -318,6 +318,11 @@ func (p *Preset) TasksetKind() string { return p.kindWith(func(k Kind) bool { re
 // ValidResult reports whether the preset has the check result.
 func (p *Preset) ValidResult(v string) bool { return slices.Contains(p.Results, v) }
 
+// EvalSatisfied reports whether an eval with the given class, value, result, and proof passes.
+func (p *Preset) EvalSatisfied(class, value, result, proof string) bool {
+	return p.Passes(result) || (class == "measure" && result == "" && value != "" && proof != "")
+}
+
 // IsAway reports whether the status puts an item away: it is done with and beside the main line, so it is no longer owed.
 func (p *Preset) IsAway(status string) bool { return p.IsClosed(status) && p.IsSide(status) }
 

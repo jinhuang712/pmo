@@ -20,6 +20,8 @@ type (
 	Problem = index.Problem
 	// TagCount is a tag and how many items have it.
 	TagCount = index.TagCount
+	// TagInventory lists tags with per-kind counts and taxonomy audit signals.
+	TagInventory = views.TagInventory
 	// Reminder is something the project should do soon.
 	Reminder = views.Reminder
 	// Hit is an item that holds the words searched for.

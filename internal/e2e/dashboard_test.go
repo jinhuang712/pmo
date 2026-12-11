@@ -626,3 +626,23 @@ func TestDashboardRoadmapLineScrollsAndSkipsArchived(t *testing.T) {
 		t.Errorf("archived milestone did not move into folded archived block:\n%s", roadDOM)
 	}
 }
+
+func TestDashboardMatrixExcludesParentFeatureGroups(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	p := newProject(t)
+	p.pmoInOK(`
+add feature "Group" --id grp
+add feature "Leaf A" --id leaf-a --in grp --effort S
+add feature "Leaf B" --id leaf-b --in grp --effort M
+`, "batch")
+	p.pmoOK("dashboard")
+	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "panel=features&view=matrix")
+	bodyDOM, _, _ := strings.Cut(dom, `<script id="pmo-data"`)
+	if strings.Contains(bodyDOM, `data-id="grp"`) || strings.Contains(bodyDOM, "left out") {
+		t.Errorf("dashboard matrix must exclude parent feature groups:\n%s", bodyDOM)
+	}
+	if !strings.Contains(bodyDOM, `data-id="leaf-a"`) || !strings.Contains(bodyDOM, `data-id="leaf-b"`) {
+		t.Errorf("dashboard matrix missing leaf features:\n%s", bodyDOM)
+	}
+}

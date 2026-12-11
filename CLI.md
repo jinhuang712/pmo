@@ -45,7 +45,7 @@ Called by an agent, once per clone. Creates `project.pmo` when there is none. In
 - writes the line for the store (`*.pmo merge=pmo`, or `*.pmo binary merge=pmo diff=pmo` for a packed store), `.gitattributes merge=pmo-attrs`, and the block that names every doc, as `render` does
 - sets `merge.pmo.driver`, `merge.pmo-doc.driver`, `merge.pmo-attrs.driver` and `diff.pmo.textconv` in the repository's git config. The last makes `git diff`, `git log -p` and `git show` print the text form of a packed store, which `pmo text` writes
 - adds the lock file to `.gitignore`
-- writes the git hooks `post-merge` and `post-rewrite`. A merge or a rebase can leave a doc one step behind the store, and the hooks write such a doc again and name it on stderr, so that it gets committed. They keep to the stores that `init` set up. A hook that somebody else wrote is left alone, and with `core.hooksPath` set no hook is written
+- writes the git hooks `post-merge` and `post-rewrite`. A merge or a rebase can leave a doc one step behind the store, and the hooks write such a doc again and name it on stderr, so that it gets committed. They keep to the stores that `init` set up. A hook that somebody else wrote is left alone, and with `core.hooksPath` set no hook is written (and `init` prints a notice naming `core.hooksPath` and `pmo render`)
 
 A driver calls `pmo` by name when the `pmo` on the `PATH` is the program that runs `init`, and by its full path otherwise. Running `init` again changes nothing that is already right, and repairs a driver whose path no longer exists. `pmo upgrade` does the same in git once it has packed the store.
 
@@ -77,7 +77,7 @@ Prints `<id>  <status>  <title>`.
 
 Changes one or more of `title`, `summary`, `status`, `proof`, `note`, `priority`, `class`, `effort`, `target`, `value`, `result`, `path`, `scope`, `on` and `kind`. `scope` takes comma-separated relative path prefixes (`scope=` clears them), and `on` takes comma-separated standing kinds on a `taskset` (`on=` clears them). An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
 
-Two fields follow the status by themselves. An item that goes to a status beside the main line keeps the stage it left, and drops it on the way back. A verified item that goes back to an open stage loses its proof, since the work is no longer proven.
+Two fields follow the status by themselves. An item that goes to a status beside the main line keeps the stage it left, and drops it on the way back. A verified item that goes back to an open stage loses its proof, since the work is no longer proven. In a store of version 2, transitioning to `verified` also stamps `result=met` on any satisfied explicit `must-pass` eval link that has no link result yet, and reopening clears those eval link snapshots.
 
 The result of an `eval` judges one value against one target. So a new `value` drops the old `result` and the old `proof`, and a new `target` drops the old `result`, each unless the same command gives it anew.
 
@@ -162,7 +162,7 @@ Prints `<id>  <checkpoint>  <title>` for each item.
 
 Adds or removes a relation. Adding one that exists, or removing one that does not, changes nothing and is not a failure. Removing a `delivers` link takes the item's place in the work of that checkpoint away with it.
 
-In a store of version 2, a `must-pass` link takes an optional fourth argument `result=met`, `result=missed`, or `result=` (to clear) so each linked work item or road stop records its own pass state on reusable tasksets or evals.
+In a store of version 2, a `must-pass` link takes an optional fourth argument `result=met`, `result=missed`, or `result=` (to clear) so each linked work item or road stop records its own pass state on reusable tasksets or evals (transitioning to `verified` also snapshots `result=met` on satisfied explicit `must-pass` eval links automatically, and reopening clears it).
 
 Prints `<id> <type> <id>` (with `  result=<value>` when set).
 
@@ -176,9 +176,9 @@ Prints `merged <from> into <to>  <title>`.
 <a id="cli-pmo-tag"></a>
 ### ✅ `pmo tag <id> <tag>...` · `pmo untag <id> <tag>...`
 
-Adds or removes tags. Adding one the item has, or removing one it lacks, changes nothing. `pmo untag <id> --all` clears every tag on one item, and `pmo untag --everywhere <tag>...` drops the named tags from every item that holds them. When a tag is new to the project and another tag is close to it, stderr names the close one, so a slip does not make a second tag. Sibling numbered tags that differ only in their trailing digits (such as `cp1` and `cp2`, or `phase-1` and `phase-2`) are not treated as close.
+Adds, renames, merges, or removes tags. Adding one the item has, or removing one it lacks, changes nothing. Flags may appear before or after positional arguments: `pmo untag <id> --all` clears every tag on one item, `pmo untag --everywhere <tag>...` drops the named tags from every item, `pmo tag --rename <old> <new>` renames a tag store-wide, and `pmo tag --into <new> <old>...` merges one or more tags into `<new>` atomically. When a tag is new to the project and another tag is close to it, stderr names the close one, so a slip does not make a second tag. Sibling numbered tags that differ only in their trailing digits (such as `cp1` and `cp2`, or `phase-1` and `phase-2`) are not treated as close.
 
-Prints `<id>  <tags in order>`.
+Prints `<id>  <tags in order>` for each changed item (with `--json` on `--rename` / `--into`, `{"from", "to", "items"}`).
 
 <a id="cli-pmo-attach"></a>
 ### ✅ `pmo attach <id> <file>...` · `pmo detach <id> <file>...`
@@ -258,7 +258,7 @@ Prints the items by stage: one block for each status of the preset that has item
 <a id="cli-pmo-summary"></a>
 ### ✅ `pmo summary`
 
-Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first open one in order with active work (`building` or `claimed`), or else the first open one in order, with its phase and how many of the items it delivers are verified (plus `must-pass` eval and explicit/standing taskset progress when present); the item that comes next in it; the next milestone that is not cleared; how many design rules there are (plus available tags, scoped rule count, and `--titles` / `--tag` / `--for <path>` cues when a rule set is tagged, scoped, or larger than 12); the questions that hold up work; a terse attention count surfacing `halted` items and `missed` evals first alongside active `building` (excluding pure container feature groups), `claimed` or `noted` items awaiting review (`pmo inbox`); the count of items of each kind at each status; how many unplanned open work items remain; the open items of priority `P0` and `P1`, one line each; and a calm `store:` line reporting commits behind `HEAD` (`N commits behind HEAD (last updated YYYY-MM-DD)`) and/or code commits since the last tracked work-item update (`N code commits since last work-item update (last work update YYYY-MM-DD)`) whenever non-work edits (`design`, `decision`, docs) touched the store without advancing work items. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
+Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first open one in order with active work (`building` or `claimed`), or else the first open one in order, with its phase and how many of the items it delivers are verified (plus `must-pass` eval and explicit/standing taskset progress when present); the item that comes next in it; the next milestone that is not cleared; how many design rules there are (plus available tags, scoped rule count, and `--titles` / `--tag` / `--for <path>` cues when a rule set is tagged, scoped, or larger than 12); the questions that hold up work; a terse attention count surfacing `halted` items and `missed` evals first alongside active `building` (excluding pure container feature groups), `claimed` or `noted` items awaiting review (`pmo inbox`); the count of items of each kind at each status; how many unplanned open work items remain; a calm `missing:` line counting open leaf items lacking `effort` (features), `priority`, `class` (issues), or `tags`; the open items of priority `P0` and `P1`, one line each; and a calm `store:` line reporting commits behind `HEAD` (`N commits behind HEAD (last updated YYYY-MM-DD)`) and/or code commits since the last tracked work-item update (`N code commits since last work-item update (last work update YYYY-MM-DD)`) whenever non-work edits (`design`, `decision`, docs) touched the store without advancing work items. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
 
 A question holds up work when it is an open `issue` of the class `discussion` that blocks an open item. Left out are one that is `on-hold` or `halted`, one that an open item blocks, since it cannot be answered yet, and one where all that it blocks belongs to a checkpoint that is still an `idea` and has an open one before it. The question about the nearest checkpoint comes first, then the one with the higher priority. `pmo list --class discussion` prints all of them.
 
@@ -284,7 +284,21 @@ Collects what needs attention or review while reporting raw tempo distributions 
 <a id="cli-pmo-matrix"></a>
 ### ✅ `pmo matrix`
 
-Prints the open features as a grid of class against effort, so that what is worth much and costs little stands out. Each cell lists the IDs in it. A feature with no class counts as `normal`, and one with no effort stands in a last column. `--in <id>` narrows it.
+Prints the open leaf features (excluding parent feature groups with child features) as a grid of class against effort, so that what is worth much and costs little stands out. Each cell lists the IDs in it. A feature with no class counts as `normal`, and one with no effort stands in a last column. `--in <id>` narrows it.
+
+<a id="cli-pmo-tags"></a>
+### ✅ `pmo tags`
+
+Lists every tag in the store ordered by count, with per-kind counts, built-in preset vocabulary overlaps (`[matches ...]`), near-duplicate tags (`[near: ...]`, ignoring numbered siblings), and a summary line counting single-use tags, near pairs, built-in overlaps, and untagged open leaf work items.
+
+| Flag | Does |
+|---|---|
+| `--in <id>` | keep the descendants of this item |
+| `--kind <k>` | count tags on items of this kind (repeatable) |
+| `--open` | include only open items |
+| `--audit` | show only single-use, near-duplicate, or field-overlapping tags |
+
+`--json` prints `{"tags": [{"tag", "total", "by_kind", "overlap", "near"}], "audit": {"distinct", "single_use", "near_pairs", "overlap_count", "untagged_open"}}`.
 
 <a id="cli-pmo-dashboard"></a>
 ### ✅ `pmo dashboard`
@@ -346,12 +360,12 @@ The docs of the preset come first, in its order, and then each `doc` and `page`,
 
 | Flag | Does |
 |---|---|
-| `--write <file>` | writes that doc of the plan as a file from now on, next to the store and in each module |
-| `--no-write <file>` | no longer writes it, and removes its files that pmo wrote |
+| `--write <file>` | writes that doc of the plan as a file from now on, next to the store and in each module (repeatable or comma-separated) |
+| `--no-write <file>` | no longer writes it, and removes its files that pmo wrote (repeatable or comma-separated) |
 | `--dir <folder>` | writes root generated preset docs under this subfolder relative to the store |
 | `--no-dir` | resets root generated preset docs to live directly next to the store |
 
-Each flag changes the setting `write` of the store and writes the docs in the same step, so the file, the block of `.gitattributes`, `render --check` and the links to its items from other docs all follow. It prints the line of the doc, and stderr names each file it removed. Asking for what is asked already changes nothing and is not a failure.
+Each flag changes the setting `write` of the store and writes the docs in the same step, so the file, the block of `.gitattributes`, `render --check` and the links to its items from other docs all follow. It prints one line per changed doc (for `--json`, one object for a single doc and a list for multiple), and stderr names each file it removed. Asking for what is asked already changes nothing and is not a failure.
 
 It refuses a name that is not a doc of the plan with exit code `2`, and both flags at once. One such name is taken: `--no-write` with a name that the setting holds, which a merge can bring in and `pmo check` names. It takes the name out of the setting and prints `<file>  not written  no doc of the plan`. It refuses a store of version 1, which has no settings, with exit code `1` and a message that names `pmo upgrade`. It refuses to write a doc where a file lies that pmo did not write.
 
@@ -366,10 +380,11 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 
 - a `feature`, `issue`, `bug`, `task` or `screen` is `verified` and has no `proof`
 - a checkpoint is `verified` and something it delivers was not at that moment. A feature that was opened again later takes nothing from it
-- a `feature`, `issue`, `bug`, `task`, `screen`, checkpoint, milestone or release is `verified` and an `eval` that must pass for it is not `met` (or, for a `measure` eval, recorded with value and proof)
+- a `feature`, `issue`, `bug`, `task`, `screen`, checkpoint, milestone or release is `verified` and an `eval` that must pass for it was not satisfied when verified (or, via format v2 link snapshot or git history, regressed after verification — reported separately as `an eval that must pass regressed after verification`)
 - a `feature`, `issue`, `bug`, `task`, `screen`, checkpoint, milestone or release is `verified` and an explicit or applicable standing `taskset` has not passed (unless the item came in verified at the start or was closed before the standing `taskset` was added)
 - an `eval` has a `result` and no `proof`
 - a feature is agreed on and open, and no checkpoint delivers it or an item it sits under. A feature with features under it is a group, and its parts are looked at one by one
+- an item is delivered by more than one non-away checkpoint in the same module
 - a feature is being built, and a screen that draws it has no picked option
 - a file that hangs on an item is missing
 - a body links to a file, or shows one, that is missing. A path in a body is read from the folder of the doc that the item is written in, as the doc and the dashboard read it, so a link breaks when its item moves to a doc in another folder. Addresses on the web, places in the same doc and links inside code are not looked at
@@ -378,6 +393,7 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 - a `halted` item has no open `blocks` link explaining what stopped it
 - a `scope` prefix on an item names a path that does not exist in the repository
 - a `proof` on a verified item or measured eval names a missing test symbol (Go `TestXxx`, Python `test_...`/`Test...`, Rust `#[test]` fn or `cargo test <name>`, JS/TS `test...`) or missing explicit relative source/doc file path
+- an item carries a tag identical to one of its own field values (`kind`, `status`, `class`, `priority`, `effort`, or `result`)
 
 The first two leave alone what has been `verified` since the store was first committed: a project that moves to pmo brings it along. Git tells them, so before that commit, and outside git, they know no past and remind of all of it.
 

@@ -46,6 +46,9 @@ func (s *session) applySet(m *store.Model, x *index.Index, sp Set) (string, erro
 	}
 	followStatus(e.p, it, was)
 	followValue(it, was, sp.Fields)
+	if m.Version >= store.FormatVersion {
+		snapshotMustPassEvals(e.p, m, x, it, was)
+	}
 	s.recordSetHintMeta(it, was)
 	if sp.Body != nil {
 		if it.Body, err = s.refs(x, id, store.NormalizeBody(*sp.Body)); err != nil {
@@ -192,6 +195,57 @@ func followValue(it *store.Item, was store.Item, assigns []Field) {
 	if it.Value != was.Value && !given("proof") {
 		it.Proof = ""
 	}
+}
+
+func snapshotMustPassEvals(p *preset.Preset, m *store.Model, x *index.Index, it *store.Item, was store.Item) {
+	switch {
+	case wasVerified(p, was) && it.Status != p.DoneStatus && !p.IsSide(it.Status):
+		forEachMustPassEval(p, m, x, it, func(l store.Link, _ *store.Item) {
+			it.SetLinkValue(l, store.ResultKey, "")
+		})
+	case it.Status == p.DoneStatus && was.Status != p.DoneStatus:
+		forEachMustPassEval(p, m, x, it, func(l store.Link, dst *store.Item) {
+			if it.LinkValue(l, store.ResultKey) == "" && p.EvalSatisfied(dst.Class, dst.Value, dst.Result, dst.Proof) {
+				it.SetLinkValue(l, store.ResultKey, p.Results[0])
+			}
+		})
+	}
+}
+
+func wasVerified(p *preset.Preset, was store.Item) bool {
+	return was.Status == p.DoneStatus || (p.IsSide(was.Status) && was.From == p.DoneStatus)
+}
+
+func forEachMustPassEval(p *preset.Preset, m *store.Model, x *index.Index, it *store.Item, fn func(store.Link, *store.Item)) {
+	for _, l := range it.Links {
+		if dst := evalTargetForLink(p, m, x, l); dst != nil {
+			fn(l, dst)
+		}
+	}
+}
+
+func evalTargetForLink(p *preset.Preset, m *store.Model, x *index.Index, l store.Link) *store.Item {
+	if l.Type != p.PassLink {
+		return nil
+	}
+	dst := resolveModelItem(m, x, l.Target)
+	if dst == nil {
+		return nil
+	}
+	if k, ok := p.Kind(dst.Kind); ok && k.Eval {
+		return dst
+	}
+	return nil
+}
+
+func resolveModelItem(m *store.Model, x *index.Index, ref string) *store.Item {
+	if it := m.Items[ref]; it != nil {
+		return it
+	}
+	if id, err := x.Resolve(ref); err == nil {
+		return m.Items[id]
+	}
+	return nil
 }
 
 func assignField(it *store.Item, name, value string) error {

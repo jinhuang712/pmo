@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -41,7 +42,10 @@ var hookFiles = []string{"post-merge", "post-rewrite"}
 // wireHooks writes the hooks. One that somebody else wrote is left alone, and so is a folder of hooks that the
 // repository was told to use, since that folder is often a part of the project.
 func wireHooks(dir string) ([]string, error) {
-	if gitCmd(dir, "config", "--get", "core.hooksPath").Run() == nil {
+	if out, err := gitCmd(dir, "config", "--get", "core.hooksPath").Output(); err == nil {
+		if hp := strings.TrimSpace(string(out)); hp != "" {
+			return []string{fmt.Sprintf("skipped git hooks (core.hooksPath is %s; run `pmo render` after merges)", hp)}, nil
+		}
 		return nil, nil
 	}
 	out, err := gitCmd(dir, "rev-parse", "--path-format=absolute", "--git-path", "hooks").Output()

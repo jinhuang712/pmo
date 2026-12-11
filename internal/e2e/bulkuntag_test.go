@@ -37,4 +37,16 @@ func TestBulkUntag(t *testing.T) {
 	if strings.Contains(p.pmoOK("list"), "batch-tag") {
 		t.Error("batch-tag was not removed")
 	}
+	// Flag-after-ID and flag-before-ID forms both work; help documents settable fields and forms.
+	p.pmoOK("tag", "three", "x1", "x2")
+	if out := p.pmoOK("untag", "--all", "three"); out != "three  -\n" {
+		t.Errorf("untag --all before id: %q", out)
+	}
+	p.pmoOK("tag", "three", "x1")
+	if out := p.pmoOK("untag", "x1", "--everywhere"); out != "three  -\n" {
+		t.Errorf("untag --everywhere after tag: %q", out)
+	}
+	wantAll(t, p.pmoOK("help", "set"), "Fields: title, summary, status, proof, note", "scope=a,b", "on=feature,checkpoint", "clears an optional field")
+	wantAll(t, p.pmoOK("help", "untag"), "pmo untag <id> --all", "pmo untag --everywhere <tag>...", "before or after positional arguments")
+	wantAll(t, p.pmoOK("help", "tag"), "pmo tag --rename <old> <new>", "pmo tag --into <new> <old>...")
 }

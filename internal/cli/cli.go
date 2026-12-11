@@ -59,21 +59,37 @@ type app struct {
 }
 
 type command struct {
-	name string
-	args string
-	help string
-	run  func(c *call) error
+	name   string
+	args   string
+	help   string
+	detail string
+	run    func(c *call) error
 	// plan is set for a command that changes the store with one step, which batch may run.
 	plan planner
+}
+
+func (c command) withDetail(d string) command {
+	c.detail = d
+	return c
 }
 
 var commands []command
 
 func init() {
-	commands = []command{
+	commands = append(commands, mutationCommands()...)
+	commands = append(commands, queryCommands()...)
+	commands = append(commands, adminCommands()...)
+}
+
+func mutationCommands() []command {
+	return []command{
 		plain("init", "", "create project.pmo and wire git to merge it", (*call).init),
 		changing("add", "<kind> <title>", "add an item", planAdd),
-		changing("set", "<id> <field>=<value>...", "change fields or the body of an item", planSet),
+		changing("set", "<id> <field>=<value>...", "change fields or the body of an item", planSet).withDetail(
+			"Fields: title, summary, status, proof, note, priority, class, effort, target, value, result, path, scope, on, kind.\n" +
+				"List fields take comma-separated values (scope=a,b  on=feature,checkpoint).\n" +
+				"An empty value clears an optional field (note=  scope=  on=).",
+		),
 		changing("edit", "<id> --old <text> --new <text>", "replace one piece of a body", planEdit),
 		plain("import", "<file>", "make a doc item of a Markdown file", (*call).importDoc),
 		changing("rename", "<id> <new-id>", "give an item a new ID", planRename),
@@ -83,12 +99,23 @@ func init() {
 		changing("link", "<id> <type> <id>", "add a relation (optional result=met|missed| on must-pass)", planLink),
 		changing("unlink", "<id> <type> <id>", "remove a relation", planUnlink),
 		changing("merge", "<from> --into <to>", "merge one item into another", planMerge),
-		changing("tag", "<id> <tag>...", "add tags to an item", planTag),
-		changing("untag", "<id> <tag>...", "remove tags from an item", planUntag),
+		changing("tag", "<id> <tag>...", "add, rename, or merge tags", planTag).withDetail(
+			"Forms: pmo tag <id> <tag>...  |  pmo tag --rename <old> <new>  |  pmo tag --into <new> <old>...\n" +
+				"Flags may appear before or after positional arguments.",
+		),
+		changing("untag", "<id> <tag>...", "remove tags from an item", planUntag).withDetail(
+			"Forms: pmo untag <id> <tag>...  |  pmo untag <id> --all  |  pmo untag --everywhere <tag>...\n" +
+				"Flags may appear before or after positional arguments.",
+		),
 		changing("attach", "<id> <file>...", "hang pictures or other files on an item", planAttach),
 		changing("detach", "<id> <file>...", "take files off an item", planDetach),
 		changing("rm", "<id>", "remove an item", planRm),
 		plain("batch", "", "run the commands on stdin in one step", (*call).batch),
+	}
+}
+
+func queryCommands() []command {
+	return []command{
 		plain("show", "<id>", "print an item in full", (*call).show),
 		plain("list", "", "print one line for each item", (*call).list),
 		plain("tree", "[<kind>]", "print the items as an outline", (*call).tree),
@@ -97,6 +124,12 @@ func init() {
 		plain("summary", "", "print where the project stands", (*call).summary),
 		plain("inbox", "", "list items needing attention or carrying notes", (*call).inbox),
 		plain("matrix", "", "print the open features by class and effort", (*call).matrix),
+		plain("tags", "", "list tags with counts and drift/overlap audit", (*call).tags),
+	}
+}
+
+func adminCommands() []command {
+	return []command{
 		plain("dashboard", "", "write one page that shows the project", (*call).dashboard),
 		plain("render", "", "write every doc of the project", (*call).render),
 		plain("docs", "", "list the docs, and choose which docs of the plan are written", (*call).docs),

@@ -39,7 +39,8 @@
     return h("td", { class: "matrix-cell" }, rows.filter((it) => (it.class || P.plainClass) === cls && it.effort === effort).map((it) => tile(it, "type")));
   }
   function matrix(root) {
-    const rows = ofKind(...P.classKinds).filter((it) => isOpen(it) && PMO.keeps(it)), rated = rows.filter((it) => it.effort);
+    const isGroup = (it) => (kids[it.id] || []).some((k) => P.classKinds.includes(k.kind));
+    const rows = ofKind(...P.classKinds).filter((it) => isOpen(it) && !isGroup(it) && PMO.keeps(it)), rated = rows.filter((it) => it.effort);
     if (!rated.length) {
       root.appendChild(empty(tp("matrix.none_rated", rows.length, "None of the {n} open feature has an effort, so there is nothing to weigh yet.", "None of the {n} open features has an effort, so there is nothing to weigh yet.")));
       return;

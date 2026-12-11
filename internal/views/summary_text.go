@@ -113,6 +113,7 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset) {
 	if sc.Unplanned > 0 {
 		fmt.Fprintf(out, "  unplanned: %d open\n", sc.Unplanned)
 	}
+	sc.writeMissing(out)
 	if len(sc.Open) > 0 {
 		fmt.Fprintf(out, "  open %s:\n", strings.Join(p.Priorities[:min(2, len(p.Priorities))], "/"))
 		for _, it := range sc.Open {
@@ -148,6 +149,20 @@ func (sc Scope) writeAttention(out *strings.Builder) {
 	parts = appendAttentionCount(parts, sc.Attention.Claimed, "claimed", "claimed")
 	parts = appendAttentionCount(parts, sc.Attention.Noted, "noted", "noted")
 	fmt.Fprintf(out, "  attention: %s (run pmo inbox)\n", strings.Join(parts, ", "))
+}
+
+func (sc Scope) writeMissing(out *strings.Builder) {
+	if sc.Missing == nil {
+		return
+	}
+	var parts []string
+	parts = appendAttentionCount(parts, sc.Missing.Effort, "feature without effort", "features without effort")
+	parts = appendAttentionCount(parts, sc.Missing.Priority, "without priority", "without priority")
+	parts = appendAttentionCount(parts, sc.Missing.Class, "issue without class", "issues without class")
+	parts = appendAttentionCount(parts, sc.Missing.Tags, "untagged", "untagged")
+	if len(parts) > 0 {
+		fmt.Fprintf(out, "  missing: %s\n", strings.Join(parts, " · "))
+	}
 }
 
 func appendAttentionCount(parts []string, n int, one, many string) []string {

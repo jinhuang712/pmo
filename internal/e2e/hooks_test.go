@@ -89,7 +89,10 @@ func TestInitLeavesOtherHooksAlone(t *testing.T) {
 	own := &project{t: t, dir: t.TempDir()}
 	own.git("init", "-q")
 	own.git("config", "core.hooksPath", ".husky")
-	own.pmoOK("init")
+	out := own.pmoOK("init")
+	if !strings.Contains(out, "core.hooksPath is .husky") || !strings.Contains(out, "pmo render") {
+		t.Errorf("init with core.hooksPath should explain hook skip, got:\n%s", out)
+	}
 	if _, err := os.Stat(filepath.Join(own.dir, ".husky")); err == nil {
 		t.Error("init wrote into the hooks of the project")
 	}

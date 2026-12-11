@@ -240,6 +240,12 @@ func checkFindMore(t *testing.T, p *project) {
 	if r := p.pmo("find", "不存在的词"); r.code != 0 || r.out != "" {
 		t.Errorf("no Chinese hit: exit %d %q", r.code, r.out)
 	}
+	p.pmoOK("add", "task", "中文API接口", "--id", "cjk-api-task", "--note", "等待权衡handoff")
+	for _, q := range []string{"API", "中文API", "权衡", "handoff"} {
+		if got := p.pmoOK("find", q); !strings.Contains(got, "cjk-api-task  task  中文API接口") {
+			t.Errorf("find %q:\n%s", q, got)
+		}
+	}
 	// filters and the limit
 	if got := p.pmoOK("find", "the", "--kind", "doc"); got != "" {
 		t.Errorf("find the --kind doc:\n%s", got)

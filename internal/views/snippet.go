@@ -22,9 +22,9 @@ const (
 )
 
 // snippet shows where the words stand in an item: about 12 words around the first match, with the matches in «».
-// The summary is looked at first, then the body, and last the title, which the line above it already shows.
+// The summary is looked at first, then the note, the body, and last the title, which the line above it already shows.
 func snippet(q query, r index.Row, body string) string {
-	for _, text := range []string{r.Summary, body, r.Title} {
+	for _, text := range []string{r.Summary, r.Note, body, r.Title} {
 		if s, ok := snippetOf(q, text); ok {
 			return s
 		}

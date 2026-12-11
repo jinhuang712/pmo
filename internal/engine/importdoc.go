@@ -108,8 +108,12 @@ func (e *Engine) importInto(m *store.Model, x *index.Index, sp importSpec) (id s
 			return "", 0, nil, err
 		}
 	}
-	if err := e.importSections(m, x, d, doc, used); err != nil {
+	fallback, err := e.importSections(m, x, d, doc, used)
+	if err != nil {
 		return "", 0, nil, err
+	}
+	if fallback > 0 {
+		doc.notes = append(doc.notes, fmt.Sprintf("%d heading(s) had no letters or digits and received fallback IDs (%s-section...); use pmo rename <id> <new-id> to customize", fallback, d.ID))
 	}
 	e.rewriteImportedAnchors(m, sp.file, d.ID)
 	return id, len(doc.sections), doc.notes, nil
@@ -278,43 +282,70 @@ func (e *Engine) importParent(x *index.Index, module string) (string, error) {
 	return id, nil
 }
 
+type openSection struct {
+	level int
+	id    string
+}
+
 // importSections adds the sections of a doc, nested as the headings are. A heading that skips levels
 // is put under the nearest section above it that is shallower.
-func (e *Engine) importSections(m *store.Model, x *index.Index, d *store.Item, doc mdDoc, used map[string]bool) error {
-	kind := e.p.KindOfRole(preset.RoleSection)
-	type open struct {
-		level int
-		id    string
-	}
-	var stack []open
+func (e *Engine) importSections(m *store.Model, x *index.Index, d *store.Item, doc mdDoc, used map[string]bool) (int, error) {
+	adder := sectionAdder{m: m, x: x, kind: e.p.KindOfRole(preset.RoleSection), docID: d.ID, used: used}
+	var stack []openSection
+	fallback := 0
 	for _, s := range doc.sections {
-		for len(stack) > 0 && stack[len(stack)-1].level >= s.level {
-			stack = stack[:len(stack)-1]
-		}
+		stack = trimSectionStack(stack, s.level)
 		parent := d.ID
 		if len(stack) > 0 {
 			parent = stack[len(stack)-1].id
 		}
-		id, err := sectionID(x, d.ID, s.title, used)
+		id, fb, err := adder.add(parent, s)
 		if err != nil {
-			return err
+			return 0, err
 		}
-		it := &store.Item{ID: id, Kind: kind, Title: s.title, Parent: parent, Body: s.body}
-		if it.Rank, err = rankFor(m, parent, "", placement{mode: "last"}); err != nil {
-			return err
+		if fb {
+			fallback++
 		}
-		m.Put(it)
-		stack = append(stack, open{s.level, id})
+		stack = append(stack, openSection{s.level, id})
 	}
-	return nil
+	return fallback, nil
+}
+
+type sectionAdder struct {
+	m     *store.Model
+	x     *index.Index
+	kind  string
+	docID string
+	used  map[string]bool
+}
+
+func trimSectionStack(stack []openSection, level int) []openSection {
+	for len(stack) > 0 && stack[len(stack)-1].level >= level {
+		stack = stack[:len(stack)-1]
+	}
+	return stack
+}
+
+func (a sectionAdder) add(parent string, s mdSection) (string, bool, error) {
+	id, fb, err := sectionID(a.x, a.docID, s.title, a.used)
+	if err != nil {
+		return "", false, err
+	}
+	rank, err := rankFor(a.m, parent, "", placement{mode: "last"})
+	if err != nil {
+		return "", false, err
+	}
+	a.m.Put(&store.Item{ID: id, Kind: a.kind, Title: s.title, Parent: parent, Rank: rank, Body: s.body})
+	return id, fb, nil
 }
 
 // sectionID makes the ID of a section: the ID of its doc, a hyphen and the words of its title, cut at a word
-// to the length of an ID. A later section that would get the same ID gets -2, -3 and so on. It fails, naming the
-// holder, when an item of the store has the ID.
-func sectionID(x *index.Index, docID, title string, used map[string]bool) (string, error) {
+// to the length of an ID. Headings with no letters or digits fall back to "section", and a later section that
+// would get the same ID gets -2, -3 and so on. It fails, naming the holder, when an item of the store has the ID.
+func sectionID(x *index.Index, docID, title string, used map[string]bool) (string, bool, error) {
 	words := store.Words(title)
-	if words == "" {
+	fallback := words == ""
+	if fallback {
 		words = "section"
 	}
 	base := docID + "-" + words
@@ -329,9 +360,9 @@ func sectionID(x *index.Index, docID, title string, used map[string]bool) (strin
 		}
 		used[id] = true
 		if err := checkFree(x, id, ""); err != nil {
-			return "", fail("%v; the section %q cannot get that ID, so nothing was imported", err, title)
+			return "", false, fail("%v; the section %q cannot get that ID, so nothing was imported", err, title)
 		}
-		return id, nil
+		return id, fallback, nil
 	}
 }
 

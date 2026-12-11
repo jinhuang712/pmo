@@ -67,7 +67,7 @@ Creates an item with the first status of the preset.
 | `--scope <path>` | adds a relative path prefix this item applies to. The flag may repeat |
 | `--body -` · `--body @<file>` | read the body from stdin or from a file |
 
-It fails when the ID is taken or when no ID can be made from the title, such as a title with no Latin letters. stderr then says to pass `--id`, and names the item that holds the ID.
+It fails when the ID is taken or when no ID can be made from the title, such as a title starting with a digit, under 2 characters, or with no letters. stderr then says to pass `--id`, and names the item that holds the ID.
 
 Prints `<id>  <status>  <title>`.
 
@@ -108,7 +108,7 @@ A file is taken as it is written, so that what comes back differs only by the ge
 
 Any Markdown `#heading` links pointing into the imported doc or already-imported docs are rewritten automatically to `[[section-id]]` (when the link text matches the heading title) or `#section-id`.
 
-A section's ID is the doc's ID, a hyphen and the ID made from its title, cut to 40 characters. When two sections of one doc would get the same ID, the later ones get `-2`, `-3` and so on, since an import cannot ask. It fails when the file is already a generated doc, or when the doc's ID is taken.
+A section's ID is the doc's ID, a hyphen and the ID made from its title, cut to 40 characters. Headings with no letters or digits fall back to `<doc>-section` (and emit a note on stderr). When two sections of one doc would get the same ID, the later ones get `-2`, `-3` and so on, since an import cannot ask. It fails when the file is already a generated doc, or when the doc's ID is taken.
 
 Prints `<id>  <n> sections  <path>`.
 
@@ -234,7 +234,7 @@ Prints one line for each item, `<id>  <number>  <status>  <priority>  <kind>  <t
 <a id="cli-pmo-find"></a>
 ### ✅ `pmo find <text>`
 
-Searches titles, summaries and bodies for the words of `<text>`. Prints two lines for each item found, best first: `<id>  <kind>  <title>`, and the place where the words stand, with a few words around it. `--kind <k>` and `--in <id>` narrow it as in `list`. Finding nothing is not a failure.
+Searches titles, summaries, bodies and notes (across spaced words, CJK runs, and mixed CJK/ASCII tokens) for `<text>`. Prints two lines for each item found, best first: `<id>  <kind>  <title>`, and the place where the words stand, with a few words around it. `--kind <k>` and `--in <id>` narrow it as in `list`. Finding nothing is not a failure.
 
 <a id="cli-pmo-tree-kind"></a>
 ### ✅ `pmo tree [<kind>]`

@@ -12,7 +12,7 @@ import (
 )
 
 // searchItem is the text of an item that a search looks through.
-type searchItem struct{ id, title, summary, body string }
+type searchItem struct{ id, title, summary, note, body string }
 
 // The constants of bm25, as SQLite's FTS5 sets them, and the IDF that a phrase in most items is given instead of
 // one of 0 or less.
@@ -41,7 +41,7 @@ const scanBytes = 64 << 10
 func search(rows []index.Row, bodies map[string]string, q query) []string {
 	items := make([]searchItem, len(rows))
 	for i, r := range rows {
-		items[i] = searchItem{id: r.ID, title: r.Title, summary: r.Summary, body: bodies[r.ID]}
+		items[i] = searchItem{id: r.ID, title: r.Title, summary: r.Summary, note: r.Note, body: bodies[r.ID]}
 	}
 	slices.SortFunc(items, func(a, b searchItem) int { return strings.Compare(a.id, b.id) })
 	var nums []int
@@ -108,7 +108,7 @@ func byWords(items []searchItem, words []string) []int {
 func scan(items []searchItem, ps [][]string) scanned {
 	text := 0
 	for _, it := range items {
-		text += len(it.title) + len(it.summary) + len(it.body)
+		text += len(it.title) + len(it.summary) + len(it.note) + len(it.body)
 	}
 	return scanIn(items, ps, min(runtime.GOMAXPROCS(0), 1+text/scanBytes, len(items)))
 }
@@ -192,7 +192,8 @@ func byRuns(items []searchItem, runs []string) []int {
 // case, so that the text needs no lowering to be compared.
 func holdsRuns(it searchItem, runs []string) bool {
 	for _, run := range runs {
-		if !strings.Contains(it.title, run) && !strings.Contains(it.summary, run) && !strings.Contains(it.body, run) {
+		if !strings.Contains(it.title, run) && !strings.Contains(it.summary, run) &&
+			!strings.Contains(it.note, run) && !strings.Contains(it.body, run) {
 			return false
 		}
 	}

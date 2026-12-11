@@ -53,13 +53,40 @@ func TestSnippetShowsAboutTwelveWordsAroundTheFirstMatch(t *testing.T) {
 	if !strings.Contains(got, "«合并»") || len([]rune(got)) > 80 || !strings.HasPrefix(got, "…") || !strings.HasSuffix(got, "…") {
 		t.Errorf("snippet = %q", got)
 	}
-	// the summary is looked at before the body, and the title last
-	r := index.Row{Title: "merge title", Summary: "merge in the summary"}
+	// the summary is looked at before the note, body, and the title last
+	r := index.Row{Title: "merge title", Summary: "merge in the summary", Note: "merge in note"}
 	if s := snippet(parseQuery("merge"), r, "merge in the body"); s != "«merge» in the summary" {
 		t.Errorf("snippet = %q", s)
 	}
+	if s := snippet(parseQuery("note"), index.Row{Title: "title", Note: "等待权衡 note handoff"}, "body"); s != "等待权衡 «note» handoff" {
+		t.Errorf("note snippet = %q", s)
+	}
 	if s := snippet(parseQuery("merge"), index.Row{Title: "merge title"}, ""); s != "«merge» title" {
 		t.Errorf("snippet = %q", s)
+	}
+}
+
+func TestSearchMixedCJKAndNotes(t *testing.T) {
+	rows := []index.Row{
+		{ID: "cjk-api", Title: "中文API接口", Summary: "离线面板缺少目录导航"},
+		{ID: "noted-item", Title: "Cross session handoff", Note: "等待人类确认合并merge方案"},
+	}
+	bodies := map[string]string{
+		"cjk-api":    "支持中文与英文混排。",
+		"noted-item": "正文只有背景说明。",
+	}
+	cases := map[string][]string{
+		"api":     {"cjk-api"},
+		"中文API":   {"cjk-api"},
+		"目录":      {"cjk-api"},
+		"merge":   {"noted-item"},
+		"合并merge": {"noted-item"},
+		"等待人类":    {"noted-item"},
+	}
+	for raw, want := range cases {
+		if got := search(rows, bodies, parseQuery(raw)); !slices.Equal(got, want) {
+			t.Errorf("search(%q) = %v, want %v", raw, got, want)
+		}
 	}
 }
 

@@ -42,7 +42,8 @@ type goldenQuery struct {
 	Hits []int  `json:"hits"` // the places of the hits in the rows, best first
 }
 
-// The search gives the items that SQLite gave, in the same order, for every query of the golden sets.
+// The search gives the items that SQLite gave, in the same order, for every query of the golden sets,
+// except the 6 glued CJK+ASCII run-4 queries in hand where matching spaced sub-runs intentionally improves on SQLite FTS5.
 func TestSearchKeepsTheOrderOfSQLite(t *testing.T) {
 	files, err := fs.Glob(goldenDir, "search_*.json")
 	if err != nil || len(files) == 0 {

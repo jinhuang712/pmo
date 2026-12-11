@@ -13,7 +13,7 @@ const (
 )
 
 // IDRules says in words what an ID may be.
-const IDRules = "an ID is 2 to 40 characters: lowercase letters, digits and single hyphens, starting with a letter and not ending with a hyphen"
+const IDRules = "an ID is 2 to 40 characters: lowercase letters (or caseless scripts such as CJK), digits and single hyphens, starting with a letter and not ending with a hyphen"
 
 // isIDLetter reports whether r may appear as a letter in an ID: ASCII lowercase a-z or a non-Latin lowercase/caseless letter.
 func isIDLetter(r rune) bool {

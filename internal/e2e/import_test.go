@@ -180,7 +180,10 @@ func TestSectionsWithoutWordsAndLongTitlesGetIDs(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
 	p.write("odd.md", "# Odd\n## !!!\na\n## ???\nb\n## "+strings.Repeat("word ", 12)+"\nc\n")
-	p.pmoOK("import", "odd.md")
+	res := p.pmo("import", "odd.md")
+	if res.code != 0 || !strings.Contains(res.err, "2 heading(s) had no letters or digits and received fallback IDs (odd-section...)") {
+		t.Fatalf("expected fallback note on stderr, got exit %d %q %q", res.code, res.out, res.err)
+	}
 	list := p.pmoOK("list")
 	for _, want := range []string{"odd-section  1.1", "odd-section-2  1.2", "odd-word-word-word-word-word-word-word  1.3"} {
 		if !strings.Contains(list, want) {

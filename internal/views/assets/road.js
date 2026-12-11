@@ -156,7 +156,7 @@
       PMO.goalBlocks(cp),
       block(cp.id + ":halted", statusIcon("halted"), rows(still("halted")), look(t("block.halted", "halted"), "", true)),
       block(cp.id + ":on-hold", statusIcon("on-hold"), rows(still("on-hold")), look(t("block.on_hold", "on hold"))),
-      work.map((it) => row(it, { kind: it.kind !== "feature", cls: "on-trunk" })),
+      work.map((it) => row(it, { kind: true, cls: "on-trunk" })),
       awayBlocks(cp.id, gone, (it) => row(it, { kind: true }), { cls: "head-block", box: true })];
   }
   function isShut(cp) { return isClosed(cp.status) && ![cp].concat(out(cp, "delivers"), out(cp, "must-pass"), out(cp, "watches"), blockers(cp)).some((it) => it.id === state.id); }

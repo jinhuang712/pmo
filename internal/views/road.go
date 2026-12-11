@@ -125,8 +125,23 @@ func (r *road) unmet(id string) bool {
 	return slices.ContainsFunc(r.pass[id], func(eval string) bool { return !r.evalSatisfied(r.byID[eval]) })
 }
 
+// EvalSatisfied reports whether an eval passes, either via an explicit passing result or a recorded measure with proof.
+func EvalSatisfied(p *preset.Preset, row index.Row) bool {
+	return p.Passes(row.Result) || (row.Class == "measure" && row.Result == "" && row.Value != "" && row.Proof != "")
+}
+
 func (r *road) evalSatisfied(row index.Row) bool {
-	return r.p.Passes(row.Result) || (row.Class == "measure" && row.Result == "" && row.Value != "" && row.Proof != "")
+	return EvalSatisfied(r.p, row)
+}
+
+func (r *road) featureGroupIDs(rows []index.Row) map[string]bool {
+	group := map[string]bool{}
+	for _, row := range rows {
+		if slices.Contains(r.p.ClassKinds(), row.Kind) {
+			group[row.EParent] = true
+		}
+	}
+	return group
 }
 
 // ahead reports whether a milestone or a release was called reached while something it waits for is not.

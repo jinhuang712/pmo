@@ -32,6 +32,7 @@ func TestInboxAndNodeNotes(t *testing.T) {
 	checkNoteLifecycle(t, p)
 	checkInboxTextAndJSON(t, p)
 	checkInboxModuleAndSince(t, p)
+	checkInboxGroupDenoisingAndEvals(t)
 }
 
 func checkNoteLifecycle(t *testing.T, p *project) {
@@ -101,5 +102,27 @@ func checkInboxModuleAndSince(t *testing.T, p *project) {
 		if r := p.pmo(bad...); r.code == 0 {
 			t.Errorf("%v should fail, got %+v", bad, r)
 		}
+	}
+}
+
+func checkInboxGroupDenoisingAndEvals(t *testing.T) {
+	t.Helper()
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint "Alpha" --id alpha
+add eval "Fast builds" --id fast-eval --target "< 60s" --value "42s" --result met --proof TestFast
+add eval "Clean checks" --id clean-eval --target "0 issues"
+link alpha must-pass fast-eval
+link alpha must-pass clean-eval
+add feature "Container Group" --id container-group --status building
+add feature "Future Child" --id future-child --in container-group --status idea
+add feature "Leaf Work" --id leaf-work --status building
+plan leaf-work --in alpha
+`, "batch")
+	sum := p.pmoOK("summary")
+	wantAll(t, sum, "1 of 2 must-pass evals met", "attention: 1 building (run pmo inbox)")
+	inbox := p.pmoOK("inbox")
+	if strings.Contains(inbox, "container-group") || !strings.Contains(inbox, "leaf-work") {
+		t.Errorf("expected container-group excluded and leaf-work kept:\n%s", inbox)
 	}
 }

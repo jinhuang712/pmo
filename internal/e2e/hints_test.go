@@ -11,6 +11,7 @@ func TestContextualCLIHints(t *testing.T) {
 	checkReadHints(t)
 	checkTransitionAndBatchHints(t)
 	checkRuleDocAndVerifiedAddHints(t)
+	checkEvalGateHaltAndReopenHints(t)
 	checkQuietSuppression(t)
 }
 
@@ -109,6 +110,35 @@ func checkRuleDocAndVerifiedAddHints(t *testing.T) {
 	verAdd := p.pmo("add", "issue", "Quick fix", "--id", "quick-fix", "--status", "verified", "--proof", "TestQuick")
 	if verAdd.code != 0 || !strings.Contains(verAdd.err, "pmo add decision") {
 		t.Errorf("verified add hint unexpected: %+v", verAdd)
+	}
+}
+
+func checkEvalGateHaltAndReopenHints(t *testing.T) {
+	t.Helper()
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint "Ship 1" --id ship-1
+add eval "Quality bar" --id qual-eval --target "all pass"
+link ship-1 must-pass qual-eval
+add feature "Feat A" --id feat-a --status verified --proof TestA
+add feature "Feat B" --id feat-b --status building
+add feature "Feat C" --id feat-c --status building
+`, "batch")
+	if r := p.pmo("set", "ship-1", "status=verified"); r.code != 0 || !strings.Contains(r.err, "1 must-pass eval(s) linked to ship-1") {
+		t.Errorf("expected unmet eval hint on closing checkpoint, got %+v", r)
+	}
+	p.pmoOK("set", "qual-eval", "result=met", "proof=TestQual")
+	if r := p.pmo("set", "ship-1", "status=verified"); r.code != 0 || strings.Contains(r.err, "must-pass eval(s)") {
+		t.Errorf("unexpected eval hint once eval is met: %+v", r)
+	}
+	if r := p.pmo("set", "feat-b", "status=halted"); r.code != 0 || !strings.Contains(r.err, "halted item has no note") {
+		t.Errorf("expected halted note hint, got %+v", r)
+	}
+	if r := p.pmo("set", "feat-c", "status=halted", "note=blocked on vendor"); r.code != 0 || strings.Contains(r.err, "halted item has no note") {
+		t.Errorf("unexpected halted note hint when note is provided: %+v", r)
+	}
+	if r := p.pmo("set", "feat-a", "status=building"); r.code != 0 || !strings.Contains(r.err, "reopened verified item (old proof cleared)") {
+		t.Errorf("expected reopened hint, got %+v", r)
 	}
 }
 

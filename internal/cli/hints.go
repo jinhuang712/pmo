@@ -12,6 +12,9 @@ type hintKind int
 const (
 	hintPlan hintKind = iota
 	hintVerify
+	hintEvalGate
+	hintHaltNote
+	hintReopen
 	hintProof
 	hintCapture
 	hintDecision
@@ -59,10 +62,17 @@ func (c *call) emitReadHint(n int) {
 type hintContext struct {
 	openCheckpoint bool
 	planned        map[string]bool
+	unmetEvals     map[string]int
+	reopened       map[string]bool
 }
 
-func (c *call) emitStepHint(ch engine.Change, res any, hasOpenCP bool) {
-	if h, ok := stepHint(c.p, ch, res, hintContext{openCheckpoint: hasOpenCP}); ok {
+func (c *call) emitStepHint(ch engine.Change, res any, applied engine.Applied) {
+	ctx := hintContext{
+		openCheckpoint: applied.HasOpenCheckpoint,
+		unmetEvals:     applied.UnmetEvals,
+		reopened:       applied.Reopened,
+	}
+	if h, ok := stepHint(c.p, ch, res, ctx); ok {
 		c.emitHint(h.text)
 	}
 }
@@ -74,6 +84,8 @@ func (c *call) emitBatchHints(steps []*step, applied engine.Applied) {
 	ctx := hintContext{
 		openCheckpoint: applied.HasOpenCheckpoint,
 		planned:        plannedIDsInBatch(steps, applied.Results),
+		unmetEvals:     applied.UnmetEvals,
+		reopened:       applied.Reopened,
 	}
 	var entries []hintEntry
 	for i, st := range steps {
@@ -124,7 +136,7 @@ func stepHint(p *engine.Preset, ch engine.Change, res any, ctx hintContext) (hin
 	case engine.Edit:
 		return editStepHint(p, res)
 	case engine.Set:
-		return setStepHint(p, c, res)
+		return setStepHint(p, c, res, ctx)
 	}
 	return hintEntry{}, false
 }
@@ -183,7 +195,7 @@ func editStepHint(p *engine.Preset, res any) (hintEntry, bool) {
 	}, true
 }
 
-func setStepHint(p *engine.Preset, sp engine.Set, res any) (hintEntry, bool) {
+func setStepHint(p *engine.Preset, sp engine.Set, res any, ctx hintContext) (hintEntry, bool) {
 	r, ok := res.(engine.Row)
 	if !ok {
 		return hintEntry{}, false
@@ -198,22 +210,46 @@ func setStepHint(p *engine.Preset, sp engine.Set, res any) (hintEntry, bool) {
 			kind: hintVerify,
 			text: fmt.Sprintf(`claimed work needs verification — run pmo set %s status=verified proof="<test/run>"; side findings? pmo add issue "<title>"`, r.ID),
 		}, true
-	case p.DoneStatus:
-		if !slices.Contains(p.BoardKinds(), r.Kind) {
-			return hintEntry{}, false
-		}
-		if r.Proof == "" {
+	case "halted":
+		if r.Note == "" {
 			return hintEntry{
-				kind: hintProof,
-				text: fmt.Sprintf(`attach proof with pmo set %s proof="<test/run>" so verification stays auditable`, r.ID),
+				kind: hintHaltNote,
+				text: fmt.Sprintf(`halted item has no note — record the blocker or trade-off for your next session with pmo set %s note="..."`, r.ID),
 			}, true
 		}
-		return hintEntry{
-			kind: hintCapture,
-			text: `spotted follow-ups or trade-offs? capture with pmo add issue "<title>" or pmo add decision "<title>"`,
-		}, true
+	case p.DoneStatus:
+		if n := ctx.unmetEvals[r.ID]; n > 0 {
+			return hintEntry{
+				kind: hintEvalGate,
+				text: fmt.Sprintf(`%d must-pass eval(s) linked to %s are not yet met — review them with pmo show %s before closing`, n, r.ID, r.ID),
+			}, true
+		}
+		return verifiedSetHint(p, r)
+	default:
+		if ctx.reopened[r.ID] {
+			return hintEntry{
+				kind: hintReopen,
+				text: `reopened verified item (old proof cleared) — re-verify and check linked evals when done`,
+			}, true
+		}
 	}
 	return hintEntry{}, false
+}
+
+func verifiedSetHint(p *engine.Preset, r engine.Row) (hintEntry, bool) {
+	if !slices.Contains(p.BoardKinds(), r.Kind) {
+		return hintEntry{}, false
+	}
+	if r.Proof == "" {
+		return hintEntry{
+			kind: hintProof,
+			text: fmt.Sprintf(`attach proof with pmo set %s proof="<test/run>" so verification stays auditable`, r.ID),
+		}, true
+	}
+	return hintEntry{
+		kind: hintCapture,
+		text: `spotted follow-ups or trade-offs? capture with pmo add issue "<title>" or pmo add decision "<title>"`,
+	}, true
 }
 
 func setFieldStatus(fields []engine.Field) (string, bool) {

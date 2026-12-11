@@ -236,12 +236,7 @@ func (r *road) early(row index.Row, was past) bool {
 // A project with no checkpoint has no road to be off.
 func (r *road) offRoad(rows []index.Row) func(index.Row) bool {
 	hasRoad := slices.ContainsFunc(rows, func(row index.Row) bool { return row.Kind == r.p.CheckpointKind() })
-	group := map[string]bool{}
-	for _, row := range rows {
-		if slices.Contains(r.p.ClassKinds(), row.Kind) {
-			group[row.EParent] = true
-		}
-	}
+	group := r.featureGroupIDs(rows)
 	return func(row index.Row) bool {
 		return hasRoad && !group[row.ID] && r.openFeature(row) && r.reached(row, stageAgreed) && !r.delivered(row)
 	}

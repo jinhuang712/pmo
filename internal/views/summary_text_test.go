@@ -40,3 +40,27 @@ func TestSummaryTextStoreLag(t *testing.T) {
 		}
 	}
 }
+
+func TestSummaryTextCheckpointMustPassEvals(t *testing.T) {
+	t.Parallel()
+	s := &Summary{
+		Scopes: []Scope{{
+			Name: "pmo",
+			Checkpoint: &CheckpointState{
+				ID:        "cp-1",
+				Number:    "1",
+				Mark:      "🟨",
+				Title:     "Alpha",
+				Phase:     "testing",
+				Delivered: 3,
+				Done:      2,
+				Evals:     4,
+				EvalsMet:  2,
+			},
+		}},
+	}
+	want := "pmo\n  checkpoint: 🟨 1 Alpha [cp-1] — testing, 2 of 3 delivered items verified, 2 of 4 must-pass evals met\n"
+	if got := s.Text(preset.V1); got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

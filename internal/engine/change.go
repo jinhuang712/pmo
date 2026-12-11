@@ -35,6 +35,10 @@ type Applied struct {
 	RemovedPlanDocs []string
 	// HasOpenCheckpoint reports whether the resulting store has at least one open checkpoint.
 	HasOpenCheckpoint bool
+	// UnmetEvals maps checkpoint/milestone IDs closed in this run to their unmet must-pass eval count.
+	UnmetEvals map[string]int
+	// Reopened flags verified items reopened into an active open stage during this run.
+	Reopened map[string]bool
 }
 
 // NewTag is a tag that is new to the project, and the tags that stand close to it, so that a slip does not make a second tag.
@@ -59,6 +63,8 @@ type session struct {
 	applied Applied
 	// late holds the bodies of a batch whose references are checked when the batch ends. It is nil outside a batch.
 	late *lateRefs
+	// doneGates tracks checkpoint/milestone IDs transitioned to DoneStatus during this run for post-commit hint checks.
+	doneGates map[string]bool
 }
 
 // lateRefs are the items whose body names an item that no change of the batch has made yet, each with the
@@ -249,6 +255,7 @@ func (s *session) mutate(mu mutation) (*index.Index, error) {
 		results, err := e.syncDocs(path, after, prev, syncWrite) // the docs follow the store, under the same lock
 		s.applied.RemovedPlanDocs = e.planDocsRemoved(after, results)
 		s.applied.HasOpenCheckpoint = hasOpenCheckpoint(after, e.p)
+		s.finishHintMeta(after)
 		return err
 	})
 	var pe *store.ParseError

@@ -69,7 +69,11 @@ func (sc Scope) writeCheckpoint(out *strings.Builder) {
 	switch {
 	case sc.Checkpoint != nil:
 		c := sc.Checkpoint
-		fmt.Fprintf(out, "  checkpoint: %s %s %s [%s] — %s, %d of %d delivered items verified\n", c.Mark, c.Number, c.Title, c.ID, c.Phase, c.Done, c.Delivered)
+		evalInfo := ""
+		if c.Evals > 0 {
+			evalInfo = fmt.Sprintf(", %d of %d must-pass evals met", c.EvalsMet, c.Evals)
+		}
+		fmt.Fprintf(out, "  checkpoint: %s %s %s [%s] — %s, %d of %d delivered items verified%s\n", c.Mark, c.Number, c.Title, c.ID, c.Phase, c.Done, c.Delivered, evalInfo)
 		if n := c.Next; n != nil {
 			fmt.Fprintf(out, "  next: %s  %s  %s  %s\n", n.ID, cmp.Or(n.Priority, "-"), n.Status, n.Title)
 		}

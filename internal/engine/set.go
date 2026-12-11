@@ -6,6 +6,7 @@ import (
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/store"
+	"github.com/jinhuang712/pmo/internal/views"
 )
 
 // Set changes fields of an item, or its body. Its result is the Row of the item.
@@ -45,12 +46,75 @@ func (s *session) applySet(m *store.Model, x *index.Index, sp Set) (string, erro
 	}
 	followStatus(e.p, it, was)
 	followValue(it, was, sp.Fields)
+	s.recordSetHintMeta(it, was)
 	if sp.Body != nil {
 		if it.Body, err = s.refs(x, id, store.NormalizeBody(*sp.Body)); err != nil {
 			return "", err
 		}
 	}
 	return id, nil
+}
+
+func (s *session) recordSetHintMeta(it *store.Item, was store.Item) {
+	p := s.e.p
+	if was.Status == p.DoneStatus && it.Status != p.DoneStatus && !p.IsSide(it.Status) {
+		if s.applied.Reopened == nil {
+			s.applied.Reopened = map[string]bool{}
+		}
+		s.applied.Reopened[it.ID] = true
+	}
+	if it.Status == p.DoneStatus && (it.Kind == p.CheckpointKind() || it.Kind == p.GateKind()) {
+		if s.doneGates == nil {
+			s.doneGates = map[string]bool{}
+		}
+		s.doneGates[it.ID] = true
+	}
+}
+
+func (s *session) finishHintMeta(after *index.Index) {
+	if after == nil {
+		return
+	}
+	s.pruneReopened(after)
+	s.collectUnmetEvals(after)
+}
+
+func (s *session) pruneReopened(after *index.Index) {
+	for id := range s.applied.Reopened {
+		r, ok, err := after.Get(id)
+		if err != nil || !ok || s.e.p.IsClosed(r.Status) || s.e.p.IsSide(r.Status) {
+			delete(s.applied.Reopened, id)
+		}
+	}
+}
+
+func (s *session) collectUnmetEvals(after *index.Index) {
+	for id := range s.doneGates {
+		r, ok, err := after.Get(id)
+		if err != nil || !ok || r.Status != s.e.p.DoneStatus {
+			continue
+		}
+		if unmet := s.e.countUnmetMustPass(after, id); unmet > 0 {
+			if s.applied.UnmetEvals == nil {
+				s.applied.UnmetEvals = map[string]int{}
+			}
+			s.applied.UnmetEvals[id] = unmet
+		}
+	}
+}
+
+func (e *Engine) countUnmetMustPass(x *index.Index, id string) int {
+	edges, err := x.LinksOut(id)
+	if err != nil {
+		return 0
+	}
+	unmet := 0
+	for _, ed := range edges {
+		if ed.Type == e.p.PassLink && !views.EvalSatisfied(e.p, ed.Other) {
+			unmet++
+		}
+	}
+	return unmet
 }
 
 // followStatus keeps the fields that depend on the status in step with it. An item that goes beside the main line keeps

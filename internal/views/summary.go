@@ -57,6 +57,8 @@ type CheckpointState struct {
 	Phase     string `json:"phase"`
 	Delivered int    `json:"delivered"`
 	Done      int    `json:"done"`
+	Evals     int    `json:"evals,omitempty"`
+	EvalsMet  int    `json:"evals_met,omitempty"`
 	// Next is the open item that comes next in the order of its work, when the work has an order.
 	Next *OpenItem `json:"next,omitempty"`
 }
@@ -127,6 +129,7 @@ func newSummarizer(x *index.Index, p *preset.Preset, rows []index.Row) (*summari
 	}
 	s := &summarizer{p: p, byID: map[string]index.Row{}, road: newRoad(p, rows, links)}
 	s.unplanned = s.road.unplannedSet(rows)
+	s.groups = s.road.featureGroupIDs(rows)
 	for _, r := range rows {
 		s.byID[r.ID] = r
 	}
@@ -144,6 +147,7 @@ type summarizer struct {
 	byID      map[string]index.Row
 	road      *road
 	unplanned map[string]bool
+	groups    map[string]bool
 }
 
 // scope summarizes the items of one module, or the items under none; it is nil when there are none.
@@ -165,7 +169,7 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 func (s *summarizer) attentionCount(rows []index.Row) *AttentionSummary {
 	var a AttentionSummary
 	for _, r := range rows {
-		if r.Status == stageStarted && r.Kind != s.p.CheckpointKind() {
+		if r.Status == stageStarted && r.Kind != s.p.CheckpointKind() && !s.groups[r.ID] {
 			a.Building++
 		}
 		if r.Status == stageClaimed {
@@ -274,8 +278,15 @@ func (s *summarizer) milestone(rows []index.Row) *MilestoneState {
 // progress says how many of the items that a checkpoint delivers have been proven.
 func (s *summarizer) progress(r index.Row) *CheckpointState {
 	owed := s.road.owed(r.ID)
+	evals := s.road.pass[r.ID]
+	met := 0
+	for _, eid := range evals {
+		if s.road.evalSatisfied(s.road.byID[eid]) {
+			met++
+		}
+	}
 	return &CheckpointState{ID: r.ID, Number: r.NumberOrMark(), Mark: s.p.Mark(r.Status), Title: r.Title,
-		Phase: s.road.phase(r), Delivered: len(owed), Done: s.road.proven(owed), Next: s.road.next(r.ID)}
+		Phase: s.road.phase(r), Delivered: len(owed), Done: s.road.proven(owed), Evals: len(evals), EvalsMet: met, Next: s.road.next(r.ID)}
 }
 
 // rules counts the rules, by kind.

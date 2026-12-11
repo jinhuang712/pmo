@@ -150,7 +150,7 @@ func MakeInbox(x *index.Index, p *preset.Preset, opts InboxOpts) (*Inbox, error)
 	}
 	seen := markSeenQuestions(out.Questions)
 	out.Building, out.BuildingAge = s.collectStage(scoped, opts, seen, func(r index.Row) bool {
-		return r.Status == stageStarted && r.Kind != p.CheckpointKind()
+		return r.Status == stageStarted && r.Kind != p.CheckpointKind() && !s.groups[r.ID]
 	})
 	out.Claimed, out.ClaimedAge = s.collectStage(scoped, opts, seen, func(r index.Row) bool {
 		return r.Status == stageClaimed

@@ -15,7 +15,7 @@ One git-merged file (`project.pmo`) in your repository — terse CLI for AI agen
 
 [中文](README_CN.md) · [Why pmo](#readme-why-pmo) · [How it works](#readme-what-it-does) · [Quick start](#readme-how-to-use) · [Architecture](#readme-architecture) · [Docs](#readme-docs) · [Philosophy](PHILOSOPHY.md)
 
-![The dashboard of pmo's own project: a line of checkpoints and milestones on top, and under it the features and work in progress](assets/dashboard.png)
+![The dashboard of pmo's own project: a line of checkpoints and milestones on top, and under it the deliverables and eval gates](assets/dashboard.png)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | sh
@@ -24,64 +24,33 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 <a id="readme-why-pmo"></a>
 ## Why pmo
 
-**Week 1** with coding agents feels effortless — just chat sessions, a `README`, maybe a few scratch notes.
+**Week 1** with coding agents feels easy — chat sessions, a `README`, a few notes.
 
-**Month 2** breaks quietly from either direction:
+**Month 2** breaks from either side: loose notes lose decisions after compaction, while hand-kept Markdown breaks links and collides across branches.
 
-- **Stay informal (chat & scratch notes)?** Decisions vanish after compactions, fresh sessions undo settled trade-offs, ideas and bugs slip away, and nobody knows what was truly verified vs merely claimed.
-- **Get disciplined with hand-kept Markdown?** Renames break links, docs drift apart, parallel branches clash on shared files.
+> **Real-world case:** On one real monorepo, hand-kept plans swelled to **526 Markdown files (7.3 MB)** with **691 status-copy edits** in three months ([full story](PROPOSAL.md#proposal-the-story)).
 
-> **Real-world case:** On one real monorepo, hand-kept plans swelled to **526 Markdown files (7.3 MB)**, with **691 status-copy edits** across the feature index and roadmap in three months ([full story in PROPOSAL.md](PROPOSAL.md#proposal-the-story)).
+![Eight failures of complex AI builds](assets/eight-failures.svg)
 
-Simple builds do not need `pmo`. Complex, multi-session, multi-agent builds fail silently on two fronts — **context** and **management**:
-
-### Context failures
-
-| Failure | What goes wrong in Markdown & chat | How pmo stops it |
-|---|---|---|
-| **Rot** | Renames and restructures leave dead links, broken anchors and stale docs | Stable IDs plus `was` history; atomic `rename`, `merge`, `order` and `pmo check` |
-| **Misinformation** | Facts copied across multiple files drift apart and mislead fresh agents | Single source of truth (`project.pmo`), with outside-reader docs generated from it |
-| **Bloat** | Context files swell past attention limits and degrade model reasoning | Query commands (`summary`, `tree`, `list`, `find`, `show`) return lines in `6–10 ms` |
-| **Laziness** | While context is hot, agents skip recording decisions and left-over findings | One-line writes and `batch --jsonl` low-friction capture, plus `check` reminders |
-
-### Management failures
-
-| Failure | What breaks as agents scale | How pmo stops it |
-|---|---|---|
-| **Drift** | Amnesiac sessions forget earlier rules and re-try rejected approaches | `decision`, `design` and `screen` memory read before work (`pmo tree design --full`) |
-| **Hallucination** | Fast agents announce work is done with no verification or gates | Hard split between `claimed` and `verified`, cross-language `proof` audit, and `must-pass` evals |
-| **Collision** | Parallel branches and agents clash editing shared roadmaps | Item- and field-level three-way git merges, fractional ranks and `.gitattributes` drivers |
-| **Opacity** | AI produces faster than humans can inspect files; blockers stay buried | Derived phases, `discussion` blockers, 5-bucket age gradients and a read-only offline dashboard |
-
-### How pmo compares
-
-| | Loose Markdown & chat | Traditional trackers | pmo |
+| | Loose Markdown & chat | Traditional agile / scrum trackers | pmo |
 |---|---|---|---|
-| **Where the plan lives** | Scattered files and buried chat logs | Hosted web app, split from git | One file (`project.pmo`) in the repo, merged item by item |
-| **When the build scales** | Dead links, stale truths and silent loss | Meetings and manual sync isolate agents | Living memory, atomic commands and git-merged roadmap |
-| **What keeps it true** | Re-reading whole files and trusting claims | Someone dragging cards after merges | `claimed` vs `verified` proof, `eval` gates and an offline radar |
-| **Best for** | One-session scripts and small prototypes | Large human-only product organizations | Long-running, multi-agent, complex builds |
+| **Where the plan lives** | Scattered files & chat history | Hosted app, split from git | One file (`project.pmo`), merged item by item |
+| **At multi-agent scale** | Dead links, bloat & silent loss | Manual meetings isolate agents | Path-scoped rules, atomic CLI & git merge |
+| **What keeps it true** | Re-reading whole files | Dragging cards after merges | `claimed` vs `verified`, proof audit & `eval` gates |
+| **Best for** | Small one-session scripts | Human-only product orgs | Long, multi-agent, complex builds |
 
-### When to use — and when to skip
-
-- **Cold starts & compactions** — recover rules (scoped with `--for <path>`), honest tempo gradients, blockers and progress in seconds (`pmo summary`, `pmo inbox`).
-- **Parallel agents & branches** — merge concurrent roadmap and issue changes item by item cleanly in git.
-- **Refactors at scale** — `rename`, `merge`, `order` or `rm --unlink` items once and keep every doc link true.
-- **Mid-task sparks & human decisions** — log an `idea` or `bug` in one line; surface `discussion` blockers without interrupting work.
-- **Pre-release gates** — separate unverified `claimed` work from `verified` deliverables backed by `proof` and `eval` runs.
-- **Tool-independent memory** — switch models, IDEs or clones with everything preserved inside git.
-
-> **When to skip:** Skip `pmo` for trivial one-off builds — far simpler tools already exist when complexity is low.
+> **When to skip:** Skip `pmo` for trivial one-off scripts — simpler Markdown and chat are faster when complexity is low.
 
 <a id="readme-what-it-does"></a>
 ## How it works
 
 ![How a person and agents work around one store](assets/workflow.svg)
 
-### Works with any coding agent
+- Works with **Claude Code**, **Antigravity**, **Cursor**, **Codex** or any shell coding agent via CLI and git hooks.
+- With the **Claude Code** or **Antigravity** plugin, you talk in plain words and scan the offline dashboard while agents maintain `project.pmo`.
+- Model `note`s stay agent-to-agent while human decisions stay in conversation; cross-language proofs and `must-pass` evals gate releases before `verified`.
 
-- Any shell-capable agent (**Claude Code**, **Antigravity**, **Cursor**, **Codex**, CLI agents) runs `pmo` commands directly and merges via standard git hooks.
-- With the plugin for **Claude Code** or **Antigravity**, you talk in plain words and scan the offline dashboard while the agent maintains `project.pmo`.
+![Item lifecycle and proof gate](assets/lifecycle.svg)
 
 <a id="readme-how-to-use"></a>
 ## Quick start
@@ -122,8 +91,8 @@ $ tail -1 README.md
 Tide tables for small harbours. First comes Show today's tides for a harbour (`tide-table`).
 ```
 
-- Run `pmo dashboard` to write `pmo.html` (auto-updated on every write).
-- Run `pmo help` to list every command.
+- Open the read-only offline page with `pmo dashboard` (`--i18n <file>` injects translations; `--i18n-keys` exports keys).
+- Run `pmo help` for every command.
 
 > [!TIP]
 > With the plugin for Claude Code or Antigravity, the agent runs all commands for you — you speak in plain words and read the dashboard.
@@ -131,52 +100,37 @@ Tide tables for small harbours. First comes Show today's tides for a harbour (`t
 <a id="readme-install"></a>
 ## Install
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | sh
-```
-
-- Installs a single self-contained `pmo` binary into `~/.local/bin` on macOS and Linux.
-- See [INSTALL.md](INSTALL.md) for `go install`, building from source, the Claude Code / Antigravity plugin, updates and removal.
+- **macOS & Linux**: run the one-line installer at the top to install `pmo` into `~/.local/bin`.
+- **With Go**: `go install github.com/jinhuang712/pmo/cmd/pmo@latest`
+- **More options**: plugins for Claude Code and Antigravity, building from source, updating and uninstalling live in [INSTALL.md](INSTALL.md).
 
 <a id="readme-architecture"></a>
 ## Architecture
 
 ![An agent and git call the engine. The engine keeps project.pmo, and gives answers, docs and the dashboard.](assets/architecture.svg)
 
-| Layer | Role |
-|---|---|
-| **Skill** | Optional cold-start kickstart (`pmo summary`, `pmo help`); never holds long-lived rules |
-| **CLI** | Continuous compaction-proof dialogue window: pure `stdout`/`--json` plus 1-line contextual `stderr` hints |
-| **Engine** | Validates, queries, compares, merges and renders; the CLI is a thin caller |
-| **Store & Method** | One packed file (`project.pmo`) plus swappable kinds, stages and link types (derived facts are never stored) |
+- **Skill (kickstart)**: optional cold-start entry (`pmo summary`, `pmo help`); never holds long-lived rules.
+- **CLI (continuous window)**: pure `stdout` / `--json` plus one-line contextual `stderr` hints that survive compactions.
+- **Engine & Store**: validates, merges, derives git timelines and renders `pmo.html` and Markdown from one packed file (`project.pmo`).
 
-### Under the hood
+![Under the hood: custom pure-Go packed delta store, split-head queries, 3-way git merge and offline UI](assets/engine-highlights.svg)
 
-- **Custom pure-Go storage engine (no SQLite, 1 dependency)** — `project.pmo` uses a custom packed binary format with a **base + incremental delta layer** (`29.6%` of text size: `804 KB → 238 KB`), **content fingerprints** and **checksums** for fast diffing and integrity checks.
-- **Split heads & segmented bodies** — `list` and `summary` unpack fields alone (`0.13 ms` unpack, `6–10 ms` end-to-end on 697 items, `13.9 ms` on 5,591 items), with built-in BM25 CJK/mixed-script `find` search and `--for <path>` rule scoping.
-- **Structured 3-way git merge engine** — merges parallel branches item by item, field by field and link-value by link-value (`merge-file`, `merge-doc`, `merge-attrs`), paired with **fractional lexicographic ranks** and `git diff` textconv.
-- **Git-derived timelines** — timestamps are never stored in `project.pmo` (eliminating merge noise); creation and stage-transition dates are derived from git history by fingerprint, inspecting only changed items.
-- **Self-contained read-only dashboard** — compiles the interactive roadmap, board, matrix, goals, embedded screen images, quiet model note/scope cues and injectable i18n into one offline `pmo.html` with zero servers, bundlers or CDNs.
-- **Swappable data-driven method** — kinds, statuses, link types and doc templates live as data; the engine knows no kind by name.
-
-> **Measured numbers & sources:** `7.9 MB` pure Go binary · `1` library dependency · `0` servers, accounts or daemons · `6–10 ms` queries on 697 items · MIT licence. Full benchmarks and container design in [specs/ENGINE.md](specs/ENGINE.md) and [specs/FORMAT.md](specs/FORMAT.md).
+> **Measured numbers:** `29.6%` packed size (`804 KB → 238 KB`) · `0.13 ms` header unpack · `6–10 ms` queries on 697 items (`13.9 ms` on 5,591 items) · `< 3 MiB` release archive · `1` library dependency · MIT ([benchmarks & spec](specs/ENGINE.md), [format](specs/FORMAT.md)).
 
 <a id="readme-docs"></a>
 ## Docs
 
 | Doc | What it holds |
 |---|---|
-| [INSTALL.md](INSTALL.md) | Every way to install pmo, and how to update and remove it |
-| [PHILOSOPHY.md](PHILOSOPHY.md) | The 8 failure modes of complex AI builds, what Markdown cannot do, how large open-source projects manage complexity, human–agent roles and hard boundaries |
-| [PROPOSAL.md](PROPOSAL.md) | Why pmo exists, what we want and what we do not want |
+| [INSTALL.md](INSTALL.md) | Every way to install, update and remove `pmo` |
+| [PHILOSOPHY.md](PHILOSOPHY.md) | The 8 failures, human–agent roles and bounded autonomous loops |
+| [PROPOSAL.md](PROPOSAL.md) | Why `pmo` exists, what we want and what we do not want |
 | [CLI.md](CLI.md) | Every command and what it prints |
-| [specs/FORMAT.md](specs/FORMAT.md) | The file format of the store, and the rules of a merge |
-| [specs/ENGINE.md](specs/ENGINE.md) | The design of the engine, and every measured number with the test that holds it |
-| [DESIGNS.md](DESIGNS.md) | The design rules for the dashboard, the data model, the CLI and the logo |
-| [UIUX.md](UIUX.md) | The screens of the dashboard, with their pictures |
-| [AGENTS.md](AGENTS.md) | How to work on pmo: the rules, the build and the seven checks |
+| [specs/FORMAT.md](specs/FORMAT.md) & [specs/ENGINE.md](specs/ENGINE.md) | Packed store format, 3-way merge rules and measured benchmarks |
+| [DESIGNS.md](DESIGNS.md) & [UIUX.md](UIUX.md) | Design rules and dashboard screens |
+| [AGENTS.md](AGENTS.md) | Collaboration rules, build and the seven checks |
 
-The plan has no file. `pmo tree`, `pmo list` and `pmo show` print it, and the dashboard shows it.
+The plan has no file — agents query `pmo` and people scan the offline dashboard.
 
 <a id="readme-licence"></a>
 ## Licence

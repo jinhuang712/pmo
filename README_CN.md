@@ -15,7 +15,7 @@
 
 [English](README.md) · [为什么需要 pmo](#readme-cn-why-pmo) · [工作原理](#readme-cn-how-it-works) · [快速上手](#readme-cn-quick-start) · [架构与技术亮点](#readme-cn-architecture) · [文档地图](#readme-cn-docs) · [理念](PHILOSOPHY.md)
 
-![pmo 自身项目的看板视图：顶部是一条检查点与里程碑路线，下方是推进中的特性与工作](assets/dashboard.png)
+![pmo 自身项目的看板视图：顶部是一条检查点与里程碑路线，下方是推进中的交付项与验收门禁](assets/dashboard.png)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | sh
@@ -26,62 +26,31 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 
 **第 1 周**带着 Coding Agent 干活很轻松——聊几轮对话、写份 `README`，顶多加几份草稿笔记就够了。
 
-**第 2 个月**会从两个方向同时悄然失控：
+**第 2 个月**会从两头悄悄失控：随手对话在压缩后失忆，手工维护 Markdown 会在改名时断链、跨分支冲突。
 
-- **一直随手记（对话 + 零散笔记）？** 上下文一压缩决策就丢，新会话反复推翻旧定论，随手记的想法和暗坑半路失踪，谁也分不清哪些是真验证过、哪些只是 AI 嘴上说做完了。
-- **严谨维护手工 Markdown？** 一改名链接就断，多份文档互相打架，并行分支天天在共享清单文件上冲突。
+> **真实案例：** 在一个真实 monorepo 里，手工计划膨大到 **526 个 Markdown 文件（7.3 MB）**，三个月里仅仅同步状态就手改了 **691 次**（完整故事见 [PROPOSAL.md](PROPOSAL.md#proposal-the-story)）。
 
-> **真实案例：** 在一个真实 monorepo 里，手工计划膨大到 **526 个 Markdown 文件（7.3 MB）**，三个月里仅仅为了把状态从一份文档抄到另一份文档，特性索引就改了 **371 次**、路线图改了 **320 次**（完整故事见 [PROPOSAL.md](PROPOSAL.md#proposal-the-story)）。
+![复杂 AI 工程在上下文与协作管理两层的八大失效模式](assets/eight-failures.svg)
 
-简单项目根本不需要 `pmo`。只有长期、多会话、多 Agent 的复杂工程，才会在 **Context** 与 **Management** 两面同时溃败：
-
-### Context 四病（上下文层）
-
-| 问题 | 纯 Markdown 与对话哪里扛不住 | `pmo` 从结构上怎么治 |
-|---|---|---|
-| **Rot（腐败）** | 改名、拆分后死链、断锚点、过期笔记静默堆积 | 不可变 ID + `was` 历史；原子 `rename`、`merge`、`order` 与 `pmo check` |
-| **Misinformation（失真）** | 同一事实手抄在多处文档里彼此打架，误导新来的 Agent | 单一事实源（`project.pmo`），对外文档全部由数据生成 |
-| **Bloat（膨胀）** | 文档越来越大，塞满上下文窗口并稀释模型推理能力 | `summary`、`tree`、`list`、`find`、`show` 按需几行命中（`6–10 ms`） |
-| **Laziness（惰性）** | 上下文正热时 Agent 懒得落盘，切会话后记忆无声丢失 | 一行写入与 `batch --jsonl` 低摩擦记录，配合 `check` 提醒 |
-
-### Management 四病（协作管理层）
-
-| 问题 | 多 Agent 规模化建造哪里会崩 | `pmo` 从结构上怎么治 |
-|---|---|---|
-| **Drift（漂移）** | 每次开新会话都失忆，漏读历史规则、重踩已否决的坑 | `decision`、`design` 与 `screen` 作为活记忆前置必读（`pmo tree design --full`） |
-| **Hallucination（幻觉）** | Agent 口头宣称完成，既无测试证据也没有门禁约束 | 硬性切分 `claimed` 与 `verified`，跨语言 `proof` 审计与 `must-pass` eval |
-| **Collision（踩踏）** | 多分支、多 Agent 并行改同一份路线图导致 git 冲突 | 条目级与字段级三方 git 合并、分数字典序 `rank` 与 `.gitattributes` 驱动 |
-| **Opacity（黑盒）** | AI 产出远超人类逐篇翻文档的速度，阻塞与进度被掩埋 | 阶段由事实推导，5 档时间分布与阻塞项浮出，离线面板只读全景一览全局 |
-
-### 横向对比
-
-| | 零散 Markdown 与对话 | 传统追踪器 | pmo |
+| | 零散 Markdown 与对话 | 传统敏捷 / 看板追踪器 | pmo |
 |---|---|---|---|
-| **计划存放在哪** | 散落在文件与深埋的聊天记录里 | 独立 Web 应用，与 git 仓库割裂 | 仓库里的单个文件（`project.pmo`），逐条目合并 |
-| **项目变复杂时** | 死链、假信息、静默失忆 | 靠开会与人工搬卡片同步，隔绝 Agent | 结构化活记忆、原子 CLI 与 git 自动合并路线图 |
-| **靠什么保证真实** | 人肉重读全文，凭口头汇报信任 | 靠某人合并代码后记得去拖卡片 | `claimed` vs `verified` 证据、`eval` 门禁与离线雷达 |
-| **最适合谁** | 单次会话小脚本、周末原型 | 纯人类协同的大型产研组织 | 长期演进、多会话、多 Agent 的复杂建造 |
+| **计划存放在哪** | 散落的文件与聊天记录 | 独立 Web 应用，与仓库割裂 | 单个 `project.pmo`，逐条目合并 |
+| **多 Agent 规模化时** | 断链、膨胀与静默丢记忆 | 靠开会与人工同步，隔绝 Agent | 按路径加载规则、原子 CLI 与三方合并 |
+| **靠什么保证真实** | 人肉重读全文 | 合并后人工去拖卡片 | `claimed` vs `verified`、证据审计与 `eval` 门禁 |
+| **最适合谁** | 单次会话小脚本 | 纯人类产研团队 | 长期演进、多会话、多 Agent 复杂工程 |
 
-### 什么时候最值得用（以及什么时候别用）
-
-- **冷启动 / 压缩恢复 / 隔周接手**：`pmo summary` 与 `pmo inbox` 几秒恢复按路径过滤的规则（`--for <path>`）、活跃时间梯度、进度与卡点。
-- **多 Agent / 多分支并行**：并发修改路线图和 issue，在 git 里逐条目干净合并。
-- **大规模重构**：一次 `rename`、`merge`、`order` 或 `rm --unlink`，所有文档中的 `[[id]]` 引用自动保持正确。
-- **中途捕获火花与阻塞拍板**：一行随手记下 `idea` 或 `bug`；把需要人类定夺的 `discussion` 用 `blocks` 浮出来。
-- **发版前核查幻觉**：把“口头宣称完成（`claimed`）”和“有 `proof` 与 `eval` 背书的 `verified`”彻底分开。
-- **跨模型 / 跨工具零绑定**：全套上下文随单文件 `project.pmo` 留在 git 历史里，离线可用。
-
-> **什么时候别用：** 写个一次性脚本或几天做完的小原型，请直接跳过 `pmo`——当复杂度不够高时，对话加一份 Markdown 轻快得多。
+> **什么时候别用：** 写一次性脚本或几天收工的小原型时请直接跳过 `pmo`——当复杂度不够高时，对话配一份 Markdown 轻快得多。
 
 <a id="readme-cn-how-it-works"></a>
 ## 工作原理
 
 ![人与 Agent 围绕同一个存储协同工作的流程](assets/workflow.svg)
 
-### 适配任意 Coding Agent
+- 任何能调用 shell 的 Agent（**Claude Code**、**Antigravity**、**Cursor**、**Codex** 等）都能直接使用 CLI 并通过 git hooks 自动保持同步。
+- 装好 **Claude Code** 或 **Antigravity** 插件后，人只需自然语言沟通并查看离线面板，`project.pmo` 维护由 Agent 全权完成。
+- 模型批注（`note`）只在 Agent 间流转，需要人拍板的事项走对话处理；跨语言代码证据审计与 `must-pass` 验收卡住发版前门禁。
 
-- 任何能调用 shell 的 Agent（**Claude Code**、**Antigravity**、**Cursor**、**Codex** 或各类 CLI Agent）都可以直接使用 `pmo` 命令并通过标准 git hooks 自动同步文档。
-- 配合 **Claude Code** 或 **Antigravity** 插件时，人类只需用自然语言交流并查看离线面板，所有 `project.pmo` 记录、校验与渲染均由 Agent 自动维护。
+![条目生命周期与证明门禁](assets/lifecycle.svg)
 
 <a id="readme-cn-quick-start"></a>
 ## 快速上手
@@ -122,8 +91,8 @@ $ tail -1 README.md
 Tide tables for small harbours. First comes Show today's tides for a harbour (`tide-table`).
 ```
 
-- 运行 `pmo dashboard` 生成离线单文件 `pmo.html`（后续每次变更自动刷新）；支持通过 `pmo dashboard --i18n <file>` 注入中文或任意语言翻译文件（用 `pmo dashboard --i18n-keys` 导出全部翻译键）。
-- 运行 `pmo help` 查看全部命令与参数说明。
+- 运行 `pmo dashboard` 生成只读离线 `pmo.html`（用 `--i18n <file>` 可注入中文等任意语言翻译，`--i18n-keys` 导出翻译键）。
+- 运行 `pmo help` 查看全部命令。
 
 > [!TIP]
 > 在 Claude Code 或 Antigravity 中装好插件后，所有命令都由 Agent 自动执行——你只需要用自然语言提需求并查看面板。
@@ -131,35 +100,22 @@ Tide tables for small harbours. First comes Show today's tides for a harbour (`t
 <a id="readme-cn-install"></a>
 ## 安装
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | sh
-```
-
-- 在 macOS 与 Linux 上将单个自包含 `pmo` 二进制文件安装到 `~/.local/bin`。
-- 关于 `go install`、源码编译、Claude Code / Antigravity 插件配置、升级与卸载，见 [INSTALL.md](INSTALL.md)。
+- **macOS & Linux**：直接运行文首的一键脚本，将单二进制 `pmo` 安装到 `~/.local/bin`。
+- **Go 安装**：`go install github.com/jinhuang712/pmo/cmd/pmo@latest`
+- **更多方式**：Claude Code / Antigravity 插件配置、源码编译、升级与卸载见 [INSTALL.md](INSTALL.md)。
 
 <a id="readme-cn-architecture"></a>
 ## 架构与技术亮点
 
 ![Agent 与 git 调用引擎；引擎管理 project.pmo 并输出查询结果、生成文档与离线面板](assets/architecture.svg)
 
-| 分层 | 职责 |
-|---|---|
-| **Skill** | 可选冷启动入口（`pmo summary`、`pmo help`）；不承担长期记忆规则 |
-| **CLI** | 抗压缩的持续对话窗口：保持 `stdout`/`--json` 纯净，并在 `stderr` 给出最多 1 行上下文微提醒 |
-| **Engine** | 校验、图查询、对比、三方合并与渲染全在一处；CLI 只是薄调用层 |
-| **Store & Method** | 单个打包文件（`project.pmo`）与可替换的方法论数据（类型、阶段、链接），派生事实永不落盘 |
+- **Skill（冷启动入口）**：可选初始化引导，不承担长期规则记忆。
+- **CLI（抗压缩对话窗口）**：保持 `stdout`/`--json` 纯净，只在 `stderr` 给出最多 1 行上下文微提醒。
+- **Engine & Store**：全部校验、图查询、三方合并、git 时间线推导与文档/离线面板渲染都在单二进制引擎内完成，数据源为可替换方法论驱动的 `project.pmo`。
 
-### 核心技术亮点
+![引擎底层能力：紧凑增量打包容器、头体分离毫秒查询、三方合并与离线面板](assets/engine-highlights.svg)
 
-- **自研纯 Go 存储引擎（无 SQLite，仅 1 个依赖）**：`project.pmo` 采用自研二进制打包容器，内置 **基线 + 增量 delta 分层**（体积压缩至文本形式的 `29.6%`：`804 KB → 238 KB`）、**内容指纹** 与 **分段校验和**，支持毫秒级增量 diff 与损坏检测。
-- **头体分离与正文分段按需解压**：`list`、`summary` 只解包条目头部字段（解包仅 `0.13 ms`；697 条目端到端 `6–10 ms`，5,591 条目仅 `13.9 ms`），并内置支持中文、CJK 与中英混排的 BM25 全文检索（`find`）及路径级规则筛选（`--for <path>`）。
-- **结构化 git 三方合并引擎**：跨分支逐条目、逐字段、逐链接值合并（`merge-file`、`merge-doc`、`merge-attrs`），配合 **分数字典序 `rank`** 与 `git diff` 文本转换视图，二进制存储照样可 diff、可无冲突并行。
-- **从 git 历史派生时间线**：`project.pmo` 里不存时间戳（彻底消除合并噪音）；创建与状态流转时间按条目指纹从 git 历史增量提取，只解开指纹变化过的条目。
-- **零依赖单文件只读离线面板**：把交互式路线图、看板、矩阵、目标评估、内置图片、模型批注/作用域轻量透传与可注入多语言打包进单个 `pmo.html`（处理全走对话，面板保持纯粹只读），不依赖任何后端或 CDN。
-- **数据驱动的可替换方法论**：条目种类、生命周期阶段、链接类型与文档模板全部以数据定义，引擎核心不写死业务类型。
-
-> **实测指标与出处：** `7.9 MB` 纯 Go 单二进制 · `1` 个第三方库依赖 · `0` 服务端、账号与后台守护进程 · 697 条目 `6–10 ms` 响应 · MIT 协议。完整基准数据与容器格式见 [specs/ENGINE.md](specs/ENGINE.md) 与 [specs/FORMAT.md](specs/FORMAT.md)。
+> **实测数据：** `29.6%` 紧凑体积（`804 KB → 238 KB`）· `0.13 ms` 头部解包 · 697 条目 `6–10 ms` 响应（5,591 条目 `13.9 ms`）· 压缩包 `< 3 MiB` · 仅 `1` 个第三方依赖 · MIT（基准测试见 [specs/ENGINE.md](specs/ENGINE.md)，容器规范见 [specs/FORMAT.md](specs/FORMAT.md)）。
 
 <a id="readme-cn-docs"></a>
 ## 文档地图
@@ -168,16 +124,14 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 |---|---|
 | [README.md](README.md) | 英文主说明页 |
 | [INSTALL.md](INSTALL.md) | 全平台安装、插件配置、升级与卸载 |
-| [PHILOSOPHY.md](PHILOSOPHY.md) | 复杂 AI 工程 8 大顽疾、纯 Markdown 的 6 项结构限制、大型开源项目治理对比、三层架构与硬边界 |
-| [PROPOSAL.md](PROPOSAL.md) | 完整起源故事、问题根源与产品取舍 |
+| [PHILOSOPHY.md](PHILOSOPHY.md) | 复杂 AI 工程 8 大失效模式、人机分工边界与自治循环 |
+| [PROPOSAL.md](PROPOSAL.md) | 起源故事、问题根源与产品取舍 |
 | [CLI.md](CLI.md) | 全部 CLI 命令契约与输出格式 |
-| [specs/FORMAT.md](specs/FORMAT.md) | 存储格式规范（v1/v2 文本与打包形态）与合并规则 |
-| [specs/ENGINE.md](specs/ENGINE.md) | 引擎架构设计及全部可复现基准指标 |
-| [DESIGNS.md](DESIGNS.md) | 面板、数据模型、CLI 与标志的全部设计规则 |
-| [UIUX.md](UIUX.md) | 离线面板界面设计与对比截图 |
+| [specs/FORMAT.md](specs/FORMAT.md) & [specs/ENGINE.md](specs/ENGINE.md) | 打包容器格式、三方合并规则与可复现基准指标 |
+| [DESIGNS.md](DESIGNS.md) & [UIUX.md](UIUX.md) | 全部设计规则与离线面板截图 |
 | [AGENTS.md](AGENTS.md) | 仓库协作规范、构建方式与 7 项提交前检查 |
 
-计划本身不额外落地为手工文件；开发与 Agent 通过 `pmo tree`、`pmo list`、`pmo show` 读取，人通过离线面板全局查看。
+计划本身不额外落地手工文件——Agent 通过 CLI 读写 `pmo`，人通过离线面板直观查看全局。
 
 <a id="readme-cn-licence"></a>
 ## 许可证

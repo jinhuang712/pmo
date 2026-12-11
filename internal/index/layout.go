@@ -95,13 +95,15 @@ func (l *layout) place(parent string, t *Row) {
 
 // rowOf is the row of an item before it is laid out.
 func rowOf(it *store.Item) Row {
-	return Row{ID: it.ID, Kind: it.Kind, Title: it.Title, Summary: it.Summary, Status: it.Status, From: it.From,
+	return Row{
+		ID: it.ID, Kind: it.Kind, Title: it.Title, Summary: it.Summary, Status: it.Status, From: it.From,
 		Proof: it.Proof, Note: it.Note, Priority: it.Priority, Class: it.Class, Effort: it.Effort, Target: it.Target, Value: it.Value,
 		Result: it.Result, Parent: it.Parent, Rank: it.Rank, Step: it.Step, Path: it.Path,
 		Tags:   slices.Compact(slices.Sorted(slices.Values(it.Tags))),
 		Scopes: slices.Compact(slices.Sorted(slices.Values(it.Scopes))),
 		On:     slices.Compact(slices.Sorted(slices.Values(it.On))),
-		Files:  it.Files, FileRoles: maps.Clone(it.FileRoles)}
+		Files:  it.Files, FileRoles: maps.Clone(it.FileRoles),
+	}
 }
 
 // layOut gives every item its row, laid out, and the rows in tree order.

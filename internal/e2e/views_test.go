@@ -56,8 +56,10 @@ func TestBoard(t *testing.T) {
 		t.Errorf("board --by module:\n%s", got)
 	}
 	byClass := p.pmoOK("board", "feature", "--by", "class", "--all")
-	for _, w := range []string{"💭 idea (2)\n  magical (1)\n    merge-docs  -  Merge docs\n  - (1)\n    unrated  -  Unrated\n",
-		"✅ verified (1)\n  must-have (1)\n    old-thing  -  Old thing\n"} {
+	for _, w := range []string{
+		"💭 idea (2)\n  magical (1)\n    merge-docs  -  Merge docs\n  - (1)\n    unrated  -  Unrated\n",
+		"✅ verified (1)\n  must-have (1)\n    old-thing  -  Old thing\n",
+	} {
 		if !strings.Contains(byClass, w) {
 			t.Errorf("board feature --by class --all lacks %q:\n%s", w, byClass)
 		}

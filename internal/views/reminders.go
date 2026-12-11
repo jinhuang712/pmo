@@ -98,8 +98,10 @@ type files struct {
 }
 
 func newFiles(p *preset.Preset, x *index.Index, rows []index.Row, dir string, bodies map[string]string) files {
-	f := files{dir: dir, bodies: bodies, folders: foldersOf(rows), docIDs: map[string]string{},
-		pathToDoc: map[string]string{}, docAnchors: map[string]map[string]bool{}, presetDocs: map[string]map[string]bool{}}
+	f := files{
+		dir: dir, bodies: bodies, folders: foldersOf(rows), docIDs: map[string]string{},
+		pathToDoc: map[string]string{}, docAnchors: map[string]map[string]bool{}, presetDocs: map[string]map[string]bool{},
+	}
 	f.indexDocs(p, x, rows)
 	return f
 }

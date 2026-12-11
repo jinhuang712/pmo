@@ -152,21 +152,29 @@ func (x checker) settingProblems() []Problem {
 	var out []Problem
 	for _, file := range x.writes {
 		if !slices.Contains(plan, file) {
-			out = append(out, Problem{ID: store.SettingsID, Code: CodeSetting, Preset: true,
-				Message: fmt.Sprintf("write: %s names no doc of the plan; only these can be asked for: %s", file, strings.Join(plan, ", "))})
+			out = append(out, Problem{
+				ID: store.SettingsID, Code: CodeSetting, Preset: true,
+				Message: fmt.Sprintf("write: %s names no doc of the plan; only these can be asked for: %s", file, strings.Join(plan, ", ")),
+			})
 		}
 	}
 	if len(x.i18n) > 1 {
-		out = append(out, Problem{ID: store.SettingsID, Code: CodeSetting, Preset: true,
-			Message: "translations: only one translation file may be set"})
+		out = append(out, Problem{
+			ID: store.SettingsID, Code: CodeSetting, Preset: true,
+			Message: "translations: only one translation file may be set",
+		})
 	}
 	if len(x.docsDir) > 1 {
-		out = append(out, Problem{ID: store.SettingsID, Code: CodeSetting, Preset: true,
-			Message: "docs-dir: only one method-doc directory may be set"})
+		out = append(out, Problem{
+			ID: store.SettingsID, Code: CodeSetting, Preset: true,
+			Message: "docs-dir: only one method-doc directory may be set",
+		})
 	}
 	if len(x.prototypeDir) > 1 {
-		out = append(out, Problem{ID: store.SettingsID, Code: CodeSetting, Preset: true,
-			Message: "prototype-dir: only one prototype directory may be set"})
+		out = append(out, Problem{
+			ID: store.SettingsID, Code: CodeSetting, Preset: true,
+			Message: "prototype-dir: only one prototype directory may be set",
+		})
 	}
 	return out
 }

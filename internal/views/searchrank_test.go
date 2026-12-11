@@ -100,8 +100,13 @@ func (s goldenSet) items() ([]index.Row, map[string]string) {
 // A search finds words by prefix and runs of a language without spaces, and gives items of the same rank in the
 // order of their IDs.
 func TestSearch(t *testing.T) {
-	rows := []index.Row{{ID: "cat", Title: "Merge the docs"}, {ID: "ant", Title: "Other", Summary: "merge here"},
-		{ID: "bee", Title: "合并 docs"}, {ID: "dog", Title: "Nothing"}, {ID: "eel", Title: "Merge the docs"}}
+	rows := []index.Row{
+		{ID: "cat", Title: "Merge the docs"},
+		{ID: "ant", Title: "Other", Summary: "merge here"},
+		{ID: "bee", Title: "合并 docs"},
+		{ID: "dog", Title: "Nothing"},
+		{ID: "eel", Title: "Merge the docs"},
+	}
 	bodies := map[string]string{"dog": "a merge in the body", "bee": "合并 merge", "fox": strings.Repeat("a", 40000)}
 	rows = append(rows, index.Row{ID: "fox"})
 	for text, want := range map[string][]string{

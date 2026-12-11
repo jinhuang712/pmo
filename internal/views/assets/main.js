@@ -122,9 +122,18 @@
   // What a key does, or nothing when the key has no meaning here.
   function keyAction(key) {
     const panel = Object.keys(PANELS)[Number(key) - 1];
-    if (MOVES[key]) { return () => step(MOVES[key]); }
-    if (panel) { return () => PMO.go(Object.assign({}, FRESH, { panel: panel })); }
-    return { "/": () => search.focus(), t: () => theme.click(), Escape: () => PMO.closeMenu() || PMO.go({ id: "" }) }[key];
+    if (MOVES[key]) {
+      return () => step(MOVES[key]);
+    }
+    if (panel) {
+      return () => PMO.go(Object.assign({}, FRESH, { panel: panel }));
+    }
+    return {
+      "/": () => search.focus(),
+      t: () => theme.click(),
+      Escape: () =>
+        (PMO.closeExpanded && PMO.closeExpanded()) || PMO.closeMenu() || PMO.go({ id: "" }),
+    }[key];
   }
   function onKey(e) {
     if (e.target === search) { if (e.key === "Escape") { search.blur(); } return; }

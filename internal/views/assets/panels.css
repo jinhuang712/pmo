@@ -1,0 +1,229 @@
+/* ---- the contents on the left of a long panel, which stay while the panel moves. They look like the list of the docs. ---- */
+.with-contents {
+  display: grid;
+  grid-template-columns: 308px minmax(0, 1fr);
+  gap: 0 16px;
+}
+.with-contents > .body {
+  max-width: 880px;
+}
+.place {
+  scroll-margin-top: 20px;
+}
+.is-found {
+  border-radius: 6px;
+  animation: found 1.2s ease-out;
+}
+@keyframes found {
+  from {
+    background: var(--wash);
+    box-shadow: 0 0 0 6px var(--wash);
+  }
+}
+.contents {
+  position: sticky;
+  top: -44px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 52px - var(--legend, 0px));
+  margin: -44px 0 -72px;
+  padding: 44px 32px 24px 10px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.contents-label {
+  margin: 0 0 6px -10px;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.contents .toc {
+  flex: none;
+  width: calc(100% + 20px);
+  text-align: left;
+}
+:is(.contents, .folder-name) .ties-count {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: 13px;
+}
+/* A list that is cut at its end fades there, over the room under its last line. */
+.contents-part {
+  flex: none;
+  margin: 0 -10px;
+  padding: 0 10px 12px;
+  overflow: auto;
+  mask-image: linear-gradient(#000 calc(100% - 12px), transparent);
+  scrollbar-width: thin;
+  scrollbar-color: var(--rail) transparent;
+}
+/* On a low screen a long list of items gives way and the groups do not. A few lines of it stay. */
+.contents-part:has(> :nth-child(4)) {
+  flex-shrink: 1;
+  min-height: 96px;
+}
+/* A part starts under the name of its group, and at the edge when it has no group. */
+.contents-label + .contents-part .toc-item {
+  padding-left: 10px;
+}
+.toc-top:has(> .icon) + .contents-part .toc-item {
+  padding-left: 36px;
+}
+
+/* ---- Decisions and Designs: one column beside the contents. The name of the group stays on top while its items pass under it. ---- */
+.why-all {
+  max-width: 720px;
+  margin-top: -9px;
+}
+.why-group {
+  margin-bottom: 34px;
+  scroll-margin-top: 0;
+}
+/* A sticky place is counted from inside the padding of the list, so the padding is taken off. */
+.why-head {
+  position: sticky;
+  top: -44px;
+  z-index: 1;
+  padding: 9px 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  background: var(--bg);
+}
+.why-head .ties-count {
+  font-weight: 400;
+  margin-left: 10px;
+}
+.why {
+  margin: 0 -14px;
+  padding: 10px 14px 14px;
+  border-radius: 8px;
+}
+.why-title {
+  display: block;
+  font-weight: 600;
+  scroll-margin: 48px 0 24px;
+}
+.why-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.why-brief {
+  margin-top: 2px;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.why-brief code {
+  background: none;
+  padding: 0;
+}
+/* The tree under an item: a stem, and a branch to each name. The stem ends at the last branch. */
+.why-tree {
+  list-style: none;
+  margin: 8px 0 0 6px;
+  padding: 0;
+}
+.why-leaf {
+  position: relative;
+  padding: 3px 0 3px 24px;
+}
+.why-leaf::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 16px;
+  height: 13px;
+  border: solid var(--rail);
+  border-width: 0 0 1px 1px;
+}
+.why-leaf:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--rail);
+}
+.why-tie {
+  display: inline-flex;
+  gap: 8px;
+  max-width: 100%;
+  text-wrap: pretty;
+}
+.why-tie .icon {
+  margin-top: 2px;
+}
+.why-tie code {
+  background: none;
+  padding: 0;
+}
+.why-tie:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.is-done .why-title,
+.is-done .why-brief {
+  color: var(--ink-3);
+}
+
+/* ---- Goals: the two ways to look are named, since a symbol would not tell a goal from a task set. An eval is a row in columns. ---- */
+.tabs {
+  display: flex;
+  gap: 22px;
+  margin: -8px 0 22px;
+}
+.tab-view {
+  padding-bottom: 5px;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-3);
+}
+.tab-view:hover {
+  color: var(--ink);
+}
+.tab-view[aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+  border-color: var(--ink);
+}
+.goal {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 5fr) minmax(0, 6fr) minmax(0, 5.5fr);
+}
+.goal.has-type {
+  grid-template-columns: 16px minmax(0, 6fr) 84px minmax(0, 7fr) minmax(0, 4fr);
+}
+.goal-type,
+.goal-of {
+  color: var(--ink-3);
+}
+.goal-measure {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.goal-ties {
+  display: grid;
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.goal-tie {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-width: 0;
+}
+.goal-tie .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--ink-3);
+}
+.goal-name {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}

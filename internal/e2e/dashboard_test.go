@@ -322,8 +322,8 @@ func TestDashboardOptionB2(t *testing.T) {
 	}
 	nested := filepath.Join(p.dir, "nested", "dash.html")
 	p.pmoOK("dashboard", "--out", nested)
-	if dom := dumpDOM(t, nested, "id=home"); !strings.Contains(dom, `href="../shots/home%20%231.html"`) {
-		t.Errorf("nested --out page missing relative prototype href:\n%s", dom)
+	if dom := dumpDOM(t, nested, "id=home"); !strings.Contains(dom, `href="../shots/home%20%231.html"`) || !strings.Contains(dom, `src="../shots/home%20%231.html"`) {
+		t.Errorf("nested --out page missing relative prototype href/src:\n%s", dom)
 	}
 }
 
@@ -395,9 +395,15 @@ const b2DashboardChecks = `<script>
   eq(one('.b2-filter[data-filter=""]').textContent, "All screens7", "all screens count");
   eq(one('.b2-filter[data-filter="layer:menu"]').textContent, "Menu1", "layer count includes nested screens");
   eq(one('.b2-filter[data-filter="gap:orphan"]').textContent, "Orphan screens1", "orphan count");
-  check(one(".b2-away") && !one("iframe") && !one('.b2-main [data-id="menu"]'), "away block and folded children");
+  check(one(".b2-away") && !one('.b2-main [data-id="menu"]'), "away block and folded children");
   check(atob(one('[data-id="home"] .cover-img').src.split(",")[1]).endsWith("built"), "built image is the cover");
-  eq(one('[data-id="settings"] .cover').textContent, "HTML prototype", "HTML cover without an iframe");
+  check(!one('[data-id="home"] .cover-frame'), "built image takes precedence over HTML cover");
+  const settingsCover = one('[data-id="settings"] .cover-frame');
+  check(settingsCover, "HTML cover iframe");
+  eq(settingsCover.getAttribute("src"), "shots/settings.htm", "HTML cover src");
+  eq(settingsCover.getAttribute("loading"), "lazy", "HTML cover lazy");
+  eq(settingsCover.getAttribute("tabindex"), "-1", "HTML cover unfocusable");
+  eq(one('[data-id="home"]').closest(".b2-card").querySelector(".b2-meta").textContent, "Entry+2", "unified meta row");
   const children = one(".b2-child-toggle");
   eq(children.textContent, "+2", "child count");
   children.click();
@@ -421,17 +427,41 @@ const b2DashboardChecks = `<script>
   check(cards().includes("orphan") && !cards().includes("home"), "missing visuals filter");
   await filter("");
   await click('.b2-main [data-id="home"]');
-  eq(getComputedStyle(one(".b2-shell")).gridTemplateColumns.split(" ").length, 1, "stacked inspector layout");
+  eq(getComputedStyle(one(".b2-rail")).display, "none", "rail hidden when inspector open");
   eq(all(".nav-column h2").map((h) => h.textContent).join(", "), "Upstream, Context, Downstream", "navigation columns");
-  eq(all(".nav-column a").map((a) => a.dataset.relation).join(" "), "reached-from uses child child used-in leads-to", "navigation and reuse links");
+  const navCols = all(".nav-column");
+  eq(Array.from(navCols[0].querySelectorAll("a")).map((a) => a.dataset.relation).join(" "), "reached-from", "upstream links");
+  eq(Array.from(navCols[1].querySelectorAll("a")).map((a) => a.dataset.relation).join(" "), "child child used-in uses", "context links");
+  eq(Array.from(navCols[2].querySelectorAll("a")).map((a) => a.dataset.relation).join(" "), "leads-to", "downstream links");
+  check(!navCols[0].querySelector(".nav-relation") && !navCols[2].querySelector(".nav-relation"), "no redundant upstream/downstream labels");
   eq(all(".nav-strip .edge-trigger").map((e) => e.textContent).join(" "), "continue open-preferences", "navigation triggers");
   eq(one(".tie .edge-step").textContent, "a1", "incoming coverage metadata");
   eq(all(".role-slot h3").map((h) => h.textContent).join(", "), "Built, Prototype, Exploration, Other", "file roles");
-  const openProto = one(".proto-open");
-  check(openProto && !one("iframe"), "local prototype link without an iframe");
+  const protoFrame = one(".proto-frame"), protoStage = one(".proto-stage"), protoIframe = one(".proto-iframe"), scaleBtn = one(".proto-scale"), zoomInBtn = one(".proto-zoom-in"), zoomOutBtn = one(".proto-zoom-out"), expandBtn = one(".proto-expand"), backdrop = one(".proto-backdrop"), openProto = one(".proto-open");
+  check(protoFrame && protoStage && protoIframe && scaleBtn && zoomInBtn && zoomOutBtn && expandBtn && backdrop && openProto, "embedded prototype preview controls");
+  eq(protoIframe.getAttribute("src"), "shots/home%20%231.html", "embedded prototype src");
+  check(protoStage.classList.contains("is-scaled") && scaleBtn.getAttribute("aria-pressed") === "true" && scaleBtn.textContent === "Fit", "prototype preview defaults to fit");
+  scaleBtn.click();
+  check(!protoStage.classList.contains("is-scaled") && scaleBtn.getAttribute("aria-pressed") === "false" && scaleBtn.textContent === "100%", "prototype preview toggles to 100%");
+  zoomInBtn.click();
+  check(protoStage.classList.contains("is-scaled") && protoStage.style.getPropertyValue("--proto-zoom") === "1.25" && scaleBtn.textContent === "125%", "prototype zoom in to 125%");
+  zoomOutBtn.click();
+  check(!protoStage.classList.contains("is-scaled") && scaleBtn.textContent === "100%", "prototype zoom out to 100%");
+  expandBtn.click();
+  check(protoFrame.classList.contains("is-expanded") && !backdrop.hidden && expandBtn.getAttribute("aria-expanded") === "true" && expandBtn.textContent === "Shrink", "prototype enlarges in overlay");
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  check(!protoFrame.classList.contains("is-expanded") && backdrop.hidden && expandBtn.getAttribute("aria-expanded") === "false" && expandBtn.textContent === "Enlarge" && one("#app").hasAttribute("data-open"), "Escape shrinks prototype before closing inspector");
+  expandBtn.click();
+  check(protoFrame.classList.contains("is-expanded") && !backdrop.hidden, "prototype re-enlarges");
+  backdrop.click();
+  check(!protoFrame.classList.contains("is-expanded") && backdrop.hidden, "backdrop click shrinks prototype");
   eq(openProto.getAttribute("href"), "shots/home%20%231.html", "local prototype path");
   eq(openProto.getAttribute("target"), "_blank", "prototype opens in a new tab");
   eq(openProto.getAttribute("rel"), "noopener", "safe prototype opener");
+  await click('.b2-main [data-id="welcome"]');
+  eq(all(".nav-column h2").map((h) => h.textContent).join(", "), "Downstream", "empty nav columns omitted");
+  await click('.b2-main [data-id="status-bar"]');
+  check(!one(".nav-strip"), "nav strip omitted when screen has no links");
   await hash("panel=features&view=stories&module=app");
   check(one('.bar-view[aria-label="Stories"][aria-current]'), "stories toggle");
   check(one('.story-row [data-id="prefs"] .row-note').textContent === "Change a preference.", "story summary");

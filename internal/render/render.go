@@ -203,8 +203,10 @@ type gen struct {
 
 // newGen reads from the index what the docs are made of.
 func newGen(x *index.Index, p *preset.Preset, all []index.Row) (*gen, error) {
-	g := &gen{x: x, p: p, byID: map[string]index.Row{}, modulePath: map[string]string{},
-		sections: map[string][]index.Row{}, leads: map[string]index.Row{}, docLeads: map[[2]string]index.Row{}}
+	g := &gen{
+		x: x, p: p, byID: map[string]index.Row{}, modulePath: map[string]string{},
+		sections: map[string][]index.Row{}, leads: map[string]index.Row{}, docLeads: map[[2]string]index.Row{},
+	}
 	for _, r := range all {
 		g.indexRow(p, r)
 	}

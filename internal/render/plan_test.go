@@ -123,16 +123,20 @@ func TestUnwrittenNamesThePlanDocsOfTheRootAndOfEachModule(t *testing.T) {
 func TestUIUXLinksAndAttachments(t *testing.T) {
 	text := "pmo 2\n\nwrite: STORIES.md\n" +
 		item("visit", "story", "Visit a page", []string{"status: idea", "rank: a", "link: covers home step=b", "link: covers menu step=a"}, "") +
-		item("home", "screen", "Home", []string{"status: idea", "rank: a",
+		item("home", "screen", "Home", []string{
+			"status: idea", "rank: a",
 			"file: shots/a b.png role=prototype", "file: shots/notes.txt",
-			"link: leads-to menu trigger=open*", "link: draws visit"}, "") +
+			"link: leads-to menu trigger=open*", "link: draws visit",
+		}, "") +
 		item("menu", "screen", "Menu", []string{"status: idea", "rank: b", "link: used-in home"}, "")
 	docs := renderAll(t, text)
 	wants := map[string][]string{
 		"STORIES.md": {"# User stories", "**Covers** (2):", "- 💭 [Menu](UIUX.md#menu)\n- 💭 [Home](UIUX.md#home)", "**Drawn by** (1):"},
-		"UIUX.md": {"![a b.png](<shots/a b.png>) (prototype)\n", "[notes.txt](<shots/notes.txt>)\n",
+		"UIUX.md": {
+			"![a b.png](<shots/a b.png>) (prototype)\n", "[notes.txt](<shots/notes.txt>)\n",
 			"**Covered by** (1):", "**Leads to** (1):", "**Reached from** (1):", "**Used in** (1):", "**Uses** (1):",
-			"[Menu](#menu) (open\\*)", "[Home](#home) (open\\*)"},
+			"[Menu](#menu) (open\\*)", "[Home](#home) (open\\*)",
+		},
 	}
 	for file, lines := range wants {
 		for _, line := range lines {

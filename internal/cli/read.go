@@ -28,7 +28,8 @@ func pickGranularity(cmd string, opts []struct {
 	on   bool
 	flag string
 	mode granularity
-}) (granularity, error) {
+},
+) (granularity, error) {
 	var picked []string
 	out := granDefault
 	for _, o := range opts {

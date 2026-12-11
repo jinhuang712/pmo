@@ -54,6 +54,13 @@
     const m = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(u);
     return m && ["http", "https", "mailto"].indexOf(m[1].toLowerCase()) < 0 ? "#" : u;
   }
+  function protoHref(path) {
+    // Reserved URL characters in a file name must stay part of the path.
+    return (
+      (DATA.baseHref || "") +
+      encodeURI(path).replaceAll("#", "%23").replaceAll("?", "%3F").replaceAll(":", "%3A")
+    );
+  }
   function clear(e) { while (e.firstChild) { e.removeChild(e.firstChild); } }
 
   function readHash() {
@@ -128,7 +135,46 @@
   }
 
   window.PMO = {
-    DATA, P, LANG, t, tp, tk, byId, kids, inverse, state, h, add, clear, readHash, hashFor, go, MODULES, levelTitle,
-    LINE, isClosed, isOpen, isAway, prio, ofKind, out, into, outEdges, inEdges, coverEdges, storyScreens, current, openFirst, dated, plural, day, moment, ago, stage, byStage, panels: {},
+    DATA,
+    P,
+    LANG,
+    t,
+    tp,
+    tk,
+    byId,
+    kids,
+    inverse,
+    state,
+    h,
+    add,
+    clear,
+    readHash,
+    hashFor,
+    go,
+    protoHref,
+    MODULES,
+    levelTitle,
+    LINE,
+    isClosed,
+    isOpen,
+    isAway,
+    prio,
+    ofKind,
+    out,
+    into,
+    outEdges,
+    inEdges,
+    coverEdges,
+    storyScreens,
+    current,
+    openFirst,
+    dated,
+    plural,
+    day,
+    moment,
+    ago,
+    stage,
+    byStage,
+    panels: {},
   };
 })();

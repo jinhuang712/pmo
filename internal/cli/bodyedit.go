@@ -51,27 +51,34 @@ func (c *call) settleTexts(oldText, newText *textFlag) error {
 	if oldText.val == "-" && newText.val == "-" {
 		return usageErr("edit: only one of --old and --new may read stdin")
 	}
-	for _, t := range []*textFlag{oldText, newText} {
-		switch {
-		case t.val == "-":
-			if c.inBatch {
-				return usageErr("edit: - reads stdin, which a batch uses; give the text or @<file>")
-			}
-			text, err := c.readText()
-			if err != nil {
-				return err
-			}
-			t.val = text
-		case strings.HasPrefix(t.val, "@") && len(t.val) > 1:
-			text, err := c.readTextFile(t.val[1:])
-			if err != nil {
-				return err
-			}
-			t.val = text
+	for _, tf := range []*textFlag{oldText, newText} {
+		if err := c.resolveTextFlag(tf); err != nil {
+			return err
 		}
 	}
 	if oldText.val == "" {
 		return usageErr("edit: give --old with the text to replace and --new with the text to put in its place")
+	}
+	return nil
+}
+
+func (c *call) resolveTextFlag(tf *textFlag) error {
+	switch {
+	case tf.val == "-":
+		if c.inBatch {
+			return usageErr("edit: - reads stdin, which a batch uses; give the text or @<file>")
+		}
+		text, err := c.readText()
+		if err != nil {
+			return err
+		}
+		tf.val = text
+	case strings.HasPrefix(tf.val, "@") && len(tf.val) > 1:
+		text, err := c.readTextFile(tf.val[1:])
+		if err != nil {
+			return err
+		}
+		tf.val = text
 	}
 	return nil
 }

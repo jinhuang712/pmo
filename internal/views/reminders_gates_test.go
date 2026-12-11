@@ -39,10 +39,14 @@ func TestRemindersGatesUnitChecks(t *testing.T) {
 	m := store.New()
 	m.Version = store.FormatVersion
 	m.Put(&store.Item{ID: "app", Kind: "module", Title: "App", Path: "docs/app", Rank: "a0"})
-	m.Put(&store.Item{ID: "cp1", Kind: "checkpoint", Parent: "app", Title: "CP 1", Status: "verified", Rank: "a0",
-		Links: []store.Link{{Type: "delivers", Target: "f1"}, {Type: "must-pass", Target: "e1"}}})
-	m.Put(&store.Item{ID: "cp2", Kind: "checkpoint", Parent: "app", Title: "CP 2", Status: "building", Rank: "a1",
-		Links: []store.Link{{Type: "delivers", Target: "f1"}}})
+	m.Put(&store.Item{
+		ID: "cp1", Kind: "checkpoint", Parent: "app", Title: "CP 1", Status: "verified", Rank: "a0",
+		Links: []store.Link{{Type: "delivers", Target: "f1"}, {Type: "must-pass", Target: "e1"}},
+	})
+	m.Put(&store.Item{
+		ID: "cp2", Kind: "checkpoint", Parent: "app", Title: "CP 2", Status: "building", Rank: "a1",
+		Links: []store.Link{{Type: "delivers", Target: "f1"}},
+	})
 	m.Put(&store.Item{ID: "f1", Kind: "feature", Parent: "app", Title: "F1", Status: "idea", Tags: []string{"feature"}, Rank: "a0"})
 	m.Put(&store.Item{ID: "e1", Kind: "eval", Title: "E1", Class: "threshold", Target: "10", Value: "20", Result: "missed", Rank: "a2"})
 	m.Items["cp1"].SetLinkValue(store.Link{Type: "must-pass", Target: "e1"}, store.ResultKey, "met")

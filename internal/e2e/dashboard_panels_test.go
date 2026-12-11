@@ -186,8 +186,10 @@ func TestDashboardDrawsTheHTMLOfADocAndNothingElse(t *testing.T) {
 	p.pmoOK("add", "feature", "A doc with tags", "--id", "tags", "--body", "@body.md")
 	p.pmoOK("dashboard")
 	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "panel=features&id=tags")
-	for _, w := range []string{`<div class="md-center">`, `<img class="figure" src="data:image/png;base64,`, `alt="The look" width="120">`, `<strong>Bold</strong> in the middle.`,
-		`<sub>Built with <a class="ref" href="https://example.com/tool"`, `<kbd>j</kbd>`, `<br>A second line`, `<em>a picture that is not here</em>`, `<details><summary>More</summary><p>Hidden words.</p></details>`} {
+	for _, w := range []string{
+		`<div class="md-center">`, `<img class="figure" src="data:image/png;base64,`, `alt="The look" width="120">`, `<strong>Bold</strong> in the middle.`,
+		`<sub>Built with <a class="ref" href="https://example.com/tool"`, `<kbd>j</kbd>`, `<br>A second line`, `<em>a picture that is not here</em>`, `<details><summary>More</summary><p>Hidden words.</p></details>`,
+	} {
 		if !strings.Contains(dom, w) {
 			t.Errorf("the page lacks %q", w)
 		}

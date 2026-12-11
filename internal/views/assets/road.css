@@ -1,0 +1,339 @@
+/* ---- the road: from where the project stands now to what is ahead, on a broken line. What is reached follows on a solid one.
+   The ring of a checkpoint closes as its features are verified, so the ring says what "4 of 5" would say. ---- */
+.road-behind {
+  margin-top: 12px;
+}
+.road-name {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  margin-bottom: 28px;
+}
+.road + .road-name {
+  margin-top: 40px;
+}
+.stop {
+  position: relative;
+  padding: 0 0 18px 46px;
+}
+.stop::before {
+  content: "";
+  position: absolute;
+  left: 12.5px;
+  top: 34px;
+  bottom: -4px;
+  border-left: 3px solid var(--rail);
+}
+.stop:last-child::before {
+  display: none;
+}
+.stop-node {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+
+/* The phase of a checkpoint: four marks and a name, or the tag that shipped it. */
+.phase {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.pip {
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.means .pip {
+  width: 6px;
+}
+.is-on {
+  background: var(--ink-2);
+}
+.tag {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-2);
+}
+.tag:hover {
+  color: var(--ink);
+}
+/* A milestone is a gate across the road. */
+.gate-bar {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gate-line {
+  flex: 1;
+  min-width: 24px;
+  border-top: 1.5px solid var(--line);
+}
+
+/* Each sort of item under a checkpoint has an edge around it, so that a problem is not read as a feature. */
+.block {
+  --reach: 5px;
+  margin: 8px -10px 0;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+/* ---- Board and Matrix ---- */
+.board {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  overflow-x: auto;
+}
+.col {
+  flex: 1 0 170px;
+  min-width: 0;
+}
+.is-bare {
+  flex: none;
+}
+.col-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.col-count {
+  min-height: 20px;
+  margin-right: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* A tile can be pressed, so it has a box: its edge is what tells one item from the next when a title runs to two lines. */
+.tile {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  margin-bottom: 6px;
+  border-radius: 6px;
+  background: var(--wash);
+}
+.tile:hover {
+  background: var(--line);
+}
+.tile[aria-current] {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.tile-title {
+  flex: 1;
+  min-width: 0;
+}
+.is-done .tile-title {
+  color: var(--ink-3);
+}
+.tile .slot {
+  height: 20px;
+  align-items: center;
+  margin-right: 0;
+}
+.tile.is-tall {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.is-tall .tile-title {
+  flex-basis: 100%;
+}
+.matrix {
+  border-collapse: collapse;
+  width: 100%;
+}
+.matrix-head {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-3);
+  text-align: left;
+  white-space: nowrap;
+  padding: 8px 14px 8px 0;
+}
+.matrix-cell {
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  padding: 6px 6px 0;
+  vertical-align: top;
+  min-width: 150px;
+  height: 64px;
+}
+
+/* ---- the level on the top left: the project, and the module that is being read ---- */
+.level {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.level-sep {
+  color: var(--ink-3);
+}
+.level-at {
+  font-weight: 500;
+}
+.level-open {
+  display: flex;
+  padding: 4px;
+  margin: -4px;
+  border-radius: 4px;
+  color: var(--ink-3);
+}
+.level-open:hover,
+.level-open[aria-expanded="true"] {
+  color: var(--ink);
+}
+.level-menu {
+  position: absolute;
+  left: -10px;
+  top: 32px;
+  z-index: 5;
+  width: 264px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.1);
+}
+.level-menu .toc {
+  width: 100%;
+  margin: 0;
+}
+.level-menu .toc[aria-current] {
+  background: var(--wash);
+}
+/* ---- what a milestone waits for: a branch for each module, and a twig for each point of its road ---- */
+.gate-open {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.gate-count {
+  flex: none;
+  color: var(--ink-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.branch {
+  margin: 4px 0 12px 4px;
+}
+.branch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  margin: 0 0 6px 4px;
+  color: var(--ink-2);
+}
+.branch-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 30px;
+  font-weight: 600;
+}
+.branch-row .branch-name {
+  font-weight: 500;
+}
+.branch-name .ties-count {
+  font-weight: 400;
+  font-size: 13px;
+}
+.twigs {
+  margin-left: 7px;
+  border-left: 1.5px solid var(--rail);
+}
+.twig {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 0 8px 0 22px;
+  border-radius: 0 6px 6px 0;
+}
+.twig::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 14px;
+  border-top: 1.5px solid var(--rail);
+}
+.twig:hover,
+.twig[aria-current] {
+  background: var(--wash);
+}
+.twig-node {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--wash);
+  border: 1px solid var(--rail);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.twig-node.is-aim {
+  background: var(--wash);
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+}
+.stop-node .twig-node {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+/* The work of a checkpoint hangs on the trunk. */
+.on-trunk::before {
+  content: "";
+  position: absolute;
+  left: -20.5px;
+  top: 50%;
+  width: 22px;
+  border-top: 1.5px solid var(--rail);
+}
+/* ---- a row for each module, on the page of the project ---- */
+.head-modules {
+  margin-top: 40px;
+}
+.body > .head-modules:first-child {
+  margin-top: 0;
+}
+.module-row .row-title {
+  font-weight: 600;
+}
+.twig.is-done .row-title {
+  color: var(--ink-3);
+}
+.module-at {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

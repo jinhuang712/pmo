@@ -133,8 +133,10 @@ func TestUpgradeMovesTheStepsToTheLinksAndChangesNothingElse(t *testing.T) {
 	if got := p.storeText(); got != upgradeAfter {
 		t.Fatalf("after the upgrade:\n%s\nwant:\n%s", got, upgradeAfter)
 	}
-	for _, want := range []string{"upgraded project.pmo from format 1, text, to format 2, packed\n", "moved the step of 2 items to the 2 links that deliver them\n",
-		"dropped the step of 1 item that nothing delivers\n", "414 bytes before, "} {
+	for _, want := range []string{
+		"upgraded project.pmo from format 1, text, to format 2, packed\n", "moved the step of 2 items to the 2 links that deliver them\n",
+		"dropped the step of 1 item that nothing delivers\n", "414 bytes before, ",
+	} {
 		if !strings.Contains(r.out, want) {
 			t.Errorf("upgrade did not say %q:\n%s", want, r.out)
 		}

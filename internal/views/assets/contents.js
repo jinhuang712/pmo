@@ -35,7 +35,7 @@
     if (!side && shown !== mid) { shown = mid; fit(); }
     if (!side || !side.offsetParent || performance.now() < quiet) { return; }
     const tops = lines.map((l) => l.place.getBoundingClientRect().top), edge = mid.getBoundingClientRect().top + HEAD;
-    mark(lines[tops.indexOf(tops.findLast((t) => t <= edge))] || lines[0]);
+    mark(lines[tops.indexOf(tops.findLast((y) => y <= edge))] || lines[0]);
   }
   function soon() { if (!waits) { waits = true; requestAnimationFrame(follow); } }
   // A place that the end of the list keeps from the top lights up for a moment, so that the eye finds it.

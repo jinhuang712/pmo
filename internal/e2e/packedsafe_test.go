@@ -74,8 +74,18 @@ func TestADamagedPackedFileIsRefused(t *testing.T) {
 	} {
 		fx.write("project.pmo", c.bad)
 		for _, args := range [][]string{
-			{"list"}, {"show", fx.f2}, {"summary"}, {"find", "context"}, {"tree"}, {"text"},
-			{"add", "task", "Never"}, {"set", fx.f2, "title=Never"}, {"render"}, {"dashboard"}, {"upgrade"}, {"check"},
+			{"list"},
+			{"show", fx.f2},
+			{"summary"},
+			{"find", "context"},
+			{"tree"},
+			{"text"},
+			{"add", "task", "Never"},
+			{"set", fx.f2, "title=Never"},
+			{"render"},
+			{"dashboard"},
+			{"upgrade"},
+			{"check"},
 		} {
 			r := fx.pmo(args...)
 			if r.code != 1 || !strings.Contains(r.err, "project.pmo: "+c.part) {

@@ -38,7 +38,7 @@ func TestAnchorHelpersAndLinkMapping(t *testing.T) {
 		t.Errorf("fenced heading leaked into anchors: %v", anchors)
 	}
 	in := "See [Code lines](smells.md#code-lines), ![pic](a.png#x), and `[ignored](#foo)`.\n"
-	out := MapMarkdownLinks(in, func(label, addr string) (string, bool) {
+	out := MapMarkdownLinks(in, func(_, addr string) (string, bool) {
 		if addr == "smells.md#code-lines" {
 			return "[[spec-code-lines]]", true
 		}

@@ -1,0 +1,252 @@
+/* ---- UI/UX: each screen as its picture ---- */
+.screens {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 24px 20px;
+  margin-bottom: 26px;
+}
+.screen {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--wash);
+}
+.screen:hover .cover {
+  border-color: var(--ink-3);
+}
+.screen[aria-current] .cover {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+.cover-img.is-strip {
+  object-fit: contain;
+  object-position: center;
+  background: #ffffff;
+}
+.cover-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 500%;
+  height: 500%;
+  border: 0;
+  pointer-events: none;
+  transform: scale(0.2);
+  transform-origin: top left;
+  background: var(--bg);
+}
+.screen-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.screen-count {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Layered UI/UX. The rail stays on the left of the gallery and hides while an item is open, matching contents. */
+.b2-shell {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px 32px;
+}
+.b2-rail {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 16px;
+  max-height: calc(100vh - 84px - var(--legend, 0px));
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.b2-rail-section {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+}
+.b2-label {
+  margin: 0 0 5px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.b2-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--ink-2);
+  font-size: 13px;
+  text-align: start;
+}
+.b2-filter:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.b2-filter:not(:disabled):hover,
+.b2-filter[aria-pressed="true"] {
+  background: var(--wash);
+  color: var(--ink);
+}
+.b2-filter[aria-pressed="true"] {
+  font-weight: 600;
+}
+.b2-filter-name,
+.b2-base code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.b2-count {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.b2-base {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  padding: 3px 0;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.b2-main,
+.b2-card {
+  min-width: 0;
+}
+.b2-group + .b2-group,
+.b2-away {
+  margin-top: 22px;
+}
+.b2-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  align-items: start;
+  gap: 18px;
+}
+.b2-main .screen {
+  gap: 6px;
+}
+.b2-main .screen-name {
+  overflow-wrap: anywhere;
+}
+.b2-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink-2);
+  background: var(--bg);
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+:is(a, button).b2-chip:hover {
+  border-color: var(--ink-3);
+  color: var(--ink);
+}
+.b2-meta,
+.b2-children,
+.story-targets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.b2-meta {
+  margin-top: 6px;
+}
+.b2-children {
+  align-items: start;
+  padding: 8px 0 0 10px;
+  margin-top: 6px;
+  border-left: 1px solid var(--line);
+}
+.b2-children[hidden] {
+  display: none;
+}
+.b2-children > .b2-card {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+.b2-step-pin {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.cover > .b2-step-pin {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+}
+.b2-story {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+.b2-story a:hover {
+  text-decoration: underline;
+}
+.story-targets {
+  padding: 0 0 8px 26px;
+}
+.story-targets .kind,
+.story-strip .kind {
+  font-size: inherit;
+}
+.app[data-open] .b2-shell {
+  grid-template-columns: minmax(0, 1fr);
+}
+.app[data-open] .b2-rail {
+  display: none;
+}
+.app[data-open] .b2-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+  gap: 16px 14px;
+}
+@media (max-width: 960px) {
+  .b2-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .b2-rail {
+    position: static;
+    grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+    align-items: start;
+    max-height: none;
+  }
+}

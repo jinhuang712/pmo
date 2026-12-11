@@ -39,8 +39,10 @@ func TestInitInGitRepo(t *testing.T) {
 	p := &project{t: t, dir: dir}
 	p.git("init", "-q")
 	out := p.pmoOK("init")
-	for _, want := range []string{"created project.pmo", "*.pmo merge=pmo", ".gitattributes merge=pmo-attrs",
-		"project.pmo.lock", "set merge.pmo.driver", "set merge.pmo-doc.driver", "set merge.pmo-attrs.driver"} {
+	for _, want := range []string{
+		"created project.pmo", "*.pmo merge=pmo", ".gitattributes merge=pmo-attrs",
+		"project.pmo.lock", "set merge.pmo.driver", "set merge.pmo-doc.driver", "set merge.pmo-attrs.driver",
+	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("init output lacks %q:\n%s", want, out)
 		}
@@ -505,9 +507,17 @@ func TestJSONOutputs(t *testing.T) {
 	fx := newFixture(t)
 	fx.pmoOK("link", fx.c1, "delivers", fx.f11)
 	for _, args := range [][]string{
-		{"list", "--json"}, {"tree", "--json"}, {"show", fx.f11, "--json"}, {"check", "--json"}, {"render", "--json"},
-		{"version", "--json"}, {"link", fx.c1, "delivers", fx.f11, "--json"}, {"--json", "list"},
-		{"set", fx.f2, "summary=s", "--json"}, {"move", fx.f2, "--first", "--json"}, {"add", "task", "Task one", "--json"},
+		{"list", "--json"},
+		{"tree", "--json"},
+		{"show", fx.f11, "--json"},
+		{"check", "--json"},
+		{"render", "--json"},
+		{"version", "--json"},
+		{"link", fx.c1, "delivers", fx.f11, "--json"},
+		{"--json", "list"},
+		{"set", fx.f2, "summary=s", "--json"},
+		{"move", fx.f2, "--first", "--json"},
+		{"add", "task", "Task one", "--json"},
 	} {
 		out := fx.pmoOK(args...)
 		var v any

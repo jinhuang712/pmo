@@ -125,8 +125,10 @@ func TestDocItemIsWrittenAsItsPath(t *testing.T) {
 func TestIssuesDocHasPartsForIssuesAndBugs(t *testing.T) {
 	docs := renderWith(t, modulesStore(), withPlanDocs())
 	app := docs["docs/app/ISSUES.md"]
-	for _, w := range []string{"# Issues\n\nStatus: ", "## Issues\n\n```\nIssues\n├── 💭 1 App issue  [i-app]\n└── 💭 2 Second issue  [i-app-2]\n```",
-		"## Bugs\n\n```\nBugs\n└── 🟨 1 App bug  [b-app]\n```", "<a id=\"b-app\"></a>\n### 1 App bug\n\n`b-app` · 🟨 building · P0\n\nCrashes, see [App feature \\[x\\]](FEATURES.md#f-app)."} {
+	for _, w := range []string{
+		"# Issues\n\nStatus: ", "## Issues\n\n```\nIssues\n├── 💭 1 App issue  [i-app]\n└── 💭 2 Second issue  [i-app-2]\n```",
+		"## Bugs\n\n```\nBugs\n└── 🟨 1 App bug  [b-app]\n```", "<a id=\"b-app\"></a>\n### 1 App bug\n\n`b-app` · 🟨 building · P0\n\nCrashes, see [App feature \\[x\\]](FEATURES.md#f-app).",
+	} {
 		if !strings.Contains(app, w) {
 			t.Errorf("docs/app/ISSUES.md lacks %q:\n%s", w, app)
 		}

@@ -32,21 +32,94 @@ pre code { background: none; padding: 0; }
 .pr-p1 { color: var(--p1); }
 
 /* ---- the bar on top ---- */
-.top { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 28px; height: 52px; padding: 0 32px; background: var(--bg); border-bottom: 1px solid var(--line); }
-.top-name { font-weight: 650; letter-spacing: -.01em; }
-.top-nav { display: flex; gap: 22px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.tab { display: flex; align-items: center; gap: 7px; color: var(--ink-3); }
-.tab:hover, .top-theme:hover { color: var(--ink); }
-.tab[aria-current] { color: var(--ink); font-weight: 550; }
-.search { position: relative; display: flex; align-items: center; margin-left: auto; }
-.search-icon { position: absolute; left: 9px; color: var(--ink-3); pointer-events: none; }
-.search-box { width: 220px; height: 30px; font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 0 30px 0 32px; }
-.search-box::placeholder { color: var(--ink-3); }
-.search-box:focus { outline: 0; border-color: var(--ink); }
-.search-key { position: absolute; right: 7px; font-size: 11px; line-height: 16px; color: var(--ink-3); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; pointer-events: none; }
-.top-theme { display: flex; color: var(--ink-3); }
-.theme-sun, .is-dark .theme-moon { display: none; }
-.is-dark .theme-sun { display: block; }
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: 52px;
+  padding: 0 32px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.top-name {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.top-nav {
+  display: flex;
+  gap: 22px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-3);
+}
+.top-theme {
+  display: flex;
+  color: var(--ink-3);
+}
+.tab:hover,
+.top-theme:hover {
+  color: var(--ink);
+}
+.tab[aria-current] {
+  color: var(--ink);
+  font-weight: 550;
+}
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+.search-icon {
+  position: absolute;
+  left: 9px;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+.search-box {
+  width: 220px;
+  height: 30px;
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0 30px 0 32px;
+}
+.search-box::placeholder {
+  color: var(--ink-3);
+}
+.search-box:focus {
+  outline: 0;
+  border-color: var(--ink);
+}
+.search-key {
+  position: absolute;
+  right: 7px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--ink-3);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 5px;
+  pointer-events: none;
+}
+.theme-sun,
+.is-dark .theme-moon {
+  display: none;
+}
+.is-dark .theme-sun {
+  display: block;
+}
 
 /* ---- the two panes. Until an item is opened the panel has the page. An opened item is mostly text, so it takes three fifths of it. ---- */
 .app { display: grid; grid-template-columns: minmax(0, 1fr); height: calc(100vh - 52px - var(--legend, 0px)); }
@@ -137,11 +210,31 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .head-block.st-halted { color: var(--halted); }
 .head-in { padding-left: 50px; }
 /* ---- the legend: what each symbol on the page means, always in sight ---- */
-.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 9px 32px; background: var(--wash); color: var(--ink-2); font-size: 12px; line-height: 18px; list-style: none; }
-.legend[hidden] { display: none; }
-.means { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.means > svg { width: 14px; height: 14px; }
-.means .pip { width: 6px; }
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 9px 32px;
+  background: var(--wash);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 18px;
+  list-style: none;
+}
+.legend[hidden] {
+  display: none;
+}
+.means {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.means > svg {
+  width: 14px;
+  height: 14px;
+}
 
 .foot { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: 64px; color: var(--ink-3); font-size: 12px; }
 .tree { margin-bottom: 20px; }
@@ -178,265 +271,15 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .toc-item[aria-current], .is-read { color: var(--ink); }
 .is-read { font-weight: 600; }
 /* The docs of one folder, under its name. */
-.folder { margin-bottom: 18px; padding-left: 10px; }
-.folder-name { display: flex; align-items: center; min-height: 30px; font-size: 14px; line-height: 20px; font-weight: 600; }
-
-/* ---- the road: from where the project stands now to what is ahead, on a broken line. What is reached follows on a solid one.
-   The ring of a checkpoint closes as its features are verified, so the ring says what "4 of 5" would say. ---- */
-.road-behind { margin-top: 12px; }
-.road-name { font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -.012em; margin-bottom: 28px; }
-.road + .road-name { margin-top: 40px; }
-.stop { position: relative; padding: 0 0 18px 46px; }
-.stop::before { content: ""; position: absolute; left: 12.5px; top: 34px; bottom: -4px; border-left: 3px solid var(--rail); }
-.stop:last-child::before { display: none; }
-.stop-node { position: absolute; left: 0; top: 4px; display: grid; place-items: center; width: 28px; height: 28px; }
-
-/* The phase of a checkpoint: four marks and a name, or the tag that shipped it. */
-.phase { display: inline-flex; align-items: center; gap: 3px; }
-.pip { width: 12px; height: 4px; border-radius: 2px; background: var(--line); }
-.is-on { background: var(--ink-2); }
-.tag { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); }
-.tag:hover { color: var(--ink); }
-/* A milestone is a gate across the road. */
-.gate-bar { flex: 0 1 auto; min-width: 0; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gate-line { flex: 1; min-width: 24px; border-top: 1.5px solid var(--line); }
-
-/* Each sort of item under a checkpoint has an edge around it, so that a problem is not read as a feature. */
-.block { --reach: 5px; margin: 8px -10px 0; padding: 3px 9px; border: 1px solid var(--line); border-radius: 8px; }
-
-/* ---- Board and Matrix ---- */
-.board { display: flex; gap: 24px; align-items: flex-start; overflow-x: auto; }
-.col { flex: 1 0 170px; min-width: 0; }
-.is-bare { flex: none; }
-.col-head { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; font-weight: 400; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
-.col-count { min-height: 20px; margin-right: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
-/* A tile can be pressed, so it has a box: its edge is what tells one item from the next when a title runs to two lines. */
-.tile { display: flex; align-items: flex-start; gap: 8px; padding: 9px 12px; margin-bottom: 6px; border-radius: 6px; background: var(--wash); }
-.tile:hover { background: var(--line); }
-.tile[aria-current] { box-shadow: inset 0 0 0 1.5px var(--ink); }
-.tile-title { flex: 1; min-width: 0; }
-.is-done .tile-title { color: var(--ink-3); }
-.tile .slot { height: 20px; align-items: center; margin-right: 0; }
-.tile.is-tall { flex-wrap: wrap; row-gap: 2px; }
-.is-tall .tile-title { flex-basis: 100%; }
-.matrix { border-collapse: collapse; width: 100%; }
-.matrix-head { font-size: 13px; font-weight: 400; color: var(--ink-3); text-align: left; white-space: nowrap; padding: 8px 14px 8px 0; }
-.matrix-cell { border-top: 1px solid var(--line); border-left: 1px solid var(--line); padding: 6px 6px 0; vertical-align: top; min-width: 150px; height: 64px; }
-
-/* ---- the level on the top left: the project, and the module that is being read ---- */
-.level { position: relative; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-.level-sep { color: var(--ink-3); }
-.level-at { font-weight: 500; }
-.level-open { display: flex; padding: 4px; margin: -4px; border-radius: 4px; color: var(--ink-3); }
-.level-open:hover, .level-open[aria-expanded="true"] { color: var(--ink); }
-.level-menu { position: absolute; left: -10px; top: 32px; z-index: 5; width: 264px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); box-shadow: 0 6px 24px rgb(0 0 0 / .1); }
-.level-menu .toc { width: 100%; margin: 0; }
-.level-menu .toc[aria-current] { background: var(--wash); }
-/* ---- what a milestone waits for: a branch for each module, and a twig for each point of its road ---- */
-.gate-open { display: flex; flex: 0 1 auto; align-items: center; gap: 12px; min-width: 0; }
-.gate-count { flex: none; color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
-.branch { margin: 4px 0 12px 4px; }
-.branch-row { display: flex; flex-wrap: wrap; gap: 0 28px; margin: 0 0 6px 4px; color: var(--ink-2); }
-.branch-name { display: inline-flex; align-items: center; gap: 10px; height: 30px; font-weight: 600; }
-.branch-row .branch-name { font-weight: 500; }
-.branch-name .ties-count { font-weight: 400; font-size: 13px; }
-.twigs { margin-left: 7px; border-left: 1.5px solid var(--rail); }
-.twig { position: relative; display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 8px 0 22px; border-radius: 0 6px 6px 0; }
-.twig::before { content: ""; position: absolute; left: 0; top: 50%; width: 14px; border-top: 1.5px solid var(--rail); }
-.twig:hover, .twig[aria-current] { background: var(--wash); }
-.twig-node { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--wash); border: 1px solid var(--rail); color: var(--ink-2); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.twig-node.is-aim { background: var(--wash); border: 1.5px solid var(--ink); color: var(--ink); }
-.stop-node .twig-node { width: 28px; height: 28px; border-radius: 8px; font-size: 13px; }
-/* The work of a checkpoint hangs on the trunk. */
-.on-trunk::before { content: ""; position: absolute; left: -20.5px; top: 50%; width: 22px; border-top: 1.5px solid var(--rail); }
-/* ---- a row for each module, on the page of the project ---- */
-.head-modules { margin-top: 40px; }
-.body > .head-modules:first-child { margin-top: 0; }
-.module-row .row-title { font-weight: 600; }
-.twig.is-done .row-title { color: var(--ink-3); }
-.module-at { display: flex; align-items: center; gap: 10px; }
-/* ---- the contents on the left of a long panel, which stay while the panel moves. They look like the list of the docs. ---- */
-.with-contents { display: grid; grid-template-columns: 308px minmax(0, 1fr); gap: 0 16px; }
-.with-contents > .body { max-width: 880px; }
-.place { scroll-margin-top: 20px; }
-.is-found { border-radius: 6px; animation: found 1.2s ease-out; }
-@keyframes found { from { background: var(--wash); box-shadow: 0 0 0 6px var(--wash); } }
-.contents { position: sticky; top: -44px; align-self: start; display: flex; flex-direction: column; height: calc(100vh - 52px - var(--legend, 0px)); margin: -44px 0 -72px; padding: 44px 32px 24px 10px; overflow: auto; scrollbar-width: none; }
-.contents-label { margin: 0 0 6px -10px; color: var(--ink-3); font-size: 13px; }
-.contents .toc { flex: none; width: calc(100% + 20px); text-align: left; }
-:is(.contents, .folder-name) .ties-count { margin-left: auto; font-weight: 400; font-size: 13px; }
-/* A list that is cut at its end fades there, over the room under its last line. */
-.contents-part { flex: none; margin: 0 -10px; padding: 0 10px 12px; overflow: auto; mask-image: linear-gradient(#000 calc(100% - 12px), transparent); scrollbar-width: thin; scrollbar-color: var(--rail) transparent; }
-/* On a low screen a long list of items gives way and the groups do not. A few lines of it stay. */
-.contents-part:has(> :nth-child(4)) { flex-shrink: 1; min-height: 96px; }
-/* A part starts under the name of its group, and at the edge when it has no group. */
-.contents-label + .contents-part .toc-item { padding-left: 10px; }
-.toc-top:has(> .icon) + .contents-part .toc-item { padding-left: 36px; }
-
-/* ---- Decisions and Designs: one column beside the contents. The name of the group stays on top while its items pass under it. ---- */
-.why-all { max-width: 720px; margin-top: -9px; }
-.why-group { margin-bottom: 34px; scroll-margin-top: 0; }
-/* A sticky place is counted from inside the padding of the list, so the padding is taken off. */
-.why-head { position: sticky; top: -44px; z-index: 1; padding: 9px 0; font-size: 14px; line-height: 20px; font-weight: 600; background: var(--bg); }
-.why-head .ties-count { font-weight: 400; margin-left: 10px; }
-.why { margin: 0 -14px; padding: 10px 14px 14px; border-radius: 8px; }
-.why-title { display: block; font-weight: 600; scroll-margin: 48px 0 24px; }
-.why-title:hover { text-decoration: underline; text-underline-offset: 3px; }
-.why-brief { margin-top: 2px; color: var(--ink-2); text-wrap: pretty; }
-.why-brief code { background: none; padding: 0; }
-/* The tree under an item: a stem, and a branch to each name. The stem ends at the last branch. */
-.why-tree { list-style: none; margin: 8px 0 0 6px; padding: 0; }
-.why-leaf { position: relative; padding: 3px 0 3px 24px; }
-.why-leaf::before { content: ""; position: absolute; left: 0; top: 0; width: 16px; height: 13px; border: solid var(--rail); border-width: 0 0 1px 1px; }
-.why-leaf:not(:last-child)::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--rail); }
-.why-tie { display: inline-flex; gap: 8px; max-width: 100%; text-wrap: pretty; }
-.why-tie .icon { margin-top: 2px; }
-.why-tie code { background: none; padding: 0; }
-.why-tie:hover { text-decoration: underline; text-underline-offset: 3px; }
-.is-done .why-title, .is-done .why-brief { color: var(--ink-3); }
-
-/* ---- Goals: the two ways to look are named, since a symbol would not tell a goal from a task set. An eval is a row in columns. ---- */
-.tabs { display: flex; gap: 22px; margin: -8px 0 22px; }
-.tab-view { padding-bottom: 5px; border-bottom: 2px solid transparent; color: var(--ink-3); }
-.tab-view:hover { color: var(--ink); }
-.tab-view[aria-current] { color: var(--ink); font-weight: 600; border-color: var(--ink); }
-.goal { display: grid; grid-template-columns: 16px minmax(0, 5fr) minmax(0, 6fr) minmax(0, 5.5fr); }
-.goal.has-type { grid-template-columns: 16px minmax(0, 6fr) 84px minmax(0, 7fr) minmax(0, 4fr); }
-.goal-type, .goal-of { color: var(--ink-3); }
-.goal-measure { display: flex; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; }
-.goal-ties { display: grid; min-width: 0; color: var(--ink-2); font-size: 13px; }
-.goal-tie { display: flex; gap: 7px; align-items: center; min-width: 0; }
-.goal-tie .icon { flex: none; width: 14px; height: 14px; color: var(--ink-3); }
-.goal-name { min-width: 0; white-space: nowrap; overflow: hidden; }
-
-/* ---- UI/UX: each screen as its picture ---- */
-.screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 24px 20px; margin-bottom: 26px; }
-.screen { display: grid; gap: 9px; min-width: 0; }
-.cover { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 10; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--wash); }
-.screen:hover .cover { border-color: var(--ink-3); }
-.screen[aria-current] .cover { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
-.cover-img { width: 100%; height: 100%; object-fit: cover; object-position: top left; }
-.cover-img.is-strip { object-fit: contain; object-position: center; background: #FFFFFF; }
-.screen-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.screen-count { margin-left: auto; color: var(--ink-3); font-size: 13px; font-variant-numeric: tabular-nums; }
-
-/* Layered UI/UX. The rail follows the gallery and stacks when the inspector needs the width. */
-.b2-shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); align-items: start; gap: 24px 32px; }
-.b2-rail { position: sticky; top: 16px; display: grid; gap: 16px; max-height: calc(100vh - 84px - var(--legend, 0px)); overflow: auto; scrollbar-width: thin; }
-.b2-rail-section { display: grid; align-content: start; gap: 2px; min-width: 0; }
-.b2-label { margin: 0 0 5px; color: var(--ink-2); font-size: 13px; font-weight: 600; }
-.b2-filter { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; color: var(--ink-2); font-size: 13px; text-align: start; }
-.b2-filter:disabled { opacity: .55; cursor: default; }
-.b2-filter:not(:disabled):hover, .b2-filter[aria-pressed="true"] { background: var(--wash); color: var(--ink); }
-.b2-filter[aria-pressed="true"] { font-weight: 600; }
-.b2-filter-name, .b2-base code { min-width: 0; overflow-wrap: anywhere; }
-.b2-count { margin-left: auto; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.b2-base { display: flex; align-items: start; gap: 8px; padding: 3px 0; color: var(--ink-2); font-size: 12px; }
-.b2-main, .b2-card { min-width: 0; }
-.b2-group + .b2-group, .b2-away { margin-top: 22px; }
-.b2-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); align-items: start; gap: 18px; }
-.b2-main .screen { gap: 6px; }
-.b2-main .screen-name { overflow-wrap: anywhere; }
-.b2-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 1px 7px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink-2); background: var(--bg); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
-:is(a, button).b2-chip:hover { border-color: var(--ink-3); color: var(--ink); }
-.b2-cues, .b2-children, .story-targets { display: flex; flex-wrap: wrap; align-items: start; gap: 6px; }
-.b2-child-toggle { margin-top: 7px; }
-.b2-children { padding: 8px 0 0 10px; margin-top: 6px; border-left: 1px solid var(--line); }
-.b2-children[hidden] { display: none; }
-.b2-children > .screen { flex: 1 1 120px; }
-.b2-step-pin { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 5px; background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.cover > .b2-step-pin { position: absolute; top: 8px; left: 8px; }
-.b2-story { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 15px; }
-.b2-story a:hover { text-decoration: underline; }
-.story-targets { padding: 0 0 8px 26px; }
-.story-targets .kind, .story-strip .kind { font-size: inherit; }
-.app[data-open] .b2-shell { grid-template-columns: minmax(0, 1fr); }
-.app[data-open] .b2-rail { position: static; grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr)); align-items: start; max-height: none; }
-@media (max-width: 960px) {
-  .b2-shell { grid-template-columns: minmax(0, 1fr); }
-  .b2-rail { position: static; grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr)); align-items: start; max-height: none; }
+.folder {
+  margin-bottom: 18px;
+  padding-left: 10px;
 }
-
-/* ---- text that came from Markdown ---- */
-/* Text keeps a length the eye can follow. Code, a table or a picture may use the whole pane. */
-.prose { --text: 68ch; line-height: 22px; overflow-wrap: anywhere; }
-.prose > * { max-width: var(--text); }
-.prose > :is(pre, table) { width: fit-content; min-width: min(100%, var(--text)); max-width: 100%; }
-.figure { display: block; max-width: 100%; border-radius: 6px; background: #FFFFFF; }
-.figure[width] { height: auto; }
-.md-center { text-align: center; }
-.md-center .figure { margin-inline: auto; }
-.prose :is(sub, sup) { font-size: 12px; line-height: 0; }
-.prose kbd { padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; font: inherit; font-size: 12px; }
-.prose summary { cursor: pointer; font-weight: 600; }
-.prose > p:has(> .figure:only-child) { max-width: 900px; }
-.prose p, .prose ul, .prose ol, .prose pre, .prose table, .prose blockquote { margin: 0 0 12px; }
-.prose ul, .prose ol { padding-left: 20px; }
-.prose li { margin-bottom: 2px; }
-.prose pre { background: var(--wash); padding: 12px 14px; border-radius: 6px; overflow: auto; }
-.prose table { display: block; overflow-x: auto; overflow-wrap: normal; border-collapse: collapse; font-size: 13px; line-height: 20px; }
-.prose th { font-weight: 400; color: var(--ink-3); }
-.prose td code { white-space: nowrap; }
-.prose th, .prose td { text-align: left; vertical-align: top; padding: 7px 18px 7px 0; border-bottom: 1px solid var(--line); }
-.prose blockquote { color: var(--ink-2); padding-left: 14px; border-left: 1px solid var(--ink-3); }
-.prose h3, .prose h4, .prose h5, .prose h6 { font-size: 14px; line-height: 20px; font-weight: 600; margin: 20px 0 6px; }
-.prose hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
-
-/* ---- a doc, read whole ---- */
-.paper .prose { --text: 76ch; font-size: 15px; line-height: 25px; }
-.ch { font-size: 16px; line-height: 22px; font-weight: 600; letter-spacing: -.012em; margin: 34px 0 10px; }
-.ch-0 { font-size: 26px; line-height: 32px; letter-spacing: -.022em; margin: 8px 0 20px; }
-.ch-1 { font-size: 19px; line-height: 26px; margin-top: 44px; }
-.ch-num { color: var(--ink-3); font-weight: 400; font-variant-numeric: tabular-nums; margin-right: 10px; }
-
-/* ---- beside an opened item the list is there to move by: its symbols and titles stay, and the words around them go ---- */
-@media (min-width: 901px) {
-  .app[data-open]:not([data-shape="read"]) .list :is(.row-note, .row-rel, .goal-type, .goal-ties, .goal-of, .why-brief, .why-tree, .gate-bar, .leg:not(.is-aim) .leg-name) { display: none; }
-  .app[data-open]:not([data-shape="read"]) .detail { padding-inline: 48px; }
-  .app[data-open] .detail .prose { --text: 76ch; font-size: 15px; line-height: 25px; }
-  .app[data-open] .goal.row { grid-template-columns: 16px minmax(0, 1fr) auto; }
-  .app[data-open] .contents { display: none; }
-  .app[data-open] .with-contents { display: block; }
-  .app[data-open] .list .why { margin: 0 -10px; padding: 7px 10px; }
-  .app[data-open] .list .why:has(> [aria-current]) { background: var(--wash); }
-  .app[data-open] .list .why-title { font-weight: 400; }
-  .app[data-open] .line-wrap { margin-bottom: 24px; }
-  .app[data-open] .leg { min-width: 44px; }
-  .app[data-open] .d-title { font-size: 24px; line-height: 31px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .is-found { animation-timing-function: step-end; }
-}
-
-/* ---- nine panels need the room of their symbols on a small laptop ---- */
-@media (max-width: 1280px) {
-  .tab > .icon { display: none; }
-  .with-contents { grid-template-columns: 248px minmax(0, 1fr); }
-}
-
-/* ---- a narrow screen: the bar wraps, and the item covers the list ---- */
-@media (max-width: 900px) {
-  .top { flex-wrap: wrap; height: auto; gap: 10px 18px; padding: 12px 16px 0; }
-  .top-nav { order: 3; width: 100%; gap: 20px; overflow-x: auto; padding-bottom: 12px; }
-  .search { flex: 1; }
-  .search-box { width: 100%; }
-  .app, .app[data-shape] { display: block; height: auto; }
-  .list, .app[data-shape] .list { padding: 28px 16px 72px; overflow: visible; }
-  .lead { font-size: 21px; line-height: 27px; }
-  .leg-name { margin-top: 7px; padding-right: 0; font-size: 12px; }
-  .goal.row { grid-template-columns: 16px minmax(0, 1fr) auto; }
-  .row-note, .row-rel, .goal-type, .goal-ties, .goal-of, .gate-bar, .leg:not(.is-gate):not(.is-aim) .leg-name { display: none; }
-  .contents { display: none; }
-  .with-contents { display: block; }
-  .legend { padding: 12px 16px; }
-  .menu { left: auto; right: 0; }
-  .toc-item { height: 36px; font-size: 14px; line-height: 36px; }
-  .why-head { position: static; }
-  .leg { min-width: 44px; }
-  .held-in { width: 10px; height: 10px; border-radius: 3px; }
-  .stop { padding-left: 40px; }
-  .detail, .app[data-shape] .detail { display: none; position: fixed; inset: 0; z-index: 5; background: var(--bg); border: 0; padding: 20px 16px 72px; }
-  .app[data-open] .detail, .app[data-shape][data-open] .detail { display: block; }
-  .d-back { display: flex; }
+.folder-name {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
 }

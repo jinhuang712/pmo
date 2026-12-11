@@ -58,8 +58,10 @@ func (g *gen) build() {
 
 func (g *gen) addDoc(n int, module string, sections int) {
 	id := fmt.Sprintf("doc-%04d", n)
-	g.add(&store.Item{ID: id, Kind: "doc", Title: fmt.Sprintf("Doc number %d", n), Parent: module,
-		Path: fmt.Sprintf("docs/m%s/doc-%04d.md", module[len(module)-1:], n), Body: g.body()})
+	g.add(&store.Item{
+		ID: id, Kind: "doc", Title: fmt.Sprintf("Doc number %d", n), Parent: module,
+		Path: fmt.Sprintf("docs/m%s/doc-%04d.md", module[len(module)-1:], n), Body: g.body(),
+	})
 	var open []string
 	for s := range sections {
 		sid := fmt.Sprintf("%s-s%d", id, s)
@@ -80,8 +82,10 @@ func (g *gen) addProjectItems(modules []string) {
 	statuses := []string{"idea", "agreed", "specced", "building", "claimed", "verified"}
 	for n := 0; len(g.m.Items) < g.spec.Items; n++ {
 		kind := kinds[n%len(kinds)]
-		it := &store.Item{ID: fmt.Sprintf("%s-%d", kind, n), Kind: kind, Title: fmt.Sprintf("A %s about %s", kind, words[n%len(words)]),
-			Status: statuses[g.rng.Intn(len(statuses))], Body: g.body()}
+		it := &store.Item{
+			ID: fmt.Sprintf("%s-%d", kind, n), Kind: kind, Title: fmt.Sprintf("A %s about %s", kind, words[n%len(words)]),
+			Status: statuses[g.rng.Intn(len(statuses))], Body: g.body(),
+		}
 		if n%3 != 0 && kind != "task" {
 			it.Parent = modules[n%len(modules)]
 		}

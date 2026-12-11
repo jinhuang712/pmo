@@ -1,8 +1,25 @@
 // The panels that list work: the features, the tasks, the issues and the search. The roadmap is in road.js.
 (function () {
   "use strict";
-  const { h, add, state, isOpen, isAway, prio, ofKind, out, openFirst, byStage, kids, P, t, tp, tk } = PMO;
-  const { row, parent, block, awayBlocks, icon, statusIcon, prioMark, ring, lead, meter, bar, head, empty, place } = PMO;
+  const {
+    h,
+    add,
+    state,
+    isOpen,
+    isAway,
+    prio,
+    ofKind,
+    out,
+    openFirst,
+    byStage,
+    kids,
+    P,
+    t,
+    tp,
+    tk,
+  } = PMO;
+  const { row, parent, block, awayBlocks, statusIcon, ring, lead, meter, bar, head, empty, place } =
+    PMO;
   // BEFORE and AFTER are how much of a body the search shows around the word it found.
   const SMALL = 16, BEFORE = 30, AFTER = 120, DOCS = ["doc", "page", "lead", "section"];
 
@@ -49,10 +66,19 @@
     return place(box, { mark: mark(), name: PMO.ticks(top.title), count: rows.length, done: !hasOpen(top) });
   }
   function featureList(root) {
-    const tops = ofKind("feature").filter((f) => !PMO.byId[f.parent] || PMO.byId[f.parent].kind !== "feature");
-    const live = tops.filter((t) => !isAway(t) && holds(t)), gone = PMO.openOnly() ? [] : tops.filter((t) => isAway(t) && PMO.keeps(t));
-    if (!live.length && !gone.length) { root.appendChild(PMO.nothing()); return; }
-    add(root, [openWorkFirst(live).map(featureGroup), awayBlocks("features", gone, (t) => row(t, { note: t.summary }))]);
+    const tops = ofKind("feature").filter(
+      (f) => !PMO.byId[f.parent] || PMO.byId[f.parent].kind !== "feature",
+    );
+    const live = tops.filter((top) => !isAway(top) && holds(top)),
+      gone = PMO.openOnly() ? [] : tops.filter((top) => isAway(top) && PMO.keeps(top));
+    if (!live.length && !gone.length) {
+      root.appendChild(PMO.nothing());
+      return;
+    }
+    add(root, [
+      openWorkFirst(live).map(featureGroup),
+      awayBlocks("features", gone, (top) => row(top, { note: top.summary })),
+    ]);
   }
   function featuresSaid(all) {
     const open = all.filter(isOpen), base = tp("features.verified", all.length, "{done} of {n} feature is verified.", "{done} of {n} features are verified.", { done: verified(all) });
@@ -141,19 +167,62 @@
     const doc = it.kind === "section" ? PMO.docOf(it) : null;
     return row(it, { lead: PMO.leadOf(it), note: around(it, words[0]), meta: doc ? h("span", { text: doc.path.split("/").pop() }) : null });
   }
+  function searchGroup(k, hits, byTitle, words) {
+    const rows = openFirst(hits.filter((it) => it.kind === k)).toSorted(
+      (a, b) => byTitle(b) - byTitle(a),
+    );
+    if (!rows.length) {
+      return null;
+    }
+    const base = k === "taskset" ? "task set" : k,
+      name = tk("kind", k, base),
+      manyName = tk("kind_many", k, base + "s");
+    const capMany = tk("kind_cap_many", k, base[0].toUpperCase() + base.slice(1) + "s");
+    return [
+      place(head(rows.length + " " + (rows.length === 1 ? name : manyName)), {
+        name: capMany,
+        count: rows.length,
+      }),
+      rows.map((it) => found(it, words)),
+    ];
+  }
   function search(root) {
     const words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
-    const hits = words.length ? PMO.DATA.items.filter((it) => words.every((w) => haystack(it).indexOf(w) >= 0)) : [];
-    if (!words.length) { lead(root, t("search.prompt", "Search every title, summary, body and #tag."), t("search.hint", "Type in the box above.")); return; }
-    if (!hits.length) { lead(root, t("search.none", "Nothing mentions “{query}”.", { query: state.q }), t("search.fewer", "Try fewer words.")); return; }
-    lead(root, tp("search.hits", hits.length, "{n} item mentions “{query}”.", "{n} items mention “{query}”.", { query: state.q }));
-    const named = (it) => words.every((w) => it.title.toLowerCase().indexOf(w) >= 0), kinds = P.kinds.map((k) => k.name);
-    kinds.filter((k) => DOCS.indexOf(k) < 0).concat(DOCS).forEach((k) => {
-      const rows = openFirst(hits.filter((it) => it.kind === k)).toSorted((a, b) => named(b) - named(a));
-      const base = k === "taskset" ? "task set" : k, name = tk("kind", k, base), manyName = tk("kind_many", k, base + "s");
-      const capMany = tk("kind_cap_many", k, base[0].toUpperCase() + base.slice(1) + "s");
-      if (rows.length) { add(root, [place(head(rows.length + " " + (rows.length === 1 ? name : manyName)), { name: capMany, count: rows.length }), rows.map((it) => found(it, words))]); }
-    });
+    const hits = words.length
+      ? PMO.DATA.items.filter((it) => words.every((w) => haystack(it).indexOf(w) >= 0))
+      : [];
+    if (!words.length) {
+      lead(
+        root,
+        t("search.prompt", "Search every title, summary, body and #tag."),
+        t("search.hint", "Type in the box above."),
+      );
+      return;
+    }
+    if (!hits.length) {
+      lead(
+        root,
+        t("search.none", "Nothing mentions “{query}”.", { query: state.q }),
+        t("search.fewer", "Try fewer words."),
+      );
+      return;
+    }
+    lead(
+      root,
+      tp(
+        "search.hits",
+        hits.length,
+        "{n} item mentions “{query}”.",
+        "{n} items mention “{query}”.",
+        { query: state.q },
+      ),
+    );
+    const byTitle = (it) => words.every((w) => it.title.toLowerCase().indexOf(w) >= 0),
+      kinds = P.kinds.map((k) => k.name);
+    kinds
+      .filter((k) => DOCS.indexOf(k) < 0)
+      .concat(DOCS)
+      .forEach((k) => add(root, searchGroup(k, hits, byTitle, words)));
   }
 
   PMO.verified = verified;

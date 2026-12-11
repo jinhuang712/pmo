@@ -120,6 +120,7 @@ func TestVersion1StaysVersion1(t *testing.T) {
 	got, cs := run(t, b, o, b)
 	wantClean(t, got, cs, o)
 }
+
 func TestFileRolesMergeOnRetainedAttachments(t *testing.T) {
 	screen := func(files ...string) string { return file2(nil, base("home", files...)) }
 	b := screen("file: shots/a b.png role=prototype", "file: gone.png role=prototype")

@@ -220,6 +220,10 @@ What is built (`design/uiux-panel/gotato-trial.html` archived as `prototype`, `o
 
 - ✅ UI and UX (`uiux`)
 
+**Relates** (1):
+
+- ✅ UI/UX panel stacks rail above gallery when open, misfiles uses in Upstream, and omits HTML prototype previews (`uiux-panel-b2-layout-and-html-preview`)
+
 ---
 
 <a id="goals-panel"></a>

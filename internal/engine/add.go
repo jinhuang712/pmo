@@ -134,9 +134,17 @@ func (e *Engine) newItem(m *store.Model, x *index.Index, sp Add, parent string) 
 
 func assignInitialFields(it *store.Item, sp Add) error {
 	for _, f := range []struct{ name, val string }{
-		{"status", sp.Status}, {"priority", sp.Priority}, {"class", sp.Class}, {"effort", sp.Effort},
-		{"proof", sp.Proof}, {"note", sp.Note}, {"target", sp.Target}, {"value", sp.Value},
-		{"result", sp.Result}, {"summary", sp.Summary}, {"path", sp.Path},
+		{"status", sp.Status},
+		{"priority", sp.Priority},
+		{"class", sp.Class},
+		{"effort", sp.Effort},
+		{"proof", sp.Proof},
+		{"note", sp.Note},
+		{"target", sp.Target},
+		{"value", sp.Value},
+		{"result", sp.Result},
+		{"summary", sp.Summary},
+		{"path", sp.Path},
 	} {
 		if f.val == "" {
 			continue

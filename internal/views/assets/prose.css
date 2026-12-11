@@ -1,0 +1,316 @@
+/* ---- text that came from Markdown ---- */
+/* Text keeps a length the eye can follow. Code, a table or a picture may use the whole pane. */
+.prose {
+  --text: 68ch;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.prose > * {
+  max-width: var(--text);
+}
+.prose > :is(pre, table) {
+  width: fit-content;
+  min-width: min(100%, var(--text));
+  max-width: 100%;
+}
+.figure {
+  display: block;
+  max-width: 100%;
+  border-radius: 6px;
+  background: #ffffff;
+}
+.figure[width] {
+  height: auto;
+}
+.md-center {
+  text-align: center;
+}
+.md-center .figure {
+  margin-inline: auto;
+}
+.prose :is(sub, sup) {
+  font-size: 12px;
+  line-height: 0;
+}
+.prose kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12px;
+}
+.prose summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.prose p,
+.prose ul,
+.prose ol,
+.prose pre,
+.prose table,
+.prose blockquote {
+  margin: 0 0 12px;
+}
+.prose > p:has(> .figure:only-child) {
+  max-width: 900px;
+}
+.prose ul,
+.prose ol {
+  padding-left: 20px;
+}
+.prose li {
+  margin-bottom: 2px;
+}
+.prose pre {
+  background: var(--wash);
+  padding: 12px 14px;
+  border-radius: 6px;
+  overflow: auto;
+}
+.prose table {
+  display: block;
+  overflow-x: auto;
+  overflow-wrap: normal;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 20px;
+}
+.prose th {
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.prose td code {
+  white-space: nowrap;
+}
+.prose th,
+.prose td {
+  text-align: left;
+  vertical-align: top;
+  padding: 7px 18px 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.prose blockquote {
+  color: var(--ink-2);
+  padding-left: 14px;
+  border-left: 1px solid var(--ink-3);
+}
+.prose h3,
+.prose h4,
+.prose h5,
+.prose h6 {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  margin: 20px 0 6px;
+}
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 20px 0;
+}
+
+/* ---- a doc, read whole ---- */
+.paper .prose {
+  --text: 76ch;
+  font-size: 15px;
+  line-height: 25px;
+}
+.ch {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  margin: 34px 0 10px;
+}
+.ch-0 {
+  font-size: 26px;
+  line-height: 32px;
+  letter-spacing: -0.022em;
+  margin: 8px 0 20px;
+}
+.ch-1 {
+  font-size: 19px;
+  line-height: 26px;
+  margin-top: 44px;
+}
+.ch-num {
+  color: var(--ink-3);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  margin-right: 10px;
+}
+
+/* ---- beside an opened item the list is there to move by: its symbols and titles stay, and the words around them go ---- */
+@media (min-width: 901px) {
+  .app[data-open]:not([data-shape="read"])
+    .list
+    :is(
+      .row-note,
+      .row-rel,
+      .goal-type,
+      .goal-ties,
+      .goal-of,
+      .why-brief,
+      .why-tree,
+      .gate-bar,
+      .leg:not(.is-aim) .leg-name
+    ) {
+    display: none;
+  }
+  .app[data-open]:not([data-shape="read"]) .detail {
+    padding-inline: 48px;
+  }
+  .app[data-open] .detail .prose {
+    --text: 76ch;
+    font-size: 15px;
+    line-height: 25px;
+  }
+  .app[data-open] .goal.row {
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+  }
+  .app[data-open] .contents {
+    display: none;
+  }
+  .app[data-open] .with-contents {
+    display: block;
+  }
+  .app[data-open] .list .why {
+    margin: 0 -10px;
+    padding: 7px 10px;
+  }
+  .app[data-open] .list .why:has(> [aria-current]) {
+    background: var(--wash);
+  }
+  .app[data-open] .list .why-title {
+    font-weight: 400;
+  }
+  .app[data-open] .line-wrap {
+    margin-bottom: 24px;
+  }
+  .app[data-open] .leg {
+    min-width: 44px;
+  }
+  .app[data-open] .d-title {
+    font-size: 24px;
+    line-height: 31px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-found {
+    animation-timing-function: step-end;
+  }
+}
+
+/* ---- nine panels need the room of their symbols on a small laptop ---- */
+@media (max-width: 1280px) {
+  .tab > .icon {
+    display: none;
+  }
+  .with-contents {
+    grid-template-columns: 248px minmax(0, 1fr);
+  }
+}
+
+/* ---- a narrow screen: the bar wraps, and the item covers the list ---- */
+@media (max-width: 900px) {
+  .top {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 10px 18px;
+    padding: 12px 16px 0;
+  }
+  .top-nav {
+    order: 3;
+    width: 100%;
+    gap: 20px;
+    overflow-x: auto;
+    padding-bottom: 12px;
+  }
+  .search {
+    flex: 1;
+  }
+  .search-box {
+    width: 100%;
+  }
+  .app,
+  .app[data-shape] {
+    display: block;
+    height: auto;
+  }
+  .list,
+  .app[data-shape] .list {
+    padding: 28px 16px 72px;
+    overflow: visible;
+  }
+  .lead {
+    font-size: 21px;
+    line-height: 27px;
+  }
+  .leg-name {
+    margin-top: 7px;
+    padding-right: 0;
+    font-size: 12px;
+  }
+  .goal.row {
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+  }
+  .row-note,
+  .row-rel,
+  .goal-type,
+  .goal-ties,
+  .goal-of,
+  .gate-bar,
+  .leg:not(.is-gate):not(.is-aim) .leg-name {
+    display: none;
+  }
+  .contents {
+    display: none;
+  }
+  .with-contents {
+    display: block;
+  }
+  .legend {
+    padding: 12px 16px;
+  }
+  .menu {
+    left: auto;
+    right: 0;
+  }
+  .toc-item {
+    height: 36px;
+    font-size: 14px;
+    line-height: 36px;
+  }
+  .why-head {
+    position: static;
+  }
+  .leg {
+    min-width: 44px;
+  }
+  .held-in {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+  .stop {
+    padding-left: 40px;
+  }
+  .detail,
+  .app[data-shape] .detail {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    background: var(--bg);
+    border: 0;
+    padding: 20px 16px 72px;
+  }
+  .app[data-open] .detail,
+  .app[data-shape][data-open] .detail {
+    display: block;
+  }
+  .d-back {
+    display: flex;
+  }
+}

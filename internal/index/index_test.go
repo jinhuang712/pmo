@@ -464,9 +464,11 @@ func TestProblemsOfStatusAndPath(t *testing.T) {
 			t.Errorf("%+v should be a rule of the preset", p)
 		}
 	}
-	for _, want := range []string{"doc-status " + CodeBadField, "no-path " + CodeMissingField, "no-status " + CodeMissingField,
+	for _, want := range []string{
+		"doc-status " + CodeBadField, "no-path " + CodeMissingField, "no-status " + CodeMissingField,
 		"feat-path " + CodeBadField, "twin " + CodePathTaken, "notes " + CodePathTaken, "clash " + CodePathCollides,
-		"clash-root " + CodePathCollides, "bad-section " + CodeSit} {
+		"clash-root " + CodePathCollides, "bad-section " + CodeSit,
+	} {
 		if !have[want] {
 			t.Errorf("missing %q in %+v", want, ps)
 		}

@@ -142,8 +142,10 @@ var V1 = &Preset{
 		{Name: "lead", Role: RoleLead, Under: []string{"doc", "module"}, NeedsParent: false, OnePerParent: true},
 		{Name: "section", Role: RoleSection, Under: []string{"doc", "page", "section"}, NeedsParent: true, MaxDepth: 5},
 		{Name: "objective", Under: []string{"module"}, Unnumbered: true},
-		{Name: "eval", Under: []string{"objective", "module"}, Unnumbered: true, Eval: true,
-			Classes: []string{"verdict", "benchmark", "comparison", "threshold", "constraint", "measure"}},
+		{
+			Name: "eval", Under: []string{"objective", "module"}, Unnumbered: true, Eval: true,
+			Classes: []string{"verdict", "benchmark", "comparison", "threshold", "constraint", "measure"},
+		},
 		{Name: "taskset", Under: []string{"module"}, Unnumbered: true, Taskset: true},
 		{Name: "feature", Under: []string{"feature", "module"}, MaxDepth: 3, Status: true, Class: true, Board: true},
 		{Name: "checkpoint", Under: []string{"module"}, Status: true, Checkpoint: true},

@@ -359,9 +359,11 @@ func (s *summarizer) progress(r index.Row) *CheckpointState {
 			evalsMet++
 		}
 	}
-	return &CheckpointState{ID: r.ID, Number: r.NumberOrMark(), Mark: s.p.Mark(r.Status), Title: r.Title,
+	return &CheckpointState{
+		ID: r.ID, Number: r.NumberOrMark(), Mark: s.p.Mark(r.Status), Title: r.Title,
 		Phase: s.road.phase(r), Delivered: len(owed), Done: s.road.proven(owed), Evals: evals, EvalsMet: evalsMet,
-		Tasksets: tasksets, TasksetsMet: tasksetsMet, Next: s.road.next(r.ID)}
+		Tasksets: tasksets, TasksetsMet: tasksetsMet, Next: s.road.next(r.ID),
+	}
 }
 
 // rules counts the rules, by kind.

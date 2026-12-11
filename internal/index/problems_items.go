@@ -33,17 +33,21 @@ func (x itemChecker) fileRoleProblems(r Row) []Problem {
 	var out []Problem
 	for f, role := range r.FileRoles {
 		if !x.p.ValidFileRole(role) {
-			out = append(out, Problem{ID: r.ID, Code: CodeBadField, Preset: true,
-				Message: fmt.Sprintf("file %q: role %q is not one of: %s", f, role, strings.Join(x.p.FileRoles, ", "))})
+			out = append(out, Problem{
+				ID: r.ID, Code: CodeBadField, Preset: true,
+				Message: fmt.Sprintf("file %q: role %q is not one of: %s", f, role, strings.Join(x.p.FileRoles, ", ")),
+			})
 		}
 	}
 	return out
 }
 
 func (x itemChecker) factsOf(r Row) itemFacts {
-	f := itemFacts{id: r.ID, kind: r.Kind, title: r.Title, status: r.Status, from: r.From, proof: r.Proof,
+	f := itemFacts{
+		id: r.ID, kind: r.Kind, title: r.Title, status: r.Status, from: r.From, proof: r.Proof,
 		priority: r.Priority, class: r.Class, effort: r.Effort, target: r.Target, value: r.Value, result: r.Result,
-		rank: r.Rank, path: r.Path, parent: r.Parent, on: r.On}
+		rank: r.Rank, path: r.Path, parent: r.Parent, on: r.On,
+	}
 	if r.Placed() {
 		f.kdepth = r.KDepth
 	}

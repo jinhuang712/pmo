@@ -34,8 +34,10 @@ type mdLine struct {
 	title   string
 }
 
-var headingRe = regexp.MustCompile(`^ {0,3}(#{1,6})(?:[ \t]+(.*))?$`)
-var closingHashesRe = regexp.MustCompile(`[ \t]+#+$`)
+var (
+	headingRe       = regexp.MustCompile(`^ {0,3}(#{1,6})(?:[ \t]+(.*))?$`)
+	closingHashesRe = regexp.MustCompile(`[ \t]+#+$`)
+)
 
 // untitled is the title of a heading that has no text.
 const untitled = "Untitled"

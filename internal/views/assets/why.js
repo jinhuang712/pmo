@@ -24,7 +24,8 @@
   // An item belongs to the group of features that it affects most, and to the whole product when it affects none.
   function topOf(f) { const up = byId[f.parent]; return up && up.kind === "feature" ? topOf(up) : f; }
   function groupOf(it) {
-    const tops = affects(it)[0].map(topOf), count = (t) => tops.filter((x) => x === t).length;
+    const tops = affects(it)[0].map(topOf),
+      count = (top) => tops.filter((x) => x === top).length;
     return uniq(tops).toSorted((a, b) => count(b) - count(a))[0];
   }
 
@@ -61,10 +62,27 @@
   // A picture much wider than the frame, such as one line of a page, is shown whole. Any other fills the frame from its top left.
   const STRIP = 2.5;
   function fit(e) { e.target.classList.toggle("is-strip", e.target.naturalWidth > STRIP * e.target.naturalHeight); }
+  function pickVisual(items) {
+    return (
+      items.findLast((f) => f.role === "built") ||
+      items.findLast((f) => f.role === "prototype") ||
+      items.at(-1)
+    );
+  }
   function coverVisual(it) {
-    const pictures = it.files.filter((f) => f.src), shot = pictures.findLast((f) => f.role === "built") ||
-      pictures.findLast((f) => f.role === "prototype") || pictures.at(-1);
+    const shot = pickVisual(it.files.filter((f) => f.src));
     if (shot) { return h("img", { class: "cover-img", src: shot.src, alt: "", onload: fit }); }
+    const html = pickVisual(it.files.filter((f) => f.html && f.size !== "missing"));
+    if (html) {
+      return h("iframe", {
+        class: "cover-frame",
+        src: PMO.protoHref(html.path),
+        title: it.title,
+        loading: "lazy",
+        tabindex: "-1",
+        "aria-hidden": "true",
+      });
+    }
     return it.files.some((f) => f.html) ? h("span", { class: "b2-chip" }, icon("docs"), t("uiux.html_prototype", "HTML prototype")) : icon("uiux", { cls: "is-quiet" });
   }
   function cover(it) {
@@ -138,11 +156,22 @@
       gaps.noFiles.includes(it) ? t("uiux.no_files", "No files or visuals") : "",
     ].filter(Boolean).map((label) => h("span", { class: "b2-chip", text: label }));
   }
-  function screenTile(it, gaps, layerGroup, number) {
-    const cues = screenCues(it, gaps, layerGroup);
-    return h("a", { class: "screen" + (isClosed(it.status) ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
-      richCover(it, number), h("span", { class: "screen-name" }, statusIcon(it.status), h("span", { class: "row-title" }, ticks(it.title))),
-      cues.length ? h("span", { class: "b2-cues" }, cues) : null);
+  function screenLink(it, number) {
+    return h(
+      "a",
+      {
+        class: "screen" + (isClosed(it.status) ? " is-done" : ""),
+        href: hashFor({ id: it.id }),
+        "data-id": it.id,
+      },
+      richCover(it, number),
+      h(
+        "span",
+        { class: "screen-name" },
+        statusIcon(it.status),
+        h("span", { class: "row-title" }, ticks(it.title)),
+      ),
+    );
   }
   function childScreens(it, children, gaps) {
     if (!children.length) { return null; }
@@ -159,29 +188,66 @@
       toggle.setAttribute("aria-expanded", String(expanded));
       content.hidden = !expanded;
       PMO.clear(content);
-      if (expanded) { add(content, children.map((child) => screenTile(child, gaps))); }
-      const selected = Array.from(content.children).find((child) => child.dataset.id === state.id);
-      if (selected) { selected.setAttribute("aria-current", "true"); }
+      if (expanded) {
+        add(
+          content,
+          children.map((child) => screenCard(child, gaps)),
+        );
+      }
+      const selected = Array.from(content.querySelectorAll("[data-id]")).find(
+        (el) => el.dataset.id === state.id,
+      );
+      if (selected) {
+        selected.setAttribute("aria-current", "true");
+      }
     }
     if (children.some((child) => child.id === state.id)) { expandedScreens.add(it.id); }
     draw();
-    return [toggle, content];
+    return { toggle, content };
+  }
+  function screenCard(it, gaps, opts) {
+    const { layerGroup, number, children } = opts || {};
+    const cues = screenCues(it, gaps, layerGroup),
+      sub = childScreens(it, children || [], gaps);
+    const meta =
+      cues.length || sub ? h("div", { class: "b2-meta" }, cues, sub ? sub.toggle : null) : null;
+    return h("div", { class: "b2-card" }, screenLink(it, number), meta, sub ? sub.content : null);
   }
   function screenGroups(items, gaps) {
     const visible = new Set(items.map((it) => it.id)), tops = openFirst(items.filter((it) => !visible.has(it.parent)));
     return LAYERS.map((kind) => {
-      const cards = tops.filter((it) => layer(it) === kind).map((it) => {
-        const children = openFirst((kids[it.id] || []).filter((child) => visible.has(child.id)));
-        return h("div", { class: "b2-card" }, screenTile(it, gaps, kind), childScreens(it, children, gaps));
-      });
-      return cards.length ? h("section", { class: "b2-group" }, h("h2", { class: "b2-label", text: layerName(kind) }), h("div", { class: "b2-grid" }, cards)) : null;
+      const cards = tops
+        .filter((it) => layer(it) === kind)
+        .map((it) => {
+          const children = openFirst((kids[it.id] || []).filter((child) => visible.has(child.id)));
+          return screenCard(it, gaps, { layerGroup: kind, children });
+        });
+      return cards.length
+        ? h(
+            "section",
+            { class: "b2-group" },
+            h("h2", { class: "b2-label", text: layerName(kind) }),
+            h("div", { class: "b2-grid" }, cards),
+          )
+        : null;
     });
   }
   function storyGallery(f, gaps) {
     const { story, steps } = f;
     return [
-      h("h2", { class: "b2-story" }, statusIcon(story.status), h("a", { href: hashFor({ id: story.id }), "data-id": story.id }, ticks(story.title))),
-      steps.length ? h("div", { class: "b2-grid" }, steps.map(({ item, number }) => screenTile(item, gaps, "", number))) : null,
+      h(
+        "h2",
+        { class: "b2-story" },
+        statusIcon(story.status),
+        h("a", { href: hashFor({ id: story.id }), "data-id": story.id }, ticks(story.title)),
+      ),
+      steps.length
+        ? h(
+            "div",
+            { class: "b2-grid" },
+            steps.map(({ item, number }) => screenCard(item, gaps, { layerGroup: "", number })),
+          )
+        : null,
     ];
   }
   function layeredScreens(root, all, live, stories) {

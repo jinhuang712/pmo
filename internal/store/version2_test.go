@@ -234,8 +234,10 @@ func mustParse(t *testing.T, in string) *Model {
 // FuzzParseVersion2 holds that the parser never panics, and that what it reads it writes in a form it reads back
 // to the same bytes.
 func FuzzParseVersion2(f *testing.F) {
-	for _, s := range []string{example2, example, "pmo 2\n", "pmo 2\n\nwrite: A.md\n\n== ab\nkind: x\n\nlink: delivers cd step=a k=v\n",
-		"pmo 2\n\n== ab\nlink: a b c=d=e\n---\n\\== x\n", "pmo 1\n== a0\n---\n\r", "pmo 2\r\n\r\n== ab\r\ntitle: T\r\r\n---\r\na\r\r\n\rb\rc\r\n\r\r"} {
+	for _, s := range []string{
+		example2, example, "pmo 2\n", "pmo 2\n\nwrite: A.md\n\n== ab\nkind: x\n\nlink: delivers cd step=a k=v\n",
+		"pmo 2\n\n== ab\nlink: a b c=d=e\n---\n\\== x\n", "pmo 1\n== a0\n---\n\r", "pmo 2\r\n\r\n== ab\r\ntitle: T\r\r\n---\r\na\r\r\n\rb\rc\r\n\r\r",
+	} {
 		f.Add([]byte(s))
 	}
 	f.Fuzz(func(t *testing.T, data []byte) {
@@ -253,6 +255,7 @@ func FuzzParseVersion2(f *testing.F) {
 		}
 	})
 }
+
 func TestFileRoleValueAndClone(t *testing.T) {
 	text := "pmo 2\n\n== home\nfile: shots/a b.png role=prototype\nfile: shots/a role=Not-A-Key\n"
 	m, err := Parse([]byte(text))

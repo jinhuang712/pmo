@@ -185,17 +185,21 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 	if err != nil {
 		return nil, err
 	}
-	d := &pageData{Project: in.Project, Generated: in.Now.Format("2006-01-02 15:04"), BaseHref: pageBaseHref(in.Dir, in.OutDir), Preset: presetData(p), I18n: in.I18n,
-		DesignBase: x.DesignBases(), PrototypeDir: x.PrototypeDir()}
+	d := &pageData{
+		Project: in.Project, Generated: in.Now.Format("2006-01-02 15:04"), BaseHref: pageBaseHref(in.Dir, in.OutDir), Preset: presetData(p), I18n: in.I18n,
+		DesignBase: x.DesignBases(), PrototypeDir: x.PrototypeDir(),
+	}
 	road := newRoad(p, rows, links)
 	edges := road.pageEdges(links)
 	album, folders := &album{dir: in.Dir, shown: map[string]string{}}, foldersOf(rows)
 	d.Pictures = album.shown
 	for _, r := range rows {
-		it := pageItem{ID: r.ID, Kind: r.Kind, Title: r.Title, Summary: r.Summary, Status: r.Status, From: r.From, Proof: r.Proof, Note: r.Note, Priority: r.Priority,
+		it := pageItem{
+			ID: r.ID, Kind: r.Kind, Title: r.Title, Summary: r.Summary, Status: r.Status, From: r.From, Proof: r.Proof, Note: r.Note, Priority: r.Priority,
 			Class: r.Class, Effort: r.Effort, Target: r.Target, Value: r.Value, Result: r.Result, Tags: nonNil(r.Tags), Scopes: r.Scopes, On: r.On, Parent: r.EParent, Module: r.Module, Number: r.NumberOrMark(),
 			Path: r.Path, Body: bodies[r.ID], Links: nonNil(edges[r.ID]), Was: []string{}, Files: album.files(r.Files, r.FileRoles), Time: timeOf(in.Times[r.ID]),
-			Pictures: album.inBody(bodies[r.ID], folders[r.ID])}
+			Pictures: album.inBody(bodies[r.ID], folders[r.ID]),
+		}
 		if r.Kind == p.CheckpointKind() {
 			it.Phase = road.phase(r)
 		}

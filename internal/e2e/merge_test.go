@@ -187,7 +187,7 @@ func TestMergeFileExitCodeAndStderr(t *testing.T) {
 	}
 	merged := run(dir, "", pmoBin, "text", oursPath).out
 	// ours wins the field in conflict, and their other change (the summary) is applied
-	if !strings.Contains(string(merged), "title: Ours\n") || strings.Contains(string(merged), "summary:") {
+	if !strings.Contains(merged, "title: Ours\n") || strings.Contains(merged, "summary:") {
 		t.Errorf("merged:\n%s", merged)
 	}
 	// a clean merge exits 0 and prints nothing

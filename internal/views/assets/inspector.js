@@ -1,8 +1,23 @@
 // The right pane: one item in full, or a doc to read.
 (function () {
   "use strict";
-  const { DATA, h, byId, kids, hashFor, ticks, icon, inEdges, outEdges, statusIcon, t, tk } = PMO;
-  const COPIED_MS = 1200, RING = 16;
+  const { h, byId, kids, hashFor, ticks, icon, inEdges, outEdges, statusIcon, t, tk } = PMO;
+  const COPIED_MS = 1200,
+    RING = 16,
+    ZOOMS = [0.5, 0.67, 0.75, 1, 1.25, 1.5],
+    FIT_ZOOM = 0.67;
+  const backdrop = h("div", { class: "proto-backdrop", hidden: "" });
+  let activeExpanded = null;
+  function closeExpanded() {
+    if (!activeExpanded) {
+      return false;
+    }
+    activeExpanded();
+    return true;
+  }
+  backdrop.addEventListener("click", closeExpanded);
+  document.body.appendChild(backdrop);
+  window.addEventListener("hashchange", closeExpanded);
 
   // The ID is what a person tells an agent, so one click copies it.
   function idButton(id) {
@@ -73,12 +88,123 @@
     return h("span", { class: "file" }, icon("docs", { cls: "is-quiet" }), h("code", { text: f.path }),
       h("span", { class: "file-size", text: f.size }), action);
   }
-  function protoHref(path) {
-    // Reserved URL characters in a file name must stay part of the path.
-    return (DATA.baseHref || "") + encodeURI(path).replaceAll("#", "%23").replaceAll("?", "%3F").replaceAll(":", "%3A");
+  function protoZoom(stage) {
+    const zoomOut = h("button", {
+      class: "b2-chip proto-zoom-out",
+      type: "button",
+      text: "\u2212",
+      title: t("action.zoom_out", "Zoom out"),
+      "aria-label": t("action.zoom_out", "Zoom out"),
+    });
+    const scale = h("button", { class: "b2-chip proto-scale", type: "button" });
+    const zoomIn = h("button", {
+      class: "b2-chip proto-zoom-in",
+      type: "button",
+      text: "+",
+      title: t("action.zoom_in", "Zoom in"),
+      "aria-label": t("action.zoom_in", "Zoom in"),
+    });
+    let zoom = FIT_ZOOM;
+    function set(next) {
+      zoom = next;
+      stage.style.setProperty("--proto-zoom", String(zoom));
+      stage.classList.toggle("is-scaled", zoom !== 1);
+      const fit = zoom === FIT_ZOOM;
+      scale.setAttribute("aria-pressed", String(fit));
+      scale.textContent = fit ? t("action.fit_preview", "Fit") : Math.round(zoom * 100) + "%";
+      zoomOut.disabled = zoom <= ZOOMS[0];
+      zoomIn.disabled = zoom >= ZOOMS.at(-1);
+    }
+    function step(delta) {
+      const i = ZOOMS.indexOf(zoom);
+      if (i >= 0) {
+        set(ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i + delta))]);
+      }
+    }
+    zoomOut.addEventListener("click", () => step(-1));
+    scale.addEventListener("click", () => set(zoom === FIT_ZOOM ? 1 : FIT_ZOOM));
+    zoomIn.addEventListener("click", () => step(1));
+    set(FIT_ZOOM);
+    return { buttons: [zoomOut, scale, zoomIn], get: () => zoom, set };
+  }
+  function protoExpand(frame, zoom) {
+    const expand = h("button", {
+      class: "b2-chip proto-expand",
+      type: "button",
+      "aria-expanded": "false",
+      text: t("action.enlarge_preview", "Enlarge"),
+    });
+    let saved = FIT_ZOOM;
+    function shrink() {
+      frame.classList.remove("is-expanded");
+      backdrop.hidden = true;
+      expand.setAttribute("aria-expanded", "false");
+      expand.textContent = t("action.enlarge_preview", "Enlarge");
+      if (activeExpanded === shrink) {
+        activeExpanded = null;
+      }
+      zoom.set(saved);
+    }
+    expand.addEventListener("click", () => {
+      if (frame.classList.contains("is-expanded")) {
+        shrink();
+        return;
+      }
+      saved = zoom.get();
+      closeExpanded();
+      frame.classList.add("is-expanded");
+      backdrop.hidden = false;
+      expand.setAttribute("aria-expanded", "true");
+      expand.textContent = t("action.shrink_preview", "Shrink");
+      activeExpanded = shrink;
+      if (saved < 1) {
+        zoom.set(1);
+      }
+      expand.focus();
+    });
+    return expand;
   }
   function prototype(f) {
-    return fileLine(f, h("a", { class: "b2-chip proto-open", href: protoHref(f.path), target: "_blank", rel: "noopener", text: t("action.open", "Open") }));
+    const href = PMO.protoHref(f.path),
+      frame = h("div", { class: "proto-frame" });
+    const stage = h(
+      "div",
+      { class: "proto-stage" },
+      h("iframe", {
+        class: "proto-iframe",
+        src: href,
+        title: t("aria.prototype_preview", "Prototype preview: {name}", { name: f.name }),
+        loading: "lazy",
+      }),
+    );
+    const zoom = protoZoom(stage),
+      expand = protoExpand(frame, zoom);
+    const bar = h(
+      "div",
+      { class: "proto-bar" },
+      h(
+        "span",
+        { class: "proto-path" },
+        icon("docs", { cls: "is-quiet" }),
+        h("code", { text: f.path }),
+        h("span", { class: "file-size", text: f.size }),
+      ),
+      h(
+        "span",
+        { class: "proto-actions" },
+        zoom.buttons,
+        expand,
+        h("a", {
+          class: "b2-chip proto-open",
+          href,
+          target: "_blank",
+          rel: "noopener",
+          text: t("action.open", "Open"),
+        }),
+      ),
+    );
+    PMO.add(frame, [bar, stage]);
+    return frame;
   }
   // A picture is small until it is pressed. Any other file is a line.
   function file(f) {
@@ -106,22 +232,51 @@
   }
 
   function navLinks(edges, relation, name) {
-    return edges.map((e) => h("a", { class: "nav-link", href: hashFor({ id: e.item.id }), "data-peek": e.item.id, "data-relation": relation },
-      statusIcon(e.item.status), h("span", { class: "nav-name" }, PMO.moduleWord(e.item), ticks(e.item.title),
-        h("span", { class: "nav-relation", text: name || tk("link", relation) }), PMO.edgeBadges(e))));
+    const label = name === undefined ? tk("link", relation) : name;
+    return edges.map((e) => {
+      const badges = (PMO.edgeBadges(e) || []).filter(Boolean);
+      const meta =
+        label || badges.length
+          ? h(
+              "span",
+              { class: "nav-meta" },
+              label ? h("span", { class: "nav-relation", text: label }) : null,
+              badges,
+            )
+          : null;
+      return h(
+        "a",
+        {
+          class: "nav-link",
+          href: hashFor({ id: e.item.id }),
+          "data-peek": e.item.id,
+          "data-relation": relation,
+        },
+        statusIcon(e.item.status),
+        h(
+          "span",
+          { class: "nav-body" },
+          h("span", { class: "nav-name" }, PMO.moduleWord(e.item), ticks(e.item.title)),
+          meta,
+        ),
+      );
+    });
   }
   function navColumn(name, links) {
-    return h("section", { class: "nav-column" }, h("h2", { class: "b2-label", text: name }), links);
+    return links.length
+      ? h("section", { class: "nav-column" }, h("h2", { class: "b2-label", text: name }), links)
+      : null;
   }
   function screenNavigation(it) {
     const parent = byId[it.parent], children = (kids[it.id] || []).filter((child) => child.kind === "screen");
-    const upstream = [...navLinks(inEdges(it, "leads-to"), "reached-from"), ...navLinks(inEdges(it, "used-in"), "uses")];
+    const upstream = navLinks(inEdges(it, "leads-to"), "reached-from", "");
     const context = [
       ...navLinks(parent && parent.kind === "screen" ? [{ item: parent }] : [], "parent", t("uiux.parent_screen", "Parent screen")),
       ...navLinks(children.map((child) => ({ item: child })), "child", t("uiux.child_screen", "Child screen")),
       ...navLinks(outEdges(it, "used-in"), "used-in"),
+      ...navLinks(inEdges(it, "used-in"), "uses"),
     ];
-    const downstream = navLinks(outEdges(it, "leads-to"), "leads-to");
+    const downstream = navLinks(outEdges(it, "leads-to"), "leads-to", "");
     if (upstream.length + context.length + downstream.length === 0) { return null; }
     return h("div", { class: "nav-strip" },
       navColumn(t("uiux.upstream", "Upstream"), upstream),
@@ -138,13 +293,26 @@
   function item(root, it) {
     top(root, PMO.trail(it), it.id);
     root.appendChild(h("h1", { class: "d-title" }, ticks(it.title)));
-    if (it.summary) { root.appendChild(PMO.sentence("p", "d-lead", it.summary)); }
-    if (PMO.hasLife(it)) { root.appendChild(PMO.life(it)); }
-    if (it.kind === "screen") { PMO.add(root, screenNavigation(it)); }
-    if (it.kind === "story") { PMO.add(root, storyStrip(it)); }
+    if (it.summary) {
+      root.appendChild(PMO.sentence("p", "d-lead", it.summary));
+    }
+    if (PMO.hasLife(it)) {
+      root.appendChild(PMO.life(it));
+    }
+    if (it.kind === "screen") {
+      PMO.add(root, screenNavigation(it));
+      files(root, it);
+    }
+    if (it.kind === "story") {
+      PMO.add(root, storyStrip(it));
+    }
     root.appendChild(facts(it));
-    if (it.body) { root.appendChild(h("div", { class: "prose" }, PMO.markdown(it))); }
-    files(root, it);
+    if (it.body) {
+      root.appendChild(h("div", { class: "prose" }, PMO.markdown(it)));
+    }
+    if (it.kind !== "screen") {
+      files(root, it);
+    }
     PMO.refs(root, it);
   }
 
@@ -163,10 +331,11 @@
   }
 
   function inspector(root, id) {
+    closeExpanded();
     const it = byId[id];
     if (!it) { root.appendChild(PMO.empty(id ? t("empty.no_item", "No item has the ID {id}.", { id }) : t("empty.pick_item", "Pick an item to see it in full."))); return; }
     if (["doc", "page", "section", "lead"].indexOf(it.kind) >= 0) { doc(root, it); } else { item(root, it); }
   }
 
-  Object.assign(PMO, { inspector, sectionNumber });
+  Object.assign(PMO, { inspector, sectionNumber, closeExpanded });
 })();

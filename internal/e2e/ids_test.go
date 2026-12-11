@@ -137,8 +137,10 @@ func TestRenameChangesOnlyTheLinesThatNameTheItem(t *testing.T) {
 			t.Errorf("expected %q to be rewritten; removed: %v (want among %v)", want, removed, wantRemoved)
 		}
 	}
-	for _, want := range []string{"== pushing-back", "parent: pushing-back", "link: delivers pushing-back", "was: push-back",
-		"Needs [[pushing-back]] first, but `[[push-back]]` in code stays."} {
+	for _, want := range []string{
+		"== pushing-back", "parent: pushing-back", "link: delivers pushing-back", "was: push-back",
+		"Needs [[pushing-back]] first, but `[[push-back]]` in code stays.",
+	} {
 		if !slices.Contains(added, want) {
 			t.Errorf("expected new line %q; added: %v", want, added)
 		}

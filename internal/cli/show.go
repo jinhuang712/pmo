@@ -95,9 +95,23 @@ func (c *call) printFields(it *engine.Item) {
 		result = it.Mark(c.p) + " " + cmp.Or(it.Result, "none")
 	}
 	for _, f := range []struct{ label, value string }{
-		{"title:    ", it.Title}, {"was:      ", strings.Join(it.Was, ", ")}, {"summary:  ", it.Summary},
-		{"status:   ", status}, {"target:   ", it.Target}, {"value:    ", it.Value}, {"result:   ", result}, {"proof:    ", it.Proof}, {"note:     ", it.Note}, {"path:     ", it.Path}, {"priority: ", it.Priority}, {"class:    ", it.Class},
-		{"effort:   ", it.Effort}, {"tags:     ", strings.Join(it.Tags, " ")}, {"scopes:   ", strings.Join(it.Scopes, ", ")}, {"on:       ", strings.Join(it.On, ", ")}, {"files:    ", filesWithRoles(it.Files, it.FileRoles)},
+		{"title:    ", it.Title},
+		{"was:      ", strings.Join(it.Was, ", ")},
+		{"summary:  ", it.Summary},
+		{"status:   ", status},
+		{"target:   ", it.Target},
+		{"value:    ", it.Value},
+		{"result:   ", result},
+		{"proof:    ", it.Proof},
+		{"note:     ", it.Note},
+		{"path:     ", it.Path},
+		{"priority: ", it.Priority},
+		{"class:    ", it.Class},
+		{"effort:   ", it.Effort},
+		{"tags:     ", strings.Join(it.Tags, " ")},
+		{"scopes:   ", strings.Join(it.Scopes, ", ")},
+		{"on:       ", strings.Join(it.On, ", ")},
+		{"files:    ", filesWithRoles(it.Files, it.FileRoles)},
 	} {
 		if f.value != "" {
 			c.printf("%s%s\n", f.label, f.value)

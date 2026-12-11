@@ -46,8 +46,10 @@ func (x pathChecker) secondByKey(held []Row, keyFn func(Row) (key, label string)
 			continue
 		}
 		if f, ok := first[key]; ok {
-			out = append(out, Problem{ID: r.ID, Code: CodeOnePerParent, Preset: true,
-				Message: fmt.Sprintf("%s has one %s, and %s is the first", label, kind, f)})
+			out = append(out, Problem{
+				ID: r.ID, Code: CodeOnePerParent, Preset: true,
+				Message: fmt.Sprintf("%s has one %s, and %s is the first", label, kind, f),
+			})
 			continue
 		}
 		first[key] = r.ID
@@ -161,16 +163,22 @@ func (x pathChecker) pathProblemsOf(items []heldPath) []Problem {
 	dir := x.DocsDir()
 	for _, h := range items {
 		if dir != "" && h.kind == x.p.KindOfRole(preset.RoleModule) && strings.EqualFold(h.path, dir) {
-			out = append(out, Problem{ID: h.id, Code: CodePathCollides, Preset: true,
-				Message: fmt.Sprintf("path %s collides with docs-dir", h.path)})
+			out = append(out, Problem{
+				ID: h.id, Code: CodePathCollides, Preset: true,
+				Message: fmt.Sprintf("path %s collides with docs-dir", h.path),
+			})
 		}
 		if taken[strings.ToLower(h.path)] {
-			out = append(out, Problem{ID: h.id, Code: CodePathCollides, Preset: true,
-				Message: fmt.Sprintf("path %s is where a doc of the preset is written", h.path)})
+			out = append(out, Problem{
+				ID: h.id, Code: CodePathCollides, Preset: true,
+				Message: fmt.Sprintf("path %s is where a doc of the preset is written", h.path),
+			})
 		}
 		if ids := byPath[strings.ToLower(h.path)]; len(ids) > 1 {
-			out = append(out, Problem{ID: h.id, Code: CodePathTaken, Preset: true,
-				Message: fmt.Sprintf("path %s is held by %s", h.path, strings.Join(ids, ", "))})
+			out = append(out, Problem{
+				ID: h.id, Code: CodePathTaken, Preset: true,
+				Message: fmt.Sprintf("path %s is held by %s", h.path, strings.Join(ids, ", ")),
+			})
 		}
 	}
 	return out

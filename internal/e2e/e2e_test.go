@@ -482,7 +482,7 @@ func TestUsageAndFailureCodes(t *testing.T) {
 	if r := run(sub, "", pmoBin, "list"); r.code != 0 {
 		t.Errorf("from a subdirectory: %d %q", r.code, r.err)
 	}
-	if r := p.pmo("version"); r.out != "pmo 0.1.4  formats 1 2  packed 1\n" {
+	if r := p.pmo("version"); r.out != "pmo 0.1.5  formats 1 2  packed 1\n" {
 		t.Errorf("version: %q", r.out)
 	}
 }

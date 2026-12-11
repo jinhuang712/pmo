@@ -9,6 +9,25 @@ import (
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
+func TestWaitCycle(t *testing.T) {
+	t.Parallel()
+	r := road{wait: map[string][]string{
+		"a": {"b"}, "b": {"a"},
+		"c": {"d"}, "d": {"e"}, "e": {"f", "c"},
+		"f": {"g"}, "g": {"h"},
+		"feed": {"a", "c"},
+		"self": {"self"},
+	}}
+	for id, want := range map[string]bool{
+		"a": true, "b": true, "c": true, "d": true, "e": true,
+		"f": false, "g": false, "h": false, "feed": false, "self": true,
+	} {
+		if got := r.waitCycle(index.Row{ID: id}); got != want {
+			t.Errorf("waitCycle(%s) = %v, want %v", id, got, want)
+		}
+	}
+}
+
 func TestOrphanScreensOptInByModule(t *testing.T) {
 	rows := []index.Row{
 		{ID: "untouched-root", Kind: "screen"},

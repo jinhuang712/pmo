@@ -211,6 +211,7 @@ func (r *road) rules(rows []index.Row, f files, was past) []rule {
 		{"an eval that must pass regressed after verification", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.regressedEval(row, was) }},
 		{"verified while a required taskset has not passed", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.unpassedTaskset(row, was) }},
 		{"verified while something it waits for is not", r.ahead},
+		{"waits-for forms a cycle", r.waitCycle},
 		{"an eval has a result and no proof", func(row index.Row) bool { return row.Result != "" && row.Proof == "" }},
 		{"a feature is agreed and no checkpoint delivers it", r.offRoad(rows)},
 		{"delivered by more than one checkpoint in the same module", r.multiDelivered},

@@ -48,19 +48,25 @@
       h("span", { class: "st-verified", text: done }), "/" + fs.length);
   }
   function legSub(it, at, gate) {
+    if (at.counts) {
+      return h("div", { class: "leg-meta" },
+        h("a", { class: "leg-name", href: hashFor({ id: it.id }), "data-peek": it.id, tabindex: "-1" }, PMO.ticks(it.title)),
+        h("span", { class: "leg-frac", text: at.counts.get(it) }));
+    }
     if (gate) { return h("a", { class: "leg-name", href: hashFor({ id: it.id }), "data-peek": it.id, tabindex: "-1" }, PMO.ticks(it.title)); }
     if (it === at.here) { return legCount(it); }
     return null;
   }
   function leg(it, at) {
-    const gate = it.kind === "milestone", end = it === at.last;
+    const gate = at.counts || it.kind === "milestone", end = it === at.last;
     return h("div", { class: "leg" + look(it, at) + (gate ? " is-gate" : "") + (end ? " is-end" : "") },
       h("div", { class: "run" }, gate ? held(it, at) : node(it, at), end ? null : way(it)),
       legSub(it, at, gate));
   }
   // road: the checkpoints and milestones in order. here: the checkpoint the project is at.
-  function line(root, said, { road, here }) {
-    const at = { here, next: road.find((it) => it.kind === "milestone" && !isClosed(it.status)), last: road[road.length - 1] };
+  function line(root, said, { road, here, counts }) {
+    const next = road.find((it) => (counts || it.kind === "milestone") && !isClosed(it.status));
+    const at = { here: here || (counts && next), next, last: road[road.length - 1], counts };
     const leftBtn = h("button", { type: "button", class: "line-cue is-left", hidden: true, "aria-label": t("road.earlier", "Show earlier stops") });
     const rightBtn = h("button", { type: "button", class: "line-cue is-right", hidden: true, "aria-label": t("road.later", "Show later stops") });
     const el = h("div", { class: "line", role: "group", "aria-label": said }, road.map((it) => leg(it, at)));

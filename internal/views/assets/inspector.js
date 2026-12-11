@@ -56,6 +56,9 @@
     const group = PMO.progress(it).fs;
     fact(dl, t("fact.status", "Status"), it.status && !PMO.hasLife(it) ? [PMO.markOf(it), stateName(it)] : "");
     const waits = PMO.awaited(it);
+    let phase = it.phase;
+    if (waits.all.length && PMO.isProjectGate(it)) { phase = PMO.wavePhase(it); }
+    fact(dl, t("fact.phase", "Phase"), phase ? [PMO.phasePips(phase), tk("phase", phase, phase)] : "");
     fact(dl, t("fact.reached", "Reached"), waits.all.length ? [PMO.ring(waits.done, waits.all.length, RING), t("road.fraction", "{done} of {total}", { done: waits.done, total: waits.all.length })] : "");
     fact(dl, t("fact.verified", "Verified"), group.length ? [PMO.ring(PMO.verified(group), group.length, RING), t("road.fraction", "{done} of {total}", { done: PMO.verified(group), total: group.length })] : "");
     fact(dl, t("fact.proof", "Proof"), it.proof && h("span", { class: "proof" }, ticks(it.proof)));
@@ -231,41 +234,39 @@
       screen && it.files.some((f) => f.role) ? slots(it.files) : h("div", { class: "files" + (screen ? " is-wide" : "") }, it.files.map(file))]);
   }
 
-  function navLinks(edges, relation, name) {
-    const label = name === undefined ? tk("link", relation) : name;
+  function relationLabel(relation, name) {
+    return name === undefined ? tk("link", relation) : name;
+  }
+  function navLinks(edges, relation, name, gate) {
     return edges.map((e) => {
+      const label = gate ? PMO.levelTitle(e.item.module) : relationLabel(relation, name);
       const badges = (PMO.edgeBadges(e) || []).filter(Boolean);
-      const meta =
-        label || badges.length
-          ? h(
-              "span",
-              { class: "nav-meta" },
-              label ? h("span", { class: "nav-relation", text: label }) : null,
-              badges,
-            )
-          : null;
-      return h(
-        "a",
-        {
-          class: "nav-link",
-          href: hashFor({ id: e.item.id }),
-          "data-peek": e.item.id,
-          "data-relation": relation,
-        },
-        statusIcon(e.item.status),
-        h(
-          "span",
-          { class: "nav-body" },
-          h("span", { class: "nav-name" }, PMO.moduleWord(e.item), ticks(e.item.title)),
-          meta,
-        ),
-      );
+      const meta = label || badges.length
+        ? h("span", { class: "nav-meta" }, label ? h("span", { class: "nav-relation", text: label }) : null, badges)
+        : null;
+      return h("a", { class: "nav-link", href: hashFor({ id: e.item.id }), "data-peek": e.item.id, "data-relation": relation },
+        gate ? roadMark(e.item) : statusIcon(e.item.status),
+        h("span", { class: "nav-body" }, h("span", { class: "nav-name" }, gate ? null : PMO.moduleWord(e.item), ticks(e.item.title)), meta));
     });
   }
   function navColumn(name, links) {
     return links.length
       ? h("section", { class: "nav-column" }, h("h2", { class: "b2-label", text: name }), links)
       : null;
+  }
+  function roadMark(it) { return it.kind === "checkpoint" ? PMO.cpSquare(it) : PMO.markOf(it); }
+  function gateNavigation(it) {
+    if (it.kind !== "checkpoint" && !PMO.isGate(it)) { return null; }
+    const upstream = navLinks(outEdges(it, "waits-for"), "waits-for", "", true);
+    const downstream = navLinks(inEdges(it, "waits-for"), "awaited-by", "", true);
+    if (!upstream.length && !downstream.length) { return null; }
+    const here = h("div", { class: "nav-here" }, roadMark(it), h("span", { class: "nav-body" },
+      h("span", { class: "nav-name" }, ticks(it.title)),
+      h("span", { class: "nav-relation", text: PMO.levelTitle(it.module) + " · " + tk("status", it.status) })));
+    return h("div", { class: "nav-strip gate-nav" },
+      navColumn(t("nav.waits_for", "Waits for"), upstream),
+      navColumn(t("nav.current", "Current"), [here]),
+      navColumn(t("nav.awaited_by", "Awaited by"), downstream));
   }
   function screenNavigation(it) {
     const parent = byId[it.parent], children = (kids[it.id] || []).filter((child) => child.kind === "screen");
@@ -306,6 +307,7 @@
     if (it.kind === "story") {
       PMO.add(root, storyStrip(it));
     }
+    PMO.add(root, gateNavigation(it));
     root.appendChild(facts(it));
     if (it.body) {
       root.appendChild(h("div", { class: "prose" }, PMO.markdown(it)));

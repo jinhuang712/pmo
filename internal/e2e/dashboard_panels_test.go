@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -161,10 +162,10 @@ link composer delivers text-box
 	}
 	whole := dumpDOM(t, page, "")
 	// the milestone with what it waits for, by module, and a row that leads into each module
-	has(whole, "the page of the project", `class="level"`, `data-id="mvp"`, `class="gate-count">1 of 2<`, `class="twig is-done" href="#id=tools"`, `class="twig" href="#id=composer"`,
-		`class="row module-row" href="#module=harness"`, `class="row module-row" href="#module=models"`, ">Milestones<")
+	has(whole, "the page of the project", `class="level"`, `data-id="mvp"`, `class="gate-count">1 of 2<`, `class="cp-line" href="#id=tools"`, `class="cp-line" href="#id=composer"`,
+		`class="mod-drill-btn" href="#module=harness"`, `class="row module-row" href="#module=models"`, ">Milestones<")
 	// the road of a module is not on the page of the project
-	lacks(whole, "the page of the project", `data-id="sessions"`, "<p>This project has no checkpoint yet.</p>")
+	lacks(whole, "the page of the project", `data-id="sessions"`, `class="row module-row" href="#module=harness"`, "<p>This project has no checkpoint yet.</p>")
 	features := dumpDOM(t, page, "panel=features")
 	has(features, "the features of the project", `class="row module-row" href="#panel=features&amp;module=desktop"`)
 	lacks(features, "the features of the project", `data-id="text-box"`, "<p>This project has no feature yet.</p>")
@@ -173,6 +174,111 @@ link composer delivers text-box
 	lacks(inside, "the page of a module", `data-id="composer"`, `class="row module-row"`)
 	has(dumpDOM(t, page, "module=models"), "a module with no road", "<p>This module has no checkpoint yet.</p>")
 }
+
+//go:embed testdata/project.test.js
+var projectRoadChecks string
+
+func assertProjectRoadDOM(t *testing.T, plan, mode, after string) {
+	t.Helper()
+	p := newProject(t)
+	p.pmoInOK(plan, "batch")
+	run := func(targetMode string) {
+		t.Helper()
+		p.pmoOK("dashboard")
+		script := `<script data-mode="` + targetMode + `">` + projectRoadChecks + "</script>"
+		p.write("road-check.html", strings.Replace(p.read("pmo.html"), "</body>", script+"</body>", 1))
+		dom := dumpDOM(t, filepath.Join(p.dir, "road-check.html"), "")
+		if report := regexp.MustCompile(`<output id="project-result">(.*?)</output>`).FindStringSubmatch(dom); len(report) < 2 || report[1] != "passed" {
+			t.Fatalf("%s roadmap browser checks: %v", targetMode, report)
+		}
+	}
+	run(mode)
+	if after != "" {
+		p.pmoInOK(after, "batch")
+		run("fallback")
+	}
+}
+
+func TestDashboardCrossModuleRoadmapBPlus(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	assertProjectRoadDOM(t, projectRoadPlan, "waves", projectRoadFallbackPatch)
+	assertProjectRoadDOM(t, projectRoadEdgesPlan, "edges", "")
+	assertProjectRoadDOM(t, projectRoadClassicPlan, "classic", "")
+}
+
+const projectRoadFallbackPatch = `
+set desktop-wave status=archived
+set runtime-wave status=archived
+set next-wave status=archived
+set done-wave status=archived
+link cycle-one waits-for cycle-two
+link cycle-two waits-for cycle-one
+`
+
+const projectRoadEdgesPlan = `
+add module "Runtime" --id runtime --path docs/runtime
+add module "Desktop" --id desktop --path docs/desktop
+add checkpoint "Base" --id base-cp --in runtime
+add checkpoint "Mid" --id mid-cp --in desktop
+add checkpoint "Top" --id top-cp --in desktop
+add release "Inner train" --id inner-wave
+add milestone "Bridge gate" --id bridge-gate --in desktop
+add release "Outer wave" --id outer-wave --in desktop
+link inner-wave waits-for base-cp
+link mid-cp waits-for inner-wave
+link bridge-gate waits-for mid-cp
+link top-cp waits-for bridge-gate
+link outer-wave waits-for top-cp
+`
+
+const projectRoadClassicPlan = `
+add module "Runtime" --id runtime --path docs/runtime
+add checkpoint "Module stop" --id mod-cp --in runtime
+add checkpoint "Root stop" --id root-cp
+add milestone "Root bar" --id root-bar
+add release "Cross rel" --id cross-rel
+link cross-rel waits-for mod-cp
+`
+
+const projectRoadPlan = `
+add module "Models" --id models --path docs/models
+add module "Runtime" --id runtime --path docs/runtime
+add module "Desktop" --id desktop --path docs/desktop
+add module "Eval" --id eval --path docs/eval
+add module "Empty module" --id empty --path docs/empty
+add checkpoint "Known" --id known --in runtime --status verified
+add checkpoint "Core" --id core --in runtime
+add feature "Implementation" --id implementation --in runtime --status building
+add checkpoint "Model wire" --id model-wire --in models
+add checkpoint "Eval run" --id eval-run --in eval
+add checkpoint "Interface" --id interface --in desktop
+add checkpoint "After" --id after --in desktop
+add checkpoint "Old" --id old --in desktop --status archived
+add checkpoint "Later" --id later --in desktop
+add checkpoint "Legacy root" --id legacy-root --status archived
+add checkpoint "Cycle one" --id cycle-one --in runtime
+add checkpoint "Cycle two" --id cycle-two --in runtime
+add milestone "Local milestone" --id local --in runtime
+add release "Runtime v0.4.0" --id runtime-wave --in runtime
+add release "Desktop v0.1.0" --id desktop-wave --in desktop --summary "The first desktop release"
+add release "Next wave" --id next-wave
+add release "Done wave" --id done-wave --status verified
+link local waits-for known
+link core delivers implementation
+link core waits-for model-wire
+link runtime-wave waits-for core
+link desktop-wave waits-for runtime-wave
+link desktop-wave waits-for after
+link desktop-wave waits-for old
+link after waits-for interface
+link interface waits-for core
+link interface waits-for model-wire
+link interface waits-for eval-run
+link interface waits-for known
+link next-wave waits-for later
+link done-wave waits-for known
+`
 
 // A doc that is also read on a code host carries a little HTML. The page draws the tags on its short list, and any other stays text.
 func TestDashboardDrawsTheHTMLOfADocAndNothingElse(t *testing.T) {

@@ -126,8 +126,8 @@ type Preset struct {
 	Docs      []Doc
 	// DeliveryLink is the link type by which a checkpoint delivers an item, ShipLink the one by which a release ships one,
 	// BlockLink the one by which an item stops another, DrawLink the one by which a screen draws a feature, and PassLink the one
-	// by which a point on the road names an eval that must pass. WaitLink is the one by which a milestone or a release names
-	// the points on the roads that it waits for, which may be of any module.
+	// by which a point on the road names an eval that must pass. WaitLink is the one by which a checkpoint, milestone or
+	// release names the points on the roads that it waits for, which may be of any module.
 	DeliveryLink, ShipLink, BlockLink, DrawLink, PassLink, WaitLink string
 	// DoneStatus is the status of an item that has been proven, and AskClass the class of one that needs a word from the owner.
 	DoneStatus, AskClass string
@@ -186,7 +186,7 @@ var V1 = &Preset{
 		{Name: "draws", Inverse: "drawn-by", From: []string{"screen"}, To: []string{"feature", "story"}},
 		{Name: "must-pass", Inverse: "must-pass-for", From: []string{"feature", "issue", "bug", "task", "screen", "story", "checkpoint", "milestone", "release"}, To: []string{"eval", "taskset"}},
 		{Name: "watches", Inverse: "watched-by", From: []string{"feature", "issue", "bug", "task", "screen", "story", "checkpoint", "milestone", "release"}, To: []string{"eval", "taskset"}},
-		{Name: "waits-for", Inverse: "awaited-by", From: []string{"milestone", "release"}, To: []string{"checkpoint", "milestone", "release"}},
+		{Name: "waits-for", Inverse: "awaited-by", From: []string{"checkpoint", "milestone", "release"}, To: []string{"checkpoint", "milestone", "release"}},
 		{Name: "checks", Inverse: "checked-by", From: []string{"eval"}},
 		{Name: "serves", Inverse: "runs-on", From: []string{"taskset"}, To: []string{"eval"}},
 		{Name: "relates", Inverse: "relates"},

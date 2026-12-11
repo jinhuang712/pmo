@@ -1,0 +1,90 @@
+/* Project waves use the same rail, symbols, tabs and contents as the module roads. */
+.proj-road, .head-modules, .module-row { max-width: 880px; }
+.proj-road { margin-inline: auto; }
+.with-contents:has(.proj-road) { grid-template-columns: 200px minmax(0, 880px); column-gap: 36px; max-width: 1116px; margin-inline: auto; }
+.proj-road .line-wrap { margin-bottom: 28px; }
+.proj-road .leg.is-gate:not(.is-end) { min-width: 140px; }
+.proj-road .leg-meta { display: flex; align-items: baseline; gap: 8px; padding-right: 8px; }
+.proj-road .leg-name { padding-right: 0; }
+.leg-frac { color: var(--ink-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.proj-road .held { border-radius: 6px; }
+.proj-road .held:hover { background: var(--wash); }
+.proj-road .tabs { margin: 0 0 24px; border-bottom: 1px solid var(--line); }
+.proj-road .tab-view { margin-bottom: -1px; padding-bottom: 8px; font-size: 13.5px; }
+
+/* Folded waves keep the module names and counts in sight. */
+.wave-sec { margin-bottom: 32px; scroll-margin-top: 16px; }
+.wave-head { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 2px 6px 8px; margin-inline: -6px; border-bottom: 1px solid var(--line); }
+.wave-title-btn { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; font-weight: 600; }
+.wave-summary { flex: 1 1 0; color: var(--ink-3); font-size: 13px; }
+.wave-right { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 10px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.wave-folded-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding-block: 10px; }
+.branch-summary { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink-2); }
+.wave-title-btn:hover, .branch-summary:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+.wave-lanes { display: grid; }
+.lane { display: grid; grid-template-columns: 172px minmax(0, 1fr); align-items: start; gap: 8px 18px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.lane-mod { display: grid; gap: 2px; min-width: 0; padding-top: 3px; }
+.mod-drill-btn { display: flex; align-items: center; gap: 8px; padding: 2px 6px; margin-inline: -6px; border-radius: 5px; font-weight: 600; }
+.mod-drill-btn:hover { background: var(--wash); }
+.mod-drill-arrow { margin-left: auto; opacity: 0; color: var(--ink-3); transform: rotate(-90deg); }
+.mod-drill-btn:hover .mod-drill-arrow, .mod-drill-btn:focus-visible .mod-drill-arrow { opacity: 1; }
+.lane-mod-sub { padding-left: 23px; font-variant-numeric: tabular-nums; }
+.lane-mod-sub, .step-sub { font-size: 12px; color: var(--ink-3); }
+.step-label { font-weight: 600; color: var(--ink-2); font-size: 13px; }
+.step-sub:empty { display: none; }
+.lane-cps { display: grid; gap: 1px; min-width: 0; }
+.lane-cps .empty { margin: 0; padding: 4px 0; font-size: 13px; }
+
+/* Independent links share one row so the title, module and waits are all keyboard accessible. */
+.cp-row { position: relative; display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 3px 8px; margin-inline: -8px; border-radius: 6px; }
+.cp-row.is-done { min-height: 28px; color: var(--ink-3); }
+.cp-row:hover, .cp-row:has(.cp-line[aria-current]) { background: var(--wash); }
+.cp-main, .cp-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cp-main { flex: 1; }
+.cp-line::before { content: ""; position: absolute; inset: 0; border-radius: 6px; }
+.cp-line:focus-visible::before { outline: 2px solid var(--ink); }
+.cp-mod-lead { position: relative; z-index: 1; flex: none; width: 116px; font-size: 12.5px; color: var(--ink-3); }
+.cp-title, .cp-mod-lead, .lane-mod-name, .wave-title, .wave-summary, .peek-list-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mod-drill-btn:hover .lane-mod-name, .cp-mod-lead:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cp-mod-lead:hover { color: var(--ink); }
+.cp-right { display: flex; align-items: center; gap: 10px; flex: none; }
+.ratio-num { min-width: 34px; text-align: right; color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.proj-road .phase { flex: none; }
+.proj-road .pip { width: 10px; }
+
+.wait-chips { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.wait-chip { position: relative; z-index: 1; display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px; background: var(--wash); color: var(--ink-3); font-size: 11.5px; line-height: 17px; white-space: nowrap; }
+.wait-chip:hover { color: var(--ink); background: var(--line); }
+.cp-row:has(.cp-line.is-target-hit), .row:has(> .is-target-hit), .twig.is-target-hit { background: var(--wash); box-shadow: inset 2px 0 0 var(--ink); }
+.peek-list { display: grid; gap: 6px; margin-top: 8px; }
+.peek-list-item { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink-2); }
+
+.gate-nav .nav-link { grid-template-columns: 24px minmax(0, 1fr); gap: 8px; padding: 5px 6px; margin-inline: -6px; border-radius: 6px; font-size: 12.5px; }
+.gate-nav .nav-link:hover { background: var(--wash); }
+.nav-here { display: flex; align-items: flex-start; gap: 8px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--wash); font-size: 12.5px; font-weight: 600; }
+.nav-here .nav-relation { font-weight: 400; }
+
+@media (min-width: 901px) {
+  .app[data-open] .lane { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .app[data-open] :is(.cp-right, .wait-chips, .cp-mod-lead, .wave-summary, .wave-right .phase, .wave-right .gate-count, .leg-frac, .lane-mod-sub, .wave-folded-row .ties-count) { display: none; }
+  .app[data-open] .proj-road .leg.is-gate:not(.is-end) { min-width: 44px; }
+}
+
+@media (max-width: 1080px) {
+  .with-contents:has(.proj-road) { display: block; }
+  .with-contents:has(.proj-road) .contents { display: none; }
+  .with-contents:has(.proj-road) > .body { margin-inline: auto; }
+}
+
+@media (max-width: 760px) {
+  .lane, .gate-nav { grid-template-columns: minmax(0, 1fr); }
+  .cp-mod-lead { width: 88px; }
+  .cp-line { max-width: 100%; }
+  .wait-chip:not([data-peek-list]) { max-width: 19vw; display: block; overflow: hidden; text-overflow: ellipsis; }
+  .gate-nav .nav-column + .nav-column { border-top: 1px solid var(--line); border-left: 0; }
+}
+
+@media (max-width: 460px) {
+  .gate-nav .nav-column:has(.nav-here) { display: block; }
+}

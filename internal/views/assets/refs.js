@@ -80,7 +80,9 @@
   function trail(it) {
     const steps = [];
     for (let up = byId[it.parent]; up; up = byId[up.parent]) { steps.unshift(up); }
-    return h("span", { class: "trail" }, kindIcon(it), PMO.kindName(it), steps.map((s) => [h("span", { class: "trail-in", text: t("trail.in", "in") }), h("a", { class: "trail-up", href: hashFor({ id: s.id }), "data-peek": s.id }, ticks(s.title))]));
+    return h("span", { class: "trail" }, kindIcon(it), PMO.kindName(it), steps.map((s) => [
+      h("span", { class: "trail-in", text: t("trail.in", "in") }),
+      h("a", { class: "trail-up", href: s.kind === "module" ? PMO.moduleHref(s.id) : hashFor({ id: s.id }), "data-peek": s.id }, ticks(s.title))]));
   }
 
   /* ---- the card: what a reference leads to, shown while the pointer rests on it ---- */
@@ -94,17 +96,36 @@
     add(card, [h("p", { class: "peek-kind" }, kindIcon(it), PMO.kindName(it), h("span", { class: "peek-state" }, peekState(it))),
       h("p", { class: "peek-title" }, ticks(it.title)), it.summary ? h("p", { class: "peek-say" }, ticks(it.summary)) : null]);
   }
+  function fillList(ids) {
+    PMO.clear(card);
+    const rows = ids.split(",").map((id) => byId[id]).filter(Boolean).map((it) =>
+      h("div", { class: "peek-list-item" }, PMO.markOf(it), h("span", { class: "peek-list-title" },
+        h("span", { class: "is-quiet", text: PMO.levelTitle(it.module) + " · " }), ticks(it.title))));
+    add(card, [h("p", { class: "peek-title", text: t("peek.upstream_waits", "Open upstream waits") }),
+      h("div", { class: "peek-list" }, rows)]);
+  }
+  const PEEK_TRIGGER = "[data-peek], [data-peek-list]";
   function show(e) {
-    const a = e.target.closest("[data-peek]"), it = a && byId[a.dataset.peek];
-    card.hidden = !it;
-    if (!it) { return; }
-    fill(it);
+    const a = e.target.closest(PEEK_TRIGGER);
+    if (!a || a.contains(e.relatedTarget)) { return; }
+    const { peek, peekList } = a.dataset, it = byId[peek];
+    if (peekList) { fillList(peekList); }
+    else if (it) { fill(it); }
+    else { return; }
+    card.hidden = false;
     const at = a.getBoundingClientRect(), below = at.bottom + GAP + card.offsetHeight < innerHeight;
     card.style.left = Math.max(EDGE, Math.min(at.left, innerWidth - card.offsetWidth - EDGE)) + "px";
     card.style.top = (below ? at.bottom + GAP : at.top - GAP - card.offsetHeight) + "px";
   }
+  function hide(e) {
+    const a = e.target.closest(PEEK_TRIGGER);
+    if (a && !a.contains(e.relatedTarget)) { card.hidden = true; }
+  }
   document.body.appendChild(card);
-  if (window.matchMedia("(hover: hover)").matches) { document.addEventListener("mouseover", show); }
+  if (window.matchMedia("(hover: hover)").matches) {
+    document.addEventListener("mouseover", show);
+    document.addEventListener("mouseout", hide);
+  }
   window.addEventListener("hashchange", () => { card.hidden = true; });
 
   Object.assign(PMO, { refs, trail, kindIcon, plain, inPlan, mentions, mentionedBy, edgeBadges });

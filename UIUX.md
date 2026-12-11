@@ -16,7 +16,7 @@ UI and UX
 ├── 🚫 6 The dashboard on a phone — one column, and an item covers the list  [phone-page]
 ├── ✅ 7 The screens — each screen as its picture, with the options that were tried behind it  [uiux-panel]
 ├── ✅ 8 The goals — each objective with its evals, and each task set with the evals that run on it  [goals-panel]
-└── ✅ 9 The page of a project with modules — a tree of milestones whose trunk runs down, with the checkpoints each waits for, by module  [project-page]
+└── ✅ 9 The page of a project with modules — a stage rail and foldable waves, with checkpoints shown by module or dependency step  [project-page]
 ```
 
 ---
@@ -252,7 +252,7 @@ Three options were drawn on 2026-12-08 with the goals of a real project: a list 
 
 `project-page` · ✅ verified
 
-a tree of milestones whose trunk runs down, with the checkpoints each waits for, by module
+a stage rail and foldable waves, with checkpoints shown by module or dependency step
 
 What a person sees of a project with modules, as The project has milestones and releases, which name the checkpoints of its modules (`project-line`) decided it. The pictures show the trial store of gotato with three milestones that were made up for the drawing: gotato keeps none of its own yet.
 
@@ -280,10 +280,27 @@ As built:
 
 ![The list of levels on the top left](design/screens/level-menu.jpg)
 
-**Proof**: TestDashboardReadsAProjectWithModulesOneLevelAtATime; owner picked option A on 2026-12-10 (design/screens/project.jpg, design/screens/level-menu.jpg)
+## Cross-module B+ (2026-12-11)
 
-**Files** (2):
+Tested on the five-module gotato store (`design/project-tree/cross-module-options.html`) and settled as B+ (`design/project-tree/cross-module-b-plus.html`), recorded in Cross-module roadmap B+ layout and checkpoint waits-for (`cross-module-roadmap-b-plus-decision`):
 
+- **Option A** (stage line + foldable cross-module wave + module groups): kept as the structural backbone.
+- **Option B** (stage rail + cross-module sequence & dependency chips): folded into the `By sequence` toggle view and inline wait chips.
+- **Option C** (full-page multi-lane graph / matrix): turned down as overly heavy.
+- **Global hover dimming**: rejected during review because complex light/dark fades flickered and obscured surrounding rows.
+
+As built (B+):
+
+- **Top macro stage rail and foldable waves**: opens with cross-module milestones/releases on a macro rail (folding nested cross-module gates into the top wave while keeping pure single-module milestones inside their modules); completed or later waves start folded into compact module summary chips, and left Contents auto-unfolds folded targets on click.
+- **Underline view switch (`By module` | `By sequence`)**: `By module` shows borderless hairline lanes with module drill-down links, delivered counts, and monochrome 4-pip phases on open checkpoints (and quieter verified rows below); `By sequence` arranges checkpoints by topological dependency depth (`Step 1..N`, `Unresolved waits` for cyclic waits, and `Verified` last).
+- **Quiet dependency cues & fallback**: open upstream `waits-for` links appear inline (`← <Module> <num>`, collapsing to `← N waits` above two) and highlight only target rows with `.peek` previews on hover; projects without cross-module gates render the lanes directly without a stage rail or left Contents. Duplicate bottom module rows are omitted on the cross-module wave roadmap (listing only modules outside waves under `Other modules`) while kept on other panels, and inspecting a checkpoint, milestone, or release adds a 3-column `Waits for | Current | Awaited by` strip when it has `waits-for` links.
+
+**Proof**: TestDashboardReadsAProjectWithModulesOneLevelAtATime; TestDashboardCrossModuleRoadmapBPlus; owner picked B+ on 2026-12-11 (design/project-tree/cross-module-b-plus.html, design/screens/project.jpg, design/screens/level-menu.jpg)
+
+**Files** (4):
+
+- [cross-module-b-plus.html](<design/project-tree/cross-module-b-plus.html>) (prototype)
+- [cross-module-options.html](<design/project-tree/cross-module-options.html>) (exploration)
 - ![level-menu.jpg](<design/screens/level-menu.jpg>)
 - ![project.jpg](<design/screens/project.jpg>)
 
@@ -291,6 +308,14 @@ As built:
 
 - ✅ Real-world install, multi-browser dashboard, and goal evals (`real-world-adoption-v0-1-4`)
 
+**Shaped by** (1):
+
+- Cross-module roadmap B+ layout and checkpoint waits-for (`cross-module-roadmap-b-plus-decision`)
+
 **Draws** (1):
 
 - ✅ The dashboard reads a project with modules one level at a time (`level-page`)
+
+**Relates** (1):
+
+- ✅ Cross-module B+ roadmap, checkpoint waits-for, and cycle checks (`cross-module-roadmap-b-plus`)

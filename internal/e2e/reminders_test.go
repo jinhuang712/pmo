@@ -119,6 +119,7 @@ add module "The desktop app" --id desktop --path docs/desktop
 add checkpoint "Tools" --id tools --in harness --status verified --proof "TestTools"
 add checkpoint "Sessions" --id sessions --in harness
 add checkpoint "Composer" --id composer --in desktop
+add feature "A feature" --id feat --in harness
 add milestone "Inside" --id inside --in harness
 add release "v0.2.0" --id v0-2-0
 add milestone "MVP" --id mvp
@@ -136,8 +137,8 @@ link v0-2-0 waits-for mvp
 	if out := p.pmoOK("show", "composer"); !strings.Contains(out, "awaited-by  mvp") {
 		t.Errorf("the checkpoint must say who waits for it:\n%s", out)
 	}
-	// only a milestone or a release waits, and only for a point on a road
-	for _, bad := range [][]string{{"sessions", "tools"}, {"mvp", "harness"}} {
+	// Only points on a road can wait for other points.
+	for _, bad := range [][]string{{"feat", "tools"}, {"mvp", "harness"}} {
 		if r := p.pmo("link", bad[0], "waits-for", bad[1]); r.code != 1 {
 			t.Errorf("link %s waits-for %s: exit %d %s", bad[0], bad[1], r.code, r.err)
 		}
@@ -153,6 +154,26 @@ link v0-2-0 waits-for mvp
 	p.pmoOK("set", "inside", "status=verified", "proof=the bar")
 	if got := p.reminders(); strings.Contains(got, "waits for") {
 		t.Errorf("all it waits for is reached:\n%s", got)
+	}
+	testCheckpointWaits(t, p)
+}
+
+func testCheckpointWaits(t *testing.T, p *project) {
+	t.Helper()
+	p.pmoInOK("link sessions waits-for tools\nlink composer waits-for sessions\n", "batch")
+	if out := p.pmoOK("show", "sessions"); !strings.Contains(out, "waits-for  tools") || !strings.Contains(out, "awaited-by  composer") {
+		t.Errorf("show sessions must name both directions of the dependency:\n%s", out)
+	}
+	if got, want := p.reminders(), "verified while something it waits for is not (1): composer\n"; !strings.Contains(got, want) {
+		t.Errorf("got %swant %s", got, want)
+	}
+	p.pmoOK("set", "sessions", "status=verified", "proof=the tests passed")
+	if got := p.reminders(); strings.Contains(got, "waits for") {
+		t.Errorf("the checkpoint it waits for is reached:\n%s", got)
+	}
+	p.pmoOK("link", "tools", "waits-for", "composer")
+	if got, want := p.reminders(), "waits-for forms a cycle (3):"; !strings.Contains(got, want) {
+		t.Errorf("got %swant %s", got, want)
 	}
 }
 

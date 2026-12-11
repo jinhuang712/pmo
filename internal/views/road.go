@@ -53,7 +53,7 @@ type road struct {
 	drew     map[string][]string  // the screens that draw a feature
 	pass     map[string][]string  // the evals or tasksets that must pass for an item or road stop
 	passRes  map[[2]string]string // per-link result value on must-pass links, by [src, dst]
-	wait     map[string][]string  // the points on the roads that a milestone or a release waits for
+	wait     map[string][]string  // the points on the roads that a checkpoint, milestone or release waits for
 	tasksets []index.Row          // standing tasksets declaring default applicability via On
 }
 
@@ -305,10 +305,32 @@ func (r *road) featureGroupIDs(rows []index.Row) map[string]bool {
 	return featureGroups(r.p, rows)
 }
 
-// ahead reports whether a milestone or a release was called reached while something it waits for is not.
+// ahead reports whether a checkpoint, milestone or release was called reached while something it waits for is not.
 func (r *road) ahead(row index.Row) bool {
 	done := r.p.DoneStatus
 	return row.Status == done && slices.ContainsFunc(r.wait[row.ID], func(dst string) bool { return r.byID[dst].Status != done })
+}
+
+// waitCycle reports whether this road stop can reach itself through waits-for links.
+func (r *road) waitCycle(row index.Row) bool {
+	if len(r.wait[row.ID]) == 0 {
+		return false
+	}
+	stack := slices.Clone(r.wait[row.ID])
+	seen := make(map[string]bool)
+	for len(stack) > 0 {
+		last := len(stack) - 1
+		id := stack[last]
+		stack = stack[:last]
+		if id == row.ID {
+			return true
+		}
+		if !seen[id] {
+			seen[id] = true
+			stack = append(stack, r.wait[id]...)
+		}
+	}
+	return false
 }
 
 func (r *road) shipped(id string) bool {

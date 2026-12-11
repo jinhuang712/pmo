@@ -2,15 +2,23 @@
 // The road starts with what is open, and every open checkpoint shows its work on the trunk without a press. What is reached follows, quieter and folded.
 (function () {
   "use strict";
-  const { h, add, state, hashFor, isClosed, isOpen, isAway, out, into, P, MODULES, levelTitle, t, tp, tk } = PMO;
+  // Cross-module project scope adds project waves, dependency lanes/steps, and inline waits.
+  const { DATA, h, add, state, hashFor, isClosed, isOpen, isAway, out, into, openFirst, P, MODULES, levelTitle, t, tp, tk } = PMO;
   const { row, parent, block, awayBlocks, icon, statusIcon, ring, empty, verified, place } = PMO;
-  const SMALL = 16;
+  const SMALL = 16, MAX_WAIT_CHIPS = 2, LANE_RING = 15, FOLDED_RING = 14, SEQUENCE = "sequence";
   const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+  const reachable = new Map(), liveReachable = new Map(), currentByModule = new Map();
+  let cachedGates;
 
-  /* ---- what a checkpoint holds, and how far it is ---- */
+  /* ---- shared predicates & counts ---- */
+  function isCheckpoint(it) { return it.kind === "checkpoint"; }
+  function isGate(it) { return it.kind === "milestone" || it.kind === "release"; }
+  function waits(it) { return out(it, "waits-for"); }
+  function moduleHref(module) { return hashFor({ panel: "", module, id: "", view: "" }); }
+  function fraction(done, total) { return t("road.fraction", "{done} of {total}", { done, total }); }
+
   // What was dropped or archived is not owed, so it does not count.
   function progress(cp) { const fs = out(cp, "delivers").filter((f) => !isAway(f)); return { fs, done: verified(fs) }; }
-  // Open first, and else in the order of the work, in which pmo gives what a checkpoint delivers.
   function inOrder(items) { return items.toSorted((a, b) => isClosed(a.status) - isClosed(b.status)); }
   function blockers(it) { return into(it, "blocks").filter(isOpen); }
   function share(cp) {
@@ -20,22 +28,102 @@
   }
 
   /* ---- the phase of a checkpoint, which pmo reads from its work ---- */
-  // Four marks, full up to the phase the checkpoint is in. Once it is delivered, the tag that shipped it.
-  function phaseMark(cp) {
-    const tags = into(cp, "ships").filter((rel) => isClosed(rel.status)), now = cp.phase, at = P.phases.indexOf(now), label = tk("phase", now, now);
-    if (tags.length) { return tags.map((rel) => h("a", { class: "tag", href: hashFor({ id: rel.id }) }, icon("tag"), rel.title)); }
+  function phasePips(now) {
+    const at = P.phases.indexOf(now), label = tk("phase", now, now);
     return h("span", { class: "phase", role: "img", title: label, "aria-label": label, "data-sym": now, "data-word": label }, P.phases.slice(0, -1).map((_, i) => h("span", { class: "pip" + (i > at ? "" : " is-on") })));
   }
+  function phaseMark(cp) {
+    const tags = into(cp, "ships").filter((rel) => isClosed(rel.status));
+    if (tags.length) { return tags.map((rel) => h("a", { class: "tag", href: hashFor({ id: rel.id }) }, icon("tag"), rel.title)); }
+    return phasePips(cp.phase);
+  }
 
-  /* ---- the road: checkpoints and milestones in one order ---- */
-  // Each module has a road of its own, and so do the items in no module.
-  function roadOf(module) { return PMO.DATA.items.filter((it) => (it.kind === "checkpoint" || it.kind === "milestone") && it.module === module && !isAway(it)); }
+  /* ---- cross-module waits, waves & upstream chips ---- */
+  function waitClosure(start, includeAway) {
+    const cache = includeAway ? reachable : liveReachable;
+    if (cache.has(start)) { return cache.get(start); }
+    const found = new Set(), stack = waits(start);
+    while (stack.length) {
+      const next = stack.pop();
+      if (next === start || found.has(next) || (!includeAway && isAway(next))) { continue; }
+      found.add(next);
+      stack.push(...waits(next));
+    }
+    cache.set(start, found);
+    return found;
+  }
+  function isProjectGate(it) {
+    return isGate(it) && !isAway(it) && (!it.module || [...waitClosure(it, true)].some((other) => other.module !== it.module));
+  }
+  function projectGates() {
+    if (cachedGates) { return cachedGates; }
+    const candidates = new Set(DATA.items.filter(isProjectGate));
+    // An edge within a cycle does not establish which gate rolls up the other.
+    cachedGates = openFirst([...candidates].filter((g) =>
+      ![...candidates].some((up) => up !== g && waitClosure(up).has(g) && !waitClosure(g).has(up))));
+    return cachedGates;
+  }
+  function expandGateCps(g) {
+    return [...waitClosure(g)].filter(isCheckpoint).toSorted((a, b) => a.pos - b.pos);
+  }
+  function wavePhase(g) {
+    if (isClosed(g.status)) { return "delivery"; }
+    const open = expandGateCps(g).filter(isOpen);
+    if (!open.length) { return "delivery"; }
+    if (open.every((cp) => cp.phase === "planning")) { return "planning"; }
+    if (open.every((cp) => cp.phase === "testing" || cp.phase === "delivery")) { return "testing"; }
+    return "implementation";
+  }
+  function isProjectRoad() {
+    return MODULES.length > 0 && !state.module && !DATA.items.some((it) =>
+      isCheckpoint(it) && !it.module && !isAway(it));
+  }
+  function upstreamOpenCps(start) {
+    const found = new Set(), seen = new Set(), queue = waits(start);
+    for (let i = 0; i < queue.length; i += 1) {
+      const next = queue[i];
+      if (isAway(next)) { continue; }
+      if (isCheckpoint(next)) {
+        if (isOpen(next)) { found.add(next); }
+        continue;
+      }
+      if (isGate(next) && !seen.has(next)) {
+        seen.add(next);
+        queue.push(...waits(next));
+      }
+    }
+    return [...found];
+  }
+  function highlightWaits(targets, active) {
+    document.getElementById("mid").querySelectorAll("[data-id]").forEach((el) => {
+      if (targets.includes(el.dataset.id) && (!active || el.getClientRects().length)) {
+        el.classList.toggle("is-target-hit", active);
+      }
+    });
+  }
+  function waitChip(id, list, text) {
+    const targets = list.map((it) => it.id), ids = targets.join(","), compact = list.length > 1;
+    return h("a", { class: "wait-chip", href: hashFor({ id }), "data-peek": compact ? null : ids,
+      "data-peek-list": compact ? ids : null, "data-wait-targets": ids,
+      onmouseenter: () => highlightWaits(targets, true), onmouseleave: () => highlightWaits(targets, false), text });
+  }
+  function waitChips(cp) {
+    if (!isOpen(cp)) { return null; }
+    const upstream = upstreamOpenCps(cp).filter((it) => it !== cp);
+    if (!upstream.length) { return null; }
+    const chips = upstream.length > MAX_WAIT_CHIPS
+      ? waitChip(cp.id, upstream, t("road.waits_many", "← {n} waits", { n: upstream.length }))
+      : upstream.map((it) => waitChip(it.id, [it], "← " + levelTitle(it.module) + " " + it.number));
+    return h("span", { class: "wait-chips" }, chips);
+  }
+
+  /* ---- single-module & standalone road ---- */
+  function roadOf(module) { return DATA.items.filter((it) => (isCheckpoint(it) || it.kind === "milestone") && it.module === module && !isAway(it)); }
   function gateMark(m, cls) {
     if (isAway(m)) { return statusIcon(m.status); }
     const done = isClosed(m.status);
     return icon("gate", { title: done ? t("gate.cleared", "cleared") : t("gate.not_cleared", "not cleared yet"), cls: (done ? "st-verified" : "is-quiet") + (cls || "") });
   }
-  // What line.js draws on top, as a sentence for a reader who cannot see it.
   function roadmapSaid(road, cps, here) {
     const reached = cps.filter((c) => isClosed(c.status)).length, gates = road.filter((it) => it.kind === "milestone");
     if (!cps.length) { return tp("road.milestones_cleared", gates.length, "{done} of {n} milestone is cleared.", "{done} of {n} milestones are cleared.", { done: gates.filter((m) => isClosed(m.status)).length }); }
@@ -46,24 +134,18 @@
     const blocked = bl ? tp("road.blocked", bl, ", and {n} open item blocks it", ", and {n} open items block it") : "";
     return t("road.summary", "{reached} of {total} checkpoints are reached. {where}{blocked}.", { reached, total: cps.length, where, blocked });
   }
-
-  /* ---- a stop on the road ---- */
-  // The square of the checkpoint, as the line draws it: green once reached, ink for the one the road is at, and pale ahead.
   function node(cp, here) {
     const look = [isClosed(cp.status) && " is-past", cp === here && " is-aim"].find(Boolean) || "";
     return h("span", { class: "stop-node" }, h("span", { class: "twig-node" + look, text: cp.number }));
   }
   function count(cp) {
     const { fs, done } = progress(cp);
-    return fs.length ? h("span", { class: "gate-count", title: t("summary.of_verified", "{done} of {total} verified", { done, total: fs.length }), text: t("road.fraction", "{done} of {total}", { done, total: fs.length }) }) : null;
+    return fs.length ? h("span", { class: "gate-count", title: t("summary.of_verified", "{done} of {total} verified", { done, total: fs.length }), text: fraction(done, fs.length) }) : null;
   }
   function stopClass(cp, here) {
     if (cp === here) { return "stop is-here"; }
     return isClosed(cp.status) ? "stop is-reached" : "stop";
   }
-  // What a checkpoint delivers hangs on the trunk, a row each: its features, then its issues and bugs, then its tasks, and each of the last two says what it is.
-  // What stops the work or stands still keeps a block with an edge, so that a problem is not read as a feature: what blocks the checkpoint, the evals, what is halted or on hold, and what is put away.
-  // The line that names what blocks the checkpoint and what is halted wears the colour of a halt, since both ask for someone to act. What is on hold asks nobody, and has none.
   function blocks(cp) {
     const { fs } = progress(cp), gone = out(cp, "delivers").filter(isAway);
     const rows = (items) => items.map((it) => row(it, { kind: true })), look = (one, many, stops) => ({ cls: "head-block" + (stops ? " st-halted" : ""), box: true, one, many });
@@ -77,37 +159,30 @@
       work.map((it) => row(it, { kind: it.kind !== "feature", cls: "on-trunk" })),
       awayBlocks(cp.id, gone, (it) => row(it, { kind: true }), { cls: "head-block", box: true })];
   }
-  // An open checkpoint shows its work. A reached one waits folded, until the reader opens it, itself or through something it holds.
   function isShut(cp) { return isClosed(cp.status) && ![cp].concat(out(cp, "delivers"), out(cp, "must-pass"), out(cp, "watches"), blockers(cp)).some((it) => it.id === state.id); }
   function stop(cp, here) {
     const shut = isShut(cp);
-    const box = h("section", { class: stopClass(cp, here) }, node(cp, here), parent(cp, { note: cp.summary, meta: [count(cp), phaseMark(cp)], shut }));
+    const box = h("section", { class: stopClass(cp, here) }, node(cp, here), parent(cp, { note: cp.summary, meta: [waitChips(cp), count(cp), phaseMark(cp)], shut }));
     if (!PMO.isFolded(cp.id, shut)) { add(box, blocks(cp)); }
     return box;
   }
-  /* ---- what a milestone waits for: a branch for each module, and on it the points of its road, by name ---- */
-  // A milestone of a project with modules stands on no road, so it names the checkpoints it waits for, of any module.
-  function awaited(m) { const all = out(m, "waits-for").toSorted((a, b) => a.pos - b.pos); return { all, done: all.filter((x) => isClosed(x.status)).length }; }
-  // A checkpoint is the square of its road, with its number: green once it is reached, and ink while its module works on it.
+  function awaited(m) { const all = waits(m).toSorted((a, b) => a.pos - b.pos); return { all, done: all.filter((x) => isClosed(x.status)).length }; }
   function twig(it) {
-    const cp = it.kind === "checkpoint", past = isClosed(it.status), aim = cp && !past && PMO.current(roadOf(it.module)) === it;
+    const cp = isCheckpoint(it), past = isClosed(it.status), aim = cp && !past && PMO.current(roadOf(it.module)) === it;
     const look = [past && " is-past", aim && " is-aim"].find(Boolean) || "";
     return h("a", { class: "twig" + (past ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
       cp ? h("span", { class: "twig-node" + look, text: it.number }) : markOf(it),
       h("span", { class: "row-title" }, cp ? null : PMO.kindWord(it), PMO.ticks(it.title)));
   }
   function branchName(module, items) {
-    const done = items.filter((x) => isClosed(x.status)).length, said = t("road.fraction", "{done} of {total}", { done, total: items.length });
-    return h("a", { class: "branch-name", href: hashFor({ module, id: "", panel: "" }) }, ring(done, items.length, SMALL, t("road.of_reached", "{done} of {total} reached", { done, total: items.length })), levelTitle(module), h("span", { class: "ties-count", text: said }));
+    const done = items.filter((x) => isClosed(x.status)).length;
+    return h("a", { class: "branch-name", href: moduleHref(module) }, ring(done, items.length, SMALL, t("road.of_reached", "{done} of {total} reached", { done, total: items.length })), levelTitle(module), h("span", { class: "ties-count", text: fraction(done, items.length) }));
   }
-  // Open, a branch shows its points. Folded, the names of the branches stand on one line, so the milestone still says how far each module is.
   function branches(all, shut) {
     const parts = Array.from(new Set(all.map((x) => x.module))).map((m) => ({ m, items: all.filter((x) => x.module === m) }));
     if (shut) { return h("div", { class: "branch-row" }, parts.map((p) => branchName(p.m, p.items))); }
     return parts.map((p) => h("div", { class: "branch" }, branchName(p.m, p.items), h("div", { class: "twigs" }, p.items.map(twig))));
   }
-  // A milestone is a gate across the road: its symbol, its name, its bar and a line to the edge.
-  // One that names what it waits for says how many of them are reached, and the one the project works towards shows them.
   function gate(m, next) {
     const { all, done } = awaited(m), cls = "row" + (isClosed(m.status) ? " is-done" : ""), mark = h("span", { class: "stop-node" }, gateMark(m, " gate-mark"));
     const name = [h("span", { class: "row-title gate-name" }, PMO.ticks(m.title)), h("span", { class: "gate-bar" }, PMO.ticks(m.summary))];
@@ -117,56 +192,177 @@
     const shut = m !== next && !all.concat([m]).some((it) => it.id === state.id);
     return h("section", { class: "stop" + (isClosed(m.status) ? " is-reached" : "") }, mark,
       h("div", { class: cls + " is-parent" }, h("a", { class: "gate-open", href: hashFor({ id: m.id }), "data-id": m.id }, name),
-        h("span", { class: "gate-count", text: t("road.fraction", "{done} of {total}", { done, total: all.length }) }), h("span", { class: "gate-line" }), PMO.arrow(m.id, shut)),
+        h("span", { class: "gate-count", text: fraction(done, all.length) }), h("span", { class: "gate-line" }), PMO.arrow(m.id, shut)),
       branches(all, PMO.isFolded(m.id, shut)));
   }
   function drawRoad(root, road) {
-    const cps = road.filter((it) => it.kind === "checkpoint"), here = PMO.current(road), next = road.find((it) => it.kind === "milestone" && isOpen(it));
+    const cps = road.filter(isCheckpoint), here = PMO.current(road), next = road.find((it) => it.kind === "milestone" && isOpen(it));
     const draw = (it) => place(it.kind === "milestone" ? gate(it, next) : stop(it, here), { mark: markOf(it), name: PMO.ticks(it.title), done: !isOpen(it) });
     PMO.line(root, roadmapSaid(road, cps, here), { road, here });
     root.appendChild(h("div", { class: "road" }, road.filter(isOpen).map(draw)));
     root.appendChild(h("div", { class: "road road-behind" }, road.filter((it) => !isOpen(it)).map(draw)));
   }
-  // The page shows the road of one level: of the project, or of one module.
-  function roadmap(root) {
-    const road = roadOf(state.module);
-    const gone = PMO.openOnly() ? [] : PMO.DATA.items.filter((it) => (it.kind === "checkpoint" || it.kind === "milestone") && it.module === state.module && isAway(it));
-    if (road.length) { drawRoad(root, road); }
-    if (gone.length) { add(root, awayBlocks("road:" + (state.module || "root"), gone, (it) => row(it, { kind: true }))); }
-    if (!road.length && !gone.length && (!MODULES.length || state.module)) { root.appendChild(empty(state.module ? t("empty.checkpoints_module", "This module has no checkpoint yet.") : t("empty.checkpoints_project", "This project has no checkpoint yet."))); }
+
+  /* ---- B+ cross-module project view ---- */
+  function cpSquare(cp) {
+    if (!currentByModule.has(cp.module)) { currentByModule.set(cp.module, PMO.current(roadOf(cp.module))); }
+    const aim = isOpen(cp) && currentByModule.get(cp.module) === cp;
+    const look = (isClosed(cp.status) && " is-past") || (aim && " is-aim") || "";
+    return h("span", { class: "twig-node" + look, text: cp.number });
+  }
+  function cpRight(cp) {
+    const { fs, done } = progress(cp);
+    return h("span", { class: "cp-right" }, fs.length ? h("span", { class: "ratio-num", text: done + "/" + fs.length }) : null, phasePips(cp.phase));
+  }
+  function cpRow(cp, withModule) {
+    return h("div", { class: "cp-row" + (isClosed(cp.status) ? " is-done" : "") },
+      h("div", { class: "cp-main" },
+        withModule ? h("a", { class: "cp-mod-lead", href: moduleHref(cp.module), text: levelTitle(cp.module) }) : null,
+        h("a", { class: "cp-line", href: hashFor({ id: cp.id }), "data-id": cp.id }, cpSquare(cp), h("span", { class: "cp-title" }, PMO.ticks(cp.title))),
+        waitChips(cp)),
+      isOpen(cp) ? cpRight(cp) : null);
+  }
+  function lane(lead, cps, withModule) {
+    return h("div", { class: "lane" }, lead, h("div", { class: "lane-cps" },
+      cps.length ? cps.map((cp) => cpRow(cp, withModule)) : empty(t("road.no_checkpoints", "No checkpoints yet"))));
+  }
+  function moduleLane(m, cps) {
+    const done = cps.filter((c) => isClosed(c.status)).length;
+    return lane(h("div", { class: "lane-mod" },
+      h("a", { class: "mod-drill-btn", href: moduleHref(m.id) },
+        ring(done, cps.length, LANE_RING), h("span", { class: "lane-mod-name" }, PMO.ticks(m.title)), icon("chevron", { cls: "mod-drill-arrow" })),
+      h("span", { class: "lane-mod-sub", text: fraction(done, cps.length) })), openFirst(cps), false);
+  }
+  function sequence(cps) {
+    const pending = new Map(cps.filter(isOpen).map((cp) => [cp, 0])), downstream = new Map(), steps = [];
+    pending.forEach((_, cp) => {
+      const deps = upstreamOpenCps(cp).filter((dst) => pending.has(dst));
+      pending.set(cp, deps.length);
+      deps.forEach((dst) => {
+        if (!downstream.has(dst)) { downstream.set(dst, []); }
+        downstream.get(dst).push(cp);
+      });
+    });
+    let batch = [...pending.keys()].filter((cp) => pending.get(cp) === 0);
+    while (batch.length) {
+      steps.push(batch);
+      batch.forEach((cp) => pending.delete(cp));
+      const next = [];
+      batch.forEach((cp) => (downstream.get(cp) || []).forEach((src) => {
+        if (!pending.has(src)) { return; }
+        const left = pending.get(src) - 1;
+        pending.set(src, left);
+        if (!left) { next.push(src); }
+      }));
+      batch = next.toSorted((a, b) => a.pos - b.pos);
+    }
+    return { steps, unresolved: [...pending.keys()] };
+  }
+  function stepLane(title, sub, cps) {
+    return cps.length ? lane(h("div", { class: "lane-mod" }, h("span", { class: "step-label", text: title }), h("span", { class: "step-sub", text: sub })), cps, true) : null;
+  }
+  function sequenceLanes(cps) {
+    const { steps, unresolved } = sequence(cps), done = cps.filter((c) => isClosed(c.status));
+    return steps.map((batch, i) => stepLane(t("road.step", "Step {n}", { n: i + 1 }),
+      i ? t("road.after_step", "After step {n}", { n: i }) : t("road.no_open_waits", "No open waits"), batch))
+      .concat(stepLane(t("road.unresolved_waits", "Unresolved waits"), "", unresolved),
+        stepLane(t("fact.verified", "Verified"), t("road.verified", "{n} verified", { n: done.length }), done));
+  }
+  function projectTabs() {
+    const views = [["", t("road.by_module", "By module")], [SEQUENCE, t("road.by_sequence", "By sequence")]];
+    return h("nav", { class: "tabs", "aria-label": t("aria.view", "View") }, views.map(([view, label]) =>
+      h("a", { class: "tab-view", href: hashFor({ view }), "aria-current": (state.view === SEQUENCE ? SEQUENCE : "") === view ? "page" : null }, label)));
+  }
+  function waveLanes(cps, allModules) {
+    const rows = state.view === SEQUENCE ? sequenceLanes(cps) : MODULES.map((m) => {
+      const local = cps.filter((cp) => cp.module === m.id);
+      return local.length || allModules ? moduleLane(m, local) : null;
+    });
+    return h("div", { class: "wave-lanes" }, rows);
+  }
+  function foldedWave(cps) {
+    return h("div", { class: "wave-folded-row" }, MODULES.map((m) => {
+      const local = cps.filter((cp) => cp.module === m.id), done = local.filter((c) => isClosed(c.status)).length;
+      return local.length ? h("a", { class: "branch-summary", href: moduleHref(m.id) },
+        ring(done, local.length, FOLDED_RING), PMO.ticks(m.title), h("span", { class: "ties-count", text: done + "/" + local.length })) : null;
+    }));
+  }
+  function waveSection(g, cps, first) {
+    const done = cps.filter((c) => isClosed(c.status)).length, shut = g !== first && g.id !== state.id && !cps.some((cp) => cp.id === state.id);
+    const folded = PMO.isFolded(g.id, shut), arrow = PMO.arrow(g.id, shut);
+    const head = h("header", { class: "wave-head" },
+      h("a", { class: "wave-title-btn", href: hashFor({ id: g.id }), "data-id": g.id }, markOf(g), h("span", { class: "wave-title" }, PMO.ticks(g.title))),
+      h("span", { class: "wave-summary" }, PMO.ticks(g.summary)),
+      h("span", { class: "wave-right" }, phasePips(wavePhase(g)), h("span", { class: "gate-count", text: fraction(done, cps.length) }), arrow));
+    const sec = h("section", { class: "wave-sec" }, head, folded ? foldedWave(cps) : waveLanes(cps, false));
+    return place(sec, { key: g.id, unfold: folded ? arrow : null, mark: markOf(g), name: PMO.ticks(g.title), count: done + "/" + cps.length, done: isClosed(g.status) });
+  }
+  function otherModules(waves) {
+    const represented = new Set(waves.flatMap(({ cps }) => cps.map((cp) => cp.module)));
+    const others = MODULES.filter((m) => !represented.has(m.id));
+    return others.length ? [PMO.head(t("road.other_modules", "Other modules"), "head-modules"),
+      others.map((m) => moduleRow(m, standing(m), moduleHref(m.id)))] : null;
+  }
+  function renderProjectRoad(root) {
+    const project = root.appendChild(h("div", { class: "proj-road" })), road = projectGates(), gone = awayRoadOf("");
+    const away = gone.length ? awayBlocks("road:root", gone, (it) => row(it, { kind: true }), { cls: "head-block" }) : null;
+    if (!road.length) {
+      const cps = DATA.items.filter((it) => it.module && isCheckpoint(it) && !isAway(it));
+      add(project, [cps.length ? projectTabs() : null, waveLanes(cps, true), away]);
+      return;
+    }
+    const waves = road.map((g) => ({ gate: g, cps: expandGateCps(g) })), first = road.find(isOpen) || road[0];
+    const counts = new Map(waves.map(({ gate: g, cps }) => [g, cps.filter((c) => isClosed(c.status)).length + "/" + cps.length]));
+    PMO.line(project, t("road.project_stages", "Project stages"), { road, counts });
+    add(project, [MODULES.length || waves.some(({ cps }) => cps.length) ? projectTabs() : null,
+      waves.map(({ gate: g, cps }) => waveSection(g, cps, first)), otherModules(waves), away]);
   }
 
-  /* ---- the modules of a project, under what the project holds itself ---- */
-  // The kinds that each panel lists. The roadmap says where the road of a module stands, and every other panel how many it holds.
+  /* ---- panel entry, modules list & item symbols ---- */
+  function awayRoadOf(module) {
+    return PMO.openOnly() ? [] : DATA.items.filter((it) => (isCheckpoint(it) || it.kind === "milestone") && it.module === module && isAway(it));
+  }
+  function emptyRoad(root) {
+    if (!MODULES.length || state.module) {
+      root.appendChild(empty(state.module ? t("empty.checkpoints_module", "This module has no checkpoint yet.") : t("empty.checkpoints_project", "This project has no checkpoint yet.")));
+    }
+  }
+  function roadmap(root) {
+    if (isProjectRoad()) { renderProjectRoad(root); return; }
+    const road = roadOf(state.module), gone = awayRoadOf(state.module);
+    if (road.length) { drawRoad(root, road); }
+    if (gone.length) { add(root, awayBlocks("road:" + (state.module || "root"), gone, (it) => row(it, { kind: true }))); }
+    if (!road.length && !gone.length) { emptyRoad(root); }
+  }
   const HELD = { features: ["feature", "story"], tasks: ["task"], issues: ["issue", "bug"], decisions: ["decision"], designs: ["design"], uiux: ["screen"], goals: ["objective", "eval", "taskset"], docs: ["doc", "page"] };
   function standing(m) {
-    const road = roadOf(m.id), cps = road.filter((it) => it.kind === "checkpoint"), here = PMO.current(road), done = cps.filter((c) => isClosed(c.status)).length;
-    return { mark: ring(done, cps.length || 1, SMALL, t("road.checkpoints_reached", "{done} of {total} checkpoints reached", { done, total: cps.length })), count: cps.length ? t("road.fraction", "{done} of {total}", { done, total: cps.length }) : "",
+    const road = roadOf(m.id), cps = road.filter(isCheckpoint), here = PMO.current(road), done = cps.filter((c) => isClosed(c.status)).length;
+    return { mark: ring(done, cps.length || 1, SMALL, t("road.checkpoints_reached", "{done} of {total} checkpoints reached", { done, total: cps.length })), count: cps.length ? fraction(done, cps.length) : "",
       note: here && isOpen(here) ? [h("span", { class: "twig-node is-aim", text: here.number }), PMO.ticks(here.title)] : null };
   }
   function holding(m, kinds) {
-    const all = PMO.DATA.items.filter((it) => it.module === m.id && kinds.indexOf(it.kind) >= 0 && !isAway(it)), done = all.filter((it) => isClosed(it.status)).length;
+    const all = DATA.items.filter((it) => it.module === m.id && kinds.indexOf(it.kind) >= 0 && !isAway(it)), done = all.filter((it) => isClosed(it.status)).length;
     return { mark: all.some((it) => it.status) ? ring(done, all.length, SMALL, t("road.of_done", "{done} of {total} done", { done, total: all.length })) : h("span", { class: "icon" }), count: all.length || "" };
   }
-  // A row for each module, on the page of the project. A press goes into the module, on the same panel.
-  function moduleRows(root, panel) {
-    if (!MODULES.length || state.module || !(panel === "roadmap" || HELD[panel])) { return; }
-    if (root.children.length === 1 && root.firstChild.classList.contains("empty")) { root.firstChild.remove(); }
-    add(root, [PMO.head([h("span", { text: tp("modules.count", MODULES.length, "{n} module", "{n} modules") })], "head-modules"), MODULES.map((m) => {
-      const s = panel === "roadmap" ? standing(m) : holding(m, HELD[panel]);
-      return h("a", { class: "row module-row", href: hashFor({ module: m.id, id: "" }) }, s.mark, h("span", { class: "row-title" }, PMO.ticks(m.title)),
-        s.note ? h("span", { class: "row-note module-at" }, s.note) : null, h("span", { class: "row-meta" }, s.count));
-    })]);
+  function moduleRow(m, s, href) {
+    return h("a", { class: "row module-row", href }, s.mark, h("span", { class: "row-title" }, PMO.ticks(m.title)),
+      s.note ? h("span", { class: "row-note module-at" }, s.note) : null, h("span", { class: "row-meta" }, s.count));
   }
-
-  // The symbol of an item in any list. A checkpoint shows how full it is, and a milestone whether it is cleared.
+  function moduleRows(root, panel) {
+    if (!MODULES.length || state.module || !(panel === "roadmap" || HELD[panel]) || (panel === "roadmap" && isProjectRoad())) { return; }
+    if (root.children.length === 1 && root.firstChild.classList.contains("empty")) { root.firstChild.remove(); }
+    add(root, [PMO.head([h("span", { text: tp("modules.count", MODULES.length, "{n} module", "{n} modules") })], "head-modules"),
+      MODULES.map((m) => moduleRow(m, panel === "roadmap" ? standing(m) : holding(m, HELD[panel]), hashFor({ module: m.id, id: "", view: "" })))]);
+  }
   const MARKS = { checkpoint: (it) => ring(share(it), 1, SMALL, tk("phase", it.phase, it.phase)), milestone: (it) => gateMark(it), release: () => icon("tag"), eval: (it) => PMO.evalMark(it), objective: (it) => PMO.objectiveMark(it), taskset: () => PMO.taskSetMark() };
   function markOf(it) { return MARKS[it.kind] ? MARKS[it.kind](it) : statusIcon(it.status); }
-  // An item with no stage and no symbol of its own, such as a decision, goes by the symbol of its kind.
   function leadOf(it) { return it.status || MARKS[it.kind] ? markOf(it) : PMO.kindIcon(it); }
-  // The checkpoints a milestone stands behind.
-  function before(m) { const road = roadOf(m.module); return road.slice(0, road.indexOf(m)).filter((it) => it.kind === "checkpoint"); }
+  function before(m) { const road = roadOf(m.module); return road.slice(0, road.indexOf(m)).filter(isCheckpoint); }
+  function roadContents() {
+    if (isProjectRoad() && projectGates().some((it) => it.kind === "release")) { return t("contents.releases", "Releases"); }
+    return roadOf(state.module).some(isCheckpoint) ? t("contents.checkpoints", "Checkpoints") : t("contents.milestones", "Milestones");
+  }
 
-  Object.assign(PMO, { progress, share, markOf, leadOf, before, awaited, moduleRows });
-  PMO.panels.roadmap = { render: roadmap, contents: () => (roadOf(state.module).some((it) => it.kind === "checkpoint") ? t("contents.checkpoints", "Checkpoints") : t("contents.milestones", "Milestones")) };
+  Object.assign(PMO, { progress, share, markOf, leadOf, before, awaited, moduleRows, projectGates, expandGateCps, wavePhase, isProjectGate, isGate, isProjectRoad, phasePips, cpSquare, moduleHref });
+  PMO.panels.roadmap = { render: roadmap, contents: roadContents };
 })();

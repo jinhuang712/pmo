@@ -40,6 +40,13 @@
   function soon() { if (!waits) { waits = true; requestAnimationFrame(follow); } }
   // A place that the end of the list keeps from the top lights up for a moment, so that the eye finds it.
   function goTo(line) {
+    const { key, unfold } = said.get(line.place);
+    if (unfold) {
+      unfold.click();
+      line = lines.find((next) => said.get(next.place).key === key);
+      if (!line) { return; }
+      line.button.focus({ preventScroll: true });
+    }
     quiet = performance.now() + QUIET_MS;
     line.place.scrollIntoView({ block: "start" });
     mark(line);

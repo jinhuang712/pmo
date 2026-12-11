@@ -19,10 +19,18 @@
   // A project with modules is read one level at a time. The top left says which: the project, and after it the module.
   // Its arrow opens the short list of them, the project first.
   function levelRow(id) {
-    const road = DATA.items.filter((it) => it.module === id && (id ? it.kind === "checkpoint" : it.kind === "milestone")), done = road.filter((it) => PMO.isClosed(it.status)).length;
+    const useWaves = !id && PMO.isProjectRoad && PMO.isProjectRoad();
+    const road = useWaves ? PMO.projectGates() : DATA.items.filter((it) => it.module === id && (id ? it.kind === "checkpoint" : it.kind === "milestone"));
+    const count = { done: road.filter((it) => PMO.isClosed(it.status)).length, total: road.length };
+    const label = levelProgress(id, road, count);
     return h("a", { class: "toc toc-top", role: "menuitem", href: hashFor(Object.assign({}, FRESH, { module: id })), "aria-current": id === state.module ? "true" : null },
-      PMO.ring(done, road.length || 1, RING, t(id ? "level.checkpoints_reached" : "level.milestones_cleared", id ? "{done} of {total} checkpoints reached" : "{done} of {total} milestones cleared", { done, total: road.length })), h("span", { class: "toc-name", text: PMO.levelTitle(id) }),
+      PMO.ring(count.done, road.length || 1, RING, label), h("span", { class: "toc-name", text: PMO.levelTitle(id) }),
       h("span", { class: "ties-count", text: road.length || "" }));
+  }
+  function levelProgress(id, road, count) {
+    if (id) { return t("level.checkpoints_reached", "{done} of {total} checkpoints reached", count); }
+    if (road.some((it) => it.kind === "release")) { return t("level.gates_cleared", "{done} of {total} gates cleared", count); }
+    return t("level.milestones_cleared", "{done} of {total} milestones cleared", count);
   }
   function markScope() {
     if (!scope) { return; }

@@ -1,0 +1,2051 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gotato — 跨模块 Roadmap 方案对比（A / B / C）</title>
+<style>
+/* ---- exact pmo theme tokens ---- */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#FFFFFF, #121214);
+  --ink: light-dark(#111113, #EDEDEF);
+  --ink-2: light-dark(#52525B, #A3A3AD);
+  --ink-3: light-dark(#76767E, #7C7C86);
+  --line: light-dark(#E7E7EA, #28282D);
+  --wash: light-dark(#F4F4F5, #1C1C20);
+  --rail: light-dark(#D9D9DE, #3A3A41);
+  --specced: light-dark(#2F6FEB, #6EA0FF);
+  --building: light-dark(#C58B00, #F2C230);
+  --claimed: light-dark(#7C4DDB, #A98BFF);
+  --verified: light-dark(#1A8F4C, #3FCF7C);
+  --halted: light-dark(#D92D20, #FF6B5E);
+  --p0: light-dark(#D92D20, #FF6B5E);
+  --p1: light-dark(#F2590D, #FF8A3D);
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --proto-bar: 44px;
+  --legend-h: 36px;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/20px var(--sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  display: flex;
+  flex-direction: column;
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+p, h1, h2, h3, h4, ul, dl, dd { margin: 0; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+code, kbd { font: 12px/18px var(--mono); }
+
+/* ---- shared status & symbol styles ---- */
+.icon { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ring { flex: none; width: auto; height: auto; }
+.ring-track { stroke: var(--ink-3); opacity: .3; }
+.ring-arc { stroke: var(--verified); }
+.is-quiet, .st-agreed, .st-not-planned { color: var(--ink-3); }
+.st-building { color: var(--building); }
+.st-claimed { color: var(--claimed); }
+.st-verified { color: var(--verified); }
+.st-halted { color: var(--halted); }
+.gate-mark { width: 20px; height: 20px; }
+
+/* ---- prototype studio control strip (above pmo chrome) ---- */
+.proto-strip {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: var(--proto-bar);
+  padding: 6px 20px;
+  background: light-dark(#ECECEF, #0B0B0D);
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+}
+.proto-badge {
+  font-weight: 600;
+  color: var(--ink-2);
+  padding-right: 4px;
+  white-space: nowrap;
+}
+.proto-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+}
+.proto-btn {
+  padding: 4px 10px;
+  border-radius: 5px;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  transition: background .12s, color .12s;
+}
+.proto-btn:hover { color: var(--ink); }
+.proto-btn[aria-pressed="true"] {
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .22);
+}
+.proto-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.proto-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink-2);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.proto-pill:hover, .proto-pill[aria-expanded="true"] {
+  color: var(--ink);
+  border-color: var(--ink-3);
+}
+
+/* ---- collapsible design rationale sheet ---- */
+.notes-sheet {
+  flex: none;
+  background: light-dark(#F7F7F9, #161619);
+  border-bottom: 1px solid var(--line);
+  padding: 14px 24px 16px;
+}
+.notes-grid {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 20px;
+}
+.notes-card {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 12.5px;
+  line-height: 19px;
+}
+.notes-card h3 {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.notes-card p { color: var(--ink-2); }
+.notes-card ul { padding-left: 16px; margin-top: 6px; color: var(--ink-2); }
+.notes-card li + li { margin-top: 2px; }
+.notes-shared {
+  max-width: 1180px;
+  margin: 0 auto 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.notes-shared strong { color: var(--ink); }
+
+/* ---- simulated pmo top bar ---- */
+.top {
+  flex: none;
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 52px;
+  padding: 0 32px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.level { position: relative; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.top-name { font-weight: 650; letter-spacing: -.01em; }
+.level-open { display: flex; padding: 4px; margin: -4px; border-radius: 4px; color: var(--ink-3); }
+.level-open:hover, .level-open[aria-expanded="true"] { color: var(--ink); background: var(--wash); }
+.level-menu {
+  position: absolute;
+  left: -10px;
+  top: 34px;
+  z-index: 20;
+  width: 268px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: 0 10px 28px rgb(0 0 0 / .35);
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  text-align: left;
+  color: var(--ink-2);
+}
+.menu-item:hover, .menu-item[aria-current="true"] { background: var(--wash); color: var(--ink); }
+.menu-item[aria-current="true"] { font-weight: 600; }
+.menu-item .ties-count { margin-left: auto; color: var(--ink-3); font-variant-numeric: tabular-nums; font-size: 12px; }
+.top-nav { display: flex; gap: 20px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.tab { display: flex; align-items: center; gap: 7px; color: var(--ink-3); white-space: nowrap; }
+.tab:hover, .top-theme:hover { color: var(--ink); }
+.tab[aria-current="page"] { color: var(--ink); font-weight: 550; }
+.search { position: relative; display: flex; align-items: center; margin-left: auto; }
+.search-icon { position: absolute; left: 9px; color: var(--ink-3); pointer-events: none; }
+.search-box {
+  width: 220px;
+  height: 30px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0 30px 0 32px;
+}
+.search-box::placeholder { color: var(--ink-3); }
+.search-box:focus { outline: 0; border-color: var(--ink); }
+.search-key {
+  position: absolute;
+  right: 7px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--ink-3);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 5px;
+  pointer-events: none;
+}
+.top-theme { display: flex; color: var(--ink-3); padding: 4px; border-radius: 6px; }
+.theme-sun, :root[data-theme="dark"] .theme-moon { display: none; }
+:root[data-theme="dark"] .theme-sun { display: block; }
+.toast {
+  position: fixed;
+  top: 108px;
+  right: 28px;
+  z-index: 30;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--wash);
+  color: var(--ink);
+  font-size: 12.5px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / .3);
+}
+
+/* ---- main two-pane app shell ---- */
+.app {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.app[data-open] {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+.list, .detail { overflow: auto; min-height: 0; padding: 36px 32px 64px; }
+.detail { display: none; border-left: 1px solid var(--line); padding-inline: 44px; }
+.app[data-open] .detail { display: block; }
+
+/* ---- bounded content rules (fixes ultrawide stretch!) ---- */
+.with-contents {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 920px);
+  gap: 0 28px;
+  align-items: start;
+}
+.app[data-open] .with-contents { grid-template-columns: minmax(0, 1fr); }
+.app[data-open] .contents { display: none; }
+.body-bounded { max-width: 920px; width: 100%; margin: 0 auto; }
+.body-wide { max-width: 1180px; width: 100%; margin: 0 auto; }
+.app[data-open] .body-bounded, .app[data-open] .body-wide { max-width: none; }
+
+/* ---- sticky left contents / B2 rail ---- */
+.contents {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 4px;
+  padding-top: 2px;
+}
+.contents-label { color: var(--ink-3); font-size: 12.5px; margin: 0 0 6px 8px; }
+.toc-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+  text-align: left;
+}
+.toc-item:hover, .toc-item[aria-current="true"] { background: var(--wash); color: var(--ink); }
+.toc-item[aria-current="true"] { font-weight: 600; }
+.toc-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toc-count { color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* ---- B2 left rail (Option B) ---- */
+.b2-shell {
+  max-width: 1220px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 232px minmax(0, 960px);
+  align-items: start;
+  gap: 24px 32px;
+}
+.app[data-open] .b2-shell { grid-template-columns: minmax(0, 1fr); }
+.app[data-open] .b2-rail { display: none; }
+.b2-rail { position: sticky; top: 0; display: grid; gap: 18px; }
+.b2-rail-section { display: grid; gap: 2px; }
+.b2-label { margin: 0 0 4px 8px; color: var(--ink-3); font-size: 12.5px; font-weight: 600; }
+.b2-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: var(--ink-2);
+  font-size: 13px;
+  text-align: left;
+}
+.b2-filter:hover, .b2-filter[aria-pressed="true"] { background: var(--wash); color: var(--ink); }
+.b2-filter[aria-pressed="true"] { font-weight: 600; }
+.b2-count { margin-left: auto; color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.rail-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.rail-toggle:hover { background: var(--wash); color: var(--ink); }
+.toggle-dot {
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--rail);
+  position: relative;
+  flex: none;
+  transition: background .15s;
+}
+.toggle-dot::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bg);
+  transition: transform .15s;
+}
+.rail-toggle[aria-pressed="true"] .toggle-dot { background: var(--verified); }
+.rail-toggle[aria-pressed="true"] .toggle-dot::after { transform: translateX(12px); }
+
+/* ---- horizontal roadmap gate line (top of Option A) ---- */
+.line-wrap { margin: 0 0 32px; }
+.line { display: flex; align-items: flex-start; padding: 4px 0; overflow-x: auto; scrollbar-width: none; }
+.leg { --on: var(--rail); flex: 1 0 0; min-width: 120px; }
+.leg.is-past { --on: var(--verified); }
+.leg.is-aim { --on: var(--ink); }
+.leg.is-end { flex: none; min-width: 0; }
+.run { display: flex; align-items: center; height: 28px; }
+.held {
+  flex: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 28px;
+}
+.held-in { width: 13px; height: 13px; border-radius: 4px; border: 1.5px solid var(--on); }
+.held.is-past .held-in { background: var(--verified); border-color: var(--verified); }
+.held::before, .held::after { content: ""; position: absolute; top: 3px; bottom: 3px; width: 7px; border: 2px solid var(--on); }
+.held::before { left: 0; border-right: 0; border-radius: 3px 0 0 3px; }
+.held::after { right: 0; border-left: 0; border-radius: 0 3px 3px 0; }
+.way-on { flex: 1 0 0; min-width: 16px; height: 2px; margin: 0 6px; border-radius: 999px; background: var(--rail); }
+.way-on.is-done { background: var(--verified); opacity: .88; }
+.leg-meta { margin-top: 7px; display: flex; align-items: center; gap: 8px; }
+.leg-name { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.leg.is-aim .leg-name { color: var(--ink); }
+.leg-frac { font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+/* ---- checkpoint squares & 4-pip phases ---- */
+.twig-node {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--wash);
+  border: 1px solid var(--rail);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.twig-node.is-past { background: var(--verified); border-color: transparent; color: var(--bg); }
+.twig-node.is-aim { background: var(--wash); border: 1.5px solid var(--ink); color: var(--ink); }
+.twig-node.is-mini { width: 20px; height: 20px; border-radius: 6px; font-size: 11px; }
+
+.phase { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+.pip { width: 10px; height: 4px; border-radius: 2px; background: var(--line); }
+.pip.is-on { background: var(--ink-2); }
+.phase[data-phase="testing"] .pip.is-on { background: var(--building); }
+.phase[data-phase="delivery"] .pip.is-on { background: var(--verified); }
+.phase-word { font-size: 11.5px; color: var(--ink-3); margin-left: 4px; }
+.tag-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--verified);
+}
+
+/* ---- cross-module wait chips ---- */
+.wait-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; }
+.b2-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink-2);
+  background: var(--bg);
+  font-size: 11.5px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.b2-chip:hover { border-color: var(--ink-3); color: var(--ink); }
+.b2-chip.is-done { color: var(--ink-3); opacity: .75; }
+.b2-chip.is-open-wait { border-color: color-mix(in srgb, var(--building) 42%, var(--line)); }
+.b2-chip.is-lit { border-color: var(--ink); color: var(--ink); background: var(--wash); }
+
+/* ---- Option A: Tree stops + branches + aligned module grid ---- */
+.stop { position: relative; padding: 0 0 22px 42px; }
+.stop::before { content: ""; position: absolute; left: 11px; top: 30px; bottom: -4px; border-left: 2.5px solid var(--rail); }
+.stop:last-child::before { display: none; }
+.stop-node { position: absolute; left: 0; top: 3px; display: grid; place-items: center; width: 24px; height: 24px; }
+.gate-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 2px 8px;
+  margin: 0 -8px;
+  border-radius: 6px;
+}
+.gate-head:hover { background: var(--wash); }
+.gate-head[aria-current="true"] { background: var(--wash); }
+.gate-title { font-weight: 600; color: var(--ink); white-space: nowrap; }
+.gate-summary { flex: 0 1 auto; min-width: 0; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gate-line { flex: 1; min-width: 24px; border-top: 1px solid var(--line); }
+.gate-meta { flex: none; display: inline-flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.fold-btn { display: flex; padding: 4px; border-radius: 4px; color: var(--ink-3); }
+.fold-btn:hover { color: var(--ink); background: var(--wash); }
+.fold-btn.is-folded svg { transform: rotate(-90deg); }
+
+.subgate-wrap { margin: 8px 0 12px 4px; padding-left: 12px; border-left: 1.5px solid var(--line); }
+.subgate-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 30px;
+  padding: 2px 8px;
+  margin: 0 -8px;
+  border-radius: 6px;
+}
+.subgate-head:hover, .subgate-head[aria-current="true"] { background: var(--wash); }
+
+.branch { margin: 6px 0 12px 4px; }
+.branch-row { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 4px 0 4px 4px; }
+.branch-name { display: inline-flex; align-items: center; gap: 8px; height: 28px; font-weight: 600; font-size: 13.5px; color: var(--ink); }
+.branch-row .branch-name { font-weight: 500; color: var(--ink-2); }
+.ties-count { font-weight: 400; font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.twigs { margin-left: 7px; border-left: 1.5px solid var(--rail); }
+.twig-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 3px 10px 3px 22px;
+  border-radius: 0 6px 6px 0;
+}
+.twig-row::before { content: ""; position: absolute; left: 0; top: 50%; width: 14px; border-top: 1.5px solid var(--rail); }
+.twig-row:hover, .twig-row[aria-current="true"] { background: var(--wash); }
+.twig-row.is-done .row-title { color: var(--ink-3); }
+.row-title { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.twig-right { margin-left: auto; display: flex; align-items: center; gap: 12px; flex: none; }
+.ratio-num { color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }
+
+/* ---- aligned module overview (Option A bottom + Fallback centerpiece) ---- */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 28px 0 10px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.section-head:first-child { margin-top: 0; }
+.mod-table { border-top: 1px solid var(--line); }
+.mod-entry { border-bottom: 1px solid var(--line); }
+.mod-grid {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr) 128px 84px;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 10px;
+  margin: 0 -10px;
+  border-radius: 6px;
+}
+.mod-grid:hover { background: var(--wash); }
+.app[data-open] .mod-grid { grid-template-columns: 156px minmax(0, 1fr) 86px; }
+.app[data-open] .mod-col-phase { display: none; }
+.mod-ident { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mod-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mod-active { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.mod-cp-link { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.mod-cp-link:hover .mod-cp-name { text-decoration: underline; text-underline-offset: 3px; }
+.mod-cp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+.more-pill {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  white-space: nowrap;
+}
+.more-pill:hover { color: var(--ink); border-color: var(--ink-3); }
+.mod-col-phase { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.mod-total { text-align: right; font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.mod-sublist { padding: 2px 0 10px 194px; display: grid; gap: 4px; }
+.app[data-open] .mod-sublist { padding-left: 28px; }
+.mod-subrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.mod-subrow:hover, .mod-subrow[aria-current="true"] { background: var(--wash); }
+
+/* ---- Option B: Wave cards + horizontal module lanes + live chain highlight ---- */
+.chain-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  margin-bottom: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--wash);
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.wave-box {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+.wave-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px 16px;
+  background: var(--wash);
+  border-bottom: 1px solid var(--line);
+}
+.wave-title-link { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+.wave-title-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.wave-chain-pill {
+  font-size: 11.5px;
+  color: var(--ink-2);
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.wave-right { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.wave-lanes { display: grid; }
+.lane {
+  display: grid;
+  grid-template-columns: 188px minmax(0, 1fr);
+  gap: 12px 18px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  align-items: start;
+}
+.lane:first-child { border-top: 0; }
+.lane-mod { display: grid; gap: 3px; padding-top: 4px; }
+.lane-mod-top { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.lane-mod-sub { padding-left: 24px; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.lane-cps { display: grid; gap: 4px; min-width: 0; }
+.cp-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px;
+  margin: 0 -8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: opacity .15s, background .12s, border-color .15s;
+}
+.cp-line:hover, .cp-line[aria-current="true"] { background: var(--wash); }
+.cp-line.is-done .cp-title { color: var(--ink-3); }
+.cp-main { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; flex: 1; min-width: 0; }
+.cp-title { min-width: 0; overflow-wrap: anywhere; }
+.cp-right { display: flex; align-items: center; gap: 10px; margin-left: auto; flex: none; }
+.has-focus .cp-line.is-dim { opacity: .28; }
+.has-focus .cp-line.is-anchor { border-color: var(--ink); background: var(--wash); }
+.has-focus .cp-line.is-upstream { border-color: var(--rail); background: var(--wash); }
+.has-focus .cp-line.is-downstream { border-color: color-mix(in srgb, var(--building) 55%, var(--line)); background: var(--wash); }
+.lane.is-dim-lane .lane-mod { opacity: .35; }
+.app[data-open] .lane { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+
+/* ---- Option C: Phase columns + chain trace ---- */
+.c-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-bottom: 18px;
+}
+.pill-group { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.pill-choice {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+}
+.pill-choice:hover, .pill-choice[aria-pressed="true"] { background: var(--wash); color: var(--ink); border-color: var(--ink-3); }
+.pill-choice[aria-pressed="true"] { font-weight: 600; }
+
+.meter { margin-bottom: 22px; }
+.meter-bar { display: flex; gap: 4px; margin-bottom: 8px; }
+.part { flex: 1 1 0; min-width: 8px; height: 8px; border-radius: 3px; background: currentColor; }
+.meter-key { display: flex; flex-wrap: wrap; gap: 8px 26px; font-size: 12.5px; color: var(--ink-2); }
+.meter-key-item { display: inline-flex; align-items: center; gap: 7px; }
+.meter-num { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.phase-board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(220px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.app[data-open] .phase-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pcol {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 12px;
+}
+.pcol-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pcol-count { margin-left: auto; color: var(--ink-3); font-variant-numeric: tabular-nums; font-weight: 500; }
+.pcol-cards { display: grid; gap: 8px; }
+.pcard {
+  display: grid;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--wash);
+  transition: opacity .15s, border-color .15s;
+}
+.pcard:hover, .pcard[aria-current="true"] { border-color: var(--ink-3); }
+.pcard[aria-current="true"] { box-shadow: inset 0 0 0 1px var(--ink); }
+.pcard-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11.5px; color: var(--ink-3); }
+.pcard-mid { display: flex; align-items: flex-start; gap: 8px; }
+.pcard-title { font-size: 13px; line-height: 18px; font-weight: 500; }
+.pcard-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.trace-btn {
+  font-size: 11px;
+  color: var(--ink-3);
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.trace-btn:hover, .trace-btn[aria-pressed="true"] { color: var(--ink); border-color: var(--ink-3); }
+.has-focus .pcard.is-dim { opacity: .25; }
+.has-focus .pcard.is-anchor { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.has-focus .pcard.is-upstream { border-color: var(--rail); }
+.has-focus .pcard.is-downstream { border-color: color-mix(in srgb, var(--building) 55%, var(--line)); }
+
+/* ---- right inspector pane ---- */
+.d-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--ink-3); font-size: 13px; }
+.d-close { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); color: var(--ink-2); font-size: 12px; }
+.d-close:hover { color: var(--ink); border-color: var(--ink-3); }
+.d-title { font-size: 22px; line-height: 29px; font-weight: 600; letter-spacing: -.016em; margin: 10px 0 8px; }
+.d-lead { font-size: 14.5px; line-height: 22px; color: var(--ink-2); margin-bottom: 20px; }
+.facts { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px 0; font-size: 13px; margin-bottom: 22px; }
+.fact-name { color: var(--ink-3); }
+.fact-value { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nav-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 22px;
+  border-block: 1px solid var(--line);
+}
+.nav-column { min-width: 0; padding: 12px 12px; }
+.nav-column:first-child { padding-left: 0; }
+.nav-column:last-child { padding-right: 0; }
+.nav-column + .nav-column { border-left: 1px solid var(--line); }
+.nav-col-label { font-size: 12px; color: var(--ink-3); margin-bottom: 8px; }
+.nav-link {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  margin: 0 -6px;
+  padding: 5px 6px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.nav-link:hover { background: var(--wash); }
+.nav-sub { color: var(--ink-3); font-size: 11.5px; margin-top: 1px; }
+.nav-here { padding: 6px 8px; border-radius: 6px; background: var(--wash); border: 1px solid var(--line); font-size: 12.5px; }
+.d-note { padding: 10px 12px; border-radius: 8px; background: var(--wash); border: 1px solid var(--line); font-size: 13px; color: var(--ink-2); }
+
+/* ---- bottom live legend ---- */
+.legend {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  min-height: var(--legend-h);
+  margin: 0;
+  padding: 8px 32px;
+  background: var(--wash);
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 18px;
+  list-style: none;
+}
+.means { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.foot { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 44px; color: var(--ink-3); font-size: 12px; }
+
+@media (max-width: 1100px) {
+  .with-contents, .b2-shell { grid-template-columns: minmax(0, 1fr); }
+  .contents, .b2-rail { position: static; margin-bottom: 18px; }
+  .phase-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .notes-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .top { padding: 0 16px; gap: 14px; }
+  .list, .detail { padding: 24px 16px 56px; }
+  .phase-board, .nav-strip, .mod-grid { grid-template-columns: minmax(0, 1fr); }
+  .nav-column + .nav-column { border-left: 0; border-top: 1px solid var(--line); padding-left: 0; }
+  .mod-sublist { padding-left: 24px; }
+  .app[data-open] { grid-template-columns: minmax(0, 1fr); }
+  .app[data-open] .list { display: none; }
+}
+</style>
+</head>
+<body>
+<svg id="blank" hidden></svg>
+
+<!-- Prototype Studio Bar -->
+<div class="proto-strip" id="proto-strip">
+  <span class="proto-badge">跨模块路线图原型对比</span>
+  <div class="proto-seg" role="group" aria-label="布局方案选择">
+    <button class="proto-btn" type="button" data-opt="A" aria-pressed="true">Option A · 阶段树 + 对齐总览</button>
+    <button class="proto-btn" type="button" data-opt="B" aria-pressed="false">Option B · 跨模块波次 + 依赖高亮</button>
+    <button class="proto-btn" type="button" data-opt="C" aria-pressed="false">Option C · 阶段泳道 + 链路聚焦</button>
+  </div>
+  <div class="proto-seg" role="group" aria-label="数据状态切换">
+    <button class="proto-btn" type="button" data-dataset="connected" aria-pressed="true">GoTato 真实发布链 + CP 依赖</button>
+    <button class="proto-btn" type="button" data-dataset="fallback" aria-pressed="false">无跨模块里程碑兜底态</button>
+  </div>
+  <div class="proto-right">
+    <button class="proto-pill" type="button" id="proto-theme-btn">主题：暗色</button>
+    <button class="proto-pill" type="button" id="proto-notes-btn" aria-expanded="false">设计说明与三方案对比</button>
+  </div>
+</div>
+
+<!-- Collapsible Rationale & Trade-off Sheet -->
+<section class="notes-sheet" id="notes-sheet" hidden>
+  <div class="notes-shared">
+    <span><strong>共享底层升级：</strong></span>
+    <span>1. 跨模块大阶段同时承接跨模块 <strong>Release / Milestone</strong>（支持嵌套展开，不再死认根层级里程碑）；</span>
+    <span>2. 允许 <strong>Checkpoint 之间</strong> 声明跨模块前置等待，轻量行尾标签 + 右侧上下游三栏联动；</span>
+    <span>3. 跨模块页与模块行补回 <strong>4 格阶段条</strong>（规划 / 实现 / 测试 / 交付）与 <strong>最大宽度约束</strong>，宽屏不再拉穿。</span>
+  </div>
+  <div class="notes-grid">
+    <div class="notes-card">
+      <h3><span>Option A · 阶段树 + 对齐总览</span><span class="is-quiet">沿用既有树骨</span></h3>
+      <p>保留熟悉的纵向树和顶部节点线，直接把跨模块版本树与嵌套子发布接回来，底部把模块行改为多列对齐、可展开多推进中的检查点。</p>
+      <ul>
+        <li><strong>优点：</strong>改动最贴合现状，学习成本最低，树形层级最明确。</li>
+        <li><strong>短板：</strong>树深了以后（大发布套小发布套模块），跨模块点对点依赖只能看行尾标签，不如横向泳道容易顺着依赖扫读。</li>
+      </ul>
+    </div>
+    <div class="notes-card">
+      <h3><span>Option B · 跨模块波次 + 依赖高亮</span><span class="is-quiet">延续 UI/UX 极简侧栏</span></h3>
+      <p>左侧固定极简过滤栏（波次 / 模块 / 开关），右侧以「波次卡片 + 等宽模块泳道」铺开；悬停或点选任意检查点，全页亮起完整跨模块上下游链。</p>
+      <ul>
+        <li><strong>优点：</strong>兼顾「发版对齐」和「跨模块先后依赖」，信息密度稳、长短标题不打架，降级到无里程碑兜底态也很完整。</li>
+        <li><strong>短板：</strong>比纯树多了一层卡片边框（仍控制在极淡中性线）。</li>
+      </ul>
+    </div>
+    <div class="notes-card">
+      <h3><span>Option C · 阶段泳道 + 链路聚焦</span><span class="is-quiet">按推进阶段横铺</span></h3>
+      <p>先用顶部 4 色阶段占比条一览全局，再按 Planning / Implementation / Testing / Delivery 四列铺开 5 个模块的检查点，点击 Trace chain 跨列追踪链路。</p>
+      <ul>
+        <li><strong>优点：</strong>一眼看清全项目推进阶段重心和验收瓶颈（例如 Testing 积压了哪些跨模块关卡）。</li>
+        <li><strong>短板：</strong>版本发版顺序不如 A/B 直观，更像工作状态看板而非顺序路线图。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- Simulated pmo Top Bar -->
+<header class="top" id="top"></header>
+
+<!-- Two-pane Main App -->
+<div class="app" id="app">
+  <main class="list" id="mid"></main>
+  <aside class="detail" id="side" aria-label="选中的详情"></aside>
+</div>
+
+<!-- Bottom Live Legend -->
+<ul class="legend" id="legend" aria-label="图例"></ul>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const PHASES = ["planning", "implementation", "testing", "delivery", "delivered"];
+  const PHASE_LABEL = {
+    planning: "Planning 规划",
+    implementation: "Implementation 实现",
+    testing: "Testing 测试",
+    delivery: "Delivery 待交付",
+    delivered: "Delivered 已发布"
+  };
+  const STATUS_LABEL = {
+    agreed: "Agreed 已确定",
+    building: "Building 进行中",
+    claimed: "Claimed 待验证",
+    verified: "Verified 已验证"
+  };
+
+  /* ---- Real GoTato 5-module dataset ---- */
+  const MODULES = [
+    { id: "models", number: 1, title: "The model layer" },
+    { id: "runtime", number: 2, title: "Gotato Runtime" },
+    { id: "harness", number: 3, title: "The harness" },
+    { id: "desktop", number: 4, title: "Gotato Desktop" },
+    { id: "eval", number: 5, title: "Eval" }
+  ];
+
+  const RAW_ITEMS = [
+    /* Models */
+    { id: "live-wire-verification", kind: "checkpoint", module: "models", number: 1, status: "building", phase: "implementation", done: 0, total: 4, title: "Four wires live verification", summary: "Verify Gemini, Chat Completions, commentary phase labels, and large plan requests against real providers." },
+    { id: "models-multimodal-switching", kind: "checkpoint", module: "models", number: 2, status: "agreed", phase: "planning", done: 0, total: 2, title: "Multimodal and model switching", summary: "Define image handling across model switches and detail inspection at the model layer boundary." },
+
+    /* Runtime */
+    { id: "the-first-release-0-2-0", kind: "checkpoint", module: "runtime", number: 1, status: "verified", phase: "delivered", shippedBy: "v0.2.0", done: 13, total: 13, title: "The first release, 0.2.0", summary: "A library that runs on many instances, tagged 2026-10-29." },
+    { id: "what-a-compaction-takes-out-stays", kind: "checkpoint", module: "runtime", number: 2, status: "verified", phase: "delivered", shippedBy: "v0.2.0", done: 3, total: 3, title: "What a compaction takes out stays readable", summary: "Fixes from real use and a reference for everything a compaction removes." },
+    { id: "layers-a-team-can-replace", kind: "checkpoint", module: "runtime", number: 3, status: "verified", phase: "delivered", shippedBy: "v0.3.0", done: 8, total: 8, title: "Layers a team can replace", summary: "Profiles, one model description, parts and one package per layer." },
+    { id: "the-0-3-0-release", kind: "checkpoint", module: "runtime", number: 4, status: "verified", phase: "delivered", shippedBy: "v0.3.0", done: 2, total: 2, title: "The 0.3.0 release", summary: "Goals checked again, tagged 2026-11-29." },
+    { id: "light-measures", kind: "checkpoint", module: "runtime", number: 5, status: "verified", phase: "delivery", done: 1, total: 1, title: "Light measures", summary: "The model layer's three checks, a Turn as fast as in 0.2.0." },
+    { id: "the-record", kind: "checkpoint", module: "runtime", number: 6, status: "building", phase: "testing", done: 3, total: 4, note: "3 of 4 must-pass evals met", title: "Core runtime polish", summary: "Record mid-run custom events, fallback token estimation fix, soft-ceiling compaction tuning, and storage deduplication." },
+    { id: "the-0-4-0-release", kind: "checkpoint", module: "runtime", number: 7, status: "agreed", phase: "planning", done: 0, total: 2, title: "Live benchmarks, examples, and v0.4.0 release", summary: "Play remaining live goals, update guides for 0.4.0, and cut the five-library v0.4.0 release train." },
+    { id: "what-an-operator-sees", kind: "checkpoint", module: "runtime", number: 8, status: "agreed", phase: "planning", done: 1, total: 4, title: "Operator observability", summary: "External observability for multi-instance server deployments (aligned with Cloud Sessions)." },
+    { id: "runtime-post-0-4-enhancements", kind: "checkpoint", module: "runtime", number: 9, status: "agreed", phase: "planning", done: 0, total: 11, title: "Post-v0.4.0 runtime enhancements", summary: "On-demand server APIs, onboarding ergonomics, prompt-cache optimizations, and compaction evolution." },
+
+    /* Harness */
+    { id: "models-and-configuration", kind: "checkpoint", module: "harness", number: 1, status: "verified", phase: "delivery", done: 1, total: 1, title: "Models and configuration", summary: "Every wire against a real model, a first reading across models." },
+    { id: "events-and-notices", kind: "checkpoint", module: "harness", number: 2, status: "verified", phase: "delivery", done: 5, total: 5, title: "Events and notices", summary: "What happens outside the model's view, recorded and told to it." },
+    { id: "sessions-and-the-daemon", kind: "checkpoint", module: "harness", number: 3, status: "verified", phase: "delivery", done: 3, total: 3, title: "Sessions and the Daemon", summary: "A closed window and a crash; a title kept, a way back to an earlier message, a search." },
+    { id: "the-headless-command", kind: "checkpoint", module: "harness", number: 4, status: "verified", phase: "delivery", done: 1, total: 1, title: "The headless command", summary: "A Client of the Daemon, with its flags and a contract for its output." },
+    { id: "tools-checkpoint", kind: "checkpoint", module: "harness", number: 5, status: "building", phase: "implementation", done: 2, total: 14, title: "MVP polish: core tools and local loop", summary: "Finish core tool gaps (shell, scratchpad, view), compaction suggestions, model self-awareness, and context growth." },
+    { id: "upgrades-and-idle-sessions", kind: "checkpoint", module: "harness", number: 6, status: "verified", phase: "delivery", done: 2, total: 2, title: "Upgrades and idle Sessions", summary: "An upgrade in the middle of a Run; an idle Session leaves memory." },
+    { id: "named-workspaces-checkpoint", kind: "checkpoint", module: "harness", number: 7, status: "verified", phase: "delivery", done: 0, total: 0, title: "Named Workspaces", summary: "Several folders bound together, with rules, skills and plugins." },
+    { id: "the-web", kind: "checkpoint", module: "harness", number: 8, status: "verified", phase: "delivery", done: 1, total: 1, title: "The web", summary: "A search and a page read, with no setup, and a search service of one's own." },
+    { id: "mcp-servers-checkpoint", kind: "checkpoint", module: "harness", number: 9, status: "building", phase: "implementation", done: 0, total: 3, title: "Shared MCP pool and hot reload", summary: "Shared on-demand MCP pool, live MCP verification, non-blocking tool listing, and zero-restart RCU hot reload." },
+    { id: "many-agents", kind: "checkpoint", module: "harness", number: 10, status: "agreed", phase: "planning", done: 0, total: 10, title: "Multi-agent orchestration and extensions", summary: "Sub-agents, inter-session messaging, and Go hook/extension host with hot reload." },
+    { id: "servers-and-remote-sessions", kind: "checkpoint", module: "harness", number: 11, status: "agreed", phase: "planning", done: 0, total: 9, title: "Cloud Sessions and remote harness", summary: "HTTPS harness, remote Sessions for Desktop, SQLite storage, and bounded shell execution." },
+    { id: "platforms", kind: "checkpoint", module: "harness", number: 12, status: "agreed", phase: "planning", done: 0, total: 8, title: "Cross-platform, undo, and office files", summary: "Linux and Windows support, undo for agent file changes, and PDF/Word/Excel/PowerPoint tools." },
+    { id: "harness-mvp", kind: "milestone", module: "harness", status: "building", title: "Harness MVP", summary: "A harness matching the core capabilities of comparable CLI agents.", waits: [
+      { id: "models-and-configuration" }, { id: "events-and-notices" }, { id: "sessions-and-the-daemon" }, { id: "the-headless-command" }, { id: "tools-checkpoint" }
+    ]},
+
+    /* Desktop */
+    { id: "a-proof-of-concept", kind: "checkpoint", module: "desktop", number: 1, status: "verified", phase: "delivery", done: 1, total: 1, title: "A proof of concept", summary: "One window on one Session with a real model." },
+    { id: "checks-and-measures-of-the-window", kind: "checkpoint", module: "desktop", number: 2, status: "verified", phase: "delivery", done: 0, total: 0, title: "Checks and measures of the window", summary: "Offscreen tests, live smoke test, probes, check of the binary." },
+    { id: "conversation-checkpoint", kind: "checkpoint", module: "desktop", number: 3, status: "verified", phase: "delivery", done: 0, total: 0, title: "Conversation", summary: "Streaming, selection, long conversations, links that open, a way back to an earlier message." },
+    { id: "composer-checkpoint", kind: "checkpoint", module: "desktop", number: 4, status: "building", phase: "implementation", done: 2, total: 21, title: "Onboarding, composer, and run control", summary: "macOS install and sign-in, smooth composer with Chinese IME and image paste, tool call cards, and run control." },
+    { id: "sessions-and-folders", kind: "checkpoint", module: "desktop", number: 5, status: "building", phase: "implementation", done: 4, total: 18, title: "Sessions, workspaces, and inspection", summary: "Left sidebar for Sessions/folders/search; right sidebar for request inspection, compactions, usage, overview." },
+    { id: "settings", kind: "checkpoint", module: "desktop", number: 6, status: "building", phase: "implementation", done: 0, total: 7, title: "Settings and window polish", summary: "Settings (Models, MCP, Appearance, Keymap, About), zoom, provider marks, notice icons, and app logo." },
+    { id: "judgement-and-release-of-0-1", kind: "checkpoint", module: "desktop", number: 7, status: "agreed", phase: "planning", done: 0, total: 4, title: "Lit-screen verification and macOS v0.1.0 release", summary: "Real-model live run on lit Mac screen, scrolling feel, everyday work judgement alongside Eval baselines." },
+    { id: "references-and-quotes-checkpoint", kind: "checkpoint", module: "desktop", number: 8, status: "agreed", phase: "planning", done: 0, total: 10, title: "Post-v0.1.0 UX: references, quotes, quick session, and rich views", summary: "Clickable file paths, quoted replies, annotations, quick Session, spilled output viewer, inline rich views." },
+    { id: "install-on-windows-and-linux", kind: "checkpoint", module: "desktop", number: 9, status: "agreed", phase: "planning", done: 0, total: 0, title: "Install on Windows and Linux", summary: "Build, test, and package Gotato Desktop for Windows and Linux." },
+
+    /* Eval */
+    { id: "light-evaluation", kind: "checkpoint", module: "eval", number: 1, status: "verified", phase: "delivery", done: 0, total: 0, title: "Light evaluation", summary: "Tier 0-1 on every change: tasks it moves against its base, everyday tasks, every run kept." },
+    { id: "heavy-evaluation", kind: "checkpoint", module: "eval", number: 2, status: "verified", phase: "delivery", done: 1, total: 1, title: "Heavy evaluation", summary: "Tier 2 at a checkpoint's end: current main measured; judge and variants at first use." },
+    { id: "eval-v0-1-baseline", kind: "checkpoint", module: "eval", number: 3, status: "building", phase: "testing", done: 0, total: 2, title: "Desktop v0.1.0 & Harness v0.4.0 competitor baseline", summary: "Competitor baseline against 4 desktop agent apps, daily scenario scripts, and real-screen frame/memory readings." },
+    { id: "full-evaluation", kind: "checkpoint", module: "eval", number: 4, status: "agreed", phase: "planning", done: 0, total: 0, title: "Full multi-model evaluation", summary: "Run the full task set across providers and models alongside agent CLI baselines." },
+
+    /* Cross-module Releases / Waves */
+    { id: "runtime-v0-4-0", kind: "release", module: "runtime", status: "agreed", title: "Runtime v0.4.0", summary: "Five-library release train (models, runtime, adapters/http, adapters/mcp, harness) on Go 1.27.4+.", waits: [
+      { id: "live-wire-verification" },
+      { id: "light-measures" },
+      { id: "the-record" },
+      { id: "the-0-4-0-release" },
+      { id: "tools-checkpoint" },
+      { id: "mcp-servers-checkpoint" }
+    ]},
+    { id: "desktop-v0-1-0", kind: "release", module: "desktop", status: "agreed", isPrimary: true, title: "Desktop v0.1.0", summary: "First Gotato Desktop macOS release, built on the five-library v0.4.0 train and verified against Eval baselines.", waits: [
+      { id: "runtime-v0-4-0" },
+      { id: "a-proof-of-concept" },
+      { id: "checks-and-measures-of-the-window" },
+      { id: "conversation-checkpoint" },
+      { id: "composer-checkpoint" },
+      { id: "sessions-and-folders" },
+      { id: "settings" },
+      { id: "judgement-and-release-of-0-1" },
+      { id: "eval-v0-1-baseline" }
+    ]},
+    { id: "runtime-v0-4-plus", kind: "release", module: "runtime", status: "agreed", title: "Runtime v0.4.+", summary: "Post-v0.4.0 five-library roadmap: multi-agent orchestration, cloud harness, cross-platform, observability.", waits: [
+      { id: "models-multimodal-switching" },
+      { id: "what-an-operator-sees" },
+      { id: "runtime-post-0-4-enhancements" },
+      { id: "many-agents" },
+      { id: "servers-and-remote-sessions" },
+      { id: "platforms" },
+      { id: "full-evaluation" }
+    ]},
+    { id: "desktop-v0-1-plus", kind: "release", module: "desktop", status: "agreed", isPrimary: true, title: "Desktop v0.1.+", summary: "Post-v0.1.0 Gotato Desktop roadmap: references, quotes, quick session, inline rich views, Windows/Linux.", waits: [
+      { id: "runtime-v0-4-plus" },
+      { id: "references-and-quotes-checkpoint" },
+      { id: "install-on-windows-and-linux" }
+    ]}
+  ];
+
+  /* Realistic Cross-Module Checkpoint waits-for edges */
+  const CP_WAITS = {
+    "the-0-4-0-release": [
+      { id: "live-wire-verification", reason: "Four wires live verified" },
+      { id: "the-record", reason: "Core runtime polish done" },
+      { id: "tools-checkpoint", reason: "Harness MVP tools done" },
+      { id: "mcp-servers-checkpoint", reason: "Shared MCP pool ready" }
+    ],
+    "composer-checkpoint": [
+      { id: "tools-checkpoint", reason: "Image viewing via Harness view tool" }
+    ],
+    "settings": [
+      { id: "mcp-servers-checkpoint", reason: "MCP settings & hot reload" }
+    ],
+    "eval-v0-1-baseline": [
+      { id: "composer-checkpoint", reason: "Composer & run control ready for scenarios" },
+      { id: "tools-checkpoint", reason: "Harness local loop stable" }
+    ],
+    "judgement-and-release-of-0-1": [
+      { id: "the-0-4-0-release", reason: "Five-library v0.4.0 release train" },
+      { id: "eval-v0-1-baseline", reason: "Desktop v0.1.0 Eval baselines" }
+    ],
+    "install-on-windows-and-linux": [
+      { id: "platforms", reason: "Cross-platform harness packaging" }
+    ],
+    "full-evaluation": [
+      { id: "models-multimodal-switching", reason: "Model-layer switching boundary" },
+      { id: "many-agents", reason: "Agent CLI baselines & sub-agents" }
+    ]
+  };
+
+  /* ---- Index structures ---- */
+  const byId = Object.fromEntries(RAW_ITEMS.map((it) => [it.id, Object.assign({}, it)]));
+  const modById = Object.fromEntries(MODULES.map((m) => [m.id, m]));
+  const modShort = { models: "Models", runtime: "Runtime", harness: "Harness", desktop: "Desktop", eval: "Eval" };
+
+  RAW_ITEMS.forEach((raw) => {
+    const it = byId[raw.id];
+    it.waits = (raw.waits || []).concat(CP_WAITS[raw.id] || []);
+    it.awaitedBy = [];
+  });
+  Object.values(byId).forEach((it) => {
+    it.waits.forEach((w) => {
+      if (byId[w.id]) {
+        byId[w.id].awaitedBy.push({ id: it.id, reason: w.reason || "" });
+      }
+    });
+  });
+
+  function cpOf(modId) {
+    return Object.values(byId).filter((it) => it.kind === "checkpoint" && it.module === modId).sort((a, b) => a.number - b.number);
+  }
+  function modCurrent(modId) {
+    const list = cpOf(modId);
+    return list.find((c) => c.status === "building") || list.find((c) => c.status !== "verified");
+  }
+  function isDone(it) { return it.status === "verified"; }
+
+  function expandGateCps(gate, seen) {
+    const used = seen || new Set();
+    if (!gate || used.has(gate.id)) { return []; }
+    used.add(gate.id);
+    const out = [];
+    (gate.waits || []).forEach((w) => {
+      const target = byId[w.id];
+      if (!target) { return; }
+      if (target.kind === "checkpoint") { out.push(target); }
+      else { expandGateCps(target, used).forEach((c) => { if (!out.includes(c)) { out.push(c); } }); }
+    });
+    return out;
+  }
+
+  function deriveGatePhase(gate) {
+    const cps = expandGateCps(gate);
+    const open = cps.filter((c) => !isDone(c));
+    if (!open.length) { return "delivery"; }
+    if (open.some((c) => c.phase === "implementation" || c.phase === "testing" || c.status === "building")) {
+      return open.every((c) => c.phase === "testing") ? "testing" : "implementation";
+    }
+    return "planning";
+  }
+
+  function transitiveChain(anchorId) {
+    if (!anchorId || !byId[anchorId]) { return null; }
+    const up = new Set(), down = new Set();
+    const walkUp = (id) => {
+      (CP_WAITS[id] || []).forEach((w) => {
+        if (!up.has(w.id)) { up.add(w.id); walkUp(w.id); }
+      });
+    };
+    const walkDown = (id) => {
+      const it = byId[id];
+      if (!it) { return; }
+      it.awaitedBy.forEach((a) => {
+        const target = byId[a.id];
+        if (target && target.kind === "checkpoint" && !down.has(a.id)) {
+          down.add(a.id);
+          walkDown(a.id);
+        }
+      });
+    };
+    walkUp(anchorId);
+    walkDown(anchorId);
+    return { anchor: anchorId, up, down };
+  }
+
+  /* ---- UI State ---- */
+  const state = {
+    option: "A",
+    dataset: "connected",
+    theme: "dark",
+    notesOpen: false,
+    menuOpen: false,
+    selectedId: "",
+    query: "",
+    /* Option A state */
+    foldedGates: new Set(["desktop-v0-1-plus"]),
+    expandedMods: new Set(),
+    /* Option B state */
+    waveFilter: "all",
+    moduleFilter: "all",
+    hideDone: false,
+    highlightChains: true,
+    hoverId: "",
+    focusChainId: "",
+    /* Option C state */
+    cWaveFilter: "desktop-v0-1-0",
+    cModuleFilter: "all",
+    cIncludeDone: true,
+    cTraceId: ""
+  };
+
+  /* ---- DOM helpers & pmo SVG symbols ---- */
+  const NS = document.getElementById("blank").namespaceURI;
+  function h(tag, attrs) {
+    const el = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach((k) => {
+        const v = attrs[k];
+        if (v == null || v === false) { return; }
+        if (k === "text") { el.textContent = v; }
+        else if (k.startsWith("on") && typeof v === "function") { el.addEventListener(k.slice(2).toLowerCase(), v); }
+        else { el.setAttribute(k, v === true ? "" : String(v)); }
+      });
+    }
+    for (let i = 2; i < arguments.length; i++) { add(el, arguments[i]); }
+    return el;
+  }
+  function add(parent, node) {
+    if (node == null || node === false) { return; }
+    if (Array.isArray(node)) { node.forEach((n) => add(parent, n)); }
+    else if (typeof node === "string" || typeof node === "number") { parent.appendChild(document.createTextNode(String(node))); }
+    else { parent.appendChild(node); }
+  }
+  function clear(el) { while (el.firstChild) { el.removeChild(el.firstChild); } }
+
+  function svgEl(tag, attrs) {
+    const e = document.createElementNS(NS, tag);
+    if (attrs) { Object.keys(attrs).forEach((k) => e.setAttribute(k, String(attrs[k]))); }
+    return e;
+  }
+  const SOLID = { fill: "currentColor", stroke: "none" };
+  const ICON_DEFS = {
+    roadmap: [["circle", { cx: 3.6, cy: 12.4, r: 1.6 }], ["circle", { cx: 12.4, cy: 3.6, r: 1.6 }], ["path", { d: "M5.2 12.4H10a2.2 2.2 0 0 0 0-4.4H6a2.2 2.2 0 0 1 0-4.4h4.8" }]],
+    goals: [["circle", { cx: 8, cy: 8, r: 5.75 }], ["circle", { cx: 8, cy: 8, r: 2.6 }], ["circle", Object.assign({ cx: 8, cy: 8, r: 0.6 }, SOLID)]],
+    features: [["path", { d: "M8 2.5l5.5 3-5.5 3-5.5-3z" }], ["path", { d: "M2.5 9.5l5.5 3 5.5-3" }]],
+    tasks: [["path", { d: "M2.5 4.6l1.3 1.3 2.2-2.6M2.5 11.1l1.3 1.3L6 9.8M8.8 4.8h4.7M8.8 11.3h4.7" }]],
+    issues: [["circle", { cx: 8, cy: 8, r: 5.75 }], ["path", { d: "M8 5v3.4M8 10.9h.01" }]],
+    decisions: [["path", { d: "M8 14V9.2M8 9.2L4 5.2V2.6M2.2 4.4L4 2.6l1.8 1.8" }], ["path", { d: "M8 9.2l4-4V2.6", opacity: 0.45 }]],
+    designs: [["path", { d: "M2.3 10.4l8.1-8.1 3.3 3.3-8.1 8.1zM5 7.7l1.4 1.4M7.1 5.6l1.9 1.9" }]],
+    uiux: [["rect", { x: 2, y: 3, width: 12, height: 10, rx: 1.5 }], ["path", { d: "M2 6.2h12M6.2 6.2V13" }]],
+    docs: [["path", { d: "M4 2.5h5l3 3v8H4z" }], ["path", { d: "M9 2.5v3h3M6.2 9h3.6M6.2 11.3h3.6" }]],
+    chevron: [["path", { d: "M4 6l4 4 4-4" }]],
+    search: [["circle", { cx: 7, cy: 7, r: 4.25 }], ["path", { d: "M10.2 10.2l3.3 3.3" }]],
+    sun: [["circle", { cx: 8, cy: 8, r: 2.75 }], ["path", { d: "M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1" }]],
+    moon: [["path", { d: "M13.2 9.6A5.6 5.6 0 1 1 6.4 2.8a4.5 4.5 0 0 0 6.8 6.8z" }]],
+    gate: [["path", { d: "M3.7 3H1.8v10h1.9M12.3 3h1.9v10h-1.9" }], ["rect", Object.assign({ x: 5.5, y: 5.5, width: 5, height: 5, rx: 1.5 }, SOLID)]],
+    tag: [["path", { d: "M2.5 2.5h5.2l5.8 5.8-5.2 5.2-5.8-5.8z" }], ["path", { d: "M5.4 5.4h.01" }]],
+    arrowRight: [["path", { d: "M3 8h10M9 4l4 4-4 4" }]]
+  };
+  function icon(name, cls) {
+    const s = svgEl("svg", { viewBox: "0 0 16 16", width: 16, height: 16, class: "icon" + (cls ? " " + cls : ""), "aria-hidden": "true" });
+    (ICON_DEFS[name] || []).forEach((d) => s.appendChild(svgEl(d[0], d[1])));
+    return s;
+  }
+  function ring(done, total, size) {
+    const s = svgEl("svg", { viewBox: "0 0 " + size + " " + size, width: size, height: size, class: "ring", fill: "none", "stroke-width": 1.6, "aria-hidden": "true" });
+    const part = total ? done / total : 0;
+    const edge = { x: 1, y: 1, width: size - 2, height: size - 2, rx: size * 0.27, pathLength: 1 };
+    s.appendChild(svgEl("rect", Object.assign({ class: "ring-track" }, edge)));
+    if (done > 0) {
+      s.appendChild(svgEl("rect", Object.assign({ class: "ring-arc", "stroke-dasharray": part + " 1" }, edge)));
+    }
+    return s;
+  }
+
+  function cpSquare(cp, mini) {
+    const past = cp.status === "verified";
+    const aim = cp.status === "building" || (!past && modCurrent(cp.module) === cp);
+    return h("span", { class: "twig-node" + (past ? " is-past" : "") + (aim && !past ? " is-aim" : "") + (mini ? " is-mini" : ""), text: cp.number });
+  }
+
+  function phaseMark(phase, shippedBy, withWord) {
+    if (phase === "delivered" && shippedBy) {
+      return h("span", { class: "tag-badge", title: PHASE_LABEL.delivered + " (" + shippedBy + ")" }, icon("tag"), shippedBy);
+    }
+    const at = Math.max(0, PHASES.slice(0, 4).indexOf(phase === "delivered" ? "delivery" : phase));
+    return h("span", { class: "phase", "data-phase": phase, title: PHASE_LABEL[phase] || phase },
+      [0, 1, 2, 3].map((i) => h("span", { class: "pip" + (i <= at ? " is-on" : "") })),
+      withWord ? h("span", { class: "phase-word", text: PHASE_LABEL[phase] || phase }) : null);
+  }
+
+  function waitChips(it, opts) {
+    if (state.dataset !== "connected") { return null; }
+    const showIn = opts && opts.showIncoming;
+    const waits = (it.waits || []).filter((w) => byId[w.id] && byId[w.id].kind === "checkpoint");
+    const awaited = showIn ? (it.awaitedBy || []).filter((a) => byId[a.id] && byId[a.id].kind === "checkpoint") : [];
+    if (!waits.length && !awaited.length) { return null; }
+    const chain = transitiveChain(state.focusChainId || state.cTraceId || state.hoverId);
+    return h("span", { class: "wait-chips" },
+      waits.map((w) => {
+        const dst = byId[w.id];
+        const lit = chain && (chain.up.has(dst.id) || chain.anchor === it.id);
+        return h("button", {
+          type: "button",
+          class: "b2-chip" + (isDone(dst) ? " is-done" : " is-open-wait") + (lit ? " is-lit" : ""),
+          title: "前置等待：" + modById[dst.module].title + " · " + dst.title + (w.reason ? " (" + w.reason + ")" : ""),
+          onClick: (e) => { e.stopPropagation(); openItem(dst.id); }
+        }, "← " + modShort[dst.module] + " " + dst.number);
+      }),
+      awaited.map((a) => {
+        const dst = byId[a.id];
+        const lit = chain && (chain.down.has(dst.id) || chain.anchor === it.id);
+        return h("button", {
+          type: "button",
+          class: "b2-chip" + (lit ? " is-lit" : ""),
+          title: "下游等待它：" + modById[dst.module].title + " · " + dst.title,
+          onClick: (e) => { e.stopPropagation(); openItem(dst.id); }
+        }, "→ " + modShort[dst.module] + " " + dst.number);
+      })
+    );
+  }
+
+  function matchesQuery(it) {
+    const q = state.query.trim().toLowerCase();
+    if (!q) { return true; }
+    const mod = modById[it.module];
+    const hay = [it.title, it.summary || "", mod ? mod.title : "", String(it.number || "")].join(" ").toLowerCase();
+    return q.split(/\s+/).every((part) => hay.includes(part));
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(showToast.t);
+    showToast.t = setTimeout(() => { el.hidden = true; }, 2200);
+  }
+
+  function openItem(id) {
+    state.selectedId = state.selectedId === id ? "" : id;
+    if (state.option === "B" && state.highlightChains && byId[state.selectedId] && byId[state.selectedId].kind === "checkpoint") {
+      state.focusChainId = state.selectedId;
+    } else if (!state.selectedId) {
+      state.focusChainId = "";
+    }
+    render();
+  }
+
+  /* ---- Top Bar ---- */
+  function renderTop() {
+    const top = document.getElementById("top");
+    clear(top);
+    const level = h("div", { class: "level" },
+      h("button", {
+        type: "button",
+        class: "top-name",
+        onClick: () => { state.menuOpen = !state.menuOpen; renderTop(); }
+      }, "gotato"),
+      h("button", {
+        type: "button",
+        class: "level-open",
+        "aria-expanded": String(state.menuOpen),
+        "aria-label": "切换项目或模块视角",
+        onClick: (e) => { e.stopPropagation(); state.menuOpen = !state.menuOpen; renderTop(); }
+      }, icon("chevron")),
+      state.menuOpen ? h("div", { class: "level-menu", role: "menu" },
+        h("button", {
+          type: "button",
+          class: "menu-item",
+          "aria-current": "true",
+          onClick: () => { state.menuOpen = false; renderTop(); }
+        }, ring(state.dataset === "connected" ? 0 : 0, 2, 16), h("span", { text: "gotato (全项目跨模块)" }), h("span", { class: "ties-count", text: state.dataset === "connected" ? "2 发布" : "5 模块" })),
+        MODULES.map((m) => {
+          const cps = cpOf(m.id);
+          const done = cps.filter(isDone).length;
+          return h("button", {
+            type: "button",
+            class: "menu-item",
+            onClick: () => {
+              state.menuOpen = false;
+              renderTop();
+              showToast("实际看板中将进入「" + m.title + "」单模块路线图；当前原型专注于跨模块首页对比。");
+            }
+          }, ring(done, cps.length, 16), h("span", { text: m.title }), h("span", { class: "ties-count", text: done + "/" + cps.length }));
+        })
+      ) : null
+    );
+
+    const panels = [
+      ["roadmap", "Roadmap"], ["goals", "Goals"], ["features", "Features"], ["tasks", "Tasks"],
+      ["issues", "Issues"], ["decisions", "Decisions"], ["designs", "Designs"], ["uiux", "UI/UX"], ["docs", "Docs"]
+    ];
+    const nav = h("nav", { class: "top-nav" }, panels.map(([k, label]) =>
+      h("button", {
+        type: "button",
+        class: "tab",
+        "aria-current": k === "roadmap" ? "page" : null,
+        onClick: () => { if (k !== "roadmap") { showToast("当前原型展示「Roadmap」跨模块页面的三种视觉方案"); } }
+      }, icon(k), label)
+    ));
+
+    const searchInput = h("input", {
+      class: "search-box",
+      type: "search",
+      value: state.query,
+      placeholder: "搜索模块或检查点",
+      "aria-label": "搜索模块或检查点",
+      onInput: (e) => { state.query = e.target.value; renderBody(); }
+    });
+    const search = h("label", { class: "search" }, icon("search", "search-icon"), searchInput, h("kbd", { class: "search-key", text: "/" }));
+
+    const themeBtn = h("button", {
+      type: "button",
+      class: "top-theme",
+      title: "切换明暗主题",
+      "aria-label": "切换明暗主题",
+      onClick: toggleTheme
+    }, icon("sun", "theme-sun"), icon("moon", "theme-moon"));
+
+    add(top, [level, nav, search, themeBtn]);
+  }
+
+  /* ---- Aligned Module Overview (shared by Option A bottom + Fallback State) ---- */
+  function renderModuleOverview(withHeader) {
+    const visibleMods = MODULES.filter((m) => !state.query.trim() || matchesQuery({ module: m.id, title: m.title }) || cpOf(m.id).some(matchesQuery));
+    if (!visibleMods.length) { return null; }
+
+    return h("div", null,
+      withHeader ? h("div", { class: "section-head", id: "sec-modules" },
+        h("span", { text: visibleMods.length + " 个模块" }),
+        h("span", { text: state.dataset === "connected" ? "含当前推进检查点 · 阶段条 · 跨模块前置等待" : "兜底态：模块列表已按列对齐并补齐阶段条（不再被宽屏拉穿）" })
+      ) : null,
+      h("div", { class: "mod-table" }, visibleMods.map((m) => {
+        const cps = cpOf(m.id);
+        const done = cps.filter(isDone).length;
+        const building = cps.filter((c) => c.status === "building");
+        const nextAgreed = cps.find((c) => c.status === "agreed");
+        const primary = building[0] || nextAgreed || cps[cps.length - 1];
+        const extraOpen = cps.filter((c) => !isDone(c) && c !== primary);
+        const expanded = state.expandedMods.has(m.id);
+        const activeWaitIds = state.dataset === "connected" && primary ? primary.waits.filter((w) => byId[w.id] && byId[w.id].kind === "checkpoint") : [];
+
+        return h("div", { class: "mod-entry" },
+          h("div", { class: "mod-grid" },
+            h("div", { class: "mod-ident" },
+              ring(done, cps.length, 16),
+              h("span", { class: "mod-title", text: m.title })
+            ),
+            h("div", { class: "mod-active" },
+              primary ? h("button", {
+                type: "button",
+                class: "mod-cp-link",
+                onClick: () => openItem(primary.id)
+              }, cpSquare(primary), h("span", { class: "mod-cp-name", text: primary.title })) : null,
+              extraOpen.length ? h("button", {
+                type: "button",
+                class: "more-pill",
+                onClick: () => {
+                  if (expanded) { state.expandedMods.delete(m.id); } else { state.expandedMods.add(m.id); }
+                  renderBody();
+                }
+              }, expanded ? "收起其它 " + extraOpen.length + " 个" : "+" + extraOpen.length + " 个待推进") : null,
+              activeWaitIds.length ? waitChips(primary) : null
+            ),
+            h("div", { class: "mod-col-phase" },
+              primary ? phaseMark(primary.phase, primary.shippedBy, false) : null,
+              primary && primary.total ? h("span", { class: "ratio-num", text: primary.done + "/" + primary.total }) : h("span", { class: "ratio-num", text: "—" })
+            ),
+            h("div", { class: "mod-total", text: done + " of " + cps.length })
+          ),
+          expanded ? h("div", { class: "mod-sublist" }, extraOpen.map((cp) =>
+            h("button", {
+              type: "button",
+              class: "mod-subrow",
+              "aria-current": state.selectedId === cp.id ? "true" : null,
+              onClick: () => openItem(cp.id)
+            },
+              cpSquare(cp, true),
+              h("span", { class: "row-title", text: cp.title }),
+              waitChips(cp),
+              h("span", { class: "twig-right" },
+                cp.total ? h("span", { class: "ratio-num", text: cp.done + "/" + cp.total }) : null,
+                phaseMark(cp.phase, cp.shippedBy, false)
+              )
+            )
+          )) : null
+        );
+      }))
+    );
+  }
+
+  /* ---- Option A: Stage Tree + Aligned Module Overview ---- */
+  function renderOptionA(mid) {
+    const primaryGates = state.dataset === "connected" ? [byId["desktop-v0-1-0"], byId["desktop-v0-1-plus"]] : [];
+    const body = h("div", { class: primaryGates.length ? "" : "body-bounded" });
+
+    if (!primaryGates.length) {
+      add(body, [
+        h("div", { class: "chain-banner" },
+          h("span", { text: "当前项目未设置跨模块里程碑或发布；首页自动转为对齐的模块推进总览，展示各模块活跃检查点、阶段与前置依赖。" })
+        ),
+        renderModuleOverview(true)
+      ]);
+      mid.appendChild(body);
+      return;
+    }
+
+    const shell = h("div", { class: "with-contents" });
+    const toc = h("aside", { class: "contents" },
+      h("p", { class: "contents-label", text: "跨模块阶段" }),
+      primaryGates.map((g) => {
+        const leaf = expandGateCps(g);
+        const done = leaf.filter(isDone).length;
+        return h("button", {
+          type: "button",
+          class: "toc-item",
+          "aria-current": state.selectedId === g.id ? "true" : null,
+          onClick: () => openItem(g.id)
+        }, icon("tag"), h("span", { class: "toc-name", text: g.title }), h("span", { class: "toc-count", text: done + "/" + leaf.length }));
+      }),
+      h("button", {
+        type: "button",
+        class: "toc-item",
+        onClick: () => {
+          const el = document.getElementById("sec-modules");
+          if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+        }
+      }, icon("roadmap"), h("span", { class: "toc-name", text: "各模块总览" }), h("span", { class: "toc-count", text: MODULES.length }))
+    );
+
+    const line = h("div", { class: "line-wrap" },
+      h("div", { class: "line" }, primaryGates.map((g, idx) => {
+        const leaf = expandGateCps(g);
+        const done = leaf.filter(isDone).length;
+        const end = idx === primaryGates.length - 1;
+        const aim = idx === 0;
+        return h("div", { class: "leg" + (aim ? " is-aim" : "") + (end ? " is-end" : "") },
+          h("div", { class: "run" },
+            h("button", {
+              type: "button",
+              class: "held" + (aim ? " is-aim" : ""),
+              onClick: () => openItem(g.id)
+            }, h("span", { class: "held-in" })),
+            end ? null : h("span", { class: "way-on" })
+          ),
+          h("div", { class: "leg-meta" },
+            h("button", { type: "button", class: "leg-name", onClick: () => openItem(g.id) }, g.title),
+            h("span", { class: "leg-frac", text: done + "/" + leaf.length }),
+            phaseMark(deriveGatePhase(g), null, false)
+          )
+        );
+      }))
+    );
+
+    const renderBranches = (waitsList, shut) => {
+      const subGates = waitsList.map((w) => byId[w.id]).filter((x) => x && x.kind !== "checkpoint");
+      const cps = waitsList.map((w) => byId[w.id]).filter((x) => x && x.kind === "checkpoint" && matchesQuery(x));
+      const grouped = MODULES.map((m) => ({ mod: m, items: cps.filter((c) => c.module === m.id) })).filter((g) => g.items.length);
+
+      if (shut) {
+        const allLeaf = [];
+        subGates.forEach((sg) => expandGateCps(sg).forEach((c) => allLeaf.push(c)));
+        cps.forEach((c) => allLeaf.push(c));
+        const modParts = MODULES.map((m) => ({ mod: m, items: allLeaf.filter((c) => c.module === m.id) })).filter((g) => g.items.length);
+        return h("div", { class: "branch-row" }, modParts.map((p) => {
+          const d = p.items.filter(isDone).length;
+          return h("span", { class: "branch-name" }, ring(d, p.items.length, 15), p.mod.title, h("span", { class: "ties-count", text: d + " of " + p.items.length }));
+        }));
+      }
+
+      return [
+        subGates.map((sg) => {
+          const sgLeaf = expandGateCps(sg);
+          const sgDone = sgLeaf.filter(isDone).length;
+          const sgShut = state.foldedGates.has(sg.id);
+          return h("div", { class: "subgate-wrap" },
+            h("div", { class: "subgate-head", "aria-current": state.selectedId === sg.id ? "true" : null },
+              h("button", { type: "button", class: "gate-title", onClick: () => openItem(sg.id) }, icon("tag"), " ", sg.title),
+              h("span", { class: "gate-summary", text: sg.summary }),
+              h("span", { class: "gate-line" }),
+              h("span", { class: "gate-meta" },
+                phaseMark(deriveGatePhase(sg), null, false),
+                h("span", { text: sgDone + " of " + sgLeaf.length })
+              ),
+              h("button", {
+                type: "button",
+                class: "fold-btn" + (sgShut ? " is-folded" : ""),
+                onClick: () => { if (sgShut) { state.foldedGates.delete(sg.id); } else { state.foldedGates.add(sg.id); } renderBody(); }
+              }, icon("chevron"))
+            ),
+            renderBranches(sg.waits, sgShut)
+          );
+        }),
+        grouped.map((g) => {
+          const d = g.items.filter(isDone).length;
+          return h("div", { class: "branch" },
+            h("div", { class: "branch-name" }, ring(d, g.items.length, 16), g.mod.title, h("span", { class: "ties-count", text: d + " of " + g.items.length })),
+            h("div", { class: "twigs" }, g.items.map((cp) =>
+              h("div", {
+                class: "twig-row" + (isDone(cp) ? " is-done" : ""),
+                "aria-current": state.selectedId === cp.id ? "true" : null,
+                onClick: () => openItem(cp.id)
+              },
+                cpSquare(cp),
+                h("span", { class: "row-title", text: cp.title }),
+                waitChips(cp),
+                h("span", { class: "twig-right" },
+                  cp.total ? h("span", { class: "ratio-num", text: cp.done + "/" + cp.total }) : null,
+                  phaseMark(cp.phase, cp.shippedBy, false)
+                )
+              )
+            ))
+          );
+        })
+      ];
+    };
+
+    const road = h("div", { class: "road" }, primaryGates.map((g) => {
+      const leaf = expandGateCps(g);
+      const done = leaf.filter(isDone).length;
+      const shut = state.foldedGates.has(g.id) && !state.query.trim();
+      return h("section", { class: "stop" },
+        h("span", { class: "stop-node" }, icon("gate", "gate-mark")),
+        h("div", { class: "gate-head", "aria-current": state.selectedId === g.id ? "true" : null },
+          h("button", { type: "button", class: "gate-title", onClick: () => openItem(g.id) }, g.title),
+          h("span", { class: "gate-summary", text: g.summary }),
+          h("span", { class: "gate-line" }),
+          h("span", { class: "gate-meta" },
+            phaseMark(deriveGatePhase(g), null, false),
+            h("span", { text: done + " of " + leaf.length })
+          ),
+          h("button", {
+            type: "button",
+            class: "fold-btn" + (shut ? " is-folded" : ""),
+            onClick: () => { if (shut) { state.foldedGates.delete(g.id); } else { state.foldedGates.add(g.id); } renderBody(); }
+          }, icon("chevron"))
+        ),
+        renderBranches(g.waits, shut)
+      );
+    }));
+
+    add(body, [line, road, renderModuleOverview(true), renderFoot()]);
+    add(shell, [toc, body]);
+    mid.appendChild(shell);
+  }
+
+  /* ---- Option B: Cross-Module Waves + Hover/Click Dependency Highlight ---- */
+  function renderOptionB(mid) {
+    const isConnected = state.dataset === "connected";
+    const waves = isConnected ? [byId["desktop-v0-1-0"], byId["desktop-v0-1-plus"]] : [];
+    const activeChain = state.highlightChains ? transitiveChain(state.focusChainId || state.hoverId) : null;
+
+    const shell = h("div", { class: "b2-shell" + (activeChain ? " has-focus" : "") });
+
+    const rail = h("aside", { class: "b2-rail" },
+      isConnected ? h("div", { class: "b2-rail-section" },
+        h("p", { class: "b2-label", text: "发布波次" }),
+        h("button", {
+          type: "button",
+          class: "b2-filter",
+          "aria-pressed": String(state.waveFilter === "all"),
+          onClick: () => { state.waveFilter = "all"; renderBody(); }
+        }, h("span", { text: "全部波次" }), h("span", { class: "b2-count", text: waves.length })),
+        waves.map((w) => {
+          const leaf = expandGateCps(w);
+          const done = leaf.filter(isDone).length;
+          return h("button", {
+            type: "button",
+            class: "b2-filter",
+            "aria-pressed": String(state.waveFilter === w.id),
+            onClick: () => { state.waveFilter = w.id; renderBody(); }
+          }, icon("tag"), h("span", { text: w.title }), h("span", { class: "b2-count", text: done + "/" + leaf.length }));
+        })
+      ) : null,
+
+      h("div", { class: "b2-rail-section" },
+        h("p", { class: "b2-label", text: "按模块聚焦" }),
+        h("button", {
+          type: "button",
+          class: "b2-filter",
+          "aria-pressed": String(state.moduleFilter === "all"),
+          onClick: () => { state.moduleFilter = "all"; renderBody(); }
+        }, h("span", { text: "全部模块" }), h("span", { class: "b2-count", text: MODULES.length })),
+        MODULES.map((m) => {
+          const cps = cpOf(m.id);
+          const done = cps.filter(isDone).length;
+          return h("button", {
+            type: "button",
+            class: "b2-filter",
+            "aria-pressed": String(state.moduleFilter === m.id),
+            onClick: () => { state.moduleFilter = state.moduleFilter === m.id ? "all" : m.id; renderBody(); }
+          }, ring(done, cps.length, 15), h("span", { text: m.title }), h("span", { class: "b2-count", text: done + "/" + cps.length }));
+        })
+      ),
+
+      h("div", { class: "b2-rail-section" },
+        h("p", { class: "b2-label", text: "显示开关" }),
+        h("button", {
+          type: "button",
+          class: "rail-toggle",
+          "aria-pressed": String(state.hideDone),
+          onClick: () => { state.hideDone = !state.hideDone; renderBody(); }
+        }, h("span", { text: "隐藏已完成检查点" }), h("span", { class: "toggle-dot" })),
+        isConnected ? h("button", {
+          type: "button",
+          class: "rail-toggle",
+          "aria-pressed": String(state.highlightChains),
+          onClick: () => { state.highlightChains = !state.highlightChains; state.focusChainId = ""; renderBody(); }
+        }, h("span", { text: "悬停/点击高亮依赖链" }), h("span", { class: "toggle-dot" })) : null
+      )
+    );
+
+    const main = h("div", { style: "min-width:0;" });
+
+    if (isConnected) {
+      const bannerMsg = activeChain
+        ? "已高亮完整跨模块依赖链：" + byId[activeChain.anchor].title + "（上游 " + activeChain.up.size + " 项 · 下游 " + activeChain.down.size + " 项）"
+        : "提示：把鼠标悬停或点击任意检查点及其前置标签，可跨模块高亮整条上下游依赖链。";
+      main.appendChild(h("div", { class: "chain-banner" },
+        h("span", { text: bannerMsg }),
+        state.focusChainId ? h("button", {
+          type: "button",
+          class: "proto-pill",
+          onClick: () => { state.focusChainId = ""; renderBody(); }
+        }, "清除锁定") : null
+      ));
+    } else {
+      main.appendChild(h("div", { class: "chain-banner" },
+        h("span", { text: "无跨模块波次时，直接以等宽模块泳道铺开各模块检查点，保留阶段条与过滤能力。" })
+      ));
+    }
+
+    const groups = isConnected
+      ? waves.filter((w) => state.waveFilter === "all" || state.waveFilter === w.id).map((w) => {
+          const allCps = expandGateCps(w);
+          const subGate = (w.waits || []).map((x) => byId[x.id]).find((x) => x && x.kind !== "checkpoint");
+          return { key: w.id, gate: w, subGate, title: w.title, summary: w.summary, cps: allCps };
+        })
+      : [{
+          key: "all-modules",
+          gate: null,
+          title: "所有模块路线总览",
+          summary: "按模块对齐展示当前各检查点及所处阶段",
+          cps: MODULES.flatMap((m) => cpOf(m.id))
+        }];
+
+    const renderCpRow = (cp) => {
+      let cls = "cp-line" + (isDone(cp) ? " is-done" : "");
+      if (activeChain) {
+        if (activeChain.anchor === cp.id) { cls += " is-anchor"; }
+        else if (activeChain.up.has(cp.id)) { cls += " is-upstream"; }
+        else if (activeChain.down.has(cp.id)) { cls += " is-downstream"; }
+        else { cls += " is-dim"; }
+      }
+      return h("div", {
+        class: cls,
+        "aria-current": state.selectedId === cp.id ? "true" : null,
+        onMouseEnter: () => { if (state.highlightChains && !state.focusChainId && state.hoverId !== cp.id) { state.hoverId = cp.id; applyFocusClasses(); } },
+        onMouseLeave: () => { if (state.highlightChains && !state.focusChainId && state.hoverId) { state.hoverId = ""; applyFocusClasses(); } },
+        onClick: () => openItem(cp.id),
+        "data-cp": cp.id
+      },
+        h("div", { class: "cp-main" },
+          cpSquare(cp),
+          h("span", { class: "cp-title", text: cp.title }),
+          waitChips(cp, { showIncoming: true })
+        ),
+        h("div", { class: "cp-right" },
+          cp.total ? h("span", { class: "ratio-num", text: cp.done + "/" + cp.total }) : null,
+          phaseMark(cp.phase, cp.shippedBy, false)
+        )
+      );
+    };
+
+    groups.forEach((grp) => {
+      const doneTotal = grp.cps.filter(isDone).length;
+      const lanes = MODULES.map((m) => {
+        const modCps = grp.cps.filter((c) => c.module === m.id && matchesQuery(c) && (!state.hideDone || !isDone(c)));
+        const allInWave = grp.cps.filter((c) => c.module === m.id);
+        return { mod: m, shown: modCps, allInWave };
+      }).filter((l) => {
+        if (!l.shown.length) { return false; }
+        if (state.moduleFilter === "all") { return true; }
+        if (l.mod.id === state.moduleFilter) { return true; }
+        /* When filtering by a module, keep other modules visible if they hold connected checkpoints */
+        return isConnected && l.shown.some((c) => {
+          const focusedModCps = cpOf(state.moduleFilter).map((x) => x.id);
+          return (CP_WAITS[c.id] || []).some((w) => focusedModCps.includes(w.id)) ||
+            c.awaitedBy.some((a) => focusedModCps.includes(a.id));
+        });
+      });
+
+      const subTag = grp.subGate ? h("span", { class: "wave-chain-pill" }, grp.subGate.title + " → " + grp.title) : null;
+      const box = h("section", { class: "wave-box" },
+        h("div", { class: "wave-head" },
+          grp.gate ? h("button", { type: "button", class: "wave-title-link", onClick: () => openItem(grp.gate.id) }, icon("tag"), grp.title)
+            : h("span", { class: "wave-title-link" }, icon("roadmap"), grp.title),
+          subTag,
+          h("span", { class: "gate-summary", text: grp.summary }),
+          h("div", { class: "wave-right" },
+            grp.gate ? phaseMark(deriveGatePhase(grp.gate), null, false) : null,
+            h("span", { text: doneTotal + " of " + grp.cps.length + " CPs" })
+          )
+        ),
+        h("div", { class: "wave-lanes" }, lanes.map((l) => {
+          const lDone = l.allInWave.filter(isDone).length;
+          const dimLane = state.moduleFilter !== "all" && l.mod.id !== state.moduleFilter;
+          const viaSub = grp.subGate && (grp.subGate.waits || []).some((w) => byId[w.id] && byId[w.id].module === l.mod.id);
+          return h("div", { class: "lane" + (dimLane ? " is-dim-lane" : "") },
+            h("div", { class: "lane-mod" },
+              h("div", { class: "lane-mod-top" }, ring(lDone, l.allInWave.length, 15), h("span", { text: l.mod.title })),
+              h("div", { class: "lane-mod-sub", text: (viaSub ? "经 " + grp.subGate.title + " · " : "") + lDone + " of " + l.allInWave.length })
+            ),
+            h("div", { class: "lane-cps" }, l.shown.map(renderCpRow))
+          );
+        }))
+      );
+      main.appendChild(box);
+    });
+
+    main.appendChild(renderFoot());
+    add(shell, [rail, main]);
+    mid.appendChild(shell);
+  }
+
+  /* Lightweight in-place highlight update for Option B hover without rebuilding DOM */
+  function applyFocusClasses() {
+    const shell = document.querySelector(".b2-shell");
+    if (!shell) { return; }
+    const chain = state.highlightChains ? transitiveChain(state.focusChainId || state.hoverId) : null;
+    shell.classList.toggle("has-focus", !!chain);
+    shell.querySelectorAll("[data-cp]").forEach((row) => {
+      const id = row.getAttribute("data-cp");
+      row.classList.remove("is-dim", "is-anchor", "is-upstream", "is-downstream");
+      if (!chain) { return; }
+      if (chain.anchor === id) { row.classList.add("is-anchor"); }
+      else if (chain.up.has(id)) { row.classList.add("is-upstream"); }
+      else if (chain.down.has(id)) { row.classList.add("is-downstream"); }
+      else { row.classList.add("is-dim"); }
+    });
+  }
+
+  /* ---- Option C: Phase Columns + Chain Focus ---- */
+  function renderOptionC(mid) {
+    const isConnected = state.dataset === "connected";
+    const wrap = h("div", { class: "body-wide" });
+
+    let sourceCps = MODULES.flatMap((m) => cpOf(m.id));
+    if (isConnected && state.cWaveFilter !== "all" && byId[state.cWaveFilter]) {
+      sourceCps = expandGateCps(byId[state.cWaveFilter]);
+    }
+    if (state.cModuleFilter !== "all") {
+      sourceCps = sourceCps.filter((c) => c.module === state.cModuleFilter);
+    }
+    sourceCps = sourceCps.filter(matchesQuery);
+    if (!state.cIncludeDone) {
+      sourceCps = sourceCps.filter((c) => !isDone(c));
+    }
+
+    const controls = h("div", { class: "c-controls" });
+    if (isConnected) {
+      add(controls, h("div", { class: "pill-group" },
+        [["desktop-v0-1-0", "Desktop v0.1.0"], ["desktop-v0-1-plus", "Desktop v0.1.+"], ["all", "全部波次"]].map(([val, lbl]) =>
+          h("button", {
+            type: "button",
+            class: "pill-choice",
+            "aria-pressed": String(state.cWaveFilter === val),
+            onClick: () => { state.cWaveFilter = val; renderBody(); }
+          }, lbl)
+        )
+      ));
+    }
+    add(controls, h("div", { class: "pill-group" },
+      [{ id: "all", title: "全部模块" }].concat(MODULES).map((m) =>
+        h("button", {
+          type: "button",
+          class: "pill-choice",
+          "aria-pressed": String(state.cModuleFilter === m.id),
+          onClick: () => { state.cModuleFilter = m.id; renderBody(); }
+        }, m.title)
+      )
+    ));
+    add(controls, h("button", {
+      type: "button",
+      class: "pill-choice",
+      "aria-pressed": String(state.cIncludeDone),
+      onClick: () => { state.cIncludeDone = !state.cIncludeDone; renderBody(); }
+    }, state.cIncludeDone ? "包含已交付检查点" : "仅看未完成检查点"));
+    if (state.cTraceId) {
+      add(controls, h("button", {
+        type: "button",
+        class: "proto-pill",
+        onClick: () => { state.cTraceId = ""; renderBody(); }
+      }, "退出链路追踪"));
+    }
+
+    const cols = [
+      { key: "planning", title: "Planning · 规划中", color: "var(--rail)" },
+      { key: "implementation", title: "Implementation · 实现中", color: "var(--building)" },
+      { key: "testing", title: "Testing · 测试验收", color: "var(--claimed)" },
+      { key: "delivery", title: "Delivery · 可交付 / 已发布", color: "var(--verified)" }
+    ];
+    const buckets = Object.fromEntries(cols.map((c) => [c.key, []]));
+    sourceCps.forEach((cp) => {
+      const key = cp.phase === "delivered" ? "delivery" : cp.phase;
+      if (buckets[key]) { buckets[key].push(cp); }
+    });
+
+    const meter = h("div", { class: "meter" },
+      h("div", { class: "meter-bar" }, cols.filter((c) => buckets[c.key].length).map((c) =>
+        h("span", { class: "part", style: "flex-grow:" + buckets[c.key].length + "; color:" + c.color, title: c.title + ": " + buckets[c.key].length })
+      )),
+      h("div", { class: "meter-key" }, cols.map((c) =>
+        h("span", { class: "meter-key-item" }, phaseMark(c.key, null, false), c.title.split(" · ")[1], h("span", { class: "meter-num", text: buckets[c.key].length }))
+      ))
+    );
+
+    const chain = state.cTraceId ? transitiveChain(state.cTraceId) : null;
+    const board = h("div", { class: "phase-board" + (chain ? " has-focus" : "") }, cols.map((c) => {
+      const list = buckets[c.key];
+      return h("section", { class: "pcol" },
+        h("div", { class: "pcol-head" }, phaseMark(c.key, null, false), h("span", { text: c.title.split(" · ")[1] }), h("span", { class: "pcol-count", text: list.length })),
+        h("div", { class: "pcol-cards" }, list.length ? list.map((cp) => {
+          let cls = "pcard";
+          if (chain) {
+            if (chain.anchor === cp.id) { cls += " is-anchor"; }
+            else if (chain.up.has(cp.id)) { cls += " is-upstream"; }
+            else if (chain.down.has(cp.id)) { cls += " is-downstream"; }
+            else { cls += " is-dim"; }
+          }
+          const hasLinks = isConnected && ((cp.waits || []).some((w) => byId[w.id] && byId[w.id].kind === "checkpoint") || cp.awaitedBy.some((a) => byId[a.id] && byId[a.id].kind === "checkpoint"));
+          return h("article", {
+            class: cls,
+            "aria-current": state.selectedId === cp.id ? "true" : null,
+            onClick: () => openItem(cp.id)
+          },
+            h("div", { class: "pcard-top" },
+              h("span", { text: modById[cp.module].title }),
+              cp.total ? h("span", { class: "ratio-num", text: cp.done + "/" + cp.total }) : (cp.shippedBy ? h("span", { class: "tag-badge", text: cp.shippedBy }) : null)
+            ),
+            h("div", { class: "pcard-mid" }, cpSquare(cp, true), h("span", { class: "pcard-title", text: cp.title })),
+            (hasLinks || isConnected) ? h("div", { class: "pcard-foot" },
+              waitChips(cp, { showIncoming: true }),
+              hasLinks ? h("button", {
+                type: "button",
+                class: "trace-btn",
+                "aria-pressed": String(state.cTraceId === cp.id),
+                onClick: (e) => { e.stopPropagation(); state.cTraceId = state.cTraceId === cp.id ? "" : cp.id; renderBody(); }
+              }, state.cTraceId === cp.id ? "追踪中" : "追踪链路") : null
+            ) : null
+          );
+        }) : h("p", { class: "is-quiet", style: "font-size:12.5px;", text: "当前筛选下暂无条目" }))
+      );
+    }));
+
+    add(wrap, [controls, meter, board, renderModuleOverview(true), renderFoot()]);
+    mid.appendChild(wrap);
+  }
+
+  /* ---- Shared Right Inspector with 3-Column Dependency Chain Strip ---- */
+  function renderInspector() {
+    const app = document.getElementById("app");
+    const side = document.getElementById("side");
+    clear(side);
+    const it = state.selectedId ? byId[state.selectedId] : null;
+    app.toggleAttribute("data-open", !!it);
+    if (!it) { return; }
+
+    const mod = modById[it.module];
+    const kindWord = it.kind === "release" ? "跨模块发布" : it.kind === "milestone" ? "里程碑" : "检查点";
+    const upstream = (it.waits || []).map((w) => ({ item: byId[w.id], reason: w.reason })).filter((x) => x.item);
+    const downstream = (it.awaitedBy || []).map((a) => ({ item: byId[a.id], reason: a.reason })).filter((x) => x.item);
+
+    const parentWaves = Object.values(byId).filter((g) => g.kind === "release" && (g.waits || []).some((w) => w.id === it.id));
+
+    const strip = (state.dataset === "connected" || it.kind !== "checkpoint") ? h("div", { class: "nav-strip" },
+      h("div", { class: "nav-column" },
+        h("p", { class: "nav-col-label", text: "上游前置依赖 (" + upstream.length + ")" }),
+        upstream.length ? upstream.map(({ item, reason }) =>
+          h("button", {
+            type: "button",
+            class: "nav-link",
+            onClick: () => openItem(item.id)
+          },
+            item.kind === "checkpoint" ? cpSquare(item, true) : icon("tag"),
+            h("div", null,
+              h("div", { text: item.title }),
+              h("div", { class: "nav-sub", text: modById[item.module].title + (reason ? " · " + reason : "") })
+            )
+          )
+        ) : h("p", { class: "is-quiet", style: "font-size:12.5px;", text: "无前置依赖" })
+      ),
+      h("div", { class: "nav-column" },
+        h("p", { class: "nav-col-label", text: "当前所选" }),
+        h("div", { class: "nav-here" },
+          h("div", { style: "font-weight:600; margin-bottom:4px;", text: (it.number ? "#" + it.number + " " : "") + it.title }),
+          h("div", { class: "nav-sub", text: mod.title + " · " + (STATUS_LABEL[it.status] || it.status) })
+        )
+      ),
+      h("div", { class: "nav-column" },
+        h("p", { class: "nav-col-label", text: "下游等待它 (" + downstream.length + ")" }),
+        downstream.length ? downstream.map(({ item, reason }) =>
+          h("button", {
+            type: "button",
+            class: "nav-link",
+            onClick: () => openItem(item.id)
+          },
+            item.kind === "checkpoint" ? cpSquare(item, true) : icon("tag"),
+            h("div", null,
+              h("div", { text: item.title }),
+              h("div", { class: "nav-sub", text: modById[item.module].title + (reason ? " · " + reason : "") })
+            )
+          )
+        ) : h("p", { class: "is-quiet", style: "font-size:12.5px;", text: "暂无下游直接引用" })
+      )
+    ) : null;
+
+    const gateCps = it.kind !== "checkpoint" ? expandGateCps(it) : null;
+    const gateDone = gateCps ? gateCps.filter(isDone).length : 0;
+
+    add(side, [
+      h("div", { class: "d-top" },
+        h("span", { text: mod.title + " · " + kindWord }),
+        h("button", { type: "button", class: "d-close", onClick: () => { state.selectedId = ""; state.focusChainId = ""; render(); } }, "关闭 Esc")
+      ),
+      h("h2", { class: "d-title", text: (it.number ? it.number + " " : "") + it.title }),
+      h("p", { class: "d-lead", text: it.summary || "" }),
+      strip,
+      h("dl", { class: "facts" },
+        h("dt", { class: "fact-name", text: "阶段" }),
+        h("dd", { class: "fact-value" }, phaseMark(it.kind === "checkpoint" ? it.phase : deriveGatePhase(it), it.shippedBy, true)),
+        h("dt", { class: "fact-name", text: "状态" }),
+        h("dd", { class: "fact-value", text: STATUS_LABEL[it.status] || it.status }),
+        it.kind === "checkpoint" ? [
+          h("dt", { class: "fact-name", text: "交付进度" }),
+          h("dd", { class: "fact-value", text: it.total ? it.done + " of " + it.total + " 项已验证" : "以里程碑/验收目标为准" })
+        ] : [
+          h("dt", { class: "fact-name", text: "收敛范围" }),
+          h("dd", { class: "fact-value", text: gateDone + " of " + gateCps.length + " 个跨模块检查点已完成" })
+        ],
+        parentWaves.length ? [
+          h("dt", { class: "fact-name", text: "所属发布" }),
+          h("dd", { class: "fact-value" }, parentWaves.map((pw) =>
+            h("button", { type: "button", class: "b2-chip", onClick: () => openItem(pw.id) }, icon("tag"), pw.title)
+          ))
+        ] : null
+      ),
+      it.note ? h("div", { class: "d-note" }, h("strong", { text: "进度备注：" }), it.note) : null
+    ]);
+  }
+
+  function renderFoot() {
+    return h("p", { class: "foot" },
+      h("span", { text: "数据取材自 gotato 真实 5 模块结构 · 仅用于跨模块布局与依赖交互对比" }),
+      h("span", { text: "点击任意检查点、版本或前置标签可联动查看上下游依赖链" })
+    );
+  }
+
+  function renderLegend() {
+    const leg = document.getElementById("legend");
+    clear(leg);
+    add(leg, [
+      h("li", { class: "means" }, h("span", { class: "twig-node is-mini is-past", text: "3" }), "已验证检查点"),
+      h("li", { class: "means" }, h("span", { class: "twig-node is-mini is-aim", text: "4" }), "当前推进检查点"),
+      h("li", { class: "means" }, h("span", { class: "twig-node is-mini", text: "7" }), "待开启检查点"),
+      h("li", { class: "means" }, icon("tag"), "跨模块发布 / 里程碑"),
+      h("li", { class: "means" }, phaseMark("implementation", null, false), "4 格推进阶段 (规划 · 实现 · 测试 · 交付)"),
+      state.dataset === "connected" ? h("li", { class: "means" }, h("span", { class: "b2-chip is-open-wait", text: "← Harness 5" }), "跨模块前置依赖") : null
+    ]);
+  }
+
+  function renderBody() {
+    const mid = document.getElementById("mid");
+    clear(mid);
+    if (state.option === "A") { renderOptionA(mid); }
+    else if (state.option === "B") { renderOptionB(mid); }
+    else { renderOptionC(mid); }
+    renderInspector();
+    renderLegend();
+  }
+
+  function render() {
+    renderTop();
+    renderBody();
+  }
+
+  function toggleTheme() {
+    state.theme = state.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = state.theme;
+    document.getElementById("proto-theme-btn").textContent = state.theme === "dark" ? "主题：暗色" : "主题：亮色";
+  }
+
+  /* ---- Wire prototype control strip ---- */
+  document.querySelectorAll("[data-opt]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.option = btn.getAttribute("data-opt");
+      document.querySelectorAll("[data-opt]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      renderBody();
+    });
+  });
+  document.querySelectorAll("[data-dataset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.dataset = btn.getAttribute("data-dataset");
+      state.focusChainId = "";
+      state.cTraceId = "";
+      state.selectedId = "";
+      document.querySelectorAll("[data-dataset]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      render();
+    });
+  });
+  document.getElementById("proto-theme-btn").addEventListener("click", toggleTheme);
+  document.getElementById("proto-notes-btn").addEventListener("click", (e) => {
+    state.notesOpen = !state.notesOpen;
+    e.currentTarget.setAttribute("aria-expanded", String(state.notesOpen));
+    document.getElementById("notes-sheet").hidden = !state.notesOpen;
+  });
+
+  document.addEventListener("click", (e) => {
+    if (state.menuOpen && !e.target.closest(".level")) {
+      state.menuOpen = false;
+      renderTop();
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (state.menuOpen) { state.menuOpen = false; renderTop(); return; }
+      if (state.selectedId || state.focusChainId || state.cTraceId) {
+        state.selectedId = "";
+        state.focusChainId = "";
+        state.cTraceId = "";
+        render();
+      }
+    } else if (e.key === "/" && document.activeElement.tagName !== "INPUT") {
+      e.preventDefault();
+      const box = document.querySelector(".search-box");
+      if (box) { box.focus(); }
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

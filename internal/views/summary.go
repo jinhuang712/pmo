@@ -15,8 +15,10 @@ type Summary struct {
 
 // StoreState says how far the committed store trails HEAD without judging thresholds.
 type StoreState struct {
-	CommitsBehind int   `json:"commits_behind"`
-	LastUpdatedAt int64 `json:"last_updated_at,omitempty"`
+	CommitsBehind     int   `json:"commits_behind,omitempty"`
+	LastUpdatedAt     int64 `json:"last_updated_at,omitempty"`
+	WorkCommitsBehind int   `json:"work_commits_behind,omitempty"`
+	WorkUpdatedAt     int64 `json:"work_updated_at,omitempty"`
 }
 
 // Scope is one module, or the items under no module.

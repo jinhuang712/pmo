@@ -6,21 +6,26 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/preset"
 )
 
 const (
 	driftCacheFile    = "pmo-drift.json"
-	driftCacheVersion = 2
+	driftCacheVersion = 3
 )
 
 type driftCache struct {
-	Version   int    `json:"version"`
-	Head      string `json:"head"`
-	StoreMod  int64  `json:"store_mod"`
-	StoreSize int64  `json:"store_size"`
-	IndexMod  int64  `json:"index_mod"`
-	Count     int    `json:"count"`
-	LastAt    int64  `json:"last_at"`
+	Version    int    `json:"version"`
+	Head       string `json:"head"`
+	StoreMod   int64  `json:"store_mod"`
+	StoreSize  int64  `json:"store_size"`
+	IndexMod   int64  `json:"index_mod"`
+	Count      int    `json:"count"`
+	LastAt     int64  `json:"last_at"`
+	WorkCount  int    `json:"work_count"`
+	WorkLastAt int64  `json:"work_last_at"`
 }
 
 type headState int
@@ -31,62 +36,79 @@ const (
 	headFallback
 )
 
-// storeLag reports how many commits landed since storeFile was last committed, and when it was last committed.
-// Outside git, before the store's first commit, or while storeFile has uncommitted edits it returns 0, 0.
-func storeLag(dir, storeFile string) (int, int64) {
+type lagTarget struct {
+	dir, gitDir, storeFile, headSHA string
+	state                           headState
+	x                               *index.Index
+	p                               *preset.Preset
+}
+
+// storeLag reports both raw store lag behind HEAD and code commits since the last tracked work-item update.
+func storeLag(dir, storeFile string, x *index.Index, p *preset.Preset) storeLagResult {
 	gitDir := resolveGitDir(dir)
 	if gitDir == "" {
-		return 0, 0
+		return storeLagResult{}
 	}
 	headSHA, state := fastHeadSHA(gitDir)
 	if state == headUnborn {
-		return 0, 0
+		return storeLagResult{}
 	}
-	return measureStoreLag(dir, gitDir, storeFile, headSHA, state)
+	return measureStoreLag(lagTarget{dir: dir, gitDir: gitDir, storeFile: storeFile, headSHA: headSHA, state: state, x: x, p: p})
 }
 
-func measureStoreLag(dir, gitDir, storeFile, headSHA string, state headState) (int, int64) {
-	storeMod, storeSize := fileStatKey(filepath.Join(dir, storeFile))
-	indexMod, _ := fileStatKey(filepath.Join(gitDir, "index"))
-	if state == headExact {
-		if n, at, ok := readDriftCache(gitDir, headSHA, storeMod, storeSize, indexMod); ok {
-			return n, at
+func measureStoreLag(t lagTarget) storeLagResult {
+	storeMod, storeSize := fileStatKey(filepath.Join(t.dir, t.storeFile))
+	indexMod, _ := fileStatKey(filepath.Join(t.gitDir, "index"))
+	if t.state == headExact {
+		if res, ok := readDriftCache(t.gitDir, t.headSHA, storeMod, storeSize, indexMod); ok {
+			return res
 		}
 	}
-	if !inGitRepo(dir) {
-		return 0, 0
+	if !inGitRepo(t.dir) {
+		return storeLagResult{}
 	}
+	headSHA := resolveHeadSHA(t.dir, t.headSHA)
 	if headSHA == "" {
-		out, err := gitCmd(dir, "rev-parse", "HEAD").Output()
-		if err != nil {
-			return 0, 0
-		}
-		headSHA = strings.TrimSpace(string(out))
+		return storeLagResult{}
 	}
-	n, at := computeStoreLag(dir, storeFile)
-	writeDriftCache(gitDir, driftCache{
-		Version:   driftCacheVersion,
-		Head:      headSHA,
-		StoreMod:  storeMod,
-		StoreSize: storeSize,
-		IndexMod:  indexMod,
-		Count:     n,
-		LastAt:    at,
+	tree, n, at := computeStoreLag(t.dir, t.storeFile)
+	wn, wat := computeWorkLag(t.dir, t.storeFile, t.p, pmoManagedFiles(t.x, t.p, t.storeFile), tree)
+	res := storeLagResult{CommitsBehind: n, LastUpdatedAt: at, WorkCommitsBehind: wn, WorkUpdatedAt: wat}
+	writeDriftCache(t.gitDir, driftCache{
+		Version: driftCacheVersion, Head: headSHA, StoreMod: storeMod, StoreSize: storeSize,
+		IndexMod: indexMod, Count: n, LastAt: at, WorkCount: wn, WorkLastAt: wat,
 	})
-	return n, at
+	return res
 }
 
-func computeStoreLag(dir, storeFile string) (int, int64) {
+func resolveHeadSHA(dir, headSHA string) string {
+	if headSHA != "" {
+		return headSHA
+	}
+	out, err := gitCmd(dir, "rev-parse", "HEAD").Output()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+}
+
+type storeTreeState int
+
+const (
+	treeClean storeTreeState = iota
+	treeDirty
+)
+
+func computeStoreLag(dir, storeFile string) (tree storeTreeState, commitsBehind int, lastAt int64) {
 	if st, err := gitCmd(dir, "status", "--porcelain", "--", storeFile).Output(); err == nil && strings.TrimSpace(string(st)) != "" {
-		return 0, 0
+		return treeDirty, 0, 0
 	}
 	last, err := gitCmd(dir, "log", "-n", "1", "--format=%H %ct", "--", storeFile).Output()
 	fields := strings.Fields(strings.TrimSpace(string(last)))
 	if err != nil || len(fields) == 0 {
-		return 0, 0
+		return treeClean, 0, 0
 	}
 	hash := fields[0]
-	var lastAt int64
 	if len(fields) >= 2 {
 		if t, parseErr := strconv.ParseInt(fields[1], 10, 64); parseErr == nil && t > 0 {
 			lastAt = t
@@ -94,13 +116,13 @@ func computeStoreLag(dir, storeFile string) (int, int64) {
 	}
 	cnt, err := gitCmd(dir, "rev-list", "--count", hash+"..HEAD").Output()
 	if err != nil {
-		return 0, lastAt
+		return treeClean, 0, lastAt
 	}
 	n, err := strconv.Atoi(strings.TrimSpace(string(cnt)))
 	if err != nil || n < 0 {
-		return 0, lastAt
+		return treeClean, 0, lastAt
 	}
-	return n, lastAt
+	return treeClean, n, lastAt
 }
 
 func resolveGitDir(dir string) string {
@@ -154,19 +176,24 @@ func fileStatKey(p string) (modNano, size int64) {
 	return st.ModTime().UnixNano(), st.Size()
 }
 
-func readDriftCache(gitDir, head string, storeMod, storeSize, indexMod int64) (int, int64, bool) {
+func readDriftCache(gitDir, head string, storeMod, storeSize, indexMod int64) (storeLagResult, bool) {
 	data, err := os.ReadFile(filepath.Clean(filepath.Join(gitDir, driftCacheFile))) // #nosec G703
 	if err != nil {
-		return 0, 0, false
+		return storeLagResult{}, false
 	}
 	var c driftCache
 	if err := json.Unmarshal(data, &c); err != nil {
-		return 0, 0, false
+		return storeLagResult{}, false
 	}
 	if c.Version != driftCacheVersion || c.Head != head || c.StoreMod != storeMod || c.StoreSize != storeSize || c.IndexMod != indexMod {
-		return 0, 0, false
+		return storeLagResult{}, false
 	}
-	return c.Count, c.LastAt, true
+	return storeLagResult{
+		CommitsBehind:     c.Count,
+		LastUpdatedAt:     c.LastAt,
+		WorkCommitsBehind: c.WorkCount,
+		WorkUpdatedAt:     c.WorkLastAt,
+	}, true
 }
 
 func writeDriftCache(gitDir string, c driftCache) {

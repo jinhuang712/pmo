@@ -395,6 +395,9 @@ func (k Kind) IsDocFile() bool { return k.Role == RoleDoc || k.Role == RolePage 
 // IsDocNode reports whether the kind is a generated document or part of one (doc, page, section or lead).
 func (k Kind) IsDocNode() bool { return k.IsDocFile() || k.Role == RoleSection || k.Role == RoleLead }
 
+// IsTracked reports whether changes to items of this kind represent tracked work, delivery or quality progress.
+func (k Kind) IsTracked() bool { return k.Status || k.Eval }
+
 // ValidPriority reports whether the preset has the priority.
 func (p *Preset) ValidPriority(v string) bool { return slices.Contains(p.Priorities, v) }
 

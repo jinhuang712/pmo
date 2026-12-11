@@ -93,8 +93,13 @@ func (e *Engine) Summary(in string) (*Summary, error) {
 		if err != nil {
 			return err
 		}
-		if n, at := storeLag(filepath.Dir(path), filepath.Base(path)); n > 0 {
-			s.Store = &views.StoreState{CommitsBehind: n, LastUpdatedAt: at}
+		if lag := storeLag(filepath.Dir(path), filepath.Base(path), x, e.p); lag.CommitsBehind > 0 || lag.WorkCommitsBehind > 0 {
+			s.Store = &views.StoreState{
+				CommitsBehind:     lag.CommitsBehind,
+				LastUpdatedAt:     lag.LastUpdatedAt,
+				WorkCommitsBehind: lag.WorkCommitsBehind,
+				WorkUpdatedAt:     lag.WorkUpdatedAt,
+			}
 		}
 		return nil
 	})

@@ -81,3 +81,85 @@ func checkNoDriftOutsideGit(t *testing.T) {
 		t.Errorf("outside git should stay quiet: %+v", r)
 	}
 }
+
+func TestShadowWorkCommitLag(t *testing.T) {
+	t.Parallel()
+	p := seedShadowWorkRepo(t)
+	checkShadowLagDuringNonWorkEdits(t, p)
+	checkTrackedEditsClearShadowLag(t, p)
+}
+
+func seedShadowWorkRepo(t *testing.T) *project {
+	t.Helper()
+	p := newProject(t)
+	p.pmoInOK(`
+add feature "Core work" --id core-work
+add design "Rule A" --id rule-a
+add release "v0.1.0" --id rel-1 --status agreed
+`, "batch")
+	p.pmoInOK("Line 1.\n", "add", "doc", "Notes", "--id", "notes", "--path", "NOTES.md", "--body", "-")
+	p.git("add", "-A")
+	p.git("commit", "-q", "-m", "initial plan")
+	return p
+}
+
+func checkShadowLagDuringNonWorkEdits(t *testing.T, p *project) {
+	t.Helper()
+	p.write("code_1.go", "package app\nconst A = 1\n")
+	p.pmoOK("add", "design", "Rule B", "--id", "rule-b")
+	p.pmoOK("edit", "notes", "--old", "Line 1.", "--new", "Line 2.")
+	p.git("add", "-A")
+	p.git("commit", "-q", "-m", "code plus design and doc only")
+
+	wantAll(t, p.pmoOK("summary"), "store: 1 code commit since last work-item update (last work update ")
+	assertShadowJSON(t, p, 0, 1)
+
+	// A commit touching only pmo rules/docs without code must not raise code commit lag.
+	p.pmoOK("add", "design", "Rule C", "--id", "rule-c")
+	p.git("add", "-A")
+	p.git("commit", "-q", "-m", "docs and design only")
+	assertShadowJSON(t, p, 0, 1)
+
+	// Uncommitted non-work edits keep work lag visible; uncommitted work item clears it immediately.
+	p.pmoOK("add", "design", "Rule D", "--id", "rule-d")
+	assertShadowJSON(t, p, 0, 1)
+}
+
+func checkTrackedEditsClearShadowLag(t *testing.T, p *project) {
+	t.Helper()
+	p.pmoOK("add", "issue", "Tracked gap", "--id", "tracked-gap")
+	if sum := p.pmoOK("summary"); strings.Contains(sum, "store:") {
+		t.Errorf("uncommitted tracked issue should clear store lag: %s", sum)
+	}
+	p.git("add", "-A")
+	p.git("commit", "-q", "-m", "record tracked gap")
+	if sum := p.pmoOK("summary"); strings.Contains(sum, "store:") {
+		t.Errorf("committed tracked issue should keep store clear: %s", sum)
+	}
+
+	p.write("code_2.go", "package app\nconst B = 2\n")
+	p.pmoOK("set", "rel-1", "status=verified", "proof=TestRel")
+	p.git("add", "-A")
+	p.git("commit", "-q", "-m", "ship release with code")
+	if sum := p.pmoOK("summary"); strings.Contains(sum, "store:") {
+		t.Errorf("tracked release update alongside code should leave store clear: %s", sum)
+	}
+}
+
+func assertShadowJSON(t *testing.T, p *project, wantBehind, wantWorkBehind int) {
+	t.Helper()
+	var s struct {
+		Store *struct {
+			CommitsBehind     int   `json:"commits_behind"`
+			WorkCommitsBehind int   `json:"work_commits_behind"`
+			WorkUpdatedAt     int64 `json:"work_updated_at"`
+		} `json:"store"`
+	}
+	raw := p.pmoOK("summary", "--json")
+	if err := json.Unmarshal([]byte(raw), &s); err != nil || s.Store == nil {
+		t.Fatalf("summary --json store nil/err (%v): %s", err, raw)
+	}
+	if s.Store.CommitsBehind != wantBehind || s.Store.WorkCommitsBehind != wantWorkBehind || s.Store.WorkUpdatedAt <= 0 {
+		t.Fatalf("unexpected store JSON = %+v, want behind=%d work=%d", s.Store, wantBehind, wantWorkBehind)
+	}
+}

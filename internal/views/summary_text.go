@@ -18,7 +18,7 @@ func (s *Summary) Text(p *preset.Preset) string {
 		}
 		sc.writeText(&out, p)
 	}
-	if s.Store != nil && s.Store.CommitsBehind > 0 {
+	if s.Store != nil && (s.Store.CommitsBehind > 0 || s.Store.WorkCommitsBehind > 0) {
 		if out.Len() > 0 {
 			out.WriteString("\n")
 		}
@@ -28,16 +28,40 @@ func (s *Summary) Text(p *preset.Preset) string {
 }
 
 func writeStoreLag(out *strings.Builder, st *StoreState) {
+	switch {
+	case st.CommitsBehind > 0 && st.WorkCommitsBehind > st.CommitsBehind:
+		fmt.Fprintf(out, "store: %s; %s\n", behindPhrase(st.CommitsBehind, st.LastUpdatedAt), workLagPhrase(st.WorkCommitsBehind, 0))
+	case st.CommitsBehind > 0:
+		fmt.Fprintf(out, "store: %s\n", behindPhrase(st.CommitsBehind, st.LastUpdatedAt))
+	default:
+		fmt.Fprintf(out, "store: %s\n", workLagPhrase(st.WorkCommitsBehind, st.WorkUpdatedAt))
+	}
+}
+
+func behindPhrase(n int, at int64) string {
 	unit := "commits"
-	if st.CommitsBehind == 1 {
+	if n == 1 {
 		unit = "commit"
 	}
-	if st.LastUpdatedAt > 0 {
-		when := time.Unix(st.LastUpdatedAt, 0).UTC().Format("2006-01-02")
-		fmt.Fprintf(out, "store: %d %s behind HEAD (last updated %s)\n", st.CommitsBehind, unit, when)
-		return
+	if at > 0 {
+		return fmt.Sprintf("%d %s behind HEAD (last updated %s)", n, unit, utcDate(at))
 	}
-	fmt.Fprintf(out, "store: %d %s behind HEAD\n", st.CommitsBehind, unit)
+	return fmt.Sprintf("%d %s behind HEAD", n, unit)
+}
+
+func workLagPhrase(n int, at int64) string {
+	unit := "code commits"
+	if n == 1 {
+		unit = "code commit"
+	}
+	if at > 0 {
+		return fmt.Sprintf("%d %s since last work-item update (last work update %s)", n, unit, utcDate(at))
+	}
+	return fmt.Sprintf("%d %s since last work-item update", n, unit)
+}
+
+func utcDate(unix int64) string {
+	return time.Unix(unix, 0).UTC().Format("2006-01-02")
 }
 
 // writeCheckpoint says where on the road the project is, and what comes next there.

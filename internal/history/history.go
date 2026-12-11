@@ -213,7 +213,7 @@ func (w *walk) step(m *store.Model, at int64) {
 		case old == nil || t == nil:
 			t, old = &Times{Added: at, Changed: at}, &store.Item{}
 		case old == it: // the same fingerprint: nothing changed
-		case !same(old, it):
+		case !SameItem(old, it):
 			t.Changed = at
 		}
 		if it.Status != "" && it.Status != old.Status {
@@ -240,7 +240,8 @@ func (w *walk) before(it *store.Item) (string, *store.Item) {
 // same reports whether nothing of an item changed. Its rank does not count: it changes when a neighbour moves. Nor
 // does a place in the work of a checkpoint, on the item in version 1 or on a link in version 2, so the upgrade from
 // one to the other changes no item.
-func same(a, b *store.Item) bool {
+// SameItem reports whether two item snapshots match aside from order ranks and checkpoint step numbers.
+func SameItem(a, b *store.Item) bool {
 	x, y := *a, *b
 	x.Rank, y.Rank = "", ""
 	x.Step, y.Step = "", ""

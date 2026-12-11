@@ -102,6 +102,16 @@ $ git config merge.pmo.driver
 pmo merge-file %O %A %B
 ```
 
+<a id="install-multi-branch-merges"></a>
+## Multi-branch merges
+
+GitHub's web merge button runs git's default line-by-line merge on the host, so it does not invoke the `merge.pmo` driver installed by `pmo init` and can report conflicts on `project.pmo` or packed binary files.
+
+Merge parallel branches locally (or pull `main` into your branch) in a clone where `pmo init` has run:
+
+- Non-conflicting edits across items, fields, links and generated docs merge cleanly item by item.
+- Genuine same-field semantic conflicts pause for your local coding agent to resolve with `pmo conflicts`, `pmo set`, `pmo render` and `git add`.
+
 <a id="install-update"></a>
 ## Update
 

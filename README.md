@@ -49,9 +49,9 @@ Simple builds do not need `pmo`. Complex, multi-session, multi-agent builds fail
 | Failure | What breaks as agents scale | How pmo stops it |
 |---|---|---|
 | **Drift** | Amnesiac sessions forget earlier rules and re-try rejected approaches | `decision`, `design` and `screen` memory read before work (`pmo tree design --full`) |
-| **Hallucination** | Fast agents announce work is done with no verification or gates | Hard split between `claimed` and `verified`, mandatory `proof`, and `must-pass` evals |
+| **Hallucination** | Fast agents announce work is done with no verification or gates | Hard split between `claimed` and `verified`, cross-language `proof` audit, and `must-pass` evals |
 | **Collision** | Parallel branches and agents clash editing shared roadmaps | Item- and field-level three-way git merges, fractional ranks and `.gitattributes` drivers |
-| **Opacity** | AI produces faster than humans can inspect files; blockers stay buried | Derived phases, `discussion` blockers (`blocks`) and a self-contained offline dashboard |
+| **Opacity** | AI produces faster than humans can inspect files; blockers stay buried | Derived phases, `discussion` blockers, 5-bucket age gradients and a read-only offline dashboard |
 
 ### How pmo compares
 
@@ -64,7 +64,7 @@ Simple builds do not need `pmo`. Complex, multi-session, multi-agent builds fail
 
 ### When to use — and when to skip
 
-- **Cold starts & compactions** — recover rules, progress and blockers in seconds (`pmo summary`, `pmo tree design --full`).
+- **Cold starts & compactions** — recover rules (scoped with `--for <path>`), honest tempo gradients, blockers and progress in seconds (`pmo summary`, `pmo inbox`).
 - **Parallel agents & branches** — merge concurrent roadmap and issue changes item by item cleanly in git.
 - **Refactors at scale** — `rename`, `merge`, `order` or `rm --unlink` items once and keep every doc link true.
 - **Mid-task sparks & human decisions** — log an `idea` or `bug` in one line; surface `discussion` blockers without interrupting work.
@@ -153,10 +153,10 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 ### Under the hood
 
 - **Custom pure-Go storage engine (no SQLite, 1 dependency)** — `project.pmo` uses a custom packed binary format with a **base + incremental delta layer** (`29.6%` of text size: `804 KB → 238 KB`), **content fingerprints** and **checksums** for fast diffing and integrity checks.
-- **Split heads & segmented bodies** — `list` and `summary` unpack fields alone (`0.13 ms` unpack, `6–10 ms` end-to-end on 697 items, `13.9 ms` on 5,591 items); `show` unpacks only the target body segment.
+- **Split heads & segmented bodies** — `list` and `summary` unpack fields alone (`0.13 ms` unpack, `6–10 ms` end-to-end on 697 items, `13.9 ms` on 5,591 items), with built-in BM25 CJK/mixed-script `find` search and `--for <path>` rule scoping.
 - **Structured 3-way git merge engine** — merges parallel branches item by item, field by field and link-value by link-value (`merge-file`, `merge-doc`, `merge-attrs`), paired with **fractional lexicographic ranks** and `git diff` textconv.
 - **Git-derived timelines** — timestamps are never stored in `project.pmo` (eliminating merge noise); creation and stage-transition dates are derived from git history by fingerprint, inspecting only changed items.
-- **Self-contained single-file dashboard** — compiles the interactive roadmap, board, matrix, goals, embedded screen images and injectable i18n into one offline `pmo.html` with zero servers, bundlers or CDNs.
+- **Self-contained read-only dashboard** — compiles the interactive roadmap, board, matrix, goals, embedded screen images, quiet model note/scope cues and injectable i18n into one offline `pmo.html` with zero servers, bundlers or CDNs.
 - **Swappable data-driven method** — kinds, statuses, link types and doc templates live as data; the engine knows no kind by name.
 
 > **Measured numbers & sources:** `7.9 MB` pure Go binary · `1` library dependency · `0` servers, accounts or daemons · `6–10 ms` queries on 697 items · MIT licence. Full benchmarks and container design in [specs/ENGINE.md](specs/ENGINE.md) and [specs/FORMAT.md](specs/FORMAT.md).

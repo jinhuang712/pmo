@@ -16,7 +16,7 @@ UI and UX
 ├── ❔ 6 The dashboard on a phone — one column, and an item covers the list  [phone-page]
 ├── ✅ 7 The screens — each screen as its picture, with the options that were tried behind it  [uiux-panel]
 ├── ✅ 8 The goals — each objective with its evals, and each task set with the evals that run on it  [goals-panel]
-└── ❔ 9 The page of a project with modules — a tree of milestones whose trunk runs down, with the checkpoints each waits for, by module  [project-page]
+└── ✅ 9 The page of a project with modules — a tree of milestones whose trunk runs down, with the checkpoints each waits for, by module  [project-page]
 ```
 
 ---
@@ -233,7 +233,7 @@ Three options were drawn on 2026-12-08 with the goals of a real project: a list 
 <a id="project-page"></a>
 ## 9 The page of a project with modules
 
-`project-page` · ❔ claimed
+`project-page` · ✅ verified
 
 a tree of milestones whose trunk runs down, with the checkpoints each waits for, by module
 
@@ -262,6 +262,8 @@ As built:
 ![The page of the project as built](design/screens/project.jpg)
 
 ![The list of levels on the top left](design/screens/level-menu.jpg)
+
+**Proof**: TestDashboardReadsAProjectWithModulesOneLevelAtATime; owner picked option A on 2026-12-10 (design/screens/project.jpg, design/screens/level-menu.jpg)
 
 **Files** (2):
 

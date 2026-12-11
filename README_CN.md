@@ -49,9 +49,9 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 | 问题 | 多 Agent 规模化建造哪里会崩 | `pmo` 从结构上怎么治 |
 |---|---|---|
 | **Drift（漂移）** | 每次开新会话都失忆，漏读历史规则、重踩已否决的坑 | `decision`、`design` 与 `screen` 作为活记忆前置必读（`pmo tree design --full`） |
-| **Hallucination（幻觉）** | Agent 口头宣称完成，既无测试证据也没有门禁约束 | 硬性切分 `claimed` 与 `verified`，绑定必填 `proof` 与 `must-pass` eval |
+| **Hallucination（幻觉）** | Agent 口头宣称完成，既无测试证据也没有门禁约束 | 硬性切分 `claimed` 与 `verified`，跨语言 `proof` 审计与 `must-pass` eval |
 | **Collision（踩踏）** | 多分支、多 Agent 并行改同一份路线图导致 git 冲突 | 条目级与字段级三方 git 合并、分数字典序 `rank` 与 `.gitattributes` 驱动 |
-| **Opacity（黑盒）** | AI 产出远超人类逐篇翻文档的速度，阻塞与进度被掩埋 | 阶段由事实自动推导，`discussion` 阻塞项（`blocks`）精准浮出，离线面板一览全局 |
+| **Opacity（黑盒）** | AI 产出远超人类逐篇翻文档的速度，阻塞与进度被掩埋 | 阶段由事实推导，5 档时间分布与阻塞项浮出，离线面板只读全景一览全局 |
 
 ### 横向对比
 
@@ -64,7 +64,7 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 
 ### 什么时候最值得用（以及什么时候别用）
 
-- **冷启动 / 压缩恢复 / 隔周接手**：`pmo summary` 与 `pmo tree design --full` 几秒恢复规则、进度与卡点。
+- **冷启动 / 压缩恢复 / 隔周接手**：`pmo summary` 与 `pmo inbox` 几秒恢复按路径过滤的规则（`--for <path>`）、活跃时间梯度、进度与卡点。
 - **多 Agent / 多分支并行**：并发修改路线图和 issue，在 git 里逐条目干净合并。
 - **大规模重构**：一次 `rename`、`merge`、`order` 或 `rm --unlink`，所有文档中的 `[[id]]` 引用自动保持正确。
 - **中途捕获火花与阻塞拍板**：一行随手记下 `idea` 或 `bug`；把需要人类定夺的 `discussion` 用 `blocks` 浮出来。
@@ -153,10 +153,10 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 ### 核心技术亮点
 
 - **自研纯 Go 存储引擎（无 SQLite，仅 1 个依赖）**：`project.pmo` 采用自研二进制打包容器，内置 **基线 + 增量 delta 分层**（体积压缩至文本形式的 `29.6%`：`804 KB → 238 KB`）、**内容指纹** 与 **分段校验和**，支持毫秒级增量 diff 与损坏检测。
-- **头体分离与正文分段按需解压**：`list`、`summary` 只解包条目头部字段（解包仅 `0.13 ms`；697 条目端到端 `6–10 ms`，5,591 条目仅 `13.9 ms`）；`show` 只解单条正文分段。
+- **头体分离与正文分段按需解压**：`list`、`summary` 只解包条目头部字段（解包仅 `0.13 ms`；697 条目端到端 `6–10 ms`，5,591 条目仅 `13.9 ms`），并内置支持中文、CJK 与中英混排的 BM25 全文检索（`find`）及路径级规则筛选（`--for <path>`）。
 - **结构化 git 三方合并引擎**：跨分支逐条目、逐字段、逐链接值合并（`merge-file`、`merge-doc`、`merge-attrs`），配合 **分数字典序 `rank`** 与 `git diff` 文本转换视图，二进制存储照样可 diff、可无冲突并行。
 - **从 git 历史派生时间线**：`project.pmo` 里不存时间戳（彻底消除合并噪音）；创建与状态流转时间按条目指纹从 git 历史增量提取，只解开指纹变化过的条目。
-- **零依赖单文件离线面板**：把交互式路线图、看板、矩阵、目标评估、内置图片与可注入多语言打包进单个 `pmo.html`，不依赖任何后端、构建器或 CDN。
+- **零依赖单文件只读离线面板**：把交互式路线图、看板、矩阵、目标评估、内置图片、模型批注/作用域轻量透传与可注入多语言打包进单个 `pmo.html`（处理全走对话，面板保持纯粹只读），不依赖任何后端或 CDN。
 - **数据驱动的可替换方法论**：条目种类、生命周期阶段、链接类型与文档模板全部以数据定义，引擎核心不写死业务类型。
 
 > **实测指标与出处：** `7.9 MB` 纯 Go 单二进制 · `1` 个第三方库依赖 · `0` 服务端、账号与后台守护进程 · 697 条目 `6–10 ms` 响应 · MIT 协议。完整基准数据与容器格式见 [specs/ENGINE.md](specs/ENGINE.md) 与 [specs/FORMAT.md](specs/FORMAT.md)。

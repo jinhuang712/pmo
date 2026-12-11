@@ -9,9 +9,12 @@ import (
 	"github.com/jinhuang712/pmo/internal/preset"
 )
 
+// pathChecker checks one-per-parent uniqueness and path collision rules across the index.
+type pathChecker struct{ *Index }
+
 // oneProblems finds the second item of a kind that a parent may have only one of. The first is the one of the
 // lowest rank, and then of the lowest ID.
-func (x checker) oneProblems() []Problem {
+func (x pathChecker) oneProblems() []Problem {
 	var out []Problem
 	for _, k := range x.p.Kinds {
 		if k.OnePerParent {
@@ -23,14 +26,14 @@ func (x checker) oneProblems() []Problem {
 
 // secondOnes finds the items of the kind that come after the first of that kind under their parent.
 // Leads of preset docs are unique per (module, preset doc file) rather than per parent.
-func (x checker) secondOnes(kind string) []Problem {
+func (x pathChecker) secondOnes(kind string) []Problem {
 	if k, ok := x.p.Kind(kind); ok && k.Role == preset.RoleLead {
 		return x.secondLeads(kind)
 	}
 	return x.secondByKey(x.childrenOfKind(kind), func(r Row) (string, string) { return r.Parent, r.Parent })
 }
 
-func (x checker) secondByKey(held []Row, keyFn func(Row) (key, label string)) []Problem {
+func (x pathChecker) secondByKey(held []Row, keyFn func(Row) (key, label string)) []Problem {
 	kind := ""
 	if len(held) > 0 {
 		kind = held[0].Kind
@@ -52,7 +55,7 @@ func (x checker) secondByKey(held []Row, keyFn func(Row) (key, label string)) []
 	return out
 }
 
-func (x checker) secondLeads(kind string) []Problem {
+func (x pathChecker) secondLeads(kind string) []Problem {
 	var docHeld, presetHeld []Row
 	for _, r := range x.rows {
 		if r.Kind != kind {
@@ -81,13 +84,13 @@ func (x checker) secondLeads(kind string) []Problem {
 	})...)
 }
 
-func (x checker) isModuleRow(id string) bool {
+func (x pathChecker) isModuleRow(id string) bool {
 	k, ok := x.at[id]
 	return ok && x.rows[k].Kind == x.p.KindOfRole(preset.RoleModule)
 }
 
 // childrenOfKind gives the items of the kind that name a parent, by parent, rank and ID.
-func (x checker) childrenOfKind(kind string) []Row {
+func (x pathChecker) childrenOfKind(kind string) []Row {
 	var held []Row
 	for _, r := range x.rows {
 		if r.Kind == kind && r.Parent != "" {
@@ -105,7 +108,7 @@ type heldPath struct{ id, path, kind string }
 
 // heldPaths gives the items that hold a path of a file or module, by ID. Preset-doc leads
 // name the doc they introduce rather than owning a file of their own.
-func (x checker) heldPaths() []heldPath {
+func (x pathChecker) heldPaths() []heldPath {
 	var items []heldPath
 	leadKind := x.p.KindOfRole(preset.RoleLead)
 	for _, r := range x.rows {
@@ -119,7 +122,7 @@ func (x checker) heldPaths() []heldPath {
 
 // presetPaths is every path at which a doc of the preset is written: under DocsDir (or next to the store)
 // for the root scope, and in the folder of each module.
-func (x checker) presetPaths(items []heldPath) map[string]bool {
+func (x pathChecker) presetPaths(items []heldPath) map[string]bool {
 	taken := map[string]bool{}
 	for _, d := range x.p.Docs {
 		taken[x.DocPath(d.File, "")] = true
@@ -134,51 +137,12 @@ func (x checker) presetPaths(items []heldPath) map[string]bool {
 	return taken
 }
 
-// sideProblems checks the stage that an item left: it is kept only beside the main line, and it names a stage of that line.
-func (x checker) sideProblems(f itemFacts) []codeMsg {
-	switch {
-	case f.from == "":
-	case !x.p.IsSide(f.status):
-		return []codeMsg{{CodeBadField, "from is kept only while the status is one of: " + strings.Join(x.p.SideNames(), ", ")}}
-	default:
-		if s, ok := x.p.Status(f.from); !ok || s.Side {
-			return []codeMsg{{CodeStatus, fmt.Sprintf("from %q is not a stage of the main line", f.from)}}
-		}
-	}
-	return nil
-}
-
-// attributeProblems checks the proof, the priority, the class and the effort of an item, and what a check came to, against what its kind may have.
-func (x checker) attributeProblems(kind preset.Kind, f itemFacts) []codeMsg {
-	var out []codeMsg
-	check := func(name, value string, allowed bool, valid bool, code string, values []string) {
-		switch {
-		case value == "":
-		case !allowed:
-			out = append(out, codeMsg{CodeBadField, fmt.Sprintf("kind %s takes no %s", kind.Name, name)})
-		case !valid:
-			out = append(out, codeMsg{code, fmt.Sprintf("%s %q is not one of: %s", name, value, strings.Join(values, ", "))})
-		}
-	}
-	classes := x.p.ClassesOf(kind)
-	check("proof", f.proof, kind.Status || kind.Eval, true, CodeBadField, nil)
-	check("priority", f.priority, kind.Status, x.p.ValidPriority(f.priority), CodePriority, x.p.Priorities)
-	check("class", f.class, len(classes) > 0, slices.Contains(classes, f.class), CodeClass, classes)
-	check("effort", f.effort, kind.Status, x.p.ValidEffort(f.effort), CodeEffort, x.p.Efforts)
-	check("target", f.target, kind.Eval, true, CodeBadField, nil)
-	check("value", f.value, kind.Eval, true, CodeBadField, nil)
-	check("result", f.result, kind.Eval, slices.Contains(x.p.Results, f.result), CodeResult, x.p.Results)
-	return out
-}
-
-// pathProblems finds a path that two items hold, and a path that a doc of the preset would use. Two paths that differ
-// only in case count as one, since they are one file on macOS and on Windows.
-func (x checker) pathProblems() []Problem {
+func (x pathChecker) pathProblems() []Problem {
 	return x.pathProblemsOf(x.heldPaths())
 }
 
 // pathProblemsOf is pathProblems over the items that hold a path, by ID.
-func (x checker) pathProblemsOf(items []heldPath) []Problem {
+func (x pathChecker) pathProblemsOf(items []heldPath) []Problem {
 	byPath := map[string][]string{}
 	for _, h := range items {
 		key := strings.ToLower(h.path)

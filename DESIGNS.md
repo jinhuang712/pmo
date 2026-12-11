@@ -31,7 +31,8 @@ Designs
     ├── 18 Commands are short, atomic and quiet — the CLI is an agent's hands: every line of output costs context, and every multi-step dance invites drift  [quiet-atomic-cli]
     ├── 19 Inform and remind, never police the workflow — pmo refuses only what corrupts the store, and leaves how people and agents work to them  [remind-never-police]
     ├── 20 Guide agents through one-line contextual CLI hints, not skills or hooks — a skill is only a kickstart and hooks are brittle; keep stdout pure and deliver at most one context-matched hint line on stderr  [cli-hints-not-hooks]
-    └── 21 Report honest facts and distributions, never guess thresholds — expose raw counts, timestamps and age buckets so agents judge tempo at runtime instead of hardcoding magic numbers  [honest-facts-no-thresholds]
+    ├── 21 Report honest facts and distributions, never guess thresholds — expose raw counts, timestamps and age buckets so agents judge tempo at runtime instead of hardcoding magic numbers  [honest-facts-no-thresholds]
+    └── 23 Project-specific model checks belong in linked or standing tasksets, not hardcoded CLI prompts — Keep built-in hints generic; drive project-specific test suites and semantic model checks from taskset links and standing kind bindings  [taskset-loop-not-hardcoded-prompts]
 ```
 
 ---
@@ -370,3 +371,20 @@ Follows Notes are model scratchpads; humans process work in conversation, never 
 **Shaped by** (1):
 
 - Notes are model scratchpads; humans process work in conversation, never in the dashboard (`notes-for-model-conversation-for-human`)
+
+---
+
+<a id="taskset-loop-not-hardcoded-prompts"></a>
+## 23 Project-specific model checks belong in linked or standing tasksets, not hardcoded CLI prompts
+
+`taskset-loop-not-hardcoded-prompts` · #cli #dashboard #model
+
+Keep built-in hints generic; drive project-specific test suites and semantic model checks from taskset links and standing kind bindings
+
+- Mechanical invariants belong in tests, scripts and `pmo check`; semantic checks that only a model can judge (such as README alignment or doc consistency) belong in `taskset` items attached via `must-pass` or declared as standing for a kind (and optional `scope`).
+- Pass state is tracked per target (`(item, taskset)`), never globally, so reusing a `taskset` across features or checkpoints always starts fresh.
+- Never hardcode project-specific checklists into `pmo`; surface unpassed `taskset`s via contextual hints on closing transitions and report skipped ones calmly in `pmo check`.
+
+**Shaped by** (1):
+
+- Tasksets act as reusable verification gates on any work item or road stop, with per-link pass state and optional standing scope by kind (`taskset-gates-and-standing-checks`)

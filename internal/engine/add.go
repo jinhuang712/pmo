@@ -69,7 +69,7 @@ type Add struct {
 	Class, Effort, Proof      string
 	Note                      string
 	Target, Value, Result     string
-	Tags, Scopes              []string
+	Tags, Scopes, On          []string
 	Body                      string
 	// ID is the ID to give; by default it is made from the title.
 	ID string
@@ -123,34 +123,68 @@ func (e *Engine) newItem(m *store.Model, x *index.Index, sp Add, parent string) 
 	if e.p.HasStatus(sp.Kind) {
 		it.Status = e.p.FirstStatus()
 	}
-	for _, f := range []struct{ name, val string }{{"status", sp.Status}, {"priority", sp.Priority}, {"class", sp.Class}, {"effort", sp.Effort}, {"proof", sp.Proof}, {"note", sp.Note},
-		{"target", sp.Target}, {"value", sp.Value}, {"result", sp.Result}, {"summary", sp.Summary}, {"path", sp.Path}} {
+	if err := assignInitialFields(it, sp); err != nil {
+		return nil, err
+	}
+	if err := setInitialLists(it, sp); err != nil {
+		return nil, err
+	}
+	return it, nil
+}
+
+func assignInitialFields(it *store.Item, sp Add) error {
+	for _, f := range []struct{ name, val string }{
+		{"status", sp.Status}, {"priority", sp.Priority}, {"class", sp.Class}, {"effort", sp.Effort},
+		{"proof", sp.Proof}, {"note", sp.Note}, {"target", sp.Target}, {"value", sp.Value},
+		{"result", sp.Result}, {"summary", sp.Summary}, {"path", sp.Path},
+	} {
 		if f.val == "" {
 			continue
 		}
 		if err := assign(it, f.name, f.val); err != nil {
-			return nil, err
+			return err
 		}
 	}
-	tags, err := CleanTags(sp.Tags)
-	if err != nil {
-		return nil, err
+	return nil
+}
+
+func setInitialLists(it *store.Item, sp Add) (err error) {
+	if it.Tags, err = CleanTags(sp.Tags); err != nil {
+		return err
 	}
-	it.Tags = tags
-	scopes, err := CleanScopes(sp.Scopes)
-	if err != nil {
-		return nil, err
+	if it.Scopes, err = CleanScopes(sp.Scopes); err != nil {
+		return err
 	}
-	it.Scopes = scopes
-	return it, nil
+	it.On, err = CleanOn(sp.On)
+	return err
+}
+
+// CleanOn validates, deduplicates, and sorts standing target kinds for a taskset.
+func CleanOn(in []string) ([]string, error) {
+	return cleanCommaList(in, func(part string) (string, error) {
+		if !store.ValidID(part) {
+			return "", fail("on %q: a kind follows the rules of an ID: %s", part, store.IDRules)
+		}
+		return part, nil
+	})
 }
 
 // CleanScopes validates, cleans, deduplicates, and sorts relative scope path prefixes.
 func CleanScopes(in []string) ([]string, error) {
+	return cleanCommaList(in, func(part string) (string, error) {
+		clean, ok := store.CleanPath(part)
+		if !ok {
+			return "", fail("scope %q: %s", part, store.PathRules)
+		}
+		return clean, nil
+	})
+}
+
+func cleanCommaList(in []string, clean func(string) (string, error)) ([]string, error) {
 	var out []string
 	for _, raw := range in {
 		var err error
-		if out, err = appendCleanScopes(out, raw); err != nil {
+		if out, err = appendCleanParts(out, raw, clean); err != nil {
 			return nil, err
 		}
 	}
@@ -158,18 +192,18 @@ func CleanScopes(in []string) ([]string, error) {
 	return out, nil
 }
 
-func appendCleanScopes(out []string, raw string) ([]string, error) {
+func appendCleanParts(out []string, raw string, clean func(string) (string, error)) ([]string, error) {
 	for part := range strings.SplitSeq(raw, ",") {
 		part = strings.TrimSpace(part)
 		if part == "" {
 			continue
 		}
-		clean, ok := store.CleanPath(part)
-		if !ok {
-			return nil, fail("scope %q: %s", part, store.PathRules)
+		val, err := clean(part)
+		if err != nil {
+			return nil, err
 		}
-		if !slices.Contains(out, clean) {
-			out = append(out, clean)
+		if !slices.Contains(out, val) {
+			out = append(out, val)
 		}
 	}
 	return out, nil
@@ -242,7 +276,7 @@ func assign(it *store.Item, field, value string) error {
 		return usageErr("body is not set as a field; pass --body - to read it from stdin, or --body @<file>")
 	}
 	if !ok {
-		return usageErr("%q cannot be set; set changes title, summary, status, proof, note, priority, class, effort, target, value, result, path, scope and kind (use move for the place)", field)
+		return usageErr("%q cannot be set; set changes title, summary, status, proof, note, priority, class, effort, target, value, result, path, scope, on and kind (use move for the place)", field)
 	}
 	if value == "" && required {
 		return fail("%s is required and cannot be empty", field)

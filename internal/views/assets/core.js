@@ -21,7 +21,7 @@
   DATA.items.forEach((it, i) => { it.pos = i; byId[it.id] = it; });
   DATA.items.forEach((it) => {
     if (it.parent && byId[it.parent]) { (kids[it.parent] = kids[it.parent] || []).push(it); }
-    it.links.forEach((l) => { (incoming[l.target] = incoming[l.target] || []).push({ type: l.type, from: it.id }); });
+    it.links.forEach((l) => { (incoming[l.target] = incoming[l.target] || []).push({ type: l.type, from: it.id, result: l.result || "" }); });
   });
   P.statuses.forEach((s, i) => { statusIdx[s.name] = i; });
   P.linkTypes.forEach((l) => { inverse[l.name] = l.inverse; });
@@ -83,6 +83,8 @@
   function ofKind(...names) { return DATA.items.filter((it) => names.indexOf(it.kind) >= 0 && (!MODULES.length || it.module === state.module)); }
   function out(it, type) { return it.links.filter((l) => l.type === type).map((l) => byId[l.target]).filter(Boolean); }
   function into(it, type) { return (incoming[it.id] || []).filter((l) => l.type === type).map((l) => byId[l.from]).filter(Boolean); }
+  function outEdges(it, type) { return it.links.filter((l) => l.type === type && byId[l.target]).map((l) => ({ item: byId[l.target], result: l.result || "" })); }
+  function inEdges(it, type) { return (incoming[it.id] || []).filter((l) => l.type === type && byId[l.from]).map((l) => ({ item: byId[l.from], result: l.result || "" })); }
   function isActiveCP(cp) {
     if (cp.status === "building" || cp.status === "claimed") { return true; }
     return out(cp, "delivers").some((it) => !isAway(it) && (it.status === "building" || it.status === "claimed"));
@@ -117,6 +119,6 @@
 
   window.PMO = {
     DATA, P, LANG, t, tp, tk, byId, kids, inverse, state, h, add, clear, readHash, hashFor, go, MODULES, levelTitle,
-    LINE, isClosed, isOpen, isAway, prio, ofKind, out, into, current, openFirst, dated, plural, day, moment, ago, stage, byStage, panels: {},
+    LINE, isClosed, isOpen, isAway, prio, ofKind, out, into, outEdges, inEdges, current, openFirst, dated, plural, day, moment, ago, stage, byStage, panels: {},
   };
 })();

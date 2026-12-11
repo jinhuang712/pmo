@@ -53,6 +53,7 @@
     fact(dl, t("fact.effort", "Effort"), it.effort);
     fact(dl, t("fact.tags", "Tags"), it.tags.join(t("list.sep", ", ")));
     fact(dl, t("fact.scope", "Scope"), scopeTags(it.scopes));
+    fact(dl, t("fact.on", "Applies to"), it.on && it.on.length ? it.on.map((k) => h("code", { text: tk("kind", k, k) })) : "");
     fact(dl, t("fact.note", "Note"), it.note && h("span", null, ticks(it.note)));
   }
   function originFacts(dl, it) {

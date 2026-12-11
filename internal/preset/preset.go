@@ -52,6 +52,8 @@ type Kind struct {
 	Rule bool
 	// Eval says that items of the kind are checks: each may have a target, the value that was measured last, and a result.
 	Eval bool
+	// Taskset says that items of the kind are reusable verification suites or model checklists.
+	Taskset bool
 	// OnePerParent allows at most one item of the kind under each parent.
 	OnePerParent bool
 	// Board puts the kind on the board when no kind is asked for.
@@ -141,7 +143,7 @@ var V1 = &Preset{
 		{Name: "objective", Under: []string{"module"}, Unnumbered: true},
 		{Name: "eval", Under: []string{"objective", "module"}, Unnumbered: true, Eval: true,
 			Classes: []string{"verdict", "benchmark", "comparison", "threshold", "constraint", "measure"}},
-		{Name: "taskset", Under: []string{"module"}, Unnumbered: true},
+		{Name: "taskset", Under: []string{"module"}, Unnumbered: true, Taskset: true},
 		{Name: "feature", Under: []string{"feature", "module"}, MaxDepth: 3, Status: true, Class: true, Board: true},
 		{Name: "checkpoint", Under: []string{"module"}, Status: true, Checkpoint: true},
 		{Name: "milestone", Under: []string{"module"}, Status: true, Gate: true, Unnumbered: true},
@@ -177,8 +179,8 @@ var V1 = &Preset{
 		{Name: "shapes", Inverse: "shaped-by", From: []string{"decision"}},
 		{Name: "replaces", Inverse: "replaced-by", From: []string{"decision", "design"}, To: []string{"decision", "design"}},
 		{Name: "draws", Inverse: "drawn-by", From: []string{"screen"}, To: []string{"feature"}},
-		{Name: "must-pass", Inverse: "must-pass-for", From: []string{"checkpoint", "milestone", "release"}, To: []string{"eval"}},
-		{Name: "watches", Inverse: "watched-by", From: []string{"checkpoint", "milestone", "release"}, To: []string{"eval"}},
+		{Name: "must-pass", Inverse: "must-pass-for", From: []string{"feature", "issue", "bug", "task", "screen", "checkpoint", "milestone", "release"}, To: []string{"eval", "taskset"}},
+		{Name: "watches", Inverse: "watched-by", From: []string{"feature", "issue", "bug", "task", "screen", "checkpoint", "milestone", "release"}, To: []string{"eval", "taskset"}},
 		{Name: "waits-for", Inverse: "awaited-by", From: []string{"milestone", "release"}, To: []string{"checkpoint", "milestone", "release"}},
 		{Name: "checks", Inverse: "checked-by", From: []string{"eval"}},
 		{Name: "serves", Inverse: "runs-on", From: []string{"taskset"}, To: []string{"eval"}},
@@ -309,6 +311,12 @@ func (p *Preset) CheckpointKind() string {
 
 // GateKind is the kind that is a bar across the road, or "" when none is.
 func (p *Preset) GateKind() string { return p.kindWith(func(k Kind) bool { return k.Gate }) }
+
+// TasksetKind is the kind that holds reusable verification suites or model checklists, or "" when none does.
+func (p *Preset) TasksetKind() string { return p.kindWith(func(k Kind) bool { return k.Taskset }) }
+
+// ValidResult reports whether the preset has the check result.
+func (p *Preset) ValidResult(v string) bool { return slices.Contains(p.Results, v) }
 
 // IsAway reports whether the status puts an item away: it is done with and beside the main line, so it is no longer owed.
 func (p *Preset) IsAway(status string) bool { return p.IsClosed(status) && p.IsSide(status) }

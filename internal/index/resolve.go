@@ -128,8 +128,8 @@ func (x *Index) Bodies() (map[string]string, error) {
 	return x.bodies, nil
 }
 
-// LinkRow is one link of the store. Step is the place of Dst in the work of Src, when Src delivers it.
-type LinkRow struct{ Src, Type, Dst, Step string }
+// LinkRow is one link of the store. Step is the place of Dst in the work of Src, when Src delivers it, and Result is a must-pass link result.
+type LinkRow struct{ Src, Type, Dst, Step, Result string }
 
 // Links returns every link of the store.
 func (x *Index) Links() ([]LinkRow, error) { return slices.Clone(x.links), nil }

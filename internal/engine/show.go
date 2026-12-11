@@ -37,10 +37,17 @@ type ItemLink struct {
 
 // valuesOf gives the values that the link of an edge holds, or nil when it holds none.
 func valuesOf(ed index.Edge) map[string]string {
-	if ed.Step == "" {
+	if ed.Step == "" && ed.Result == "" {
 		return nil
 	}
-	return map[string]string{store.StepKey: ed.Step}
+	vals := map[string]string{}
+	if ed.Step != "" {
+		vals[store.StepKey] = ed.Step
+	}
+	if ed.Result != "" {
+		vals[store.ResultKey] = ed.Result
+	}
+	return vals
 }
 
 func refOf(r index.Row) Ref {

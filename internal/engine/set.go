@@ -63,20 +63,34 @@ func (s *session) recordSetHintMeta(it *store.Item, was store.Item) {
 		}
 		s.applied.Reopened[it.ID] = true
 	}
-	if it.Status == p.DoneStatus && (it.Kind == p.CheckpointKind() || it.Kind == p.GateKind()) {
-		if s.doneGates == nil {
-			s.doneGates = map[string]bool{}
+	if it.Status == "claimed" || it.Status == p.DoneStatus {
+		if s.checkGates == nil {
+			s.checkGates = map[string]bool{}
 		}
-		s.doneGates[it.ID] = true
+		s.checkGates[it.ID] = true
+	}
+	if it.Status == p.DoneStatus && was.Status != p.DoneStatus && slices.Contains(p.BoardKinds(), it.Kind) {
+		s.verifiedWork = append(s.verifiedWork, it.ID)
 	}
 }
 
-func (s *session) finishHintMeta(after *index.Index) {
+func (s *session) finishHintMeta(after *index.Index) error {
 	if after == nil {
-		return
+		return nil
 	}
 	s.pruneReopened(after)
-	s.collectUnmetEvals(after)
+	if len(s.checkGates) == 0 && len(s.verifiedWork) == 0 {
+		return nil
+	}
+	gf, err := views.NewGateFinder(after, s.e.p)
+	if err != nil {
+		return err
+	}
+	if err := s.collectUnmetGates(after, gf); err != nil {
+		return err
+	}
+	s.collectReadyCheckpointGates(gf)
+	return nil
 }
 
 func (s *session) pruneReopened(after *index.Index) {
@@ -88,33 +102,67 @@ func (s *session) pruneReopened(after *index.Index) {
 	}
 }
 
-func (s *session) collectUnmetEvals(after *index.Index) {
-	for id := range s.doneGates {
-		r, ok, err := after.Get(id)
-		if err != nil || !ok || r.Status != s.e.p.DoneStatus {
-			continue
+func (s *session) collectUnmetGates(after *index.Index, gf *views.GateFinder) error {
+	tsKind := s.e.p.TasksetKind()
+	for id := range s.checkGates {
+		if err := s.recordItemGates(after, gf, id, tsKind); err != nil {
+			return err
 		}
-		if unmet := s.e.countUnmetMustPass(after, id); unmet > 0 {
-			if s.applied.UnmetEvals == nil {
-				s.applied.UnmetEvals = map[string]int{}
-			}
-			s.applied.UnmetEvals[id] = unmet
+	}
+	return nil
+}
+
+func (s *session) recordItemGates(after *index.Index, gf *views.GateFinder, id, tsKind string) error {
+	r, ok, err := after.Get(id)
+	if err != nil {
+		return err
+	}
+	if !ok || (r.Status != "claimed" && r.Status != s.e.p.DoneStatus) {
+		return nil
+	}
+	evals, tasksets := splitUnmetGates(gf.UnmetGates(id, views.AllGates), tsKind)
+	s.recordUnmetCounts(id, evals, tasksets)
+	return nil
+}
+
+func (s *session) recordUnmetCounts(id string, evals int, tasksets []string) {
+	if evals > 0 {
+		if s.applied.UnmetEvals == nil {
+			s.applied.UnmetEvals = map[string]int{}
 		}
+		s.applied.UnmetEvals[id] = evals
+	}
+	if len(tasksets) > 0 {
+		if s.applied.UnmetTasksets == nil {
+			s.applied.UnmetTasksets = map[string][]string{}
+		}
+		s.applied.UnmetTasksets[id] = tasksets
 	}
 }
 
-func (e *Engine) countUnmetMustPass(x *index.Index, id string) int {
-	edges, err := x.LinksOut(id)
-	if err != nil {
-		return 0
-	}
-	unmet := 0
-	for _, ed := range edges {
-		if ed.Type == e.p.PassLink && !views.EvalSatisfied(e.p, ed.Other) {
-			unmet++
+func splitUnmetGates(gates []views.GateCheck, tsKind string) (evals int, tasksets []string) {
+	for _, g := range gates {
+		if tsKind != "" && g.Kind == tsKind {
+			tasksets = append(tasksets, g.ID)
+		} else {
+			evals++
 		}
 	}
-	return unmet
+	return evals, tasksets
+}
+
+func (s *session) collectReadyCheckpointGates(gf *views.GateFinder) {
+	for _, workID := range s.verifiedWork {
+		cpID, unmet := gf.ReadyCheckpointGates(workID)
+		if cpID == "" || s.checkGates[cpID] || len(unmet) == 0 {
+			continue
+		}
+		s.applied.ReadyCheckpoint = cpID
+		for _, g := range unmet {
+			s.applied.ReadyCheckpointGates = append(s.applied.ReadyCheckpointGates, g.ID)
+		}
+		return
+	}
 }
 
 // followStatus keeps the fields that depend on the status in step with it. An item that goes beside the main line keeps
@@ -147,12 +195,20 @@ func followValue(it *store.Item, was store.Item, assigns []Field) {
 }
 
 func assignField(it *store.Item, name, value string) error {
-	if name == "scope" {
+	switch name {
+	case "scope":
 		scopes, err := CleanScopes([]string{value})
 		if err != nil {
 			return err
 		}
 		it.Scopes = scopes
+		return nil
+	case "on":
+		on, err := CleanOn([]string{value})
+		if err != nil {
+			return err
+		}
+		it.On = on
 		return nil
 	}
 	return assign(it, name, value)

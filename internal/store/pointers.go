@@ -72,6 +72,8 @@ func (m *Model) Copy() *Model {
 		n := *it
 		n.Was = append([]string(nil), it.Was...)
 		n.Tags = append([]string(nil), it.Tags...)
+		n.Scopes = append([]string(nil), it.Scopes...)
+		n.On = append([]string(nil), it.On...)
 		n.Files = append([]string(nil), it.Files...)
 		n.Extra = append([]KV(nil), it.Extra...)
 		n.Links = append([]Link(nil), it.Links...)

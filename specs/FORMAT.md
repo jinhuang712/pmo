@@ -101,6 +101,7 @@ Two people can choose the same ID for two different items on two branches. The m
 | `result` | whether that value passes, such as `met` | no |
 | `tag` | a free label. The key may repeat. A tag follows the rules of an ID | no |
 | `scope` | relative path prefix the item applies to. Follows the rules of `path`, and the key may repeat |
+| `on` | kind name this `taskset` stands for by default, following the rules of an ID. The key may repeat | no |
 | `file` | the path of a picture or another file that hangs on the item. It follows the rules of `path`, and the key may repeat. The file itself stays in the repository and not in the store | no |
 | `parent` | the ID of the item it sits under | no |
 | `rank` | its place among the items with the same parent | yes |
@@ -157,7 +158,7 @@ pmo merges two versions of the file against their common ancestor, item by item 
 | a field is changed to different values | ours, and reported as a conflict |
 | a field is removed on one side | counts as a change to no value, and follows the three rows above |
 | an unknown key is changed | all its values count as one field, and follow the same rows |
-| a `link`, a `was`, a `tag`, a `scope` or a `file` is added or removed on either side | each addition and removal is applied |
+| a `link`, a `was`, a `tag`, a `scope`, an `on` or a `file` is added or removed on either side | each addition and removal is applied |
 | an item is renamed on one side | the item has its new ID, and what the other side pointed at the old ID points at the item |
 | an item is renamed to different IDs on both sides | ours, as one item, and reported as a conflict on the field `id` |
 | the body is changed on both sides | merged line by line, with merge markers and a conflict where both changed the same lines |
@@ -194,6 +195,8 @@ link: delivers writing-the-docs
 - The values of a link are written in the order of their keys.
 - A link is still told apart by its type and its target. The same link may not be written twice with different values.
 - When a link is removed, its values go with it.
+
+**Pass result on a `must-pass` link.** A `must-pass` link may carry `result=met` or `result=missed` so reusable tasksets or evals keep an independent pass state per target item or road stop.
 
 **The place in the work of a checkpoint.** An item has no field `step`. The place of an item in the work of a checkpoint is the value `step` on the `delivers` link of that checkpoint, so an item that two checkpoints deliver has a place in each. The value has the form of a rank, and the work is ordered by it as the rule **Step** above says.
 

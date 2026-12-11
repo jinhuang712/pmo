@@ -41,24 +41,28 @@ type Scope struct {
 	Open      []OpenItem        `json:"open"`
 }
 
-// AttentionSummary counts active building, claimed, or explicitly noted non-closed items without reading git history.
+// AttentionSummary counts halted items, missed evals, active building, claimed, or explicitly noted non-closed items without reading git history.
 type AttentionSummary struct {
-	Building int `json:"building,omitempty"`
-	Claimed  int `json:"claimed,omitempty"`
-	Noted    int `json:"noted,omitempty"`
+	Halted      int `json:"halted,omitempty"`
+	MissedEvals int `json:"missed_evals,omitempty"`
+	Building    int `json:"building,omitempty"`
+	Claimed     int `json:"claimed,omitempty"`
+	Noted       int `json:"noted,omitempty"`
 }
 
 // CheckpointState is a checkpoint and how far its delivery is.
 type CheckpointState struct {
-	ID        string `json:"id"`
-	Number    string `json:"number"`
-	Mark      string `json:"mark"`
-	Title     string `json:"title"`
-	Phase     string `json:"phase"`
-	Delivered int    `json:"delivered"`
-	Done      int    `json:"done"`
-	Evals     int    `json:"evals,omitempty"`
-	EvalsMet  int    `json:"evals_met,omitempty"`
+	ID          string `json:"id"`
+	Number      string `json:"number"`
+	Mark        string `json:"mark"`
+	Title       string `json:"title"`
+	Phase       string `json:"phase"`
+	Delivered   int    `json:"delivered"`
+	Done        int    `json:"done"`
+	Evals       int    `json:"evals,omitempty"`
+	EvalsMet    int    `json:"evals_met,omitempty"`
+	Tasksets    int    `json:"tasksets,omitempty"`
+	TasksetsMet int    `json:"tasksets_met,omitempty"`
 	// Next is the open item that comes next in the order of its work, when the work has an order.
 	Next *OpenItem `json:"next,omitempty"`
 }
@@ -166,23 +170,38 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 	return sc
 }
 
+func (s *summarizer) isMissedEval(r index.Row) bool {
+	k, ok := s.p.Kind(r.Kind)
+	return ok && k.Eval && r.Result != "" && !s.p.Passes(r.Result)
+}
+
 func (s *summarizer) attentionCount(rows []index.Row) *AttentionSummary {
 	var a AttentionSummary
 	for _, r := range rows {
-		if r.Status == stageStarted && r.Kind != s.p.CheckpointKind() && !s.groups[r.ID] {
-			a.Building++
-		}
-		if r.Status == stageClaimed {
-			a.Claimed++
-		}
-		if r.Note != "" && !s.p.IsClosed(r.Status) {
-			a.Noted++
-		}
+		s.addAttention(&a, r)
 	}
-	if a.Building == 0 && a.Claimed == 0 && a.Noted == 0 {
+	if a == (AttentionSummary{}) {
 		return nil
 	}
 	return &a
+}
+
+func (s *summarizer) addAttention(a *AttentionSummary, r index.Row) {
+	if r.Status == stageHalted {
+		a.Halted++
+	}
+	if s.isMissedEval(r) {
+		a.MissedEvals++
+	}
+	if r.Status == stageStarted && r.Kind != s.p.CheckpointKind() && !s.groups[r.ID] {
+		a.Building++
+	}
+	if r.Status == stageClaimed {
+		a.Claimed++
+	}
+	if r.Note != "" && !s.p.IsClosed(r.Status) {
+		a.Noted++
+	}
 }
 
 func (s *summarizer) scopeRows(module string, all []index.Row) []index.Row {
@@ -278,15 +297,29 @@ func (s *summarizer) milestone(rows []index.Row) *MilestoneState {
 // progress says how many of the items that a checkpoint delivers have been proven.
 func (s *summarizer) progress(r index.Row) *CheckpointState {
 	owed := s.road.owed(r.ID)
-	evals := s.road.pass[r.ID]
-	met := 0
-	for _, eid := range evals {
-		if s.road.evalSatisfied(s.road.byID[eid]) {
-			met++
+	scope := ExplicitGates
+	if !s.p.IsClosed(r.Status) {
+		scope = AllGates
+	}
+	gates := s.road.gates(r.ID, scope)
+	tsKind := s.p.TasksetKind()
+	evals, evalsMet, tasksets, tasksetsMet := 0, 0, 0, 0
+	for _, g := range gates {
+		if g.Kind == tsKind {
+			tasksets++
+			if g.Passed {
+				tasksetsMet++
+			}
+			continue
+		}
+		evals++
+		if g.Passed {
+			evalsMet++
 		}
 	}
 	return &CheckpointState{ID: r.ID, Number: r.NumberOrMark(), Mark: s.p.Mark(r.Status), Title: r.Title,
-		Phase: s.road.phase(r), Delivered: len(owed), Done: s.road.proven(owed), Evals: len(evals), EvalsMet: met, Next: s.road.next(r.ID)}
+		Phase: s.road.phase(r), Delivered: len(owed), Done: s.road.proven(owed), Evals: evals, EvalsMet: evalsMet,
+		Tasksets: tasksets, TasksetsMet: tasksetsMet, Next: s.road.next(r.ID)}
 }
 
 // rules counts the rules, by kind.

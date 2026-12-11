@@ -1,7 +1,7 @@
 // What an item is tied to: one block that names each relation and lists its items, and a card that shows an item before it is opened.
 (function () {
   "use strict";
-  const { h, add, byId, kids, hashFor, out, into, openFirst, ticks, icon, isOpen, isAway, P, t, tk } = PMO;
+  const { h, add, byId, kids, hashFor, out, into, outEdges, inEdges, openFirst, ticks, icon, isOpen, isAway, P, t, tk } = PMO;
   const KIND_ICONS = { feature: "features", task: "tasks", issue: "issues", bug: "bug", checkpoint: "roadmap", milestone: "gate", release: "tag", decision: "decisions", design: "designs", screen: "uiux", objective: "goals", eval: "eval", taskset: "taskset" };
   const REF = /\[\[([\p{Ll}\p{Lo}0-9]+(?:-[\p{Ll}\p{Lo}0-9]+)*)\]\]/gu, AROUND = 70;
 
@@ -24,17 +24,36 @@
   }
 
   /* ---- the block ---- */
-  function refRow(it, quote) {
+  function tieLead(it, edgeResult, linkName) {
+    if ((linkName === "must-pass" || linkName === "must-pass-for") && (it.kind === "taskset" || (it.kind === "eval" && edgeResult)) && PMO.tasksetGateMark) {
+      return PMO.tasksetGateMark(edgeResult);
+    }
+    return PMO.leadOf(it);
+  }
+  function edgeMap(edges) {
+    const m = new Map();
+    edges.forEach((ed) => { if (ed.result) { m.set(ed.item.id, ed.result); } });
+    return m;
+  }
+  function refRow(it, quote, lead) {
     return h("a", { class: "tie" + (isOpen(it) || !it.status ? "" : " is-done"), href: hashFor({ id: it.id }), "data-peek": it.id },
-      PMO.leadOf(it), h("span", { class: "tie-title" }, PMO.moduleWord(it), PMO.kindWord(it), ticks(it.title)),
+      lead || PMO.leadOf(it), h("span", { class: "tie-title" }, PMO.moduleWord(it), PMO.kindWord(it), ticks(it.title)),
       quote ? h("span", { class: "tie-quote", text: quote }) : null);
+  }
+  function withStandingMustPass(it, items) {
+    if (!isOpen(it) || !PMO.standingTasksets) { return items; }
+    const seen = new Set(items.map((x) => x.id));
+    return items.concat(PMO.standingTasksets(it).filter((ts) => !seen.has(ts.id)));
   }
   function relations(it) {
     const list = [], first = (r) => Number(r.name !== "blocked-by");
     if (it.kind === "milestone") { list.push({ name: "needs", items: PMO.before(it) }); }
     P.linkTypes.forEach((l) => {
-      if (l.inverse !== l.name) { list.push({ name: l.inverse, items: into(it, l.name) }); }
-      list.push({ name: l.name, items: l.inverse === l.name ? out(it, l.name).concat(into(it, l.name)) : out(it, l.name) });
+      if (l.inverse !== l.name) {
+        list.push({ name: l.inverse, items: into(it, l.name), results: edgeMap(inEdges(it, l.name)) });
+      }
+      const items = l.inverse === l.name ? out(it, l.name).concat(into(it, l.name)) : out(it, l.name);
+      list.push({ name: l.name, items: l.name === "must-pass" ? withStandingMustPass(it, items) : items, results: edgeMap(outEdges(it, l.name)) });
     });
     return list.concat([
       { name: "holds", items: (kids[it.id] || []).filter((k) => k.kind === it.kind || k.kind === "eval") },
@@ -45,7 +64,7 @@
   function group(r) {
     const stops = r.name === "blocked-by" && r.items.some(isOpen);
     return [h("dt", { class: "ties-name" + (stops ? " st-halted" : "") }, tk("link", r.name, r.name.replaceAll("-", " ")), h("span", { class: "ties-count", text: r.items.length })),
-      h("dd", { class: "ties-items" }, openFirst(r.items).map((x) => refRow(x, r.quote && r.quote(x))))];
+      h("dd", { class: "ties-items" }, openFirst(r.items).map((x) => refRow(x, r.quote && r.quote(x), tieLead(x, r.results && r.results.get(x.id), r.name))))];
   }
   function refs(root, it) {
     const list = relations(it).map((r) => Object.assign(r, { items: r.items.filter((x) => !isAway(x)) })).filter((r) => r.items.length);

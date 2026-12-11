@@ -44,6 +44,14 @@ func (p past) cameIn(id, status string) bool {
 	return t.Added <= p.start() && len(t.Moves) == 1 && t.Moves[0].Status == status
 }
 
+// added is when the item was first added to git history, or 0.
+func (p past) added(id string) int64 {
+	if t := p.times()[id]; t != nil {
+		return t.Added
+	}
+	return 0
+}
+
 // since is when the item last came to the status, or 0.
 func (p past) since(id, status string) int64 {
 	var at int64

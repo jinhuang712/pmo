@@ -2,10 +2,21 @@ package views
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
 )
+
+// GateCheck describes an explicit must-pass or standing verification requirement for an item or road stop.
+type GateCheck struct {
+	ID       string
+	Kind     string
+	Title    string
+	Standing bool
+	Result   string
+	Passed   bool
+}
 
 // The phases of a checkpoint. A phase is read from the work of the checkpoint, so nobody has to keep it up to date.
 const (
@@ -25,29 +36,36 @@ const (
 	stagePicked  = "specced"
 	stageStarted = "building"
 	stageClaimed = "claimed"
+	stageHalted  = "halted"
 	kindTask     = "task"
 )
 
 // road knows what each checkpoint delivers, what blocks it and what ships it.
 type road struct {
-	p    *preset.Preset
-	byID map[string]index.Row
-	out  map[string][]string  // what a checkpoint delivers
-	stop map[string][]string  // what blocks an item
-	hold map[string][]string  // what an item blocks
-	ship map[string][]string  // the releases that ship an item
-	in   map[string][]string  // the checkpoints that deliver an item
-	at   map[[2]string]string // the place of an item in the work of a checkpoint, by checkpoint and item
-	drew map[string][]string  // the screens that draw a feature
-	pass map[string][]string  // the evals that must pass for a point on the road
-	wait map[string][]string  // the points on the roads that a milestone or a release waits for
+	p        *preset.Preset
+	byID     map[string]index.Row
+	out      map[string][]string  // what a checkpoint delivers
+	stop     map[string][]string  // what blocks an item
+	hold     map[string][]string  // what an item blocks
+	ship     map[string][]string  // the releases that ship an item
+	in       map[string][]string  // the checkpoints that deliver an item
+	at       map[[2]string]string // the place of an item in the work of a checkpoint, by checkpoint and item
+	drew     map[string][]string  // the screens that draw a feature
+	pass     map[string][]string  // the evals or tasksets that must pass for an item or road stop
+	passRes  map[[2]string]string // per-link result value on must-pass links, by [src, dst]
+	wait     map[string][]string  // the points on the roads that a milestone or a release waits for
+	tasksets []index.Row          // standing tasksets declaring default applicability via On
 }
 
 func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 	r := &road{p: p, byID: map[string]index.Row{}, out: map[string][]string{}, stop: map[string][]string{}, hold: map[string][]string{}, ship: map[string][]string{},
-		in: map[string][]string{}, drew: map[string][]string{}, pass: map[string][]string{}, wait: map[string][]string{}, at: map[[2]string]string{}}
+		in: map[string][]string{}, drew: map[string][]string{}, pass: map[string][]string{}, passRes: map[[2]string]string{}, wait: map[string][]string{}, at: map[[2]string]string{}}
+	tsKind := p.TasksetKind()
 	for _, row := range rows {
 		r.byID[row.ID] = row
+		if tsKind != "" && row.Kind == tsKind && len(row.On) > 0 {
+			r.tasksets = append(r.tasksets, row)
+		}
 	}
 	for _, l := range links {
 		switch l.Type {
@@ -64,6 +82,9 @@ func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 			r.drew[l.Dst] = append(r.drew[l.Dst], l.Src)
 		case p.PassLink:
 			r.pass[l.Src] = append(r.pass[l.Src], l.Dst)
+			if l.Result != "" {
+				r.passRes[[2]string{l.Src, l.Dst}] = l.Result
+			}
 		case p.WaitLink:
 			r.wait[l.Src] = append(r.wait[l.Src], l.Dst)
 		}
@@ -120,9 +141,147 @@ func (r *road) heldUp(id string) []string {
 	return slices.DeleteFunc(slices.Clone(r.hold[id]), func(dst string) bool { return r.p.IsClosed(r.byID[dst].Status) })
 }
 
-// unmet reports whether an eval that must pass for a point on the road has not passed.
+// GateScope controls whether standing tasksets are evaluated alongside explicit must-pass links.
+type GateScope int
+
+const (
+	// ExplicitGates checks only explicit must-pass links on an item or road stop.
+	ExplicitGates GateScope = iota
+	// AllGates checks explicit must-pass links together with matching standing tasksets.
+	AllGates
+)
+
+// unmet reports whether any explicit or standing must-pass gate for id has not passed.
 func (r *road) unmet(id string) bool {
-	return slices.ContainsFunc(r.pass[id], func(eval string) bool { return !r.evalSatisfied(r.byID[eval]) })
+	row, ok := r.byID[id]
+	scope := ExplicitGates
+	if ok && !r.p.IsClosed(row.Status) {
+		scope = AllGates
+	}
+	return slices.ContainsFunc(r.gates(id, scope), func(g GateCheck) bool { return !g.Passed })
+}
+
+func (r *road) unmetEval(id string) bool {
+	tsKind := r.p.TasksetKind()
+	return slices.ContainsFunc(r.gates(id, ExplicitGates), func(g GateCheck) bool { return g.Kind != tsKind && !g.Passed })
+}
+
+func (r *road) gates(id string, scope GateScope) []GateCheck {
+	row, ok := r.byID[id]
+	if !ok {
+		return nil
+	}
+	var out []GateCheck
+	seen := map[string]bool{}
+	for _, dst := range r.pass[id] {
+		out = append(out, r.explicitGate(id, dst))
+		seen[dst] = true
+	}
+	if scope != AllGates {
+		return out
+	}
+	for _, ts := range r.tasksets {
+		if !seen[ts.ID] && r.standingApplies(ts, row) {
+			out = append(out, GateCheck{ID: ts.ID, Kind: ts.Kind, Title: ts.Title, Standing: true})
+		}
+	}
+	return out
+}
+
+func (r *road) explicitGate(src, dst string) GateCheck {
+	target := r.byID[dst]
+	res := r.passRes[[2]string{src, dst}]
+	if tsKind := r.p.TasksetKind(); tsKind != "" && target.Kind == tsKind {
+		return GateCheck{ID: dst, Kind: target.Kind, Title: target.Title, Standing: len(target.On) > 0, Result: res, Passed: r.p.Passes(res)}
+	}
+	if res != "" {
+		return GateCheck{ID: dst, Kind: target.Kind, Title: target.Title, Result: res, Passed: r.p.Passes(res)}
+	}
+	return GateCheck{ID: dst, Kind: target.Kind, Title: target.Title, Result: target.Result, Passed: r.evalSatisfied(target)}
+}
+
+func (r *road) standingApplies(ts, target index.Row) bool {
+	return StandingApplies(r.p, ts, target, r.owed(target.ID))
+}
+
+// StandingApplies reports whether a standing taskset applies by default to target, considering kind, module, and scope prefixes.
+func StandingApplies(p *preset.Preset, ts, target index.Row, targetWork []index.Row) bool {
+	if ts.Kind != p.TasksetKind() || !slices.Contains(ts.On, target.Kind) {
+		return false
+	}
+	if ts.Module != "" && target.Module != ts.Module {
+		return false
+	}
+	if len(ts.Scopes) == 0 {
+		return true
+	}
+	if scopesOverlap(ts.Scopes, target.Scopes) {
+		return true
+	}
+	if target.Kind != p.CheckpointKind() || len(target.Scopes) > 0 {
+		return false
+	}
+	return slices.ContainsFunc(targetWork, func(w index.Row) bool {
+		return !p.IsAway(w.Status) && scopesOverlap(ts.Scopes, w.Scopes)
+	})
+}
+
+func scopesOverlap(a, b []string) bool {
+	for _, sa := range a {
+		for _, sb := range b {
+			if sa == sb || strings.HasPrefix(sb, sa+"/") || strings.HasPrefix(sa, sb+"/") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// GateFinder resolves explicit and standing verification gates over a store index.
+type GateFinder struct {
+	r *road
+}
+
+// NewGateFinder builds a reusable gate resolver from an index and preset.
+func NewGateFinder(x *index.Index, p *preset.Preset) (*GateFinder, error) {
+	rows, err := x.List(index.Filter{})
+	if err != nil {
+		return nil, err
+	}
+	links, err := x.Links()
+	if err != nil {
+		return nil, err
+	}
+	return &GateFinder{r: newRoad(p, rows, links)}, nil
+}
+
+// UnmetGates returns explicit and optionally standing gates for id that have not yet passed.
+func (g *GateFinder) UnmetGates(id string, scope GateScope) []GateCheck {
+	var unmet []GateCheck
+	for _, ck := range g.r.gates(id, scope) {
+		if !ck.Passed {
+			unmet = append(unmet, ck)
+		}
+	}
+	return unmet
+}
+
+// ReadyCheckpointGates reports the open delivering checkpoint for workID if all its delivered work is now verified while gates remain unpassed.
+func (g *GateFinder) ReadyCheckpointGates(workID string) (string, []GateCheck) {
+	for _, cpID := range g.r.in[workID] {
+		cp, ok := g.r.byID[cpID]
+		if !ok || cp.Kind != g.r.p.CheckpointKind() || g.r.p.IsClosed(cp.Status) {
+			continue
+		}
+		owed := g.r.owed(cpID)
+		if len(owed) == 0 || g.r.proven(owed) < len(owed) {
+			continue
+		}
+		if unmet := g.UnmetGates(cpID, AllGates); len(unmet) > 0 {
+			return cpID, unmet
+		}
+	}
+	return "", nil
 }
 
 // EvalSatisfied reports whether an eval passes, either via an explicit passing result or a recorded measure with proof.

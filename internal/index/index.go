@@ -101,6 +101,8 @@ type Row struct {
 	Tags []string `json:"tags,omitempty"`
 	// Scopes are path prefixes this item applies to, in order.
 	Scopes []string `json:"scopes,omitempty"`
+	// On lists kinds this item stands for by default, in order.
+	On []string `json:"on,omitempty"`
 	// Body is filled only by queries that explicitly ask for full item bodies.
 	Body string `json:"body,omitempty"`
 	// Files are the paths of the files that hang on the item, in order.
@@ -286,6 +288,8 @@ type Edge struct {
 	// Step is the value step that the link holds: the place of its target in the work of its source. It is the
 	// same from both ends, and empty in a store of version 1, where the item holds its place.
 	Step string
+	// Result is the value result that a must-pass link holds in a store of version 2.
+	Result string
 }
 
 // Missing reports whether the other end names no item.
@@ -302,10 +306,11 @@ func (x *Index) edge(typ, other, step string) Edge {
 	return e
 }
 
-// onLink gives an edge the value step of its link, which only a store of version 2 holds.
+// onLink gives an edge the values of its link, which only a store of version 2 holds.
 func (x *Index) onLink(e Edge, l LinkRow) Edge {
 	if x.version >= 2 {
 		e.Step = l.Step
+		e.Result = l.Result
 	}
 	return e
 }

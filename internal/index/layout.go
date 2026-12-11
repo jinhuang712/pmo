@@ -99,6 +99,7 @@ func rowOf(it *store.Item) Row {
 		Result: it.Result, Parent: it.Parent, Rank: it.Rank, Step: it.Step, Path: it.Path,
 		Tags:   slices.Compact(slices.Sorted(slices.Values(it.Tags))),
 		Scopes: slices.Compact(slices.Sorted(slices.Values(it.Scopes))),
+		On:     slices.Compact(slices.Sorted(slices.Values(it.On))),
 		Files:  it.Files}
 }
 

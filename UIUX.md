@@ -13,7 +13,7 @@ UI and UX
 ├── ✅ 3 The features — a tree, a board by stage and a matrix of type against effort  [features-panel]
 ├── ✅ 4 One item in full — its life, its facts, its text, its files and what it is tied to  [item-pane]
 ├── ✅ 5 Decisions and designs — one open column by category, with what each decision or rule affects as a tree  [why-panels]
-├── ❔ 6 The dashboard on a phone — one column, and an item covers the list  [phone-page]
+├── 🚫 6 The dashboard on a phone — one column, and an item covers the list  [phone-page]
 ├── ✅ 7 The screens — each screen as its picture, with the options that were tried behind it  [uiux-panel]
 ├── ✅ 8 The goals — each objective with its evals, and each task set with the evals that run on it  [goals-panel]
 └── ✅ 9 The page of a project with modules — a tree of milestones whose trunk runs down, with the checkpoints each waits for, by module  [project-page]
@@ -168,11 +168,13 @@ On 2026-12-08 the owner found the first version plain beside the features and th
 <a id="phone-page"></a>
 ## 6 The dashboard on a phone
 
-`phone-page` · ❔ claimed
+`phone-page` · 🚫 not planned, after claimed
 
 one column, and an item covers the list
 
 Looked at in a narrow Chrome window only, and not on a phone.
+
+**Proof**: owner decided on 2026-12-11: offline single-file dashboard has no server and serves desktop dev machines; drop phone-only screen sign-off
 
 **Files** (1):
 
@@ -180,7 +182,7 @@ Looked at in a narrow Chrome window only, and not on a phone.
 
 **Delivered by** (1):
 
-- 💭 Others can use it (`others-can-use`)
+- ✅ Others can use it (`others-can-use`)
 
 **Draws** (1):
 

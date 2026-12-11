@@ -131,7 +131,7 @@ Three orthogonal views describe how an AI-native store runs day to day:
 - **Living memory**: `decision` (why and rejected), `design` (global rules) and `screen` (looks and options).
 - **Road and features**: up to three-level feature trees, one-level checkpoints, milestones and releases.
 - **Work and problems**: `bug`, `task` and `issue` (split into `discussion` for humans and `todo` for agents).
-- **Truth and quality**: `objective`, `eval` checks and `taskset` fixtures.
+- **Truth and quality**: `objective`, numeric/verdict `eval` checks and reusable semantic `taskset` checklists (explicit `must-pass` or standing by `on` kind and `scope`).
 - **Outside docs**: Markdown files citing items by stable `[[id]]`.
 
 <a id="philosophy-lifecycle"></a>
@@ -139,8 +139,9 @@ Three orthogonal views describe how an AI-native store runs day to day:
 
 ![Item lifecycle and proof gate](assets/lifecycle.svg)
 
-- **Main line**: `idea` → `agreed` → `specced` (human) → `building` → `claimed` (agent) → **`proof + eval` gate** → `verified`.
+- **Main line**: `idea` → `agreed` → `specced` (human) → `building` → `claimed` (agent) → **`proof + eval + taskset` gate** → `verified`.
 - **Side states**: `on-hold`, `halted` (must link `blocks`), `not-planned` (keeps reason so fresh agents never re-propose it) and `archived`.
+- **Breaker signals**: `halted` items without open blockers, broken `scope` paths and `missed` evals surface first in `summary` and `inbox`; `verified` items and checkpoints also surface unpassed `must-pass` or standing `taskset`s.
 - **Derived checkpoint phase**: `planning` → `implementation` → `testing` → `delivery` → `delivered`, computed from work and never hand-reported.
 
 <a id="philosophy-loops"></a>
@@ -169,7 +170,7 @@ No two-week sprints and no daily standups — five independent loops run at thei
 | **CLI (`pmo`)** | Continuous dialogue window & atomic mutations | Durable — survives compactions, model switches and every shell session |
 | **Engine & Store** | Fact core (`project.pmo`), validation, merge drivers, docs and offline dashboard | Permanent — versioned in git |
 
-Because single-turn instructions decay in long sessions and disappear on compaction, durable behavioral calibration belongs on CLI `stderr` as at most one context-matched `pmo: hint:` line per action while keeping `stdout` and `--json` clean (The CLI is the continuous window to the agent; Skill is only a kickstart (`cli-is-the-continuous-window`)).
+Because single-turn instructions decay in long sessions and disappear on compaction, durable behavioral calibration belongs on CLI `stderr` as at most one context-matched `pmo: hint:` line per action while keeping `stdout` and `--json` clean (The CLI is the continuous window to the agent; Skill is only a kickstart (`cli-is-the-continuous-window`)). At closeout moments (`claimed`, `verified`, or checkpoint `delivery`), `pmo` pairs mechanical `proof` and `eval` checks with non-blocking reminders for attached or standing semantic `taskset`s (Tasksets act as reusable verification gates on any work item or road stop, with per-link pass state and optional standing scope by kind (`taskset-gates-and-standing-checks`)).
 
 > **Note on hooks (half-window):** `pmo init` keeps only `post-merge` and `post-rewrite` strictly for mechanical doc sync — never as a workflow policeman.
 

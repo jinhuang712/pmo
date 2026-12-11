@@ -73,7 +73,11 @@ func (sc Scope) writeCheckpoint(out *strings.Builder) {
 		if c.Evals > 0 {
 			evalInfo = fmt.Sprintf(", %d of %d must-pass evals met", c.EvalsMet, c.Evals)
 		}
-		fmt.Fprintf(out, "  checkpoint: %s %s %s [%s] — %s, %d of %d delivered items verified%s\n", c.Mark, c.Number, c.Title, c.ID, c.Phase, c.Done, c.Delivered, evalInfo)
+		tsInfo := ""
+		if c.Tasksets > 0 {
+			tsInfo = fmt.Sprintf(", %d of %d tasksets passed", c.TasksetsMet, c.Tasksets)
+		}
+		fmt.Fprintf(out, "  checkpoint: %s %s %s [%s] — %s, %d of %d delivered items verified%s%s\n", c.Mark, c.Number, c.Title, c.ID, c.Phase, c.Done, c.Delivered, evalInfo, tsInfo)
 		if n := c.Next; n != nil {
 			fmt.Fprintf(out, "  next: %s  %s  %s  %s\n", n.ID, cmp.Or(n.Priority, "-"), n.Status, n.Title)
 		}
@@ -138,14 +142,21 @@ func (sc Scope) writeAttention(out *strings.Builder) {
 		return
 	}
 	var parts []string
-	if sc.Attention.Building > 0 {
-		parts = append(parts, fmt.Sprintf("%d building", sc.Attention.Building))
-	}
-	if sc.Attention.Claimed > 0 {
-		parts = append(parts, fmt.Sprintf("%d claimed", sc.Attention.Claimed))
-	}
-	if sc.Attention.Noted > 0 {
-		parts = append(parts, fmt.Sprintf("%d noted", sc.Attention.Noted))
-	}
+	parts = appendAttentionCount(parts, sc.Attention.Halted, "halted", "halted")
+	parts = appendAttentionCount(parts, sc.Attention.MissedEvals, "missed eval", "missed evals")
+	parts = appendAttentionCount(parts, sc.Attention.Building, "building", "building")
+	parts = appendAttentionCount(parts, sc.Attention.Claimed, "claimed", "claimed")
+	parts = appendAttentionCount(parts, sc.Attention.Noted, "noted", "noted")
 	fmt.Fprintf(out, "  attention: %s (run pmo inbox)\n", strings.Join(parts, ", "))
+}
+
+func appendAttentionCount(parts []string, n int, one, many string) []string {
+	if n <= 0 {
+		return parts
+	}
+	label := many
+	if n == 1 {
+		label = one
+	}
+	return append(parts, fmt.Sprintf("%d %s", n, label))
 }

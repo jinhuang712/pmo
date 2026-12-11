@@ -15,7 +15,7 @@ One git-merged file (`project.pmo`) in your repository — terse CLI for AI agen
 
 [中文](README_CN.md) · [Why pmo](#readme-why-pmo) · [How it works](#readme-what-it-does) · [Quick start](#readme-how-to-use) · [Architecture](#readme-architecture) · [Docs](#readme-docs) · [Philosophy](PHILOSOPHY.md)
 
-![The dashboard of pmo's own project: a line of checkpoints and milestones on top, and under it the deliverables and eval gates](assets/dashboard.png)
+![The dashboard of pmo's own project: a line of checkpoints and milestones on top, and under it the deliverables, evals and taskset gates](assets/dashboard.png)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | sh
@@ -36,7 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 |---|---|---|---|
 | **Where the plan lives** | Scattered files & chat history | Hosted app, split from git | One file (`project.pmo`), merged item by item |
 | **At multi-agent scale** | Dead links, bloat & silent loss | Manual meetings isolate agents | Path-scoped rules, atomic CLI & git merge |
-| **What keeps it true** | Re-reading whole files | Dragging cards after merges | `claimed` vs `verified`, proof audit & `eval` gates |
+| **What keeps it true** | Re-reading whole files | Dragging cards after merges | `claimed` vs `verified`, proof audit, `eval` & `taskset` gates |
 | **Best for** | Small one-session scripts | Human-only product orgs | Long, multi-agent, complex builds |
 
 > **When to skip:** Skip `pmo` for trivial one-off scripts — simpler Markdown and chat are faster when complexity is low.
@@ -48,7 +48,7 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 
 - Works with **Claude Code**, **Antigravity**, **Cursor**, **Codex** or any shell coding agent via CLI and git hooks.
 - With the **Claude Code** or **Antigravity** plugin, you talk in plain words and scan the offline dashboard while agents maintain `project.pmo`.
-- Model `note`s stay agent-to-agent while human decisions stay in conversation; cross-language proofs and `must-pass` evals gate releases before `verified`.
+- Model `note`s stay agent-to-agent while human decisions stay in conversation; mechanical proof/scope audits plus reusable `must-pass` evals and standing `taskset` checklists gate `verified` and releases, while `halted` items and `missed` evals surface first.
 
 ![Item lifecycle and proof gate](assets/lifecycle.svg)
 
@@ -89,6 +89,18 @@ $ pmo set tide-table title="Show today's tides for a harbour"
 tide-table  idea  Show today's tides for a harbour
 $ tail -1 README.md
 Tide tables for small harbours. First comes Show today's tides for a harbour (`tide-table`).
+```
+
+**3. Gate work and checkpoints with reusable tasksets**
+
+```console
+# Declare a standing semantic checklist for every checkpoint
+$ pmo add taskset "Review README & docs" --id doc-check --on checkpoint
+doc-check  -  Review README & docs
+
+# After running the checklist, record pass state for this checkpoint
+$ pmo link ship must-pass doc-check result=met
+ship must-pass doc-check  result=met
 ```
 
 - Open the read-only offline page with `pmo dashboard` (`--i18n <file>` injects translations; `--i18n-keys` exports keys).

@@ -193,6 +193,20 @@ var brokenCases = []struct {
 		"  f1  parent-loop  the item is its own ancestor",
 		"  f2  parent-loop  the item is its own ancestor",
 	}},
+	{"invalid on and must-pass link result values", func(m *store.Model) {
+		m.Version = 2
+		m.Items["t"].On = []string{"checkpoint"}
+		m.Items["k"].Links = append(m.Items["k"].Links, store.Link{Type: "relates", Target: "f1"})
+		m.Items["k"].SetLinkValue(store.Link{Type: "relates", Target: "f1"}, store.ResultKey, "met")
+		m.Put(&store.Item{ID: "ts", Kind: "taskset", Title: "TS", Parent: "m", Rank: "f", On: []string{"module", "checkpoint"}})
+		m.Items["f1"].Links = append(m.Items["f1"].Links, store.Link{Type: "must-pass", Target: "ts"})
+		m.Items["f1"].SetLinkValue(store.Link{Type: "must-pass", Target: "ts"}, store.ResultKey, "bogus")
+	}, []string{
+		"* f1  unknown-result  link must-pass ts: result \"bogus\" is not one of: met, missed",
+		"* k  bad-field  link relates f1 takes no result",
+		"* t  bad-field  kind task takes no on",
+		"* ts  bad-field  on \"module\" is not one of: feature, issue, bug, task, screen, checkpoint, milestone, release",
+	}},
 }
 
 func linesOf(ps []Problem) []string {

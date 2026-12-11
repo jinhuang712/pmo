@@ -386,3 +386,30 @@ func TestNoteIsMergedAsAScalar(t *testing.T) {
 		t.Fatalf("expected note conflict, got %v", cs)
 	}
 }
+
+func TestOnSetMergeAndMustPassResultMerge(t *testing.T) {
+	file2 := func(items ...string) string {
+		return "pmo 2\n" + strings.Join(items, "")
+	}
+	ts := func(ons ...string) string {
+		return item("ts-readme", append([]string{"kind: taskset", "title: README check", "rank: a"}, ons...), "")
+	}
+	cp := func(id, rank string, links ...string) string {
+		return item(id, append([]string{"kind: checkpoint", "title: " + id, "status: agreed", "rank: " + rank}, links...), "")
+	}
+	b := file2(cp("cp-1", "a", "link: must-pass ts-readme"), cp("cp-2", "b", "link: must-pass ts-readme"), ts("on: checkpoint"))
+	o := file2(cp("cp-1", "a", "link: must-pass ts-readme result=met"), cp("cp-2", "b", "link: must-pass ts-readme"), ts("on: checkpoint", "on: release"))
+	th := file2(cp("cp-1", "a", "link: must-pass ts-readme"), cp("cp-2", "b", "link: must-pass ts-readme result=missed"), ts("on: checkpoint", "on: feature"))
+	want := file2(cp("cp-1", "a", "link: must-pass ts-readme result=met"), cp("cp-2", "b", "link: must-pass ts-readme result=missed"), ts("on: checkpoint", "on: feature", "on: release"))
+	got, cs := run(t, b, o, th)
+	wantClean(t, got, cs, want)
+
+	// Conflicting results on the same checkpoint/taskset pair report a link conflict.
+	oConf := file2(cp("cp-1", "a", "link: must-pass ts-readme result=met"), ts())
+	tConf := file2(cp("cp-1", "a", "link: must-pass ts-readme result=missed"), ts())
+	bConf := file2(cp("cp-1", "a", "link: must-pass ts-readme"), ts())
+	_, cs = run(t, bConf, oConf, tConf)
+	if len(cs) != 1 || cs[0].ID != "cp-1" || cs[0].Field != "link must-pass ts-readme result" {
+		t.Fatalf("expected must-pass result conflict, got %v", cs)
+	}
+}

@@ -1,17 +1,44 @@
 package cli
 
-import "github.com/jinhuang712/pmo/internal/engine"
+import (
+	"strings"
+
+	"github.com/jinhuang712/pmo/internal/engine"
+)
 
 func planLink(c *call) (*step, error) {
-	return c.planLinkOrUnlink(func(from, typ, to string) engine.Change { return engine.Link{From: from, Type: typ, To: to} })
+	c.flags()
+	pos, err := c.parse()
+	if err != nil {
+		return nil, err
+	}
+	if err := c.need(pos, 3, 4, "<id> <type> <id> [result=<met|missed|>]"); err != nil {
+		return nil, err
+	}
+	ch := engine.Link{From: pos[0], Type: pos[1], To: pos[2]}
+	if len(pos) == 4 {
+		key, val, ok := strings.Cut(pos[3], "=")
+		if !ok || key != "result" {
+			return nil, usageErr("link: expected result=<met|missed|>, found %q", pos[3])
+		}
+		if val == "" {
+			ch.ClearResult = true
+		} else {
+			ch.Result = val
+		}
+	}
+	return stepOf(ch, func(l engine.Linked) (string, any) {
+		line := l.From + " " + l.Type + " " + l.To
+		out := map[string]string{"from": l.From, "type": l.Type, "to": l.To}
+		if l.Result != "" {
+			line += "  result=" + l.Result
+			out["result"] = l.Result
+		}
+		return line + "\n", out
+	}), nil
 }
 
 func planUnlink(c *call) (*step, error) {
-	return c.planLinkOrUnlink(func(from, typ, to string) engine.Change { return engine.Unlink{From: from, Type: typ, To: to} })
-}
-
-// planLinkOrUnlink adds or removes a relation. Doing what is already done changes nothing and is no failure.
-func (c *call) planLinkOrUnlink(build func(from, typ, to string) engine.Change) (*step, error) {
 	c.flags()
 	pos, err := c.parse()
 	if err != nil {
@@ -20,7 +47,7 @@ func (c *call) planLinkOrUnlink(build func(from, typ, to string) engine.Change) 
 	if err := c.need(pos, 3, 3, "<id> <type> <id>"); err != nil {
 		return nil, err
 	}
-	return stepOf(build(pos[0], pos[1], pos[2]), func(l engine.Linked) (string, any) {
+	return stepOf(engine.Unlink{From: pos[0], Type: pos[1], To: pos[2]}, func(l engine.Linked) (string, any) {
 		return l.From + " " + l.Type + " " + l.To + "\n", map[string]string{"from": l.From, "type": l.Type, "to": l.To}
 	}), nil
 }

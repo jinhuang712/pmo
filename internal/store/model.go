@@ -48,6 +48,7 @@ type Item struct {
 	Was      []string // former IDs, each one an ID this item had
 	Tags     []string // free labels that follow the rules of an ID
 	Scopes   []string // path prefixes this item applies to, relative to the store
+	On       []string // kinds this item stands for by default (e.g. checkpoint, release, feature)
 	Files    []string // pictures and other files that hang on the item, by path
 	Extra    []KV
 	Links    []Link

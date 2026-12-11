@@ -83,6 +83,8 @@ func mergeItemFields(into, from *store.Item, version int) {
 	slices.Sort(into.Tags)
 	into.Scopes = appendUnique(into.Scopes, from.Scopes)
 	slices.Sort(into.Scopes)
+	into.On = appendUnique(into.On, from.On)
+	slices.Sort(into.On)
 	into.Files = appendUnique(into.Files, from.Files)
 	into.Body = joinBodies(into.Body, from.Body)
 	appendWas(into, from.ID, from.Was)

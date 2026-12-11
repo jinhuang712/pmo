@@ -10,15 +10,19 @@ import (
 )
 
 // Link adds a relation of a type from one item to another. Adding one that is there changes nothing and is no
-// failure. Its result is a Linked.
-type Link struct{ From, Type, To string }
+// failure. Result or ClearResult updates the result value on a must-pass link in format 2. Its result is a Linked.
+type Link struct {
+	From, Type, To string
+	Result         string
+	ClearResult    bool
+}
 
 // Unlink removes a relation. Removing one that is not there changes nothing. A target that names no item is still
 // removed when the link is there, so that a dangling link can be cleaned up. Its result is a Linked.
 type Unlink struct{ From, Type, To string }
 
 // Linked is a relation that was added or removed.
-type Linked struct{ From, Type, To string }
+type Linked struct{ From, Type, To, Result string }
 
 // linkOp is what to do with a relation.
 type linkOp int
@@ -32,14 +36,14 @@ func (l Link) guarded() bool   { return true }
 func (l Unlink) guarded() bool { return true }
 
 func (l Link) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
-	return s.e.linkOrUnlink(m, x, Linked(l), opLink)
+	return s.e.linkOrUnlink(m, x, l, opLink)
 }
 
 func (l Unlink) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
-	return s.e.linkOrUnlink(m, x, Linked(l), opUnlink)
+	return s.e.linkOrUnlink(m, x, Link{From: l.From, Type: l.Type, To: l.To}, opUnlink)
 }
 
-func (e *Engine) linkOrUnlink(m *store.Model, x *index.Index, l Linked, op linkOp) (outcome, error) {
+func (e *Engine) linkOrUnlink(m *store.Model, x *index.Index, l Link, op linkOp) (outcome, error) {
 	from, err := x.Resolve(l.From)
 	if err != nil {
 		return nil, fail("%v", err)
@@ -49,12 +53,20 @@ func (e *Engine) linkOrUnlink(m *store.Model, x *index.Index, l Linked, op linkO
 		return nil, err
 	}
 	link := store.Link{Type: l.Type, Target: to}
+	res := ""
 	if op == opLink {
 		m.Items[from].AddLink(link)
+		if l.Result != "" || l.ClearResult {
+			if m.Version < store.FormatVersion {
+				return nil, fail("link values require format %d; run pmo upgrade", store.FormatVersion)
+			}
+			m.Items[from].SetLinkValue(link, store.ResultKey, l.Result)
+			res = l.Result
+		}
 	} else {
 		e.unlink(m, from, link)
 	}
-	return func(*index.Index) (any, error) { return Linked{From: from, Type: l.Type, To: to}, nil }, nil
+	return func(*index.Index) (any, error) { return Linked{From: from, Type: l.Type, To: to, Result: res}, nil }, nil
 }
 
 // unlink removes a relation. Work that leaves a checkpoint leaves its place in the order there behind.

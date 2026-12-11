@@ -17,6 +17,9 @@ const DeliveryLink = "delivers"
 // StepKey is the key of the value on a link that holds the place of its target in the work of the item that holds it.
 const StepKey = "step"
 
+// ResultKey is the key of the value on a must-pass link that records whether the target passed for this item.
+const ResultKey = "result"
+
 // WriteSetting is the setting that names a doc of the plan that the project wants as a file. It may repeat.
 const WriteSetting = "write"
 

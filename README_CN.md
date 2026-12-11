@@ -15,7 +15,7 @@
 
 [English](README.md) · [为什么需要 pmo](#readme-cn-why-pmo) · [工作原理](#readme-cn-how-it-works) · [快速上手](#readme-cn-quick-start) · [架构与技术亮点](#readme-cn-architecture) · [文档地图](#readme-cn-docs) · [理念](PHILOSOPHY.md)
 
-![pmo 自身项目的看板视图：顶部是一条检查点与里程碑路线，下方是推进中的交付项与验收门禁](assets/dashboard.png)
+![pmo 自身项目的看板视图：顶部是一条检查点与里程碑路线，下方是推进中的交付项、验收与任务清单门禁](assets/dashboard.png)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | sh
@@ -36,7 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 |---|---|---|---|
 | **计划存放在哪** | 散落的文件与聊天记录 | 独立 Web 应用，与仓库割裂 | 单个 `project.pmo`，逐条目合并 |
 | **多 Agent 规模化时** | 断链、膨胀与静默丢记忆 | 靠开会与人工同步，隔绝 Agent | 按路径加载规则、原子 CLI 与三方合并 |
-| **靠什么保证真实** | 人肉重读全文 | 合并后人工去拖卡片 | `claimed` vs `verified`、证据审计与 `eval` 门禁 |
+| **靠什么保证真实** | 人肉重读全文 | 合并后人工去拖卡片 | `claimed` vs `verified`、证据审计、`eval` 与 `taskset` 门禁 |
 | **最适合谁** | 单次会话小脚本 | 纯人类产研团队 | 长期演进、多会话、多 Agent 复杂工程 |
 
 > **什么时候别用：** 写一次性脚本或几天收工的小原型时请直接跳过 `pmo`——当复杂度不够高时，对话配一份 Markdown 轻快得多。
@@ -48,7 +48,7 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 
 - 任何能调用 shell 的 Agent（**Claude Code**、**Antigravity**、**Cursor**、**Codex** 等）都能直接使用 CLI 并通过 git hooks 自动保持同步。
 - 装好 **Claude Code** 或 **Antigravity** 插件后，人只需自然语言沟通并查看离线面板，`project.pmo` 维护由 Agent 全权完成。
-- 模型批注（`note`）只在 Agent 间流转，需要人拍板的事项走对话处理；跨语言代码证据审计与 `must-pass` 验收卡住发版前门禁。
+- 模型批注（`note`）只在 Agent 间流转，需要人拍板的事项走对话处理；跨语言代码与作用域审计、`must-pass` 验收及可复用常驻 `taskset` 清单共同卡住 `verified` 与发版前门禁，阻塞项（`halted`）与未过验收优先置顶提醒。
 
 ![条目生命周期与证明门禁](assets/lifecycle.svg)
 
@@ -89,6 +89,18 @@ $ pmo set tide-table title="Show today's tides for a harbour"
 tide-table  idea  Show today's tides for a harbour
 $ tail -1 README.md
 Tide tables for small harbours. First comes Show today's tides for a harbour (`tide-table`).
+```
+
+**3. 用可复用任务清单守住阶段门禁**
+
+```console
+# 声明面向所有检查点的常驻语义复核清单
+$ pmo add taskset "Review README & docs" --id doc-check --on checkpoint
+doc-check  -  Review README & docs
+
+# 跑完清单后，为当前检查点记录通过结果
+$ pmo link ship must-pass doc-check result=met
+ship must-pass doc-check  result=met
 ```
 
 - 运行 `pmo dashboard` 生成只读离线 `pmo.html`（用 `--i18n <file>` 可注入中文等任意语言翻译，`--i18n-keys` 导出翻译键）。

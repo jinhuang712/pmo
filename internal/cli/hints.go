@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
 )
@@ -63,6 +64,9 @@ type hintContext struct {
 	openCheckpoint bool
 	planned        map[string]bool
 	unmetEvals     map[string]int
+	unmetTasksets  map[string][]string
+	readyCP        string
+	readyGates     []string
 	reopened       map[string]bool
 }
 
@@ -70,6 +74,9 @@ func (c *call) emitStepHint(ch engine.Change, res any, applied engine.Applied) {
 	ctx := hintContext{
 		openCheckpoint: applied.HasOpenCheckpoint,
 		unmetEvals:     applied.UnmetEvals,
+		unmetTasksets:  applied.UnmetTasksets,
+		readyCP:        applied.ReadyCheckpoint,
+		readyGates:     applied.ReadyCheckpointGates,
 		reopened:       applied.Reopened,
 	}
 	if h, ok := stepHint(c.p, ch, res, ctx); ok {
@@ -85,6 +92,9 @@ func (c *call) emitBatchHints(steps []*step, applied engine.Applied) {
 		openCheckpoint: applied.HasOpenCheckpoint,
 		planned:        plannedIDsInBatch(steps, applied.Results),
 		unmetEvals:     applied.UnmetEvals,
+		unmetTasksets:  applied.UnmetTasksets,
+		readyCP:        applied.ReadyCheckpoint,
+		readyGates:     applied.ReadyCheckpointGates,
 		reopened:       applied.Reopened,
 	}
 	var entries []hintEntry
@@ -206,34 +216,102 @@ func setStepHint(p *engine.Preset, sp engine.Set, res any, ctx hintContext) (hin
 	}
 	switch status {
 	case "claimed":
-		return hintEntry{
-			kind: hintVerify,
-			text: fmt.Sprintf(`claimed work needs verification — run pmo set %s status=verified proof="<test/run>"; side findings? pmo add issue "<title>"`, r.ID),
-		}, true
+		return claimedStepHint(r, ctx), true
 	case "halted":
-		if r.Note == "" {
-			return hintEntry{
-				kind: hintHaltNote,
-				text: fmt.Sprintf(`halted item has no note — record the blocker or trade-off for your next session with pmo set %s note="..."`, r.ID),
-			}, true
-		}
+		return haltedStepHint(r)
 	case p.DoneStatus:
-		if n := ctx.unmetEvals[r.ID]; n > 0 {
-			return hintEntry{
-				kind: hintEvalGate,
-				text: fmt.Sprintf(`%d must-pass eval(s) linked to %s are not yet met — review them with pmo show %s before closing`, n, r.ID, r.ID),
-			}, true
-		}
-		return verifiedSetHint(p, r)
+		return verifiedStepHint(p, r, ctx)
 	default:
-		if ctx.reopened[r.ID] {
-			return hintEntry{
-				kind: hintReopen,
-				text: `reopened verified item (old proof cleared) — re-verify and check linked evals when done`,
-			}, true
-		}
+		return reopenStepHint(r, ctx)
+	}
+}
+
+func claimedStepHint(r engine.Row, ctx hintContext) hintEntry {
+	if h, ok := gateHint(r.ID, ctx, gateClaiming); ok {
+		return h
+	}
+	return hintEntry{
+		kind: hintVerify,
+		text: fmt.Sprintf(`claimed work needs verification — run pmo set %s status=verified proof="<test/run>"; side findings? pmo add issue "<title>"`, r.ID),
+	}
+}
+
+func haltedStepHint(r engine.Row) (hintEntry, bool) {
+	if r.Note != "" {
+		return hintEntry{}, false
+	}
+	return hintEntry{
+		kind: hintHaltNote,
+		text: fmt.Sprintf(`halted item has no note — record the blocker or trade-off for your next session with pmo set %s note="..."`, r.ID),
+	}, true
+}
+
+func verifiedStepHint(p *engine.Preset, r engine.Row, ctx hintContext) (hintEntry, bool) {
+	if h, ok := gateHint(r.ID, ctx, gateClosing); ok {
+		return h, true
+	}
+	if ctx.readyCP != "" && len(ctx.readyGates) > 0 {
+		return hintEntry{
+			kind: hintEvalGate,
+			text: fmt.Sprintf(`all delivered work in %s is verified — run required gate(s) before closing: %s`, ctx.readyCP, strings.Join(ctx.readyGates, ", ")),
+		}, true
+	}
+	return verifiedSetHint(p, r)
+}
+
+func reopenStepHint(r engine.Row, ctx hintContext) (hintEntry, bool) {
+	if !ctx.reopened[r.ID] {
+		return hintEntry{}, false
+	}
+	return hintEntry{
+		kind: hintReopen,
+		text: `reopened verified item (old proof cleared) — re-verify and check linked evals when done`,
+	}, true
+}
+
+type gatePhase int
+
+const (
+	gateClaiming gatePhase = iota
+	gateClosing
+)
+
+func gateHint(id string, ctx hintContext, phase gatePhase) (hintEntry, bool) {
+	ts := ctx.unmetTasksets[id]
+	evals := ctx.unmetEvals[id]
+	if len(ts) > 0 {
+		return tasksetGateHint(id, ts, evals, phase), true
+	}
+	if evals > 0 {
+		return evalGateHint(id, evals, phase), true
 	}
 	return hintEntry{}, false
+}
+
+func tasksetGateHint(id string, ts []string, evals int, phase gatePhase) hintEntry {
+	extra := ""
+	if evals > 0 {
+		extra = fmt.Sprintf(" (+ %d unmet eval(s))", evals)
+	}
+	verb := "record"
+	if phase == gateClaiming {
+		verb = "mark"
+	}
+	return hintEntry{
+		kind: hintEvalGate,
+		text: fmt.Sprintf(`required taskset(s) not yet passed for %s%s: %s — run and %s with pmo link %s must-pass %s result=met`, id, extra, strings.Join(ts, ", "), verb, id, ts[0]),
+	}
+}
+
+func evalGateHint(id string, evals int, phase gatePhase) hintEntry {
+	action := fmt.Sprintf("review them with pmo show %s before closing", id)
+	if phase == gateClaiming {
+		action = fmt.Sprintf("review with pmo show %s before verifying", id)
+	}
+	return hintEntry{
+		kind: hintEvalGate,
+		text: fmt.Sprintf(`%d must-pass eval(s) linked to %s are not yet met — %s`, evals, id, action),
+	}
 }
 
 func verifiedSetHint(p *engine.Preset, r engine.Row) (hintEntry, bool) {

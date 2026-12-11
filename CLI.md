@@ -65,6 +65,7 @@ Creates an item with the first status of the preset.
 | `--target <text>` · `--value <text>` · `--result <r>` | set the field of an `eval` |
 | `--tag <t>` | adds a tag. The flag may repeat |
 | `--scope <path>` | adds a relative path prefix this item applies to. The flag may repeat |
+| `--on <kind>` | declares a kind this `taskset` applies to by default. The flag may repeat |
 | `--body -` · `--body @<file>` | read the body from stdin or from a file |
 
 It fails when the ID is taken or when no ID can be made from the title, such as a title starting with a digit, under 2 characters, or with no letters. stderr then says to pass `--id`, and names the item that holds the ID.
@@ -74,13 +75,13 @@ Prints `<id>  <status>  <title>`.
 <a id="cli-pmo-set-id-field-value"></a>
 ### ✅ `pmo set <id> <field>=<value>...`
 
-Changes one or more of `title`, `summary`, `status`, `proof`, `note`, `priority`, `class`, `effort`, `target`, `value`, `result`, `path`, `scope` and `kind`. `scope` takes comma-separated relative path prefixes (`scope=` clears them). An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
+Changes one or more of `title`, `summary`, `status`, `proof`, `note`, `priority`, `class`, `effort`, `target`, `value`, `result`, `path`, `scope`, `on` and `kind`. `scope` takes comma-separated relative path prefixes (`scope=` clears them), and `on` takes comma-separated standing kinds on a `taskset` (`on=` clears them). An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
 
 Two fields follow the status by themselves. An item that goes to a status beside the main line keeps the stage it left, and drops it on the way back. A verified item that goes back to an open stage loses its proof, since the work is no longer proven.
 
 The result of an `eval` judges one value against one target. So a new `value` drops the old `result` and the old `proof`, and a new `target` drops the old `result`, each unless the same command gives it anew.
 
-Prints `<id>  <status>  <title>`. When closing a checkpoint or milestone while `must-pass` evals remain unmet, setting `halted` without a `note`, or reopening a `verified` item, `stderr` emits a one-line contextual `pmo: hint:`.
+Prints `<id>  <status>  <title>`. When transitioning an item or road stop to `claimed` or `verified` while explicit or standing `must-pass` tasksets or evals remain unpassed, verifying the last open item of a checkpoint whose gates remain unpassed, setting `halted` without a `note`, or reopening a `verified` item, `stderr` emits a one-line contextual `pmo: hint:`.
 
 <a id="cli-pmo-edit-id-old-text-new-text"></a>
 ### ✅ `pmo edit <id> --old <text> --new <text>`
@@ -161,7 +162,9 @@ Prints `<id>  <checkpoint>  <title>` for each item.
 
 Adds or removes a relation. Adding one that exists, or removing one that does not, changes nothing and is not a failure. Removing a `delivers` link takes the item's place in the work of that checkpoint away with it.
 
-Prints `<id> <type> <id>`.
+In a store of version 2, a `must-pass` link takes an optional fourth argument `result=met`, `result=missed`, or `result=` (to clear) so each linked work item or road stop records its own pass state on reusable tasksets or evals.
+
+Prints `<id> <type> <id>` (with `  result=<value>` when set).
 
 <a id="cli-pmo-merge"></a>
 ### ✅ `pmo merge <from> --into <to>`
@@ -207,7 +210,7 @@ Prints `removed <id>  <title>`.
 
 Prints the item in full: its ID, its former IDs, number, kind, title, summary, status and priority, its parent and children, its links in both directions with the title of the other item, the items that refer to it, and its body.
 
-A link that holds values prints them after the title, as the store writes them. In a store of version 2 that is the place of an item in the work of a checkpoint, and both ends of the link print it:
+A link that holds values prints them after the title, as the store writes them. In a store of version 2 that is the `step` of an item in the work of a checkpoint or the `result` of a `must-pass` link, and both ends of the link print it:
 
 ```
 links:
@@ -255,7 +258,7 @@ Prints the items by stage: one block for each status of the preset that has item
 <a id="cli-pmo-summary"></a>
 ### ✅ `pmo summary`
 
-Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first open one in order with active work (`building` or `claimed`), or else the first open one in order, with its phase and how many of the items it delivers are verified (plus `must-pass` eval progress when linked); the item that comes next in it; the next milestone that is not cleared; how many design rules there are (plus available tags, scoped rule count, and `--titles` / `--tag` / `--for <path>` cues when a rule set is tagged, scoped, or larger than 12); the questions that hold up work; a terse attention count when active `building` (excluding pure container feature groups), `claimed` or `noted` items await review (`pmo inbox`); the count of items of each kind at each status; how many unplanned open work items remain; the open items of priority `P0` and `P1`, one line each; and a calm `store:` line reporting commits behind `HEAD` (`N commits behind HEAD (last updated YYYY-MM-DD)`) and/or code commits since the last tracked work-item update (`N code commits since last work-item update (last work update YYYY-MM-DD)`) whenever non-work edits (`design`, `decision`, docs) touched the store without advancing work items. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
+Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first open one in order with active work (`building` or `claimed`), or else the first open one in order, with its phase and how many of the items it delivers are verified (plus `must-pass` eval and explicit/standing taskset progress when present); the item that comes next in it; the next milestone that is not cleared; how many design rules there are (plus available tags, scoped rule count, and `--titles` / `--tag` / `--for <path>` cues when a rule set is tagged, scoped, or larger than 12); the questions that hold up work; a terse attention count surfacing `halted` items and `missed` evals first alongside active `building` (excluding pure container feature groups), `claimed` or `noted` items awaiting review (`pmo inbox`); the count of items of each kind at each status; how many unplanned open work items remain; the open items of priority `P0` and `P1`, one line each; and a calm `store:` line reporting commits behind `HEAD` (`N commits behind HEAD (last updated YYYY-MM-DD)`) and/or code commits since the last tracked work-item update (`N code commits since last work-item update (last work update YYYY-MM-DD)`) whenever non-work edits (`design`, `decision`, docs) touched the store without advancing work items. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
 
 A question holds up work when it is an open `issue` of the class `discussion` that blocks an open item. Left out are one that is `on-hold` or `halted`, one that an open item blocks, since it cannot be answered yet, and one where all that it blocks belongs to a checkpoint that is still an `idea` and has an open one before it. The question about the nearest checkpoint comes first, then the one with the higher priority. `pmo list --class discussion` prints all of them.
 
@@ -267,7 +270,7 @@ The phase of a checkpoint is read from its work, so nobody has to keep it up to 
 |---|---|
 | `planning` | no work has started |
 | `implementation` | some feature is not yet `claimed` |
-| `testing` | something is not yet `verified`, an open item blocks the checkpoint, or an `eval` that must pass is not `met` (or, for a `measure` eval, recorded with value and proof) |
+| `testing` | something is not yet `verified`, an open item blocks the checkpoint, an `eval` that must pass is not `met` (or, for a `measure` eval, recorded with value and proof), or a required explicit or standing `taskset` has not passed |
 | `delivery` | all of it is proven, and no release has shipped it |
 | `delivered` | a `verified` release ships it |
 
@@ -276,7 +279,7 @@ An item that is `not-planned` or `archived` is not owed and does not count. One 
 <a id="cli-pmo-inbox"></a>
 ### ✅ `pmo inbox`
 
-Collects what needs attention or review while reporting raw tempo distributions instead of guessed cutoffs: a store `activity:` gradient across fixed disjoint age buckets (`≤3d`, `4–7d`, `8–14d`, `15–30d`, `>30d`), blocking `discussion` questions, active non-checkpoint `building` (excluding pure container feature groups) and `claimed` items sorted oldest-first with age buckets and `(since YYYY-MM-DD)` timestamps, non-closed items carrying an explicit `note`, unplanned open work items, and git-backed `recent` changes (showing the newest items by default, or filtered by optional `--since <dur>` such as `7d` or `48h`). `--in <id>` filters to one module. Prints `nothing needs attention` when all sections are empty.
+Collects what needs attention or review while reporting raw tempo distributions instead of guessed cutoffs: a store `activity:` gradient across fixed disjoint age buckets (`≤3d`, `4–7d`, `8–14d`, `15–30d`, `>30d`), blocking `discussion` questions, `halted` items (sorted oldest-first with age buckets and `(since YYYY-MM-DD)` timestamps) and `missed` evals placed above active non-checkpoint `building` (excluding pure container feature groups) and `claimed` items, non-closed items carrying an explicit `note`, unplanned open work items, and git-backed `recent` changes (showing the newest items by default, or filtered by optional `--since <dur>` such as `7d` or `48h`). `--in <id>` filters to one module. Prints `nothing needs attention` when all sections are empty.
 
 <a id="cli-pmo-matrix"></a>
 ### ✅ `pmo matrix`
@@ -286,7 +289,7 @@ Prints the open features as a grid of class against effort, so that what is wort
 <a id="cli-pmo-dashboard"></a>
 ### ✅ `pmo dashboard`
 
-Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the goals, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. Contents on the left of a panel name its groups and go to them. An opened item takes their place, and a board or a matrix has none. Symbols stand with no word beside them, and a legend at the bottom of the page says what each symbol on it means. The docs stand by the folder they are in. A text may carry the few HTML tags that a doc for a code host uses: `div`, `p`, `center`, `details` and `summary` round a block, `img`, `a`, `br`, `sub`, `sup`, `kbd` and the tags for bold and slanted words in a line, with `align`, `open`, `src`, `alt`, `width`, `height` and `href` as their attributes. The page draws these, and a picture in an `img` is held in the page like any other. Every other tag stays text, and so does one of these with any other attribute. The roadmap opens with a line of the road as a map: a square with its number for each checkpoint, each as wide as the next, and a milestone with its name. Under it stands a tree on one trunk: every open checkpoint shows its work, a row each, and a reached one is folded until it is opened. What blocks a checkpoint and what is halted stand in a block whose name is red. The goals have two views: each objective with its evals, and each task set with the evals that run on it. A checkpoint names the evals that must pass and those it only watches. The features, the tasks and the issues open with a bar and its numbers: how many items there are of each priority, type and status. A press on a number filters by it, and the other numbers follow. The priority and the type count what is open. A button for each field groups the items: priority, type, status, checkpoint, effort and tag, as far as the items of the panel differ in them. A short menu sorts them by priority, status, effort, last change or title. A list and a board both follow, the matrix follows the filter only, and the address of the page keeps the choice. At first the features stand in their tree, the tasks by checkpoint and the issues by class, with the discussions first. In every list the priority and the type of an item stand before its title, and the titles stand under one another. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to. A project with modules is read one level at a time: the project, which is what lies in no module, or one module. The top left of the page names the level and changes it, and the page of the project has a row for each module that leads into it. A row of an item of another level says the name of that level. A milestone that names what it `waits-for` shows those under it, by module, with how many are reached. The search looks in every level, in titles, summaries, bodies, IDs and tags.
+Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the goals, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. Contents on the left of a panel name its groups and go to them. An opened item takes their place, and a board or a matrix has none. Symbols stand with no word beside them, and a legend at the bottom of the page says what each symbol on it means. The docs stand by the folder they are in. A text may carry the few HTML tags that a doc for a code host uses: `div`, `p`, `center`, `details` and `summary` round a block, `img`, `a`, `br`, `sub`, `sup`, `kbd` and the tags for bold and slanted words in a line, with `align`, `open`, `src`, `alt`, `width`, `height` and `href` as their attributes. The page draws these, and a picture in an `img` is held in the page like any other. Every other tag stays text, and so does one of these with any other attribute. The roadmap opens with a line of the road as a map: a square with its number for each checkpoint, each as wide as the next, and a milestone with its name. Under it stands a tree on one trunk: every open checkpoint shows its work, a row each, and a reached one is folded until it is opened. What blocks a checkpoint and what is halted stand in a block whose name is red. The goals have two views: each objective with its evals, and each task set with the evals that run on it. A checkpoint names the evals and explicit or standing tasksets that must pass (with per-link pass marks) and those it only watches, and each item shows its standing `Applies to` kinds and per-link gate marks in references. The features, the tasks and the issues open with a bar and its numbers: how many items there are of each priority, type and status. A press on a number filters by it, and the other numbers follow. The priority and the type count what is open. A button for each field groups the items: priority, type, status, checkpoint, effort and tag, as far as the items of the panel differ in them. A short menu sorts them by priority, status, effort, last change or title. A list and a board both follow, the matrix follows the filter only, and the address of the page keeps the choice. At first the features stand in their tree, the tasks by checkpoint and the issues by class, with the discussions first. In every list the priority and the type of an item stand before its title, and the titles stand under one another. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to. A project with modules is read one level at a time: the project, which is what lies in no module, or one module. The top left of the page names the level and changes it, and the page of the project has a row for each module that leads into it. A row of an item of another level says the name of that level. A milestone that names what it `waits-for` shows those under it, by module, with how many are reached. The search looks in every level, in titles, summaries, bodies, IDs and tags.
 
 The file holds everything it needs, loads nothing but itself and is read with any browser:
 
@@ -363,7 +366,8 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 
 - a `feature`, `issue`, `bug`, `task` or `screen` is `verified` and has no `proof`
 - a checkpoint is `verified` and something it delivers was not at that moment. A feature that was opened again later takes nothing from it
-- a checkpoint, milestone or release is `verified` and an `eval` that must pass for it is not `met` (or, for a `measure` eval, recorded with value and proof)
+- a `feature`, `issue`, `bug`, `task`, `screen`, checkpoint, milestone or release is `verified` and an `eval` that must pass for it is not `met` (or, for a `measure` eval, recorded with value and proof)
+- a `feature`, `issue`, `bug`, `task`, `screen`, checkpoint, milestone or release is `verified` and an explicit or applicable standing `taskset` has not passed (unless the item came in verified at the start or was closed before the standing `taskset` was added)
 - an `eval` has a `result` and no `proof`
 - a feature is agreed on and open, and no checkpoint delivers it or an item it sits under. A feature with features under it is a group, and its parts are looked at one by one
 - a feature is being built, and a screen that draws it has no picked option
@@ -371,6 +375,8 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 - a body links to a file, or shows one, that is missing. A path in a body is read from the folder of the doc that the item is written in, as the doc and the dashboard read it, so a link breaks when its item moves to a doc in another folder. Addresses on the web, places in the same doc and links inside code are not looked at
 - a body links to a `#fragment` anchor in the same doc or a relative Markdown file that matches no heading or anchor there
 - git holds the store as unmerged. The reminder gives how many conflicts are left and the items they are in, and says that `pmo conflicts` lists them. A store that is unmerged can still be read and changed, so this is a reminder and not a problem
+- a `halted` item has no open `blocks` link explaining what stopped it
+- a `scope` prefix on an item names a path that does not exist in the repository
 - a `proof` on a verified item or measured eval names a missing test symbol (Go `TestXxx`, Python `test_...`/`Test...`, Rust `#[test]` fn or `cargo test <name>`, JS/TS `test...`) or missing explicit relative source/doc file path
 
 The first two leave alone what has been `verified` since the store was first committed: a project that moves to pmo brings it along. Git tells them, so before that commit, and outside git, they know no past and remind of all of it.
@@ -524,7 +530,7 @@ What the less common kinds are for:
 
 - **`objective`**: what the project wants, in words. It has no number to reach: its evals say whether it is reached.
 - **`eval`**: a check that says whether an objective is reached, or that watches a risk. It is `met` or `missed`. One with a value and no result is recorded, and one with no value is not measured. Its mark is its result: ✅ met, ❌ missed, 📊 recorded, ⬜ not measured.
-- **`taskset`**: the work that evals are run on, such as a brief, fixtures or reference pictures. What it is for is the evals it `serves`.
+- **`taskset`**: a reusable test suite, fixture set or model checklist. It can `serve` evals, attach directly to work items and road stops via `must-pass` with independent per-link `result` tracking, and optionally declare standing applicability by kind (`on`) and `scope`.
 - **`milestone`**: a bar on the road, such as a POC or an MVP. It stands between two checkpoints by its place, and it is cleared once every checkpoint before it is reached and its own bar is met. It has no number. A milestone of a project with modules stands on no road, since the roads are those of the modules: it names what it `waits-for`, which may be checkpoints, milestones and releases of any module, and it is cleared once all of them are reached.
 - **`release`**: a version that people can get, with its tag as the title. It is `verified` once the tag is out, and it `ships` checkpoints or other items. It has no number.
 - **`task`**: work that has to be done before a delivery and that no user sees, such as CI, an end-to-end run or building an eval. What an eval found is the `eval` itself.
@@ -545,6 +551,7 @@ What the less common kinds are for:
 | `file` | the path of a file that hangs on the item | every kind |
 | `effort` | `S` · `M` · `L` · `XL` | every kind with a status |
 | `tag` | any label that follows the rules of an ID | every kind |
+| `on` | standing target kinds (`feature`, `issue`, `bug`, `task`, `screen`, `checkpoint`, `milestone`, `release`) | `taskset` |
 
 The class is the type of a feature: a `magical` one is why people choose the product, the product does not hold without a `must-have`, a `good-to-have` makes it better, and the rest is `normal`, which is also what a feature with no class counts as. The class of an issue says who it waits for: a `discussion` needs a word from a person, and a `todo` is work for an agent, which is also what an issue with no class counts as. A `bug` is a kind of its own. The class of an eval says who or what judges it: a person gives a `verdict`, a `benchmark` is a score on a task set, a `comparison` stands against another tool or model, a `threshold` is a limit on a number, a `constraint` holds always, and a `measure` is recorded with no target. None of the fields is required.
 
@@ -594,8 +601,8 @@ Any status may follow any other. Priorities are `P0` to `P3`.
 | `shapes` | `decision` | any item | `shaped-by` |
 | `replaces` | `decision` · `design` | `decision` · `design` | `replaced-by` |
 | `draws` | `screen` | `feature` | `drawn-by` |
-| `must-pass` | `checkpoint` · `milestone` · `release` | `eval` | `must-pass-for` |
-| `watches` | `checkpoint` · `milestone` · `release` | `eval` | `watched-by` |
+| `must-pass` | `feature` · `issue` · `bug` · `task` · `screen` · `checkpoint` · `milestone` · `release` | `eval` · `taskset` | `must-pass-for` |
+| `watches` | `feature` · `issue` · `bug` · `task` · `screen` · `checkpoint` · `milestone` · `release` | `eval` · `taskset` | `watched-by` |
 | `waits-for` | `milestone` · `release` | `checkpoint` · `milestone` · `release` | `awaited-by` |
 | `checks` | `eval` | any item | `checked-by` |
 | `serves` | `taskset` | `eval` | `runs-on` |

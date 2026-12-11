@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
@@ -59,7 +58,7 @@ func (ix *Index) Problems() ([]Problem, error) {
 	}
 	x := checker{ix}
 	var out []Problem
-	for _, f := range []func() []Problem{x.missingParents, x.missingLinks, x.missingRefs, x.formerTaken, x.markedBodies, x.loopProblems, x.itemProblems, x.oneProblems, x.linkProblems, x.settingProblems} {
+	for _, f := range []func() []Problem{x.missingParents, x.missingLinks, x.missingRefs, x.formerTaken, x.markedBodies, x.loopProblems, itemChecker{ix}.problems, pathChecker{ix}.oneProblems, pathChecker{ix}.pathProblems, x.linkProblems, x.settingProblems} {
 		out = append(out, f()...)
 	}
 	slices.SortFunc(out, func(a, b Problem) int { return strings.Compare(a.Key(), b.Key()) })
@@ -240,132 +239,6 @@ func (x checker) parentAt(i int) int {
 	return -1
 }
 
-type itemFacts struct {
-	id, kind, title, status, from, proof, priority, class, effort, target, value, result, rank, path, parent, parentKind string
-	kdepth                                                                                                               int
-	hasParent                                                                                                            bool
-}
-
-// factsOf gives what the rules of an item look at: its fields, the kind of its parent, and its depth in the chain
-// of its own kind, which is 0 for an item not reached from the root.
-func (x checker) factsOf(r Row) itemFacts {
-	f := itemFacts{id: r.ID, kind: r.Kind, title: r.Title, status: r.Status, from: r.From, proof: r.Proof,
-		priority: r.Priority, class: r.Class, effort: r.Effort, target: r.Target, value: r.Value, result: r.Result,
-		rank: r.Rank, path: r.Path, parent: r.Parent}
-	if r.Placed() {
-		f.kdepth = r.KDepth
-	}
-	if k, ok := x.at[r.Parent]; ok {
-		f.hasParent, f.parentKind = true, x.rows[k].Kind
-	}
-	return f
-}
-
-func (x checker) itemProblems() []Problem {
-	var out []Problem
-	for _, r := range x.rows {
-		out = append(out, x.checkItem(x.factsOf(r))...)
-	}
-	return append(out, x.pathProblems()...)
-}
-
-func (x checker) checkItem(f itemFacts) []Problem {
-	msgs := x.kindProblems(f)
-	msgs = append(msgs, x.placeProblems(f)...)
-	out := make([]Problem, 0, len(msgs))
-	for _, m := range msgs {
-		out = append(out, Problem{ID: f.id, Code: m.code, Message: m.msg, Preset: true})
-	}
-	return out
-}
-
-// kindProblems checks the fields of an item that its kind decides.
-func (x checker) kindProblems(f itemFacts) []codeMsg {
-	var out []codeMsg
-	for _, req := range []struct{ name, value string }{{"kind", f.kind}, {"title", f.title}, {"rank", f.rank}} {
-		if req.value == "" {
-			out = append(out, codeMsg{CodeMissingField, req.name + " is required"})
-		}
-	}
-	kind, known := x.p.Kind(f.kind)
-	if !known && f.kind != "" {
-		return append(out, codeMsg{CodeUnknownKind, fmt.Sprintf("kind %q is not one of: %s", f.kind, strings.Join(x.p.KindNames(), ", "))})
-	}
-	if known {
-		out = append(out, x.fieldProblems(kind, f)...)
-	}
-	return out
-}
-
-// placeProblems checks the place an item sits at.
-func (x checker) placeProblems(f itemFacts) []codeMsg {
-	var out []codeMsg
-	parentKind := ""
-	if f.hasParent {
-		parentKind = f.parentKind
-	}
-	if rule := x.p.CheckSit(f.kind, parentKind, f.kdepth); rule != "" {
-		out = append(out, codeMsg{CodeSit, rule})
-	}
-	return out
-}
-
-type codeMsg struct{ code, msg string }
-
-// fieldProblems checks the status and the path of an item against what its kind has.
-func (x checker) fieldProblems(kind preset.Kind, f itemFacts) []codeMsg {
-	var out []codeMsg
-	switch {
-	case kind.Status && f.status == "":
-		out = append(out, codeMsg{CodeMissingField, "status is required"})
-	case !kind.Status && f.status != "":
-		out = append(out, codeMsg{CodeBadField, fmt.Sprintf("kind %s takes no status", kind.Name)})
-	case f.status != "":
-		if _, ok := x.p.Status(f.status); !ok {
-			out = append(out, codeMsg{CodeStatus, fmt.Sprintf("status %q is not one of: %s", f.status, strings.Join(x.p.StatusNames(), ", "))})
-		}
-	}
-	out = append(out, x.sideProblems(f)...)
-	out = append(out, x.attributeProblems(kind, f)...)
-	if kind.Role == preset.RoleLead {
-		return append(out, x.leadPathProblems(f)...)
-	}
-	switch {
-	case kind.Path && f.path == "":
-		out = append(out, codeMsg{CodeMissingField, "path is required"})
-	case !kind.Path && f.path != "":
-		out = append(out, codeMsg{CodeBadField, fmt.Sprintf("kind %s takes no path", kind.Name)})
-	}
-	return out
-}
-
-// leadPathProblems checks that a lead under a doc has no path, and a lead at the root or under a module names a preset doc.
-func (x checker) leadPathProblems(f itemFacts) []codeMsg {
-	if f.parentKind == x.p.KindOfRole(preset.RoleDoc) {
-		if f.path != "" {
-			return []codeMsg{{CodeBadField, "lead under a doc takes no path"}}
-		}
-		return nil
-	}
-	if f.parent != "" && !f.hasParent {
-		return nil
-	}
-	if f.parentKind != "" && f.parentKind != x.p.KindOfRole(preset.RoleModule) {
-		return nil
-	}
-	return x.presetDocPathProblems(f.path)
-}
-
-func (x checker) presetDocPathProblems(path string) []codeMsg {
-	if path == "" {
-		return []codeMsg{{CodeMissingField, "path is required"}}
-	}
-	if _, ok := x.p.DocByFile(path); !ok {
-		return []codeMsg{{CodeBadField, fmt.Sprintf("lead path %q is not a doc of the preset (%s)", path, strings.Join(x.p.DocFiles(), ", "))}}
-	}
-	return nil
-}
-
 // linkProblems finds the links that the preset does not allow between the kinds of their ends.
 func (x checker) linkProblems() []Problem {
 	var out []Problem
@@ -377,6 +250,22 @@ func (x checker) linkProblems() []Problem {
 		if rule := x.p.CheckLink(l.Type, x.rows[x.at[l.Src]].Kind, to); rule != "" {
 			out = append(out, Problem{ID: l.Src, Code: CodeLink, Message: fmt.Sprintf("link %s %s: %s", l.Type, l.Dst, rule), Preset: true})
 		}
+		if p, ok := x.linkValueProblem(l); ok {
+			out = append(out, p)
+		}
 	}
 	return out
+}
+
+func (x checker) linkValueProblem(l LinkRow) (Problem, bool) {
+	if l.Result == "" {
+		return Problem{}, false
+	}
+	if l.Type != x.p.PassLink {
+		return Problem{ID: l.Src, Code: CodeBadField, Message: fmt.Sprintf("link %s %s takes no result", l.Type, l.Dst), Preset: true}, true
+	}
+	if !x.p.ValidResult(l.Result) {
+		return Problem{ID: l.Src, Code: CodeResult, Message: fmt.Sprintf("link %s %s: result %q is not one of: %s", l.Type, l.Dst, l.Result, strings.Join(x.p.Results, ", ")), Preset: true}, true
+	}
+	return Problem{}, false
 }

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -611,5 +612,37 @@ func TestScopesSortAndValidatePaths(t *testing.T) {
 		if _, err := Parse([]byte("pmo 1\n\n== rule-bad\nscope: " + bad + "\n")); err == nil {
 			t.Errorf("scope %q should fail", bad)
 		}
+	}
+}
+
+func TestOnFieldAndLinkResultRoundTrip(t *testing.T) {
+	in := "pmo 2\n\n== ship-1\nkind: checkpoint\n\ntitle: Ship 1\n\nstatus: agreed\n\nrank: a\n\nlink: must-pass check-readme result=met\n\n== check-readme\nkind: taskset\n\ntitle: Check README\n\nrank: b\n\non: release\n\non: checkpoint\n"
+	m, err := Parse([]byte(in))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "pmo 2\n\n== check-readme\nkind: taskset\n\ntitle: Check README\n\nrank: b\n\non: checkpoint\n\non: release\n\n== ship-1\nkind: checkpoint\n\ntitle: Ship 1\n\nstatus: agreed\n\nrank: a\n\nlink: must-pass check-readme result=met\n"
+	if got := string(m.Bytes()); got != want {
+		t.Fatalf("text round-trip mismatch:\ngot:\n%s\nwant:\n%s", got, want)
+	}
+	cp := m.Copy()
+	cp.Items["check-readme"].On = append(cp.Items["check-readme"].On, "feature")
+	if slices.Contains(m.Items["check-readme"].On, "feature") {
+		t.Fatal("Copy aliased On slice")
+	}
+	m.Pack()
+	packed, err := m.File()
+	if err != nil {
+		t.Fatal(err)
+	}
+	back, err := Parse(packed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(back.Bytes()); got != want {
+		t.Fatalf("packed round-trip mismatch:\ngot:\n%s\nwant:\n%s", got, want)
+	}
+	if _, err := Parse([]byte("pmo 2\n\n== bad\nkind: taskset\n\non: Bad Kind\n")); err == nil {
+		t.Error("expected invalid on ID to fail")
 	}
 }

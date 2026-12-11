@@ -35,8 +35,14 @@ type Applied struct {
 	RemovedPlanDocs []string
 	// HasOpenCheckpoint reports whether the resulting store has at least one open checkpoint.
 	HasOpenCheckpoint bool
-	// UnmetEvals maps checkpoint/milestone IDs closed in this run to their unmet must-pass eval count.
+	// UnmetEvals maps item/checkpoint IDs transitioned to claimed/verified in this run to their unmet must-pass eval count.
 	UnmetEvals map[string]int
+	// UnmetTasksets maps item/checkpoint IDs transitioned to claimed/verified in this run to their unpassed taskset IDs.
+	UnmetTasksets map[string][]string
+	// ReadyCheckpoint names an open checkpoint whose delivered work is now 100% verified while required gates remain unpassed.
+	ReadyCheckpoint string
+	// ReadyCheckpointGates lists the unpassed eval/taskset IDs blocking ReadyCheckpoint.
+	ReadyCheckpointGates []string
 	// Reopened flags verified items reopened into an active open stage during this run.
 	Reopened map[string]bool
 }
@@ -63,8 +69,10 @@ type session struct {
 	applied Applied
 	// late holds the bodies of a batch whose references are checked when the batch ends. It is nil outside a batch.
 	late *lateRefs
-	// doneGates tracks checkpoint/milestone IDs transitioned to DoneStatus during this run for post-commit hint checks.
-	doneGates map[string]bool
+	// checkGates tracks items transitioned to claimed/verified during this run for post-commit gate hint checks.
+	checkGates map[string]bool
+	// verifiedWork tracks board items transitioned to DoneStatus during this run to detect checkpoints ready for gate review.
+	verifiedWork []string
 }
 
 // lateRefs are the items whose body names an item that no change of the batch has made yet, each with the
@@ -255,8 +263,7 @@ func (s *session) mutate(mu mutation) (*index.Index, error) {
 		results, err := e.syncDocs(path, after, prev, syncWrite) // the docs follow the store, under the same lock
 		s.applied.RemovedPlanDocs = e.planDocsRemoved(after, results)
 		s.applied.HasOpenCheckpoint = hasOpenCheckpoint(after, e.p)
-		s.finishHintMeta(after)
-		return err
+		return errors.Join(err, s.finishHintMeta(after))
 	})
 	var pe *store.ParseError
 	if errors.As(err, &pe) || errors.Is(err, store.ErrVersion) || os.IsNotExist(err) {

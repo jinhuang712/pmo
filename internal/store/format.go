@@ -108,6 +108,7 @@ func (p *parser) finish() {
 		p.cur.Was = sortedStrings(p.cur.Was)
 		p.cur.Tags = sortedStrings(p.cur.Tags)
 		p.cur.Scopes = sortedStrings(p.cur.Scopes)
+		p.cur.On = sortedStrings(p.cur.On)
 		p.cur.Files = sortedStrings(p.cur.Files)
 		p.cur.Extra = sortedKVs(p.cur.Extra)
 		p.cur.Links = sortedLinks(p.cur.Links)
@@ -267,6 +268,11 @@ func parseRepeated(it *Item, key, val string, version int) error {
 			return fmt.Errorf("scope %q: %s", val, PathRules)
 		}
 		it.Scopes = append(it.Scopes, clean)
+	case "on":
+		if !ValidID(val) {
+			return fmt.Errorf("on %q must follow the rules of an ID: %s", val, IDRules)
+		}
+		it.On = append(it.On, val)
 	case "file":
 		if !ValidPath(val) {
 			return fmt.Errorf("file %q: %s", val, PathRules)
@@ -349,6 +355,9 @@ func fieldLines(it *Item, version int) []string {
 	}
 	for _, s := range sortedStrings(it.Scopes) {
 		add("scope", s)
+	}
+	for _, o := range sortedStrings(it.On) {
+		add("on", o)
 	}
 	for _, f := range sortedStrings(it.Files) {
 		add("file", f)

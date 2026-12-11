@@ -87,6 +87,7 @@ type pageItem struct {
 	Result   string     `json:"result,omitempty"`
 	Tags     []string   `json:"tags"`
 	Scopes   []string   `json:"scopes,omitempty"`
+	On       []string   `json:"on,omitempty"`
 	Parent   string     `json:"parent"`
 	Module   string     `json:"module"`
 	Number   string     `json:"number"`
@@ -103,6 +104,7 @@ type pageItem struct {
 type pageEdge struct {
 	Type   string `json:"type"`
 	Target string `json:"target"`
+	Result string `json:"result,omitempty"`
 }
 
 // pageTime is when an item was added, last changed and came to each status, in seconds.
@@ -183,7 +185,7 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 	d.Pictures = album.shown
 	for _, r := range rows {
 		it := pageItem{ID: r.ID, Kind: r.Kind, Title: r.Title, Summary: r.Summary, Status: r.Status, From: r.From, Proof: r.Proof, Note: r.Note, Priority: r.Priority,
-			Class: r.Class, Effort: r.Effort, Target: r.Target, Value: r.Value, Result: r.Result, Tags: nonNil(r.Tags), Scopes: r.Scopes, Parent: r.EParent, Module: r.Module, Number: r.NumberOrMark(),
+			Class: r.Class, Effort: r.Effort, Target: r.Target, Value: r.Value, Result: r.Result, Tags: nonNil(r.Tags), Scopes: r.Scopes, On: r.On, Parent: r.EParent, Module: r.Module, Number: r.NumberOrMark(),
 			Path: r.Path, Body: bodies[r.ID], Links: nonNil(edges[r.ID]), Was: []string{}, Files: album.files(r.Files), Time: timeOf(in.Times[r.ID]),
 			Pictures: album.inBody(bodies[r.ID], folders[r.ID])}
 		if r.Kind == p.CheckpointKind() {
@@ -199,7 +201,7 @@ func (r *road) pageEdges(links []index.LinkRow) map[string][]pageEdge {
 	edges := map[string][]pageEdge{}
 	for _, l := range links {
 		if l.Type != r.p.DeliveryLink {
-			edges[l.Src] = append(edges[l.Src], pageEdge{Type: l.Type, Target: l.Dst})
+			edges[l.Src] = append(edges[l.Src], pageEdge{Type: l.Type, Target: l.Dst, Result: l.Result})
 		}
 	}
 	for src, work := range r.out {

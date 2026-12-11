@@ -80,7 +80,7 @@ func init() {
 		changing("move", "<id>", "change where an item sits", planMove),
 		changing("order", "<id> <id>...", "put siblings in the given order", planOrder),
 		changing("plan", "<id>...", "put work in a checkpoint, at its place in the order", planWork),
-		changing("link", "<id> <type> <id>", "add a relation", planLink),
+		changing("link", "<id> <type> <id>", "add a relation (optional result=met|missed| on must-pass)", planLink),
 		changing("unlink", "<id> <type> <id>", "remove a relation", planUnlink),
 		changing("merge", "<from> --into <to>", "merge one item into another", planMerge),
 		changing("tag", "<id> <tag>...", "add tags to an item", planTag),

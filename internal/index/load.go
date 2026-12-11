@@ -35,11 +35,14 @@ func (x *Index) loadLinks() {
 	m := x.m
 	for _, it := range m.Items {
 		for _, l := range it.Links {
-			step := ""
+			step, result := "", ""
 			if dst, ok := m.Items[l.Target]; ok {
 				step = m.Step(it, l, dst) // the place of dst in the work of it, when it delivers dst
 			}
-			x.links = append(x.links, LinkRow{Src: it.ID, Type: l.Type, Dst: l.Target, Step: step})
+			if x.version >= 2 {
+				result = it.LinkValue(l, store.ResultKey)
+			}
+			x.links = append(x.links, LinkRow{Src: it.ID, Type: l.Type, Dst: l.Target, Step: step, Result: result})
 		}
 	}
 	slices.SortFunc(x.links, func(a, b LinkRow) int {

@@ -162,8 +162,20 @@
   function isShut(cp) { return isClosed(cp.status) && ![cp].concat(out(cp, "delivers"), out(cp, "must-pass"), out(cp, "watches"), blockers(cp)).some((it) => it.id === state.id); }
   function stop(cp, here) {
     const shut = isShut(cp);
-    const box = h("section", { class: stopClass(cp, here) }, node(cp, here), parent(cp, { note: cp.summary, meta: [waitChips(cp), count(cp), phaseMark(cp)], shut }));
-    if (!PMO.isFolded(cp.id, shut)) { add(box, blocks(cp)); }
+    const box = h(
+      "section",
+      { class: stopClass(cp, here) },
+      node(cp, here),
+      parent(cp, {
+        kind: true,
+        note: cp.summary,
+        meta: [waitChips(cp), count(cp), phaseMark(cp)],
+        shut,
+      }),
+    );
+    if (!PMO.isFolded(cp.id, shut)) {
+      add(box, blocks(cp));
+    }
     return box;
   }
   function awaited(m) { const all = waits(m).toSorted((a, b) => a.pos - b.pos); return { all, done: all.filter((x) => isClosed(x.status)).length }; }
@@ -172,7 +184,8 @@
     const look = [past && " is-past", aim && " is-aim"].find(Boolean) || "";
     return h("a", { class: "twig" + (past ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
       cp ? h("span", { class: "twig-node" + look, text: it.number }) : markOf(it),
-      h("span", { class: "row-title" }, cp ? null : PMO.kindWord(it), PMO.ticks(it.title)));
+      h("span", { class: "row-title" }, PMO.kindWord(it), PMO.ticks(it.title)),
+    );
   }
   function branchName(module, items) {
     const done = items.filter((x) => isClosed(x.status)).length;
@@ -215,12 +228,29 @@
     return h("span", { class: "cp-right" }, fs.length ? h("span", { class: "ratio-num", text: done + "/" + fs.length }) : null, phasePips(cp.phase));
   }
   function cpRow(cp, withModule) {
-    return h("div", { class: "cp-row" + (isClosed(cp.status) ? " is-done" : "") },
-      h("div", { class: "cp-main" },
-        withModule ? h("a", { class: "cp-mod-lead", href: moduleHref(cp.module), text: levelTitle(cp.module) }) : null,
-        h("a", { class: "cp-line", href: hashFor({ id: cp.id }), "data-id": cp.id }, cpSquare(cp), h("span", { class: "cp-title" }, PMO.ticks(cp.title))),
-        waitChips(cp)),
-      isOpen(cp) ? cpRight(cp) : null);
+    return h(
+      "div",
+      { class: "cp-row" + (isClosed(cp.status) ? " is-done" : "") },
+      h(
+        "div",
+        { class: "cp-main" },
+        withModule
+          ? h("a", {
+              class: "cp-mod-lead",
+              href: moduleHref(cp.module),
+              text: levelTitle(cp.module),
+            })
+          : null,
+        h(
+          "a",
+          { class: "cp-line", href: hashFor({ id: cp.id }), "data-id": cp.id },
+          cpSquare(cp),
+          h("span", { class: "cp-title" }, PMO.kindWord(cp), PMO.ticks(cp.title)),
+        ),
+        waitChips(cp),
+      ),
+      isOpen(cp) ? cpRight(cp) : null,
+    );
   }
   function lane(lead, cps, withModule) {
     return h("div", { class: "lane" }, lead, h("div", { class: "lane-cps" },

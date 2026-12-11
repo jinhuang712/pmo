@@ -40,6 +40,7 @@ link facts shapes edges
 		// every open checkpoint shows its work without a press, and a reached one is folded until something of it is opened
 		{"", `data-id="far-task"`, `data-id="old-task"`},
 		{"", `<span class="kind">feature: </span>Keep the context`, ""},
+		{"", `<span class="kind">checkpoint: </span>Second step`, ""},
 		{"", `data-id="far-ahead"`, `class="leg-name" href="#id=far-ahead"`},
 		{"id=old-task", `data-id="old-task"`, ""},
 		{"panel=decisions", `<h2 class="why-head"><span class="kind">feature group: </span>Drawing<span class="ties-count">1 decision</span>`, ""},

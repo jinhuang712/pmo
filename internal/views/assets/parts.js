@@ -84,10 +84,21 @@
   }
   // opts: lead, note, meta, cls, and shut for one that starts folded. It starts at the edge, so a label of its own stands after its symbol. The title opens the item, and the arrow folds its rows.
   function parent(it, opts) {
-    return h("div", { class: rowClass(it, "is-parent" + (opts.cls ? " " + opts.cls : "")) },
-      opts.lead, prioIcon(it), typeMark(it),
-      h("a", { class: "row-title", href: hashFor({ id: it.id }), "data-id": it.id }, ticks(it.title)), note(opts.note),
-      h("span", { class: "row-meta" }, opts.meta, noteMark(it), arrow(it.id, opts.shut)));
+    return h(
+      "div",
+      { class: rowClass(it, "is-parent" + (opts.cls ? " " + opts.cls : "")) },
+      opts.lead,
+      prioIcon(it),
+      typeMark(it),
+      h(
+        "a",
+        { class: "row-title", href: hashFor({ id: it.id }), "data-id": it.id },
+        opts.kind ? kindWord(it) : null,
+        ticks(it.title),
+      ),
+      note(opts.note),
+      h("span", { class: "row-meta" }, opts.meta, noteMark(it), arrow(it.id, opts.shut)),
+    );
   }
 
   /* ---- a block: rows under a quiet line that says how many there are, and of what ---- */

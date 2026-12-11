@@ -62,7 +62,16 @@ function checkWaves() {
   check(find(".wave-summary", wave("desktop-wave")).textContent === "The first desktop release", "wave summary");
   eq(list(".wave-head .pip.is-on", wave("desktop-wave")).length, 2, "mixed wave phase");
   eq(list(".wave-head .pip.is-on", wave("done-wave")).length, 4, "closed wave phase");
-  eq(ids(".cp-line", wave("desktop-wave")), "model-wire core known interface after eval-run", "module lanes show open checkpoints first");
+  eq(
+    ids(".cp-line", wave("desktop-wave")),
+    "model-wire core known interface after eval-run",
+    "module lanes show open checkpoints first",
+  );
+  eq(
+    textOf('.cp-line[data-id="core"] .cp-title .kind'),
+    "checkpoint: ",
+    "project roadmap checkpoints show kind prefix",
+  );
   check(!find(".cp-right", rowFor("known")), "verified checkpoint has no ratio or phase");
   eq(textOf(".ratio-num", rowFor("core")), "0/1", "delivered-work ratio");
   check(find(".wave-folded-row", wave("next-wave")) && find(".wave-folded-row", wave("done-wave")), "later waves start folded");

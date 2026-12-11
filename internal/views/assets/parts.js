@@ -52,6 +52,7 @@
     return it.time ? h("time", { class: "when", title: t("time.changed_prefix", "changed ") + PMO.moment(it.time.changed), text: PMO.ago(it.time.changed) }) : h("span", { class: "when" });
   }
   function clip(it) { return it.files.length ? h("span", { class: "type", title: tp("files.count", it.files.length, "{n} file", "{n} files") }, icon("clip"), it.files.length) : null; }
+  function noteMark(it) { return it.note ? h("span", { class: "type", title: t("note.has", "Has model note") }, icon("note")) : null; }
 
   /* ---- a row: one item on one line ---- */
   function rowClass(it, extra) {
@@ -68,7 +69,7 @@
     return h("a", { class: rowClass(it, opts.cls), href: hashFor({ id: it.id }), "data-id": it.id },
       labels(it, opts.said), opts.depth > 1 ? h("span", { style: "width:" + STEP * (opts.depth - 1) + "px" }) : null, opts.lead || statusIcon(it.status),
       h("span", { class: "row-title" }, moduleWord(it), opts.kind ? kindWord(it) : null, ticks(it.title)), note(opts.note),
-      h("span", { class: "row-meta" }, opts.meta, clip(it), when(it)));
+      h("span", { class: "row-meta" }, opts.meta, noteMark(it), clip(it), when(it)));
   }
 
   /* ---- a row with rows under it: its arrow folds them away and brings them back ---- */
@@ -85,7 +86,7 @@
     return h("div", { class: rowClass(it, "is-parent" + (opts.cls ? " " + opts.cls : "")) },
       opts.lead, prioIcon(it), typeMark(it),
       h("a", { class: "row-title", href: hashFor({ id: it.id }), "data-id": it.id }, ticks(it.title)), note(opts.note),
-      h("span", { class: "row-meta" }, opts.meta, arrow(it.id, opts.shut)));
+      h("span", { class: "row-meta" }, opts.meta, noteMark(it), arrow(it.id, opts.shut)));
   }
 
   /* ---- a block: rows under a quiet line that says how many there are, and of what ---- */

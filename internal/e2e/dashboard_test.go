@@ -545,3 +545,34 @@ func checkMissingDashboardI18n(t *testing.T, p *project) {
 		}
 	}
 }
+
+func TestDashboardReadOnlyNotesScopesAndCJKSnippet(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	p := roadProject(t)
+	cjkBody := strings.Repeat("前面背景说明文字", 10) + "这里是离线面板关键词后续解释文字"
+	p.pmoInOK(`
+add design "Keep paths scoped" --id keep-paths-scoped --scope internal/views,internal/cli
+add issue "Review trade-off" --id review-trade-off --note "cross-session check against TestFoo"
+`, "batch")
+	p.pmoInOK(cjkBody, "add", "issue", "中文长正文条目", "--id", "cjk-body-item", "--body", "-")
+	p.pmoOK("dashboard")
+	page := filepath.Join(p.dir, "pmo.html")
+	for hash, wants := range map[string][]string{
+		"panel=issues":           {`title="Has model note"`, `data-id="review-trade-off"`},
+		"id=review-trade-off":    {`<dt class="fact-name">Note</dt>`, `cross-session check against TestFoo`},
+		"id=keep-paths-scoped":   {`<dt class="fact-name">Scope</dt>`, `<code>internal/cli</code>`, `<code>internal/views</code>`},
+		"panel=search&q=TestFoo": {`data-id="review-trade-off"`, `cross-session check`},
+		"panel=search&q=离线面板关键词": {`data-id="cjk-body-item"`, `…`, `离线面板关键词`},
+	} {
+		t.Run(hash, func(t *testing.T) {
+			t.Parallel()
+			dom := dumpDOM(t, page, hash)
+			for _, want := range wants {
+				if !strings.Contains(dom, want) {
+					t.Errorf("#%s lacks %q\n%s", hash, want, dom)
+				}
+			}
+		})
+	}
+}

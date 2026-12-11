@@ -2,12 +2,18 @@ package views
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/preset"
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
 var (
@@ -81,5 +87,60 @@ func TestPageI18nCatalogCoversAssets(t *testing.T) {
 				}
 			}
 		}
+	}
+	for _, extra := range []string{"fact.note", "fact.scope", "note.has", "legend.note"} {
+		if _, ok := cat.Strings[extra]; !ok {
+			t.Errorf("DefaultI18nCatalog missing %q", extra)
+		}
+	}
+}
+
+func TestPageDataIncludesNoteAndScopes(t *testing.T) {
+	m := &store.Model{Version: 2, Items: map[string]*store.Item{}}
+	m.Put(&store.Item{
+		ID:     "keep-scoped",
+		Kind:   "design",
+		Title:  "Keep rules scoped",
+		Rank:   "a0",
+		Scopes: []string{"internal/cli", "internal/views"},
+	})
+	m.Put(&store.Item{
+		ID:     "check-note",
+		Kind:   "issue",
+		Title:  "Check cross-session note",
+		Status: "agreed",
+		Rank:   "a1",
+		Note:   "remember to compare benchmarks",
+	})
+	x, err := index.Build(m, preset.V1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer x.Close()
+	d, err := makePageData(x, preset.V1, PageInput{Project: "demo", Dir: t.TempDir(), Now: time.Unix(1700000000, 0).UTC()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Items []map[string]any `json:"items"`
+	}
+	if err := json.Unmarshal(raw, &got); err != nil {
+		t.Fatal(err)
+	}
+	byID := map[string]map[string]any{}
+	for _, it := range got.Items {
+		if id, ok := it["id"].(string); ok {
+			byID[id] = it
+		}
+	}
+	if sc, ok := byID["keep-scoped"]["scopes"].([]any); !ok || len(sc) != 2 || sc[0] != "internal/cli" {
+		t.Errorf("scopes = %#v", byID["keep-scoped"]["scopes"])
+	}
+	if byID["check-note"]["note"] != "remember to compare benchmarks" {
+		t.Errorf("note = %#v", byID["check-note"]["note"])
 	}
 }

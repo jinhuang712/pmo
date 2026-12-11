@@ -97,13 +97,19 @@
     work(root, { key: "issues", all, said: issuesSaid(all.filter(isOpen)), segs: issueSegs(all), views: ["list", "board"], by: "type", usual: ["priority"], toRow: issueRow });
   }
 
-  /* ---- Search: every word must be in the title, the summary, the body or the ID ---- */
-  function haystack(it) { if (it.lc === undefined) { it.lc = (it.title + "\n" + it.summary + "\n" + it.body + "\n" + it.id + "\n" + it.tags.map((t) => "#" + t).join(" ")).toLowerCase(); } return it.lc; }
+  /* ---- Search: every word must be in the title, the summary, the body, the note or the ID ---- */
+  function haystack(it) { if (it.lc === undefined) { it.lc = (it.title + "\n" + it.summary + "\n" + it.body + "\n" + (it.note || "") + "\n" + it.id + "\n" + it.tags.map((tag) => "#" + tag).join(" ")).toLowerCase(); } return it.lc; }
   function around(it, word) {
-    const at = it.body.toLowerCase().indexOf(word);
-    if (it.summary || at < 0) { return it.summary; }
-    const start = at > BEFORE ? it.body.indexOf(" ", at - BEFORE) + 1 : 0;
-    return (start ? "…" : "") + PMO.plain(it.body.slice(Math.min(start, at), at + AFTER));
+    if (it.summary) { return it.summary; }
+    const src = it.body.toLowerCase().indexOf(word) >= 0 ? it.body : (it.note || "");
+    const at = src.toLowerCase().indexOf(word);
+    if (at < 0) { return it.summary; }
+    let start = Math.max(0, at - BEFORE);
+    if (start > 0) {
+      const sp = src.indexOf(" ", start);
+      if (sp >= 0 && sp <= at) { start = sp + 1; }
+    }
+    return (start ? "…" : "") + PMO.plain(src.slice(start, at + AFTER));
   }
   // A section says which doc it is in.
   function found(it, words) {

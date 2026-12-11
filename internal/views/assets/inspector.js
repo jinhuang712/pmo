@@ -45,12 +45,15 @@
     fact(dl, t("fact.verified", "Verified"), group.length ? [PMO.ring(PMO.verified(group), group.length, RING), t("road.fraction", "{done} of {total}", { done: PMO.verified(group), total: group.length })] : "");
     fact(dl, t("fact.proof", "Proof"), it.proof && h("span", { class: "proof" }, ticks(it.proof)));
   }
+  function scopeTags(scopes) { return scopes && scopes.length ? scopes.map((s) => h("code", { text: s })) : ""; }
   function sortFacts(dl, it) {
     const c = PMO.classOf(it);
     fact(dl, t("fact.priority", "Priority"), it.priority && [PMO.prioIcon(it), it.priority]);
     fact(dl, t("fact.type", "Type"), c && [PMO.typeMark(it), tk("type", c, c)]);
     fact(dl, t("fact.effort", "Effort"), it.effort);
     fact(dl, t("fact.tags", "Tags"), it.tags.join(t("list.sep", ", ")));
+    fact(dl, t("fact.scope", "Scope"), scopeTags(it.scopes));
+    fact(dl, t("fact.note", "Note"), it.note && h("span", null, ticks(it.note)));
   }
   function originFacts(dl, it) {
     const { added, changed } = it.time || {};

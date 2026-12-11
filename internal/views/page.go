@@ -78,6 +78,7 @@ type pageItem struct {
 	From     string     `json:"from"`
 	Phase    string     `json:"phase,omitempty"` // of a checkpoint
 	Proof    string     `json:"proof"`
+	Note     string     `json:"note,omitempty"`
 	Priority string     `json:"priority"`
 	Class    string     `json:"class"`
 	Effort   string     `json:"effort"`
@@ -85,6 +86,7 @@ type pageItem struct {
 	Value    string     `json:"value,omitempty"`
 	Result   string     `json:"result,omitempty"`
 	Tags     []string   `json:"tags"`
+	Scopes   []string   `json:"scopes,omitempty"`
 	Parent   string     `json:"parent"`
 	Module   string     `json:"module"`
 	Number   string     `json:"number"`
@@ -180,8 +182,8 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 	album, folders := &album{dir: in.Dir, shown: map[string]string{}}, foldersOf(rows)
 	d.Pictures = album.shown
 	for _, r := range rows {
-		it := pageItem{ID: r.ID, Kind: r.Kind, Title: r.Title, Summary: r.Summary, Status: r.Status, From: r.From, Proof: r.Proof, Priority: r.Priority,
-			Class: r.Class, Effort: r.Effort, Target: r.Target, Value: r.Value, Result: r.Result, Tags: nonNil(r.Tags), Parent: r.EParent, Module: r.Module, Number: r.NumberOrMark(),
+		it := pageItem{ID: r.ID, Kind: r.Kind, Title: r.Title, Summary: r.Summary, Status: r.Status, From: r.From, Proof: r.Proof, Note: r.Note, Priority: r.Priority,
+			Class: r.Class, Effort: r.Effort, Target: r.Target, Value: r.Value, Result: r.Result, Tags: nonNil(r.Tags), Scopes: r.Scopes, Parent: r.EParent, Module: r.Module, Number: r.NumberOrMark(),
 			Path: r.Path, Body: bodies[r.ID], Links: nonNil(edges[r.ID]), Was: []string{}, Files: album.files(r.Files), Time: timeOf(in.Times[r.ID]),
 			Pictures: album.inBody(bodies[r.ID], folders[r.ID])}
 		if r.Kind == p.CheckpointKind() {

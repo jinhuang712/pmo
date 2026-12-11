@@ -13,7 +13,7 @@ type Edit struct {
 }
 
 // Edited is the item whose body was edited.
-type Edited struct{ ID, Title string }
+type Edited struct{ ID, Title, Kind string }
 
 func (ed Edit) guarded() bool { return true }
 
@@ -22,11 +22,12 @@ func (ed Edit) apply(s *session, m *store.Model, x *index.Index) (outcome, error
 	if err != nil {
 		return nil, fail("%v", err)
 	}
-	title := m.Items[id].Title
-	if err := s.replaceOnce(m.Items[id], x, ed.Old, ed.New); err != nil {
+	it := m.Items[id]
+	title, kind := it.Title, it.Kind
+	if err := s.replaceOnce(it, x, ed.Old, ed.New); err != nil {
 		return nil, err
 	}
-	return func(*index.Index) (any, error) { return Edited{ID: id, Title: title}, nil }, nil
+	return func(*index.Index) (any, error) { return Edited{ID: id, Title: title, Kind: kind}, nil }, nil
 }
 
 // replaceOnce replaces the one place in the body of an item where old stands. The references in the new

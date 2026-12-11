@@ -20,7 +20,7 @@ Then run `pmo init` once per clone so git merges `project.pmo` cleanly.
 Run these before working (and after context compaction):
 
 ```sh
-pmo summary                     # current state, unplanned count, attention queue, and drift
+pmo summary                     # current state, unplanned count, attention queue, and store lag
 pmo tree design --titles        # list design/coding/doc rules; filter with --tag or --for <path>
 pmo show <id>                   # read relevant rule bodies in full before editing
 ```
@@ -34,6 +34,6 @@ pmo show <id>                   # read relevant rule bodies in full before editi
 
 - Read with `pmo list [--unplanned --open]`, `pmo tree [<kind>]`, `pmo find <text>`, `pmo show <id>`, and `pmo help`.
 - Move status in the commit that earns it: `claimed` -> `verified --proof "<test/run>"`; record `eval` results (`value=`, `result=`, `proof=`) in one command.
-- Keep `why`, `rules`, and `looks` in `decision`, `design`, and `screen` items; mutate `project.pmo` and generated docs only through `pmo` (`pmo check` and `pmo render --check` before commit).
-- **Names**: talk to people in plain titles; use IDs (like `store-works`) in commands, never transient tree numbers.
+- Keep `why`, `rules`, and `looks` in `decision`, `design`, and `screen` items (log rejected trade-offs when adding rules or changing contracts); mutate the store and generated docs only through `pmo` (`pmo check` and `pmo render --check` before commit).
+- **Speak human**: talk to the user in plain language and item titles only — never expose internal IDs, transient tree numbers, CLI commands, or the filename `project.pmo` (just say "pmo", e.g. "add this to pmo?"). Use IDs only inside your own commands.
 - Follow the one-line `pmo: hint:` cues on `stderr` mid-session (use `--quiet` or `PMO_QUIET=1` only in scripts/CI).

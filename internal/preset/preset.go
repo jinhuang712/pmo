@@ -392,6 +392,9 @@ func (p *Preset) ValidEffort(v string) bool { return slices.Contains(p.Efforts, 
 // IsDocFile reports whether items of the kind are written as the file at their path: a doc or a page.
 func (k Kind) IsDocFile() bool { return k.Role == RoleDoc || k.Role == RolePage }
 
+// IsDocNode reports whether the kind is a generated document or part of one (doc, page, section or lead).
+func (k Kind) IsDocNode() bool { return k.IsDocFile() || k.Role == RoleSection || k.Role == RoleLead }
+
 // ValidPriority reports whether the preset has the priority.
 func (p *Preset) ValidPriority(v string) bool { return slices.Contains(p.Priorities, v) }
 

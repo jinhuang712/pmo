@@ -14,9 +14,13 @@ const (
 	hintVerify
 	hintProof
 	hintCapture
+	hintDecision
 )
 
-const maxBatchHints = 2
+const (
+	maxBatchHints  = 2
+	humanVoiceHint = `talk to the user in plain language — never expose internal IDs, numbers, CLI commands or project.pmo (just say "pmo")`
+)
 
 type hintEntry struct {
 	kind hintKind
@@ -36,19 +40,19 @@ func (c *call) emitSummaryHint(s *engine.Summary) {
 		unplanned += sc.Unplanned
 	}
 	if unplanned > 0 {
-		c.emitHint(fmt.Sprintf("rephrase for humans without raw IDs; %d unplanned open — run pmo list --unplanned --open", unplanned))
+		c.emitHint(fmt.Sprintf("%s; %d unplanned open — run pmo list --unplanned --open", humanVoiceHint, unplanned))
 		return
 	}
-	c.emitHint(`rephrase for humans without raw IDs; spotted a gap? log it with pmo add issue "<title>"`)
+	c.emitHint(humanVoiceHint + `; spotted a gap? log it with pmo add issue "<title>"`)
 }
 
 func (c *call) emitInboxHint() {
-	c.emitHint("decide what needs the user now in plain language; clear resolved notes with pmo set <id> note=")
+	c.emitHint(humanVoiceHint + "; clear resolved notes with pmo set <id> note=")
 }
 
 func (c *call) emitReadHint(n int) {
 	if n > 0 {
-		c.emitHint("rephrase results in plain language without dumping raw IDs/numbers")
+		c.emitHint(humanVoiceHint)
 	}
 }
 
@@ -117,6 +121,8 @@ func stepHint(p *engine.Preset, ch engine.Change, res any, ctx hintContext) (hin
 	switch c := ch.(type) {
 	case engine.Add:
 		return addStepHint(p, res, ctx)
+	case engine.Edit:
+		return editStepHint(p, res)
 	case engine.Set:
 		return setStepHint(p, c, res)
 	}
@@ -125,15 +131,55 @@ func stepHint(p *engine.Preset, ch engine.Change, res any, ctx hintContext) (hin
 
 func addStepHint(p *engine.Preset, res any, ctx hintContext) (hintEntry, bool) {
 	r, ok := res.(engine.Row)
-	if !ok || !ctx.openCheckpoint || ctx.planned[r.ID] {
+	if !ok {
 		return hintEntry{}, false
 	}
-	if !slices.Contains(p.WorkKinds(), r.Kind) || r.Status == "" || p.IsClosed(r.Status) {
+	if k, ok := p.Kind(r.Kind); ok && k.Rule {
+		return hintEntry{
+			kind: hintDecision,
+			text: fmt.Sprintf(`new rule added — if this came from a trade-off, log rejected options with pmo add decision "<title>" and link shapes %s`, r.ID),
+		}, true
+	}
+	if !slices.Contains(p.WorkKinds(), r.Kind) {
+		return hintEntry{}, false
+	}
+	if r.Status == p.DoneStatus {
+		return addDoneHint(r)
+	}
+	if !ctx.openCheckpoint || ctx.planned[r.ID] || r.Status == "" || p.IsClosed(r.Status) {
 		return hintEntry{}, false
 	}
 	return hintEntry{
 		kind: hintPlan,
-		text: fmt.Sprintf("unplanned item — schedule with pmo plan %s --in <checkpoint> when ready", r.ID),
+		text: fmt.Sprintf(`unplanned item — schedule with pmo plan %s --in <checkpoint> when ready; tell the user in plain language (just say "pmo")`, r.ID),
+	}, true
+}
+
+func addDoneHint(r engine.Row) (hintEntry, bool) {
+	if r.Proof == "" {
+		return hintEntry{
+			kind: hintProof,
+			text: fmt.Sprintf(`attach proof with pmo set %s proof="<test/run>" so verification stays auditable`, r.ID),
+		}, true
+	}
+	return hintEntry{
+		kind: hintCapture,
+		text: `work logged as verified — if a trade-off was made, record rejected options with pmo add decision "<title>"`,
+	}, true
+}
+
+func editStepHint(p *engine.Preset, res any) (hintEntry, bool) {
+	ed, ok := res.(engine.Edited)
+	if !ok {
+		return hintEntry{}, false
+	}
+	k, ok := p.Kind(ed.Kind)
+	if !ok || (!k.Rule && !k.IsDocNode()) {
+		return hintEntry{}, false
+	}
+	return hintEntry{
+		kind: hintDecision,
+		text: `rule/doc updated — if this came from a trade-off or ad-hoc refactor, log rejected options (pmo add decision) and code work (pmo add issue)`,
 	}, true
 }
 
@@ -164,7 +210,7 @@ func setStepHint(p *engine.Preset, sp engine.Set, res any) (hintEntry, bool) {
 		}
 		return hintEntry{
 			kind: hintCapture,
-			text: `spotted follow-up tech debt or edge cases? capture in one line: pmo add issue "<title>"`,
+			text: `spotted follow-ups or trade-offs? capture with pmo add issue "<title>" or pmo add decision "<title>"`,
 		}, true
 	}
 	return hintEntry{}, false

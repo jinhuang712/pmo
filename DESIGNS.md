@@ -322,8 +322,8 @@ a skill is only a kickstart and hooks are brittle; keep stdout pure and deliver 
 Because `SKILL.md` is discarded on compaction and attention decays mid-session, `pmo` calibrates agents through its continuous window — the CLI (The CLI is the continuous window to the agent; Skill is only a kickstart (`cli-is-the-continuous-window`)):
 
 - **Pure `stdout` and `--json`**: command output and JSON never carry prose instructions.
-- **Read commands** (`summary`, `list`, `tree`, `board`, `show`, `find`): emit at most one `stderr` hint reminding the agent to rephrase into plain human language rather than dumping raw IDs/numbers, plus any open unplanned count when relevant.
-- **Key transitions**: `add` of schedulable work reminds to run `pmo plan`; `set ... status=claimed` reminds what closing needs (`verified` + `proof`); `set ... status=verified` without `proof` reminds to attach `proof=`.
+- **Read commands** (`summary`, `list`, `tree`, `board`, `show`, `find`, `inbox`): emit at most one `stderr` hint reminding the agent to talk in plain human language — never exposing internal IDs, numbers, CLI commands or `project.pmo` (just say "pmo") — plus any open unplanned count when relevant.
+- **Key transitions**: `add` of schedulable work reminds to run `pmo plan`; `add` of a rule or `edit` of a rule/doc/section reminds to record rejected options (`decision`) and ad-hoc code work (`issue`); `set ... status=claimed` reminds what closing needs (`verified` + `proof`); `set ... status=verified` reminds to attach `proof=` or capture follow-up work and decisions.
 - **No spam**: emit at most one context-matched `pmo: hint:` line per command; `pmo batch` deduplicates across steps to at most 1–2 lines at the end; `--quiet` or `PMO_QUIET=1` suppresses hints in CI/scripts.
 - **No new hooks**: never add `pre-commit` or IDE hooks to nudge or block agents; laziness checks belong inside CLI reads (`pmo check`, `pmo summary`).
 

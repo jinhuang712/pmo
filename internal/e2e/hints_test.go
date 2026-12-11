@@ -10,6 +10,7 @@ func TestContextualCLIHints(t *testing.T) {
 	t.Parallel()
 	checkReadHints(t)
 	checkTransitionAndBatchHints(t)
+	checkRuleDocAndVerifiedAddHints(t)
 	checkQuietSuppression(t)
 }
 
@@ -33,7 +34,7 @@ func checkReadHints(t *testing.T) {
 	}
 	for _, cmd := range [][]string{{"list"}, {"tree"}, {"board"}, {"show", "loose-feat"}, {"find", "Loose"}} {
 		r := p.pmo(cmd...)
-		if r.code != 0 || !strings.Contains(r.err, "pmo: hint: rephrase") {
+		if r.code != 0 || !strings.Contains(r.err, "pmo: hint: talk to the user in plain language") || !strings.Contains(r.err, "CLI commands or project.pmo") {
 			t.Errorf("%v hint missing: code=%d err=%q", cmd, r.code, r.err)
 		}
 	}
@@ -89,6 +90,25 @@ func checkTransitionAndBatchHints(t *testing.T) {
 	}
 	if got := strings.Count(batchR.err, "pmo: hint:"); got != 2 {
 		t.Errorf("expected 2 deduplicated batch hints, got %d:\n%s", got, batchR.err)
+	}
+}
+
+func checkRuleDocAndVerifiedAddHints(t *testing.T) {
+	t.Helper()
+	p := newProject(t)
+
+	ruleR := p.pmo("add", "design", "No magic numbers", "--id", "no-magic")
+	if ruleR.code != 0 || !strings.Contains(ruleR.err, "pmo add decision") || !strings.Contains(ruleR.err, "shapes no-magic") {
+		t.Errorf("add design hint unexpected: %+v", ruleR)
+	}
+	p.pmoInOK("# Guide\n\nInitial guide text.\n", "add", "doc", "Guide", "--id", "guide", "--path", "GUIDE.md", "--body", "-")
+	editR := p.pmo("edit", "guide", "--old", "Initial guide text.", "--new", "Updated guide text.")
+	if editR.code != 0 || !strings.Contains(editR.err, "pmo add decision") || !strings.Contains(editR.err, "pmo add issue") {
+		t.Errorf("doc edit hint unexpected: %+v", editR)
+	}
+	verAdd := p.pmo("add", "issue", "Quick fix", "--id", "quick-fix", "--status", "verified", "--proof", "TestQuick")
+	if verAdd.code != 0 || !strings.Contains(verAdd.err, "pmo add decision") {
+		t.Errorf("verified add hint unexpected: %+v", verAdd)
 	}
 }
 

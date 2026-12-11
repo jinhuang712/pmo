@@ -371,7 +371,7 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 - a body links to a file, or shows one, that is missing. A path in a body is read from the folder of the doc that the item is written in, as the doc and the dashboard read it, so a link breaks when its item moves to a doc in another folder. Addresses on the web, places in the same doc and links inside code are not looked at
 - a body links to a `#fragment` anchor in the same doc or a relative Markdown file that matches no heading or anchor there
 - git holds the store as unmerged. The reminder gives how many conflicts are left and the items they are in, and says that `pmo conflicts` lists them. A store that is unmerged can still be read and changed, so this is a reminder and not a problem
-- a `proof` on a verified item or measured eval names a Go `TestXxx` symbol or explicit relative file path that does not exist in the repository
+- a `proof` on a verified item or measured eval names a missing test symbol (Go `TestXxx`, Python `test_...`/`Test...`, Rust `#[test]` fn or `cargo test <name>`, JS/TS `test...`) or missing explicit relative source/doc file path
 
 The first two leave alone what has been `verified` since the store was first committed: a project that moves to pmo brings it along. Git tells them, so before that commit, and outside git, they know no past and remind of all of it.
 

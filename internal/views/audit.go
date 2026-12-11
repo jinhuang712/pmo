@@ -1,11 +1,8 @@
 package views
 
 import (
-	"bufio"
-	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"sync"
 
@@ -13,15 +10,16 @@ import (
 	"github.com/jinhuang712/pmo/internal/preset"
 )
 
-var (
-	goTestSymRe  = regexp.MustCompile(`\bTest[A-Z][A-Za-z0-9_]*\b`)
-	goTestDeclRe = regexp.MustCompile(`^\s*func\s+(Test[A-Z][A-Za-z0-9_]*)\s*\(`)
-)
-
 var proofFileExts = map[string]bool{
-	".go": true, ".sh": true, ".py": true, ".js": true, ".ts": true,
-	".md": true, ".yml": true, ".yaml": true, ".json": true, ".txt": true,
-	".pmo": true, ".html": true, ".css": true, ".sql": true,
+	".go": true, ".py": true, ".rs": true, ".js": true, ".ts": true,
+	".jsx": true, ".tsx": true, ".mjs": true, ".cjs": true,
+	".java": true, ".kt": true, ".kts": true, ".rb": true, ".php": true,
+	".c": true, ".cc": true, ".cpp": true, ".h": true, ".hpp": true,
+	".cs": true, ".swift": true, ".scala": true, ".ex": true, ".exs": true,
+	".dart": true, ".lua": true, ".zig": true,
+	".sh": true, ".md": true, ".yml": true, ".yaml": true, ".json": true,
+	".toml": true, ".xml": true, ".txt": true, ".pmo": true,
+	".html": true, ".css": true, ".sql": true,
 }
 
 func auditReminders(p *preset.Preset, rows []index.Row, dir string) []Reminder {
@@ -32,57 +30,16 @@ func auditReminders(p *preset.Preset, rows []index.Row, dir string) []Reminder {
 }
 
 type proofScanner struct {
-	dir  string
-	once sync.Once
-	has  bool
-	syms map[string]bool
+	dir     string
+	once    sync.Once
+	catalog proofCatalog
 }
 
-func (ps *proofScanner) tests() (map[string]bool, bool) {
+func (ps *proofScanner) tests() proofCatalog {
 	ps.once.Do(func() {
-		ps.syms = map[string]bool{}
-		ps.has = scanGoTestDir(ps.dir, ps.syms)
+		ps.catalog = collectProofCatalog(ps.dir)
 	})
-	return ps.syms, ps.has
-}
-
-func scanGoTestDir(dir string, syms map[string]bool) bool {
-	found := false
-	_ = filepath.WalkDir(filepath.Clean(dir), func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() {
-			if skipAuditDir(d.Name()) {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if strings.HasSuffix(d.Name(), "_test.go") {
-			found = true
-			scanGoTestFile(path, syms)
-		}
-		return nil
-	})
-	return found
-}
-
-func skipAuditDir(name string) bool {
-	return name == ".git" || name == "vendor" || name == "node_modules" || name == "dist"
-}
-
-func scanGoTestFile(path string, syms map[string]bool) {
-	f, err := os.Open(filepath.Clean(path)) // #nosec G703
-	if err != nil {
-		return
-	}
-	defer func() { _ = f.Close() }()
-	sc := bufio.NewScanner(f)
-	for sc.Scan() {
-		if m := goTestDeclRe.FindStringSubmatch(sc.Text()); m != nil {
-			syms[m[1]] = true
-		}
-	}
+	return ps.catalog
 }
 
 func staleProofIDs(p *preset.Preset, rows []index.Row, dir string) []string {
@@ -100,24 +57,7 @@ func staleProofIDs(p *preset.Preset, rows []index.Row, dir string) []string {
 }
 
 func proofMissingRef(proof, dir string, ps *proofScanner) bool {
-	return missingGoTest(proof, ps) || missingProofFile(proof, dir)
-}
-
-func missingGoTest(proof string, ps *proofScanner) bool {
-	syms := goTestSymRe.FindAllString(proof, -1)
-	if len(syms) == 0 {
-		return false
-	}
-	known, has := ps.tests()
-	if !has {
-		return false
-	}
-	for _, s := range syms {
-		if !known[s] {
-			return true
-		}
-	}
-	return false
+	return missingTestSymbol(proof, ps) || missingProofFile(proof, dir)
 }
 
 func missingProofFile(proof, dir string) bool {
@@ -135,6 +75,9 @@ func proofFilePaths(proof string) []string {
 	for tok := range strings.FieldsSeq(proof) {
 		tok = strings.TrimLeft(tok, "('\"`")
 		tok = strings.TrimRight(tok, ".,;:)'\"`?!")
+		if filePart, _, hasNode := strings.Cut(tok, "::"); hasNode && !strings.Contains(tok, "://") {
+			tok = filePart
+		}
 		tok = strings.TrimPrefix(tok, "./")
 		if relPathCandidate(tok) {
 			out = append(out, tok)

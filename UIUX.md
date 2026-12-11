@@ -178,6 +178,10 @@ Looked at in a narrow Chrome window only, and not on a phone.
 
 - ![phone.jpg](<design/screens/phone.jpg>)
 
+**Delivered by** (1):
+
+- ⬜ Real-world install, multi-browser dashboard, and goal evals (`real-world-adoption-v0-1-4`)
+
 **Draws** (1):
 
 - ✅ The pmo dashboard (`html-page`)
@@ -263,6 +267,10 @@ As built:
 
 - ![level-menu.jpg](<design/screens/level-menu.jpg>)
 - ![project.jpg](<design/screens/project.jpg>)
+
+**Delivered by** (1):
+
+- ⬜ Real-world install, multi-browser dashboard, and goal evals (`real-world-adoption-v0-1-4`)
 
 **Draws** (1):
 

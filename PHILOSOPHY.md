@@ -111,7 +111,7 @@ Project management in the AI era is not a ticket queue — it is five bridges be
 - **Living memory across amnesia**: store the *what* (road), *why* (decisions), *rules* (designs) and *looks* (screens) so every fresh agent loads full context instead of guessing from vanished chats.
 - **A home for fleeting sparks**: capture passing thoughts as `idea` items in seconds without derailing today's work, ready for any future agent to pick up and build.
 - **Proof across confident illusion**: split `claimed` ("agent says done") from `verified` ("named test, eval or review proved it") so a person can own the outcome without reading every line.
-- **Two faces of one truth**: short, quiet CLI answers for agents (low tokens, zero hand-editing) and a visual, zero-form single-file dashboard for humans.
+- **Two faces of one truth**: short, quiet CLI answers for agents (where model scratchpad `note`s and `pmo inbox` live) and a visual, zero-form read-only dashboard for humans, with decisions and follow-ups handled strictly in agent–human conversation.
 - **Parallel work, serial attention**: agents merge item by item through git while only blockers, halts and open decisions surface to the human.
 
 <a id="philosophy-how-it-runs"></a>
@@ -229,7 +229,7 @@ A reliable autonomous loop does not run forever — it halts cleanly, attaches c
 
 > **Case 3 — Circuit breaker against reward hacking:** A feature pulls in a dependency that pushes binary size to 11 MB, breaking a `< 10 MB` `eval`. Instead of raising the `eval` threshold to mark itself done, the agent sets the item `halted`, attaches a `note` comparing a slim 200-line hand-written implementation against relaxing the ceiling, and pauses for a one-line answer in `pmo inbox`.
 
-> **Case 4 — Ten-minute daily human review:** Instead of auditing dozens of commits line by line, the human opens the offline dashboard or asks the agent for `pmo inbox`, trusts green `verified` checkpoints backed by real `proof` and `eval` runs, answers the two paused trade-offs in plain words, and authorizes the next cycle.
+> **Case 4 — Ten-minute daily human review:** Instead of auditing dozens of commits line by line, the human glances at the read-only offline dashboard for visual structure and asks the agent for a plain-language catch-up, trusting green `verified` checkpoints backed by real `proof` and `eval` runs while resolving paused trade-offs in conversation (never triaging model `note`s or forms inside the page).
 
 <a id="philosophy-boundaries"></a>
 ## Hard boundaries

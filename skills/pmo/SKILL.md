@@ -28,11 +28,12 @@ pmo show <id>                   # read relevant rule bodies in full before editi
 ## Capture & Attention
 
 - **Log side findings immediately**: whenever you spot a bug, edge case, or follow-up debt, capture it in one line without touching code or markdown files: `pmo add issue "<title>"` (or `pmo add bug "<title>" --summary "..."`). Schedule later with `pmo plan <id> --in <checkpoint>`.
-- **Ask the owner & check attention**: open decisions use `pmo add issue "<question>" --class discussion` linked with `blocks`. Leave item-bound review/handoff notes with `note=` (`pmo set <id> note="..."`), and run `pmo inbox` to review what to raise in conversation.
+- **Ask the owner & check attention**: open decisions use `pmo add issue "<question>" --class discussion` linked with `blocks`. Use `note=` (`pmo set <id> note="..."`) as a model-to-model scratchpad across compactions — run `pmo inbox` to digest open blockers, halts, and notes into plain-language conversation (humans handle work in dialogue with you, never in the dashboard).
 
 ## Read, Write & Verify
 
 - Read with `pmo list [--unplanned --open]`, `pmo tree [<kind>]`, `pmo find <text>`, `pmo show <id>`, and `pmo help`.
+- `pmo add` derives IDs automatically for both Latin and non-Latin titles (pass `--id <id>` when a title starts with a digit/symbol, is under 2 characters, or needs a custom slug).
 - Move status in the commit that earns it: `claimed` -> `verified --proof "<test/run>"`; record `eval` results (`value=`, `result=`, `proof=`) in one command.
 - Keep `why`, `rules`, and `looks` in `decision`, `design`, and `screen` items (log rejected trade-offs when adding rules or changing contracts); mutate the store and generated docs only through `pmo` (`pmo check` and `pmo render --check` before commit).
 - **Speak human**: talk to the user in plain language and item titles only — never expose internal IDs, transient tree numbers, CLI commands, or the filename `project.pmo` (just say "pmo", e.g. "add this to pmo?"). Use IDs only inside your own commands.

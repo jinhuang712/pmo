@@ -18,7 +18,8 @@ Designs
 │   ├── 9 An opened item takes more than half of the page — the list has the room until something is opened, and then the text has it  [opened-item-wide]
 │   ├── 10 Away from its own panel, an item says in a word what it is — a symbol alone does not tell an issue from a feature  [kind-in-words]
 │   ├── 11 Labels stand before the title, and titles stand under one another — a symbol at the far end of a row is a long way from the name it belongs to  [labels-first]
-│   └── 12 Choices lie open on the page, and a menu is short — a person sees what there is to choose without opening anything  [choices-lie-open]
+│   ├── 12 Choices lie open on the page, and a menu is short — a person sees what there is to choose without opening anything  [choices-lie-open]
+│   └── 22 Keep the dashboard read-only; show model notes only as quiet transparency cues — Never build a task-processing inbox into the HTML page; show a subtle note indicator and read-only note/scope facts in the inspector  [dashboard-readonly-notes-for-model]
 ├── #brand
 │   └── 13 The logo is the word pmo, and its o is a milestone — a mark that the roadmap already draws needs no second symbol  [logo-is-a-milestone]
 ├── #model
@@ -350,3 +351,22 @@ Expose raw counts, timestamps and fixed disjoint age gradients (`≤3d`, `4–7d
 **Shaped by** (1):
 
 - Expose raw facts and 5-bucket age gradients instead of guessed thresholds (`no-guessed-thresholds`)
+
+---
+
+<a id="dashboard-readonly-notes-for-model"></a>
+## 22 Keep the dashboard read-only; show model notes only as quiet transparency cues
+
+`dashboard-readonly-notes-for-model` · #dashboard
+
+Never build a task-processing inbox into the HTML page; show a subtle note indicator and read-only note/scope facts in the inspector
+
+Follows Notes are model scratchpads; humans process work in conversation, never in the dashboard (`notes-for-model-conversation-for-human`), Attention notes stay attached to items in the engine, not a dashboard panel (`attention-is-node-attached`) and The dashboard has no mark for what waits for the owner (`no-waiting-mark`):
+
+- Model `note`s remain cross-session scratchpads digested by agents via `pmo inbox`, never human action queues in `pmo.html`.
+- Show only a quiet monochrome note icon on rows carrying a `note`, plus read-only `Note` and `Scope` facts in the item inspector and searchable text in the dashboard search bar.
+- Never add dashboard action buttons, clear-note controls or an attention tab.
+
+**Shaped by** (1):
+
+- Notes are model scratchpads; humans process work in conversation, never in the dashboard (`notes-for-model-conversation-for-human`)

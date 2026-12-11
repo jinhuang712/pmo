@@ -29,8 +29,12 @@
 
   /* ---- the road: checkpoints and milestones in one order ---- */
   // Each module has a road of its own, and so do the items in no module.
-  function roadOf(module) { return PMO.DATA.items.filter((it) => (it.kind === "checkpoint" || it.kind === "milestone") && it.module === module); }
-  function gateMark(m, cls) { const done = isClosed(m.status); return icon("gate", { title: done ? t("gate.cleared", "cleared") : t("gate.not_cleared", "not cleared yet"), cls: (done ? "st-verified" : "is-quiet") + (cls || "") }); }
+  function roadOf(module) { return PMO.DATA.items.filter((it) => (it.kind === "checkpoint" || it.kind === "milestone") && it.module === module && !isAway(it)); }
+  function gateMark(m, cls) {
+    if (isAway(m)) { return statusIcon(m.status); }
+    const done = isClosed(m.status);
+    return icon("gate", { title: done ? t("gate.cleared", "cleared") : t("gate.not_cleared", "not cleared yet"), cls: (done ? "st-verified" : "is-quiet") + (cls || "") });
+  }
   // What line.js draws on top, as a sentence for a reader who cannot see it.
   function roadmapSaid(road, cps, here) {
     const reached = cps.filter((c) => isClosed(c.status)).length, gates = road.filter((it) => it.kind === "milestone");
@@ -126,8 +130,10 @@
   // The page shows the road of one level: of the project, or of one module.
   function roadmap(root) {
     const road = roadOf(state.module);
+    const gone = PMO.openOnly() ? [] : PMO.DATA.items.filter((it) => (it.kind === "checkpoint" || it.kind === "milestone") && it.module === state.module && isAway(it));
     if (road.length) { drawRoad(root, road); }
-    else if (!MODULES.length || state.module) { root.appendChild(empty(state.module ? t("empty.checkpoints_module", "This module has no checkpoint yet.") : t("empty.checkpoints_project", "This project has no checkpoint yet."))); }
+    if (gone.length) { add(root, awayBlocks("road:" + (state.module || "root"), gone, (it) => row(it, { kind: true }))); }
+    if (!road.length && !gone.length && (!MODULES.length || state.module)) { root.appendChild(empty(state.module ? t("empty.checkpoints_module", "This module has no checkpoint yet.") : t("empty.checkpoints_project", "This project has no checkpoint yet."))); }
   }
 
   /* ---- the modules of a project, under what the project holds itself ---- */

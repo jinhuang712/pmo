@@ -576,3 +576,53 @@ add issue "Review trade-off" --id review-trade-off --note "cross-session check a
 		})
 	}
 }
+
+func longRoadWithArchivedProject(t *testing.T) *project {
+	t.Helper()
+	p := newProject(t)
+	var batch strings.Builder
+	for i := 1; i <= 20; i++ {
+		fmt.Fprintf(&batch, "add checkpoint \"Done %d\" --id cp-%d --status verified\n", i, i)
+	}
+	batch.WriteString("add milestone \"Legacy 1.0\" --id legacy-gate --status archived\n")
+	batch.WriteString("add checkpoint \"Current work\" --id cp-21 --status agreed\n")
+	batch.WriteString("add task \"First part\" --id part-1 --status verified --proof TestOne\n")
+	batch.WriteString("add task \"Second part\" --id part-2 --status building\n")
+	batch.WriteString("link cp-21 delivers part-1\nlink cp-21 delivers part-2\n")
+	for i := 22; i <= 24; i++ {
+		fmt.Fprintf(&batch, "add checkpoint \"Ahead %d\" --id cp-%d --status agreed\n", i, i)
+	}
+	batch.WriteString("add milestone \"Next release\" --id next-gate --status agreed\n")
+	p.pmoInOK(batch.String(), "batch")
+	return p
+}
+
+func TestDashboardRoadmapLineScrollsAndSkipsArchived(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	p := longRoadWithArchivedProject(t)
+	p.pmoOK("dashboard")
+	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "")
+
+	lineStart := strings.Index(dom, `<div class="line-wrap`)
+	lineEnd := strings.Index(dom, `<div class="road">`)
+	scriptStart := strings.Index(dom, `<script id="pmo-data"`)
+	if lineStart < 0 || lineEnd <= lineStart || scriptStart <= lineEnd {
+		t.Fatalf("could not locate .line-wrap / .road boundaries in DOM:\n%s", dom)
+	}
+	lineDOM, roadDOM := dom[lineStart:lineEnd], dom[lineEnd:scriptStart]
+	if strings.Contains(lineDOM, `legacy-gate`) || strings.Contains(lineDOM, `Legacy 1.0`) || strings.Contains(lineDOM, `way-done`) {
+		t.Errorf("top line still holds archived stop or split rail fill:\n%s", lineDOM)
+	}
+	for _, want := range []string{`class="node is-aim"`, `class="node-ring"`, `stroke="var(--verified)"`, `class="node-ring-rest"`, `<span class="node-num">21</span>`, `class="leg-name leg-count"`, `<span class="st-verified">1</span>/2`} {
+		if !strings.Contains(lineDOM, want) {
+			t.Errorf("top roadmap line lacks %q:\n%s", want, lineDOM)
+		}
+	}
+	if !regexp.MustCompile(`<button type="button" class="line-cue is-left" aria-label="Show earlier stops">‹ \d+</button>`).MatchString(lineDOM) {
+		t.Errorf("long roadmap line lacks visible left jump cue:\n%s", lineDOM)
+	}
+	if strings.Contains(roadDOM, `data-id="legacy-gate"`) || !strings.Contains(roadDOM, `<span>1 archived</span>`) || !strings.Contains(roadDOM, `class="icon st-archived"`) {
+		t.Errorf("archived milestone did not move into folded archived block:\n%s", roadDOM)
+	}
+}

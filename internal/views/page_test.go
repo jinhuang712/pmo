@@ -88,7 +88,7 @@ func TestPageI18nCatalogCoversAssets(t *testing.T) {
 			}
 		}
 	}
-	for _, extra := range []string{"fact.note", "fact.scope", "note.has", "legend.note"} {
+	for _, extra := range []string{"fact.note", "fact.scope", "note.has", "legend.note", "road.earlier", "road.later"} {
 		if _, ok := cat.Strings[extra]; !ok {
 			t.Errorf("DefaultI18nCatalog missing %q", extra)
 		}

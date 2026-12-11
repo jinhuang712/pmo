@@ -20,8 +20,7 @@ pre code { background: none; padding: 0; }
 .ring { width: auto; height: auto; }
 .ring-track { stroke: var(--ink-3); opacity: .3; }
 .ring-arc { stroke: var(--verified); }
-.is-quiet { color: var(--ink-3); }
-.st-idea, .st-not-planned, .st-archived, .pr-p3 { color: var(--ink-3); }
+.is-quiet, .st-idea, .st-not-planned, .st-archived, .pr-p3 { color: var(--ink-3); }
 .st-agreed, .st-on-hold, .pr-p2 { color: var(--ink-2); }
 .st-specced { color: var(--specced); }
 .st-building { color: var(--building); }
@@ -37,7 +36,7 @@ pre code { background: none; padding: 0; }
 .top-name { font-weight: 650; letter-spacing: -.01em; }
 .top-nav { display: flex; gap: 22px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .tab { display: flex; align-items: center; gap: 7px; color: var(--ink-3); }
-.tab:hover { color: var(--ink); }
+.tab:hover, .top-theme:hover { color: var(--ink); }
 .tab[aria-current] { color: var(--ink); font-weight: 550; }
 .search { position: relative; display: flex; align-items: center; margin-left: auto; }
 .search-icon { position: absolute; left: 9px; color: var(--ink-3); pointer-events: none; }
@@ -46,10 +45,8 @@ pre code { background: none; padding: 0; }
 .search-box:focus { outline: 0; border-color: var(--ink); }
 .search-key { position: absolute; right: 7px; font-size: 11px; line-height: 16px; color: var(--ink-3); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; pointer-events: none; }
 .top-theme { display: flex; color: var(--ink-3); }
-.top-theme:hover { color: var(--ink); }
-.theme-sun { display: none; }
+.theme-sun, .is-dark .theme-moon { display: none; }
 .is-dark .theme-sun { display: block; }
-.is-dark .theme-moon { display: none; }
 
 /* ---- the two panes. Until an item is opened the panel has the page. An opened item is mostly text, so it takes three fifths of it. ---- */
 .app { display: grid; grid-template-columns: minmax(0, 1fr); height: calc(100vh - 52px - var(--legend, 0px)); }
@@ -70,29 +67,43 @@ pre code { background: none; padding: 0; }
 a.key { margin: -3px -6px; padding: 3px 6px; border-radius: 6px; }
 a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .key-num { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-/* The line that opens the roadmap. --w is the weight of the line and of the brackets. The padding leaves room for the focus ring. */
-.line { --w: 3px; --tall: 28px; position: relative; display: flex; margin: -12px -4px 40px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
-.leg { --on: var(--rail); flex: 1 0 0; min-width: calc(var(--tall) + 8px); }
+/* The line that opens the roadmap. --w is the weight of the rail. A checkpoint keeps even room, long roads scroll horizontally with edge fades and jump cues, and the active stop wears a segmented progress ring. */
+.line-wrap { position: relative; margin: -12px -4px 36px; }
+.line { --w: 2px; --tall: 28px; position: relative; display: flex; padding: 4px; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to right, var(--ml, #000) 0, var(--ml, #000) 44px, #000 84px, #000 calc(100% - 84px), var(--mr, #000) calc(100% - 44px), var(--mr, #000) 100%); }
+.line::-webkit-scrollbar { display: none; }
+.line-wrap.has-left { --ml: transparent; }
+.line-wrap.has-right { --mr: transparent; }
+.line-cue:not([hidden]) { position: absolute; top: 6px; z-index: 3; display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; background: var(--wash); border: 1px solid var(--line); color: var(--ink-2); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: 0 2px 10px light-dark(rgb(0 0 0 / .08), rgb(0 0 0 / .45)); }
+.line-cue.is-left { left: 2px; }
+.line-cue.is-right { right: 2px; }
+.line-cue:hover { color: var(--ink); border-color: var(--rail); }
+.leg { --on: var(--rail); flex: 1 0 0; min-width: 52px; }
 .leg.is-past { --on: var(--verified); }
 .leg.is-aim { --on: var(--ink); }
-.leg.is-end { flex: none; }
+.leg.is-end { flex: none; min-width: 0; }
 .run { display: flex; align-items: center; height: var(--tall); }
-.node, .held { flex: none; display: grid; place-items: center; width: var(--tall); height: var(--tall); }
-.node { border-radius: 8px; background: var(--on); color: var(--ink-2); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.node.is-past, .node.is-aim { color: var(--bg); }
+.node, .held { flex: none; position: relative; display: grid; place-items: center; width: var(--tall); height: var(--tall); }
+.node { border-radius: 8px; background: light-dark(#FAFAFB, #17171B); border: 1px solid var(--rail); color: var(--ink-2); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.node.is-past, .twig-node.is-past { background: var(--verified); border-color: transparent; color: var(--bg); }
+.node.is-aim { isolation: isolate; background: transparent; border: 0; color: var(--ink); }
+.node-ring { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.node-ring-rest { stroke: light-dark(#C4C4CC, #454550); }
 /* Brackets are two boxes with one side open. Their arms stay short: long ones nearly meet, and then they read as a camera frame. */
-.held { position: relative; width: calc(var(--tall) + 6px); }
-.held-in { width: 13px; height: 13px; border-radius: 4px; background: var(--on); }
+.held { width: calc(var(--tall) + 6px); }
+.held-in { width: 13px; height: 13px; border-radius: 4px; border: 1.5px solid var(--on); }
+.held.is-past .held-in { background: var(--on); }
 .held::before, .held::after { content: ""; position: absolute; top: 3px; bottom: 3px; width: 7px; border: var(--w) solid var(--on); }
-.held::before { left: 0; border-right: 0; border-radius: 2px 0 0 2px; }
-.held::after { right: 0; border-left: 0; border-radius: 0 2px 2px 0; }
-.way-on { flex: 1 0 0; min-width: 10px; height: var(--w); background: var(--rail); }
-.way-done { display: block; height: 100%; background: var(--verified); }
-/* Only a milestone has a name on the line. It does not widen its leg, so every stop stays as wide as the next. */
-.leg-name { display: block; width: max-content; max-width: 150px; margin-top: 10px; padding-right: 12px; font-size: 13px; line-height: 18px; color: var(--ink-3); text-wrap: balance; }
-.is-end .leg-name { width: auto; max-width: 110px; padding-right: 0; }
-.is-gate .leg-name, .is-aim .leg-name { font-weight: 600; }
-.is-aim .leg-name, .leg-name:hover { color: var(--ink); }
+.held::before { left: 0; border-right: 0; border-radius: 3px 0 0 3px; }
+.held::after { right: 0; border-left: 0; border-radius: 0 3px 3px 0; }
+.way-on { flex: 1 0 0; min-width: 8px; height: var(--w); margin: 0 4px; border-radius: 999px; background: var(--rail); }
+.way-on.is-done { background: var(--verified); opacity: .88; }
+/* Only a milestone or the active checkpoint shows a label below the line. Neither widens its leg, so every stop stays even. */
+.leg-name { display: block; width: max-content; max-width: 150px; margin-top: 7px; padding-right: 12px; font-size: 12px; line-height: 16px; color: var(--ink-3); text-wrap: balance; }
+.leg-name.leg-count { display: flex; justify-content: center; width: var(--tall); max-width: none; padding-right: 0; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.leg-name:hover { color: var(--ink); }
+.is-gate .leg-name { font-weight: 600; }
+.is-aim .leg-name:not(.leg-count) { font-weight: 600; color: var(--ink); }
+.is-end .leg-name:not(.leg-count) { width: auto; max-width: 110px; padding-right: 0; }
 .gate-name { font-weight: 600; color: var(--ink); }
 .lead { font-size: 24px; line-height: 31px; font-weight: 600; letter-spacing: -.022em; max-width: 34em; margin-bottom: 32px; }
 .lead-more { display: block; color: var(--ink-3); }
@@ -217,10 +228,9 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .d-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--ink-3); font-size: 13px; }
 .d-id { display: inline-flex; flex: none; align-items: center; gap: 7px; white-space: nowrap; font: 12px/18px var(--mono); color: var(--ink-3); }
 .d-id:hover { color: var(--ink); }
-.d-id-copy, .d-id-done { display: flex; }
 .d-id-done { display: none; }
+.d-id-copy, .is-copied .d-id-done { display: flex; }
 .is-copied .d-id-copy { display: none; }
-.is-copied .d-id-done { display: flex; }
 .d-title { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -.016em; margin: 8px 0; text-wrap: balance; }
 .d-lead { font-size: 15px; line-height: 23px; color: var(--ink-2); margin-bottom: 22px; }
 :is(.d-lead, .why-brief):not(.is-code)::first-letter { text-transform: uppercase; }
@@ -301,9 +311,8 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .twig { position: relative; display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 8px 0 22px; border-radius: 0 6px 6px 0; }
 .twig::before { content: ""; position: absolute; left: 0; top: 50%; width: 14px; border-top: 1.5px solid var(--rail); }
 .twig:hover, .twig[aria-current] { background: var(--wash); }
-.twig-node { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--rail); color: var(--ink-2); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.twig-node.is-past { background: var(--verified); color: var(--bg); }
-.twig-node.is-aim { background: var(--ink); color: var(--bg); }
+.twig-node { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--wash); border: 1px solid var(--rail); color: var(--ink-2); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.twig-node.is-aim { background: var(--wash); border: 1.5px solid var(--ink); color: var(--ink); }
 .stop-node .twig-node { width: 28px; height: 28px; border-radius: 8px; font-size: 13px; }
 /* The work of a checkpoint hangs on the trunk. */
 .on-trunk::before { content: ""; position: absolute; left: -20.5px; top: 50%; width: 22px; border-top: 1.5px solid var(--rail); }
@@ -412,7 +421,7 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 
 /* ---- beside an opened item the list is there to move by: its symbols and titles stay, and the words around them go ---- */
 @media (min-width: 901px) {
-  .app[data-open]:not([data-shape="read"]) .list :is(.row-note, .row-rel, .goal-type, .goal-ties, .goal-of, .why-brief, .why-tree, .gate-bar, .leg:not(.is-gate.is-aim) .leg-name) { display: none; }
+  .app[data-open]:not([data-shape="read"]) .list :is(.row-note, .row-rel, .goal-type, .goal-ties, .goal-of, .why-brief, .why-tree, .gate-bar, .leg:not(.is-aim) .leg-name) { display: none; }
   .app[data-open]:not([data-shape="read"]) .detail { padding-inline: 48px; }
   .app[data-open] .detail .prose { --text: 76ch; font-size: 15px; line-height: 25px; }
   .app[data-open] .goal.row { grid-template-columns: 16px minmax(0, 1fr) auto; }
@@ -421,8 +430,8 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
   .app[data-open] .list .why { margin: 0 -10px; padding: 7px 10px; }
   .app[data-open] .list .why:has(> [aria-current]) { background: var(--wash); }
   .app[data-open] .list .why-title { font-weight: 400; }
-  .app[data-open] .line { --tall: 28px; margin-bottom: 24px; }
-  .app[data-open] .way-on { min-width: 6px; }
+  .app[data-open] .line-wrap { margin-bottom: 24px; }
+  .app[data-open] .leg { min-width: 44px; }
   .app[data-open] .d-title { font-size: 24px; line-height: 31px; }
 }
 
@@ -447,16 +456,15 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
   .lead { font-size: 21px; line-height: 27px; }
   .leg-name { margin-top: 7px; padding-right: 0; font-size: 12px; }
   .goal.row { grid-template-columns: 16px minmax(0, 1fr) auto; }
-  .row-note, .row-rel, .goal-type, .goal-ties, .goal-of, .gate-bar, .leg:not(.is-gate) .leg-name { display: none; }
+  .row-note, .row-rel, .goal-type, .goal-ties, .goal-of, .gate-bar, .leg:not(.is-gate):not(.is-aim) .leg-name { display: none; }
   .contents { display: none; }
   .with-contents { display: block; }
   .legend { padding: 12px 16px; }
   .menu { left: auto; right: 0; }
   .toc-item { height: 36px; font-size: 14px; line-height: 36px; }
   .why-head { position: static; }
-  .line { --tall: 28px; }
+  .leg { min-width: 44px; }
   .held-in { width: 10px; height: 10px; border-radius: 3px; }
-  .node { border-radius: 8px; font-size: 14px; }
   .stop { padding-left: 40px; }
   .detail, .app[data-shape] .detail { display: none; position: fixed; inset: 0; z-index: 5; background: var(--bg); border: 0; padding: 20px 16px 72px; }
   .app[data-open] .detail, .app[data-shape][data-open] .detail { display: block; }

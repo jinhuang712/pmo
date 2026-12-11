@@ -1,38 +1,91 @@
-// The line that opens the roadmap, as a map of the road. A checkpoint is a solid square with its number, and a milestone is a small square held by brackets.
-// Green is reached, ink is the checkpoint the project is at and the milestone it works towards, and pale is ahead.
-// Each stop is as wide as the next, and a checkpoint has no name here: the tree under the line names it, beside the same number.
-// A milestone has no number, so it keeps its name.
+// The line that opens the roadmap, as a map of the road. A checkpoint is a square with its number, and a milestone is a small square held by brackets.
+// Green is reached, an active progress ring plus verified count marks the checkpoint the project is at, and muted outlines mark what lies ahead.
+// Each stop keeps even room; long roads scroll smoothly centered on the active stop with quiet edge cues for hidden stops.
 (function () {
   "use strict";
   const { h, hashFor, isClosed, t } = PMO;
+  const RING_D = "M 14 1 H 20 A 7 7 0 0 1 27 8 V 20 A 7 7 0 0 1 20 27 H 8 A 7 7 0 0 1 1 20 V 8 A 7 7 0 0 1 8 1 Z";
+  const RING_BOX = 28, RING_GAP = 5, RING_MIN = 2, RING_MAX = 88, RING_INSET = 1.5, RING_FILL = 25, RING_RX = 6.5, RING_PCT = 100;
+  const RING_STROKE = 2, RING_EMPTY_STROKE = 1.75;
+  const OVERFLOW_PX = 4, LEG_MID_PX = 14, CUE_ZONE_PX = 24, STEP_MIN_PX = 220, STEP_RATIO = 0.6;
+
   function look(it, at) {
     if (isClosed(it.status)) { return " is-past"; }
     return it === at.here || it === at.next ? " is-aim" : "";
   }
+  function activeRing(share) {
+    const s = PMO.svg("svg", { class: "node-ring", viewBox: "0 0 " + RING_BOX + " " + RING_BOX, width: "100%", height: "100%", fill: "none", "stroke-linecap": "round", "stroke-width": RING_STROKE, "aria-hidden": "true" });
+    s.appendChild(PMO.svg("rect", { x: RING_INSET, y: RING_INSET, width: RING_FILL, height: RING_FILL, rx: RING_RX, fill: "var(--wash)" }));
+    if (share <= 0) {
+      s.appendChild(PMO.svg("path", { stroke: "var(--ink)", "stroke-width": RING_EMPTY_STROKE, d: RING_D }));
+      return s;
+    }
+    if (share >= 1) {
+      s.appendChild(PMO.svg("path", { stroke: "var(--verified)", d: RING_D }));
+      return s;
+    }
+    const half = RING_GAP / 2, green = Math.max(RING_MIN, Math.min(RING_MAX, share * RING_PCT - RING_GAP));
+    const greyAt = half + green + RING_GAP, grey = Math.max(RING_MIN, RING_PCT - greyAt - half);
+    s.appendChild(PMO.svg("path", { stroke: "var(--verified)", pathLength: RING_PCT, d: RING_D, "stroke-dasharray": green + " " + RING_PCT, "stroke-dashoffset": -half }));
+    s.appendChild(PMO.svg("path", { class: "node-ring-rest", pathLength: RING_PCT, d: RING_D, "stroke-dasharray": grey + " " + RING_PCT, "stroke-dashoffset": -greyAt }));
+    return s;
+  }
   function node(cp, at) {
-    const { fs, done } = PMO.progress(cp);
-    return h("a", { class: "node" + look(cp, at), href: hashFor({ id: cp.id }), "data-peek": cp.id, "aria-label": t("road.node_aria", "{title}, {done} of {total} verified", { title: cp.title, done, total: fs.length }), text: cp.number });
+    const { fs, done } = PMO.progress(cp), cls = look(cp, at), isAim = cls === " is-aim";
+    const attrs = { class: "node" + cls, href: hashFor({ id: cp.id }), "data-peek": cp.id, "aria-label": t("road.node_aria", "{title}, {done} of {total} verified", { title: cp.title, done, total: fs.length }) };
+    if (isAim) { return h("a", attrs, activeRing(PMO.share(cp)), h("span", { class: "node-num", text: cp.number })); }
+    return h("a", Object.assign(attrs, { text: cp.number }));
   }
   function held(m, at) { return h("a", { class: "held" + look(m, at), href: hashFor({ id: m.id }), "data-peek": m.id, "aria-label": m.title + (isClosed(m.status) ? t("road.gate_cleared_suffix", ", cleared") : t("road.gate_not_cleared_suffix", ", not cleared yet")) }, h("span", { class: "held-in" })); }
-  // The line that leaves a checkpoint fills as its work is verified. The line that leaves a milestone is full once it is cleared,
-  // and one that names what it waits for fills as those are reached.
+  // Clean slim gapped rails: solid green for completed stops, quiet neutral grey for open and upcoming stops.
   function way(it) {
-    const waits = PMO.awaited(it), cleared = waits.all.length && !isClosed(it.status) ? waits.done / waits.all.length : Number(isClosed(it.status));
-    const share = it.kind === "checkpoint" ? PMO.share(it) : cleared;
-    return h("span", { class: "way-on" }, h("span", { class: "way-done", style: "width:" + share * 100 + "%" }));
+    return h("span", { class: "way-on" + (isClosed(it.status) ? " is-done" : "") });
+  }
+  function legCount(cp) {
+    const { fs, done } = PMO.progress(cp);
+    if (!fs.length) { return null; }
+    return h("a", { class: "leg-name leg-count", href: hashFor({ id: cp.id }), "data-peek": cp.id, tabindex: "-1" },
+      h("span", { class: "st-verified", text: done }), "/" + fs.length);
+  }
+  function legSub(it, at, gate) {
+    if (gate) { return h("a", { class: "leg-name", href: hashFor({ id: it.id }), "data-peek": it.id, tabindex: "-1" }, PMO.ticks(it.title)); }
+    if (it === at.here) { return legCount(it); }
+    return null;
   }
   function leg(it, at) {
     const gate = it.kind === "milestone", end = it === at.last;
     return h("div", { class: "leg" + look(it, at) + (gate ? " is-gate" : "") + (end ? " is-end" : "") },
       h("div", { class: "run" }, gate ? held(it, at) : node(it, at), end ? null : way(it)),
-      gate ? h("a", { class: "leg-name", href: hashFor({ id: it.id }), "data-peek": it.id, tabindex: "-1" }, PMO.ticks(it.title)) : null);
+      legSub(it, at, gate));
   }
   // road: the checkpoints and milestones in order. here: the checkpoint the project is at.
   function line(root, said, { road, here }) {
     const at = { here, next: road.find((it) => it.kind === "milestone" && !isClosed(it.status)), last: road[road.length - 1] };
-    const el = root.appendChild(h("div", { class: "line", role: "group", "aria-label": said }, road.map((it) => leg(it, at)))), now = el.children[road.indexOf(at.here)];
-    // A road too long for the screen scrolls, and starts at the place where the project is.
-    if (now) { el.scrollLeft = now.offsetLeft - el.offsetWidth / 2; }
+    const leftBtn = h("button", { type: "button", class: "line-cue is-left", hidden: true, "aria-label": t("road.earlier", "Show earlier stops") });
+    const rightBtn = h("button", { type: "button", class: "line-cue is-right", hidden: true, "aria-label": t("road.later", "Show later stops") });
+    const el = h("div", { class: "line", role: "group", "aria-label": said }, road.map((it) => leg(it, at)));
+    const wrap = root.appendChild(h("div", { class: "line-wrap" }, leftBtn, el, rightBtn)), now = el.children[road.indexOf(at.here)];
+    const center = () => { if (now && el.scrollWidth > el.clientWidth + OVERFLOW_PX) { el.scrollLeft = Math.max(0, now.offsetLeft - (el.clientWidth - now.offsetWidth) / 2); } };
+    function sync() {
+      const legs = Array.from(el.children), sl = el.scrollLeft, cw = el.clientWidth, sw = el.scrollWidth, wide = sw > cw + OVERFLOW_PX;
+      const leftHidden = wide ? legs.filter((g) => g.offsetLeft + LEG_MID_PX < sl + CUE_ZONE_PX).length : 0;
+      const rightHidden = wide ? legs.filter((g) => g.offsetLeft + LEG_MID_PX > sl + cw - CUE_ZONE_PX).length : 0;
+      const hasLeft = sl > OVERFLOW_PX && leftHidden > 0, hasRight = sl + cw < sw - OVERFLOW_PX && rightHidden > 0;
+      wrap.classList.toggle("has-left", hasLeft);
+      wrap.classList.toggle("has-right", hasRight);
+      leftBtn.hidden = !hasLeft;
+      rightBtn.hidden = !hasRight;
+      if (hasLeft) { leftBtn.textContent = "‹ " + leftHidden; }
+      if (hasRight) { rightBtn.textContent = rightHidden + " ›"; }
+    }
+    const stepBy = (dir) => { el.scrollBy({ left: dir * Math.max(STEP_MIN_PX, el.clientWidth * STEP_RATIO), behavior: "smooth" }); };
+    leftBtn.addEventListener("click", () => stepBy(-1));
+    rightBtn.addEventListener("click", () => stepBy(1));
+    el.addEventListener("scroll", sync, { passive: true });
+    if (typeof ResizeObserver === "function") { new ResizeObserver(sync).observe(el); }
+    center();
+    sync();
+    if (typeof requestAnimationFrame === "function") { requestAnimationFrame(() => { center(); sync(); }); }
   }
 
   PMO.line = line;

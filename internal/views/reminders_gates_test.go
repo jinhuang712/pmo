@@ -1,12 +1,38 @@
 package views
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/store"
 )
+
+func TestOrphanScreensOptInByModule(t *testing.T) {
+	rows := []index.Row{
+		{ID: "untouched-root", Kind: "screen"},
+		{ID: "untouched-module", Kind: "screen", Module: "other"},
+		{ID: "main", Kind: "screen", Module: "app", Class: "screen", Tags: []string{"entry"}},
+		{ID: "reached", Kind: "screen", Module: "app"},
+		{ID: "orphan", Kind: "screen", Module: "app"},
+		{ID: "nested", Kind: "screen", Module: "app", Parent: "main"},
+		{ID: "menu", Kind: "screen", Module: "app", Class: "menu"},
+		{ID: "closed", Kind: "screen", Module: "app", Status: "verified"},
+		{ID: "story", Kind: "story", Module: "app"},
+	}
+	links := []index.LinkRow{{Src: "main", Type: "leads-to", Dst: "reached"}}
+	r := newRoad(preset.V1, rows, links)
+	got := matchingIDs(rows, r.orphanScreenRule(links).test)
+	if !slices.Equal(got, []string{"orphan"}) {
+		t.Errorf("orphan screens = %v", got)
+	}
+	links = append(links, index.LinkRow{Src: "untouched-root", Type: "leads-to", Dst: "reached"})
+	got = matchingIDs(rows, r.orphanScreenRule(links).test)
+	if !slices.Equal(got, []string{"untouched-root", "orphan"}) {
+		t.Errorf("orphan screens with root opted in = %v", got)
+	}
+}
 
 func TestRemindersGatesUnitChecks(t *testing.T) {
 	t.Parallel()

@@ -8,6 +8,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"strings"
 
 	"github.com/jinhuang712/pmo/internal/render"
 )
@@ -24,6 +25,8 @@ type pageFile struct {
 	Path string `json:"path"`
 	Src  string `json:"src,omitempty"`
 	Size string `json:"size,omitempty"`
+	Role string `json:"role,omitempty"`
+	HTML bool   `json:"html,omitempty"`
 }
 
 // album takes the pictures of the items into the page, until it is full.
@@ -59,22 +62,29 @@ func (a *album) inBody(body, folder string) map[string]string {
 	return out
 }
 
-func (a *album) files(paths []string) []pageFile {
+func (a *album) files(paths []string, roles map[string]string) []pageFile {
 	out := []pageFile{}
 	for _, p := range paths {
-		out = append(out, a.file(p))
+		f := a.file(p)
+		f.Role = roles[p]
+		out = append(out, f)
 	}
 	return out
 }
 
 func (a *album) file(p string) pageFile {
 	f, full := pageFile{Name: path.Base(p), Path: p}, filepath.Join(a.dir, filepath.FromSlash(p))
+	ext := strings.ToLower(path.Ext(p))
+	f.HTML = ext == ".html" || ext == ".htm"
 	st, err := os.Stat(full)
 	if err != nil || !st.Mode().IsRegular() {
 		f.Size = "missing"
 		return f
 	}
-	if f.Src = a.picture(full, int(st.Size())); f.Src == "" {
+	if !f.HTML {
+		f.Src = a.picture(full, int(st.Size()))
+	}
+	if f.Src == "" {
 		f.Size = sizeName(st.Size())
 	}
 	return f

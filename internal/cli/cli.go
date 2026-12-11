@@ -96,7 +96,9 @@ func mutationCommands() []command {
 		changing("move", "<id>", "change where an item sits", planMove),
 		changing("order", "<id> <id>...", "put siblings in the given order", planOrder),
 		changing("plan", "<id>...", "put work in a checkpoint, at its place in the order", planWork),
-		changing("link", "<id> <type> <id>", "add a relation (optional result=met|missed| on must-pass)", planLink),
+		changing("link", "<id> <type> <id>", "add a relation with an optional result, trigger or step", planLink).withDetail(
+			"Forms: pmo link " + linkArgs + "\n" +
+				"Use result= on must-pass, trigger= on leads-to, or step= on covers and delivers in format 2. An empty value clears it."),
 		changing("unlink", "<id> <type> <id>", "remove a relation", planUnlink),
 		changing("merge", "<from> --into <to>", "merge one item into another", planMerge),
 		changing("tag", "<id> <tag>...", "add, rename, or merge tags", planTag).withDetail(
@@ -133,6 +135,7 @@ func adminCommands() []command {
 		plain("dashboard", "", "write one page that shows the project", (*call).dashboard),
 		plain("render", "", "write every doc of the project", (*call).render),
 		plain("docs", "", "list the docs, and choose which docs of the plan are written", (*call).docs),
+		plain("uiux", "", "show or change design bases and the prototype directory", (*call).uiux),
 		plain("check", "", "list the problems in the store, and remind", (*call).check),
 		plain("conflicts", "", "list what both sides changed in an unmerged store", (*call).conflicts),
 		plain("upgrade", "", "change the store to the newest format, packed", (*call).upgrade),

@@ -84,7 +84,7 @@ func Models(base, ours, theirs *store.Model) (*store.Model, []Conflict, error) {
 		}
 	}
 	for _, id := range slices.Sorted(maps.Keys(ids)) {
-		it, cs, err := mergeItem(id, base.Items[id], ours.Items[id], theirs.Items[id])
+		it, cs, err := mergeItem(id, base.Items[id], ours.Items[id], theirs.Items[id], out.Version)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -102,63 +102,53 @@ func Models(base, ours, theirs *store.Model) (*store.Model, []Conflict, error) {
 	return out, conflicts, nil
 }
 
-// canon is the canonical text of one item, with the values of its links, which is what "same content" means.
-func canon(it *store.Item) string {
-	m := store.New()
-	m.Put(it)
-	return string(m.Bytes()) + linkValuesText(it)
-}
-
 // text is the text of one item without the head of the file, as a person reads it in a conflict.
-func text(it *store.Item) string {
-	whole := canon(it)
-	if _, item, ok := strings.Cut(whole, "\n== "); ok {
-		return strings.TrimSpace("== " + item)
-	}
-	return strings.TrimSpace(whole)
+func text(it *store.Item, version int) string {
+	return strings.TrimSpace(store.ItemText(it, version))
 }
 
-func mergeItem(id string, b, o, t *store.Item) (*store.Item, []Conflict, error) {
+func mergeItem(id string, b, o, t *store.Item, version int) (*store.Item, []Conflict, error) {
 	switch {
 	case o == nil && t == nil:
 		return nil, nil, nil
 	case b == nil:
-		return mergeAdded(id, o, t)
+		return mergeAdded(id, o, t, version)
 	case o == nil:
-		return mergeRemoved(id, b, t, "ours", "theirs")
+		return mergeRemoved(id, b, t, "ours", version)
 	case t == nil:
-		return mergeRemoved(id, b, o, "theirs", "ours")
+		return mergeRemoved(id, b, o, "theirs", version)
 	}
 	return mergeBoth(id, b, o, t)
 }
 
 // mergeAdded handles an item that is not in the common ancestor.
-func mergeAdded(id string, o, t *store.Item) (*store.Item, []Conflict, error) {
+func mergeAdded(id string, o, t *store.Item, version int) (*store.Item, []Conflict, error) {
 	switch {
 	case o == nil:
 		return t, nil, nil
 	case t == nil:
 		return o, nil, nil
-	case canon(o) == canon(t):
+	case store.ItemText(o, version) == store.ItemText(t, version):
 		return o, nil, nil
 	}
 	note := fmt.Sprintf("added on both sides with different content (ours %q, theirs %q); ours is kept and nothing of theirs is merged; "+
 		"one side renames its item and the merge is run again", o.Title, t.Title)
-	c := Conflict{ID: id, Field: "item", Ours: text(o), Theirs: text(t), Note: note}
+	c := Conflict{ID: id, Field: "item", Ours: text(o, version), Theirs: text(t, version), Note: note}
 	return o, []Conflict{c}, nil
 }
 
 // mergeRemoved handles an item that one side removed; other is the version on the side that kept it.
-func mergeRemoved(id string, b, other *store.Item, remover, keeper string) (*store.Item, []Conflict, error) {
-	if canon(b) == canon(other) {
+func mergeRemoved(id string, b, other *store.Item, remover string, version int) (*store.Item, []Conflict, error) {
+	if store.ItemText(b, version) == store.ItemText(other, version) {
 		return nil, nil, nil
 	}
-	note := fmt.Sprintf("removed on %s, changed on %s; the changed item is kept", remover, keeper)
-	c := Conflict{ID: id, Field: "item", Base: text(b), Note: note}
+	c := Conflict{ID: id, Field: "item", Base: text(b, version)}
 	if remover == "ours" {
-		c.Theirs = text(other)
+		c.Theirs = text(other, version)
+		c.Note = "removed on ours, changed on theirs; the changed item is kept"
 	} else {
-		c.Ours = text(other)
+		c.Ours = text(other, version)
+		c.Note = "removed on theirs, changed on ours; the changed item is kept"
 	}
 	return other, []Conflict{c}, nil
 }
@@ -207,6 +197,7 @@ func mergeBoth(id string, b, o, t *store.Item) (*store.Item, []Conflict, error) 
 	out.Scopes = mergeSet(b.Scopes, o.Scopes, t.Scopes)
 	out.On = mergeSet(b.On, o.On, t.On)
 	out.Files = mergeSet(b.Files, o.Files, t.Files)
+	cs = append(cs, mergeFileRoles(id, b, o, t, out)...)
 	body, bodyConflict, err := mergeBody(b.Body, o.Body, t.Body)
 	if err != nil {
 		return nil, nil, fmt.Errorf("item %s: %w", id, err)

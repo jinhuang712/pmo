@@ -124,13 +124,18 @@ func (x pathChecker) heldPaths() []heldPath {
 // for the root scope, and in the folder of each module.
 func (x pathChecker) presetPaths(items []heldPath) map[string]bool {
 	taken := map[string]bool{}
+	var files []string
 	for _, d := range x.p.Docs {
+		if d.ReserveOnWrite && !slices.Contains(x.writes, d.File) {
+			continue
+		}
+		files = append(files, d.File)
 		taken[x.DocPath(d.File, "")] = true
 	}
 	for _, h := range items {
 		if k, ok := x.p.Kind(h.kind); ok && k.Role == preset.RoleModule {
-			for _, d := range x.p.Docs {
-				taken[x.DocPath(d.File, h.path)] = true
+			for _, file := range files {
+				taken[x.DocPath(file, h.path)] = true
 			}
 		}
 	}

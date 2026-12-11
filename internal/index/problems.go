@@ -164,6 +164,10 @@ func (x checker) settingProblems() []Problem {
 		out = append(out, Problem{ID: store.SettingsID, Code: CodeSetting, Preset: true,
 			Message: "docs-dir: only one method-doc directory may be set"})
 	}
+	if len(x.prototypeDir) > 1 {
+		out = append(out, Problem{ID: store.SettingsID, Code: CodeSetting, Preset: true,
+			Message: "prototype-dir: only one prototype directory may be set"})
+	}
 	return out
 }
 
@@ -250,22 +254,39 @@ func (x checker) linkProblems() []Problem {
 		if rule := x.p.CheckLink(l.Type, x.rows[x.at[l.Src]].Kind, to); rule != "" {
 			out = append(out, Problem{ID: l.Src, Code: CodeLink, Message: fmt.Sprintf("link %s %s: %s", l.Type, l.Dst, rule), Preset: true})
 		}
-		if p, ok := x.linkValueProblem(l); ok {
-			out = append(out, p)
-		}
+		out = append(out, x.linkValueProblems(l)...)
 	}
 	return out
 }
 
-func (x checker) linkValueProblem(l LinkRow) (Problem, bool) {
-	if l.Result == "" {
-		return Problem{}, false
+func (x checker) linkValueProblems(l LinkRow) []Problem {
+	if x.version < 2 {
+		return nil
 	}
-	if l.Type != x.p.PassLink {
-		return Problem{ID: l.Src, Code: CodeBadField, Message: fmt.Sprintf("link %s %s takes no result", l.Type, l.Dst), Preset: true}, true
+	var out []Problem
+	add := func(code, msg string) {
+		out = append(out, Problem{ID: l.Src, Code: code, Message: "link " + l.Type + " " + l.Dst + msg, Preset: true})
 	}
-	if !x.p.ValidResult(l.Result) {
-		return Problem{ID: l.Src, Code: CodeResult, Message: fmt.Sprintf("link %s %s: result %q is not one of: %s", l.Type, l.Dst, l.Result, strings.Join(x.p.Results, ", ")), Preset: true}, true
+	switch {
+	case l.Result == "":
+	case l.Type != x.p.PassLink:
+		add(CodeBadField, " takes no result")
+	case !x.p.ValidResult(l.Result):
+		add(CodeResult, fmt.Sprintf(": result %q is not one of: %s", l.Result, strings.Join(x.p.Results, ", ")))
 	}
-	return Problem{}, false
+	switch {
+	case l.Trigger == "":
+	case l.Type != "leads-to":
+		add(CodeBadField, " takes no trigger")
+	case !store.ValidTrigger(l.Trigger):
+		add(CodeBadField, ": trigger must be one word")
+	}
+	switch {
+	case l.Step == "":
+	case l.Type != x.p.DeliveryLink && l.Type != "covers":
+		add(CodeBadField, " takes no step")
+	case !store.ValidRank(l.Step):
+		add(CodeBadField, fmt.Sprintf(": step %q must use digits and lowercase letters", l.Step))
+	}
+	return out
 }

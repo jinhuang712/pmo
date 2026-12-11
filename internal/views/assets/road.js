@@ -138,7 +138,7 @@
 
   /* ---- the modules of a project, under what the project holds itself ---- */
   // The kinds that each panel lists. The roadmap says where the road of a module stands, and every other panel how many it holds.
-  const HELD = { features: ["feature"], tasks: ["task"], issues: ["issue", "bug"], decisions: ["decision"], designs: ["design"], uiux: ["screen"], goals: ["objective", "eval", "taskset"], docs: ["doc", "page"] };
+  const HELD = { features: ["feature", "story"], tasks: ["task"], issues: ["issue", "bug"], decisions: ["decision"], designs: ["design"], uiux: ["screen"], goals: ["objective", "eval", "taskset"], docs: ["doc", "page"] };
   function standing(m) {
     const road = roadOf(m.id), cps = road.filter((it) => it.kind === "checkpoint"), here = PMO.current(road), done = cps.filter((c) => isClosed(c.status)).length;
     return { mark: ring(done, cps.length || 1, SMALL, t("road.checkpoints_reached", "{done} of {total} checkpoints reached", { done, total: cps.length })), count: cps.length ? t("road.fraction", "{done} of {total}", { done, total: cps.length }) : "",

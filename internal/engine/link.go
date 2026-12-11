@@ -10,11 +10,15 @@ import (
 )
 
 // Link adds a relation of a type from one item to another. Adding one that is there changes nothing and is no
-// failure. Result or ClearResult updates the result value on a must-pass link in format 2. Its result is a Linked.
+// failure. Format 2 links can also carry a result, trigger or step. Its result is a Linked.
 type Link struct {
 	From, Type, To string
 	Result         string
 	ClearResult    bool
+	Trigger        string
+	ClearTrigger   bool
+	Step           string
+	ClearStep      bool
 }
 
 // Unlink removes a relation. Removing one that is not there changes nothing. A target that names no item is still
@@ -22,7 +26,7 @@ type Link struct {
 type Unlink struct{ From, Type, To string }
 
 // Linked is a relation that was added or removed.
-type Linked struct{ From, Type, To, Result string }
+type Linked struct{ From, Type, To, Result, Trigger, Step string }
 
 // linkOp is what to do with a relation.
 type linkOp int
@@ -53,20 +57,49 @@ func (e *Engine) linkOrUnlink(m *store.Model, x *index.Index, l Link, op linkOp)
 		return nil, err
 	}
 	link := store.Link{Type: l.Type, Target: to}
-	res := ""
+	res := Linked{From: from, Type: l.Type, To: to}
 	if op == opLink {
-		m.Items[from].AddLink(link)
-		if l.Result != "" || l.ClearResult {
-			if m.Version < store.FormatVersion {
-				return nil, fail("link values require format %d; run pmo upgrade", store.FormatVersion)
-			}
-			m.Items[from].SetLinkValue(link, store.ResultKey, l.Result)
-			res = l.Result
+		if err := e.checkLinkValues(l, m.Version); err != nil {
+			return nil, err
 		}
+		m.Items[from].AddLink(link)
+		l.setValues(m.Items[from], link)
+		res.Result, res.Trigger, res.Step = l.Result, l.Trigger, l.Step
 	} else {
 		e.unlink(m, from, link)
 	}
-	return func(*index.Index) (any, error) { return Linked{From: from, Type: l.Type, To: to, Result: res}, nil }, nil
+	return func(*index.Index) (any, error) { return res, nil }, nil
+}
+
+func (e *Engine) checkLinkValues(l Link, version int) error {
+	trigger := l.Trigger != "" || l.ClearTrigger
+	step := l.Step != "" || l.ClearStep
+	if version < store.FormatVersion && (l.Result != "" || l.ClearResult || trigger || step) {
+		return fail("link values require format %d; run pmo upgrade", store.FormatVersion)
+	}
+	switch {
+	case trigger && l.Type != "leads-to":
+		return usageErr("link: %s takes no trigger", l.Type)
+	case l.Trigger != "" && !store.ValidTrigger(l.Trigger):
+		return usageErr("link: trigger must be one word")
+	case step && l.Type != "covers" && l.Type != e.p.DeliveryLink:
+		return usageErr("link: %s takes no step", l.Type)
+	case l.Step != "" && !store.ValidRank(l.Step):
+		return usageErr("link: step %q must use digits and lowercase letters", l.Step)
+	}
+	return nil
+}
+
+func (l Link) setValues(it *store.Item, link store.Link) {
+	if l.Result != "" || l.ClearResult {
+		it.SetLinkValue(link, store.ResultKey, l.Result)
+	}
+	if l.Trigger != "" || l.ClearTrigger {
+		it.SetLinkValue(link, store.TriggerKey, l.Trigger)
+	}
+	if l.Step != "" || l.ClearStep {
+		it.SetLinkValue(link, store.StepKey, l.Step)
+	}
 }
 
 // unlink removes a relation. Work that leaves a checkpoint leaves its place in the order there behind.

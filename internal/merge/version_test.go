@@ -120,3 +120,43 @@ func TestVersion1StaysVersion1(t *testing.T) {
 	got, cs := run(t, b, o, b)
 	wantClean(t, got, cs, o)
 }
+func TestFileRolesMergeOnRetainedAttachments(t *testing.T) {
+	screen := func(files ...string) string { return file2(nil, base("home", files...)) }
+	b := screen("file: shots/a b.png role=prototype", "file: gone.png role=prototype")
+	o := screen("file: shots/a b.png role=built")
+	th := screen("file: shots/a b.png role=exploration", "file: gone.png role=built", "file: new.png role=built")
+	got, cs := run(t, b, o, th)
+	if len(cs) != 1 || cs[0].Field != "file shots/a b.png role" ||
+		cs[0].Base != "prototype" || cs[0].Ours != "built" || cs[0].Theirs != "exploration" {
+		t.Fatalf("file role conflict: %+v", cs)
+	}
+	if want := screen("file: new.png role=built", "file: shots/a b.png role=built"); got != want {
+		t.Errorf("merged attachments:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestFileRoleOnlyEditsCountAsChangedItems(t *testing.T) {
+	b := file2(nil, base("home", "file: home.html"))
+	o := file2(nil, base("home", "file: home.html role=built"))
+	for _, ancestor := range []string{file2(nil), b} {
+		theirs := b
+		if ancestor == b {
+			theirs = file2(nil)
+		}
+		got, cs := run(t, ancestor, o, theirs)
+		if got != o || len(cs) != 1 || cs[0].Field != "item" || !strings.Contains(cs[0].Ours, "file: home.html role=built") {
+			t.Errorf("merged file:\n%s\nconflicts: %+v", got, cs)
+		}
+	}
+}
+
+func TestUIUXSettingsMergeByCardinality(t *testing.T) {
+	b := file2([]string{"design-base: old.md", "prototype-dir: old"})
+	o := file2([]string{"design-base: added.md", "design-base: old.md", "prototype-dir: ours"})
+	th := file2([]string{"design-base: second.md", "prototype-dir: theirs"})
+	got, cs := run(t, b, o, th)
+	want := file2([]string{"design-base: added.md", "design-base: second.md", "prototype-dir: ours"})
+	if got != want || len(cs) != 1 || cs[0].Field != "setting prototype-dir" {
+		t.Errorf("merged settings:\n%s\nconflicts: %+v", got, cs)
+	}
+}

@@ -18,7 +18,7 @@ func TestTheAlbumTakesPicturesOnly(t *testing.T) {
 		}
 	}
 	a := &album{dir: dir}
-	got := a.files([]string{"look.png", "secret.png", "notes.md", "big.png", "gone.png"})
+	got := a.files([]string{"look.png", "secret.png", "notes.md", "big.png", "gone.png"}, nil)
 	if got[0].Src != "data:image/png;base64,iVBORw0KGgo=" || got[0].Size != "" {
 		t.Errorf("a picture comes with its bytes: %+v", got[0])
 	}
@@ -35,6 +35,27 @@ func TestTheAlbumTakesPicturesOnly(t *testing.T) {
 	a.taken = maxPictures
 	if f := a.file("look.png"); f.Src != "" {
 		t.Error("a full album takes no more")
+	}
+}
+
+func TestAlbumListsHTMLWithoutEmbeddingIt(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"Built.HTML", "draft.htm"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("prototype"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a := &album{dir: dir}
+	got := a.files([]string{"Built.HTML", "draft.htm", "gone.html"}, map[string]string{"Built.HTML": "built", "gone.html": "exploration"})
+	want := []pageFile{
+		{Name: "Built.HTML", Path: "Built.HTML", Size: "9 B", Role: "built", HTML: true},
+		{Name: "draft.htm", Path: "draft.htm", Size: "9 B", HTML: true},
+		{Name: "gone.html", Path: "gone.html", Size: "missing", Role: "exploration", HTML: true},
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("file = %+v, want %+v", got[i], want[i])
+		}
 	}
 }
 

@@ -86,6 +86,11 @@ func mergeItemFields(into, from *store.Item, version int) {
 	into.On = appendUnique(into.On, from.On)
 	slices.Sort(into.On)
 	into.Files = appendUnique(into.Files, from.Files)
+	for _, file := range from.Files {
+		if role := from.FileRole(file); role != "" && into.FileRole(file) == "" {
+			into.SetFileRole(file, role)
+		}
+	}
 	into.Body = joinBodies(into.Body, from.Body)
 	appendWas(into, from.ID, from.Was)
 	if from.Note != "" {

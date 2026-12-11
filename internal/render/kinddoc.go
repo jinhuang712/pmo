@@ -217,6 +217,9 @@ func (g *gen) proofAndFiles(r index.Row) []string {
 		if IsPicture(f) {
 			link = "!" + link
 		}
+		if role := r.FileRoles[f]; role != "" {
+			link += " (" + role + ")"
+		}
 		lines = append(lines, "- "+link)
 	}
 	return append(blocks, strings.Join(lines, "\n"))

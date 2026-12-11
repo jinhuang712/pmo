@@ -52,13 +52,13 @@ func Reminders(x *index.Index, p *preset.Preset, dir string, read Past) ([]Remin
 	f := newFiles(p, x, rows, dir, bodies)
 	was := newPast(read)
 	var out []Reminder
-	for _, rule := range r.rules(rows, f, was) {
+	for _, rule := range append(r.rules(rows, f, was), r.orphanScreenRule(links)) {
 		if ids := matchingIDs(rows, rule.test); len(ids) > 0 {
 			out = append(out, Reminder{Text: rule.text, IDs: ids})
 		}
 	}
 	out = append(out, auditReminders(p, rows, dir)...)
-	return append(out, settingReminders(x, dir)...), nil
+	return append(out, settingReminders(x, rows, dir)...), nil
 }
 
 func matchingIDs(rows []index.Row, test func(index.Row) bool) []string {
@@ -71,11 +71,12 @@ func matchingIDs(rows []index.Row, test func(index.Row) bool) []string {
 	return ids
 }
 
-func settingReminders(x *index.Index, dir string) []Reminder {
+func settingReminders(x *index.Index, rows []index.Row, dir string) []Reminder {
+	var out []Reminder
 	if i18n := x.I18n(); i18n != "" && fileGone(dir, []string{i18n}) {
-		return []Reminder{{Text: "the dashboard translation file is missing", IDs: []string{i18n}}}
+		out = append(out, Reminder{Text: "the dashboard translation file is missing", IDs: []string{i18n}})
 	}
-	return nil
+	return append(out, uiuxReminders(x, rows, dir)...)
 }
 
 // rule is a reminder in words, and the test that an item it is about passes.

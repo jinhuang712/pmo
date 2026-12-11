@@ -11,13 +11,20 @@ import (
 
 // bullet writes one line of a link list.
 func (g *gen) bullet(e index.Edge) string {
+	var line string
 	if e.Missing() {
-		return "- `" + e.OtherID + "` (missing)"
+		line = "- `" + e.OtherID + "` (missing)"
+	} else {
+		line = "- "
+		if e.Other.Status != "" {
+			line += g.p.Mark(e.Other.Status) + " "
+		}
+		line += g.itemRef(e.Other)
 	}
-	if e.Other.Status == "" {
-		return "- " + g.itemRef(e.Other)
+	if e.Trigger != "" {
+		line += " (" + asText(e.Trigger) + ")"
 	}
-	return "- " + g.p.Mark(e.Other.Status) + " " + g.itemRef(e.Other)
+	return line
 }
 
 func (g *gen) linkBlocks(id string) []string {

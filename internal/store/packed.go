@@ -127,8 +127,7 @@ func ItemOfHead(id string, head []byte) (*Item, error) {
 			return nil, &PackedError{id, err.Error()}
 		}
 	}
-	it.Was, it.Tags, it.Scopes, it.On, it.Files = sortedStrings(it.Was), sortedStrings(it.Tags), sortedStrings(it.Scopes), sortedStrings(it.On), sortedStrings(it.Files)
-	it.Extra, it.Links = sortedKVs(it.Extra), sortedLinks(it.Links)
+	it.normalizeFields()
 	return it, nil
 }
 

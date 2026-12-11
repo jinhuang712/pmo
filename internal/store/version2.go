@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"unicode"
 )
 
 // What version 2 of the format adds to version 1: values on a link, and the settings of the project.
@@ -20,6 +21,12 @@ const StepKey = "step"
 // ResultKey is the key of the value on a must-pass link that records whether the target passed for this item.
 const ResultKey = "result"
 
+// TriggerKey names the action that leads from one screen to another.
+const TriggerKey = "trigger"
+
+// RoleKey is the key of the optional role on an attached file.
+const RoleKey = "role"
+
 // WriteSetting is the setting that names a doc of the plan that the project wants as a file. It may repeat.
 const WriteSetting = "write"
 
@@ -28,6 +35,59 @@ const I18nSetting = "translations"
 
 // DocsDirSetting names an optional subfolder (relative to the store) for root generated preset docs.
 const DocsDirSetting = "docs-dir"
+
+// DesignBaseSetting names a design reference file relative to the store. It may repeat.
+const DesignBaseSetting = "design-base"
+
+// PrototypeDirSetting names the folder of prototypes relative to the store.
+const PrototypeDirSetting = "prototype-dir"
+
+// ValidTrigger reports whether a navigation trigger fits in one link value.
+func ValidTrigger(s string) bool { return s != "" && strings.IndexFunc(s, unicode.IsSpace) < 0 }
+
+// HasRoleSuffix reports whether a path ends with a reserved format 2 role marker.
+func HasRoleSuffix(path string) bool {
+	_, _, ok := splitFileRole(path)
+	return ok
+}
+
+func splitFileRole(val string) (file, role string, ok bool) {
+	idx := strings.LastIndexByte(val, ' ')
+	if idx <= 0 {
+		return val, "", false
+	}
+	r, hasPrefix := strings.CutPrefix(val[idx+1:], RoleKey+"=")
+	if !hasPrefix || !isKey(r) {
+		return val, "", false
+	}
+	return val[:idx], r, true
+}
+
+// parseFile reads a path that may contain spaces, with an optional role in version 2.
+func parseFile(it *Item, val string, version int) error {
+	file, role := val, ""
+	if version >= 2 {
+		if parsed, parsedRole, ok := splitFileRole(val); ok {
+			file, role = parsed, parsedRole
+		}
+	}
+	if !ValidPath(file) {
+		return fmt.Errorf("file %q: %s", file, PathRules)
+	}
+	it.Files = append(it.Files, file)
+	if role != "" {
+		it.SetFileRole(file, role)
+	}
+	return nil
+}
+
+// fileValue writes an attached path with its role. Roles for paths outside Files are never written.
+func fileValue(it *Item, file string, version int) string {
+	if role := it.FileRole(file); version >= 2 && role != "" {
+		return file + " " + RoleKey + "=" + role
+	}
+	return file
+}
 
 // LinkValue is the value of a key on a link of the item, or "" when it has none.
 func (it *Item) LinkValue(l Link, key string) string {
@@ -122,12 +182,8 @@ func checkItemKey(key string, version int) error {
 		return nil
 	case key == "step":
 		return errors.New("an item has no field step in version 2; its place in the work of a checkpoint is the value step on the link that delivers it")
-	case key == WriteSetting:
-		return errors.New("write is a setting of the project, and the settings stand before the first item")
-	case key == I18nSetting:
-		return errors.New("translations is a setting of the project, and the settings stand before the first item")
-	case key == DocsDirSetting:
-		return errors.New("docs-dir is a setting of the project, and the settings stand before the first item")
+	case pathSetting(key):
+		return fmt.Errorf("%s is a setting of the project, and the settings stand before the first item", key)
 	}
 	return nil
 }
@@ -144,15 +200,19 @@ func (m *Model) parseSetting(line string) error {
 		return fmt.Errorf("%q is not a valid key", key)
 	case val == "":
 		return fmt.Errorf("the value of %q is empty", key)
-	case key == WriteSetting && !ValidPath(val):
-		return fmt.Errorf("write %q: %s", val, PathRules)
-	case key == I18nSetting && !ValidPath(val):
-		return fmt.Errorf("translations %q: %s", val, PathRules)
-	case key == DocsDirSetting && !ValidPath(val):
-		return fmt.Errorf("docs-dir %q: %s", val, PathRules)
+	case pathSetting(key) && !ValidPath(val):
+		return fmt.Errorf("%s %q: %s", key, val, PathRules)
 	}
 	m.Settings = append(m.Settings, KV{key, val})
 	return nil
+}
+
+func pathSetting(key string) bool {
+	switch key {
+	case WriteSetting, I18nSetting, DocsDirSetting, DesignBaseSetting, PrototypeDirSetting:
+		return true
+	}
+	return false
 }
 
 // sortedSettings is the canonical order of the settings: every write by value, then every other key sorted by key

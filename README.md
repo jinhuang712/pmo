@@ -47,7 +47,7 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 ![How a person and agents work around one store](assets/workflow.svg)
 
 - Works with **Claude Code**, **Antigravity**, **Cursor**, **Codex** or any shell coding agent via CLI and git hooks.
-- With the **Claude Code** or **Antigravity** plugin, you talk in plain words and scan the offline dashboard while agents maintain `project.pmo`.
+- With the **Claude Code** or **Antigravity** plugin, you talk in plain words and scan the offline dashboard (roadmap, work boards, goals, and Option B2 user stories, layered UI/UX screens and role-tagged prototypes) while agents maintain `project.pmo`.
 - Model `note`s stay agent-to-agent while human decisions stay in conversation; mechanical proof/scope audits plus reusable `must-pass` evals and standing `taskset` checklists gate `verified` and releases, while `halted` items and `missed` evals surface first.
 
 ![Item lifecycle and proof gate](assets/lifecycle.svg)
@@ -139,7 +139,7 @@ ship must-pass doc-check  result=met
 | [PROPOSAL.md](PROPOSAL.md) | Why `pmo` exists, what we want and what we do not want |
 | [CLI.md](CLI.md) | Every command and what it prints |
 | [specs/FORMAT.md](specs/FORMAT.md) & [specs/ENGINE.md](specs/ENGINE.md) | Packed store format, 3-way merge rules and measured benchmarks |
-| [DESIGNS.md](DESIGNS.md) & [UIUX.md](UIUX.md) | Design rules and dashboard screens |
+| [DESIGNS.md](DESIGNS.md) & [UIUX.md](UIUX.md) | Design rules, layered UI/UX screens, and linked prototypes |
 | [AGENTS.md](AGENTS.md) | Collaboration rules, build and the seven checks |
 
 The plan has no file — agents query `pmo` and people scan the offline dashboard.

@@ -255,9 +255,9 @@ func (g *gen) edges(links []index.LinkRow) (out, in map[string][]index.Edge) {
 	for _, l := range links {
 		dst := g.byID[l.Dst]
 		dst.Step = l.Step // its place in the work of the item the link starts at
-		out[l.Src] = append(out[l.Src], index.Edge{Type: l.Type, Other: dst, OtherID: l.Dst})
+		out[l.Src] = append(out[l.Src], index.Edge{Type: l.Type, Other: dst, OtherID: l.Dst, Trigger: l.Trigger})
 		if src, ok := g.byID[l.Src]; ok {
-			in[l.Dst] = append(in[l.Dst], index.Edge{Type: l.Type, Other: src, OtherID: l.Src})
+			in[l.Dst] = append(in[l.Dst], index.Edge{Type: l.Type, Other: src, OtherID: l.Src, Trigger: l.Trigger})
 		}
 	}
 	for _, m := range []map[string][]index.Edge{out, in} {
@@ -270,7 +270,7 @@ func (g *gen) edges(links []index.LinkRow) (out, in map[string][]index.Edge) {
 
 func (g *gen) compareEdges(a, b index.Edge) int {
 	order := index.CompareTree
-	if a.Type == g.p.DeliveryLink && !a.Missing() && !b.Missing() {
+	if (a.Type == g.p.DeliveryLink || a.Type == "covers") && !a.Missing() && !b.Missing() {
 		order = index.CompareWork
 	}
 	return cmp.Or(strings.Compare(a.Type, b.Type), order(a.Other, b.Other), strings.Compare(a.OtherID, b.OtherID))

@@ -19,6 +19,7 @@ const (
 	hintProof
 	hintCapture
 	hintDecision
+	hintScreen
 )
 
 const (
@@ -162,11 +163,25 @@ func addStepHint(p *engine.Preset, res any, ctx hintContext) (hintEntry, bool) {
 			text: fmt.Sprintf(`new rule added — if this came from a trade-off, log rejected options with pmo add decision "<title>" and link shapes %s`, r.ID),
 		}, true
 	}
+	if r.Kind == "screen" {
+		return hintEntry{kind: hintScreen, text: "attach visuals with --role prototype|built|exploration, link draws/leads-to/used-in, and log rejected options as decisions"}, true
+	}
 	if !slices.Contains(p.WorkKinds(), r.Kind) {
 		return hintEntry{}, false
 	}
 	if r.Status == p.DoneStatus {
 		return addDoneHint(r)
+	}
+	return addPlanHint(p, r, ctx)
+}
+
+func addPlanHint(p *engine.Preset, r engine.Row, ctx hintContext) (hintEntry, bool) {
+	if r.Kind == "story" && !p.IsClosed(r.Status) {
+		text := "link what the story covers with covers"
+		if !ctx.planned[r.ID] {
+			text += fmt.Sprintf("; schedule with pmo plan %s --in <checkpoint> when ready", r.ID)
+		}
+		return hintEntry{kind: hintPlan, text: text}, true
 	}
 	if !ctx.openCheckpoint || ctx.planned[r.ID] || r.Status == "" || p.IsClosed(r.Status) {
 		return hintEntry{}, false

@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const { h, add, byId, kids, hashFor, out, into, outEdges, inEdges, openFirst, ticks, icon, isOpen, isAway, P, t, tk } = PMO;
-  const KIND_ICONS = { feature: "features", task: "tasks", issue: "issues", bug: "bug", checkpoint: "roadmap", milestone: "gate", release: "tag", decision: "decisions", design: "designs", screen: "uiux", objective: "goals", eval: "eval", taskset: "taskset" };
+  const KIND_ICONS = { feature: "features", story: "story", task: "tasks", issue: "issues", bug: "bug", checkpoint: "roadmap", milestone: "gate", release: "tag", decision: "decisions", design: "designs", screen: "uiux", objective: "goals", eval: "eval", taskset: "taskset" };
   const REF = /\[\[([\p{Ll}\p{Lo}0-9]+(?:-[\p{Ll}\p{Lo}0-9]+)*)\]\]/gu, AROUND = 70;
 
   function kindIcon(it) { return icon(KIND_ICONS[it.kind] || "docs", { title: tk("kind", it.kind, it.kind), cls: "is-quiet" }); }
@@ -31,13 +31,18 @@
     return PMO.leadOf(it);
   }
   function edgeMap(edges) {
-    const m = new Map();
-    edges.forEach((ed) => { if (ed.result) { m.set(ed.item.id, ed.result); } });
-    return m;
+    return new Map(edges.map((e) => [e.item.id, e]));
   }
-  function refRow(it, quote, lead) {
+  function edgeBadges(e) {
+    return e && [
+      e.trigger ? h("span", { class: "b2-chip edge-trigger", text: e.trigger, title: t("edge.trigger", "Trigger: {value}", { value: e.trigger }) }) : null,
+      e.step ? h("span", { class: "b2-chip edge-step", text: e.step, title: t("edge.step", "Step: {value}", { value: e.step }) }) : null,
+    ];
+  }
+  function refRow(it, r) {
+    const e = r.edges && r.edges.get(it.id), quote = r.quote && r.quote(it);
     return h("a", { class: "tie" + (isOpen(it) || !it.status ? "" : " is-done"), href: hashFor({ id: it.id }), "data-peek": it.id },
-      lead || PMO.leadOf(it), h("span", { class: "tie-title" }, PMO.moduleWord(it), PMO.kindWord(it), ticks(it.title)),
+      tieLead(it, e && e.result, r.name), h("span", { class: "tie-title" }, PMO.moduleWord(it), PMO.kindWord(it), ticks(it.title), edgeBadges(e)),
       quote ? h("span", { class: "tie-quote", text: quote }) : null);
   }
   function withStandingMustPass(it, items) {
@@ -50,21 +55,21 @@
     if (it.kind === "milestone") { list.push({ name: "needs", items: PMO.before(it) }); }
     P.linkTypes.forEach((l) => {
       if (l.inverse !== l.name) {
-        list.push({ name: l.inverse, items: into(it, l.name), results: edgeMap(inEdges(it, l.name)) });
+        list.push({ name: l.inverse, items: into(it, l.name), edges: edgeMap(inEdges(it, l.name)) });
       }
       const items = l.inverse === l.name ? out(it, l.name).concat(into(it, l.name)) : out(it, l.name);
-      list.push({ name: l.name, items: l.name === "must-pass" ? withStandingMustPass(it, items) : items, results: edgeMap(outEdges(it, l.name)) });
+      list.push({ name: l.name, items: l.name === "must-pass" ? withStandingMustPass(it, items) : items, edges: edgeMap(outEdges(it, l.name)) });
     });
     return list.concat([
       { name: "holds", items: (kids[it.id] || []).filter((k) => k.kind === it.kind || k.kind === "eval") },
       { name: "mentions", items: mentions(it) },
-      { name: "mentioned in", items: mentionedBy(it), quote: (o) => said(o, it) }]).toSorted((a, b) => first(a) - first(b));
+      { name: "mentioned-in", items: mentionedBy(it), quote: (o) => said(o, it) }]).toSorted((a, b) => first(a) - first(b));
   }
   // An open blocker is the one relation that stops work, so its name wears the colour of a halt.
   function group(r) {
     const stops = r.name === "blocked-by" && r.items.some(isOpen);
     return [h("dt", { class: "ties-name" + (stops ? " st-halted" : "") }, tk("link", r.name, r.name.replaceAll("-", " ")), h("span", { class: "ties-count", text: r.items.length })),
-      h("dd", { class: "ties-items" }, openFirst(r.items).map((x) => refRow(x, r.quote && r.quote(x), tieLead(x, r.results && r.results.get(x.id), r.name))))];
+      h("dd", { class: "ties-items" }, openFirst(r.items).map((x) => refRow(x, r)))];
   }
   function refs(root, it) {
     const list = relations(it).map((r) => Object.assign(r, { items: r.items.filter((x) => !isAway(x)) })).filter((r) => r.items.length);
@@ -102,5 +107,5 @@
   if (window.matchMedia("(hover: hover)").matches) { document.addEventListener("mouseover", show); }
   window.addEventListener("hashchange", () => { card.hidden = true; });
 
-  Object.assign(PMO, { refs, trail, kindIcon, plain, inPlan, mentions, mentionedBy });
+  Object.assign(PMO, { refs, trail, kindIcon, plain, inPlan, mentions, mentionedBy, edgeBadges });
 })();

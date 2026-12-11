@@ -1,7 +1,7 @@
 // The right pane: one item in full, or a doc to read.
 (function () {
   "use strict";
-  const { h, byId, kids, hashFor, ticks, icon, t, tk } = PMO;
+  const { DATA, h, byId, kids, hashFor, ticks, icon, inEdges, outEdges, statusIcon, t, tk } = PMO;
   const COPIED_MS = 1200, RING = 16;
 
   // The ID is what a person tells an agent, so one click copies it.
@@ -69,14 +69,70 @@
     return dl;
   }
 
+  function fileLine(f, action) {
+    return h("span", { class: "file" }, icon("docs", { cls: "is-quiet" }), h("code", { text: f.path }),
+      h("span", { class: "file-size", text: f.size }), action);
+  }
+  function protoHref(path) {
+    // Reserved URL characters in a file name must stay part of the path.
+    return (DATA.baseHref || "") + encodeURI(path).replaceAll("#", "%23").replaceAll("?", "%3F").replaceAll(":", "%3A");
+  }
+  function prototype(f) {
+    return fileLine(f, h("a", { class: "b2-chip proto-open", href: protoHref(f.path), target: "_blank", rel: "noopener", text: t("action.open", "Open") }));
+  }
   // A picture is small until it is pressed. Any other file is a line.
   function file(f) {
-    if (!f.src) { return h("span", { class: "file" }, icon("docs", { cls: "is-quiet" }), h("code", { text: f.path }), h("span", { class: "file-size", text: f.size })); }
+    if (f.html && f.size !== "missing") { return prototype(f); }
+    if (!f.src) { return fileLine(f); }
     const shot = h("button", { class: "shot", type: "button", title: f.path, "aria-label": t("action.enlarge", "Enlarge {name}", { name: f.name }), onclick: () => shot.classList.toggle("is-large") }, h("img", { class: "shot-img", src: f.src, alt: f.name }));
     return shot;
   }
+  const ROLES = [
+    ["built", t("file_role.built", "Built")], ["prototype", t("file_role.prototype", "Prototype")], ["exploration", t("file_role.exploration", "Exploration")],
+  ];
+  function slots(list) {
+    const groups = new Map(ROLES.map(([role, name]) => [role, { role, name, files: [] }]));
+    const other = { role: "other", name: t("file_role.other", "Other"), files: [] };
+    list.forEach((f) => (groups.get(f.role) || other).files.push(f));
+    return h("div", { class: "role-slots" }, [...groups.values(), other].filter((slot) => slot.files.length).map((slot) =>
+      h("section", { class: "role-slot", "data-role": slot.role }, h("h3", { class: "b2-label", text: slot.name }),
+        h("div", { class: "files" }, slot.files.map(file)))));
+  }
   function files(root, it) {
-    if (it.files.length) { PMO.add(root, [h("h2", { class: "d-head", text: t("section.files", "Files {n}", { n: it.files.length }) }), h("div", { class: "files" + (it.kind === "screen" ? " is-wide" : "") }, it.files.map(file))]); }
+    if (!it.files.length) { return; }
+    const screen = it.kind === "screen";
+    PMO.add(root, [h("h2", { class: "d-head", text: t("section.files", "Files {n}", { n: it.files.length }) }),
+      screen && it.files.some((f) => f.role) ? slots(it.files) : h("div", { class: "files" + (screen ? " is-wide" : "") }, it.files.map(file))]);
+  }
+
+  function navLinks(edges, relation, name) {
+    return edges.map((e) => h("a", { class: "nav-link", href: hashFor({ id: e.item.id }), "data-peek": e.item.id, "data-relation": relation },
+      statusIcon(e.item.status), h("span", { class: "nav-name" }, PMO.moduleWord(e.item), ticks(e.item.title),
+        h("span", { class: "nav-relation", text: name || tk("link", relation) }), PMO.edgeBadges(e))));
+  }
+  function navColumn(name, links) {
+    return h("section", { class: "nav-column" }, h("h2", { class: "b2-label", text: name }), links);
+  }
+  function screenNavigation(it) {
+    const parent = byId[it.parent], children = (kids[it.id] || []).filter((child) => child.kind === "screen");
+    const upstream = [...navLinks(inEdges(it, "leads-to"), "reached-from"), ...navLinks(inEdges(it, "used-in"), "uses")];
+    const context = [
+      ...navLinks(parent && parent.kind === "screen" ? [{ item: parent }] : [], "parent", t("uiux.parent_screen", "Parent screen")),
+      ...navLinks(children.map((child) => ({ item: child })), "child", t("uiux.child_screen", "Child screen")),
+      ...navLinks(outEdges(it, "used-in"), "used-in"),
+    ];
+    const downstream = navLinks(outEdges(it, "leads-to"), "leads-to");
+    if (upstream.length + context.length + downstream.length === 0) { return null; }
+    return h("div", { class: "nav-strip" },
+      navColumn(t("uiux.upstream", "Upstream"), upstream),
+      navColumn(t("uiux.context", "Context"), context),
+      navColumn(t("uiux.downstream", "Downstream"), downstream));
+  }
+  function storyStrip(it) {
+    const steps = PMO.storyScreens(it);
+    return steps.length ? h("nav", { class: "story-strip", "aria-label": t("uiux.covered_screens", "Covered screens") },
+      steps.map(({ item: screen, number }) => h("a", { class: "b2-chip", href: hashFor({ id: screen.id }), "data-peek": screen.id },
+        PMO.stepPin(number), statusIcon(screen.status), PMO.moduleWord(screen), ticks(screen.title)))) : null;
   }
 
   function item(root, it) {
@@ -84,6 +140,8 @@
     root.appendChild(h("h1", { class: "d-title" }, ticks(it.title)));
     if (it.summary) { root.appendChild(PMO.sentence("p", "d-lead", it.summary)); }
     if (PMO.hasLife(it)) { root.appendChild(PMO.life(it)); }
+    if (it.kind === "screen") { PMO.add(root, screenNavigation(it)); }
+    if (it.kind === "story") { PMO.add(root, storyStrip(it)); }
     root.appendChild(facts(it));
     if (it.body) { root.appendChild(h("div", { class: "prose" }, PMO.markdown(it))); }
     files(root, it);

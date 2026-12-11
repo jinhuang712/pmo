@@ -24,6 +24,18 @@ func (x itemChecker) problems() []Problem {
 	var out []Problem
 	for _, r := range x.rows {
 		out = append(out, x.checkItem(x.factsOf(r))...)
+		out = append(out, x.fileRoleProblems(r)...)
+	}
+	return out
+}
+
+func (x itemChecker) fileRoleProblems(r Row) []Problem {
+	var out []Problem
+	for f, role := range r.FileRoles {
+		if !x.p.ValidFileRole(role) {
+			out = append(out, Problem{ID: r.ID, Code: CodeBadField, Preset: true,
+				Message: fmt.Sprintf("file %q: role %q is not one of: %s", f, role, strings.Join(x.p.FileRoles, ", "))})
+		}
 	}
 	return out
 }

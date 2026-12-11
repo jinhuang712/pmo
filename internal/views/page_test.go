@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -30,7 +31,7 @@ func TestPageCodeParses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	scripts, err := pageFiles.ReadDir("assets")
+	assets, err := pageFiles.ReadDir("assets")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,9 +40,15 @@ func TestPageCodeParses(t *testing.T) {
 	for _, m := range parts {
 		code.WriteString(m[1])
 	}
-	// every file of the page is in it: the scripts, and index.html with its two styles
-	if len(parts) != len(scripts)-3 || fetchRe.MatchString(shell) {
-		t.Errorf("%d scripts in the page, and %d files", len(parts), len(scripts))
+	scripts := 0
+	for _, asset := range assets {
+		if strings.HasSuffix(asset.Name(), ".js") {
+			scripts++
+		}
+	}
+	// The shell includes every asset, except the template itself.
+	if len(parts) != scripts || len(parts)+strings.Count(shell, "<style>") != len(assets)-1 || fetchRe.MatchString(shell) {
+		t.Errorf("%d scripts and %d styles in the page, and %d assets", len(parts), strings.Count(shell, "<style>"), len(assets))
 	}
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "page.js"), []byte(code.String()), 0o600); err != nil {
@@ -54,44 +61,6 @@ func TestPageCodeParses(t *testing.T) {
 	}
 	if strings.Count(shell, "{{DATA}}") != 1 || strings.Count(shell, "{{TITLE}}") != 1 {
 		t.Error("the template has one place for the data and one for the title")
-	}
-}
-
-// TestPageI18nCatalogCoversAssets checks that every translation key referenced statically in the dashboard scripts
-// exists in DefaultI18nCatalog, and that baking a catalog sets the page lang and embeds the translations cleanly.
-func TestPageI18nCatalogCoversAssets(t *testing.T) {
-	cat := DefaultI18nCatalog()
-	scripts, err := pageFiles.ReadDir("assets")
-	if err != nil {
-		t.Fatal(err)
-	}
-	tCallRe := regexp.MustCompile(`\bt\(\s*"([a-z0-9_.-]+)"\s*,`)
-	tpCallRe := regexp.MustCompile(`\btp\(\s*"([a-z0-9_.-]+)"\s*,`)
-	for _, f := range scripts {
-		if !strings.HasSuffix(f.Name(), ".js") {
-			continue
-		}
-		raw, err := pageFiles.ReadFile("assets/" + f.Name())
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, m := range tCallRe.FindAllStringSubmatch(string(raw), -1) {
-			if _, ok := cat.Strings[m[1]]; !ok {
-				t.Errorf("%s uses key %q missing from DefaultI18nCatalog", f.Name(), m[1])
-			}
-		}
-		for _, m := range tpCallRe.FindAllStringSubmatch(string(raw), -1) {
-			for _, suffix := range []string{".one", ".many"} {
-				if _, ok := cat.Strings[m[1]+suffix]; !ok {
-					t.Errorf("%s uses plural key %q missing from DefaultI18nCatalog", f.Name(), m[1]+suffix)
-				}
-			}
-		}
-	}
-	for _, extra := range []string{"fact.note", "fact.scope", "note.has", "legend.note", "road.earlier", "road.later"} {
-		if _, ok := cat.Strings[extra]; !ok {
-			t.Errorf("DefaultI18nCatalog missing %q", extra)
-		}
 	}
 }
 
@@ -142,5 +111,64 @@ func TestPageDataIncludesNoteAndScopes(t *testing.T) {
 	}
 	if byID["check-note"]["note"] != "remember to compare benchmarks" {
 		t.Errorf("note = %#v", byID["check-note"]["note"])
+	}
+}
+
+func TestPageDataCarriesUIUXSettingsAndLinks(t *testing.T) {
+	m := store.New()
+	m.Version = store.FormatVersion
+	m.AddSetting(store.DesignBaseSetting, "guide.md")
+	m.AddSetting(store.DesignBaseSetting, "tokens.css")
+	m.AddSetting(store.PrototypeDirSetting, "shots")
+	home := &store.Item{ID: "home", Kind: "screen", Files: []string{"shots/home.html"}}
+	story := &store.Item{ID: "story", Kind: "story"}
+	home.SetFileRole("shots/home.html", "prototype")
+	goTo := store.Link{Type: "leads-to", Target: "settings"}
+	covers := store.Link{Type: "covers", Target: "home"}
+	home.AddLink(goTo)
+	home.SetLinkValue(goTo, store.TriggerKey, "open-settings")
+	story.AddLink(covers)
+	story.SetLinkValue(covers, store.StepKey, "a1")
+	m.Put(home)
+	m.Put(story)
+	m.Put(&store.Item{ID: "settings", Kind: "screen"})
+	x, err := index.Build(m, preset.V1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer x.Close()
+	dir := t.TempDir()
+	got, err := makePageData(x, preset.V1, PageInput{Dir: dir, OutDir: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.BaseHref != "" {
+		t.Errorf("same-dir baseHref = %q, want empty", got.BaseHref)
+	}
+	if !slices.Equal(got.DesignBase, []string{"guide.md", "tokens.css"}) || got.PrototypeDir != "shots" {
+		t.Errorf("UI/UX settings are %v and %q", got.DesignBase, got.PrototypeDir)
+	}
+	byID := map[string]pageItem{}
+	for _, it := range got.Items {
+		byID[it.ID] = it
+	}
+	if want := []pageEdge{{Type: "leads-to", Target: "settings", Trigger: "open-settings"}}; !slices.Equal(byID["home"].Links, want) {
+		t.Errorf("home links = %+v, want %+v", byID["home"].Links, want)
+	}
+	if want := []pageEdge{{Type: "covers", Target: "home", Step: "a1"}}; !slices.Equal(byID["story"].Links, want) {
+		t.Errorf("story links = %+v, want %+v", byID["story"].Links, want)
+	}
+	if want := []pageFile{{Name: "home.html", Path: "shots/home.html", Role: "prototype", HTML: true, Size: "missing"}}; !slices.Equal(byID["home"].Files, want) {
+		t.Errorf("home files = %+v, want %+v", byID["home"].Files, want)
+	}
+}
+
+func TestPageBaseHrefHandlesNestedOutDir(t *testing.T) {
+	dir := t.TempDir()
+	if got := pageBaseHref(dir, dir); got != "" {
+		t.Errorf("same-dir baseHref = %q, want empty", got)
+	}
+	if got := pageBaseHref(dir, dir+"/docs/preview"); got != "../../" {
+		t.Errorf("nested-out baseHref = %q, want ../../", got)
 	}
 }

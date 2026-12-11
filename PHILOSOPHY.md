@@ -128,7 +128,7 @@ Three orthogonal views describe how an AI-native store runs day to day:
 
 ![Living memory and links](assets/topology.svg)
 
-- **Living memory**: `decision` (why and rejected), `design` (global rules) and `screen` (looks and options).
+- **Living memory**: `decision` (why and rejected), `design` (global rules), `story` (user journeys covering features, screens and objectives) and layered/connected `screen` items (`screen`, `part`, `menu`, `state`, linked with `leads-to` / `used-in` and carrying `prototype`, `built` or `exploration` attachments).
 - **Road and features**: up to three-level feature trees, one-level checkpoints, milestones and releases.
 - **Work and problems**: `bug`, `task` and `issue` (split into `discussion` for humans and `todo` for agents).
 - **Truth and quality**: `objective`, numeric/verdict `eval` checks and reusable semantic `taskset` checklists (explicit `must-pass` or standing by `on` kind and `scope`).

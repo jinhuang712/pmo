@@ -164,7 +164,9 @@ Adds or removes a relation. Adding one that exists, or removing one that does no
 
 In a store of version 2, a `must-pass` link takes an optional fourth argument `result=met`, `result=missed`, or `result=` (to clear) so each linked work item or road stop records its own pass state on reusable tasksets or evals (transitioning to `verified` also snapshots `result=met` on satisfied explicit `must-pass` eval links automatically, and reopening clears it).
 
-Prints `<id> <type> <id>` (with `  result=<value>` when set).
+A `leads-to` link takes `trigger=<action>` in version 2. The action is one word, such as `open-menu`. A `covers` or `delivers` link takes `step=<rank>` in version 2. A rank uses digits and lowercase letters. An empty `trigger=` or `step=` clears the value.
+
+Prints `<id> <type> <id>` and appends a supplied value as `  <key>=<value>`. JSON includes the value under its key.
 
 <a id="cli-pmo-merge"></a>
 ### ✅ `pmo merge <from> --into <to>`
@@ -183,11 +185,11 @@ Prints `<id>  <tags in order>` for each changed item (with `--json` on `--rename
 <a id="cli-pmo-attach"></a>
 ### ✅ `pmo attach <id> <file>...` · `pmo detach <id> <file>...`
 
-Hangs pictures or other files on an item, or takes them off. A file is named from the folder the command runs in, and it must lie under the folder of the store. The store keeps only its path, so commit the file with the item. The doc of the item shows its pictures, and so does the dashboard. The last picture of a `screen` is its cover there, so name the pictures in the order they were made, such as `1-options.jpg` and `2-now.jpg`.
+Hangs pictures or other files on an item, or takes them off. A file is named from the folder the command runs in, and it must lie under the folder of the store. The store keeps its path and optional role. Commit the file with the item. The doc of the item shows its pictures, and so does the dashboard. The dashboard card cover prefers the last `built` image, then the last `prototype` image, then the last image or an HTML prototype cue, so name screenshots in the order they were made, such as `1-options.jpg` and `2-now.jpg`.
 
-`attach` needs a file that is there, and one the item has already changes nothing. `detach` also takes off a file that is gone.
+`attach` needs an existing file. In version 2, `--role <prototype|built|exploration>` assigns or updates the role of every named file, including files already attached. An attachment made without the flag keeps its current role, if any. `detach` removes the attachment and its role even when the file is gone.
 
-Prints `<id>  <files in order>`.
+Prints `<id>  <files in order>`, with the role in parentheses after each typed file. JSON includes `file_roles` when there are typed files.
 
 <a id="cli-pmo-batch"></a>
 ### ✅ `pmo batch`
@@ -210,7 +212,7 @@ Prints `removed <id>  <title>`.
 
 Prints the item in full: its ID, its former IDs, number, kind, title, summary, status and priority, its parent and children, its links in both directions with the title of the other item, the items that refer to it, and its body.
 
-A link that holds values prints them after the title, as the store writes them. In a store of version 2 that is the `step` of an item in the work of a checkpoint or the `result` of a `must-pass` link, and both ends of the link print it:
+Attached files print their role in parentheses when set (`file (role)`), and `--json` includes `file_roles` when present. A link that holds values prints them after the title, as the store writes them. In a store of version 2 that is the `step` on a `delivers` or `covers` link, the `trigger` on a `leads-to` link, or the `result` of a `must-pass` link, and both ends of the link print it:
 
 ```
 links:
@@ -303,11 +305,11 @@ Lists every tag in the store ordered by count, with per-kind counts, built-in pr
 <a id="cli-pmo-dashboard"></a>
 ### ✅ `pmo dashboard`
 
-Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the goals, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. Contents on the left of a panel name its groups and go to them. An opened item takes their place, and a board or a matrix has none. Symbols stand with no word beside them, and a legend at the bottom of the page says what each symbol on it means. The docs stand by the folder they are in. A text may carry the few HTML tags that a doc for a code host uses: `div`, `p`, `center`, `details` and `summary` round a block, `img`, `a`, `br`, `sub`, `sup`, `kbd` and the tags for bold and slanted words in a line, with `align`, `open`, `src`, `alt`, `width`, `height` and `href` as their attributes. The page draws these, and a picture in an `img` is held in the page like any other. Every other tag stays text, and so does one of these with any other attribute. The roadmap opens with a line of the road as a map: a square with its number for each checkpoint, each as wide as the next, and a milestone with its name. Under it stands a tree on one trunk: every open checkpoint shows its work, a row each, and a reached one is folded until it is opened. What blocks a checkpoint and what is halted stand in a block whose name is red. The goals have two views: each objective with its evals, and each task set with the evals that run on it. A checkpoint names the evals and explicit or standing tasksets that must pass (with per-link pass marks) and those it only watches, and each item shows its standing `Applies to` kinds and per-link gate marks in references. The features, the tasks and the issues open with a bar and its numbers: how many items there are of each priority, type and status. A press on a number filters by it, and the other numbers follow. The priority and the type count what is open. A button for each field groups the items: priority, type, status, checkpoint, effort and tag, as far as the items of the panel differ in them. A short menu sorts them by priority, status, effort, last change or title. A list and a board both follow, the matrix follows the filter only, and the address of the page keeps the choice. At first the features stand in their tree, the tasks by checkpoint and the issues by class, with the discussions first. In every list the priority and the type of an item stand before its title, and the titles stand under one another. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to. A project with modules is read one level at a time: the project, which is what lies in no module, or one module. The top left of the page names the level and changes it, and the page of the project has a row for each module that leads into it. A row of an item of another level says the name of that level. A milestone that names what it `waits-for` shows those under it, by module, with how many are reached. The search looks in every level, in titles, summaries, bodies, IDs and tags.
+Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the goals, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. Contents on the left of a panel name its groups and go to them. An opened item takes their place, and a board or a matrix has none. Symbols stand with no word beside them, and a legend at the bottom of the page says what each symbol on it means. The docs stand by the folder they are in. A text may carry the few HTML tags that a doc for a code host uses: `div`, `p`, `center`, `details` and `summary` round a block, `img`, `a`, `br`, `sub`, `sup`, `kbd` and the tags for bold and slanted words in a line, with `align`, `open`, `src`, `alt`, `width`, `height` and `href` as their attributes. The page draws these, and a picture in an `img` is held in the page like any other. Every other tag stays text, and so does one of these with any other attribute. The roadmap opens with a line of the road as a map: a square with its number for each checkpoint, each as wide as the next, and a milestone with its name. Under it stands a tree on one trunk: every open checkpoint shows its work, a row each, and a reached one is folded until it is opened. What blocks a checkpoint and what is halted stand in a block whose name is red. The goals have two views: each objective with its evals, and each task set with the evals that run on it. A checkpoint names the evals and explicit or standing tasksets that must pass (with per-link pass marks) and those it only watches, and each item shows its standing `Applies to` kinds and per-link gate marks in references. The features, the tasks and the issues open with a bar and its numbers: how many items there are of each priority, type and status. A press on a number filters by it, and the other numbers follow. The priority and the type count what is open. A button for each field groups the items: priority, type, status, checkpoint, effort and tag, as far as the items of the panel differ in them. A short menu sorts them by priority, status, effort, last change or title. A list and a board both follow, the matrix follows the filter only, and the address of the page keeps the choice. At first the features stand in their tree, the tasks by checkpoint and the issues by class, with the discussions first. In every list the priority and the type of an item stand before its title, and the titles stand under one another. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to. When user stories exist, Features also offers a `Stories` view, and UI/UX switches from a flat screen grid to a sticky borderless left rail (`Stories`, `Layers`, `Gaps`, `Design base`) beside a layered gallery that folds child sub-screens (`part`, `menu`, `state`). Inspecting a screen shows a 3-column upstream/context/downstream navigation strip and role-grouped attachments (`Built`, `Prototype`, `Exploration`) with relative new-tab links for attached `.html` prototypes (keeping the dashboard single-file and offline-safe), while inspecting a story shows its covered screens in step order. A project with modules is read one level at a time: the project, which is what lies in no module, or one module. The top left of the page names the level and changes it, and the page of the project has a row for each module that leads into it. A row of an item of another level says the name of that level. A milestone that names what it `waits-for` shows those under it, by module, with how many are reached. The search looks in every level, in titles, summaries, bodies, IDs and tags.
 
 The file holds everything it needs, loads nothing but itself and is read with any browser:
 
-- **Pictures** that hang on items, and those of the project that a text shows, are inside the file, up to 2 MB each and 16 MB in all. Any other file is named with its path and size.
+- **Pictures** that hang on items, and those of the project that a text shows, are inside the file, up to 2 MB each and 16 MB in all. Any other file is named with its path and size, and attached `.html`/`.htm` prototypes on screens open in a new tab via relative links so the dashboard stays single-file.
 - **Times** come from the git history of the store on the current branch, since the store keeps none. A change that is not committed counts as made now, and outside git there are no times. A new place in an order is no change of an item: neither its rank nor its place in the work of a checkpoint counts, on the item in version 1 or on the link in version 2, so `pmo upgrade` changes no item for the past. Of a packed version pmo reads the fingerprints first, and opens only the items whose fingerprint differs from the version before.
 
 `--out <file>` names the file. Without it, the file is `pmo.html` next to the store, which `init` adds to `.gitignore`: it is a view for one moment and not a doc of the project.
@@ -330,7 +332,7 @@ Prints the path of the file. pmo never opens it.
 <a id="cli-pmo-render"></a>
 ### ✅ `pmo render`
 
-Writes the docs of the project that have readers outside the work: the docs the preset makes from the items of a kind for the designs and the screens, and one file for each `doc` or `page` item. The docs of the plan (goals, features, roadmap, releases, issues and decisions) are not written: the developers read the plan with `pmo tree`, `pmo list` and `pmo show` and on the dashboard. A project whose store is of version 2 may ask for one with `pmo docs --write`, and it is then written as the others are. *Docs* below says where each one goes. Each doc starts with a comment that says it is generated and must not be edited. A reference in a body becomes the title and link of the item, or its title and ID with no link when the item is in the plan, since no file holds it. It has no number, so an item added before that one leaves the doc as it is. Prints one line for each file it wrote, left unchanged or removed.
+Writes the docs of the project that have readers outside the work: the docs the preset makes from the items of a kind for the designs and the screens, and one file for each `doc` or `page` item. The docs of the plan (goals, features, roadmap, releases, issues, decisions and user stories) are not written: the developers read the plan with `pmo tree`, `pmo list` and `pmo show` and on the dashboard. A project whose store is of version 2 may ask for one with `pmo docs --write`, and it is then written as the others are. *Docs* below says where each one goes. Each doc starts with a comment that says it is generated and must not be edited. A reference in a body becomes the title and link of the item, or its title and ID with no link when the item is in the plan, since no file holds it. It has no number, so an item added before that one leaves the doc as it is. Prints one line for each file it wrote, left unchanged or removed.
 
 `--check` writes nothing, prints each doc that is out of date and exits with `4` when there is one.
 
@@ -369,6 +371,20 @@ Each flag changes the setting `write` of the store and writes the docs in the sa
 
 It refuses a name that is not a doc of the plan with exit code `2`, and both flags at once. One such name is taken: `--no-write` with a name that the setting holds, which a merge can bring in and `pmo check` names. It takes the name out of the setting and prints `<file>  not written  no doc of the plan`. It refuses a store of version 1, which has no settings, with exit code `1` and a message that names `pmo upgrade`. It refuses to write a doc where a file lies that pmo did not write.
 
+<a id="cli-pmo-uiux"></a>
+### ✅ `pmo uiux`
+
+Lists the design references and prototype folder. JSON gives `base` as an array and includes `prototype_dir` when set.
+
+| Flag | Does |
+|---|---|
+| `--base <file>` | adds a design reference file (repeatable) |
+| `--no-base <file>` | removes a design reference file (repeatable) |
+| `--prototype-dir <dir>` | sets the prototype folder |
+| `--no-prototype-dir` | clears the prototype folder |
+
+Paths are relative to the working folder and must lie under the store. A reference being added must be an existing regular file. The prototype folder being set must be an existing directory. The command accepts each reference path once per call and one of the two prototype folder flags. Changes are applied together and require version 2.
+
 <a id="cli-pmo-check"></a>
 ### ✅ `pmo check`
 
@@ -387,6 +403,9 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 - an item is delivered by more than one non-away checkpoint in the same module
 - a feature is being built, and a screen that draws it has no picked option
 - a file that hangs on an item is missing
+- a configured design reference or prototype folder is missing
+- an HTML file in the prototype folder is unattached. The check skips `assets` directories, `index.html` files and configured design references
+- an open top-level screen has no incoming `leads-to` link and no `entry` tag. This applies only in modules or at the root where a screen already has an outgoing `leads-to` link
 - a body links to a file, or shows one, that is missing. A path in a body is read from the folder of the doc that the item is written in, as the doc and the dashboard read it, so a link breaks when its item moves to a doc in another folder. Addresses on the web, places in the same doc and links inside code are not looked at
 - a body links to a `#fragment` anchor in the same doc or a relative Markdown file that matches no heading or anchor there
 - git holds the store as unmerged. The reminder gives how many conflicts are left and the items they are in, and says that `pmo conflicts` lists them. A store that is unmerged can still be read and changed, so this is a reminder and not a problem
@@ -536,7 +555,8 @@ One preset is built in. It is data in one place of the code, and no command read
 | `task` | any item but a `module`, a `doc` or a `section` | a status | none yet |
 | `decision` | a `module`, or nothing | | none: part of the plan |
 | `design` | a `module`, or nothing | | `DESIGNS.md` |
-| `screen` | a `module`, or nothing | a status | `UIUX.md` |
+| `screen` | a `screen`, to 2 levels, a `module`, or nothing | a status and optional class | `UIUX.md` |
+| `story` | a `module`, or nothing | a status | none by default (optional `STORIES.md`) |
 
 A kind with no status takes none, and a kind with a `path` needs one. `set` takes `path=<value>` for those kinds.
 
@@ -559,6 +579,7 @@ What the less common kinds are for:
 | `priority` | `P0` · `P1` · `P2` · `P3` | every kind with a status |
 | `class` | `magical` · `must-have` · `good-to-have` · `normal` | `feature` |
 | `class` | `discussion` · `todo` | `issue` |
+| `class` | `screen` · `part` · `menu` · `state` | `screen` |
 | `class` | `verdict` · `benchmark` · `comparison` · `threshold` · `constraint` · `measure` | `eval` |
 | `target` | what the eval must come to, in one line | `eval` |
 | `value` | what it came to when it was last run, in one line | `eval` |
@@ -567,7 +588,7 @@ What the less common kinds are for:
 | `file` | the path of a file that hangs on the item | every kind |
 | `effort` | `S` · `M` · `L` · `XL` | every kind with a status |
 | `tag` | any label that follows the rules of an ID | every kind |
-| `on` | standing target kinds (`feature`, `issue`, `bug`, `task`, `screen`, `checkpoint`, `milestone`, `release`) | `taskset` |
+| `on` | standing target kinds (`feature`, `issue`, `bug`, `task`, `screen`, `story`, `checkpoint`, `milestone`, `release`) | `taskset` |
 
 The class is the type of a feature: a `magical` one is why people choose the product, the product does not hold without a `must-have`, a `good-to-have` makes it better, and the rest is `normal`, which is also what a feature with no class counts as. The class of an issue says who it waits for: a `discussion` needs a word from a person, and a `todo` is work for an agent, which is also what an issue with no class counts as. A `bug` is a kind of its own. The class of an eval says who or what judges it: a person gives a `verdict`, a `benchmark` is a score on a task set, a `comparison` stands against another tool or model, a `threshold` is a limit on a number, a `constraint` holds always, and a `measure` is recorded with no target. None of the fields is required.
 
@@ -577,7 +598,7 @@ The class is the type of a feature: a `magical` one is why people choose the pro
 - **A module is a unit of management**: a part of the project with its own features, roadmap and issues. An item belongs to the module it sits under, directly or through its parents, and to none when it sits under none. `pmo move <id> --in <module>` moves it to another one. A link or a reference may point at any item of any module.
 - **Each module has its own docs.** The docs of a module, such as its `DESIGNS.md`, are written into the folder at its `path`. Those of the items under no module are written next to the store. Numbers start again in each module.
 - **A doc with no item is not written.** The command that removes the last item of a doc, or that changes a `path`, also removes the file it leaves behind.
-- **The docs of the plan are not written.** `GOALS.md`, `FEATURES.md`, `ROADMAP.md`, `RELEASES.md`, `ISSUES.md` and `DECISIONS.md`, next to the store and in each module, are products of the store that nobody reads as files: the developers read the plan on the dashboard and with `pmo tree`, `pmo list` and `pmo show`. In a store of version 2 the setting `write` asks for one of them as a file, and `pmo docs --write` sets it; it is then written next to the store and in each module, like the docs above. A file of one of these names that an older pmo wrote, and that the project does not ask for, is removed by `render` and by every command that writes the docs, and only if it starts with the comment of a generated doc.
+- **The docs of the plan are not written.** `GOALS.md`, `FEATURES.md`, `ROADMAP.md`, `RELEASES.md`, `ISSUES.md`, `DECISIONS.md` and `STORIES.md`, next to the store and in each module, are products of the store that nobody reads as files: the developers read the plan on the dashboard and with `pmo tree`, `pmo list` and `pmo show`. In a store of version 2 the setting `write` asks for one of them as a file, and `pmo docs --write` sets it; it is then written next to the store and in each module, like the docs above. A file of one of these names that an older pmo wrote, and that the project does not ask for, is removed by `render` and by every command that writes the docs, and only if it starts with the comment of a generated doc.
 - **A `doc` item is a doc someone wrote**: its title is the heading of level 1, its body is the text under it, and each `section` under it is a heading with its own body, one level deeper for each level of nesting. A section shows no ID line and no status. It carries an anchor with its ID, so a reference can point at it.
 - **An anchor stands above its heading**, so that a jump on a GitHub page shows the heading under the bar that GitHub keeps on top.
 - **A `page` is a doc with no title heading**, such as a README that opens with a banner. Its title is its name in a list and is not written. Its body comes first, and its sections start at level 2.
@@ -587,7 +608,7 @@ The class is the type of a feature: a `magical` one is why people choose the pro
 - **A title, a summary and a proof are text.** What looks like Markdown in them is shown as it was typed, and a part between backticks is code. The title of a `doc` or a `section` is Markdown, as its body is.
 - **The summary of `DESIGNS.md` stands by tag**, once an item there has one: each item under its first tag, and those with no tag last.
 - **A reference becomes a link** from the doc it is written in to the doc that holds the target, as a relative path: `[[one-level]]` in `docs/app/PROPOSAL.md` becomes `[Checkpoints have one level](DESIGNS.md#one-level)` when that design is in the same module, and `[Checkpoints have one level](../../DESIGNS.md#one-level)` when it is under none. A reference to a section shows the section's title, and one to a doc shows the doc's title. A reference to an item of a doc of the plan that is not written, or to a task, shows its title and its ID with no link, such as ``Push back (`push-back`)``, since no file holds it. A bullet in a list of links follows the same rule.
-- **Two docs never share a file.** A `path` that another item holds, or that a doc of the preset would use, is refused, and so is the name of a doc of the plan, which pmo writes only when the project asks for it. Two paths that differ only in case count as one.
+- **Two docs never share a file.** A `path` that another item holds, or that a doc of the preset would use, is refused, and so is the name of a doc of the plan, which pmo writes only when the project asks for it. Two paths that differ only in case count as one. An existing doc can keep the path `STORIES.md` while the story plan doc is off.
 
 | Status | Mark | Means |
 |---|---|---|
@@ -616,9 +637,12 @@ Any status may follow any other. Priorities are `P0` to `P3`.
 | `blocks` | any item | any item | `blocked-by` |
 | `shapes` | `decision` | any item | `shaped-by` |
 | `replaces` | `decision` · `design` | `decision` · `design` | `replaced-by` |
-| `draws` | `screen` | `feature` | `drawn-by` |
-| `must-pass` | `feature` · `issue` · `bug` · `task` · `screen` · `checkpoint` · `milestone` · `release` | `eval` · `taskset` | `must-pass-for` |
-| `watches` | `feature` · `issue` · `bug` · `task` · `screen` · `checkpoint` · `milestone` · `release` | `eval` · `taskset` | `watched-by` |
+| `draws` | `screen` | `feature` · `story` | `drawn-by` |
+| `covers` | `story` | `feature` · `screen` · `objective` | `covered-by` |
+| `leads-to` | `screen` | `screen` | `reached-from` |
+| `used-in` | `screen` | `screen` | `uses` |
+| `must-pass` | `feature` · `issue` · `bug` · `task` · `screen` · `story` · `checkpoint` · `milestone` · `release` | `eval` · `taskset` | `must-pass-for` |
+| `watches` | `feature` · `issue` · `bug` · `task` · `screen` · `story` · `checkpoint` · `milestone` · `release` | `eval` · `taskset` | `watched-by` |
 | `waits-for` | `milestone` · `release` | `checkpoint` · `milestone` · `release` | `awaited-by` |
 | `checks` | `eval` | any item | `checked-by` |
 | `serves` | `taskset` | `eval` | `runs-on` |

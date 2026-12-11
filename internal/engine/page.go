@@ -45,11 +45,11 @@ func ignorePage(dir, out string) error {
 
 // writePage makes the page and writes it, and says where.
 func (e *Engine) writePage(path, out string) (string, error) {
-	page, err := e.makePage(path)
+	file, err := e.pagePath(filepath.Dir(path), out)
 	if err != nil {
 		return "", err
 	}
-	file, err := e.pagePath(filepath.Dir(path), out)
+	page, err := e.makePage(path, filepath.Dir(file))
 	if err != nil {
 		return "", err
 	}
@@ -63,7 +63,7 @@ func (e *Engine) writePage(path, out string) (string, error) {
 }
 
 // makePage makes the page. The stamp is taken before the store is read, so a change in between leaves a page that counts as behind.
-func (e *Engine) makePage(path string) ([]byte, error) {
+func (e *Engine) makePage(path, outDir string) ([]byte, error) {
 	stamp, err := storeStamp(path)
 	if err != nil {
 		return nil, err
@@ -85,7 +85,7 @@ func (e *Engine) makePage(path string) ([]byte, error) {
 			return nil, fail("i18n %s: %v", rel, err)
 		}
 	}
-	return views.Page(x, e.p, views.PageInput{Project: projectName(dir), Dir: dir, Now: now, Stamp: stamp, Times: readTimes(path, m, now), I18n: i18n})
+	return views.Page(x, e.p, views.PageInput{Project: projectName(dir), Dir: dir, OutDir: outDir, Now: now, Stamp: stamp, Times: readTimes(path, m, now), I18n: i18n})
 }
 
 // readTimes reads from git when each item of the store was added, changed and moved.

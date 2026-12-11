@@ -50,12 +50,48 @@ type Item struct {
 	Scopes   []string // path prefixes this item applies to, relative to the store
 	On       []string // kinds this item stands for by default (e.g. checkpoint, release, feature)
 	Files    []string // pictures and other files that hang on the item, by path
-	Extra    []KV
-	Links    []Link
+	// FileRoles holds the roles of attached files, by path, in version 2.
+	FileRoles map[string]string
+	Extra     []KV
+	Links     []Link
 	// LinkValues holds the values that a link carries, by link, each list sorted by key. Only a store of version 2
 	// has them, and a value of a link that the item does not hold is not written.
 	LinkValues map[Link][]KV
 	Body       string
+}
+
+// FileRole returns the role of a file, or "" when it has none.
+func (it *Item) FileRole(path string) string { return it.FileRoles[path] }
+
+// SetFileRole gives a file its role. An empty role takes it away.
+func (it *Item) SetFileRole(path, role string) {
+	if role == "" {
+		delete(it.FileRoles, path)
+		if len(it.FileRoles) == 0 {
+			it.FileRoles = nil
+		}
+		return
+	}
+	if it.FileRoles == nil {
+		it.FileRoles = map[string]string{}
+	}
+	it.FileRoles[path] = role
+}
+
+// normalizeFields sorts the repeated fields read from a text or packed item.
+func (it *Item) normalizeFields() {
+	it.Was = sortedStrings(it.Was)
+	it.Tags = sortedStrings(it.Tags)
+	it.Scopes = sortedStrings(it.Scopes)
+	it.On = sortedStrings(it.On)
+	it.Files = sortedStrings(it.Files)
+	it.Extra = sortedKVs(it.Extra)
+	it.Links = sortedLinks(it.Links)
+	for file := range it.FileRoles {
+		if _, held := slices.BinarySearch(it.Files, file); !held {
+			it.SetFileRole(file, "")
+		}
+	}
 }
 
 // HasLink reports whether the item holds the link.

@@ -26,6 +26,7 @@ func TestDocsListsEveryDocAndWhyItIsWritten(t *testing.T) {
 		"DECISIONS.md  not written  a doc of the plan\n" +
 		"DESIGNS.md    written      the method writes it\n" +
 		"UIUX.md       written      the method writes it\n" +
+		"STORIES.md    not written  a doc of the plan\n" +
 		"NOTES.md      written      written as a doc  [notes]\n"
 	if got := p.pmoOK("docs"); got != want {
 		t.Errorf("docs:\n%s\nwant:\n%s", got, want)

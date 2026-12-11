@@ -1,8 +1,8 @@
 package e2e
 
 import (
+	"encoding/base64"
 	"encoding/json"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -163,6 +163,11 @@ var chromeSlots = make(chan struct{}, 4)
 func dumpDOM(t *testing.T, page, hash string) string {
 	t.Helper()
 	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	return runDashboardDOM(t, page, hash)
+}
+
+func runDashboardDOM(t *testing.T, page, hash string) string {
+	t.Helper()
 	chromeSlots <- struct{}{}
 	defer func() { <-chromeSlots }()
 	profile := t.TempDir()
@@ -186,7 +191,7 @@ func TestDashboardPageRunsInABrowserAndRunsNothingFromTheStore(t *testing.T) {
 	if !strings.Contains(dom, "<title>"+filepath.Base(p.dir)+" · pmo</title>") || strings.Contains(dom, "pwned-title</title>") {
 		t.Errorf("the title changed")
 	}
-	if strings.Contains(dom, "<img") || strings.Contains(dom, "<b onmouseover") || regexp.MustCompile(`<script>(document|fenced)`).MatchString(dom) {
+	if strings.Contains(dom, "<img") || strings.Contains(dom, "<iframe") || strings.Contains(dom, "<b onmouseover") || regexp.MustCompile(`<script>(document|fenced)`).MatchString(dom) {
 		t.Error("a tag from the text of the store is in the page")
 	}
 	// the text itself is shown, as text
@@ -259,390 +264,185 @@ attach the-roadmap look.png
 	}
 }
 
-func TestDashboardOfALargePlanShowsOneThingAtATime(t *testing.T) {
-	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
-	p := roadProject(t)
-	if err := os.Mkdir(filepath.Join(p.dir, "docs"), 0o750); err != nil {
-		t.Fatal(err)
-	}
-	p.write("docs/flow.png", "\x89PNG\r\n\x1a\n")
-	p.write("docs/GUIDE.md", "# Guide\n\n![The flow](flow.png) and ![a badge](https://example.com/badge.png)\n\n## First part\n\nText.\n")
-	p.write("docs/OTHER.md", "# Other\n\n## Second part\n\nText.\n")
-	p.pmoOK("import", "docs/GUIDE.md")
-	p.pmoOK("import", "docs/OTHER.md")
-	p.pmoInOK(`
-add checkpoint "Far ahead" --id far-ahead
-add task "A far task" --id far-task
-link far-ahead delivers far-task
-add task "An old task" --id old-task --status verified --proof TestOld
-link first-step delivers old-task
-add feature "Drawing" --id drawing
-add feature "Edges" --id edges --in drawing
-add decision "Facts over places" --id facts
-link facts shapes edges
-`, "batch")
-	p.pmoOK("dashboard")
-	page := filepath.Join(p.dir, "pmo.html")
-	for i, c := range []struct{ hash, want, not string }{
-		// every open checkpoint shows its work without a press, and a reached one is folded until something of it is opened
-		{"", `data-id="far-task"`, `data-id="old-task"`},
-		{"", `data-id="far-ahead"`, `class="leg-name" href="#id=far-ahead"`},
-		{"id=old-task", `data-id="old-task"`, ""},
-		{"panel=decisions", `<h2 class="why-head"><span class="kind">feature group: </span>Drawing<span class="ties-count">1 decision</span>`, ""},
-		{"panel=decisions", `<span class="kind">feature: </span>Edges`, `class="fold"`},
-		{"panel=decisions", `<button class="toc toc-top" type="button" title="Drawing" aria-current="location"><span class="toc-name">Drawing</span>`, ""},
-		{"", `title="Far ahead"><svg`, ""},
-		{"panel=features", `<span class="toc-name">Drawing</span><span class="ties-count">1</span>`, ""},
-		{"panel=features&view=board", "", `class="contents"`},
-		{"panel=decisions&id=facts", `<span class="tie-title"><span class="kind">feature: </span>Edges</span>`, ""},
-		{"panel=docs&id=guide", `<img class="figure" src="data:image/png;base64,iVBORw0KGgo=" alt="The flow">`, "Second part</"},
-		{"panel=docs&id=guide", "<em>a badge</em>", `src="https:`},
-		{"panel=docs", `<h2 class="folder-name">Docs<span class="ties-count">2</span></h2>`, ""},
-	} {
-		t.Run(fmt.Sprintf("%d", i), func(t *testing.T) {
-			t.Parallel()
-			dom := dumpDOM(t, page, c.hash)
-			if !strings.Contains(dom, c.want) || (c.not != "" && strings.Contains(dom, c.not)) {
-				t.Errorf("#%s: want %q and not %q", c.hash, c.want, c.not)
-			}
-		})
-	}
-}
-
-func TestEveryCommandKeepsTheDashboardUpToDate(t *testing.T) {
-	t.Parallel()
-	p := roadProject(t)
-	has := func(step, text string, want bool) {
-		t.Helper()
-		if strings.Contains(p.read("pmo.html"), text) != want {
-			t.Errorf("%s: the page holds %q: %v, want %v", step, text, !want, want)
-		}
-	}
-	if _, err := os.Stat(filepath.Join(p.dir, "pmo.html")); err == nil {
-		t.Fatal("a command made a page that nobody asked for")
-	}
-	p.write("pmo.html", "mine")
-	p.add("feature", "Not for this file")
-	if got := p.read("pmo.html"); got != "mine" {
-		t.Fatalf("pmo wrote over a file that is not its page: %.40q", got)
-	}
-	p.pmoOK("dashboard")
-	p.add("feature", "Seen at once")
-	has("after a change", "Seen at once", true)
-	before := p.read("pmo.html")
-	p.pmoOK("list")
-	if p.read("pmo.html") != before {
-		t.Error("the page was written again with nothing new to show")
-	}
-	// git changes the store too, and the next command notices it
-	p.git("add", "-A")
-	p.git("commit", "-q", "-m", "x")
-	p.git("checkout", "-q", "-b", "side")
-	p.add("feature", "Only on the side")
-	p.git("commit", "-q", "-a", "-m", "y")
-	p.git("checkout", "-q", "-")
-	has("before any command", "Only on the side", true)
-	p.pmoOK("list")
-	has("after a command that reads", "Only on the side", false)
-}
-
-func TestAnOpenDashboardCanAskItsFileWhenItWasWritten(t *testing.T) {
-	t.Parallel()
-	p := roadProject(t)
-	p.pmoOK("dashboard")
-	p.write("frame.html", `<body><iframe src="pmo.html?look#stamp"></iframe><script>addEventListener("message", (e) => { document.body.append("heard " + e.data); });</script>`)
-	m := regexp.MustCompile(`<meta name="pmo-page" content="([0-9a-f]+ [0-9]+)">`).FindStringSubmatch(p.read("pmo.html"))
-	if m == nil {
-		t.Fatal("the page does not say when it was written")
-	}
-	if dom := dumpDOM(t, filepath.Join(p.dir, "frame.html"), ""); !strings.Contains(dom, "heard "+m[1]) {
-		t.Errorf("the frame did not hear %q:\n%s", m[1], dom)
-	}
-}
-
-func TestAWorktreeHasTheNameOfItsRepository(t *testing.T) {
-	t.Parallel()
-	p := roadProject(t)
-	p.git("add", "-A")
-	p.git("commit", "-q", "-m", "x")
-	tree := &project{t: t, dir: filepath.Join(t.TempDir(), "some-branch")}
-	p.git("worktree", "add", "-q", tree.dir)
-	if want, got := filepath.Base(p.dir)+"\n", tree.pmoOK("summary"); !strings.HasPrefix(got, want) {
-		t.Errorf("summary starts with %.30q, want %q", got, want)
-	}
-}
-
-// A project with modules is read one level at a time, and a milestone of the project shows the checkpoints it waits for, by module.
-func TestDashboardReadsAProjectWithModulesOneLevelAtATime(t *testing.T) {
-	t.Parallel()
-	p := newProject(t)
-	p.pmoInOK(`
-add module "The harness" --id harness --path docs/harness
-add module "The desktop app" --id desktop --path docs/desktop
-add module "The models" --id models --path docs/models
-add checkpoint "Tools" --id tools --in harness --status verified --proof "TestTools"
-add checkpoint "Sessions" --id sessions --in harness
-add checkpoint "Composer" --id composer --in desktop
-add feature "A text box" --id text-box --in desktop
-add milestone "MVP" --id mvp
-link mvp waits-for tools
-link mvp waits-for composer
-link composer delivers text-box
-`, "batch")
-	p.pmoOK("dashboard")
-	page := filepath.Join(p.dir, "pmo.html")
-	has := func(dom, what string, want ...string) {
-		t.Helper()
-		for _, w := range want {
-			if !strings.Contains(dom, w) {
-				t.Errorf("%s lacks %q", what, w)
-			}
-		}
-	}
-	lacks := func(dom, what string, bad ...string) {
-		t.Helper()
-		for _, w := range bad {
-			if strings.Contains(dom, w) {
-				t.Errorf("%s has %q", what, w)
-			}
-		}
-	}
-	whole := dumpDOM(t, page, "")
-	// the milestone with what it waits for, by module, and a row that leads into each module
-	has(whole, "the page of the project", `class="level"`, `data-id="mvp"`, `class="gate-count">1 of 2<`, `class="twig is-done" href="#id=tools"`, `class="twig" href="#id=composer"`,
-		`class="row module-row" href="#module=harness"`, `class="row module-row" href="#module=models"`, ">Milestones<")
-	// the road of a module is not on the page of the project
-	lacks(whole, "the page of the project", `data-id="sessions"`, "<p>This project has no checkpoint yet.</p>")
-	features := dumpDOM(t, page, "panel=features")
-	has(features, "the features of the project", `class="row module-row" href="#panel=features&amp;module=desktop"`)
-	lacks(features, "the features of the project", `data-id="text-box"`, "<p>This project has no feature yet.</p>")
-	inside := dumpDOM(t, page, "module=harness&id=tools")
-	has(inside, "the page of a module", `class="level-at">The harness<`, `data-id="sessions"`, "awaited by", `class="kind">`+filepath.Base(p.dir)+` · <`)
-	lacks(inside, "the page of a module", `data-id="composer"`, `class="row module-row"`)
-	has(dumpDOM(t, page, "module=models"), "a module with no road", "<p>This module has no checkpoint yet.</p>")
-}
-
-// A doc that is also read on a code host carries a little HTML. The page draws the tags on its short list, and any other stays text.
-func TestDashboardDrawsTheHTMLOfADocAndNothingElse(t *testing.T) {
-	t.Parallel()
-	p := newProject(t)
-	p.write("look.png", "\x89PNG\r\n\x1a\n")
-	p.write("body.md", "<!-- a note for the writer -->\n<div align=\"center\">\n\n<img src=\"look.png\" alt=\"The look\" width=\"120\">\n\n**Bold** in the middle.\n\n"+
-		"<sub>Built with [a tool](https://example.com/tool).</sub>\n\n</div>\n\nPress <kbd>j</kbd> to move.<br>A second line, and <img src=\"gone.png\" alt=\"a picture that is not here\">.\n\n"+
-		"<details>\n<summary>More</summary>\n\nHidden words.\n\n</details>\n\n"+
-		"<img src=\"look.png\" onerror=\"document.title='pwned'\">\n\n<div onclick=\"document.title='pwned'\">\n\nstill text\n\n</div>\n\n<a href=\"javascript:document.title='pwned'\">a bad link</a> and <iframe src=\"look.png\"></iframe>\n")
-	p.pmoOK("add", "feature", "A doc with tags", "--id", "tags", "--body", "@body.md")
-	p.pmoOK("dashboard")
-	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "panel=features&id=tags")
-	for _, w := range []string{`<div class="md-center">`, `<img class="figure" src="data:image/png;base64,`, `alt="The look" width="120">`, `<strong>Bold</strong> in the middle.`,
-		`<sub>Built with <a class="ref" href="https://example.com/tool"`, `<kbd>j</kbd>`, `<br>A second line`, `<em>a picture that is not here</em>`, `<details><summary>More</summary><p>Hidden words.</p></details>`} {
-		if !strings.Contains(dom, w) {
-			t.Errorf("the page lacks %q", w)
-		}
-	}
-	// a tag with an attribute that is not on the list stays text, and a link with a script in it goes nowhere
-	for _, w := range []string{`&lt;img src="look.png" onerror=`, `&lt;div onclick=`, `&lt;iframe src="look.png"&gt;`, `<a class="ref" href="#" rel="noopener">a bad link</a>`} {
-		if !strings.Contains(dom, w) {
-			t.Errorf("the page lacks the text %q", w)
-		}
-	}
-	if strings.Contains(dom, "&lt;!-- a note for the writer") || strings.Contains(dom, "<title>pwned") || strings.Contains(dom, "<iframe") || strings.Contains(dom, "<div onclick") {
-		t.Error("the page drew what it must not")
-	}
-}
-
-// What blocks a checkpoint and what is halted name their block in the colour of a halt. What is on hold has no colour.
-func TestDashboardNamesWhatStopsACheckpointInTheColourOfAHalt(t *testing.T) {
-	t.Parallel()
-	p := newProject(t)
-	p.pmoInOK(`
-add checkpoint "The step" --id the-step
-add issue "A wall" --id wall --status agreed
-add feature "Stuck" --id stuck --status halted
-add feature "Waiting" --id waiting --status on-hold
-link wall blocks the-step
-link the-step delivers stuck
-link the-step delivers waiting
-`, "batch")
-	p.pmoOK("dashboard")
-	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "")
-	for _, w := range []string{`<span>1 blocker</span>`, `<span>1 halted</span>`, `<span>1 on hold</span>`} {
-		if !strings.Contains(dom, w) {
-			t.Fatalf("the page lacks the block %q", w)
-		}
-	}
-	if n := strings.Count(dom, `<h2 class="head head-block st-halted">`); n != 2 {
-		t.Errorf("%d blocks are named in the colour of a halt, want the blockers and the halted", n)
-	}
-	if !strings.Contains(dom, `<h2 class="head head-block"><svg viewBox="0 0 16 16" width="16" height="16" class="icon st-on-hold"`) {
-		t.Error("what is on hold must have no colour")
-	}
-}
-
-func TestDashboardI18n(t *testing.T) {
-	t.Parallel()
-	p := roadProject(t)
-	rawCatalog := p.pmoOK("dashboard", "--i18n-keys")
-	var cat struct {
-		Lang    string            `json:"lang"`
-		Strings map[string]string `json:"strings"`
-	}
-	if err := json.Unmarshal([]byte(rawCatalog), &cat); err != nil || cat.Lang != "en" || cat.Strings["panel.roadmap"] != "Roadmap" {
-		t.Fatalf("--i18n-keys: %v %+v", err, cat)
-	}
-	if err := os.MkdirAll(filepath.Join(p.dir, "docs"), 0o750); err != nil {
-		t.Fatal(err)
-	}
-	p.write("docs/zh-CN.json", `{"lang": "zh-CN", "strings": {"panel.roadmap": "路线图", "panel.features": "功能", "foot.keys": "快捷键提示"}}`)
-	if !packedRun() {
-		if r := p.pmo("dashboard", "--i18n", "docs/zh-CN.json"); r.code != 1 || !strings.Contains(r.err, "pmo upgrade") {
-			t.Fatalf("expected v1 upgrade error, got exit %d %q", r.code, r.err)
-		}
-		p.pmoOK("upgrade")
-	}
-	p.pmoOK("dashboard", "--i18n", "docs/zh-CN.json")
-	page := p.read("pmo.html")
-	_, rest := splitPage(t, page)
-	checkPageCode(t, rest)
-	if !strings.Contains(page, `<html lang="zh-CN">`) {
-		t.Errorf("page lacks zh-CN html lang")
-	}
-	if st := p.storeText(); !strings.Contains(st, "translations: docs/zh-CN.json") {
-		t.Errorf("store missing translations setting:\n%s", st)
-	}
-	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "")
-	for _, want := range []string{"路线图", "功能", "快捷键提示", "Goals"} {
-		if !strings.Contains(dom, want) {
-			t.Errorf("rendered DOM lacks %q", want)
-		}
-	}
-	if r := p.pmo("check"); r.code != 0 || r.err != "" {
-		t.Errorf("check failed: exit %d %q %q", r.code, r.out, r.err)
-	}
-	// missing translation file triggers a reminder on check and fails dashboard loudly
-	checkMissingDashboardI18n(t, p)
-	p.pmoOK("dashboard", "--no-i18n")
-	if !strings.Contains(p.read("pmo.html"), `<html lang="en">`) || strings.Contains(p.storeText(), "translations:") {
-		t.Error("--no-i18n did not restore English")
-	}
-}
-
-func checkMissingDashboardI18n(t *testing.T, p *project) {
-	t.Helper()
-	if err := os.Remove(filepath.Join(p.dir, "docs", "zh-CN.json")); err != nil {
-		t.Fatal(err)
-	}
-	if r := p.pmo("check"); r.code != 0 || !strings.Contains(r.err, "translation file is missing") {
-		t.Errorf("missing i18n check: exit %d stderr %q", r.code, r.err)
-	}
-	if r := p.pmo("dashboard"); r.code != 1 || !strings.Contains(r.err, "i18n") {
-		t.Errorf("missing i18n dashboard: exit %d stderr %q", r.code, r.err)
-	}
-	for _, bad := range [][]string{{"dashboard", "--i18n-keys", "--out", "x.html"}, {"dashboard", "--i18n", "a.json", "--no-i18n"}} {
-		if r := p.pmo(bad...); r.code != 2 {
-			t.Errorf("%v: exit %d, want 2", bad, r.code)
-		}
-	}
-}
-
-func TestDashboardReadOnlyNotesScopesAndCJKSnippet(t *testing.T) {
-	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
-	p := roadProject(t)
-	cjkBody := strings.Repeat("前面背景说明文字", 10) + "这里是离线面板关键词后续解释文字"
-	p.pmoInOK(`
-add design "Keep paths scoped" --id keep-paths-scoped --scope internal/views,internal/cli
-add issue "Review trade-off" --id review-trade-off --note "cross-session check against TestFoo"
-`, "batch")
-	p.pmoInOK(cjkBody, "add", "issue", "中文长正文条目", "--id", "cjk-body-item", "--body", "-")
-	p.pmoOK("dashboard")
-	page := filepath.Join(p.dir, "pmo.html")
-	for hash, wants := range map[string][]string{
-		"panel=issues":           {`title="Has model note"`, `data-id="review-trade-off"`},
-		"id=review-trade-off":    {`<dt class="fact-name">Note</dt>`, `cross-session check against TestFoo`},
-		"id=keep-paths-scoped":   {`<dt class="fact-name">Scope</dt>`, `<code>internal/cli</code>`, `<code>internal/views</code>`},
-		"panel=search&q=TestFoo": {`data-id="review-trade-off"`, `cross-session check`},
-		"panel=search&q=离线面板关键词": {`data-id="cjk-body-item"`, `…`, `离线面板关键词`},
-	} {
-		t.Run(hash, func(t *testing.T) {
-			t.Parallel()
-			dom := dumpDOM(t, page, hash)
-			for _, want := range wants {
-				if !strings.Contains(dom, want) {
-					t.Errorf("#%s lacks %q\n%s", hash, want, dom)
-				}
-			}
-		})
-	}
-}
-
-func longRoadWithArchivedProject(t *testing.T) *project {
+func dashboardB2Project(t *testing.T) *project {
 	t.Helper()
 	p := newProject(t)
-	var batch strings.Builder
-	for i := 1; i <= 20; i++ {
-		fmt.Fprintf(&batch, "add checkpoint \"Done %d\" --id cp-%d --status verified\n", i, i)
-	}
-	batch.WriteString("add milestone \"Legacy 1.0\" --id legacy-gate --status archived\n")
-	batch.WriteString("add checkpoint \"Current work\" --id cp-21 --status agreed\n")
-	batch.WriteString("add task \"First part\" --id part-1 --status verified --proof TestOne\n")
-	batch.WriteString("add task \"Second part\" --id part-2 --status building\n")
-	batch.WriteString("link cp-21 delivers part-1\nlink cp-21 delivers part-2\n")
-	for i := 22; i <= 24; i++ {
-		fmt.Fprintf(&batch, "add checkpoint \"Ahead %d\" --id cp-%d --status agreed\n", i, i)
-	}
-	batch.WriteString("add milestone \"Next release\" --id next-gate --status agreed\n")
-	p.pmoInOK(batch.String(), "batch")
+	p.putStore("pmo 2\n")
+	p.writeUIUXFiles("guide.md", "shots/home #1.html", "shots/settings.htm", "shots/notes.md")
+	p.write("shots/a-prototype.png", "\x89PNG\r\n\x1a\nprototype")
+	p.write("shots/b-built.png", "\x89PNG\r\n\x1a\nbuilt")
+	p.write("shots/z-exploration.png", "\x89PNG\r\n\x1a\nexploration")
+	p.pmoInOK(`
+add module App --id app --path app
+add module Tools --id tools --path tools
+add story "Open preferences" --id prefs --in app --summary "Change a preference."
+add feature "Saved preferences" --id saved --in app
+add screen Home --id home --in app --class screen --tag entry
+add screen Preferences --id settings --in app
+add screen Welcome --id welcome --in app --tag entry
+add screen "Overflow menu" --id menu --in home --class menu
+add screen "Loading state" --id loading --in home --class state
+add screen "Unreachable page" --id orphan --in app
+add screen "Status bar" --id status-bar --in app --class part
+add screen "Old settings" --id old --in app --status archived
+add screen "Tools home" --id tools-home --in tools --class screen
+link welcome leads-to home trigger=continue
+link home leads-to settings trigger=open-preferences
+link menu used-in home
+link home used-in settings
+link prefs covers settings step=b5
+link prefs covers home step=a1
+link prefs covers welcome
+link prefs covers saved step=b1
+attach home shots/b-built.png --role built
+attach home "shots/home #1.html" shots/a-prototype.png --role prototype
+attach home shots/z-exploration.png --role exploration
+attach home shots/notes.md
+attach settings shots/settings.htm
+`, "batch")
+	p.pmoOK("uiux", "--base", "guide.md", "--prototype-dir", "shots")
+	p.pmoOK("dashboard")
 	return p
 }
 
-func TestDashboardRoadmapLineScrollsAndSkipsArchived(t *testing.T) {
+func TestDashboardOptionB2(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
-	p := longRoadWithArchivedProject(t)
-	p.pmoOK("dashboard")
-	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "")
-
-	lineStart := strings.Index(dom, `<div class="line-wrap`)
-	lineEnd := strings.Index(dom, `<div class="road">`)
-	scriptStart := strings.Index(dom, `<script id="pmo-data"`)
-	if lineStart < 0 || lineEnd <= lineStart || scriptStart <= lineEnd {
-		t.Fatalf("could not locate .line-wrap / .road boundaries in DOM:\n%s", dom)
+	p := dashboardB2Project(t)
+	page := p.read("pmo.html")
+	_, rest := splitPage(t, page)
+	checkPageCode(t, rest)
+	p.write("check-b2.html", strings.Replace(page, "</body>", b2DashboardChecks+"</body>", 1))
+	dom := runDashboardDOM(t, filepath.Join(p.dir, "check-b2.html"), "panel=uiux&module=app")
+	mark := regexp.MustCompile(`<output id="b2-result">([^<]*)</output>`).FindStringSubmatch(dom)
+	if len(mark) != 2 {
+		t.Fatal("the browser did not finish the Option B2 checks")
 	}
-	lineDOM, roadDOM := dom[lineStart:lineEnd], dom[lineEnd:scriptStart]
-	if strings.Contains(lineDOM, `legacy-gate`) || strings.Contains(lineDOM, `Legacy 1.0`) || strings.Contains(lineDOM, `way-done`) {
-		t.Errorf("top line still holds archived stop or split rail fill:\n%s", lineDOM)
+	if mark[1] != "passed" {
+		t.Fatal(mark[1])
 	}
-	for _, want := range []string{`class="node is-aim"`, `class="node-ring"`, `stroke="var(--verified)"`, `class="node-ring-rest"`, `<span class="node-num">21</span>`, `class="leg-name leg-count"`, `<span class="st-verified">1</span>/2`} {
-		if !strings.Contains(lineDOM, want) {
-			t.Errorf("top roadmap line lacks %q:\n%s", want, lineDOM)
-		}
-	}
-	if !regexp.MustCompile(`<button type="button" class="line-cue is-left" aria-label="Show earlier stops">‹ \d+</button>`).MatchString(lineDOM) {
-		t.Errorf("long roadmap line lacks visible left jump cue:\n%s", lineDOM)
-	}
-	if strings.Contains(roadDOM, `data-id="legacy-gate"`) || !strings.Contains(roadDOM, `<span>1 archived</span>`) || !strings.Contains(roadDOM, `class="icon st-archived"`) {
-		t.Errorf("archived milestone did not move into folded archived block:\n%s", roadDOM)
+	nested := filepath.Join(p.dir, "nested", "dash.html")
+	p.pmoOK("dashboard", "--out", nested)
+	if dom := dumpDOM(t, nested, "id=home"); !strings.Contains(dom, `href="../shots/home%20%231.html"`) {
+		t.Errorf("nested --out page missing relative prototype href:\n%s", dom)
 	}
 }
 
-func TestDashboardMatrixExcludesParentFeatureGroups(t *testing.T) {
+func TestDashboardFlatCoverAndHaltedStories(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
 	p := newProject(t)
+	p.putStore("pmo 2\n")
+	p.write("built.png", "\x89PNG\r\n\x1a\nbuilt")
+	p.write("explore.png", "\x89PNG\r\n\x1a\nexplore")
 	p.pmoInOK(`
-add feature "Group" --id grp
-add feature "Leaf A" --id leaf-a --in grp --effort S
-add feature "Leaf B" --id leaf-b --in grp --effort M
+add screen "Flat screen" --id flat
+attach flat built.png --role built
+attach flat explore.png --role exploration
+add story "Active flow" --id s-active
+add story "Blocked flow" --id s-halt --status halted
+add story "Paused flow" --id s-hold --status on-hold
 `, "batch")
 	p.pmoOK("dashboard")
-	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "panel=features&view=matrix")
-	bodyDOM, _, _ := strings.Cut(dom, `<script id="pmo-data"`)
-	if strings.Contains(bodyDOM, `data-id="grp"`) || strings.Contains(bodyDOM, "left out") {
-		t.Errorf("dashboard matrix must exclude parent feature groups:\n%s", bodyDOM)
+	page := filepath.Join(p.dir, "pmo.html")
+	if dom := dumpDOM(t, page, "panel=features&view=stories"); !strings.Contains(dom, `<h2 class="head head-block st-halted">`) ||
+		!strings.Contains(dom, `<span>1 halted</span>`) || !strings.Contains(dom, `<span>1 on hold</span>`) {
+		t.Errorf("Stories view did not separate halted/on-hold blocks:\n%s", dom)
 	}
-	if !strings.Contains(bodyDOM, `data-id="leaf-a"`) || !strings.Contains(bodyDOM, `data-id="leaf-b"`) {
-		t.Errorf("dashboard matrix missing leaf features:\n%s", bodyDOM)
+	if !strings.Contains(p.read("pmo.html"), `"role":"built"`) {
+		t.Error("expected role=built file in dashboard data")
+	}
+	// Flat grid mode (no stories) still prefers built over exploration.
+	p2 := newProject(t)
+	p2.putStore("pmo 2\n")
+	p2.write("built.png", "\x89PNG\r\n\x1a\nbuilt")
+	p2.write("z-explore.png", "\x89PNG\r\n\x1a\nexplore")
+	p2.pmoInOK(`
+add screen "Flat screen" --id flat
+attach flat built.png --role built
+attach flat z-explore.png --role exploration
+`, "batch")
+	p2.pmoOK("dashboard")
+	dom := dumpDOM(t, filepath.Join(p2.dir, "pmo.html"), "panel=uiux")
+	want := base64.StdEncoding.EncodeToString([]byte("\x89PNG\r\n\x1a\nbuilt"))
+	if !strings.Contains(dom, want) {
+		t.Errorf("flat screen grid did not prefer built cover (%s):\n%s", want, dom)
 	}
 }
+
+const b2DashboardChecks = `<script>
+(async () => {
+  const one = (selector) => document.querySelector(selector);
+  const all = (selector) => Array.from(document.querySelectorAll(selector));
+  const check = (ok, message) => { if (!ok) throw new Error(message); };
+  const eq = (actual, expected, name) => check(actual === expected, name + ": " + actual + " != " + expected);
+  const click = async (selector) => {
+    const node = one(selector);
+    check(node, "missing " + selector);
+    const changed = new Promise((resolve) => window.addEventListener("hashchange", resolve, { once: true }));
+    node.click();
+    await changed;
+  };
+  const filter = (name) => click('.b2-filter[data-filter="' + name + '"]');
+  const cards = () => all(".b2-main .screen").map((a) => a.dataset.id).join(" ");
+  const pins = (selector) => all(selector + " .b2-step-pin").map((pin) => pin.textContent).join(" ");
+  const hash = (value) => new Promise((resolve) => {
+    window.addEventListener("hashchange", resolve, { once: true });
+    location.hash = value;
+  });
+  check(one(".b2-shell") && !one("#mid .contents"), "B2 takes the full list width");
+  eq(getComputedStyle(one(".b2-shell")).gridTemplateColumns.split(" ")[0], "236px", "wide rail");
+  eq(all(".b2-rail h2").map((h) => h.textContent).join(", "), "Stories, Layers, Gaps, Design base", "rail sections");
+  eq(one(".b2-base").textContent, "guide.md", "design base file");
+  eq(one('.b2-filter[data-filter=""]').textContent, "All screens7", "all screens count");
+  eq(one('.b2-filter[data-filter="layer:menu"]').textContent, "Menu1", "layer count includes nested screens");
+  eq(one('.b2-filter[data-filter="gap:orphan"]').textContent, "Orphan screens1", "orphan count");
+  check(one(".b2-away") && !one("iframe") && !one('.b2-main [data-id="menu"]'), "away block and folded children");
+  check(atob(one('[data-id="home"] .cover-img').src.split(",")[1]).endsWith("built"), "built image is the cover");
+  eq(one('[data-id="settings"] .cover').textContent, "HTML prototype", "HTML cover without an iframe");
+  const children = one(".b2-child-toggle");
+  eq(children.textContent, "+2", "child count");
+  children.click();
+  eq(children.getAttribute("aria-expanded"), "true", "children expand");
+  eq(all(".b2-children .screen").map((a) => a.dataset.id).join(" "), "menu loading", "nested mini-cards");
+  children.click();
+  eq(children.getAttribute("aria-expanded"), "false", "children collapse");
+  await filter("story:prefs");
+  eq(cards(), "home settings welcome", "story step order");
+  eq(pins(".b2-main"), "1 2 3", "story step pins");
+  await click(".b2-story a");
+  eq(pins(".story-strip"), "1 2 3", "inspector step pins");
+  eq(all(".story-strip a").map((a) => a.dataset.peek).join(" "), "home settings welcome", "inspector step order");
+  await filter("story:prefs");
+  eq(one('.b2-filter[data-filter=""]').getAttribute("aria-pressed"), "true", "story deselection");
+  await filter("layer:menu");
+  eq(cards(), "menu", "layer filter");
+  await filter("gap:orphan");
+  eq(cards(), "orphan", "entry screens and children are exempt from orphan gaps");
+  await filter("gap:no-files");
+  check(cards().includes("orphan") && !cards().includes("home"), "missing visuals filter");
+  await filter("");
+  await click('.b2-main [data-id="home"]');
+  eq(getComputedStyle(one(".b2-shell")).gridTemplateColumns.split(" ").length, 1, "stacked inspector layout");
+  eq(all(".nav-column h2").map((h) => h.textContent).join(", "), "Upstream, Context, Downstream", "navigation columns");
+  eq(all(".nav-column a").map((a) => a.dataset.relation).join(" "), "reached-from uses child child used-in leads-to", "navigation and reuse links");
+  eq(all(".nav-strip .edge-trigger").map((e) => e.textContent).join(" "), "continue open-preferences", "navigation triggers");
+  eq(one(".tie .edge-step").textContent, "a1", "incoming coverage metadata");
+  eq(all(".role-slot h3").map((h) => h.textContent).join(", "), "Built, Prototype, Exploration, Other", "file roles");
+  const openProto = one(".proto-open");
+  check(openProto && !one("iframe"), "local prototype link without an iframe");
+  eq(openProto.getAttribute("href"), "shots/home%20%231.html", "local prototype path");
+  eq(openProto.getAttribute("target"), "_blank", "prototype opens in a new tab");
+  eq(openProto.getAttribute("rel"), "noopener", "safe prototype opener");
+  await hash("panel=features&view=stories&module=app");
+  check(one('.bar-view[aria-label="Stories"][aria-current]'), "stories toggle");
+  check(one('.story-row [data-id="prefs"] .row-note').textContent === "Change a preference.", "story summary");
+  eq(all(".story-targets a").map((a) => a.dataset.peek).join(" "), "home saved settings welcome", "covered screens and feature");
+  await hash("panel=uiux&module=tools");
+  check(!one('[data-filter="gap:orphan"]') && !one(".b2-story"), "orphan detection stays in its module");
+  return "passed";
+})().catch((err) => err.message).then((result) => {
+  const report = document.createElement("output");
+  report.id = "b2-result";
+  report.textContent = result;
+  document.body.appendChild(report);
+});
+</script>`

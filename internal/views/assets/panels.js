@@ -58,10 +58,35 @@
     const open = all.filter(isOpen), base = tp("features.verified", all.length, "{done} of {n} feature is verified.", "{done} of {n} features are verified.", { done: verified(all) });
     return open.length ? base + " " + tp("features.open", open.length, "{n} is open: {stages}.", "{n} are open: {stages}.", { stages: byStage(open) }) : base;
   }
+  function storyRow(it) {
+    const covered = PMO.coverEdges(it).map((e) => e.item).filter((dst) => dst.kind === "screen" || dst.kind === "feature");
+    return h("div", { class: "story-row" }, row(it, { note: it.summary }), covered.length ? h("div", { class: "story-targets" }, covered.map((dst) =>
+      h("a", { class: "b2-chip", href: PMO.hashFor({ id: dst.id }), "data-peek": dst.id }, PMO.moduleWord(dst), PMO.kindWord(dst), PMO.ticks(dst.title)))) : null);
+  }
+  function stories(root, items, views) {
+    bar(root, views, true);
+    const shown = items.filter((it) => !PMO.openOnly() || isOpen(it));
+    if (!shown.length) { root.appendChild(PMO.nothing()); return; }
+    const active = shown.filter((it) => !isAway(it) && it.status !== "halted" && it.status !== "on-hold");
+    const halted = shown.filter((it) => it.status === "halted");
+    const held = shown.filter((it) => it.status === "on-hold");
+    add(root, [openFirst(active).map(storyRow),
+      block("stories:halted", statusIcon("halted"), halted.map(storyRow), { one: t("block.halted", "halted"), cls: "head-block st-halted" }),
+      block("stories:on-hold", statusIcon("on-hold"), held.map(storyRow), { one: t("block.on_hold", "on hold"), cls: "head-block" }),
+      awayBlocks("stories", shown, storyRow)]);
+  }
   function features(root) {
-    const all = ofKind("feature");
-    if (!all.length) { root.appendChild(empty(t("empty.features", "This project has no feature yet."))); return; }
-    work(root, { key: "features", all, said: featuresSaid(all), segs: stageSegs(all), views: ["list", "board", "matrix"], by: "tree", toRow: (it, said) => row(it, { note: it.summary, said }) });
+    const all = ofKind("feature"), userStories = ofKind("story"), views = ["list", "board", "matrix"];
+    if (userStories.length) {
+      views.push("stories");
+      if (state.view === "stories") { stories(root, userStories, views); return; }
+    }
+    if (!all.length) {
+      if (userStories.length) { bar(root, views, false); }
+      root.appendChild(empty(t("empty.features", "This project has no feature yet.")));
+      return;
+    }
+    work(root, { key: "features", all, said: featuresSaid(all), segs: stageSegs(all), views, by: "tree", toRow: (it, said) => row(it, { note: it.summary, said }) });
   }
 
   /* ---- Tasks: the work a delivery needs that is neither a feature nor an issue, under the checkpoint that needs it ---- */

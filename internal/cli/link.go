@@ -6,36 +6,53 @@ import (
 	"github.com/jinhuang712/pmo/internal/engine"
 )
 
+const linkArgs = "<id> <type> <id> [result=<met|missed|> | trigger=<action> | step=<rank>]"
+
 func planLink(c *call) (*step, error) {
 	c.flags()
 	pos, err := c.parse()
 	if err != nil {
 		return nil, err
 	}
-	if err := c.need(pos, 3, 4, "<id> <type> <id> [result=<met|missed|>]"); err != nil {
+	if err := c.need(pos, 3, 4, linkArgs); err != nil {
 		return nil, err
 	}
 	ch := engine.Link{From: pos[0], Type: pos[1], To: pos[2]}
 	if len(pos) == 4 {
-		key, val, ok := strings.Cut(pos[3], "=")
-		if !ok || key != "result" {
-			return nil, usageErr("link: expected result=<met|missed|>, found %q", pos[3])
-		}
-		if val == "" {
-			ch.ClearResult = true
-		} else {
-			ch.Result = val
+		if err := parseLinkValue(&ch, pos[3]); err != nil {
+			return nil, err
 		}
 	}
-	return stepOf(ch, func(l engine.Linked) (string, any) {
-		line := l.From + " " + l.Type + " " + l.To
-		out := map[string]string{"from": l.From, "type": l.Type, "to": l.To}
-		if l.Result != "" {
-			line += "  result=" + l.Result
-			out["result"] = l.Result
+	return stepOf(ch, showLinked), nil
+}
+
+func parseLinkValue(l *engine.Link, arg string) error {
+	key, val, ok := strings.Cut(arg, "=")
+	switch {
+	case ok && key == "result":
+		l.Result, l.ClearResult = val, val == ""
+	case ok && key == "trigger":
+		l.Trigger, l.ClearTrigger = val, val == ""
+	case ok && key == "step":
+		l.Step, l.ClearStep = val, val == ""
+	default:
+		return usageErr("link: expected result=<met|missed|>, trigger=<action> or step=<rank>, found %q", arg)
+	}
+	return nil
+}
+
+func showLinked(l engine.Linked) (string, any) {
+	var line strings.Builder
+	line.WriteString(l.From + " " + l.Type + " " + l.To)
+	out := map[string]string{"from": l.From, "type": l.Type, "to": l.To}
+	for _, kv := range []struct{ key, value string }{{"result", l.Result}, {"trigger", l.Trigger}, {"step", l.Step}} {
+		if kv.value != "" {
+			line.WriteString("  " + kv.key + "=" + kv.value)
+			out[kv.key] = kv.value
 		}
-		return line + "\n", out
-	}), nil
+	}
+	line.WriteByte('\n')
+	return line.String(), out
 }
 
 func planUnlink(c *call) (*step, error) {

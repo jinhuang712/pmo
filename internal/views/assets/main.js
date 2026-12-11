@@ -8,7 +8,7 @@
     roadmap: t("panel.roadmap", "Roadmap"), goals: t("panel.goals", "Goals"), features: t("panel.features", "Features"), tasks: t("panel.tasks", "Tasks"),
     issues: t("panel.issues", "Issues"), decisions: t("panel.decisions", "Decisions"), designs: t("panel.designs", "Designs"), uiux: t("panel.uiux", "UI/UX"), docs: t("panel.docs", "Docs"),
   };
-  const FRESH = { id: "", view: "", q: "", open: "", group: "", sort: "", pick: "" };
+  const FRESH = { id: "", view: "", q: "", open: "", group: "", sort: "", pick: "", screenFilter: "" };
   // HEAD is the height of a group's name, which may lie over the top of the list.
   const HEAD = 40, RING = 16;
   // held: the row that last kept the list in its place.
@@ -84,7 +84,7 @@
   }
   // That row stays under the pointer while the rest of the list changes round it, and an item opened from elsewhere is brought into sight.
   function settle(at) {
-    const now = [state.panel, state.view, state.q, state.module, state.group, state.sort, state.pick].join(" "), same = now === kept, hold = same && rowOf(at.id), row = rowOf(state.id);
+    const now = [state.panel, state.view, state.q, state.module, state.group, state.sort, state.pick, state.screenFilter].join(" "), same = now === kept, hold = same && rowOf(at.id), row = rowOf(state.id);
     mid.scrollTop = same ? at.scroll : 0;
     if (hold) { mid.scrollTop += hold.getBoundingClientRect().top - at.top; }
     kept = now;

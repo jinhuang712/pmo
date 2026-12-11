@@ -14,6 +14,7 @@ import (
 type Attach struct {
 	Ref   string
 	Files []string
+	Role  string
 	// Dir, when it is not empty, is where the search for the store whose folder the files are taken from starts,
 	// in place of the engine's own.
 	Dir string
@@ -24,16 +25,35 @@ type Detach Attach
 
 // Attached is an item and the files that hang on it now, in order.
 type Attached struct {
-	ID    string
-	Files []string
+	ID        string
+	Files     []string
+	FileRoles map[string]string `json:"file_roles,omitempty"`
 }
 
 func (a Attach) guarded() bool { return true }
 func (d Detach) guarded() bool { return true }
 
 func (a Attach) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
+	if a.Role != "" {
+		if m.Version < store.FormatVersion {
+			return nil, fail("file roles require format %d; run pmo upgrade", store.FormatVersion)
+		}
+		if !s.e.p.ValidFileRole(a.Role) {
+			return nil, usageErr("attach: unknown file role %q", a.Role)
+		}
+	}
 	f := s.e.filesFrom(a.Dir)
-	return changeFiles(m, x, a, fileChange{f.existingFile, addFile})
+	find := f.existingFile
+	if m.Version >= store.FormatVersion && a.Role == "" {
+		find = func(arg string) (string, error) {
+			file, err := f.existingFile(arg)
+			if err == nil && store.HasRoleSuffix(file) {
+				return "", usageErr("attach: %q ends with reserved role suffix; pass --role or rename the file", file)
+			}
+			return file, err
+		}
+	}
+	return changeFiles(m, x, a, fileChange{find, a.addFile})
 }
 
 func (d Detach) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
@@ -74,7 +94,7 @@ func changeFiles(m *store.Model, x *index.Index, a Attach, ch fileChange) (outco
 		if err != nil {
 			return nil, err
 		}
-		return Attached{ID: r.ID, Files: nonNil(r.Files)}, nil
+		return Attached{ID: r.ID, Files: nonNil(r.Files), FileRoles: r.FileRoles}, nil
 	}, nil
 }
 
@@ -96,10 +116,13 @@ func (e *Engine) namedFile(arg string) (string, error) {
 	return rel, err
 }
 
-func addFile(it *store.Item, file string) error {
+func (a Attach) addFile(it *store.Item, file string) error {
 	if !slices.Contains(it.Files, file) {
 		it.Files = append(it.Files, file)
 		slices.Sort(it.Files)
+	}
+	if a.Role != "" {
+		it.SetFileRole(file, a.Role)
 	}
 	return nil
 }
@@ -110,6 +133,7 @@ func dropFile(it *store.Item, file string) error {
 		return fail("%s does not hang on %s", file, it.ID)
 	}
 	it.Files = slices.Delete(it.Files, i, i+1)
+	it.SetFileRole(file, "")
 	return nil
 }
 

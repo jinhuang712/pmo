@@ -16,20 +16,22 @@ import (
 // Index is a model loaded into memory. It is read-only after Build, and not safe for use by more than one
 // goroutine at a time.
 type Index struct {
-	p        *preset.Preset
-	m        *store.Model   // the model, with every pointer at a current ID
-	rows     []Row          // every item, laid out, in tree order
-	at       map[string]int // the place of each item in rows
-	links    []LinkRow      // every link, by source, type and target
-	linksOut map[string][]int
-	linksIn  map[string][]int
-	was      map[string][]string // the former IDs of each item
-	heldBy   map[string][]string // the items that had each former ID
-	tagCount int
-	version  int      // the version of the format of the store
-	writes   []string // the docs of the plan that the project asked to have written, in order
-	i18n     []string // the translation file setting for the dashboard, if configured
-	docsDir  []string // optional subfolder for root generated preset docs
+	p            *preset.Preset
+	m            *store.Model   // the model, with every pointer at a current ID
+	rows         []Row          // every item, laid out, in tree order
+	at           map[string]int // the place of each item in rows
+	links        []LinkRow      // every link, by source, type and target
+	linksOut     map[string][]int
+	linksIn      map[string][]int
+	was          map[string][]string // the former IDs of each item
+	heldBy       map[string][]string // the items that had each former ID
+	tagCount     int
+	version      int      // the version of the format of the store
+	writes       []string // the docs of the plan that the project asked to have written, in order
+	i18n         []string // the translation file setting for the dashboard, if configured
+	docsDir      []string // optional subfolder for root generated preset docs
+	designBases  []string
+	prototypeDir []string
 
 	fetch      func() (map[string]string, error) // reads the bodies of the model
 	rewrite    func(ptr string) string           // puts a current ID for a former one in a body, or nil
@@ -41,39 +43,6 @@ type Index struct {
 	refsOnce   sync.Once
 	refsTo     map[string][]string // the items whose body refers to each ID
 	refsErr    error
-}
-
-// Version is the version of the format of the store.
-func (x *Index) Version() int { return x.version }
-
-// Writes lists the docs of the plan that the settings of the project ask to have written as files, in order.
-func (x *Index) Writes() []string { return x.writes }
-
-// I18n returns the dashboard translation file path from project settings, or "" if none is set.
-func (x *Index) I18n() string {
-	if len(x.i18n) == 0 {
-		return ""
-	}
-	return x.i18n[0]
-}
-
-// DocsDir returns the optional subfolder for root generated preset docs, or "" if none is set.
-func (x *Index) DocsDir() string {
-	if len(x.docsDir) == 0 {
-		return ""
-	}
-	return x.docsDir[0]
-}
-
-// DocPath returns the relative file path where a preset doc is written for modulePath ("" for root).
-func (x *Index) DocPath(file, modulePath string) string {
-	if modulePath != "" {
-		return modulePath + "/" + file
-	}
-	if dir := x.DocsDir(); dir != "" {
-		return dir + "/" + file
-	}
-	return file
 }
 
 // Row is an item as the read commands show it.
@@ -106,9 +75,10 @@ type Row struct {
 	// Body is filled only by queries that explicitly ask for full item bodies.
 	Body string `json:"body,omitempty"`
 	// Files are the paths of the files that hang on the item, in order.
-	Files  []string `json:"files,omitempty"`
-	Parent string   `json:"parent,omitempty"`
-	Rank   string   `json:"rank"`
+	Files     []string          `json:"files,omitempty"`
+	FileRoles map[string]string `json:"file_roles,omitempty"`
+	Parent    string            `json:"parent,omitempty"`
+	Rank      string            `json:"rank"`
 	// Step is the place of the item in the work of the checkpoint that delivers it, and empty when it has none.
 	Step string `json:"step,omitempty"`
 	// Path is where the item is written as a doc, for a kind that has a path.
@@ -167,6 +137,7 @@ func (r Row) NumberOrMark() string {
 // out is a row as a question gives it: a copy, with the number taken off for a kind that has none.
 func (x *Index) out(r Row) Row {
 	x.unnumber(&r)
+	r.FileRoles = maps.Clone(r.FileRoles)
 	return r
 }
 
@@ -290,6 +261,8 @@ type Edge struct {
 	Step string
 	// Result is the value result that a must-pass link holds in a store of version 2.
 	Result string
+	// Trigger is the action that leads from one screen to another.
+	Trigger string
 }
 
 // Missing reports whether the other end names no item.
@@ -300,8 +273,9 @@ func (e Edge) Missing() bool { return e.Other.ID == "" }
 func (x *Index) edge(typ, other, step string) Edge {
 	e := Edge{Type: typ, OtherID: other}
 	if k, ok := x.at[other]; ok {
-		e.Other = x.out(x.rows[k])
-		e.Other.Tags, e.Other.Files, e.Other.Step = nil, nil, step
+		row := x.rows[k]
+		row.Tags, row.Files, row.FileRoles, row.Step = nil, nil, nil, step
+		e.Other = x.out(row)
 	}
 	return e
 }
@@ -311,6 +285,7 @@ func (x *Index) onLink(e Edge, l LinkRow) Edge {
 	if x.version >= 2 {
 		e.Step = l.Step
 		e.Result = l.Result
+		e.Trigger = l.Trigger
 	}
 	return e
 }

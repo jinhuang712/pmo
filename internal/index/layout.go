@@ -2,6 +2,7 @@ package index
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -100,7 +101,7 @@ func rowOf(it *store.Item) Row {
 		Tags:   slices.Compact(slices.Sorted(slices.Values(it.Tags))),
 		Scopes: slices.Compact(slices.Sorted(slices.Values(it.Scopes))),
 		On:     slices.Compact(slices.Sorted(slices.Values(it.On))),
-		Files:  it.Files}
+		Files:  it.Files, FileRoles: maps.Clone(it.FileRoles)}
 }
 
 // layOut gives every item its row, laid out, and the rows in tree order.

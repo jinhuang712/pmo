@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"html"
 	"path"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -24,6 +25,7 @@ var pageFiles embed.FS
 type PageInput struct {
 	Project string
 	Dir     string // the folder of the store, where the files of the items are
+	OutDir  string // the folder where the dashboard page is written, when outside Dir
 	Now     time.Time
 	Stamp   string                    // what the page shows, as Stamp names it
 	Times   map[string]*history.Times // when each item changed, by ID; nil outside git
@@ -34,11 +36,14 @@ type PageInput struct {
 type pageData struct {
 	Project   string     `json:"project"`
 	Generated string     `json:"generated"`
+	BaseHref  string     `json:"baseHref,omitempty"`
 	Preset    pagePreset `json:"preset"`
 	Items     []pageItem `json:"items"`
 	// The pictures that the bodies show, by their path from the store.
-	Pictures map[string]string `json:"pictures"`
-	I18n     *PageI18n         `json:"i18n,omitempty"`
+	Pictures     map[string]string `json:"pictures"`
+	I18n         *PageI18n         `json:"i18n,omitempty"`
+	DesignBase   []string          `json:"designBase,omitempty"`
+	PrototypeDir string            `json:"prototypeDir,omitempty"`
 }
 
 type pagePreset struct {
@@ -102,9 +107,11 @@ type pageItem struct {
 }
 
 type pageEdge struct {
-	Type   string `json:"type"`
-	Target string `json:"target"`
-	Result string `json:"result,omitempty"`
+	Type    string `json:"type"`
+	Target  string `json:"target"`
+	Result  string `json:"result,omitempty"`
+	Trigger string `json:"trigger,omitempty"`
+	Step    string `json:"step,omitempty"`
 }
 
 // pageTime is when an item was added, last changed and came to each status, in seconds.
@@ -178,7 +185,8 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 	if err != nil {
 		return nil, err
 	}
-	d := &pageData{Project: in.Project, Generated: in.Now.Format("2006-01-02 15:04"), Preset: presetData(p), I18n: in.I18n}
+	d := &pageData{Project: in.Project, Generated: in.Now.Format("2006-01-02 15:04"), BaseHref: pageBaseHref(in.Dir, in.OutDir), Preset: presetData(p), I18n: in.I18n,
+		DesignBase: x.DesignBases(), PrototypeDir: x.PrototypeDir()}
 	road := newRoad(p, rows, links)
 	edges := road.pageEdges(links)
 	album, folders := &album{dir: in.Dir, shown: map[string]string{}}, foldersOf(rows)
@@ -186,7 +194,7 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 	for _, r := range rows {
 		it := pageItem{ID: r.ID, Kind: r.Kind, Title: r.Title, Summary: r.Summary, Status: r.Status, From: r.From, Proof: r.Proof, Note: r.Note, Priority: r.Priority,
 			Class: r.Class, Effort: r.Effort, Target: r.Target, Value: r.Value, Result: r.Result, Tags: nonNil(r.Tags), Scopes: r.Scopes, On: r.On, Parent: r.EParent, Module: r.Module, Number: r.NumberOrMark(),
-			Path: r.Path, Body: bodies[r.ID], Links: nonNil(edges[r.ID]), Was: []string{}, Files: album.files(r.Files), Time: timeOf(in.Times[r.ID]),
+			Path: r.Path, Body: bodies[r.ID], Links: nonNil(edges[r.ID]), Was: []string{}, Files: album.files(r.Files, r.FileRoles), Time: timeOf(in.Times[r.ID]),
 			Pictures: album.inBody(bodies[r.ID], folders[r.ID])}
 		if r.Kind == p.CheckpointKind() {
 			it.Phase = road.phase(r)
@@ -196,17 +204,40 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 	return d, fillWas(x, d)
 }
 
+func pageBaseHref(dir, outDir string) string {
+	if dir == "" || outDir == "" {
+		return ""
+	}
+	rel, err := filepath.Rel(resolveDir(outDir), resolveDir(dir))
+	if err != nil || rel == "." || rel == "" {
+		return ""
+	}
+	return filepath.ToSlash(rel) + "/"
+}
+
+func resolveDir(p string) string {
+	clean := filepath.Clean(p)
+	if realPath, err := filepath.EvalSymlinks(clean); err == nil {
+		return realPath
+	}
+	parent := filepath.Dir(clean)
+	if parent == clean {
+		return clean
+	}
+	return filepath.Join(resolveDir(parent), filepath.Base(clean))
+}
+
 // pageEdges lists the links of each item, with what a checkpoint delivers in the order of its work.
 func (r *road) pageEdges(links []index.LinkRow) map[string][]pageEdge {
 	edges := map[string][]pageEdge{}
 	for _, l := range links {
 		if l.Type != r.p.DeliveryLink {
-			edges[l.Src] = append(edges[l.Src], pageEdge{Type: l.Type, Target: l.Dst, Result: l.Result})
+			edges[l.Src] = append(edges[l.Src], pageEdge{Type: l.Type, Target: l.Dst, Result: l.Result, Trigger: l.Trigger, Step: l.Step})
 		}
 	}
 	for src, work := range r.out {
 		for _, dst := range work {
-			edges[src] = append(edges[src], pageEdge{Type: r.p.DeliveryLink, Target: dst})
+			edges[src] = append(edges[src], pageEdge{Type: r.p.DeliveryLink, Target: dst, Step: r.at[[2]string{src, dst}]})
 		}
 	}
 	return edges

@@ -1,6 +1,9 @@
 package preset
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func TestV1IsConsistent(t *testing.T) {
 	for _, d := range V1.Docs {
@@ -123,8 +126,11 @@ func TestCheckLink(t *testing.T) {
 }
 
 func TestViewsReadTheirRulesFromThePreset(t *testing.T) {
-	if got := V1.BoardKinds(); len(got) != 5 || got[0] != "feature" || got[4] != "screen" {
+	if got := V1.BoardKinds(); !slices.Equal(got, []string{"feature", "issue", "bug", "task", "screen", "story"}) {
 		t.Errorf("board kinds %v", got)
+	}
+	if got := V1.WorkKinds(); !slices.Contains(got, "story") || slices.Contains(got, "screen") {
+		t.Errorf("work kinds %v", got)
 	}
 	if V1.CheckpointKind() != "checkpoint" || V1.DeliveryLink != "delivers" {
 		t.Error("milestone")
@@ -138,8 +144,8 @@ func TestViewsReadTheirRulesFromThePreset(t *testing.T) {
 }
 
 // A doc of the plan is read on the dashboard and with the commands, and no file is written. The others have readers outside the work.
-func TestDocsOfThePlanAreTheSixThatAreNotWritten(t *testing.T) {
-	plan := map[string]bool{"GOALS.md": true, "FEATURES.md": true, "ROADMAP.md": true, "RELEASES.md": true, "ISSUES.md": true, "DECISIONS.md": true}
+func TestDocsOfThePlanAreTheSevenThatAreNotWritten(t *testing.T) {
+	plan := map[string]bool{"GOALS.md": true, "FEATURES.md": true, "ROADMAP.md": true, "RELEASES.md": true, "ISSUES.md": true, "DECISIONS.md": true, "STORIES.md": true}
 	for _, d := range V1.Docs {
 		if d.Plan != plan[d.File] {
 			t.Errorf("%s: Plan is %v", d.File, d.Plan)
@@ -148,5 +154,37 @@ func TestDocsOfThePlanAreTheSixThatAreNotWritten(t *testing.T) {
 	}
 	if len(plan) != 0 {
 		t.Errorf("docs of the plan that the preset lacks: %v", plan)
+	}
+}
+
+func TestUIUXClassesAndRoles(t *testing.T) {
+	k, ok := V1.Kind("screen")
+	if !ok || !slices.Equal(V1.ClassesOf(k), []string{"screen", "part", "menu", "state"}) {
+		t.Errorf("screen classes: %v", V1.ClassesOf(k))
+	}
+	for _, role := range []string{"prototype", "built", "exploration"} {
+		if !V1.ValidFileRole(role) {
+			t.Errorf("missing file role %s", role)
+		}
+	}
+	if V1.ValidFileRole("screenshot") {
+		t.Error("accepted an unknown file role")
+	}
+}
+
+func TestUIUXPlacement(t *testing.T) {
+	for _, c := range []struct {
+		kind, parent string
+		depth        int
+		ok           bool
+	}{
+		{"screen", "screen", 2, true},
+		{"screen", "screen", 3, false},
+		{"story", "module", 1, true},
+		{"story", "screen", 1, false},
+	} {
+		if rule := V1.CheckSit(c.kind, c.parent, c.depth); (rule == "") != c.ok {
+			t.Errorf("%s under %s at %d: %q", c.kind, c.parent, c.depth, rule)
+		}
 	}
 }

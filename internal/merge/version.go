@@ -3,7 +3,6 @@ package merge
 import (
 	"maps"
 	"slices"
-	"strings"
 
 	"github.com/jinhuang712/pmo/internal/store"
 )
@@ -67,34 +66,42 @@ func mergeLinkValues(id string, b, o, t, out *store.Item) []Conflict {
 	return conflicts
 }
 
-// linkValuesText writes the values of the links of an item, so that two items that differ only in them differ.
-func linkValuesText(it *store.Item) string {
-	var b strings.Builder
-	for _, l := range slices.SortedFunc(maps.Keys(it.LinkValues), func(x, y store.Link) int {
-		return strings.Compare(x.Type+" "+x.Target, y.Type+" "+y.Target)
-	}) {
-		if !it.HasLink(l) {
-			continue
+// mergeFileRoles merges the role of each attachment that the result holds.
+func mergeFileRoles(id string, b, o, t, out *store.Item) []Conflict {
+	var conflicts []Conflict
+	for _, f := range out.Files {
+		bv, ov, tv := b.FileRole(f), o.FileRole(f), t.FileRole(f)
+		v, c := three(bv, ov, tv)
+		out.SetFileRole(f, v)
+		if c {
+			conflicts = append(conflicts, Conflict{ID: id, Field: "file " + f + " role", Base: bv, Ours: ov, Theirs: tv})
 		}
-		b.WriteString(l.Type + " " + l.Target)
-		for _, kv := range it.LinkValues[l] {
-			b.WriteString(" " + kv.Key + "=" + kv.Value)
-		}
-		b.WriteString("\n")
 	}
-	return b.String()
+	return conflicts
 }
 
 // mergeSettings merges the settings of the project. A setting that may repeat is merged as a link is: each addition
 // and removal is applied. Any other counts as a field, with all its values as one.
 func mergeSettings(b, o, t []store.KV) ([]store.KV, []Conflict) {
-	only := func(list []store.KV, repeats bool) []store.KV {
-		return slices.DeleteFunc(slices.Clone(list), func(kv store.KV) bool { return (kv.Key == store.WriteSetting) != repeats })
-	}
-	out := mergeSet(only(b, true), only(o, true), only(t, true))
-	rest, conflicts := mergeExtra(settingsID, only(b, false), only(o, false), only(t, false))
+	br, bs := splitSettings(b)
+	or, os := splitSettings(o)
+	tr, ts := splitSettings(t)
+	out := mergeSet(br, or, tr)
+	rest, conflicts := mergeExtra(settingsID, bs, os, ts)
 	for i := range conflicts {
 		conflicts[i].Field = "setting " + conflicts[i].Field
 	}
 	return append(out, rest...), conflicts
+}
+
+func splitSettings(list []store.KV) (repeated, single []store.KV) {
+	for _, kv := range list {
+		switch kv.Key {
+		case store.WriteSetting, store.DesignBaseSetting:
+			repeated = append(repeated, kv)
+		default:
+			single = append(single, kv)
+		}
+	}
+	return repeated, single
 }

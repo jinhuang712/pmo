@@ -2,11 +2,46 @@ package index
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/store"
 )
+
+func TestUIUXFieldProblems(t *testing.T) {
+	m := store.New()
+	m.Version = store.FormatVersion
+	m.AddSetting(store.PrototypeDirSetting, "first")
+	m.AddSetting(store.PrototypeDirSetting, "second")
+	a := &store.Item{ID: "a", Kind: "screen", Title: "A", Rank: "a", Status: "idea", Files: []string{"a.png"}}
+	b := &store.Item{ID: "b", Kind: "screen", Title: "B", Rank: "b", Status: "idea"}
+	m.Put(a)
+	m.Put(b)
+	a.SetFileRole("a.png", "unknown")
+	used := store.Link{Type: "used-in", Target: "b"}
+	a.AddLink(used)
+	a.SetLinkValue(used, store.TriggerKey, "tap")
+	a.SetLinkValue(used, store.StepKey, "a")
+	a.SetLinkValue(used, store.ResultKey, "met")
+	leads := store.Link{Type: "leads-to", Target: "b"}
+	a.AddLink(leads)
+	a.SetLinkValue(leads, store.TriggerKey, "two words")
+	x, err := Build(m, preset.V1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer x.Close()
+	problems, err := x.Problems()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"only one prototype directory", "role \"unknown\"", "takes no trigger", "takes no step", "takes no result", "trigger must be one word"} {
+		if !slices.ContainsFunc(problems, func(p Problem) bool { return strings.Contains(p.Message, want) }) {
+			t.Errorf("missing problem %q in %+v", want, problems)
+		}
+	}
+}
 
 // healthy is a small store with no problem, which each case below breaks in its own way.
 func healthy() *store.Model {
@@ -71,7 +106,7 @@ var brokenCases = []struct {
 	}, []string{
 		"* c  bad-link  link delivers d: delivers links may not end at: module, doc, section",
 		"* k  bad-link  link replaces t: replaces links may end only at: decision, design",
-		"* t  bad-link  link bogus e: link type \"bogus\" is not one of: delivers, ships, blocks, shapes, replaces, draws, must-pass, watches, waits-for, checks, serves, relates",
+		"* t  bad-link  link bogus e: link type \"bogus\" is not one of: delivers, ships, blocks, shapes, replaces, draws, must-pass, watches, waits-for, checks, serves, relates, covers, leads-to, used-in",
 		"* t  bad-link  link draws f1: draws links may start only at: screen",
 		"  t  missing-link-target  link blocks ghost names no item",
 	}},
@@ -107,7 +142,7 @@ var brokenCases = []struct {
 	}, []string{
 		"* e  unknown-class  class \"magical\" is not one of: verdict, benchmark, comparison, threshold, constraint, measure",
 		"* e  unknown-result  result \"bogus\" is not one of: met, missed",
-		"* f1  unknown-kind  kind \"Feature\" is not one of: module, doc, page, lead, section, objective, eval, taskset, feature, checkpoint, milestone, release, issue, bug, task, decision, design, screen",
+		"* f1  unknown-kind  kind \"Feature\" is not one of: module, doc, page, lead, section, objective, eval, taskset, feature, checkpoint, milestone, release, issue, bug, task, decision, design, screen, story",
 		"* f2  bad-place  feature may sit at the root or under feature or module, to 3 levels",
 		"* f2  unknown-status  status \"bogus\" is not one of: idea, agreed, specced, building, claimed, on-hold, halted, verified, not-planned, archived",
 		"* t  bad-field  kind task takes no class",
@@ -205,7 +240,7 @@ var brokenCases = []struct {
 		"* f1  unknown-result  link must-pass ts: result \"bogus\" is not one of: met, missed",
 		"* k  bad-field  link relates f1 takes no result",
 		"* t  bad-field  kind task takes no on",
-		"* ts  bad-field  on \"module\" is not one of: feature, issue, bug, task, screen, checkpoint, milestone, release",
+		"* ts  bad-field  on \"module\" is not one of: feature, issue, bug, task, screen, story, checkpoint, milestone, release",
 	}},
 }
 

@@ -2,6 +2,7 @@ package store
 
 import (
 	"bytes"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -251,4 +252,41 @@ func FuzzParseVersion2(f *testing.F) {
 			t.Fatalf("the canonical form is not stable:\n%q\n%q", out, again.Bytes())
 		}
 	})
+}
+func TestFileRoleValueAndClone(t *testing.T) {
+	text := "pmo 2\n\n== home\nfile: shots/a b.png role=prototype\nfile: shots/a role=Not-A-Key\n"
+	m, err := Parse([]byte(text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	it := m.Items["home"]
+	if it.FileRole("shots/a b.png") != "prototype" || it.FileRole("shots/a role=Not-A-Key") != "" {
+		t.Fatalf("files %v, roles %v", it.Files, it.FileRoles)
+	}
+	it.SetFileRole("stale.png", "built")
+	clone := it.Clone()
+	clone.SetFileRole("shots/a b.png", "")
+	if it.FileRole("shots/a b.png") != "prototype" {
+		t.Fatal("clone shared file roles")
+	}
+	if got := string(m.Bytes()); strings.Contains(got, "stale.png") || !strings.Contains(got, "file: shots/a role=Not-A-Key") {
+		t.Fatalf("serialization: %s", got)
+	}
+	v1, err := Parse([]byte("pmo 1\n\n== home\nfile: shots/a b.png role=prototype\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if it := v1.Items["home"]; len(it.FileRoles) != 0 || !slices.Equal(it.Files, []string{"shots/a b.png role=prototype"}) {
+		t.Fatalf("version 1 files %v, roles %v", it.Files, it.FileRoles)
+	}
+}
+
+func TestUIUXSettingsMustBePathsBeforeItems(t *testing.T) {
+	for _, key := range []string{DesignBaseSetting, PrototypeDirSetting} {
+		for _, suffix := range []string{key + ": ../outside\n", "== home\n" + key + ": shots\n"} {
+			if _, err := Parse([]byte("pmo 2\n" + suffix)); err == nil || !strings.Contains(err.Error(), key) {
+				t.Errorf("%q gives error %v", suffix, err)
+			}
+		}
+	}
 }

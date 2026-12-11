@@ -1,6 +1,9 @@
 package store
 
-import "slices"
+import (
+	"maps"
+	"slices"
+)
 
 // Pointers: a parent, a link target and a reference in a body name an item by
 // its ID, or by a former ID of it. A former ID counts only when no item has it
@@ -69,18 +72,24 @@ func (m *Model) rewriteHeads(fn func(ptr string) string) {
 func (m *Model) Copy() *Model {
 	c := m.Empty()
 	for id, it := range m.Items {
-		n := *it
-		n.Was = append([]string(nil), it.Was...)
-		n.Tags = append([]string(nil), it.Tags...)
-		n.Scopes = append([]string(nil), it.Scopes...)
-		n.On = append([]string(nil), it.On...)
-		n.Files = append([]string(nil), it.Files...)
-		n.Extra = append([]KV(nil), it.Extra...)
-		n.Links = append([]Link(nil), it.Links...)
-		n.LinkValues = rekeyed(it.LinkValues, func(ptr string) string { return ptr })
-		c.Items[id] = &n
+		c.Items[id] = it.Clone()
 	}
 	return c
+}
+
+// Clone returns an independent copy of the item and its fields.
+func (it *Item) Clone() *Item {
+	n := *it
+	n.Was = slices.Clone(it.Was)
+	n.Tags = slices.Clone(it.Tags)
+	n.Scopes = slices.Clone(it.Scopes)
+	n.On = slices.Clone(it.On)
+	n.Files = slices.Clone(it.Files)
+	n.Extra = slices.Clone(it.Extra)
+	n.Links = slices.Clone(it.Links)
+	n.LinkValues = rekeyed(it.LinkValues, func(ptr string) string { return ptr })
+	n.FileRoles = maps.Clone(it.FileRoles)
+	return &n
 }
 
 func (m *Model) hasFormerIDs() bool {

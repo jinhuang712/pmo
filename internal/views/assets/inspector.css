@@ -1,0 +1,88 @@
+/* ---- the right pane: one item in full. Here a symbol sits beside its word, so this pane is also where the symbols are learned. ---- */
+.d-back { display: none; width: fit-content; padding: 6px; margin: -6px -6px 14px; color: var(--ink-2); }
+.d-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--ink-3); font-size: 13px; }
+.d-id { display: inline-flex; flex: none; align-items: center; gap: 7px; white-space: nowrap; font: 12px/18px var(--mono); color: var(--ink-3); }
+.d-id:hover { color: var(--ink); }
+.d-id-done { display: none; }
+.d-id-copy, .is-copied .d-id-done { display: flex; }
+.is-copied .d-id-copy { display: none; }
+.d-title { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -.016em; margin: 8px 0; text-wrap: balance; }
+.d-lead { font-size: 15px; line-height: 23px; color: var(--ink-2); margin-bottom: 22px; }
+:is(.d-lead, .why-brief):not(.is-code)::first-letter { text-transform: uppercase; }
+:is(.d-title, .ch) code { font-size: .88em; }
+.date, .is-short { white-space: nowrap; }
+.d-head { font-size: 13px; line-height: 20px; font-weight: 400; color: var(--ink-3); margin: 28px 0 4px; }
+/* The life of an item: the way it took is solid, and what is ahead is dotted. */
+.life { display: block; width: 100%; max-width: 384px; margin: 0 -8px 18px; font-size: 11.5px; }
+.way { fill: none; stroke: var(--ink-3); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.is-ahead.way { stroke-dasharray: 1 4; }
+.is-lit.way { stroke: var(--ink); stroke-width: 1.6; }
+.state { fill: var(--ink-3); }
+.is-past.state { fill: var(--ink-2); }
+.is-now.state { fill: var(--ink); font-weight: 650; }
+.state-date { font-size: 10.5px; font-weight: 400; fill: var(--ink-3); }
+.state-now { fill: var(--wash); stroke: var(--ink); stroke-width: 1.2; }
+.facts { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px 0; font-size: 13px; margin-bottom: 22px; }
+.fact-name { color: var(--ink-3); }
+.fact-value { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ref { text-decoration: underline; text-decoration-color: var(--ink-3); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.ref:hover { text-decoration-color: var(--ink); }
+/* Where the item sits: its kind, and what it is in. */
+.trail { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.trail-in { color: var(--ink-3); }
+.trail-up { color: var(--ink); text-decoration: underline; text-decoration-color: var(--rail); text-underline-offset: 3px; }
+.trail-up:hover { text-decoration-color: var(--ink); }
+/* References: the name of a relation on the left, and its items on the right. */
+.ties { display: grid; grid-template-columns: 102px minmax(0, 1fr); }
+.ties-name, .ties-items { padding: 5px 0; border-top: 1px solid var(--line); }
+.ties-name { padding-top: 11px; white-space: nowrap; font-size: 13px; line-height: 20px; }
+.ties-name:not(.st-halted) { color: var(--ink-3); }
+.ties-count { margin-left: 6px; font-variant-numeric: tabular-nums; opacity: .7; }
+.tie { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: center; gap: 0 10px; padding: 6px 8px; border-radius: 6px; font-size: 13px; line-height: 20px; }
+.tie:hover { background: var(--wash); }
+.tie-title { text-wrap: pretty; }
+.is-done .tie-title { color: var(--ink-3); }
+.tie-quote { grid-column: 2 / -1; color: var(--ink-3); font-size: 12px; line-height: 17px; }
+/* The card that shows where a reference leads. */
+.peek { position: fixed; z-index: 9; width: 290px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); box-shadow: 0 6px 24px rgb(0 0 0 / .1); pointer-events: none; font-size: 13px; line-height: 19px; }
+.peek-kind, .peek-state { display: flex; align-items: center; gap: 6px; color: var(--ink-3); }
+.peek-state { margin-left: auto; }
+.peek-title { margin-top: 6px; font-size: 14px; font-weight: 600; }
+.peek-say { margin-top: 2px; color: var(--ink-2); }
+/* Files: pictures side by side, and any other file on a line. */
+.files { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.shot { display: block; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; cursor: zoom-in; }
+.shot:hover { border-color: var(--ink-3); }
+.shot.is-large { grid-column: 1 / -1; cursor: zoom-out; }
+.shot-img { display: block; width: 100%; height: 64px; object-fit: cover; }
+.is-large .shot-img { height: auto; }
+.file { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.file-size { color: var(--ink-3); }
+.ref .icon { width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; }
+/* The pictures of a screen are what the screen is, so each one takes the width of the pane. */
+.is-wide .shot { grid-column: 1 / -1; }
+.is-wide .shot-img { height: auto; max-height: 260px; object-position: top left; }
+.is-wide .is-large .shot-img { max-height: none; }
+.proof { min-width: 0; overflow-wrap: anywhere; }
+
+.story-strip { display: flex; align-items: stretch; gap: 8px; overflow-x: auto; margin-bottom: 16px; padding: 2px; }
+.story-strip > a { flex: none; max-width: 240px; padding: 5px 8px; }
+.nav-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 16px; border-block: 1px solid var(--line); }
+.nav-column { min-width: 0; padding: 8px; }
+.nav-column + .nav-column { border-left: 1px solid var(--line); }
+.nav-link { display: flex; align-items: start; gap: 5px; padding: 4px 0; font-size: 13px; }
+.nav-name { min-width: 0; overflow-wrap: anywhere; }
+.nav-link:hover .nav-name { text-decoration: underline; }
+.nav-relation { display: block; color: var(--ink-3); font-size: 12px; }
+:is(.tie-title, .nav-name) > .b2-chip { margin-inline-start: 5px; }
+.role-slots { display: grid; gap: 12px; }
+.role-slot { min-width: 0; padding-block-start: 8px; border-top: 1px solid var(--line); }
+.prototype-file { grid-column: 1 / -1; min-width: 0; }
+.prototype-file .file { flex-wrap: wrap; padding-block: 3px; }
+.prototype-file code { min-width: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 460px) {
+  .nav-strip { grid-template-columns: minmax(0, 1fr); }
+  .nav-column:not(:has(.nav-link)) { display: none; }
+  .nav-column + .nav-column { border-left: 0; }
+}

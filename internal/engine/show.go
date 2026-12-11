@@ -37,7 +37,7 @@ type ItemLink struct {
 
 // valuesOf gives the values that the link of an edge holds, or nil when it holds none.
 func valuesOf(ed index.Edge) map[string]string {
-	if ed.Step == "" && ed.Result == "" {
+	if ed.Step == "" && ed.Result == "" && ed.Trigger == "" {
 		return nil
 	}
 	vals := map[string]string{}
@@ -46,6 +46,9 @@ func valuesOf(ed index.Edge) map[string]string {
 	}
 	if ed.Result != "" {
 		vals[store.ResultKey] = ed.Result
+	}
+	if ed.Trigger != "" {
+		vals[store.TriggerKey] = ed.Trigger
 	}
 	return vals
 }

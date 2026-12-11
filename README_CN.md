@@ -47,7 +47,7 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 ![人与 Agent 围绕同一个存储协同工作的流程](assets/workflow.svg)
 
 - 任何能调用 shell 的 Agent（**Claude Code**、**Antigravity**、**Cursor**、**Codex** 等）都能直接使用 CLI 并通过 git hooks 自动保持同步。
-- 装好 **Claude Code** 或 **Antigravity** 插件后，人只需自然语言沟通并查看离线面板，`project.pmo` 维护由 Agent 全权完成。
+- 装好 **Claude Code** 或 **Antigravity** 插件后，人只需自然语言沟通并查看离线面板（涵盖路线图、看板、目标验收与 B2 分层用户故事/UI 界面/角色原型视图），`project.pmo` 维护由 Agent 全权完成。
 - 模型批注（`note`）只在 Agent 间流转，需要人拍板的事项走对话处理；跨语言代码与作用域审计、`must-pass` 验收及可复用常驻 `taskset` 清单共同卡住 `verified` 与发版前门禁，阻塞项（`halted`）与未过验收优先置顶提醒。
 
 ![条目生命周期与证明门禁](assets/lifecycle.svg)
@@ -140,7 +140,7 @@ ship must-pass doc-check  result=met
 | [PROPOSAL.md](PROPOSAL.md) | 起源故事、问题根源与产品取舍 |
 | [CLI.md](CLI.md) | 全部 CLI 命令契约与输出格式 |
 | [specs/FORMAT.md](specs/FORMAT.md) & [specs/ENGINE.md](specs/ENGINE.md) | 打包容器格式、三方合并规则与可复现基准指标 |
-| [DESIGNS.md](DESIGNS.md) & [UIUX.md](UIUX.md) | 全部设计规则与离线面板截图 |
+| [DESIGNS.md](DESIGNS.md) & [UIUX.md](UIUX.md) | 全部设计规则、分层 UI/UX 界面与原型索引 |
 | [AGENTS.md](AGENTS.md) | 仓库协作规范、构建方式与 7 项提交前检查 |
 
 计划本身不额外落地手工文件——Agent 通过 CLI 读写 `pmo`，人通过离线面板直观查看全局。

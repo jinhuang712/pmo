@@ -54,6 +54,7 @@
     tasks: [path("M2.5 4.6l1.3 1.3 2.2-2.6M2.5 11.1l1.3 1.3L6 9.8M8.8 4.8h4.7M8.8 11.3h4.7")],
     roadmap: [circle(1.6, { cx: 3.6, cy: 12.4 }), circle(1.6, { cx: 12.4, cy: 3.6 }), path("M5.2 12.4H10a2.2 2.2 0 0 0 0-4.4H6a2.2 2.2 0 0 1 0-4.4h4.8")],
     features: [path("M8 2.5l5.5 3-5.5 3-5.5-3z"), path("M2.5 9.5l5.5 3 5.5-3")],
+    story: [path("M8 4.5c-1.5-1.5-3.5-2-6-1.5v9c2.5-.5 4.5 0 6 1.5 1.5-1.5 3.5-2 6-1.5V3c-2.5-.5-4.5 0-6 1.5zm0 0v9")],
     issues: [circle(RING), path("M8 5v3.4M8 10.9h.01")],
     // A decision is a fork where one way is taken, a design is a ruler, and a screen is a window.
     decisions: [path("M8 14V9.2M8 9.2L4 5.2V2.6M2.2 4.4L4 2.6l1.8 1.8"), path("M8 9.2l4-4V2.6", { opacity: 0.4 })],

@@ -14,7 +14,8 @@ import (
 // read the first time a question needs them.
 func Build(m *store.Model, p *preset.Preset) (*Index, error) {
 	n, rewrite := m.NormalizedHeads()
-	x := &Index{p: p, m: n, version: m.Version, writes: m.Setting(store.WriteSetting), i18n: m.Setting(store.I18nSetting), docsDir: m.Setting(store.DocsDirSetting), fetch: m.Bodies, rewrite: rewrite}
+	x := &Index{p: p, m: n, version: m.Version, fetch: m.Bodies, rewrite: rewrite}
+	x.loadSettings()
 	x.rows = layOut(n, p)
 	x.at = make(map[string]int, len(x.rows))
 	for i, r := range x.rows {
@@ -29,20 +30,65 @@ func Build(m *store.Model, p *preset.Preset) (*Index, error) {
 // Close frees what the index holds. An index holds nothing that needs it now; the method stays for its callers.
 func (x *Index) Close() {}
 
+func (x *Index) loadSettings() {
+	x.writes = x.m.Setting(store.WriteSetting)
+	x.i18n = x.m.Setting(store.I18nSetting)
+	x.docsDir = x.m.Setting(store.DocsDirSetting)
+	x.designBases = x.m.Setting(store.DesignBaseSetting)
+	x.prototypeDir = x.m.Setting(store.PrototypeDirSetting)
+}
+
+// Version is the version of the format of the store.
+func (x *Index) Version() int { return x.version }
+
+// Writes lists the docs of the plan that the settings of the project ask to have written as files, in order.
+func (x *Index) Writes() []string { return x.writes }
+
+// I18n returns the dashboard translation file path from project settings, or "" if none is set.
+func (x *Index) I18n() string {
+	if len(x.i18n) == 0 {
+		return ""
+	}
+	return x.i18n[0]
+}
+
+// DocsDir returns the optional subfolder for root generated preset docs, or "" if none is set.
+func (x *Index) DocsDir() string {
+	if len(x.docsDir) == 0 {
+		return ""
+	}
+	return x.docsDir[0]
+}
+
+// DocPath returns the relative file path where a preset doc is written for modulePath ("" for root).
+func (x *Index) DocPath(file, modulePath string) string {
+	if modulePath != "" {
+		return modulePath + "/" + file
+	}
+	if dir := x.DocsDir(); dir != "" {
+		return dir + "/" + file
+	}
+	return file
+}
+
+// DesignBases lists the files configured as design references, in order.
+func (x *Index) DesignBases() []string { return slices.Clone(x.designBases) }
+
+// PrototypeDir gives the configured prototype folder, or "" when none is set.
+func (x *Index) PrototypeDir() string {
+	if len(x.prototypeDir) == 0 {
+		return ""
+	}
+	return x.prototypeDir[0]
+}
+
 // loadLinks gathers every link, in the order of its source, its type and its target, with the place of the target
 // in the work of the source when the source delivers it. A link that is given twice counts once.
 func (x *Index) loadLinks() {
 	m := x.m
 	for _, it := range m.Items {
 		for _, l := range it.Links {
-			step, result := "", ""
-			if dst, ok := m.Items[l.Target]; ok {
-				step = m.Step(it, l, dst) // the place of dst in the work of it, when it delivers dst
-			}
-			if x.version >= 2 {
-				result = it.LinkValue(l, store.ResultKey)
-			}
-			x.links = append(x.links, LinkRow{Src: it.ID, Type: l.Type, Dst: l.Target, Step: step, Result: result})
+			x.links = append(x.links, x.linkRow(it, l))
 		}
 	}
 	slices.SortFunc(x.links, func(a, b LinkRow) int {
@@ -54,6 +100,18 @@ func (x *Index) loadLinks() {
 		x.linksOut[l.Src] = append(x.linksOut[l.Src], i)
 		x.linksIn[l.Dst] = append(x.linksIn[l.Dst], i)
 	}
+}
+
+func (x *Index) linkRow(it *store.Item, l store.Link) LinkRow {
+	row := LinkRow{Src: it.ID, Type: l.Type, Dst: l.Target}
+	if x.version >= 2 {
+		row.Step = it.LinkValue(l, store.StepKey)
+		row.Result = it.LinkValue(l, store.ResultKey)
+		row.Trigger = it.LinkValue(l, store.TriggerKey)
+	} else if dst := x.m.Items[l.Target]; dst != nil {
+		row.Step = x.m.Step(it, l, dst)
+	}
+	return row
 }
 
 // loadFormer gathers the former IDs of each item, and the items that had each former ID.

@@ -1,7 +1,7 @@
 // The three panels that keep what the work rests on. A decision says why, a design is a rule, and a screen is what a person sees.
 (function () {
   "use strict";
-  const { h, add, byId, hashFor, ofKind, out, into, openFirst, isAway, isClosed, ticks, icon, statusIcon, block, awayBlocks, empty, place, P, t, tk } = PMO;
+  const { h, add, byId, kids, state, hashFor, ofKind, out, into, openFirst, isAway, isClosed, ticks, icon, statusIcon, block, awayBlocks, empty, place, P, t, tp, tk } = PMO;
 
   /* ---- Decisions and Designs: one column to read. Under each is one sentence, and what it affects as a tree. Nothing folds. ---- */
   const WHOLE = t("why.whole_product", "The whole product");
@@ -61,17 +61,140 @@
   // A picture much wider than the frame, such as one line of a page, is shown whole. Any other fills the frame from its top left.
   const STRIP = 2.5;
   function fit(e) { e.target.classList.toggle("is-strip", e.target.naturalWidth > STRIP * e.target.naturalHeight); }
+  function coverVisual(it) {
+    const pictures = it.files.filter((f) => f.src), shot = pictures.findLast((f) => f.role === "built") ||
+      pictures.findLast((f) => f.role === "prototype") || pictures.at(-1);
+    if (shot) { return h("img", { class: "cover-img", src: shot.src, alt: "", onload: fit }); }
+    return it.files.some((f) => f.html) ? h("span", { class: "b2-chip" }, icon("docs"), t("uiux.html_prototype", "HTML prototype")) : icon("uiux", { cls: "is-quiet" });
+  }
   function cover(it) {
-    const shot = it.files.findLast((f) => f.src);
-    return h("span", { class: "cover" }, shot ? h("img", { class: "cover-img", src: shot.src, alt: "", onload: fit }) : icon("uiux", { cls: "is-quiet" }));
+    return h("span", { class: "cover" }, coverVisual(it));
   }
   function card(it) {
     const box = h("a", { class: "screen" + (isClosed(it.status) ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
       cover(it), h("span", { class: "screen-name" }, statusIcon(it.status), h("span", { class: "row-title" }, ticks(it.title)), it.files.length > 1 ? h("span", { class: "screen-count", text: it.files.length }) : null));
     return place(box, { name: ticks(it.title), sub: true });
   }
+
+  /* ---- Layered screens and stories ---- */
+  const LAYERS = ["screen", "part", "menu", "state"], base = PMO.DATA.designBase || [], expandedScreens = new Set();
+  function layer(it) { return it.class || "screen"; }
+  function layerName(kind) { return tk("type", kind, kind[0].toUpperCase() + kind.slice(1)); }
+  function connects(it) { return out(it, "leads-to").length > 0; }
+  function hasScreenParent(it) { return byId[it.parent] && byId[it.parent].kind === "screen"; }
+  function richScreens(all, stories) {
+    return stories.length > 0 || base.length > 0 || all.some((it) =>
+      connects(it) || into(it, "leads-to").length || (!isAway(it) && (it.class || hasScreenParent(it))));
+  }
+  function screenGaps(all, live) {
+    const orphans = all.some(connects) ? live.filter((it) =>
+      layer(it) === "screen" && !hasScreenParent(it) && !isClosed(it.status) &&
+      !it.tags.includes("entry") && !into(it, "leads-to").length) : [];
+    const noFiles = live.filter((it) => !it.files.length && !Object.keys(it.pictures || {}).length);
+    return { orphans, noFiles };
+  }
+  function screenFilter(key, label, items, mark) { return { key, label, items, mark }; }
+  function railFilters(live, stories, gaps) {
+    const visible = new Set(live.map((it) => it.id));
+    return {
+      all: screenFilter("", t("uiux.all_screens", "All screens"), live, icon("uiux")),
+      stories: openFirst(stories.filter((it) => !isAway(it) && (!PMO.openOnly() || !isClosed(it.status)))).map((it) => {
+        const steps = PMO.storyScreens(it).filter((step) => visible.has(step.item.id));
+        return { key: "story:" + it.id, label: ticks(it.title), items: steps.map((step) => step.item), mark: statusIcon(it.status), story: it, steps };
+      }),
+      layers: LAYERS.map((kind) => screenFilter("layer:" + kind, layerName(kind), live.filter((it) => layer(it) === kind))),
+      gaps: [
+        screenFilter("gap:orphan", t("uiux.orphans", "Orphan screens"), gaps.orphans),
+        screenFilter("gap:no-files", t("uiux.no_files", "No files or visuals"), gaps.noFiles),
+      ].filter((f) => f.items.length),
+    };
+  }
+  function filterButton(f, active) {
+    return h("button", { class: "b2-filter", type: "button", "data-filter": f.key, "aria-pressed": String(f === active),
+      disabled: f.key && !f.items.length && !f.story ? "" : null,
+      onclick: () => PMO.go({ screenFilter: f === active ? "" : f.key }) },
+      f.mark, h("span", { class: "b2-filter-name" }, f.label), h("span", { class: "b2-count", text: f.items.length }));
+  }
+  function railSection(name, rows) {
+    return rows.length ? h("section", { class: "b2-rail-section" }, h("h2", { class: "b2-label", text: name }), rows) : null;
+  }
+  function screenRail(filters, active) {
+    const buttons = (entries) => entries.map((f) => filterButton(f, active));
+    return h("nav", { class: "b2-rail", "aria-label": t("uiux.screen_filters", "Screen filters") }, filterButton(filters.all, active),
+      railSection(t("view.stories", "Stories"), buttons(filters.stories)),
+      railSection(t("uiux.layers", "Layers"), buttons(filters.layers)),
+      railSection(t("uiux.gaps", "Gaps"), buttons(filters.gaps)),
+      railSection(t("uiux.design_base", "Design base"), base.map((file) =>
+        h("div", { class: "b2-base" }, icon("docs"), h("code", { text: file })))));
+  }
+  function richCover(it, number) {
+    return h("span", { class: "cover" }, coverVisual(it), number ? PMO.stepPin(number) : null);
+  }
+  function screenCues(it, gaps, layerGroup) {
+    return [
+      layer(it) !== layerGroup ? layerName(layer(it)) : "",
+      it.tags.includes("entry") ? t("uiux.entry", "Entry") : "",
+      gaps.orphans.includes(it) ? t("uiux.orphan", "Orphan") : "",
+      gaps.noFiles.includes(it) ? t("uiux.no_files", "No files or visuals") : "",
+    ].filter(Boolean).map((label) => h("span", { class: "b2-chip", text: label }));
+  }
+  function screenTile(it, gaps, layerGroup, number) {
+    const cues = screenCues(it, gaps, layerGroup);
+    return h("a", { class: "screen" + (isClosed(it.status) ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
+      richCover(it, number), h("span", { class: "screen-name" }, statusIcon(it.status), h("span", { class: "row-title" }, ticks(it.title))),
+      cues.length ? h("span", { class: "b2-cues" }, cues) : null);
+  }
+  function childScreens(it, children, gaps) {
+    if (!children.length) { return null; }
+    const name = tp("uiux.child_screens", children.length, "{n} child screen", "{n} child screens");
+    const content = h("div", { class: "b2-children", id: "screen-children-" + it.id });
+    const toggle = h("button", { class: "b2-chip b2-child-toggle", type: "button", "aria-label": name, "aria-controls": content.id,
+      onclick: () => {
+        if (expandedScreens.has(it.id)) { expandedScreens.delete(it.id); } else { expandedScreens.add(it.id); }
+        draw();
+        PMO.legend(document.getElementById("app"));
+      } }, "+" + children.length);
+    function draw() {
+      const expanded = expandedScreens.has(it.id);
+      toggle.setAttribute("aria-expanded", String(expanded));
+      content.hidden = !expanded;
+      PMO.clear(content);
+      if (expanded) { add(content, children.map((child) => screenTile(child, gaps))); }
+      const selected = Array.from(content.children).find((child) => child.dataset.id === state.id);
+      if (selected) { selected.setAttribute("aria-current", "true"); }
+    }
+    if (children.some((child) => child.id === state.id)) { expandedScreens.add(it.id); }
+    draw();
+    return [toggle, content];
+  }
+  function screenGroups(items, gaps) {
+    const visible = new Set(items.map((it) => it.id)), tops = openFirst(items.filter((it) => !visible.has(it.parent)));
+    return LAYERS.map((kind) => {
+      const cards = tops.filter((it) => layer(it) === kind).map((it) => {
+        const children = openFirst((kids[it.id] || []).filter((child) => visible.has(child.id)));
+        return h("div", { class: "b2-card" }, screenTile(it, gaps, kind), childScreens(it, children, gaps));
+      });
+      return cards.length ? h("section", { class: "b2-group" }, h("h2", { class: "b2-label", text: layerName(kind) }), h("div", { class: "b2-grid" }, cards)) : null;
+    });
+  }
+  function storyGallery(f, gaps) {
+    const { story, steps } = f;
+    return [
+      h("h2", { class: "b2-story" }, statusIcon(story.status), h("a", { href: hashFor({ id: story.id }), "data-id": story.id }, ticks(story.title))),
+      steps.length ? h("div", { class: "b2-grid" }, steps.map(({ item, number }) => screenTile(item, gaps, "", number))) : null,
+    ];
+  }
+  function layeredScreens(root, all, live, stories) {
+    const gaps = screenGaps(all, live), filters = railFilters(live, stories, gaps);
+    const active = [...filters.stories, ...filters.layers, ...filters.gaps].find((f) => f.key === state.screenFilter) || filters.all;
+    const main = h("div", { class: "b2-main" }, active.story ? storyGallery(active, gaps) : screenGroups(active.items, gaps),
+      active.items.length ? null : empty(t("uiux.no_matching_screens", "No screens match.")),
+      PMO.openOnly() ? null : awayBlocks("uiux", all, (it) => PMO.row(it, { note: it.summary }), { cls: "b2-away" }));
+    root.appendChild(h("div", { class: "b2-shell" }, screenRail(filters, active), main));
+  }
   function uiux(root) {
-    const all = ofKind("screen"), live = all.filter((it) => !isAway(it) && !(PMO.openOnly() && isClosed(it.status)));
+    const all = ofKind("screen"), stories = ofKind("story"), live = all.filter((it) => !isAway(it) && !(PMO.openOnly() && isClosed(it.status)));
+    if (richScreens(all, stories)) { layeredScreens(root, all, live, stories); return; }
     if (!all.length) { root.appendChild(empty(t("empty.uiux", "No screen is kept yet. A screen is what a person sees in one place, with its pictures and the options that were tried."))); return; }
     root.appendChild(h("div", { class: "screens" }, openFirst(live).map(card)));
     if (!PMO.openOnly()) { add(root, awayBlocks("uiux", all, (it) => PMO.row(it, { note: it.summary }))); }

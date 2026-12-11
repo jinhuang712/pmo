@@ -24,8 +24,8 @@ func isKey(s string) bool {
 	return true
 }
 
-// isRank reports whether s is a rank: digits and lowercase letters.
-func isRank(s string) bool {
+// ValidRank reports whether s is a rank: digits and lowercase letters.
+func ValidRank(s string) bool {
 	for i := range len(s) {
 		if c := s[i]; (c < '0' || c > '9') && (c < 'a' || c > 'z') {
 			return false
@@ -105,13 +105,7 @@ type parser struct {
 func (p *parser) finish() {
 	if p.cur != nil {
 		p.cur.Body = NormalizeBody(strings.Join(p.body, "\n"))
-		p.cur.Was = sortedStrings(p.cur.Was)
-		p.cur.Tags = sortedStrings(p.cur.Tags)
-		p.cur.Scopes = sortedStrings(p.cur.Scopes)
-		p.cur.On = sortedStrings(p.cur.On)
-		p.cur.Files = sortedStrings(p.cur.Files)
-		p.cur.Extra = sortedKVs(p.cur.Extra)
-		p.cur.Links = sortedLinks(p.cur.Links)
+		p.cur.normalizeFields()
 	}
 	p.cur, p.body, p.inBody = nil, nil, false
 }
@@ -200,7 +194,7 @@ func parseField(it *Item, line string, version int) error {
 // checkScalar checks the keys whose values have a form of their own.
 func checkScalar(key, val string) error {
 	switch {
-	case (key == "rank" || key == "step") && !isRank(val):
+	case (key == "rank" || key == "step") && !ValidRank(val):
 		return fmt.Errorf("%s %q holds more than digits and lowercase letters", key, val)
 	case key == "path" && !ValidPath(val):
 		return fmt.Errorf("path %q: %s", val, PathRules)
@@ -274,10 +268,7 @@ func parseRepeated(it *Item, key, val string, version int) error {
 		}
 		it.On = append(it.On, val)
 	case "file":
-		if !ValidPath(val) {
-			return fmt.Errorf("file %q: %s", val, PathRules)
-		}
-		it.Files = append(it.Files, val)
+		return parseFile(it, val, version)
 	case "link":
 		return parseLink(it, val, version)
 	default:
@@ -360,7 +351,7 @@ func fieldLines(it *Item, version int) []string {
 		add("on", o)
 	}
 	for _, f := range sortedStrings(it.Files) {
-		add("file", f)
+		add("file", fileValue(it, f, version))
 	}
 	for _, kv := range sortedKVs(it.Extra) {
 		add(kv.Key, kv.Value)

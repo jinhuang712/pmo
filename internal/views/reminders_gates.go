@@ -104,3 +104,18 @@ func (r *road) redundantTag(row index.Row) bool {
 	}
 	return false
 }
+
+func (r *road) orphanScreenRule(links []index.LinkRow) rule {
+	modules, incoming := map[string]bool{}, map[string]bool{}
+	for _, link := range links {
+		if src := r.byID[link.Src]; link.Type == "leads-to" && src.Kind == "screen" {
+			modules[src.Module] = true
+			incoming[link.Dst] = true
+		}
+	}
+	return rule{"screen has no incoming leads-to link (tag entry if it is an entry screen)", func(row index.Row) bool {
+		return row.Kind == "screen" && modules[row.Module] && !r.p.IsClosed(row.Status) &&
+			(row.Class == "" || row.Class == "screen") && r.byID[row.Parent].Kind != "screen" &&
+			!incoming[row.ID] && !slices.Contains(row.Tags, "entry")
+	}}
+}

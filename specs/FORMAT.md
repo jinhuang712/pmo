@@ -170,7 +170,7 @@ While the file is unmerged, `pmo conflicts` lists every conflict again, each wit
 <a id="format-version-2"></a>
 ## Version 2
 
-A store of version 2 starts with the line `pmo 2`. It follows every rule of version 1, with three changes. A store keeps the version it has: pmo reads and writes a file of version 1 as version 1, and a pmo that knows only version 1 refuses a file of version 2. A store of version 2 is in text form or packed, and [The packed form](#format-the-packed-form) says how.
+A store of version 2 starts with the line `pmo 2`. It follows every rule of version 1, with the changes below. A store keeps the version it has: pmo reads and writes a file of version 1 as version 1, and a pmo that knows only version 1 refuses a file of version 2. A store of version 2 is in text form or packed, and [The packed form](#format-the-packed-form) says how.
 
 ```
 pmo 2
@@ -200,14 +200,20 @@ link: delivers writing-the-docs
 
 **The place in the work of a checkpoint.** An item has no field `step`. The place of an item in the work of a checkpoint is the value `step` on the `delivers` link of that checkpoint, so an item that two checkpoints deliver has a place in each. The value has the form of a rank, and the work is ordered by it as the rule **Step** above says.
 
+**Navigation and story coverage.** A `leads-to` link may carry `trigger=<action>`, with no whitespace. A `covers` link may carry `step=<rank>` to record its place in a story.
+
+**Attachment roles.** A `file` line may end in ` role=<role>`. The final space before a valid role key separates the role from the path. The path can contain spaces. The preset accepts `prototype`, `built` and `exploration`. The role leaves with its attachment. A version 1 reader treats the entire value as the path. In version 2, the suffix is reserved for the role.
+
 **Settings.** The lines between the first line and the first item are the settings of the project. They are written as fields are, with one empty line between two of them.
 
 - `write: <file>` names a doc of the plan that the project wants as a file, such as `ROADMAP.md`. The key may repeat.
 - `translations: <file>` names a JSON translation file for the dashboard, relative to the store, such as `docs/zh-CN.json`. At most one `translations` setting may be present.
 - `docs-dir: <folder>` places root generated preset docs under `<folder>` instead of next to the store, such as `docs`. At most one `docs-dir` setting may be present.
-- Settings are written in this order: every `write` sorted by value, then every unknown key sorted by key and value.
+- `design-base: <file>` names a design reference relative to the store. The key may repeat.
+- `prototype-dir: <folder>` names a prototype folder relative to the store. At most one `prototype-dir` setting may be present.
+- Settings are written with every `write` sorted by value first. All other settings are sorted by key and value.
 - A setting the reader does not know is kept and written back unchanged.
-- A setting stands before the first item. In version 2 an item may not hold the key `write`, so a setting written after the first item is refused and not taken for a field.
+- A setting stands before the first item. In version 2 an item may not hold `write`, `translations`, `docs-dir`, `design-base` or `prototype-dir`.
 
 <a id="format-upgrading"></a>
 ## Upgrading to version 2 and the packed form
@@ -232,7 +238,9 @@ Version 2 merges by the rules of [Merging](#format-merging), with these rows add
 | a value of a link is changed on one side | the changed value |
 | a value of a link is changed to different values, or a link is added on both sides with different values for one key | ours, and reported as a conflict that names the item, the link and the key, such as `conflict near link delivers cat step` |
 | a link is removed on one side | its values go with it |
-| a `write` setting is added or removed on either side | each addition and removal is applied |
+| an attachment role changes on one side | the changed role for the retained attachment |
+| an attachment role changes to different values on both sides | ours, with a conflict naming the attachment path and role |
+| a `write` or `design-base` setting is added or removed on either side | each addition and removal is applied |
 | any other setting is changed | all its values count as one field, and follow the rows for a field. A conflict is named `settings` and the field `setting <key>` |
 | one of the three versions is of version 1 and another of version 2 | the ones of version 1 are upgraded in memory as `pmo upgrade` does, and the result is of version 2 |
 | one of the three versions is packed | the result is packed, written on the file of ours when ours is packed and on the file of theirs otherwise, so the bytes of that base stay |

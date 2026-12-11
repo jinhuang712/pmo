@@ -9,7 +9,7 @@
   const HALF = 8, CLEAR = 13, LABEL = 26, ROUND = 7;
   const SIDES = P.statuses.filter((s) => s.side).map((s) => s.name);
   const PHASE_MARKS = { planning: "specced", implementation: "building", testing: "claimed", delivery: "agreed", delivered: "verified" };
-  const KINDS = ["feature", "task", "issue", "bug", "checkpoint", "screen"];
+  const KINDS = ["feature", "task", "issue", "bug", "checkpoint", "screen", "story"];
 
   function way(d, cls) { return svg("path", { d: d, class: "way " + cls }); }
   // what: name, status (its symbol), date, and look, which is now, past or ahead. Only what the item has been through wears its colour.

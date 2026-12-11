@@ -77,6 +77,24 @@ func TestPackedRoundTrip(t *testing.T) {
 	}
 }
 
+func TestPackedUIUXHeadsAndRoundTrip(t *testing.T) {
+	text := "pmo 2\n\ndesign-base: shots/style guide.html\n\nprototype-dir: shots\n" +
+		"\n== home\nkind: screen\n\nfile: shots/a b.png role=prototype\n\nlink: leads-to menu trigger=open\n"
+	data := packed(t, text)
+	for _, read := range []func([]byte) (*Model, error){Parse, parseHeads} {
+		m, err := read(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := string(m.Bytes()); got != text {
+			t.Errorf("packed form rewrote fields:\n%s", got)
+		}
+		if got := m.Items["home"].FileRole("shots/a b.png"); got != "prototype" {
+			t.Errorf("packed role = %q", got)
+		}
+	}
+}
+
 func TestPackedFromVersion1(t *testing.T) {
 	m, err := Parse(packed(t, example))
 	if err != nil {

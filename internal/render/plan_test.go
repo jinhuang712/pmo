@@ -108,7 +108,7 @@ func TestUnwrittenNamesThePlanDocsOfTheRootAndOfEachModule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"FEATURES.md", "ROADMAP.md", "docs/app/ISSUES.md", "docs/lib/GOALS.md", "docs/app/DECISIONS.md", "RELEASES.md"} {
+	for _, want := range []string{"FEATURES.md", "ROADMAP.md", "docs/app/ISSUES.md", "docs/lib/GOALS.md", "docs/app/DECISIONS.md", "RELEASES.md", "STORIES.md", "docs/app/STORIES.md"} {
 		if !slices.Contains(got, want) {
 			t.Errorf("Unwritten lacks %s: %v", want, got)
 		}
@@ -116,6 +116,29 @@ func TestUnwrittenNamesThePlanDocsOfTheRootAndOfEachModule(t *testing.T) {
 	for _, no := range []string{"DESIGNS.md", "UIUX.md", "docs/app/DESIGNS.md", "README.md"} {
 		if slices.Contains(got, no) {
 			t.Errorf("Unwritten names %s, which is written: %v", no, got)
+		}
+	}
+}
+
+func TestUIUXLinksAndAttachments(t *testing.T) {
+	text := "pmo 2\n\nwrite: STORIES.md\n" +
+		item("visit", "story", "Visit a page", []string{"status: idea", "rank: a", "link: covers home step=b", "link: covers menu step=a"}, "") +
+		item("home", "screen", "Home", []string{"status: idea", "rank: a",
+			"file: shots/a b.png role=prototype", "file: shots/notes.txt",
+			"link: leads-to menu trigger=open*", "link: draws visit"}, "") +
+		item("menu", "screen", "Menu", []string{"status: idea", "rank: b", "link: used-in home"}, "")
+	docs := renderAll(t, text)
+	wants := map[string][]string{
+		"STORIES.md": {"# User stories", "**Covers** (2):", "- 💭 [Menu](UIUX.md#menu)\n- 💭 [Home](UIUX.md#home)", "**Drawn by** (1):"},
+		"UIUX.md": {"![a b.png](<shots/a b.png>) (prototype)\n", "[notes.txt](<shots/notes.txt>)\n",
+			"**Covered by** (1):", "**Leads to** (1):", "**Reached from** (1):", "**Used in** (1):", "**Uses** (1):",
+			"[Menu](#menu) (open\\*)", "[Home](#home) (open\\*)"},
+	}
+	for file, lines := range wants {
+		for _, line := range lines {
+			if !strings.Contains(docs[file], line) {
+				t.Errorf("%s lacks %q:\n%s", file, line, docs[file])
+			}
 		}
 	}
 }

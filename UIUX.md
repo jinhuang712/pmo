@@ -197,13 +197,24 @@ Looked at in a narrow Chrome window only, and not on a phone.
 
 each screen as its picture, with the options that were tried behind it
 
-Drawn on 2026-12-08 with no options beside it. The owner has not seen it yet.
+| Tried | The owner's verdict on 2026-12-11 |
+|---|---|
+| Flat card grid (`design/screens/uiux.jpg`) on 2026-12-08 | worked for simple flat screens, broke down once nested surfaces, screen flows and user stories existed |
+| Four structural options (`design/uiux-panel/options.html`) & 30-surface / 6-story Gotato Desktop trial (`design/uiux-panel/gotato-trial.html`): A collapsible cards, B1 dark high-chrome rail, B2 sticky borderless monochrome rail + gallery, C dense table | excluded Option C immediately; chose **Option B2** as cleaner, calmer and easier to scan across stories, screen layers and gaps |
 
-**Proof**: owner reviewed pmo.html on 2026-12-10
+What is built (`design/uiux-panel/gotato-trial.html` archived as `prototype`, `options.html` as `exploration`, `design/screens/uiux.jpg` as `built`): simple projects keep the clean card grid, while repositories with user stories, screen layers (`screen` / `part` / `menu` / `state`), `leads-to` flows or `design-base` references switch to the sticky borderless **Option B2** left rail (`Stories`, `Layers`, `Gaps`, `Design base`) beside a layered gallery that folds child sub-screens inline. Inspecting a screen opens a 3-column Upstream / Context / Downstream navigation strip and 3-slot role-grouped files (`Built`, `Prototype`, `Exploration`) with relative new-tab links for attached HTML prototypes; inspecting a story renders a step-ordered covered-screens strip.
 
-**Files** (1):
+**Proof**: TestDashboardOptionB2 and owner reviewed gotato-trial.html and pmo.html on 2026-12-11
 
-- ![uiux.jpg](<design/screens/uiux.jpg>)
+**Files** (3):
+
+- ![uiux.jpg](<design/screens/uiux.jpg>) (built)
+- [gotato-trial.html](<design/uiux-panel/gotato-trial.html>) (prototype)
+- [options.html](<design/uiux-panel/options.html>) (exploration)
+
+**Shaped by** (1):
+
+- Manage User Stories, layered connected screens, and role-tagged prototypes with Dashboard B2 instead of heavy graphs or workflow locks (`uiux-stories-screens-prototypes-b2`)
 
 **Draws** (1):
 

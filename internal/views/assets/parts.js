@@ -11,7 +11,7 @@
   // Such a text as a sentence: it starts with a capital, unless it starts with code, which keeps its letters.
   function sentence(tag, cls, text) { return h(tag, { class: cls + (text[0] === "`" ? " is-code" : "") }, ticks(text)); }
   // What an item is, in a word: outside its own panel a symbol alone does not tell an issue from a feature. A feature at the top that holds others is a group.
-  const KINDS = { taskset: "task set" };
+  const KINDS = { taskset: "task set", story: "user story" };
   function kindName(it) {
     const top = it.kind === "feature" && !(byId[it.parent] && byId[it.parent].kind === "feature");
     if (top && (kids[it.id] || []).some((k) => k.kind === "feature")) { return t("kind.feature-group", "feature group"); }
@@ -24,6 +24,7 @@
   }
   // Each stage has its own drawing and its own colour, and each priority its own colour: red is the soonest.
   function statusIcon(status) { return status ? icon("s-" + status, { title: tk("status", status, status.replace("-", " ")), cls: "st-" + status }) : h("span", { class: "icon" }); }
+  function stepPin(number) { return h("span", { class: "b2-step-pin", text: number }); }
   function prioMark(p) { return icon(p.toLowerCase(), { title: p, cls: "pr-" + p.toLowerCase() }); }
   // A closed item shows no priority: there is nothing left to act on.
   function prioIcon(it) {
@@ -136,11 +137,11 @@
     const now = state.view || views[0], on = openOnly();
     const eye = hides ? choice(on ? "eye-off" : "eye", on ? t("action.show_completed", "Show completed items") : t("action.hide_completed", "Hide completed items"), { open: on ? "" : "1" }, false) : null;
     root.appendChild(h("nav", { class: "bar", "aria-label": t("aria.view", "View") },
-      views.map((v) => choice(v, tk("view", v, v[0].toUpperCase() + v.slice(1)), { view: v === views[0] ? "" : v, id: "" }, v === now)), tools, h("span", { class: "bar-gap" }), eye));
+      views.map((v) => choice(v === "stories" ? "story" : v, tk("view", v, v[0].toUpperCase() + v.slice(1)), { view: v === views[0] ? "" : v, id: "" }, v === now)), tools, h("span", { class: "bar-gap" }), eye));
   }
   function head(nodes, cls) { return h("h2", { class: "head" + (cls ? " " + cls : "") }, nodes); }
   // A person reads this page and never runs pmo, so an empty panel names no command.
   function empty(text) { return h("div", { class: "empty" }, h("p", { text: text })); }
 
-  Object.assign(PMO, { folded, kindName, kindWord, moduleWord, ticks, sentence, classOf, ISSUE_CLASSES, typeIcon, typeMark, labels, rowClass, when, statusIcon, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, choice, bar, head, empty });
+  Object.assign(PMO, { folded, kindName, kindWord, moduleWord, ticks, sentence, classOf, ISSUE_CLASSES, typeIcon, typeMark, labels, rowClass, when, statusIcon, stepPin, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, choice, bar, head, empty });
 })();

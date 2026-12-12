@@ -159,30 +159,30 @@ func chrome(t *testing.T) string {
 
 var chromeSlots = make(chan struct{}, 4)
 
-// dumpDOM runs the page in a headless browser, which shows no window, and returns the page as it stands after its code ran.
+// dumpDOM runs the page in a headless browser, which shows no window, and returns the page as it stands once it has
+// drawn.
 func dumpDOM(t *testing.T, page, hash string) string {
 	t.Helper()
+	return dumpDOMWhen(t, page, hash, readyDrawn)
+}
+
+// dumpDOMWhen is dumpDOM for a page that has more to do than draw: ready is a JavaScript expression that holds when
+// the page is done, such as the result that a script injected into it writes.
+func dumpDOMWhen(t *testing.T, page, hash, ready string) string {
+	t.Helper()
 	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
-	return runDashboardDOM(t, page, hash)
+	return renderPage(t, page, hash, "1440,900", ready)
 }
 
-func runDashboardDOM(t *testing.T, page, hash string) string {
+// runDashboardDOMSized runs the page in a window of the given width and height, such as "390,844" for a phone, once it
+// has drawn and ready, if it is not empty, holds.
+func runDashboardDOMSized(t *testing.T, page, hash, size, ready string) string {
 	t.Helper()
-	return runDashboardDOMSized(t, page, hash, "1440,900")
+	return renderPage(t, page, hash, size, "("+readyDrawn+") && ("+ready+")")
 }
 
-// runDashboardDOMSized runs the page in a window of the given width and height, such as "390,844" for a phone.
-func runDashboardDOMSized(t *testing.T, page, hash, size string) string {
-	t.Helper()
-	chromeSlots <- struct{}{}
-	defer func() { <-chromeSlots }()
-	profile := t.TempDir()
-	r := run(t.TempDir(), "", chrome(t), "--headless", "--disable-gpu", "--window-size="+size, "--user-data-dir="+profile, "--dump-dom", "--virtual-time-budget=500", "file://"+page+"#"+hash)
-	if r.code != 0 || !strings.Contains(r.out, "<html") {
-		t.Fatalf("chrome: exit %d\n%s", r.code, r.err)
-	}
-	return r.out
-}
+// ownLookFrame is the frame that fresh.js adds to the page to look at its own file: hidden, and of the same file.
+var ownLookFrame = regexp.MustCompile(`<iframe hidden="" src="file://[^"]*\?look#stamp"></iframe>`)
 
 func TestDashboardPageRunsInABrowserAndRunsNothingFromTheStore(t *testing.T) {
 	t.Parallel()
@@ -197,6 +197,9 @@ func TestDashboardPageRunsInABrowserAndRunsNothingFromTheStore(t *testing.T) {
 	if !strings.Contains(dom, "<title>"+filepath.Base(p.dir)+" · pmo</title>") || strings.Contains(dom, "pwned-title</title>") {
 		t.Errorf("the title changed")
 	}
+	// The page's own hidden frame, in which it looks at its file when the window gets the focus, is its code and no tag of
+	// the store, so it is taken out first: a focus event that comes late, as on a busy machine, puts it in the page.
+	dom = ownLookFrame.ReplaceAllString(dom, "")
 	if strings.Contains(dom, "<img") || strings.Contains(dom, "<iframe") || strings.Contains(dom, "<b onmouseover") || regexp.MustCompile(`<script>(document|fenced)`).MatchString(dom) {
 		t.Error("a tag from the text of the store is in the page")
 	}
@@ -318,7 +321,7 @@ func TestDashboardOptionB2(t *testing.T) {
 	_, rest := splitPage(t, page)
 	checkPageCode(t, rest)
 	p.write("check-b2.html", strings.Replace(page, "</body>", b2DashboardChecks+"</body>", 1))
-	dom := runDashboardDOM(t, filepath.Join(p.dir, "check-b2.html"), "panel=uiux&module=app")
+	dom := runDashboardDOMSized(t, filepath.Join(p.dir, "check-b2.html"), "panel=uiux&module=app", "1440,900", `!!document.getElementById("b2-result")`)
 	mark := regexp.MustCompile(`<output id="b2-result">([^<]*)</output>`).FindStringSubmatch(dom)
 	if len(mark) != 2 {
 		t.Fatal("the browser did not finish the Option B2 checks")
@@ -527,7 +530,7 @@ add feature "A feature whose title runs well past the width of a phone screen" -
 	page := p.read("pmo.html")
 	p.write("check-whole.html", strings.Replace(page, "</body>", wholeChecks+"</body>", 1))
 	for _, size := range []string{"390,844", "1440,900"} {
-		dom := runDashboardDOMSized(t, filepath.Join(p.dir, "check-whole.html"), "", size)
+		dom := runDashboardDOMSized(t, filepath.Join(p.dir, "check-whole.html"), "", size, `!!document.getElementById("whole-result")`)
 		mark := regexp.MustCompile(`<output id="whole-result">([^<]*)</output>`).FindStringSubmatch(dom)
 		if len(mark) != 2 {
 			t.Fatalf("at %s the browser did not finish the checks", size)

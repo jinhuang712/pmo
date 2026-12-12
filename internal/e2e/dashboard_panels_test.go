@@ -122,8 +122,25 @@ func TestAnOpenDashboardCanAskItsFileWhenItWasWritten(t *testing.T) {
 	if m == nil {
 		t.Fatal("the page does not say when it was written")
 	}
-	if dom := dumpDOM(t, filepath.Join(p.dir, "frame.html"), ""); !strings.Contains(dom, "heard "+m[1]) {
+	if dom := dumpDOMWhen(t, filepath.Join(p.dir, "frame.html"), "", `document.body.textContent.includes("heard ")`); !strings.Contains(dom, "heard "+m[1]) {
 		t.Errorf("the frame did not hear %q:\n%s", m[1], dom)
+	}
+}
+
+// A window that gets the focus, which a busy machine may do at any time, puts one hidden frame into the page. That frame
+// is what the tests of the store text leave out, and it is no more than that.
+func TestAFocusedDashboardHoldsOnlyItsOwnLookFrame(t *testing.T) {
+	t.Parallel()
+	p := roadProject(t)
+	p.pmoOK("dashboard")
+	probe := `<script>window.dispatchEvent(new Event("focus")); document.documentElement.dataset.focused = "1"</script>`
+	p.write("focus.html", strings.Replace(p.read("pmo.html"), "</body>", probe+"</body>", 1))
+	dom := dumpDOMWhen(t, filepath.Join(p.dir, "focus.html"), "", `document.documentElement.dataset.focused`)
+	if !ownLookFrame.MatchString(dom) {
+		t.Fatal("a focus event did not put the look frame into the page, or it is not what the tests leave out")
+	}
+	if rest := ownLookFrame.ReplaceAllString(dom, ""); strings.Contains(rest, "<iframe") {
+		t.Error("another frame is in the page")
 	}
 }
 
@@ -201,7 +218,7 @@ func assertProjectRoadDOM(t *testing.T, plan, mode, after string) {
 		p.pmoOK("dashboard")
 		script := `<script data-mode="` + targetMode + `">` + projectRoadChecks + "</script>"
 		p.write("road-check.html", strings.Replace(p.read("pmo.html"), "</body>", script+"</body>", 1))
-		dom := dumpDOM(t, filepath.Join(p.dir, "road-check.html"), "")
+		dom := dumpDOMWhen(t, filepath.Join(p.dir, "road-check.html"), "", `document.getElementById("project-result") && document.getElementById("project-result").textContent !== ""`)
 		if report := regexp.MustCompile(`<output id="project-result">(.*?)</output>`).FindStringSubmatch(dom); len(report) < 2 || report[1] != "passed" {
 			t.Fatalf("%s roadmap browser checks: %v", targetMode, report)
 		}
@@ -478,7 +495,7 @@ func TestDashboardRoadmapLineScrollsAndSkipsArchived(t *testing.T) {
 	// The probe runs right after the first draw and before any frame, so the line must be placed by then and not one frame later.
 	probe := `<script>document.documentElement.dataset.cueAtDraw = String(!!document.querySelector(".line-cue.is-left:not([hidden])"))</script>`
 	p.write("line-check.html", strings.Replace(p.read("pmo.html"), "</body>", probe+"</body>", 1))
-	dom := dumpDOM(t, filepath.Join(p.dir, "line-check.html"), "")
+	dom := dumpDOMWhen(t, filepath.Join(p.dir, "line-check.html"), "", `document.documentElement.dataset.cueAtDraw !== undefined`)
 	if !strings.Contains(dom, `data-cue-at-draw="true"`) {
 		t.Error("the long line has no left cue when the page is first drawn")
 	}

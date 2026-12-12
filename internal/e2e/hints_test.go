@@ -176,8 +176,18 @@ func TestTheVoiceHintFollowsTheIDsAnOutputShows(t *testing.T) {
 	p.add("checkpoint", "Ship 1", "--id", "ship-1")
 	p.add("feature", "Loose feature", "--id", "loose", "--tag", "core")
 	shows := [][]string{
-		{"list"}, {"list", "--json"}, {"tree"}, {"show", "loose"}, {"show", "loose", "--json"}, {"board"}, {"summary"},
-		{"inbox"}, {"find", "Loose"}, {"matrix"}, {"set", "loose", "summary=s"}, {"link", "ship-1", "delivers", "loose"},
+		{"list"},
+		{"list", "--json"},
+		{"tree"},
+		{"show", "loose"},
+		{"show", "loose", "--json"},
+		{"board"},
+		{"summary"},
+		{"inbox"},
+		{"find", "Loose"},
+		{"matrix"},
+		{"set", "loose", "summary=s"},
+		{"link", "ship-1", "delivers", "loose"},
 	}
 	for _, args := range shows {
 		if r := p.pmo(args...); r.code != 0 || strings.Count(r.err, voiceHint) != 1 {
@@ -185,8 +195,17 @@ func TestTheVoiceHintFollowsTheIDsAnOutputShows(t *testing.T) {
 		}
 	}
 	hidden := [][]string{
-		{"list", "--no-ids"}, {"tree", "--no-ids"}, {"show", "loose", "--no-ids"}, {"board", "--no-ids"}, {"summary", "--no-ids"},
-		{"inbox", "--no-ids"}, {"find", "Loose", "--no-ids"}, {"tags"}, {"tags", "--no-ids"}, {"version"}, {"find", "nothing-like-it"},
+		{"list", "--no-ids"},
+		{"tree", "--no-ids"},
+		{"show", "loose", "--no-ids"},
+		{"board", "--no-ids"},
+		{"summary", "--no-ids"},
+		{"inbox", "--no-ids"},
+		{"find", "Loose", "--no-ids"},
+		{"tags"},
+		{"tags", "--no-ids"},
+		{"version"},
+		{"find", "nothing-like-it"},
 	}
 	for _, args := range hidden {
 		r := p.pmo(args...)
@@ -243,8 +262,15 @@ func TestNoIDsIsRefusedWhereIDsCannotGo(t *testing.T) {
 	p := newProject(t)
 	p.add("feature", "Loose feature", "--id", "loose")
 	for _, args := range [][]string{
-		{"history", "loose"}, {"diff"}, {"matrix"}, {"check"}, {"conflicts"}, {"text"},
-		{"set", "loose", "title=x"}, {"batch"}, {"list", "--json"},
+		{"history", "loose"},
+		{"diff"},
+		{"matrix"},
+		{"check"},
+		{"conflicts"},
+		{"text"},
+		{"set", "loose", "title=x"},
+		{"batch"},
+		{"list", "--json"},
 	} {
 		r := p.pmo(append(args, "--no-ids")...)
 		if r.code != 2 || !strings.Contains(r.err, "--no-ids") {

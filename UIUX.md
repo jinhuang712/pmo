@@ -289,6 +289,14 @@ Tested on the five-module gotato store (`design/project-tree/cross-module-option
 - **Option C** (full-page multi-lane graph / matrix): turned down as overly heavy.
 - **Global hover dimming**: rejected during review because complex light/dark fades flickered and obscured surrounding rows.
 
+## One road (2026-12-13)
+
+As *The checkpoints of all modules read as one road, as facts and with no limit* and *Each module's road orders its checkpoints on the one road, as a wait does* have it:
+
+- The steps of `By sequence` follow the road of every module: an open checkpoint waits for the one before it on the road of its module, besides what it waits for across modules. pmo works the steps out once, so the page and `pmo tree checkpoint --by sequence` read the same order.
+- A project with checkpoints of its own beside those of its modules shows them on the one road, in a lane and under the name of the project, in place of falling back to its own road.
+- The road of a module lists the work that checkpoints of other modules deliver to it, between its open and its reached checkpoints.
+
 As built (B+):
 
 - **Top macro stage rail and foldable waves**: opens with cross-module milestones/releases on a macro rail (folding nested cross-module gates into the top wave while keeping pure single-module milestones inside their modules); completed or later waves start folded into compact module summary chips, and left Contents auto-unfolds folded targets on click.
@@ -320,4 +328,4 @@ As built (B+):
 
 - ✅ The project roadmap hides the order of work across modules
 
-<!-- pmo-doc: 0.1.10 -->
+<!-- pmo-doc: 0.1.11 -->

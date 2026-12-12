@@ -357,7 +357,7 @@ Prints where the project stands, in a few lines for each module and for the item
 
 The lines come in this order:
 
-- **The current checkpoint**, which is the first open one in order with active work (`building` or `claimed`), or else the first open one in order. It shows its phase and how many of the items it delivers are verified, plus `must-pass` eval and explicit/standing taskset progress when present.
+- **The current checkpoint**, which is the first open one in order with active work (`building` or `claimed`), or else the first open one in order. It shows its phase and how many of the items it delivers are verified, plus `must-pass` eval and explicit/standing taskset progress when present. When there is none, it says `no checkpoints` or `none open`. For the items under no module it then counts the checkpoints of the modules, since a project with modules keeps its road there: `no checkpoints of its own; 36 in 5 modules, 19 open`.
 - **The item that comes next** in it.
 - **The next milestone** that is not cleared.
 - **How many design rules there are**, plus available tags, scoped rule count, and `--titles` / `--tag` / `--for <path>` cues when a rule set is tagged, scoped, or larger than 12.
@@ -407,13 +407,17 @@ An item that is `not-planned` or `archived` is not owed and does not count. One 
 
 Collects what needs attention or review. It reports raw tempo distributions instead of guessed cutoffs. Its sections are:
 
-- **`activity:`**, a store gradient across fixed disjoint age buckets (`≤3d`, `4–7d`, `8–14d`, `15–30d`, `>30d`).
+- **`activity:`**, a store gradient across fixed disjoint age buckets (`≤3d`, `4–7d`, `8–14d`, `15–30d`, `>30d`) of when each item last changed.
 - **Blocking `discussion` questions.**
 - **`halted` items**, sorted oldest-first with age buckets and `(since YYYY-MM-DD)` timestamps, and **`missed` evals**. Both are placed above the next two.
 - **Active non-checkpoint `building` items** (excluding pure container feature groups) and **`claimed` items**.
 - **Non-closed items carrying an explicit `note`.**
 - **Unplanned open work items.**
 - **`recent`**, git-backed changes, showing the newest items by default, or filtered by optional `--since <dur>` such as `7d` or `48h`.
+
+The age of a `halted`, `building` or `claimed` item is the time it came to that status, as git saw it.
+
+A time is the time of a commit that changed the store, and the first commit of the store changes nothing: it records what was there when the project came to pmo, or began. A project that moves to pmo brings hundreds of items along in that commit, and they did not all happen on that day. So an item that is as the first commit left it is not counted in an age bucket but apart, as `N since the first commit (YYYY-MM-DD)` (`first_commit` and `first_commit_at` in JSON). An item in a stage that it has had since the first commit says `(since the first commit)` (`since_first_commit` in JSON), and such an item is not `recent`. An item that changed after the first commit counts by that change. A store that was committed empty first has no such items.
 
 `--in <id>` filters to one module. Prints `nothing needs attention` when all sections are empty.
 

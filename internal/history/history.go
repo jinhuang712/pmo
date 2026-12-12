@@ -28,6 +28,9 @@ type Move struct {
 type Times struct {
 	Added, Changed int64
 	Moves          []Move
+	// Initial says that the item stands in the first version of the store. Its Added, and the first of its Moves,
+	// are then the day the project came to pmo, or began, and not a moment of work on it.
+	Initial bool `json:",omitempty"`
 }
 
 // maxBytes is how much of the past is read. The oldest versions are left out first, since the page has to be made in seconds.
@@ -69,7 +72,7 @@ func (p place) walked() *walk {
 			return w
 		}
 	}
-	w := &walk{times: map[string]*Times{}, last: store.New()}
+	w := &walk{times: map[string]*Times{}, last: store.New(), first: true}
 	blob, err := p.walk(w, p.head)
 	if err != nil || blob == "" {
 		return nil
@@ -202,6 +205,7 @@ type walk struct {
 	times map[string]*Times
 	last  *store.Model
 	sums  sums // the fingerprints of last, when it was packed
+	first bool // the next version is the first one of the store
 }
 
 func (w *walk) step(m *store.Model, at int64) {
@@ -211,7 +215,7 @@ func (w *walk) step(m *store.Model, at int64) {
 		t := w.times[was]
 		switch {
 		case old == nil || t == nil:
-			t, old = &Times{Added: at, Changed: at}, &store.Item{}
+			t, old = &Times{Added: at, Changed: at, Initial: w.first}, &store.Item{}
 		case old == it: // the same fingerprint: nothing changed
 		case !SameItem(old, it):
 			t.Changed = at
@@ -221,7 +225,7 @@ func (w *walk) step(m *store.Model, at int64) {
 		}
 		next[id] = t
 	}
-	w.times, w.last = next, m
+	w.times, w.last, w.first = next, m, false
 }
 
 // before finds an item in the version before, also under an ID that it had then.
@@ -269,6 +273,6 @@ func withoutSteps(vals map[store.Link][]store.KV) map[store.Link][]store.KV {
 // forgetAdded drops what the first version says when older ones were left out: an item in it may be older than it.
 func (w *walk) forgetAdded() {
 	for _, t := range w.times {
-		t.Added, t.Moves = 0, nil
+		t.Added, t.Moves, t.Initial = 0, nil, false
 	}
 }

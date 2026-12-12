@@ -63,8 +63,8 @@ func writeInboxSection(out *strings.Builder, sec inboxSection) {
 	}
 	for _, it := range shown {
 		since := ""
-		if sec.showSince && it.ChangedAt > 0 {
-			since = fmt.Sprintf("  (since %s)", time.Unix(it.ChangedAt, 0).UTC().Format("2006-01-02"))
+		if sec.showSince {
+			since = sinceText(it)
 		}
 		fmt.Fprintf(out, "  %s  %s  %s  %s  %s%s\n", it.ID, cmp.Or(it.Priority, "-"), cmp.Or(it.Status, "-"), it.Kind, it.Title, since)
 		if it.Note != "" {
@@ -74,6 +74,17 @@ func writeInboxSection(out *strings.Builder, sec inboxSection) {
 	if sec.capN > 0 && sec.total > len(shown) {
 		fmt.Fprintf(out, "  ... and %d more (%s)\n", sec.total-len(shown), sec.moreCmd)
 	}
+}
+
+// sinceText says since when an item has stood in its stage.
+func sinceText(it InboxItem) string {
+	switch {
+	case it.SinceFirstCommit:
+		return "  (since the first commit)"
+	case it.ChangedAt > 0:
+		return fmt.Sprintf("  (since %s)", time.Unix(it.ChangedAt, 0).UTC().Format("2006-01-02"))
+	}
+	return ""
 }
 
 func writeInboxHeading(out *strings.Builder, sec inboxSection) {

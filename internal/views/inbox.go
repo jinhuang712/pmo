@@ -29,6 +29,22 @@ type AgeBuckets struct {
 	D14    int `json:"d14"`
 	D30    int `json:"d30"`
 	Over30 int `json:"over30"`
+	// FirstCommit counts the items that have stood so since the first commit of the store, on FirstCommitAt: unchanged
+	// for the activity, and in their status for a stage. When that happened is not known: the day of the first commit
+	// is the day the project came to pmo, and a project that moves brings hundreds of items along in it.
+	FirstCommit   int   `json:"first_commit,omitempty"`
+	FirstCommitAt int64 `json:"first_commit_at,omitempty"`
+}
+
+// addTimes counts an item by its times: as first committed, or by the age of its last change.
+func (b *AgeBuckets) addTimes(t *history.Times, now time.Time) {
+	switch {
+	case asFirstCommitted(t):
+		b.FirstCommit++
+		b.FirstCommitAt = t.Added
+	case t != nil:
+		b.add(t.Changed, now)
+	}
 }
 
 func (b *AgeBuckets) add(changedAt int64, now time.Time) {
@@ -52,7 +68,7 @@ func (b *AgeBuckets) add(changedAt int64, now time.Time) {
 }
 
 func (b AgeBuckets) total() int {
-	return b.D3 + b.D7 + b.D14 + b.D30 + b.Over30
+	return b.D3 + b.D7 + b.D14 + b.D30 + b.Over30 + b.FirstCommit
 }
 
 func (b AgeBuckets) String() string {
@@ -72,6 +88,9 @@ func (b AgeBuckets) String() string {
 			parts = append(parts, fmt.Sprintf("%d %s", e.count, e.label))
 		}
 	}
+	if b.FirstCommit > 0 {
+		parts = append(parts, fmt.Sprintf("%d since the first commit (%s)", b.FirstCommit, utcDate(b.FirstCommitAt)))
+	}
 	return strings.Join(parts, " · ")
 }
 
@@ -85,6 +104,8 @@ type InboxItem struct {
 	Summary   string `json:"summary,omitempty"`
 	Note      string `json:"note,omitempty"`
 	ChangedAt int64  `json:"changed_at,omitempty"`
+	// SinceFirstCommit says that the item has stood so since the first commit of the store, and ChangedAt is that commit.
+	SinceFirstCommit bool `json:"since_first_commit,omitempty"`
 }
 
 // RecentItem is an item created or updated in git history (optionally filtered by Since).
@@ -203,11 +224,8 @@ func (s *summarizer) collectActivity(rows []index.Row, times map[string]*history
 	}
 	var b AgeBuckets
 	for _, r := range rows {
-		if s.isDocNode(r) {
-			continue
-		}
-		if t := times[r.ID]; t != nil && t.Changed > 0 {
-			b.add(t.Changed, now)
+		if !s.isDocNode(r) {
+			b.addTimes(times[r.ID], now)
 		}
 	}
 	if b.total() == 0 {
@@ -230,14 +248,19 @@ func (s *summarizer) collectStage(rows []index.Row, opts InboxOpts, seen map[str
 	}
 	sortRows(s.p, matched)
 	slices.SortStableFunc(matched, func(a, b index.Row) int {
-		return cmpChangedOldestFirst(changedAtOf(opts.Times, a.ID), changedAtOf(opts.Times, b.ID))
+		return cmpChangedOldestFirst(stageAt(opts.Times[a.ID], a.Status), stageAt(opts.Times[b.ID], b.Status))
 	})
 	var buckets AgeBuckets
 	out := make([]InboxItem, len(matched))
 	for i, r := range matched {
 		it := toInboxItem(r)
-		it.ChangedAt = changedAtOf(opts.Times, r.ID)
-		buckets.add(it.ChangedAt, opts.Now)
+		it.ChangedAt = stageAt(opts.Times[r.ID], r.Status)
+		if it.SinceFirstCommit = inStatusSinceFirstCommit(opts.Times[r.ID], r.Status); it.SinceFirstCommit {
+			buckets.FirstCommit++
+			buckets.FirstCommitAt = it.ChangedAt
+		} else {
+			buckets.add(it.ChangedAt, opts.Now)
+		}
 		out[i] = it
 	}
 	if buckets.total() == 0 {
@@ -246,11 +269,17 @@ func (s *summarizer) collectStage(rows []index.Row, opts InboxOpts, seen map[str
 	return out, &buckets
 }
 
-func changedAtOf(times map[string]*history.Times, id string) int64 {
-	if t := times[id]; t != nil {
-		return t.Changed
+// stageAt is when an item last came to its status, as git saw it, or when it last changed when git saw no move.
+func stageAt(t *history.Times, status string) int64 {
+	if t == nil {
+		return 0
 	}
-	return 0
+	for _, m := range slices.Backward(t.Moves) {
+		if m.Status == status {
+			return m.At
+		}
+	}
+	return t.Changed
 }
 
 func cmpChangedOldestFirst(a, b int64) int {
@@ -319,7 +348,8 @@ func (s *summarizer) collectRecent(rows []index.Row, times map[string]*history.T
 		if s.isDocNode(r) {
 			continue
 		}
-		if t := times[r.ID]; t != nil && t.Changed > 0 && (cutoff == 0 || t.Changed >= cutoff) {
+		// an item as the first commit left it came in with the store, and nothing happened to it since
+		if t := times[r.ID]; t != nil && t.Changed > 0 && (cutoff == 0 || t.Changed >= cutoff) && !asFirstCommitted(t) {
 			out = append(out, RecentItem{InboxItem: toInboxItem(r), Event: recentEvent(t, cutoff), At: t.Changed})
 		}
 	}

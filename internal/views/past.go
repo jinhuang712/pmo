@@ -31,6 +31,18 @@ func first(times map[string]*history.Times) int64 {
 	return at
 }
 
+// asFirstCommitted reports whether an item is as the first commit of the store left it. Its moment is the day the
+// project came to pmo, or began, and not a moment of work on it: a project that moves to pmo brings hundreds of items
+// along in one commit, and they did not all happen that day.
+func asFirstCommitted(t *history.Times) bool {
+	return t != nil && t.Initial && t.Changed == t.Added
+}
+
+// inStatusSinceFirstCommit reports whether an item has had its status since the first commit of the store.
+func inStatusSinceFirstCommit(t *history.Times, status string) bool {
+	return t != nil && t.Initial && stageAt(t, status) == t.Added
+}
+
 // cameIn reports whether the item has had this status since the store was first committed. A project that moves to pmo
 // brings such items along, and what was done before pmo is not a slip of today.
 func (p past) cameIn(id, status string) bool {

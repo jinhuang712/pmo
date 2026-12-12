@@ -9,6 +9,9 @@ import (
 func setupInboxProject(t *testing.T) *project {
 	t.Helper()
 	p := newProject(t)
+	// the store begins empty, so that the items below are work and not what a move brought in
+	p.git("add", "-A")
+	p.git("commit", "-q", "-m", "the store begins")
 	p.pmoInOK(`
 add module "Core" --id core --path core
 add checkpoint "Alpha" --id alpha --in core

@@ -37,10 +37,14 @@ func checkHonestAgeGradients(t *testing.T) {
 	verifyInboxAgeJSON(t, p, ts[0])
 }
 
+// seedStagedAgeProject makes a store whose first commit brings in one item, as a project that moves to pmo does, and
+// whose later commits add an item at each age.
 func seedStagedAgeProject(t *testing.T) (*project, [5]int) {
 	t.Helper()
 	p := newProject(t)
 	now := int(time.Now().Unix())
+	p.add("feature", "Moved in", "--id", "moved-in", "--status", "building")
+	p.commitAt(now - (staleOver30Days+bucket7Days)*secondsPerDay)
 	ts := [5]int{
 		now - staleOver30Days*secondsPerDay,
 		now - bucket30Days*secondsPerDay,
@@ -77,9 +81,11 @@ func verifyInboxAgeText(t *testing.T, p *project, ts [5]int) {
 	for i, unix := range ts {
 		d[i] = time.Unix(int64(unix), 0).UTC().Format("2006-01-02")
 	}
+	began := time.Unix(int64(ts[0]-bucket7Days*secondsPerDay), 0).UTC().Format("2006-01-02")
 	wantAll(t, txt,
-		"activity: 1 ≤3d · 1 4–7d · 1 8–14d · 1 15–30d · 3 >30d",
-		"building (3: 1 ≤3d · 1 8–14d · 1 >30d):",
+		"activity: 1 ≤3d · 1 4–7d · 1 8–14d · 1 15–30d · 3 >30d · 1 since the first commit ("+began+")",
+		"building (4: 1 ≤3d · 1 8–14d · 1 >30d · 1 since the first commit ("+began+")):",
+		"moved-in  -  building  feature  Moved in  (since the first commit)",
 		"old-build  -  building  feature  Old build  (since "+d[0]+")",
 		"ten-day-build  -  building  task  Ten day build  (since "+d[2]+")",
 		"fresh-build  -  building  feature  Fresh build  (since "+d[4]+")",
@@ -87,7 +93,10 @@ func verifyInboxAgeText(t *testing.T, p *project, ts [5]int) {
 		"mid-claim  -  claimed  task  Mid claim  (since "+d[1]+")",
 		"week-claim  -  claimed  task  Week claim  (since "+d[3]+")",
 	)
-	if strings.Index(txt, "old-build") > strings.Index(txt, "ten-day-build") || strings.Index(txt, "ten-day-build") > strings.Index(txt, "fresh-build") {
+	if strings.Contains(txt, "Moved in (added") {
+		t.Errorf("an item as the first commit left it is no recent work:\n%s", txt)
+	}
+	if strings.Index(txt, "moved-in") > strings.Index(txt, "old-build") || strings.Index(txt, "old-build") > strings.Index(txt, "ten-day-build") || strings.Index(txt, "ten-day-build") > strings.Index(txt, "fresh-build") {
 		t.Errorf("building items should be sorted oldest-first:\n%s", txt)
 	}
 }
@@ -95,7 +104,10 @@ func verifyInboxAgeText(t *testing.T, p *project, ts [5]int) {
 func verifyInboxAgeJSON(t *testing.T, p *project, oldest int) {
 	t.Helper()
 	var ib struct {
-		Activity    struct{ D3, D7, D14, D30, Over30 int }
+		Activity struct {
+			D3, D7, D14, D30, Over30 int
+			FirstCommit              int `json:"first_commit"`
+		}
 		BuildingAge struct{ D3, D7, D14, D30, Over30 int } `json:"building_age"`
 		ClaimedAge  struct{ D3, D7, D14, D30, Over30 int } `json:"claimed_age"`
 		Building    []struct {
@@ -107,13 +119,13 @@ func verifyInboxAgeJSON(t *testing.T, p *project, oldest int) {
 	if err := json.Unmarshal([]byte(raw), &ib); err != nil {
 		t.Fatalf("inbox --json: %v\n%s", err, raw)
 	}
-	if ib.Activity.D3 != 1 || ib.Activity.D7 != 1 || ib.Activity.D14 != 1 || ib.Activity.D30 != 1 || ib.Activity.Over30 != 3 {
+	if ib.Activity.D3 != 1 || ib.Activity.D7 != 1 || ib.Activity.D14 != 1 || ib.Activity.D30 != 1 || ib.Activity.Over30 != 3 || ib.Activity.FirstCommit != 1 {
 		t.Errorf("activity buckets = %+v", ib.Activity)
 	}
 	if ib.BuildingAge.D3 != 1 || ib.BuildingAge.D14 != 1 || ib.BuildingAge.Over30 != 1 || ib.ClaimedAge.D7 != 1 || ib.ClaimedAge.D30 != 1 {
 		t.Errorf("stage buckets building=%+v claimed=%+v", ib.BuildingAge, ib.ClaimedAge)
 	}
-	if len(ib.Building) != 3 || ib.Building[0].ID != "old-build" || ib.Building[0].ChangedAt != int64(oldest) {
+	if len(ib.Building) != 4 || ib.Building[0].ID != "moved-in" || ib.Building[1].ID != "old-build" || ib.Building[1].ChangedAt != int64(oldest) {
 		t.Errorf("building slice = %+v", ib.Building)
 	}
 }

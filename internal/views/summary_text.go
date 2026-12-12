@@ -82,9 +82,9 @@ func (sc Scope) writeCheckpoint(out *strings.Builder) {
 			fmt.Fprintf(out, "  next: %s  %s  %s  %s\n", n.ID, cmp.Or(n.Priority, "-"), n.Status, n.Title)
 		}
 	case sc.State == "none open":
-		out.WriteString("  checkpoint: none open\n")
+		fmt.Fprintf(out, "  checkpoint: none open%s\n", sc.InModules.text())
 	default:
-		out.WriteString("  checkpoint: no checkpoints\n")
+		fmt.Fprintf(out, "  checkpoint: no checkpoints%s\n", sc.InModules.text())
 	}
 }
 

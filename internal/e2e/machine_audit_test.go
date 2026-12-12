@@ -61,6 +61,9 @@ add issue "Upstream blocker" --id blocker-issue --status agreed
 func TestSummaryAndInboxSurfaceHaltedAndMissedEvals(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
+	// the store begins empty, so that the items below are work and not what a move brought in
+	p.git("add", "-A")
+	p.git("commit", "-q", "-m", "the store begins")
 	p.pmoInOK(`
 add checkpoint "Ship" --id ship
 add feature "Stuck work" --id stuck-work --status halted --note "binary hit 11 MB"

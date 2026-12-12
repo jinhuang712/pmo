@@ -31,6 +31,8 @@ type Scope struct {
 	// Milestone is the next bar on the road that is not cleared.
 	Milestone *MilestoneState `json:"milestone,omitempty"`
 	State     string          `json:"state"` // "open", "none open" or "none"
+	// InModules counts the checkpoints of the modules, for the items under no module, whose road is theirs.
+	InModules *ModuleCheckpoints `json:"in_modules,omitempty"`
 	// Rules are the items that all work must follow, which an agent reads in full before it starts.
 	Rules []RuleCount `json:"rules,omitempty"`
 	// Questions are what only the owner can settle and what holds up work.
@@ -176,6 +178,9 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 	}
 	sc := &Scope{Name: name, Module: module, Kinds: s.kindCounts(rows), Open: s.openItems(rows)}
 	sc.State, sc.Checkpoint = s.checkpoint(rows)
+	if module == "" {
+		sc.InModules = moduleCheckpoints(s.p, all)
+	}
 	sc.Milestone = s.milestone(rows)
 	sc.Rules = s.rules(rows)
 	sc.Questions = s.questions(rows)

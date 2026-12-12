@@ -17,7 +17,8 @@ func planLink(c *call) (*step, error) {
 	if err := c.need(pos, 3, 4, linkArgs); err != nil {
 		return nil, err
 	}
-	ch := engine.Link{From: pos[0], Type: pos[1], To: pos[2]}
+	from, typ, to := c.linkEnds(pos)
+	ch := engine.Link{From: from, Type: typ, To: to}
 	if len(pos) == 4 {
 		if err := parseLinkValue(&ch, pos[3]); err != nil {
 			return nil, err
@@ -64,7 +65,8 @@ func planUnlink(c *call) (*step, error) {
 	if err := c.need(pos, 3, 3, "<id> <type> <id>"); err != nil {
 		return nil, err
 	}
-	return stepOf(engine.Unlink{From: pos[0], Type: pos[1], To: pos[2]}, func(l engine.Linked) (string, any) {
+	from, typ, to := c.linkEnds(pos)
+	return stepOf(engine.Unlink{From: from, Type: typ, To: to}, func(l engine.Linked) (string, any) {
 		return l.From + " " + l.Type + " " + l.To + "\n", map[string]string{"from": l.From, "type": l.Type, "to": l.To}
 	}), nil
 }
@@ -87,4 +89,13 @@ func planRm(c *call) (*step, error) {
 	return stepOf(engine.Remove{Ref: pos[0], Force: force, Unlink: unlink}, func(r engine.Removed) (string, any) {
 		return "removed " + r.ID + "  " + r.Title + "\n", map[string]string{"removed": r.ID, "title": r.Title}
 	}), nil
+}
+
+// linkEnds reads <id> <type> <id>, where the type may be named from its other end, such as a shaped-by b for b shapes a.
+func (c *call) linkEnds(pos []string) (from, typ, to string) {
+	typ, swap := c.linkTypeOf(pos[1])
+	if swap {
+		return pos[2], typ, pos[0]
+	}
+	return pos[0], typ, pos[2]
 }

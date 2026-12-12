@@ -178,8 +178,10 @@ type TreeNode struct {
 
 // TreeRequest says which items to arrange as a tree.
 type TreeRequest struct {
-	// Kinds holds one kind, or none for every kind.
+	// Kinds holds the kinds to keep, or none for every kind.
 	Kinds []string
+	// Open keeps the items that are not done and not put away, as a list does.
+	Open bool
 	// Tags keeps items carrying any of these tags.
 	Tags []string
 	// For keeps items matching this relative path prefix (plus global unscoped items).
@@ -316,7 +318,7 @@ func treeRows(x *index.Index, f index.Filter, in string) ([]index.Row, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(f.Kinds) == 0 || top.Kind == f.Kinds[0] {
+	if len(f.Kinds) == 0 || slices.Contains(f.Kinds, top.Kind) {
 		rows = append([]index.Row{top}, rows...)
 	}
 	return rows, nil
@@ -357,6 +359,9 @@ func cleanForPath(raw string) (string, error) {
 }
 
 func (e *Engine) filterTreeRows(x *index.Index, rows []index.Row, q TreeRequest) ([]index.Row, error) {
+	if q.Open {
+		rows = slices.DeleteFunc(rows, func(r index.Row) bool { return r.Status == "" || e.p.IsClosed(r.Status) })
+	}
 	if len(q.Tags) > 0 {
 		rows = slices.DeleteFunc(rows, func(r index.Row) bool {
 			return !slices.ContainsFunc(r.Tags, func(t string) bool { return slices.Contains(q.Tags, t) })

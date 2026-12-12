@@ -12,6 +12,7 @@ Status: ✅ built · ⬜ planned.
 ## Global rules
 
 - pmo looks for `project.pmo` in the current directory and then in each directory above it. `-C <dir>` starts the search in `<dir>`.
+- pmo takes the shapes of a command that agents reach for from other tools or from other commands of pmo when a shape has one meaning, and refuses the others with an error that names the form pmo takes: a kind as a word of `list` and `tree`, its plural, and `roadmap` or `road` for the kinds of the road (checkpoint, milestone and release); `--status open` for `--open`, and the words of other tools for a status that have one meaning in pmo (`in_progress`, `in-progress`, `doing` and `wip` are `building`), while one with several, such as `proposed`, `draft`, `todo` or `done`, is refused with the statuses it could mean; a priority in another case (`p1` is `P1`); a link type named from its other end, as `pmo show` prints it (`a shaped-by b` is `b shapes a`); and the forms of `set` and `tree` that their sections give.
 - An ID is an item's name, such as `push-back`: a short phrase in lowercase that people read and say. `specs/FORMAT.md` gives its rules.
 - Where a command takes an `<id>`, it takes the full ID, a former ID of the item, or any start of the ID that fits one item only. An ID that fits none or several is a failure, and stderr lists up to 3 items that are close.
 - stdout holds the result and nothing else. stderr holds errors, reminders, conflict reports and contextual `pmo: hint:` lines, at most one per command or two deduplicated in `pmo batch`, said when the command ends.
@@ -131,7 +132,7 @@ Prints `<id>  <status>  <title>`.
 <a id="cli-pmo-set-id-field-value"></a>
 ### ✅ `pmo set <id> <field>=<value>...`
 
-Changes one or more of `title`, `summary`, `status`, `proof`, `note`, `priority`, `class`, `effort`, `target`, `value`, `result`, `path`, `scope`, `on` and `kind`. `scope` takes comma-separated relative path prefixes (`scope=` clears them), and `on` takes comma-separated standing kinds on a `taskset` (`on=` clears them). An empty value removes a field that is not required. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
+Changes one or more of `title`, `summary`, `status`, `proof`, `note`, `priority`, `class`, `effort`, `target`, `value`, `result`, `path`, `scope`, `on` and `kind`. `scope` takes comma-separated relative path prefixes (`scope=` clears them), and `on` takes comma-separated standing kinds on a `taskset` (`on=` clears them). An empty value removes a field that is not required. A change may also be given as `--<field> <value>`, `--<field>=<value>` or `<field> <value>`, such as `pmo set a --status verified --proof TestA` or `pmo set a title "New title"`: a word that is a field and has no `=` takes the next word as its value. A status in the words of another tool and a priority in another case are read as the global rules say. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
 
 Two fields follow the status by themselves. An item that goes to a status beside the main line keeps the stage it left, and drops it on the way back. A verified item that goes back to an open stage loses its proof, since the work is no longer proven. In a store of version 2, transitioning to `verified` also stamps `result=met` on any satisfied explicit `must-pass` eval link that has no link result yet, and reopening clears those eval link snapshots.
 
@@ -218,7 +219,7 @@ Prints `<id>  <checkpoint>  <title>` for each item.
 <a id="cli-pmo-link-id-type-id-pmo-unlink-id"></a>
 ### ✅ `pmo link <id> <type> <id>` · `pmo unlink <id> <type> <id>`
 
-Adds or removes a relation. Adding one that exists, or removing one that does not, changes nothing and is not a failure. Removing a `delivers` link takes the item's place in the work of that checkpoint away with it.
+Adds or removes a relation. The type may be named from the other end, as `pmo show` prints it, and the ends then swap: `pmo link a shaped-by b` adds `b shapes a`. Adding one that exists, or removing one that does not, changes nothing and is not a failure. Removing a `delivers` link takes the item's place in the work of that checkpoint away with it.
 
 In a store of version 2, a `must-pass` link takes an optional fourth argument `result=met`, `result=missed`, or `result=` (to clear) so each linked work item or road stop records its own pass state on reusable tasksets or evals (transitioning to `verified` also snapshots `result=met` on satisfied explicit `must-pass` eval links automatically, and reopening clears it).
 
@@ -295,7 +296,8 @@ Prints one line for each item, `<id>  <number>  <status>  <priority>  <kind>  <t
 | Flag | Keeps |
 |---|---|
 | `--kind <k>` · `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--tag <t>` | items with that value. A flag may repeat, and a comma separates several values |
-| `--in <id>` | that item's descendants |
+| `--in <id>` | that item's descendants. A comma separates several, and each item's are listed in the order given, an item once. `--module <id>` is the same |
+| `<kind>...` | a kind given as a word is the same as `--kind`, such as `pmo list decision`; a word that is no kind is a usage error |
 | `--checkpoint <id>` | what that checkpoint delivers, in the order of its work |
 | `--unplanned` | schedulable work items that no checkpoint delivers |
 | `--open` | items with a status that are not done and not put away |
@@ -343,7 +345,7 @@ With `--json` it prints an array of `{"id", "kind", "title", "change", "field", 
 <a id="cli-pmo-tree-kind"></a>
 ### ✅ `pmo tree [<kind>]`
 
-Prints the items as an outline, each line with the status mark, the number, the title, the summary and the ID. A checkpoint also says how many of the items it delivers are verified. With a kind, only that kind's tree. `--in <id>` prints one branch, `--tag <t>` filters by tag (repeatable), and `--for <path>` keeps items whose `scope` or module path matches `<path>` together with global unscoped items. Granularity flags (mutually exclusive): `--count` prints the matched node count, `--titles` prints titles and IDs only, default includes summaries, and `--full` prints the body of each item under its line. The text is cut at 8 KB, and `--page <n>` and `--whole` print past it; see *Global rules*.
+Prints the items as an outline, each line with the status mark, the number, the title, the summary and the ID. A checkpoint also says how many of the items it delivers are verified. With a kind, only that kind's tree; several kinds, or `--kind <k>,<k>`, print the trees of them all. `--in <id>` prints one branch, and so do `--module <id>`, `--under <id>` and an ID given as a word, such as `pmo tree cli`; a word that is neither a kind nor an item is a usage error that names the kinds. `--open` keeps the items that are not done and not put away, as `list --open` does, `--tag <t>` filters by tag (repeatable), and `--for <path>` keeps items whose `scope` or module path matches `<path>` together with global unscoped items. Granularity flags (mutually exclusive): `--count` prints the matched node count, `--titles` prints titles and IDs only, default includes summaries, and `--full` prints the body of each item under its line. The text is cut at 8 KB, and `--page <n>` and `--whole` print past it; see *Global rules*.
 
 <a id="cli-pmo-board"></a>
 ### ✅ `pmo board [<kind>...]`

@@ -46,10 +46,11 @@ func pickGranularity(cmd string, opts []struct {
 
 func (c *call) list() error {
 	var q engine.ListRequest
-	var kinds, statuses, priorities, classes, efforts, tags stringList
+	var kinds, statuses, priorities, classes, efforts, tags, ins stringList
 	var countOnly, titlesOnly, showSummary bool
 	var limit string
 	c.flags()
+	c.fs.Var(&ins, "module", "the same as --in")
 	c.fs.StringVar(&limit, "limit", "", "print at most this many items; --count ignores it")
 	c.fs.Var(&kinds, "kind", "keep items of this kind")
 	c.fs.Var(&statuses, "status", "keep items with this status")
@@ -58,7 +59,7 @@ func (c *call) list() error {
 	c.fs.Var(&efforts, "effort", "keep items with this effort")
 	c.fs.Var(&tags, "tag", "keep items with this tag")
 	c.fs.StringVar(&q.For, "for", "", "keep items matching this path prefix (plus global items)")
-	c.fs.StringVar(&q.In, "in", "", "keep the descendants of this item")
+	c.fs.Var(&ins, "in", "keep the descendants of this item; a comma separates several")
 	c.fs.StringVar(&q.Checkpoint, "checkpoint", "", "keep what this checkpoint delivers, in the order of its work")
 	c.fs.BoolVar(&q.Unplanned, "unplanned", false, "keep work items that no checkpoint delivers")
 	c.fs.BoolVar(&q.Uncovered, "uncovered", false, "keep must-have features that carry no evidence")
@@ -67,7 +68,8 @@ func (c *call) list() error {
 	c.fs.BoolVar(&titlesOnly, "titles", false, "print only item IDs and titles")
 	c.fs.BoolVar(&showSummary, "summary", false, "print the summary under each item")
 	c.fs.BoolVar(&q.Full, "full", false, "print summary and body under each item")
-	if err := c.parseNoArgs(); err != nil {
+	pos, err := c.parse()
+	if err != nil {
 		return err
 	}
 	mode, err := pickGranularity("list", []struct {
@@ -83,17 +85,20 @@ func (c *call) list() error {
 	if err != nil {
 		return err
 	}
-	q.Kinds, q.Statuses, q.Priorities, q.Classes, q.Efforts, q.Tags = kinds, statuses, priorities, classes, efforts, tags
-	return c.runList(q, mode, limit)
+	q.Classes, q.Efforts, q.Tags = classes, efforts, tags
+	if err := c.readListWords(&q, pos, kinds, statuses, priorities); err != nil {
+		return err
+	}
+	return c.runList(q, ins, mode, limit)
 }
 
 // runList reads the rows that q keeps, cuts them to the limit that the flag gave, and prints them.
-func (c *call) runList(q engine.ListRequest, mode granularity, limit string) error {
+func (c *call) runList(q engine.ListRequest, ins []string, mode granularity, limit string) error {
 	n, err := parseLimit(limit)
 	if err != nil {
 		return err
 	}
-	rows, err := c.engine().List(q)
+	rows, err := c.listIn(q, ins)
 	if err != nil {
 		return err
 	}
@@ -151,14 +156,18 @@ func (c *call) writeListRow(r engine.Row, mode granularity) {
 
 func (c *call) tree() error {
 	var q engine.TreeRequest
-	var tags stringList
+	var tags, kinds stringList
 	var countOnly, titlesOnly bool
 	var o cutOptions
 	c.flags()
 	c.cutFlags(&o.whole, &o.page)
 	c.fs.Var(&tags, "tag", "keep items with this tag; the flag may repeat")
+	c.fs.Var(&kinds, "kind", "the same as a kind named as a word; a comma separates several")
 	c.fs.StringVar(&q.For, "for", "", "keep items matching this path prefix (plus global items)")
 	c.fs.StringVar(&q.In, "in", "", "print only this item and what is under it")
+	c.fs.StringVar(&q.In, "module", "", "the same as --in")
+	c.fs.StringVar(&q.In, "under", "", "the same as --in")
+	c.fs.BoolVar(&q.Open, "open", false, "keep the items that are not done and not put away")
 	c.fs.BoolVar(&countOnly, "count", false, "print only the count of matched items")
 	c.fs.BoolVar(&titlesOnly, "titles", false, "print only titles and IDs without summaries")
 	c.fs.BoolVar(&q.Full, "full", false, "print the body of each item too")
@@ -166,7 +175,7 @@ func (c *call) tree() error {
 	if err != nil {
 		return err
 	}
-	if err := c.need(pos, 0, 1, "[<kind>]"); err != nil {
+	if err := c.treeWords(&q, append(pos, kinds...)); err != nil {
 		return err
 	}
 	mode, err := pickGranularity("tree", []struct {
@@ -181,7 +190,7 @@ func (c *call) tree() error {
 	if err != nil {
 		return err
 	}
-	q.Kinds, q.Tags = pos, tags
+	q.Tags = tags
 	t, err := c.engine().Tree(q)
 	if err != nil {
 		return err

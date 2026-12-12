@@ -75,9 +75,9 @@
     fact(dl, t("fact.note", "Note"), it.note && h("span", null, ticks(it.note)));
   }
   function originFacts(dl, it) {
-    const { added, changed } = it.time || {};
-    fact(dl, t("fact.added", "Added"), added && PMO.moment(added));
-    fact(dl, t("fact.changed", "Changed"), changed && PMO.moment(changed));
+    const { added, changed } = it.time || {}, first = PMO.cameIn(it);
+    fact(dl, t("fact.added", "Added"), added && (first ? t("time.first_commit", "since the first commit, {day}", { day: PMO.day(added) }) : PMO.moment(added)));
+    fact(dl, t("fact.changed", "Changed"), changed && !PMO.asFirstCommitted(it) ? PMO.moment(changed) : "");
     fact(dl, t("fact.file", "File"), it.path && h("code", { text: it.path }));
     fact(dl, t("fact.was", "Was"), it.was.join(t("list.sep", ", ")));
   }

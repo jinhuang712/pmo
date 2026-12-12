@@ -24,10 +24,11 @@
     return g;
   }
 
-  // The day an item last came to a stage. A checkpoint has phases, which are read from its work and have no day of their own.
+  // The day an item last came to a stage. A checkpoint has phases, which are read from its work and have no day of their own,
+  // and the stage that an item came in with, in the first commit of the store, has no day either.
   function dateOf(it, name) {
     const move = it.time && it.kind !== "checkpoint" ? it.time.moves.findLast((m) => m[0] === name) : null;
-    return move ? PMO.day(move[1]) : "";
+    return move && !(PMO.cameIn(it) && move[1] === it.time.added) ? PMO.day(move[1]) : "";
   }
 
   // Where an item is: the stages of its line, the place it has reached on it, and the state beside the line it went to, if any.

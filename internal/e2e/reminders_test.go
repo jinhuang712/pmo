@@ -50,6 +50,21 @@ link old-road delivers half
 	}
 }
 
+// A store that was committed empty first brought nothing in: what a later commit adds verified needs its proof, as the
+// inbox and history read it.
+func TestCheckRemindsOfWhatCameAfterAnEmptyFirstCommit(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	base := int(time.Now().Unix()) - 1000
+	p.commitAt(base)
+	p.add("feature", "Done")
+	p.pmoOK("set", "done", "status=verified")
+	p.commitAt(base + 100)
+	if got, want := p.reminders(), "verified with no proof (1): done\n"; got != want {
+		t.Errorf("got %swant %s", got, want)
+	}
+}
+
 // A feature that was delivered and got more planned under it later takes nothing from the checkpoint.
 func TestAReachedCheckpointOutlivesNewWorkUnderItsFeature(t *testing.T) {
 	t.Parallel()

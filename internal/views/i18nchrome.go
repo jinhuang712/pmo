@@ -235,6 +235,7 @@ var defaultChromeCatalog = []i18nEntry{
 	{"theme.use_light", "Use the light theme"},
 	{"time.changed_prefix", "changed "},
 	{"time.days", "{n}d"},
+	{"time.first_commit", "since the first commit, {day}"},
 	{"time.hours", "{n}h"},
 	{"time.minutes", "{n}m"},
 	{"time.now", "now"},

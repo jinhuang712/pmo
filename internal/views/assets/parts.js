@@ -50,7 +50,9 @@
   // A project outside git has no times, and then no row keeps room for one.
   function when(it) {
     if (!TIMED) { return null; }
-    return it.time ? h("time", { class: "when", title: t("time.changed_prefix", "changed ") + PMO.moment(it.time.changed), text: PMO.ago(it.time.changed) }) : h("span", { class: "when" });
+    if (!it.time) { return h("span", { class: "when" }); }
+    if (PMO.asFirstCommitted(it)) { return h("time", { class: "when", title: t("time.first_commit", "since the first commit, {day}", { day: PMO.day(it.time.changed) }) }); }
+    return h("time", { class: "when", title: t("time.changed_prefix", "changed ") + PMO.moment(it.time.changed), text: PMO.ago(it.time.changed) });
   }
   function clip(it) { return it.files.length ? h("span", { class: "type", title: tp("files.count", it.files.length, "{n} file", "{n} files") }, icon("clip"), it.files.length) : null; }
   function noteMark(it) { return it.note ? h("span", { class: "type", title: t("note.has", "Has model note") }, icon("note")) : null; }

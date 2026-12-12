@@ -123,6 +123,10 @@
     if (!step) { return day(at); }
     return step[2] ? t(step[2], step[3], { n: Math.floor(gone / step[1]) }) : t("time.now", "now");
   }
+  // The first commit of the store records what a project brought to pmo, so its moment is no moment of work: an item
+  // it brought in was not added then, nor came to its first status, and one that stands as it left it did not change then.
+  function cameIn(it) { return !!(it.time && it.time.initial); }
+  function asFirstCommitted(it) { return cameIn(it) && it.time.changed === it.time.added; }
   // A date in a text stays on one line.
   function dated(text) { return text.split(/(\d{4}-\d{2}-\d{2})/).map((s, i) => (i % 2 ? h("span", { class: "date", text: s }) : s)); }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
@@ -173,6 +177,8 @@
     day,
     moment,
     ago,
+    cameIn,
+    asFirstCommitted,
     stage,
     byStage,
     panels: {},

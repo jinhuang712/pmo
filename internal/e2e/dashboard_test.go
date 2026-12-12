@@ -249,25 +249,30 @@ add design "Open comes first"
 add screen "The roadmap" --status specced
 attach the-roadmap look.png
 `, "batch")
-	p.git("add", "-A")
-	p.git("commit", "-q", "-m", "x")
+	// the first commit brought the items in, and is no day of work on them; a later one is
+	p.commitAt(day(1))
+	p.pmoOK("set", "keep-the-context", "summary=all of it")
+	p.commitAt(day(2))
 	p.pmoOK("dashboard")
 	page := filepath.Join(p.dir, "pmo.html")
-	for hash, want := range map[string]string{
-		"":                        `aria-label="MVP, not cleared yet"`,
-		"panel=features":          `<link rel="icon" href="data:image/png;base64,`,
-		"id=second-step":          `aria-label="Status: implementation"`,
-		"id=push-back":            `<span class="proof">TestPushBack</span>`,
-		"panel=decisions":         `<div class="why-brief">a second level held features</div>`,
-		"panel=designs":           `data-id="open-comes-first"`,
-		"panel=uiux":              `<img class="cover-img" src="data:image/png;base64,iVBORw0KGgo="`,
-		"id=release-0-1-0":        `<time class="when" title="changed `,
-		"panel=decisions&id=gone": "No item has the ID gone.",
+	for hash, want := range map[string][]string{
+		"":                        {`aria-label="MVP, not cleared yet"`},
+		"panel=features":          {`<link rel="icon" href="data:image/png;base64,`},
+		"id=second-step":          {`aria-label="Status: implementation"`},
+		"id=push-back":            {`<span class="proof">TestPushBack</span>`, `<time class="when" title="since the first commit, `, `<dd class="fact-value">since the first commit, `, `!class="state-date"`, `!>Changed<`},
+		"panel=decisions":         {`<div class="why-brief">a second level held features</div>`},
+		"panel=designs":           {`data-id="open-comes-first"`},
+		"panel=uiux":              {`<img class="cover-img" src="data:image/png;base64,iVBORw0KGgo="`},
+		"id=release-0-1-0":        {`<time class="when" title="changed `},
+		"panel=decisions&id=gone": {"No item has the ID gone."},
 	} {
 		t.Run(hash, func(t *testing.T) {
 			t.Parallel()
-			if dom := dumpDOM(t, page, hash); !strings.Contains(dom, want) {
-				t.Errorf("#%s lacks %q", hash, want)
+			dom := dumpDOM(t, page, hash)
+			for _, w := range want {
+				if absent, ok := strings.CutPrefix(w, "!"); ok == strings.Contains(dom, absent) {
+					t.Errorf("#%s: %q present %v", hash, absent, !ok)
+				}
 			}
 		})
 	}

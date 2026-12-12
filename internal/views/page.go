@@ -119,6 +119,9 @@ type pageTime struct {
 	Added   int64    `json:"added,omitempty"`
 	Changed int64    `json:"changed"`
 	Moves   [][2]any `json:"moves"`
+	// Initial says that the first commit of the store brought the item in: that commit is the day the project came
+	// to pmo, and not the day the item was added or came to its first status, as the inbox and history read it.
+	Initial bool `json:"initial,omitempty"`
 }
 
 // pageParts finds the tags of index.html that name a style or a script of the page.
@@ -267,7 +270,7 @@ func timeOf(t *history.Times) *pageTime {
 	if t == nil {
 		return nil
 	}
-	out := &pageTime{Added: t.Added, Changed: t.Changed, Moves: [][2]any{}}
+	out := &pageTime{Added: t.Added, Changed: t.Changed, Moves: [][2]any{}, Initial: t.Initial}
 	for _, m := range t.Moves {
 		out.Moves = append(out.Moves, [2]any{m.Status, m.At})
 	}

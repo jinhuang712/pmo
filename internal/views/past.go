@@ -12,23 +12,10 @@ type Past func() map[string]*history.Times
 // past answers what was so at an earlier moment. With no times, as outside git, it knows nothing and says no.
 type past struct {
 	times func() map[string]*history.Times
-	start func() int64 // when the store was first committed
 }
 
 func newPast(read Past) past {
-	times := sync.OnceValue(read)
-	return past{times: times, start: sync.OnceValue(func() int64 { return first(times()) })}
-}
-
-// first is the moment of the oldest item. An item that is older than what was read has no moment.
-func first(times map[string]*history.Times) int64 {
-	var at int64
-	for _, t := range times {
-		if t.Added != 0 && (at == 0 || t.Added < at) {
-			at = t.Added
-		}
-	}
-	return at
+	return past{times: sync.OnceValue(read)}
 }
 
 // asFirstCommitted reports whether an item is as the first commit of the store left it. Its moment is the day the
@@ -43,8 +30,9 @@ func inStatusSinceFirstCommit(t *history.Times, status string) bool {
 	return t != nil && t.Initial && stageAt(t, status) == t.Added
 }
 
-// cameIn reports whether the item has had this status since the store was first committed. A project that moves to pmo
-// brings such items along, and what was done before pmo is not a slip of today.
+// cameIn reports whether the item has had this status since the first commit of the store brought it in. A project that
+// moves to pmo brings such items along, and what was done before pmo is not a slip of today. An item that a later
+// commit added did not come in so, even when the store was committed empty first.
 func (p past) cameIn(id, status string) bool {
 	t := p.times()[id]
 	switch {
@@ -53,7 +41,7 @@ func (p past) cameIn(id, status string) bool {
 	case t.Added == 0:
 		return len(t.Moves) == 0
 	}
-	return t.Added <= p.start() && len(t.Moves) == 1 && t.Moves[0].Status == status
+	return t.Initial && len(t.Moves) == 1 && t.Moves[0].Status == status
 }
 
 // added is when the item was first added to git history, or 0.

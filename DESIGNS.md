@@ -288,7 +288,7 @@ Only agents, git and CI run `pmo` (*Only agents run the pmo command*).
 - Print only the lines the caller needs to act on. Leave out warnings that are mostly wrong, such as similar-name warnings on numbered tags.
 - Give one command for each common change to items and their links, such as input given inline to `batch`, removing an item together with its links, reordering siblings and merging items. A caller should not need a fragile script of several commands.
 - An import never breaks an existing link or ID silently, and it makes readable IDs even from headings that are not in Latin letters (*An ID is a name that people can read*).
-- Keep `stdout` and `--json` short and clean. Give at most one `pmo: hint:` line on `stderr`, matched to the command, to renew the agent's attention after compaction ([pmo guides agents with one-line hints, not with skills or hooks](#cli-hints-not-hooks)). `batch` gives a hint once, not once a step, and `--quiet` or `PMO_QUIET=1` turns hints off.
+- Keep `stdout` and `--json` short and clean. Give at most one `pmo: hint:` line on `stderr`, matched to the command, to renew the agent's attention after compaction ([pmo guides agents with one-line hints, not with skills or hooks](#cli-hints-not-hooks)). `batch` gives a hint once, not once a step. Nothing turns hints off (*A hint shows wherever an output shows an ID and nothing turns it off*).
 
 **Shaped by** (3):
 
@@ -325,13 +325,13 @@ a skill is read once and forgotten, and a hook breaks easily; a hint is one line
 `SKILL.md` is dropped when a session is compacted, and attention fades in the middle of a long session. So `pmo` keeps agents on course through the window that lasts, the CLI (*pmo keeps reminding agents, and a skill only starts them*):
 
 - **Clean `stdout` and `--json`**: the output of a command and its JSON never carry instructions in prose.
-- **Read commands** (`summary`, `list`, `tree`, `board`, `show`, `find`, `inbox`): print at most one hint on `stderr`. It reminds the agent to talk to people in plain language, without internal IDs, numbers, CLI commands or `project.pmo` (just say "pmo"). When it matters, it also gives the count of open unplanned work.
+- **An output that shows an ID or a number of an item**, on any command and in `--json` too: the hint reminds the agent to talk to people in plain language, without internal IDs, numbers, CLI commands or `project.pmo` (just say "pmo"). `--no-ids` gives a read with no reference in it, and so with no such hint (*A hint shows wherever an output shows an ID and nothing turns it off*). `summary` also gives the count of open unplanned work.
 - **Key changes**:
   - `add` of work that can be scheduled reminds the agent to run `pmo plan`.
   - `add` of a rule, or `edit` of a rule, a doc or a section, reminds it to record the options it rejected (`decision`) and code work that came up on the way (`issue`).
   - `set ... status=claimed` reminds it what closing needs (`verified` and `proof`).
   - `set ... status=verified` reminds it to attach `proof=`, or to record follow-up work and decisions.
-- **No spam**: at most one `pmo: hint:` line for each command, matched to it. `pmo batch` gathers the hints of its steps into one or two lines at the end. `--quiet` or `PMO_QUIET=1` turns hints off for CI and scripts.
+- **No spam**: at most one `pmo: hint:` line for each command, matched to it. `pmo batch` gathers the hints of its steps into one or two lines at the end. Nothing turns hints off: `--quiet` and `PMO_QUIET=1` are accepted and silence nothing, and hints stay on `stderr`, where they do not reach a script that reads `stdout`.
 - **No new hooks**: never add `pre-commit` or IDE hooks to nudge or block agents. Checks against laziness belong in the commands that read (`pmo check`, `pmo summary`).
 
 **Shaped by** (2):

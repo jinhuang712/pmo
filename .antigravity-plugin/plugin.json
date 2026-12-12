@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "pmo",
   "displayName": "pmo",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Manage a project's plan, roadmap, issues, decisions and generated docs through pmo, and open the pmo dashboard.",
   "logo": "assets/icon.svg",
   "suggestedPrompts": [

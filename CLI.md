@@ -269,6 +269,37 @@ Prints one line for each item, `<id>  <number>  <status>  <priority>  <kind>  <t
 
 Searches titles, summaries, bodies and notes (across spaced words, CJK runs, and mixed CJK/ASCII tokens) for `<text>`. Prints two lines for each item found, best first: `<id>  <kind>  <title>`, and the place where the words stand, with a few words around it. `--kind <k>` and `--in <id>` narrow it as in `list`. `--limit <n>` prints at most `n` items (20 when it is not given), as in `list`; when items were cut, stderr gets one line `pmo: showing <n> of <total>`, and with `--json` the array is cut to `n`. Finding nothing is not a failure.
 
+<a id="cli-pmo-history"></a>
+### ✅ `pmo history <id>`
+
+Prints the changes of one item, newest first, one line for each change: `<date>  <commit>  <change>`, where the date is that of the commit as `YYYY-MM-DD` and the commit is its short name. Changes that are not committed yet come first, as `now  -  <change>`. git keeps the history: pmo reads every commit that changed the store, along the first parents of `HEAD`, so a merge counts as one change at the time it was made. The item is followed through its former IDs, and `<id>` may name an item that is gone. When the past of the store is too large to read at once, the oldest commits are left out.
+
+A change is said in these words, with `-` for an empty value:
+
+| Change | Field |
+|---|---|
+| `added`, `removed` | `item` |
+| `renamed from <old-id>` | `id` |
+| `status <a> → <b>`, `kind <a> → <b>`, `priority <a> → <b>`, `class <a> → <b>`, `effort <a> → <b>`, `target <a> → <b>`, `value <a> → <b>`, `result <a> → <b>` | the field |
+| `title "<a>" → "<b>"` | `title` |
+| `summary changed`, `body changed` | `summary`, `body` |
+| `moved under <parent-id>`, `moved to the top` | `parent` |
+| `proof set`, `proof cleared`, `note set`, `note cleared` | `proof`, `note` |
+| `tag + <t>`, `tag − <t>` | `tag` |
+| `link + <type> <other-id>`, `link − <type> <other-id>` | `link` |
+| `planned in <checkpoint>`, `taken out of <checkpoint>` | `plan` |
+
+A link by which a checkpoint delivers an item is said on the item delivered, as `planned in` and `taken out of`, and not on the checkpoint. A new place among siblings, or in the work of a checkpoint, is no change.
+
+`--limit <n>` prints at most `n` changes, as in `list`: when changes were cut, stderr gets one line `pmo: showing <n> of <total>`. With `--json` it prints an array of `{"date", "commit", "change", "field", "from", "to"}`: `date` is `now` and `commit` is empty for what is not committed, `change` is the line in words, and `from` and `to` are the values before and after, empty for none (for `item`, the ID; for `tag`, `link` and `plan`, the one taken out or put in; for `summary` and `body`, always empty). A store that is not in a git repository fails with exit 1, since git keeps the history; a repository with no commit yet has only the changes not committed. An ID that no item has had fails with exit 1.
+
+<a id="cli-pmo-diff"></a>
+### ✅ `pmo diff [<from>] [<to>]`
+
+Prints what changed in the plan between two commits: `<from>` is `HEAD` when it is not given, and `<to>` is the working tree when it is not given. Each takes anything git takes as a commit. Lines go by item, the items in the tree order of `<to>` and those removed after them, in the tree order of `<from>`: `+ <id>  <kind>  <title>` for an item added, `- <id>  <kind>  <title>` for an item removed, and `~ <id>  <change>` for each change of an item in both, in the words of `pmo history`. A renamed item is the same item, under its new ID. No difference prints nothing and exits 0. A commit that git does not know fails with exit 1, as does a store that is not in a git repository; a commit without the store compares as an empty store. Packed stores and stores in text form compare alike.
+
+With `--json` it prints an array of `{"id", "kind", "title", "change", "field", "from", "to"}`, with `field`, `from` and `to` as in `pmo history`.
+
 <a id="cli-pmo-tree-kind"></a>
 ### ✅ `pmo tree [<kind>]`
 

@@ -171,6 +171,8 @@ func queryCommands() []command {
 		plain(readOnly, "list", "", "print one line for each item", (*call).list),
 		plain(readOnly, "tree", "[<kind>]", "print the items as an outline", (*call).tree),
 		plain(readOnly, "find", "<text>", "search titles, summaries and bodies", (*call).find),
+		plain(readOnly, "history", "<id>", "print the changes of an item, from git", (*call).history),
+		plain(readOnly, "diff", "[<from>] [<to>]", "print what changed in the plan between two commits", (*call).diff),
 		plain(readOnly, "board", "[<kind>...]", "print the items by stage", (*call).board),
 		plain(readOnly, "summary", "", "print where the project stands", (*call).summary),
 		plain(readOnly, "inbox", "", "list items needing attention or carrying notes", (*call).inbox),

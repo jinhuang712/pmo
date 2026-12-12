@@ -14,7 +14,7 @@ var wantGroups = []struct {
 	commands []string
 }{
 	{"change the store:", "change", strings.Fields("add set edit import rename move order plan link unlink merge tag untag attach detach rm batch")},
-	{"read:", "read", strings.Fields("show list tree find board summary inbox matrix tags")},
+	{"read:", "read", strings.Fields("show list tree find history diff board summary inbox matrix tags")},
 	{"write pages and docs:", "pages", strings.Fields("dashboard render docs uiux")},
 	{"look after the store:", "store", strings.Fields("init check conflicts upgrade text replace version")},
 }
@@ -24,7 +24,7 @@ var gitCommands = []string{"merge-file", "merge-doc", "merge-attrs"}
 var wantRisk = map[string]string{
 	"rm": "destructive", "merge": "destructive", "replace": "destructive", "upgrade": "destructive", "batch": "destructive",
 	"merge-file": "git", "merge-doc": "git", "merge-attrs": "git",
-	"show": "read", "list": "read", "tree": "read", "find": "read", "board": "read", "summary": "read", "inbox": "read",
+	"show": "read", "list": "read", "tree": "read", "find": "read", "history": "read", "diff": "read", "board": "read", "summary": "read", "inbox": "read",
 	"matrix": "read", "tags": "read", "check": "read", "conflicts": "read", "text": "read", "version": "read",
 }
 

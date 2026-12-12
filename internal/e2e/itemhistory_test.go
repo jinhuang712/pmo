@@ -38,12 +38,7 @@ func TestHistorySaysEveryChangeOfAnItem(t *testing.T) {
 	p.add("issue", "Two")
 	p.pmoInOK("link two relates one\nlink two relates box\nplan two --in first-step\n", "batch")
 	p.commitAt(day(1))
-	// the links an item came with are in its history, one line for each kind
-	wantExactly(t, p.historyOf("two"),
-		"1970-01-02  #  added",
-		"1970-01-02  #  link + relates box, one",
-		"1970-01-02  #  planned in first-step",
-	)
+	wantAddedWithLinks(t, p)
 	p.pmoOK("set", "one", "status=building", "title=Uno", "summary=short", "priority=P1", "class=magical", "effort=M")
 	p.pmoIn("a body\n", "set", "one", "--body", "-")
 	p.commitAt(day(2))
@@ -85,6 +80,16 @@ func TestHistorySaysEveryChangeOfAnItem(t *testing.T) {
 	if got := p.historyOf("first-step"); strings.Contains(got, "delivers") {
 		t.Errorf("the checkpoint says the delivery link:\n%s", got)
 	}
+}
+
+// wantAddedWithLinks checks that the links an item came with are in its history, one line for each kind.
+func wantAddedWithLinks(t *testing.T, p *project) {
+	t.Helper()
+	wantExactly(t, p.historyOf("two"),
+		"1970-01-02  #  added",
+		"1970-01-02  #  link + relates box, one",
+		"1970-01-02  #  planned in first-step",
+	)
 }
 
 // An item is followed through a new ID, a removal and what is not committed yet.

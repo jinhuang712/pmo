@@ -149,7 +149,6 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .line-cue.is-right { right: 2px; }
 .line-cue:hover { color: var(--ink); background: var(--wash); }
 .leg { --on: var(--rail); flex: 1 0 0; min-width: 52px; }
-.leg.is-cut > .run > :first-child, .leg.is-cut > .leg-name { visibility: hidden; }
 .leg.is-past { --on: var(--verified); }
 .leg.is-aim { --on: var(--ink); }
 .leg.is-end { flex: none; min-width: 0; }
@@ -176,6 +175,8 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .is-gate .leg-name { font-weight: 600; }
 .is-aim .leg-name:not(.leg-count) { font-weight: 600; color: var(--ink); }
 .is-end .leg-name:not(.leg-count) { width: auto; max-width: 110px; padding-right: 0; }
+/* A stop that the edge would cut is hidden whole: its mark and its label. */
+.leg.is-cut > .run > :first-child, .leg.is-cut > .leg-name { visibility: hidden; }
 .gate-name { font-weight: 600; color: var(--ink); }
 .lead { font-size: 24px; line-height: 31px; font-weight: 600; letter-spacing: -.022em; max-width: 34em; margin-bottom: 32px; }
 .lead-more { display: block; color: var(--ink-3); }
@@ -240,6 +241,9 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 
 /* ---- a row: one item on one line. Its symbol says its stage, and its place says how far it is from done. ---- */
 .row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 36px; margin: 0 calc(-1 * var(--reach, 10px)); padding: 0 var(--reach, 10px); border-radius: 6px; }
+.row-title { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-note { flex: 1 1 0; min-width: 0; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-meta { flex: none; display: flex; align-items: center; gap: 14px; margin-left: auto; color: var(--ink-3); font-size: 13px; white-space: nowrap; }
 /* A title is never cut. A summary stands under its title, whole, and the symbols of the row stay level with the first line of the title. */
 :is(.row, .row-text) > .row-title { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 .row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; padding-block: 7px; }
@@ -252,7 +256,6 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .row.is-done:not(.is-parent):has(> .row-text) > :not(.row-text, .row-meta) { margin-top: 7px; }
 .row.is-done:not(.is-parent):has(> .row-text) > .row-meta { min-height: 30px; }
 .row:hover, .row[aria-current], .row:has(.row-title[aria-current]) { background: var(--wash); }
-.row-title { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The labels of a row each have a place of their own. A list or a block where no row has one gives its place up, but the tree of features keeps both: they are its first step. */
 .slot { flex: none; display: flex; width: 16px; margin-right: -3px; color: var(--ink-3); }
 :is(.body, .block):not(:has(.slot-prio > svg, .tree)) .slot-prio, :is(.body, .block):not(:has(.slot-type > svg, .tree)) .slot-type { display: none; }
@@ -262,8 +265,6 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .is-dropped .row-title { color: var(--ink-3); text-decoration: line-through; }
 .is-parent .row-title { font-weight: 600; }
 .is-parent .row-title::after { content: ""; position: absolute; inset: 0; border-radius: 6px; }
-.row-note { flex: 1 1 0; min-width: 0; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row-meta { flex: none; display: flex; align-items: center; gap: 14px; margin-left: auto; color: var(--ink-3); font-size: 13px; white-space: nowrap; }
 .row-rel, .type { display: inline-flex; align-items: center; gap: 6px; }
 .when { width: 40px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
 .fold { position: relative; z-index: 1; display: flex; padding: 4px; margin: -4px; border-radius: 4px; color: var(--ink-3); }

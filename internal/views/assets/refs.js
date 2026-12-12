@@ -33,11 +33,9 @@
   function edgeMap(edges) {
     return new Map(edges.map((e) => [e.item.id, e]));
   }
+  // A trigger is a word a person chose, so it is shown. A step is a sort key: the order of the list already says it.
   function edgeBadges(e) {
-    return e && [
-      e.trigger ? h("span", { class: "b2-chip edge-trigger", text: e.trigger, title: t("edge.trigger", "Trigger: {value}", { value: e.trigger }) }) : null,
-      e.step ? h("span", { class: "b2-chip edge-step", text: e.step, title: t("edge.step", "Step: {value}", { value: e.step }) }) : null,
-    ];
+    return e && e.trigger ? [h("span", { class: "edge-trigger", text: e.trigger, title: t("edge.trigger", "Trigger: {value}", { value: e.trigger }) })] : [];
   }
   function refRow(it, r) {
     const e = r.edges && r.edges.get(it.id), quote = r.quote && r.quote(it);
@@ -68,7 +66,7 @@
   // An open blocker is the one relation that stops work, so its name wears the colour of a halt.
   function group(r) {
     const stops = r.name === "blocked-by" && r.items.some(isOpen);
-    return [h("dt", { class: "ties-name" + (stops ? " st-halted" : "") }, tk("link", r.name, r.name.replaceAll("-", " ")), h("span", { class: "ties-count", text: r.items.length })),
+    return [h("dt", { class: "ties-name" + (stops ? " st-halted" : "") }, tk("link", r.name, r.name.replaceAll("-", " ")), r.items.length > 1 ? h("span", { class: "ties-count", text: r.items.length }) : null),
       h("dd", { class: "ties-items" }, openFirst(r.items).map((x) => refRow(x, r)))];
   }
   function refs(root, it) {

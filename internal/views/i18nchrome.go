@@ -50,7 +50,6 @@ var defaultChromeCatalog = []i18nEntry{
 	{"contents.screens", "Screens"},
 	{"doc.section_label", "{doc}, section {num}"},
 	{"docs.project_folder", "Project"},
-	{"edge.step", "Step: {value}"},
 	{"edge.trigger", "Trigger: {value}"},
 	{"empty.checkpoints_module", "This module has no checkpoint yet."},
 	{"empty.checkpoints_project", "This project has no checkpoint yet."},

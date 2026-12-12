@@ -138,8 +138,10 @@
   font-size: 12px;
   line-height: 18px;
 }
-.tie-title > .b2-chip {
-  margin-inline-start: 5px;
+:is(.tie-title, .nav-meta) > .edge-trigger {
+  margin-inline-start: 8px;
+  color: var(--ink-3);
+  font: 12px var(--mono);
 }
 .role-slots {
   display: grid;

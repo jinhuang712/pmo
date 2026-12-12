@@ -435,7 +435,7 @@ const b2DashboardChecks = `<script>
   eq(Array.from(navCols[2].querySelectorAll("a")).map((a) => a.dataset.relation).join(" "), "leads-to", "downstream links");
   check(!navCols[0].querySelector(".nav-relation") && !navCols[2].querySelector(".nav-relation"), "no redundant upstream/downstream labels");
   eq(all(".nav-strip .edge-trigger").map((e) => e.textContent).join(" "), "continue open-preferences", "navigation triggers");
-  eq(one(".tie .edge-step").textContent, "a1", "incoming coverage metadata");
+  check(!one("#side .ties").textContent.includes("a1"), "a step is a sort key and is not printed");
   eq(all(".role-slot h3").map((h) => h.textContent).join(", "), "Built, Prototype, Exploration, Other", "file roles");
   const protoFrame = one(".proto-frame"), protoStage = one(".proto-stage"), protoIframe = one(".proto-iframe"), scaleBtn = one(".proto-scale"), zoomInBtn = one(".proto-zoom-in"), zoomOutBtn = one(".proto-zoom-out"), expandBtn = one(".proto-expand"), backdrop = one(".proto-backdrop"), openProto = one(".proto-open");
   check(protoFrame && protoStage && protoIframe && scaleBtn && zoomInBtn && zoomOutBtn && expandBtn && backdrop && openProto, "embedded prototype preview controls");

@@ -25,9 +25,6 @@ func shownVersion() string {
 
 // versionOf is the version of a build that the release script did not make, from what Go recorded in it.
 func versionOf(version string, info *debug.BuildInfo) string {
-	if tag := info.Main.Version; isReleaseTag(tag) {
-		return strings.TrimPrefix(tag, "v") // go install of a tag
-	}
 	var revision, modified string
 	for _, s := range info.Settings {
 		switch s.Key {
@@ -36,6 +33,11 @@ func versionOf(version string, info *debug.BuildInfo) string {
 		case "vcs.modified":
 			modified = s.Value
 		}
+	}
+	// A go install of a tag records the tag and no commit. A build in a checkout records a commit, and the tag too
+	// when the checkout stands on one, and it names its commit like any other build from a checkout.
+	if tag := info.Main.Version; revision == "" && isReleaseTag(tag) {
+		return strings.TrimPrefix(tag, "v")
 	}
 	if revision == "" {
 		revision = pseudoRevision(info.Main.Version)

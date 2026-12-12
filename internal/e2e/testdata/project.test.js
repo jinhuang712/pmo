@@ -102,6 +102,8 @@ async function checkSequence() {
   await click('.trail-up[href="#module=desktop"]');
   check(find(".road") && !find(".proj-road"), "breadcrumb drills down to the module roadmap");
   check(find('.stop .wait-chip[data-peek-list]'), "single-module road keeps its wait chips");
+  const own = find('.stop .wait-chip[data-peek="interface"]');
+  check(own.querySelector(".twig-node") && /^← \d+$/.test(own.textContent), "a wait in its own module is an arrow and a square, with no module name: " + own.textContent);
   await click('.stop .wait-chip[data-peek="interface"]');
   eq(textOf(".d-title"), "Interface", "single wait chip navigates to its upstream checkpoint");
 }

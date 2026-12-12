@@ -101,19 +101,21 @@
       }
     });
   }
-  function waitChip(id, list, text) {
+  function waitChip(id, list, said) {
     const targets = list.map((it) => it.id), ids = targets.join(","), compact = list.length > 1;
     return h("a", { class: "wait-chip", href: hashFor({ id }), "data-peek": compact ? null : ids,
       "data-peek-list": compact ? ids : null, "data-wait-targets": ids,
-      onmouseenter: () => highlightWaits(targets, true), onmouseleave: () => highlightWaits(targets, false), text });
+      onmouseenter: () => highlightWaits(targets, true), onmouseleave: () => highlightWaits(targets, false) }, said);
   }
+  // A checkpoint that waits for another shows an arrow and the square of that checkpoint. The name of a module is said only when it is another one.
+  function waitFor(cp, it) { return ["← ", it.module === cp.module ? null : levelTitle(it.module) + " ", cpSquare(it)]; }
   function waitChips(cp) {
     if (!isOpen(cp)) { return null; }
     const upstream = upstreamOpenCps(cp).filter((it) => it !== cp);
     if (!upstream.length) { return null; }
     const chips = upstream.length > MAX_WAIT_CHIPS
       ? waitChip(cp.id, upstream, t("road.waits_many", "← {n} waits", { n: upstream.length }))
-      : upstream.map((it) => waitChip(it.id, [it], "← " + levelTitle(it.module) + " " + it.number));
+      : upstream.map((it) => waitChip(it.id, [it], waitFor(cp, it)));
     return h("span", { class: "wait-chips" }, chips);
   }
 

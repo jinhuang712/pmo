@@ -370,6 +370,7 @@ The lines come in this order:
 
 After the steps of the quick start in the README up to `pmo summary`, in a folder called `tides`:
 
+<!-- cli-json-test: TestCLIExamplesRun runs each command of this block and compares what it prints with the lines shown -->
 ```console
 $ pmo summary
 tides
@@ -416,6 +417,7 @@ Collects what needs attention or review. It reports raw tempo distributions inst
 
 After the same steps, before any commit:
 
+<!-- cli-json-test: TestCLIExamplesRun runs each command of this block and compares what it prints with the lines shown -->
 ```console
 $ pmo inbox --json
 {"questions":[],"halted":[],"missed_evals":[],"building":[{"id":"read-feed","kind":"task","status":"building","title":"Read the heights from the public feed"}],"claimed":[],"noted":[],"unplanned":[],"unplanned_total":0,"recent":[]}

@@ -83,7 +83,7 @@ func TestSkillsSaysEveryAgentNotFoundOnABareMachine(t *testing.T) {
 	}
 }
 
-func TestSkillsInstallWritesOneCopyForTheAgentsThatShareAFolder(t *testing.T) {
+func TestSkillsInstallWritesOneCopyForCodexGeminiAndCursor(t *testing.T) {
 	t.Parallel()
 	m := newMachine(t)
 	m.put(".codex/config.toml", "")
@@ -94,10 +94,9 @@ func TestSkillsInstallWritesOneCopyForTheAgentsThatShareAFolder(t *testing.T) {
 		t.Fatalf("exit %d: %s", r.code, r.err)
 	}
 	for _, line := range []string{
-		"wrote ~/.agents/skills/pmo/SKILL.md  (codex, gemini)",
-		"wrote ~/.agents/skills/dashboard/SKILL.md  (codex, gemini)",
-		"wrote ~/.agents/skills/uiux/SKILL.md  (codex, gemini)",
-		"skipped cursor: served by ~/.agents/skills",
+		"wrote ~/.agents/skills/pmo/SKILL.md  (codex, gemini, cursor)",
+		"wrote ~/.agents/skills/pmo-dashboard/SKILL.md  (codex, gemini, cursor)",
+		"wrote ~/.agents/skills/pmo-uiux/SKILL.md  (codex, gemini, cursor)",
 	} {
 		if !strings.Contains(r.out, line+"\n") {
 			t.Errorf("no line %q in\n%s", line, r.out)
@@ -122,11 +121,46 @@ func TestSkillsInstallWritesOneCopyForTheAgentsThatShareAFolder(t *testing.T) {
 		t.Errorf("the frontmatter is not first:\n%.80s", got)
 	}
 	st := m.states()
-	if st["codex"] != "current" || st["gemini"] != "current" || !strings.HasPrefix(st["cursor"], "served by") {
+	if st["codex"] != "current" || st["gemini"] != "current" || st["cursor"] != "current" {
 		t.Errorf("after the install: %v", st)
 	}
-	if again := m.pmo("skills", "install"); !strings.Contains(again.out, "skipped cursor") || strings.Contains(again.out, "wrote") {
+	if again := m.pmo("skills", "install"); strings.Contains(again.out, "wrote") || strings.Contains(again.out, "skipped") {
 		t.Errorf("a second install wrote again: %q", again.out)
+	}
+}
+
+func TestSkillsInstalledUnderAPrefixCarryTheirFolderNameAndTheBareNamesStayFree(t *testing.T) {
+	t.Parallel()
+	m := newMachine(t)
+	m.put(".codex/config.toml", "")
+	m.put(".agents/skills/dashboard/SKILL.md", "my own dashboard skill\n")
+	m.put(".agents/skills/uiux/SKILL.md", "my own uiux skill\n")
+	if r := m.pmo("skills", "install"); r.code != 0 || strings.Count(r.out, "wrote ") != 3 || strings.Contains(r.out, "skipped") {
+		t.Fatalf("exit %d\n%s", r.code, r.out)
+	}
+	for _, name := range []string{"pmo", "pmo-dashboard", "pmo-uiux"} {
+		if got := m.read(".agents/skills/" + name + "/SKILL.md"); !strings.HasPrefix(got, "---\nname: "+name+"\n") {
+			t.Errorf("%s does not carry its folder name:\n%.60s", name, got)
+		}
+	}
+	if m.read(".agents/skills/dashboard/SKILL.md") != "my own dashboard skill\n" || m.read(".agents/skills/uiux/SKILL.md") != "my own uiux skill\n" {
+		t.Error("a skill of the person was touched")
+	}
+	if got := m.states()["codex"]; got != "current" {
+		t.Errorf("codex is %q", got)
+	}
+}
+
+func TestSkillsCursorCopyInItsOwnFolderServesIt(t *testing.T) {
+	t.Parallel()
+	m := newMachine(t)
+	m.put(".cursor/skills/pmo/SKILL.md", "---\nname: pmo\n---\n\nold\n\n<!-- pmo-skill: 0.1.5 -->\n")
+	if got := m.states()["cursor"]; got != "served by ~/.cursor/skills" {
+		t.Errorf("cursor is %q", got)
+	}
+	r := m.pmo("skills", "install")
+	if m.has(".agents") || !strings.Contains(r.out, "skipped cursor: served by ~/.cursor/skills\n") {
+		t.Errorf("Cursor got a second copy:\n%s", r.out)
 	}
 }
 
@@ -146,7 +180,7 @@ func TestSkillsTellsAStaleCopyAndInstallBringsItUp(t *testing.T) {
 	m := newMachine(t)
 	m.put(".codex/config.toml", "")
 	m.pmo("skills", "install")
-	path := ".agents/skills/uiux/SKILL.md"
+	path := ".agents/skills/pmo-uiux/SKILL.md"
 	old := strings.Replace(m.read(path), "<!-- pmo-skill: "+version(t, m)+" -->", "<!-- pmo-skill: 0.0.1 -->", 1)
 	m.put(path, old)
 	if got := m.states()["codex"]; got != "stale (0.0.1)" {
@@ -189,15 +223,15 @@ func TestSkillsInstallKeepsASkillThatPmoDidNotWrite(t *testing.T) {
 	t.Parallel()
 	m := newMachine(t)
 	m.put(".codex/config.toml", "")
-	m.put(".agents/skills/dashboard/SKILL.md", "my own dashboard skill\n")
+	m.put(".agents/skills/pmo-dashboard/SKILL.md", "my own dashboard skill\n")
 	r := m.pmo("skills", "install")
-	if !strings.Contains(r.out, "skipped ~/.agents/skills/dashboard/SKILL.md (codex): not written by pmo") || strings.Count(r.out, "wrote ") != 2 {
+	if !strings.Contains(r.out, "skipped ~/.agents/skills/pmo-dashboard/SKILL.md (codex): not written by pmo") || strings.Count(r.out, "wrote ") != 2 {
 		t.Errorf("%s", r.out)
 	}
-	if m.read(".agents/skills/dashboard/SKILL.md") != "my own dashboard skill\n" {
+	if m.read(".agents/skills/pmo-dashboard/SKILL.md") != "my own dashboard skill\n" {
 		t.Error("a skill of the person was replaced")
 	}
-	if got := m.states()["codex"]; got != "blocked (dashboard not written by pmo)" {
+	if got := m.states()["codex"]; got != "blocked (pmo-dashboard not written by pmo)" {
 		t.Errorf("codex is %q", got)
 	}
 	if r := m.pmo("skills", "install", "--force"); r.code != 0 || strings.Count(r.out, "wrote ") != 1 {

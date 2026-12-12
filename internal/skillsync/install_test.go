@@ -29,14 +29,14 @@ func TestInstallWritesEveryFoundAgentOnceAndNeverTwoCopies(t *testing.T) {
 	e := machine(t, "codex", "gemini", "cursor")
 	r := install(t, e, Options{})
 	shared := e.home(".agents", "skills")
-	want := []string{filepath.Join(shared, "alpha", "SKILL.md"), filepath.Join(shared, "beta", "SKILL.md")}
+	want := []string{filepath.Join(shared, "pmo-alpha", "SKILL.md"), filepath.Join(shared, "pmo-beta", "SKILL.md")}
 	if !slices.Equal(paths(r), want) {
 		t.Fatalf("written %v, want %v", paths(r), want)
 	}
-	if !slices.Equal(r.Written[0].Agents, []string{"codex", "gemini"}) || r.Written[0].Action != "wrote" {
+	if !slices.Equal(r.Written[0].Agents, []string{"codex", "gemini", "cursor"}) || r.Written[0].Action != "wrote" {
 		t.Errorf("%+v", r.Written[0])
 	}
-	if len(r.Skipped) != 1 || r.Skipped[0].Agents[0] != "cursor" || r.Skipped[0].Reason != "served by "+shared {
+	if len(r.Skipped) != 0 {
 		t.Errorf("skipped %+v", r.Skipped)
 	}
 	if _, err := os.Stat(e.home(".cursor", "skills")); err == nil {
@@ -57,8 +57,21 @@ func TestInstallLeavesAnAgentNotFoundAndWritesAgentsThatAreNamed(t *testing.T) {
 		t.Errorf("an empty machine: %+v", r)
 	}
 	r := install(t, e, Options{}, "cursor")
-	if len(r.Written) != 2 || !strings.HasPrefix(r.Written[0].Path, e.home(".cursor", "skills")) {
+	if len(r.Written) != 2 || !strings.HasPrefix(r.Written[0].Path, e.home(".agents", "skills")) {
 		t.Errorf("%+v", r)
+	}
+}
+
+func TestACursorCopyInTheCursorFolderServesCursorSoItGetsNoSecond(t *testing.T) {
+	e := machine(t, "cursor")
+	own := e.home(".cursor", "skills")
+	put(t, filepath.Join(own, "pmo-alpha", "SKILL.md"), string(render([]byte("old"), "pmo-alpha", "0.1.5")))
+	r := install(t, e, Options{})
+	if len(r.Written) != 0 || len(r.Skipped) != 1 || r.Skipped[0].Reason != "served by "+own {
+		t.Errorf("%+v", r)
+	}
+	if _, err := os.Stat(e.home(".agents")); err == nil {
+		t.Error("Cursor got a second copy")
 	}
 }
 
@@ -78,19 +91,19 @@ func TestInstallSkipsAPluginAgentUnlessNamed(t *testing.T) {
 func TestInstallUpdatesAStaleCopyAndKeepsAForeignOne(t *testing.T) {
 	e := machine(t, "codex")
 	dir := e.home(".agents", "skills")
-	put(t, filepath.Join(dir, "alpha", "SKILL.md"), string(render([]byte("old"), "0.1.5")))
-	put(t, filepath.Join(dir, "beta", "SKILL.md"), "my own beta\n")
+	put(t, filepath.Join(dir, "pmo-alpha", "SKILL.md"), string(render([]byte("old"), "pmo-alpha", "0.1.5")))
+	put(t, filepath.Join(dir, "pmo-beta", "SKILL.md"), "my own beta\n")
 	r := install(t, e, Options{})
-	if len(r.Written) != 1 || r.Written[0].Skill != "alpha" {
+	if len(r.Written) != 1 || r.Written[0].Skill != "pmo-alpha" {
 		t.Fatalf("written %+v", r.Written)
 	}
-	if len(r.Skipped) != 1 || r.Skipped[0].Path != filepath.Join(dir, "beta", "SKILL.md") {
+	if len(r.Skipped) != 1 || r.Skipped[0].Path != filepath.Join(dir, "pmo-beta", "SKILL.md") {
 		t.Errorf("skipped %+v", r.Skipped)
 	}
-	if b, _ := os.ReadFile(filepath.Clean(filepath.Join(dir, "beta", "SKILL.md"))); string(b) != "my own beta\n" {
+	if b, _ := os.ReadFile(filepath.Clean(filepath.Join(dir, "pmo-beta", "SKILL.md"))); string(b) != "my own beta\n" {
 		t.Errorf("the foreign skill was replaced: %q", b)
 	}
-	if r := install(t, e, Options{Force: true}); len(r.Written) != 1 || r.Written[0].Skill != "beta" {
+	if r := install(t, e, Options{Force: true}); len(r.Written) != 1 || r.Written[0].Skill != "pmo-beta" {
 		t.Errorf("force: %+v", r)
 	}
 }
@@ -116,7 +129,7 @@ func TestInstallRefusesAnUnknownAgent(t *testing.T) {
 func TestAFailedWriteLeavesNoHalfFile(t *testing.T) {
 	e := machine(t, "codex")
 	dir := e.home(".agents", "skills")
-	put(t, filepath.Join(dir, "alpha"), "a file where a folder should be")
+	put(t, filepath.Join(dir, "pmo-alpha"), "a file where a folder should be")
 	if _, err := Install(e, nil, Options{}); err == nil {
 		t.Fatal("no error")
 	}
@@ -131,7 +144,7 @@ func TestAFailedWriteLeavesNoHalfFile(t *testing.T) {
 func TestAnAgentThatIsNotFoundIsLeftOutEvenWhenItsFolderIsFilled(t *testing.T) {
 	e := machine(t, "codex")
 	install(t, e, Options{})
-	put(t, filepath.Join(e.home(".agents", "skills"), "alpha", "SKILL.md"), string(render([]byte("old"), "0.1.5")))
+	put(t, filepath.Join(e.home(".agents", "skills"), "pmo-alpha", "SKILL.md"), string(render([]byte("old"), "pmo-alpha", "0.1.5")))
 	r := install(t, e, Options{})
 	if len(r.Written) != 1 || !slices.Equal(r.Written[0].Agents, []string{"codex"}) {
 		t.Errorf("%+v", r.Written)

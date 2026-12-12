@@ -646,7 +646,7 @@ claude-code  ~/.claude/skills  served by plugin
 antigravity  ~/.gemini/config/skills  agent not found
 codex        ~/.agents/skills  stale (0.1.5)
 gemini       ~/.agents/skills  stale (0.1.5)
-cursor       ~/.cursor/skills  served by ~/.agents/skills
+cursor       ~/.agents/skills  stale (0.1.5)
 ```
 
 The state is one of `current`, `stale (<version>)` for a copy that an older pmo wrote or that differs from the one in this pmo, `missing`, `incomplete (missing <skill>)`, `blocked (<skill> not written by pmo)`, `agent not found`, `served by plugin` and `served by <folder>`. With `--json` it prints `{"pmo":"0.1.8","agents":[{"agent":"codex","dir":"/home/me/.agents/skills","found":true,"state":"stale","version":"0.1.5"}]}`, where `state` is `current`, `stale`, `missing`, `incomplete`, `blocked`, `not-found`, `plugin` or `shared`, `version` is the version found in a stale copy, `by` is the folder that serves a `shared` agent, and `skills` names the skills that make a state `incomplete` or `blocked`. When an agent is stale, stderr says so in one reminder line, which `--quiet` hides.
@@ -655,14 +655,13 @@ The state is one of `current`, `stale (<version>)` for a copy that an older pmo 
 
 ```
 $ pmo skills install
-wrote ~/.agents/skills/dashboard/SKILL.md  (codex, gemini)
-wrote ~/.agents/skills/pmo/SKILL.md  (codex, gemini)
-wrote ~/.agents/skills/uiux/SKILL.md  (codex, gemini)
+wrote ~/.agents/skills/pmo-dashboard/SKILL.md  (codex, gemini, cursor)
+wrote ~/.agents/skills/pmo/SKILL.md  (codex, gemini, cursor)
+wrote ~/.agents/skills/pmo-uiux/SKILL.md  (codex, gemini, cursor)
 skipped claude-code: served by plugin
-skipped cursor: served by ~/.agents/skills
 ```
 
-A file that is current is not written again. `--json` prints `{"pmo":"0.1.8","dry_run":false,"written":[{"path":"...","skill":"pmo","action":"wrote","agents":["codex","gemini"]}],"skipped":[{"agents":["cursor"],"reason":"served by ..."}]}`.
+A file that is current is not written again. `--json` prints `{"pmo":"0.1.8","dry_run":false,"written":[{"path":"...","skill":"pmo","action":"wrote","agents":["codex","gemini","cursor"]}],"skipped":[{"agents":["claude-code"],"reason":"served by plugin"}]}`.
 
 | Agent | Folder (below the home folder) | Source |
 |---|---|---|
@@ -670,14 +669,14 @@ A file that is current is not written again. `--json` prints `{"pmo":"0.1.8","dr
 | `antigravity` | `.gemini/config/skills` | https://antigravity.google/docs/skills |
 | `codex` | `.agents/skills` | https://developers.openai.com/codex/skills |
 | `gemini` | `.agents/skills`, which Gemini CLI reads as the alias of `.gemini/skills` | https://geminicli.com/docs/cli/skills/ |
-| `cursor` | `.cursor/skills` | https://cursor.com/docs/skills |
+| `cursor` | `.agents/skills`, the folder that both surfaces of Cursor read | https://docs.grok.com/build/agents-window/skills, where https://cursor.com/docs/skills leads |
 
-These facts live in the documentation of the agents, which change often, and the sources say where to look when an agent stops finding the skills. Every skill is a folder with a `SKILL.md`, as each of them reads it.
+These facts live in the documentation of the agents, which change often, and the sources say where to look when an agent stops finding the skills. Every skill is a folder with a `SKILL.md`, as each of them reads it. These folders are shared with the skills of other people, so every skill but `pmo` goes into a folder with the prefix `pmo-`: `pmo`, `pmo-dashboard` and `pmo-uiux`. The `name` in the frontmatter of each file written is set to the name of its folder, as the Agent Skills format asks (https://agentskills.io/specification), and the plugins keep the names `pmo:dashboard` and `pmo:uiux`.
 
 An agent never holds two copies:
 
 - **Where the plugin serves the agent.** The plugin of Claude Code is found in `plugins/installed_plugins.json` below its config folder, as a user install of `pmo` that `enabledPlugins` in `settings.json` does not switch off; an install for one project does not count. The plugin of Antigravity is found as the folder `~/.gemini/config/plugins/pmo` with its `plugin.json` that `agy plugin install` stages there, since Antigravity documents no file that lists its plugins. Such an agent is skipped with `served by plugin` unless it is named, as in `pmo skills install claude-code`.
-- **Where another folder serves it.** Codex and Gemini CLI read one folder, so one write serves both. Cursor also reads `~/.agents/skills` and Gemini CLI reads `~/.gemini/skills`; an agent whose folder is empty and that reads another folder holding the skills is skipped with `served by <folder>`, also when it is named. The page of Cursor does not make clear whether it reads `~/.agents/skills`.
+- **Where another folder serves it.** Codex, Gemini CLI and Cursor read `~/.agents/skills`, so one write serves all three. Cursor also reads `~/.cursor/skills` and Gemini CLI reads `~/.gemini/skills`; an agent whose own folder holds no skill of pmo and that reads another folder holding them is skipped with `served by <folder>`, also when it is named.
 - **Where the agent is not found.** An agent is found by its program on the `PATH` or by its folder in the home folder. One that is not found is left out in silence when no name is given, and written when it is named.
 
 Every file that pmo writes ends with the version of pmo that wrote it, in a last line that is an HTML comment, `<!-- pmo-skill: 0.1.8 -->`. The frontmatter holds no new key, so that an agent that checks its keys reads the file as it reads any other, and the state `stale` is read from that line. A file without the line was not written by pmo, so `install` never replaces it and says so on a line that starts with `skipped`, unless `--force` is given. A file is written whole or not at all.

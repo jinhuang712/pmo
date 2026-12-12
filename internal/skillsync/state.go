@@ -31,9 +31,30 @@ const (
 	markerClose = " -->"
 )
 
-// render is the file that pmo writes for a skill: the embedded text and the version that wrote it.
-func render(src []byte, version string) []byte {
-	return []byte(strings.TrimRight(string(src), "\n") + "\n\n" + markerOpen + version + markerClose + "\n")
+// installedName is the name that a skill has where it is installed, which is also its folder. The folders of several
+// agents are shared with the skills of other people, and a bare `dashboard` or `uiux` would clash with one of them, so
+// every skill but `pmo` takes the prefix `pmo-`. The plugins keep the bare names, since they name them `pmo:<skill>`.
+func installedName(name string) string {
+	if name == "pmo" || strings.HasPrefix(name, "pmo-") {
+		return name
+	}
+	return "pmo-" + name
+}
+
+// render is the file that pmo writes for a skill: the embedded text with the installed name in its frontmatter, since
+// the Agent Skills format wants `name` to equal the name of the folder (https://agentskills.io/specification), and the
+// version that wrote it.
+func render(src []byte, name, version string) []byte {
+	lines := strings.Split(strings.TrimRight(string(src), "\n"), "\n")
+	if len(lines) > 0 && lines[0] == "---" {
+		for i := 1; i < len(lines) && lines[i] != "---"; i++ {
+			if strings.HasPrefix(lines[i], "name:") {
+				lines[i] = "name: " + name
+				break
+			}
+		}
+	}
+	return []byte(strings.Join(lines, "\n") + "\n\n" + markerOpen + version + markerClose + "\n")
 }
 
 // writtenBy is the version of pmo that a file says wrote it. Without the comment pmo did not write the file.
@@ -114,7 +135,8 @@ func (e Env) files(dir string) ([]skillFile, error) {
 		if err != nil {
 			return nil, err
 		}
-		f := skillFile{skill: n, path: filepath.Join(dir, n, "SKILL.md"), want: render(src, e.Version)}
+		inst := installedName(n)
+		f := skillFile{skill: inst, path: filepath.Join(dir, inst, "SKILL.md"), want: render(src, inst, e.Version)}
 		if err := f.read(); err != nil {
 			return nil, err
 		}

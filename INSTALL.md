@@ -88,7 +88,7 @@ Cursor, Codex and Gemini CLI have no plugin of pmo, and the program carries the 
 pmo skills install
 ```
 
-It writes the skills of pmo for each of these agents that it finds on the machine, in the folder where the agent reads user skills: `~/.agents/skills` for Codex and Gemini CLI, which share one copy, and `~/.cursor/skills` for Cursor when `~/.agents/skills` does not serve it. Name an agent to write for it whether or not it is found, as in `pmo skills install cursor`, and add `--dry-run` to see the files first.
+It writes the skills of pmo for each of these agents that it finds on the machine, in `~/.agents/skills`, which all three read, so they share one copy. The folders are `pmo`, `pmo-dashboard` and `pmo-uiux`: the prefix keeps them from clashing with a skill of your own that is called `dashboard` or `uiux`. Cursor is left alone when a copy in `~/.cursor/skills` serves it already. Name an agent to write for it whether or not it is found, as in `pmo skills install cursor`, and add `--dry-run` to see the files first.
 
 Check that it worked: `pmo skills` names each agent with its folder and the state `current`.
 

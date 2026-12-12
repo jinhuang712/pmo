@@ -64,7 +64,7 @@ func homeDir(parts ...string) func(Env) string {
 	return func(e Env) string { return e.home(parts...) }
 }
 
-// agentsDir is the folder that Codex and Gemini CLI both read, and Cursor reads too: one copy serves all of them.
+// agentsDir is the folder that Codex, Gemini CLI and Cursor all read: one copy serves all of them.
 var agentsDir = homeDir(".agents", "skills")
 
 // Agents are the agents that pmo installs skills into, in the order that `pmo skills` lists them. An agent stands after
@@ -113,13 +113,14 @@ var Agents = []Agent{
 		},
 	},
 	{
-		// https://cursor.com/docs/skills: user-level skills are ~/.cursor/skills/ and ~/.agents/skills/. The pages
-		// disagree on whether the second is read, so the first is the one written to, and a copy found in the
-		// second counts as serving Cursor.
+		// https://docs.grok.com/build/agents-window/skills, where https://cursor.com/docs/skills redirects to: the
+		// user-level folders are ~/.agents/skills/ and ~/.cursor/skills/, and "~/.agents/skills/ is the only
+		// directory both surfaces read, so put a skill there when you want it in both." So the skills are written
+		// to ~/.agents/skills, where Codex and Gemini CLI share the copy, and a copy in ~/.cursor/skills serves Cursor.
 		Name:   "cursor",
-		Source: "https://cursor.com/docs/skills",
-		Dir:    homeDir(".cursor", "skills"),
-		Reads:  []func(Env) string{agentsDir},
+		Source: "https://docs.grok.com/build/agents-window/skills",
+		Dir:    agentsDir,
+		Reads:  []func(Env) string{homeDir(".cursor", "skills")},
 		Found: func(e Env) bool {
 			return e.hasProgram("cursor", "cursor-agent") || e.exists(e.home(".cursor"))
 		},

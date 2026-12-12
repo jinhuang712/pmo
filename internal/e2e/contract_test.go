@@ -161,8 +161,9 @@ func TestCLIDocNamesNoFlagThatDoesNotExist(t *testing.T) {
 		every = append(every, known[c.Name]...)
 	}
 	every = append(every, globalFlags...)
-	// help is no flag that a command registers: --help is how every command is asked what it takes.
-	every = append(every, "--help")
+	// help is no flag that a command registers: --help is how every command is asked what it takes. --version stands
+	// for the command version, as other tools spell it.
+	every = append(every, "--help", "--version")
 	for _, s := range sections {
 		var own []string
 		for name := range s.commands {

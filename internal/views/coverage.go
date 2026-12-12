@@ -11,11 +11,10 @@ const (
 	classMust   = "must-have"
 	linkChecks  = "checks"
 	linkWatches = "watches"
-	kindDesign  = "design"
 )
 
-// UncoveredSet finds the items that should carry evidence and carry none: the features of class must-have and the design rules
-// that are not put away, with no eval that checks them, no must-pass or watches link to an eval or a taskset, no standing
+// UncoveredSet finds the items that should carry evidence and carry none: the features of class must-have that are not put
+// away, with no eval that checks them, no must-pass or watches link to an eval or a taskset, no standing
 // taskset that applies to them, and no proof that names a test or a file that exists. Evidence is per item. dir is where the
 // project lies, which is where the tests that a proof names are looked for.
 func UncoveredSet(x *index.Index, p *preset.Preset, dir string) (map[string]bool, error) {
@@ -54,12 +53,14 @@ func uncoveredSet(p *preset.Preset, rows []index.Row, links []index.LinkRow, r *
 	return out
 }
 
-// owesEvidence reports whether an item of this kind and class should carry evidence while it is not put away.
+// owesEvidence reports whether an item of this kind and class should carry evidence while it is not put away. Only a must-have
+// feature does. A design rule binds every later change and is never proven once, so it never owes evidence: a count of rules
+// without evidence would never move.
 func owesEvidence(p *preset.Preset, row index.Row) bool {
 	if p.IsAway(row.Status) {
 		return false
 	}
-	return row.Kind == kindDesign || (row.Kind == kindFeature && row.Class == classMust)
+	return row.Kind == kindFeature && row.Class == classMust
 }
 
 // proofCovers reports whether a proof names a test symbol or a file and every one of them exists. A proof that names none covers nothing.
@@ -76,24 +77,19 @@ func proofCovers(proof, dir string, ps *proofScanner) bool {
 
 func (c proofCatalog) any() bool { return c.goT.has || c.pyT.has || c.rustT.has || c.jsT.has }
 
-// UncoveredSummary counts the must-have features and the design rules that carry no evidence.
+// UncoveredSummary counts the must-have features that carry no evidence.
 type UncoveredSummary struct {
 	Features int `json:"features"`
-	Rules    int `json:"rules"`
 }
 
 func (s *summarizer) uncoveredSummary(rows []index.Row) *UncoveredSummary {
 	var u UncoveredSummary
 	for _, r := range rows {
-		switch {
-		case !s.uncovered[r.ID]:
-		case r.Kind == kindDesign:
-			u.Rules++
-		default:
+		if s.uncovered[r.ID] {
 			u.Features++
 		}
 	}
-	if u == (UncoveredSummary{}) {
+	if u.Features == 0 {
 		return nil
 	}
 	return &u

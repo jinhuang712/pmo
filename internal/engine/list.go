@@ -33,7 +33,7 @@ type ListRequest struct {
 	Unplanned bool
 	// Open keeps the items that are not done and not put away.
 	Open bool
-	// Uncovered keeps the must-have features and the design rules that carry no evidence.
+	// Uncovered keeps the must-have features that carry no evidence. A design rule never owes evidence.
 	Uncovered bool
 	// For keeps items matching this relative path prefix (plus global unscoped items).
 	For string

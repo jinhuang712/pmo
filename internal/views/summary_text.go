@@ -170,9 +170,7 @@ func (sc Scope) writeUncovered(out *strings.Builder) {
 	if sc.Uncovered == nil {
 		return
 	}
-	var parts []string
-	parts = appendAttentionCount(parts, sc.Uncovered.Features, "must-have feature", "must-have features")
-	parts = appendAttentionCount(parts, sc.Uncovered.Rules, "design rule", "design rules")
+	parts := appendAttentionCount(nil, sc.Uncovered.Features, "must-have feature", "must-have features")
 	if len(parts) > 0 {
 		fmt.Fprintf(out, "  uncovered: %s\n", strings.Join(parts, " · "))
 	}

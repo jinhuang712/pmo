@@ -64,12 +64,12 @@ func TestListUncoveredKeepsOnlyItemsWithoutEvidence(t *testing.T) {
 	t.Parallel()
 	p := coverageProject(t)
 	got := strings.Join(p.uncovered(), " ")
-	for _, id := range []string{"bare", "missing-proof", "missing-file", "prose-proof", "bare-rule"} {
+	for _, id := range []string{"bare", "missing-proof", "missing-file", "prose-proof"} {
 		if !strings.Contains(" "+got+" ", " "+id+" ") {
 			t.Errorf("%s should be uncovered, got: %s", id, got)
 		}
 	}
-	for _, id := range []string{"checked", "passing", "watching", "standing", "real-proof", "file-proof", "checked-rule", "nice", "gone", "ev", "suite"} {
+	for _, id := range []string{"checked", "passing", "watching", "standing", "real-proof", "file-proof", "checked-rule", "bare-rule", "nice", "gone", "ev", "suite"} {
 		if strings.Contains(" "+got+" ", " "+id+" ") {
 			t.Errorf("%s should not be listed, got: %s", id, got)
 		}
@@ -110,11 +110,11 @@ link other-child must-pass ev
 func TestListUncoveredComposesWithOtherFlags(t *testing.T) {
 	t.Parallel()
 	p := coverageProject(t)
-	if got := strings.TrimSpace(p.pmoOK("list", "--uncovered", "--count")); got != "5" {
-		t.Fatalf("--count: want 5, got %q", got)
+	if got := strings.TrimSpace(p.pmoOK("list", "--uncovered", "--count")); got != "4" {
+		t.Fatalf("--count: want 4, got %q", got)
 	}
-	if got := strings.TrimSpace(p.pmoOK("list", "--uncovered", "--kind", "design", "--count")); got != "1" {
-		t.Fatalf("--kind design --count: want 1, got %q", got)
+	if got := strings.TrimSpace(p.pmoOK("list", "--uncovered", "--kind", "design", "--count")); got != "0" {
+		t.Fatalf("--kind design --count: want 0, got %q", got)
 	}
 	if got := strings.Join(p.uncovered("--kind", "feature", "--limit", "1"), " "); got != "bare" {
 		t.Fatalf("--kind feature --limit 1: got %q", got)
@@ -126,7 +126,7 @@ func TestListUncoveredComposesWithOtherFlags(t *testing.T) {
 	var rows []struct {
 		ID string `json:"id"`
 	}
-	if err := json.Unmarshal([]byte(p.pmoOK("list", "--uncovered", "--json", "--select", "id")), &rows); err != nil || len(rows) != 5 {
+	if err := json.Unmarshal([]byte(p.pmoOK("list", "--uncovered", "--json", "--select", "id")), &rows); err != nil || len(rows) != 4 {
 		t.Fatalf("--json --select: %v %v", rows, err)
 	}
 	if got := strings.TrimSpace(p.pmoOK("list", "--uncovered", "--tag", "nonesuch", "--count")); got != "0" {
@@ -137,21 +137,16 @@ func TestListUncoveredComposesWithOtherFlags(t *testing.T) {
 func TestSummaryUncoveredLine(t *testing.T) {
 	t.Parallel()
 	p := coverageProject(t)
-	if out := p.pmoOK("summary"); !strings.Contains(out, "  uncovered: 4 must-have features · 1 design rule\n") {
+	if out := p.pmoOK("summary"); !strings.Contains(out, "  uncovered: 4 must-have features\n") {
 		t.Fatalf("summary lacks the uncovered line:\n%s", out)
 	}
 	var s struct {
 		Scopes []struct {
-			Uncovered struct{ Features, Rules int } `json:"uncovered"`
+			Uncovered map[string]int `json:"uncovered"`
 		} `json:"scopes"`
 	}
-	if err := json.Unmarshal([]byte(p.pmoOK("summary", "--json")), &s); err != nil || len(s.Scopes) != 1 || s.Scopes[0].Uncovered.Features != 4 || s.Scopes[0].Uncovered.Rules != 1 {
+	if err := json.Unmarshal([]byte(p.pmoOK("summary", "--json")), &s); err != nil || len(s.Scopes) != 1 || len(s.Scopes[0].Uncovered) != 1 || s.Scopes[0].Uncovered["features"] != 4 {
 		t.Fatalf("summary --json: %+v %v", s, err)
-	}
-	// Cover the rule, and the line keeps only the features.
-	p.pmoOK("link", "ev", "checks", "bare-rule")
-	if out := p.pmoOK("summary"); !strings.Contains(out, "  uncovered: 4 must-have features\n") {
-		t.Fatalf("a part that is 0 should be dropped:\n%s", out)
 	}
 	// Cover everything left, and the line goes.
 	for _, id := range []string{"bare", "missing-proof", "missing-file", "prose-proof"} {
@@ -163,5 +158,33 @@ func TestSummaryUncoveredLine(t *testing.T) {
 	}
 	if strings.Contains(p.pmoOK("summary", "--json"), `"uncovered"`) {
 		t.Fatalf("summary --json should leave out uncovered when it is empty")
+	}
+}
+
+// A design rule binds every later change and is never proven once, so it never lacks evidence: a rule that nothing checks is
+// not listed, not counted by the summary, and the summary has no number of rules in it.
+func TestADesignRuleIsNeverCountedAsLackingEvidence(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add design "A rule nothing checks" --id bare-rule
+add design "Another rule" --id other-rule
+add feature "A must-have" --id must --class must-have
+`, "batch")
+	if got := strings.Join(p.uncovered(), " "); got != "must" {
+		t.Fatalf("only the feature lacks evidence, got %q", got)
+	}
+	if got := strings.TrimSpace(p.pmoOK("list", "--uncovered", "--kind", "design", "--count")); got != "0" {
+		t.Fatalf("--kind design --count: want 0, got %q", got)
+	}
+	if out := p.pmoOK("summary"); !strings.Contains(out, "  uncovered: 1 must-have feature\n") || strings.Contains(out, "design rule") {
+		t.Fatalf("the summary counts rules:\n%s", out)
+	}
+	if out := p.pmoOK("summary", "--json"); !strings.Contains(out, `"uncovered":{"features":1}`) {
+		t.Fatalf("summary --json:\n%s", out)
+	}
+	p.pmoOK("set", "must", "status=not-planned")
+	if out := p.pmoOK("summary"); strings.Contains(out, "uncovered") {
+		t.Fatalf("rules alone leave a line:\n%s", out)
 	}
 }

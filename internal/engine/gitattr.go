@@ -70,9 +70,9 @@ func replaceLine(path, old, line string) (bool, error) {
 
 // wireDiff sets the diff driver of git for the store, so that git diff, git log -p and git show print the text form
 // of a packed store.
-func wireDiff(dir, prog string) ([]string, error) {
+func wireDiff(dir, prog string, have gitConfig) ([]string, error) {
 	key := "diff." + storeDriver + ".textconv"
-	set, err := setGitConfig(dir, key, prog+" text")
+	set, err := setGitConfig(dir, have, key, prog+" text")
 	if err != nil || !set {
 		return nil, err
 	}

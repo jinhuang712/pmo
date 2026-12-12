@@ -64,11 +64,12 @@ func (e *Engine) wireGit(dir string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	drivers, err := wireDrivers(dir)
+	have := readGitConfig(dir)
+	drivers, err := wireDrivers(dir, have)
 	if err != nil {
 		return nil, err
 	}
-	hooks, err := wireHooks(dir)
+	hooks, err := wireHooks(dir, have)
 	return slices.Concat(done, block, drivers, hooks), err
 }
 
@@ -94,7 +95,7 @@ func (e *Engine) wireFiles(dir string) ([]string, error) {
 	return done, nil
 }
 
-func wireDrivers(dir string) ([]string, error) {
+func wireDrivers(dir string, have gitConfig) ([]string, error) {
 	prog, err := driverProgram()
 	if err != nil {
 		return nil, err
@@ -104,19 +105,19 @@ func wireDrivers(dir string) ([]string, error) {
 		{docDriver, prog + " merge-doc %O %A %B %P", "pmo generated docs"},
 		{attrsDriver, prog + " merge-attrs %O %A %B", "pmo gitattributes"},
 	}
-	done, err := wireDiff(dir, prog)
+	done, err := wireDiff(dir, prog, have)
 	if err != nil {
 		return nil, err
 	}
 	for _, d := range drivers {
-		set, err := setGitConfig(dir, "merge."+d.name+".driver", d.command)
+		set, err := setGitConfig(dir, have, "merge."+d.name+".driver", d.command)
 		if err != nil {
 			return nil, err
 		}
 		if set {
 			done = append(done, "set merge."+d.name+".driver")
 		}
-		if _, err := setGitConfig(dir, "merge."+d.name+".name", d.doc); err != nil {
+		if _, err := setGitConfig(dir, have, "merge."+d.name+".name", d.doc); err != nil {
 			return nil, err
 		}
 	}
@@ -160,10 +161,38 @@ func ensureLine(path, line string, others ...string) (bool, error) {
 	return true, store.WriteAtomic(path, data)
 }
 
+// gitConfig is what the config of git holds for the keys that init reads, by their names in lower case, as git
+// gives them.
+type gitConfig map[string]string
+
+// gitConfigKeys matches the keys that init reads: those of the drivers of pmo and the folder of hooks.
+const gitConfigKeys = `^(diff\.pmo\.|merge\.pmo(-doc|-attrs)?\.|core\.hookspath$)`
+
+// readGitConfig reads the keys that init reads in one git process rather than one for each, since an init or an
+// upgrade asks for nine. A key that git cannot read counts as not set, as it did when each was asked for alone; a
+// key that is set more than once has the last value, as git config --get gives it.
+func readGitConfig(dir string) gitConfig {
+	have := gitConfig{}
+	out, err := gitCmd(dir, "config", "-z", "--get-regexp", gitConfigKeys).Output()
+	if err != nil {
+		return have
+	}
+	for entry := range strings.SplitSeq(strings.TrimSuffix(string(out), "\x00"), "\x00") {
+		key, value, _ := strings.Cut(entry, "\n")
+		have[key] = value
+	}
+	return have
+}
+
+// get gives the value of a key and whether it is set.
+func (c gitConfig) get(key string) (string, bool) {
+	v, ok := c[strings.ToLower(key)]
+	return v, ok
+}
+
 // setGitConfig sets a key in the git config of the repository and reports whether it changed.
-func setGitConfig(dir, key, value string) (bool, error) {
-	out, err := gitCmd(dir, "config", "--get", key).Output()
-	if err == nil && strings.TrimSpace(string(out)) == value {
+func setGitConfig(dir string, have gitConfig, key, value string) (bool, error) {
+	if old, ok := have.get(key); ok && strings.TrimSpace(old) == value {
 		return false, nil
 	}
 	if err := gitCmd(dir, "config", key, value).Run(); err != nil {

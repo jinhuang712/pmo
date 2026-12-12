@@ -41,9 +41,9 @@ var hookFiles = []string{"post-merge", "post-rewrite"}
 
 // wireHooks writes the hooks. One that somebody else wrote is left alone, and so is a folder of hooks that the
 // repository was told to use, since that folder is often a part of the project.
-func wireHooks(dir string) ([]string, error) {
-	if out, err := gitCmd(dir, "config", "--get", "core.hooksPath").Output(); err == nil {
-		if hp := strings.TrimSpace(string(out)); hp != "" {
+func wireHooks(dir string, have gitConfig) ([]string, error) {
+	if out, ok := have.get("core.hooksPath"); ok {
+		if hp := strings.TrimSpace(out); hp != "" {
 			return []string{fmt.Sprintf("skipped git hooks (core.hooksPath is %s; run `pmo render` after merges)", hp)}, nil
 		}
 		return nil, nil

@@ -230,7 +230,7 @@ The first sheet of ideas for that image was drawn before there was a logo:
 
 a stored copy of a derived fact drifts as soon as the truth moves
 
-Dates come from git (Times come from git and are not stored), numbers come from tree order, and checkpoint phases come from the work they deliver (The phase of a checkpoint is read from its work). Only facts that cannot be derived are written to `project.pmo`.
+Dates come from git (*Times come from git and are not stored*), numbers come from tree order, and checkpoint phases come from the work they deliver (*The phase of a checkpoint is read from its work*). Only facts that cannot be derived are written to `project.pmo`.
 
 **Shaped by** (2):
 
@@ -257,7 +257,7 @@ Models read prose well. Keep nuance, context and edge cases in the body, and add
 
 with one owner it is always clear where the item stands and who plans it again
 
-Checkpoints stay one level (Checkpoints have one level), and an item is delivered by at most one checkpoint of a module. When a capability ships in stages across checkpoints, split the later increment into a child feature under the parent feature rather than assigning the same leaf to two checkpoints.
+Checkpoints stay one level (*Checkpoints have one level*), and an item is delivered by at most one checkpoint of a module. When a capability ships in stages across checkpoints, split the later increment into a child feature under the parent feature rather than assigning the same leaf to two checkpoints.
 
 **Shaped by** (1):
 
@@ -283,11 +283,11 @@ Every stage transition is earned in the commit that achieves it. Moving an item 
 
 an agent pays for every line it reads, and a task that takes several commands invites mistakes
 
-Only agents, git and CI run `pmo` (Only agents run the pmo command).
+Only agents, git and CI run `pmo` (*Only agents run the pmo command*).
 
 - Print only the lines the caller needs to act on. Leave out warnings that are mostly wrong, such as similar-name warnings on numbered tags.
 - Give one command for each common change to items and their links, such as input given inline to `batch`, removing an item together with its links, reordering siblings and merging items. A caller should not need a fragile script of several commands.
-- An import never breaks an existing link or ID silently, and it makes readable IDs even from headings that are not in Latin letters (An ID is a name that people can read).
+- An import never breaks an existing link or ID silently, and it makes readable IDs even from headings that are not in Latin letters (*An ID is a name that people can read*).
 - Keep `stdout` and `--json` short and clean. Give at most one `pmo: hint:` line on `stderr`, matched to the command, to renew the agent's attention after compaction ([pmo guides agents with one-line hints, not with skills or hooks](#cli-hints-not-hooks)). `batch` gives a hint once, not once a step, and `--quiet` or `PMO_QUIET=1` turns hints off.
 
 **Shaped by** (3):
@@ -305,7 +305,7 @@ Only agents, git and CI run `pmo` (Only agents run the pmo command).
 
 pmo refuses only what corrupts the store, and leaves how people and agents work to them
 
-A broken structure, a kind that does not exist or a bad reference fails loudly. A missing proof, an agreed feature that no checkpoint delivers, or a stale doc comes up as a reminder (pmo reminds and does not block, pmo informs, and how an agent works with the user is theirs). pmo never locks a step of the work, and never tells an agent how to talk to a person.
+A broken structure, a kind that does not exist or a bad reference fails loudly. A missing proof, an agreed feature that no checkpoint delivers, or a stale doc comes up as a reminder (*pmo reminds and does not block*, *pmo informs, and how an agent works with the user is theirs*). pmo never locks a step of the work, and never tells an agent how to talk to a person.
 
 **Shaped by** (3):
 
@@ -322,7 +322,7 @@ A broken structure, a kind that does not exist or a bad reference fails loudly. 
 
 a skill is read once and forgotten, and a hook breaks easily; a hint is one line on stderr, so the output stays clean
 
-`SKILL.md` is dropped when a session is compacted, and attention fades in the middle of a long session. So `pmo` keeps agents on course through the window that lasts, the CLI (pmo keeps reminding agents, and a skill only starts them):
+`SKILL.md` is dropped when a session is compacted, and attention fades in the middle of a long session. So `pmo` keeps agents on course through the window that lasts, the CLI (*pmo keeps reminding agents, and a skill only starts them*):
 
 - **Clean `stdout` and `--json`**: the output of a command and its JSON never carry instructions in prose.
 - **Read commands** (`summary`, `list`, `tree`, `board`, `show`, `find`, `inbox`): print at most one hint on `stderr`. It reminds the agent to talk to people in plain language, without internal IDs, numbers, CLI commands or `project.pmo` (just say "pmo"). When it matters, it also gives the count of open unplanned work.
@@ -368,7 +368,7 @@ Measures of pace depend on a team's own rhythm: the commits since the store was 
 
 work is handled in talk with an agent, so the page has no inbox; it marks an item that has notes and lets a person read them
 
-It follows Notes are for agents, and people handle work in conversation, A note that needs attention stays on its item, not in a dashboard panel and The dashboard has no mark for what waits for the owner:
+It follows *Notes are for agents, and people handle work in conversation*, *A note that needs attention stays on its item, not in a dashboard panel* and *The dashboard has no mark for what waits for the owner*:
 
 - A model's `note`s stay scratchpads that last across sessions, and agents read them through `pmo inbox`. They are never a queue of tasks for people in `pmo.html`.
 - A row that carries a `note` shows only a quiet note icon in one colour. The opened item shows `Note` and `Scope` as facts that can only be read, and the search bar of the dashboard finds their text.

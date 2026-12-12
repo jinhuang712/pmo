@@ -254,7 +254,7 @@ Three options were drawn on 2026-12-08 with the goals of a real project: a list 
 
 a stage rail and foldable waves, with checkpoints shown by module or dependency step
 
-What a person sees of a project with modules, as The project has milestones and releases, which name the checkpoints of its modules decided it. The pictures show the trial store of gotato with three milestones that were made up for the drawing: gotato keeps none of its own yet.
+What a person sees of a project with modules, as *The project has milestones and releases, which name the checkpoints of its modules* decided it. The pictures show the trial store of gotato with three milestones that were made up for the drawing: gotato keeps none of its own yet.
 
 The level is chosen on the top left. The first sheet drew that switch with three pages for the project:
 
@@ -282,7 +282,7 @@ As built:
 
 ## Cross-module B+ (2026-12-11)
 
-Tested on the five-module gotato store (`design/project-tree/cross-module-options.html`) and settled as B+ (`design/project-tree/cross-module-b-plus.html`), recorded in Checkpoints can wait for each other across modules:
+Tested on the five-module gotato store (`design/project-tree/cross-module-options.html`) and settled as B+ (`design/project-tree/cross-module-b-plus.html`), recorded in *Checkpoints can wait for each other across modules*:
 
 - **Option A** (stage line + foldable cross-module wave + module groups): kept as the structural backbone.
 - **Option B** (stage rail + cross-module sequence & dependency chips): folded into the `By sequence` toggle view and inline wait chips.

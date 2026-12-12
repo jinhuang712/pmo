@@ -90,12 +90,12 @@ func TestReferencesAreRelativeLinksBetweenFiles(t *testing.T) {
 		"```\n[[nothing]]\n```",
 		"refers [Deep](#notes-deep) and [Notes: **the app**](NOTES.md).")
 	check("FEATURES.md",
-		"See [Intro `code` here](docs/app/NOTES.md#notes-intro), the doc [Notes: **the app**](docs/app/NOTES.md) and the module App.")
+		"See [Intro `code` here](docs/app/NOTES.md#notes-intro), the doc [Notes: **the app**](docs/app/NOTES.md) and the module *App*.")
 	check("docs/app/FEATURES.md",
 		"Same module [App two](#f-app-2), root [Root feature](../../FEATURES.md#f-root), other module [Lib feature](../lib/FEATURES.md#f-lib).",
 		"- 💭 [Root feature](../../FEATURES.md#f-root)")
 	check("docs/lib/FEATURES.md",
-		"Deep in a doc: [Deep](../app/NOTES.md#notes-deep), and a task A task.")
+		"Deep in a doc: [Deep](../app/NOTES.md#notes-deep), and a task *A task*.")
 	check("README.md", "Back to [Lib feature](docs/lib/FEATURES.md#f-lib).")
 	// a delivers link across modules renders on both sides
 	check("ROADMAP.md", "**Delivers** (2):", "- 🟨 [App feature \\[x\\]](docs/app/FEATURES.md#f-app)", "- 💭 [Lib feature](docs/lib/FEATURES.md#f-lib)")

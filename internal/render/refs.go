@@ -17,8 +17,18 @@ func (g *gen) expandRefs(body string) string {
 		if !ok {
 			return "`" + id + "` (missing)"
 		}
-		return g.itemRef(r)
+		return inlineRef(g.itemRef(r))
 	})
+}
+
+// inlineRef sets a reference apart from the sentence that holds it. A body lists items as "[[a]], [[b]] and [[c]]",
+// and a title that holds a comma or an "and" of its own would run into the next one. A link is set apart by its
+// brackets, and a title with no link is set in italics, the same for every title, so that a reader learns one mark.
+func inlineRef(ref string) string {
+	if strings.HasPrefix(ref, "[") && strings.HasSuffix(ref, ")") {
+		return ref
+	}
+	return "*" + ref + "*"
 }
 
 // itemRef writes a reference to an item as a link from the file being written to the file that holds

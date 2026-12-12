@@ -53,6 +53,13 @@ func (e *Engine) writePage(path, out string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if out == "" {
+		// the page next to the store goes through a root at the folder of the store, as the docs do
+		if err := store.WriteIn(filepath.Dir(path), PageName, page); err != nil {
+			return "", writeFailure(err)
+		}
+		return file, nil
+	}
 	if err := os.MkdirAll(filepath.Dir(file), dirMode); err != nil {
 		return "", fail("%w", err)
 	}

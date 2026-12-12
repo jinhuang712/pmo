@@ -2,11 +2,11 @@ package engine
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	"github.com/jinhuang712/pmo/internal/history"
 	"github.com/jinhuang712/pmo/internal/index"
@@ -49,7 +49,7 @@ func (e *Engine) syncDocs(storePath string, x *index.Index, prev []string, mode 
 		if err := guardWrite(dir, f.Name); err != nil {
 			return nil, err
 		}
-		res, err := e.settle(filepath.Join(dir, filepath.FromSlash(f.Name)), f, mode)
+		res, err := e.settle(dir, f, mode)
 		if err != nil {
 			return nil, err
 		}
@@ -84,6 +84,15 @@ func guardWrite(dir, name string) error {
 	return nil
 }
 
+// writeFailure is the failure of a write or a remove under the folder of the store: a part of the path that is a link out of the
+// folder is refused, as guardWrite refuses it before, and any other failure is a failure as it is.
+func writeFailure(err error) error {
+	if le, ok := errors.AsType[*store.LinkError](err); ok {
+		return fail("refused: %v", le)
+	}
+	return fail("%w", err)
+}
+
 // attrsState is what syncAttributes found in .gitattributes.
 type attrsState struct {
 	docs   []string // the docs it named before
@@ -109,8 +118,8 @@ func (e *Engine) syncAttributes(dir string, names []string, mode syncMode) (attr
 	case mode == syncCheck:
 		st.result = DocResult{".gitattributes", "out-of-date"}
 	default:
-		if err := store.WriteAtomic(path, nu); err != nil {
-			return st, fail("%w", err)
+		if err := store.WriteIn(dir, ".gitattributes", nu); err != nil {
+			return st, writeFailure(err)
 		}
 		st.result = DocResult{".gitattributes", "wrote"}
 	}
@@ -145,10 +154,10 @@ func (e *Engine) removeStale(dir string, prev, named, names []string, mode syncM
 			out = append(out, DocResult{n, "stale"})
 			continue
 		}
-		if err := os.Remove(file); err != nil {
-			return nil, fail("%w", err)
+		if err := store.RemoveIn(dir, n); err != nil {
+			return nil, writeFailure(err)
 		}
-		removeEmptyDirs(dir, filepath.Dir(file))
+		store.RemoveEmptyDirsIn(dir, filepath.ToSlash(filepath.Dir(n)))
 		out = append(out, DocResult{n, "removed"})
 	}
 	return out, nil
@@ -168,16 +177,6 @@ func generated(file string) bool {
 	head := make([]byte, headSize)
 	n, _ := io.ReadFull(f, head)
 	return render.IsGenerated(head[:n])
-}
-
-// removeEmptyDirs removes a folder that has just been emptied, and the folders above it that it emptied in turn, up to root.
-func removeEmptyDirs(root, dir string) {
-	for dir != root && strings.HasPrefix(dir, root) {
-		if os.Remove(dir) != nil {
-			return
-		}
-		dir = filepath.Dir(dir)
-	}
 }
 
 // docState is how a doc on disk compares with the one pmo would write.
@@ -203,8 +202,8 @@ func stateOf(path string, data []byte) (docState, error) {
 }
 
 // settle writes a doc, or with check compares it, and says what it found.
-func (e *Engine) settle(path string, f render.File, mode syncMode) (DocResult, error) {
-	st, err := stateOf(path, f.Data)
+func (e *Engine) settle(dir string, f render.File, mode syncMode) (DocResult, error) {
+	st, err := stateOf(filepath.Join(dir, filepath.FromSlash(f.Name)), f.Data)
 	if err != nil {
 		return DocResult{}, fail("%w", err)
 	}
@@ -214,11 +213,8 @@ func (e *Engine) settle(path string, f render.File, mode syncMode) (DocResult, e
 	case st == docCurrent:
 		return DocResult{f.Name, "unchanged"}, nil
 	}
-	if err := os.MkdirAll(filepath.Dir(path), dirMode); err != nil {
-		return DocResult{}, fail("%w", err)
-	}
-	if err := store.WriteAtomic(path, f.Data); err != nil {
-		return DocResult{}, fail("%w", err)
+	if err := store.WriteIn(dir, f.Name, f.Data); err != nil {
+		return DocResult{}, writeFailure(err)
 	}
 	return DocResult{f.Name, "wrote"}, nil
 }

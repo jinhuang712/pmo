@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"slices"
@@ -8,7 +9,11 @@ import (
 )
 
 // helpAsked ends a command that was asked what it takes. Its text goes to stdout, and the run is no failure.
-type helpAsked struct{ text string }
+// It keeps the call, whose flag set holds the flags that the command reads.
+type helpAsked struct {
+	text string
+	c    *call
+}
 
 func (h *helpAsked) Error() string { return h.text }
 
@@ -17,16 +22,27 @@ func (c *call) asksHelp(arg string) bool {
 	return !c.inBatch && (arg == "--help" || arg == "-h" || arg == "-help")
 }
 
+// lookup finds a command by its name.
+func lookup(name string) (command, bool) {
+	at := slices.IndexFunc(commands, func(cmd command) bool { return cmd.name == name })
+	if at < 0 {
+		return command{}, false
+	}
+	return commands[at], true
+}
+
 // helpText says what the command takes, from the flags that it reads, so that it is never behind the program.
 func (c *call) helpText() string {
-	at := slices.IndexFunc(commands, func(cmd command) bool { return cmd.name == c.name })
-	if at < 0 {
-		return ""
+	cmd, ok := lookup(c.name)
+	if !ok {
+		var out strings.Builder
+		c.usage(&out)
+		return out.String()
 	}
 	var out strings.Builder
-	fmt.Fprintf(&out, "%s\n\n%s\n\n", strings.TrimSpace("usage: pmo "+c.name+" "+commands[at].args), commands[at].help)
-	if commands[at].detail != "" {
-		fmt.Fprintf(&out, "%s\n\n", commands[at].detail)
+	fmt.Fprintf(&out, "%s\n\n%s\nrisk: %s\n\n", strings.TrimSpace("usage: pmo "+c.name+" "+cmd.args), cmd.help, cmd.risk)
+	if cmd.detail != "" {
+		fmt.Fprintf(&out, "%s\n\n", cmd.detail)
 	}
 	c.fs.VisitAll(func(f *flag.Flag) {
 		dash := "--"
@@ -38,10 +54,108 @@ func (c *call) helpText() string {
 	return out.String()
 }
 
+// takesValue reports whether a flag is followed by a value.
+func takesValue(f *flag.Flag) bool {
+	b, ok := f.Value.(interface{ IsBoolFlag() bool })
+	return !ok || !b.IsBoolFlag()
+}
+
 // valueOf is what stands after a flag that takes a value.
 func valueOf(f *flag.Flag) string {
-	if b, ok := f.Value.(interface{ IsBoolFlag() bool }); ok && b.IsBoolFlag() {
-		return ""
+	if takesValue(f) {
+		return " <value>"
 	}
-	return " <value>"
+	return ""
+}
+
+// flagInfo is a flag of a command as `pmo help --json` says it.
+type flagInfo struct {
+	Name  string `json:"name"`
+	Value bool   `json:"value"`
+	Usage string `json:"usage"`
+}
+
+// commandInfo is a command as `pmo help --json` says it.
+type commandInfo struct {
+	Name   string     `json:"name"`
+	Args   string     `json:"args"`
+	Help   string     `json:"help"`
+	Detail string     `json:"detail,omitempty"`
+	Group  string     `json:"group"`
+	Risk   string     `json:"risk"`
+	Flags  []flagInfo `json:"flags"`
+}
+
+// describe asks the command what it takes, as a person does with --help, and so reads the flags that it really has.
+func (a *app) describe(cmd command) (commandInfo, string, error) {
+	err := cmd.run(&call{app: a, name: cmd.name, args: []string{"--help"}})
+	asked, ok := errors.AsType[*helpAsked](err)
+	if !ok {
+		return commandInfo{}, "", fmt.Errorf("help %s: the command did not say what it takes: %w", cmd.name, err)
+	}
+	info := commandInfo{
+		Name: cmd.name, Args: cmd.args, Help: cmd.help, Detail: cmd.detail,
+		Group: cmd.group.key, Risk: string(cmd.risk), Flags: []flagInfo{},
+	}
+	asked.c.fs.VisitAll(func(f *flag.Flag) {
+		dash := "--"
+		if len(f.Name) == 1 {
+			dash = "-"
+		}
+		info.Flags = append(info.Flags, flagInfo{Name: dash + f.Name, Value: takesValue(f), Usage: f.Usage})
+	})
+	return info, asked.text, nil
+}
+
+// help answers `pmo help [<command>] [--json]`. It needs no store.
+func (a *app) help(args []string) error {
+	c := &call{app: a, name: "help", args: args}
+	c.flags()
+	pos, err := c.parse()
+	if err != nil {
+		return err
+	}
+	if err := c.need(pos, 0, 1, "[<command>]"); err != nil {
+		return err
+	}
+	if len(pos) == 0 {
+		if c.json {
+			all, err := a.helpAll()
+			if err != nil {
+				return err
+			}
+			return c.printJSON(all)
+		}
+		a.usage(a.env.Stdout)
+		return nil
+	}
+	cmd, ok := lookup(pos[0])
+	if !ok {
+		return usageErr("unknown command %q; run `pmo help`", pos[0])
+	}
+	info, text, err := a.describe(cmd)
+	if err != nil {
+		return err
+	}
+	if c.json {
+		return c.printJSON(info)
+	}
+	a.printf("%s", text)
+	return nil
+}
+
+// helpAll is every command and the preset, for an agent that reads them instead of CLI.md.
+func (a *app) helpAll() (any, error) {
+	list := make([]commandInfo, 0, len(commands))
+	for _, cmd := range commands {
+		info, _, err := a.describe(cmd)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, info)
+	}
+	return struct {
+		Commands []commandInfo `json:"commands"`
+		Preset   presetInfo    `json:"preset"`
+	}{list, describePreset(a.p)}, nil
 }

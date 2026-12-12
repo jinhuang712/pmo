@@ -60,11 +60,58 @@ type app struct {
 	json bool
 }
 
+// group is the heading of the list of commands that a command stands under.
+type group struct{ key, heading string }
+
+// The groups of `pmo help`, in the order that it lists them. A command is made with its group and its risk, so none can be left out.
+var (
+	groupChange = group{"change", "change the store:"}
+	groupRead   = group{"read", "read:"}
+	groupPages  = group{"pages", "write pages and docs:"}
+	groupStore  = group{"store", "look after the store:"}
+	groups      = []group{groupChange, groupRead, groupPages, groupStore}
+)
+
+// risk says how far a command can reach, for a person or a harness that decides what to allow.
+type risk string
+
+// The risk levels. A command whose flags decide has the highest level that it can reach.
+const (
+	// riskRead writes nothing.
+	riskRead risk = "read"
+	// riskWrite changes the store or writes files, and git can undo it.
+	riskWrite risk = "write"
+	// riskDestructive removes items, or puts a whole store in place of another.
+	riskDestructive risk = "destructive"
+	// riskGit is a command that git calls.
+	riskGit risk = "git"
+)
+
+// tier is where a command stands in the list of `pmo help`, and how far it reaches.
+type tier struct {
+	group group
+	risk  risk
+}
+
+// The tiers that commands have. A command is made with one, so none is left without a group or a risk.
+var (
+	changeWrite   = tier{groupChange, riskWrite}
+	changeDestroy = tier{groupChange, riskDestructive}
+	readOnly      = tier{groupRead, riskRead}
+	pagesWrite    = tier{groupPages, riskWrite}
+	storeWrite    = tier{groupStore, riskWrite}
+	storeRead     = tier{groupStore, riskRead}
+	storeDestroy  = tier{groupStore, riskDestructive}
+	storeGit      = tier{groupStore, riskGit}
+)
+
 type command struct {
 	name   string
 	args   string
 	help   string
 	detail string
+	group  group
+	risk   risk
 	run    func(c *call) error
 	// plan is set for a command that changes the store with one step, which batch may run.
 	plan planner
@@ -85,79 +132,79 @@ func init() {
 
 func mutationCommands() []command {
 	return []command{
-		plain("init", "", "create project.pmo and wire git to merge it", (*call).init),
-		changing("add", "<kind> <title>", "add an item", planAdd),
-		changing("set", "<id> <field>=<value>...", "change fields or the body of an item", planSet).withDetail(
+		plain(storeWrite, "init", "", "create project.pmo and wire git to merge it", (*call).init),
+		changing(changeWrite, "add", "<kind> <title>", "add an item", planAdd),
+		changing(changeWrite, "set", "<id> <field>=<value>...", "change fields or the body of an item", planSet).withDetail(
 			"Fields: title, summary, status, proof, note, priority, class, effort, target, value, result, path, scope, on, kind.\n" +
 				"List fields take comma-separated values (scope=a,b  on=feature,checkpoint).\n" +
 				"An empty value clears an optional field (note=  scope=  on=).",
 		),
-		changing("edit", "<id> --old <text> --new <text>", "replace one piece of a body", planEdit),
-		plain("import", "<file>", "make a doc item of a Markdown file", (*call).importDoc),
-		changing("rename", "<id> <new-id>", "give an item a new ID", planRename),
-		changing("move", "<id>", "change where an item sits", planMove),
-		changing("order", "<id> <id>...", "put siblings in the given order", planOrder),
-		changing("plan", "<id>...", "put work in a checkpoint, at its place in the order", planWork),
-		changing("link", "<id> <type> <id>", "add a relation with an optional result, trigger or step", planLink).withDetail(
+		changing(changeWrite, "edit", "<id> --old <text> --new <text>", "replace one piece of a body", planEdit),
+		plain(changeWrite, "import", "<file>", "make a doc item of a Markdown file", (*call).importDoc),
+		changing(changeWrite, "rename", "<id> <new-id>", "give an item a new ID", planRename),
+		changing(changeWrite, "move", "<id>", "change where an item sits", planMove),
+		changing(changeWrite, "order", "<id> <id>...", "put siblings in the given order", planOrder),
+		changing(changeWrite, "plan", "<id>...", "put work in a checkpoint, at its place in the order", planWork),
+		changing(changeWrite, "link", "<id> <type> <id>", "add a relation with an optional result, trigger or step", planLink).withDetail(
 			"Forms: pmo link " + linkArgs + "\n" +
 				"Use result= on must-pass, trigger= on leads-to, or step= on covers and delivers in format 2. An empty value clears it."),
-		changing("unlink", "<id> <type> <id>", "remove a relation", planUnlink),
-		changing("merge", "<from> --into <to>", "merge one item into another", planMerge),
-		changing("tag", "<id> <tag>...", "add, rename, or merge tags", planTag).withDetail(
+		changing(changeWrite, "unlink", "<id> <type> <id>", "remove a relation", planUnlink),
+		changing(changeDestroy, "merge", "<from> --into <to>", "merge one item into another", planMerge),
+		changing(changeWrite, "tag", "<id> <tag>...", "add, rename, or merge tags", planTag).withDetail(
 			"Forms: pmo tag <id> <tag>...  |  pmo tag --rename <old> <new>  |  pmo tag --into <new> <old>...\n" +
 				"Flags may appear before or after positional arguments.",
 		),
-		changing("untag", "<id> <tag>...", "remove tags from an item", planUntag).withDetail(
+		changing(changeWrite, "untag", "<id> <tag>...", "remove tags from an item", planUntag).withDetail(
 			"Forms: pmo untag <id> <tag>...  |  pmo untag <id> --all  |  pmo untag --everywhere <tag>...\n" +
 				"Flags may appear before or after positional arguments.",
 		),
-		changing("attach", "<id> <file>...", "hang pictures or other files on an item", planAttach),
-		changing("detach", "<id> <file>...", "take files off an item", planDetach),
-		changing("rm", "<id>", "remove an item", planRm),
-		plain("batch", "", "run the commands on stdin in one step", (*call).batch),
+		changing(changeWrite, "attach", "<id> <file>...", "hang pictures or other files on an item", planAttach),
+		changing(changeWrite, "detach", "<id> <file>...", "take files off an item", planDetach),
+		changing(changeDestroy, "rm", "<id>", "remove an item", planRm),
+		plain(changeDestroy, "batch", "", "run the commands on stdin in one step", (*call).batch),
 	}
 }
 
 func queryCommands() []command {
 	return []command{
-		plain("show", "<id>...", "print items in full", (*call).show),
-		plain("list", "", "print one line for each item", (*call).list),
-		plain("tree", "[<kind>]", "print the items as an outline", (*call).tree),
-		plain("find", "<text>", "search titles, summaries and bodies", (*call).find),
-		plain("board", "[<kind>...]", "print the items by stage", (*call).board),
-		plain("summary", "", "print where the project stands", (*call).summary),
-		plain("inbox", "", "list items needing attention or carrying notes", (*call).inbox),
-		plain("matrix", "", "print the open features by class and effort", (*call).matrix),
-		plain("tags", "", "list tags with counts and drift/overlap audit", (*call).tags),
+		plain(readOnly, "show", "<id>...", "print items in full", (*call).show),
+		plain(readOnly, "list", "", "print one line for each item", (*call).list),
+		plain(readOnly, "tree", "[<kind>]", "print the items as an outline", (*call).tree),
+		plain(readOnly, "find", "<text>", "search titles, summaries and bodies", (*call).find),
+		plain(readOnly, "board", "[<kind>...]", "print the items by stage", (*call).board),
+		plain(readOnly, "summary", "", "print where the project stands", (*call).summary),
+		plain(readOnly, "inbox", "", "list items needing attention or carrying notes", (*call).inbox),
+		plain(readOnly, "matrix", "", "print the open features by class and effort", (*call).matrix),
+		plain(readOnly, "tags", "", "list tags with counts and drift/overlap audit", (*call).tags),
 	}
 }
 
 func adminCommands() []command {
 	return []command{
-		plain("dashboard", "", "write one page that shows the project", (*call).dashboard),
-		plain("render", "", "write every doc of the project", (*call).render),
-		plain("docs", "", "list the docs, and choose which docs of the plan are written", (*call).docs),
-		plain("uiux", "", "show or change design bases and the prototype directory", (*call).uiux),
-		plain("check", "", "list the problems in the store, and remind", (*call).check),
-		plain("conflicts", "", "list what both sides changed in an unmerged store", (*call).conflicts),
-		plain("upgrade", "", "change the store to the newest format, packed", (*call).upgrade),
-		plain("text", "[<file>]", "print the store, or a store file, in text form", (*call).text),
-		plain("replace", "<file>", "put the content of a store file in place of the store's", (*call).replace),
-		plain("merge-file", "<base> <ours> <theirs>", "the git merge driver", (*call).mergeFile),
-		plain("merge-doc", "<base> <ours> <theirs> <path>", "the git merge driver for docs", (*call).mergeDoc),
-		plain("merge-attrs", "<base> <ours> <theirs>", "the git merge driver for .gitattributes", (*call).mergeAttrs),
-		plain("version", "", "print the versions", (*call).version),
+		plain(pagesWrite, "dashboard", "", "write one page that shows the project", (*call).dashboard),
+		plain(pagesWrite, "render", "", "write every doc of the project", (*call).render),
+		plain(pagesWrite, "docs", "", "list the docs, and choose which docs of the plan are written", (*call).docs),
+		plain(pagesWrite, "uiux", "", "show or change design bases and the prototype directory", (*call).uiux),
+		plain(storeRead, "check", "", "list the problems in the store, and remind", (*call).check),
+		plain(storeRead, "conflicts", "", "list what both sides changed in an unmerged store", (*call).conflicts),
+		plain(storeDestroy, "upgrade", "", "change the store to the newest format, packed", (*call).upgrade),
+		plain(storeRead, "text", "[<file>]", "print the store, or a store file, in text form", (*call).text),
+		plain(storeDestroy, "replace", "<file>", "put the content of a store file in place of the store's", (*call).replace),
+		plain(storeGit, "merge-file", "<base> <ours> <theirs>", "the git merge driver", (*call).mergeFile),
+		plain(storeGit, "merge-doc", "<base> <ours> <theirs> <path>", "the git merge driver for docs", (*call).mergeDoc),
+		plain(storeGit, "merge-attrs", "<base> <ours> <theirs>", "the git merge driver for .gitattributes", (*call).mergeAttrs),
+		plain(storeRead, "version", "", "print the versions", (*call).version),
 	}
 }
 
 // plain is a command that is not a step of a batch.
-func plain(name, args, help string, run func(c *call) error) command {
-	return command{name: name, args: args, help: help, run: run}
+func plain(t tier, name, args, help string, run func(c *call) error) command {
+	return command{name: name, args: args, help: help, group: t.group, risk: t.risk, run: run}
 }
 
 // changing is a command that makes one step on the store, which batch may run.
-func changing(name, args, help string, plan planner) command {
-	return command{name: name, args: args, help: help, run: planned(plan), plan: plan}
+func changing(t tier, name, args, help string, plan planner) command {
+	return command{name: name, args: args, help: help, group: t.group, risk: t.risk, run: planned(plan), plan: plan}
 }
 
 // stdoutBuffer is the size of the buffer in front of stdout, so that a list of thousands of lines is not thousands of writes.
@@ -226,11 +273,7 @@ func (a *app) dispatch(args []string) error {
 	case "":
 		return a.noCommand()
 	case "help", "-h", "--help":
-		if len(rest) == 0 {
-			a.usage(a.env.Stdout)
-			return nil
-		}
-		name, rest = rest[0], []string{"--help"}
+		return a.help(rest)
 	}
 	for _, cmd := range commands {
 		if cmd.name == name {
@@ -267,11 +310,17 @@ func splitCommand(args []string) (string, []string) {
 
 func (a *app) usage(w io.Writer) {
 	fmt.Fprintln(w, "usage: pmo [-C <dir>] [--json] [--quiet] <command> [arguments]")
-	fmt.Fprintln(w)
-	for _, c := range commands {
-		fmt.Fprintf(w, "  %-11s %-26s %s\n", c.name, c.args, c.help)
+	for _, g := range groups {
+		fmt.Fprintf(w, "\n%s\n", g.heading)
+		for _, c := range commands {
+			if c.group == g && c.risk != riskGit {
+				fmt.Fprintf(w, "  %-11s %-26s %s\n", c.name, c.args, c.help)
+			}
+		}
 	}
 	fmt.Fprintln(w)
+	fmt.Fprintln(w, "git runs merge-file, merge-doc and merge-attrs; `pmo init` sets them up")
+	fmt.Fprintln(w, "`pmo help --json` lists every command with its flags and risk, and the preset")
 	fmt.Fprintln(w, "`pmo help <command>` lists the flags of a command")
 }
 

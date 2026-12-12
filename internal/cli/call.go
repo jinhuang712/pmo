@@ -74,7 +74,7 @@ func (c *call) parse() ([]string, error) {
 			continue
 		}
 		if c.asksHelp(a) {
-			return nil, &helpAsked{c.helpText()}
+			return nil, &helpAsked{c.helpText(), c}
 		}
 		rest, err := c.setFlag(a, args)
 		if err != nil {

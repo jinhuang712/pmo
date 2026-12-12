@@ -117,6 +117,9 @@ func (c *call) check() error {
 		return err
 	}
 	for _, r := range found.Reminders {
+		if len(r.IDs) > 0 && !r.Files {
+			c.refs.Mark()
+		}
 		fmt.Fprintf(c.env.Stderr, "pmo: reminder: %s\n", r)
 	}
 	return c.reportProblems(found.Problems)
@@ -130,6 +133,9 @@ func (c *call) reportProblems(problems []engine.Problem) error {
 		}
 	} else {
 		for _, p := range problems {
+			if p.ID != "" && p.ID[0] != '.' { // .settings is no item
+				c.refs.Mark()
+			}
 			c.printf("%s\n", p)
 		}
 	}
@@ -169,6 +175,7 @@ func (c *call) printReadiness(ready []engine.Readiness) error {
 }
 
 func (c *call) printReady(r engine.Readiness) {
+	c.refs.Mark()
 	if r.Ready {
 		c.printf("%s  ready\n", r.ID)
 		return

@@ -16,7 +16,7 @@ import (
 
 // globalFlags are the flags that every command takes, or every command that changes the store. CLI.md says them once, in
 // its global rules, and not under each command.
-var globalFlags = []string{"-C", "--json", "-q", "--quiet", "--select", "--dry-run"}
+var globalFlags = []string{"-C", "--json", "-q", "--quiet", "--select", "--dry-run", "--no-ids"}
 
 // ownFlags lists the flags of the command that are not global.
 func ownFlags(c helpCommand) []string {

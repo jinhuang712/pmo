@@ -45,7 +45,7 @@ func (c *call) listSkills(home string) error {
 	for _, s := range rep {
 		c.printf("%-12s %s  %s\n", s.Agent, tilde(home, s.Dir), strings.ReplaceAll(s.Text(), home, "~"))
 	}
-	if !c.quiet && slicesHas(rep, engine.SkillStale) {
+	if slicesHas(rep, engine.SkillStale) {
 		fmt.Fprintln(c.env.Stderr, "pmo: reminder: a stale copy is older than this pmo; `pmo skills install` writes the current one")
 	}
 	return nil

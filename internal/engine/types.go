@@ -27,6 +27,8 @@ type (
 	TagInventory = views.TagInventory
 	// Reminder is something the project should do soon.
 	Reminder = views.Reminder
+	// Refs is how a text shows the IDs and numbers of items, and counts those it shows.
+	Refs = views.Refs
 	// Hit is an item that holds the words searched for.
 	Hit = views.Hit
 	// Work is how far the work of a checkpoint is.
@@ -67,3 +69,12 @@ const PageName = "pmo.html"
 
 // Preset gives the preset of the project, which names the marks of statuses and kinds.
 func (e *Engine) Preset() *Preset { return e.p }
+
+// Cols joins the columns of a line with two spaces, and leaves out the empty ones, such as a hidden reference.
+func Cols(cols ...string) string { return views.Cols(cols...) }
+
+// MapRefs puts what fn gives for each [[id]] of a body in its place.
+func MapRefs(body string, fn func(id string) string) string { return store.MapRefs(body, fn) }
+
+// NoNumber is the number of an item of a kind that has no numbers.
+const NoNumber = index.NoNumber

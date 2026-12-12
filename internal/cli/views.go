@@ -47,17 +47,15 @@ func (c *call) find() error {
 		if err := c.printJSON(hits); err != nil {
 			return err
 		}
-		c.emitReadHint(len(hits))
 		return nil
 	}
 	for _, h := range hits {
-		c.printf("%s  %s  %s\n  %s\n", h.ID, h.Kind, h.Title, h.Snippet)
+		c.printf("%s\n  %s\n", engine.Cols(c.ref(h.ID), h.Kind, h.Title), c.body(h.Snippet))
 	}
-	c.emitReadHint(len(hits))
 	return nil
 }
 
-// noteCut tells on stderr that a limit cut the results. It is not a hint, so --quiet does not hide it.
+// noteCut tells on stderr that a limit cut the results.
 func (c *call) noteCut(shown, total int) {
 	if shown < total {
 		_, _ = fmt.Fprintf(c.env.Stderr, "pmo: showing %d of %d\n", shown, total)
@@ -94,11 +92,9 @@ func (c *call) board() error {
 		if err := c.printJSON(b); err != nil {
 			return err
 		}
-		c.emitReadHint(boardCount(b))
 		return nil
 	}
-	c.printf("%s", b.Text())
-	c.emitReadHint(boardCount(b))
+	c.printf("%s", b.Text(c.refs))
 	return nil
 }
 
@@ -132,7 +128,7 @@ func (c *call) summary() error {
 		c.emitSummaryHint(s)
 		return nil
 	}
-	c.printf("%s", s.Text(c.p))
+	c.printf("%s", s.Text(c.p, c.refs))
 	c.emitSummaryHint(s)
 	return nil
 }
@@ -160,7 +156,7 @@ func (c *call) inbox() error {
 		c.emitInboxHint()
 		return nil
 	}
-	c.printf("%s", ib.Text())
+	c.printf("%s", ib.Text(c.refs))
 	c.emitInboxHint()
 	return nil
 }
@@ -201,6 +197,6 @@ func (c *call) matrix() error {
 	if c.json {
 		return c.printJSON(m)
 	}
-	c.printf("%s", m.Text())
+	c.printf("%s", m.Text(c.refs))
 	return nil
 }

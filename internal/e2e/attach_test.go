@@ -77,7 +77,7 @@ attach look look.png
 		"pmo: reminder: a feature is agreed and no checkpoint delivers it (1): alone\n" +
 		"pmo: reminder: a feature is being built and its screen has no picked option (1): big\n" +
 		"pmo: reminder: a file that hangs on the item is missing (1): look\n"
-	if r.code != 0 || r.out != "" || r.err != want {
+	if r.code != 0 || r.out != "" || r.err != want+voiceHint+"\n" {
 		t.Errorf("check: exit %d %q\n%s\nwant:\n%s", r.code, r.out, r.err, want)
 	}
 }

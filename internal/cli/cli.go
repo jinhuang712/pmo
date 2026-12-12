@@ -58,6 +58,13 @@ type app struct {
 	p   *engine.Preset
 	// json is set when --json is among the arguments, so that a failure is said as JSON too.
 	json bool
+	// refs counts the IDs and numbers of items that the output shows, and hides them under --no-ids.
+	refs *engine.Refs
+	// hints are the hints of the command, said on stderr when it ends, which sets flushed.
+	hints   []string
+	flushed bool
+	// titles are the titles of the items by ID, read once when --no-ids puts a title in place of a reference.
+	titles map[string]string
 }
 
 // group is the heading of the list of commands that a command stands under.
@@ -223,7 +230,7 @@ func Run(args []string, env Env) int {
 	out := bufio.NewWriterSize(env.Stdout, stdoutBuffer)
 	env.Stdout = out
 	defer func() { _ = out.Flush() }()
-	a := &app{env: env, p: engine.New(engine.Options{}).Preset(), json: wantsJSON(args)}
+	a := &app{env: env, p: engine.New(engine.Options{}).Preset(), json: wantsJSON(args), refs: &engine.Refs{Hidden: hasFlag(args, noIDsFlag)}}
 	err := a.dispatch(args)
 	var ee *exitError
 	var asked *helpAsked
@@ -285,8 +292,12 @@ func (a *app) dispatch(args []string) error {
 	}
 	for _, cmd := range commands {
 		if cmd.name == name {
+			if err := a.checkNoIDs(name); err != nil {
+				return err
+			}
 			c := &call{app: a, name: name, args: rest}
 			err := cmd.run(c)
+			c.flushHints()
 			if err == nil && keepsPage(name) {
 				c.engine().KeepPage()
 			}
@@ -317,7 +328,7 @@ func splitCommand(args []string) (string, []string) {
 }
 
 func (a *app) usage(w io.Writer) {
-	fmt.Fprintln(w, "usage: pmo [-C <dir>] [--json] [--quiet] <command> [arguments]")
+	fmt.Fprintln(w, "usage: pmo [-C <dir>] [--json] [--no-ids] <command> [arguments]")
 	for _, g := range groups {
 		fmt.Fprintf(w, "\n%s\n", g.heading)
 		for _, c := range commands {

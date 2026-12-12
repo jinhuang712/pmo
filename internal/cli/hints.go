@@ -32,11 +32,35 @@ type hintEntry struct {
 	text string
 }
 
+// emitHint keeps a hint of the command, which flushHints says when the command ends. A line of a batch keeps none,
+// since the batch gathers the hints of its lines. Nothing turns hints off: --quiet and PMO_QUIET are accepted and
+// silence nothing, since a hint is the reminder that lasts when a skill is forgotten.
 func (c *call) emitHint(msg string) {
-	if c.quiet || c.inBatch || msg == "" {
+	if c.inBatch || msg == "" {
 		return
 	}
-	_, _ = fmt.Fprintf(c.env.Stderr, "pmo: hint: %s\n", msg)
+	c.hints = append(c.hints, msg)
+}
+
+// flushHints says the hints of the command on stderr. When the output showed an ID or a number of an item, which an
+// agent could pass on to a person, the first line starts with the hint to talk to people in plain language.
+func (c *call) flushHints() {
+	hints := c.hints
+	c.hints = nil
+	if c.flushed {
+		return
+	}
+	c.flushed = true
+	if c.refs.Shown() {
+		if len(hints) == 0 {
+			hints = []string{humanVoiceHint}
+		} else {
+			hints = append([]string{humanVoiceHint + "; " + hints[0]}, hints[1:]...)
+		}
+	}
+	for _, h := range hints {
+		_, _ = fmt.Fprintf(c.env.Stderr, "pmo: hint: %s\n", h)
+	}
 }
 
 func (c *call) emitSummaryHint(s *engine.Summary) {
@@ -45,20 +69,14 @@ func (c *call) emitSummaryHint(s *engine.Summary) {
 		unplanned += sc.Unplanned
 	}
 	if unplanned > 0 {
-		c.emitHint(fmt.Sprintf("%s; %d unplanned open — run pmo list --unplanned --open", humanVoiceHint, unplanned))
+		c.emitHint(fmt.Sprintf("%d unplanned open — run pmo list --unplanned --open", unplanned))
 		return
 	}
-	c.emitHint(humanVoiceHint + `; spotted a gap? log it with pmo add issue "<title>"`)
+	c.emitHint(`spotted a gap? log it with pmo add issue "<title>"`)
 }
 
 func (c *call) emitInboxHint() {
-	c.emitHint(humanVoiceHint + "; clear resolved notes with pmo set <id> note=")
-}
-
-func (c *call) emitReadHint(n int) {
-	if n > 0 {
-		c.emitHint(humanVoiceHint)
-	}
+	c.emitHint("clear resolved notes with pmo set <id> note=")
 }
 
 type hintContext struct {
@@ -86,9 +104,6 @@ func (c *call) emitStepHint(ch engine.Change, res any, applied engine.Applied) {
 }
 
 func (c *call) emitBatchHints(steps []*step, applied engine.Applied) {
-	if c.quiet {
-		return
-	}
 	ctx := hintContext{
 		openCheckpoint: applied.HasOpenCheckpoint,
 		planned:        plannedIDsInBatch(steps, applied.Results),
@@ -188,7 +203,7 @@ func addPlanHint(p *engine.Preset, r engine.Row, ctx hintContext) (hintEntry, bo
 	}
 	return hintEntry{
 		kind: hintPlan,
-		text: fmt.Sprintf(`unplanned item — schedule with pmo plan %s --in <checkpoint> when ready; tell the user in plain language (just say "pmo")`, r.ID),
+		text: fmt.Sprintf(`unplanned item — schedule with pmo plan %s --in <checkpoint> when ready`, r.ID),
 	}, true
 }
 

@@ -39,4 +39,4 @@ pmo show <id>                   # read relevant rule bodies in full before editi
 - For user stories (`story`), layered/connected `screen` specs, role-tagged prototypes (`--role prototype|built|exploration`), and `pmo uiux` settings, read the uiux skill (`pmo:uiux` in a plugin, `pmo-uiux` when `pmo skills install` put it there).
 - **Speak human**: talk to the user in plain language and item titles only — never expose internal IDs, transient tree numbers, CLI commands, or the filename `project.pmo` (just say "pmo", e.g. "add this to pmo?"). Use IDs only inside your own commands.
 - **Version drift**: when a flag or command is unknown, run `pmo version` and `pmo help <command>` instead of retrying; pmo may be older than this skill, so suggest updating pmo and running `pmo skills install`.
-- Follow the one-line `pmo: hint:` cues on `stderr` mid-session (use `--quiet` or `PMO_QUIET=1` only in scripts/CI).
+- Follow the one-line `pmo: hint:` cues on `stderr` mid-session; nothing turns them off. Read with `--no-ids` when you gather what to tell the user: it prints titles and no IDs, and so carries no plain-language hint.

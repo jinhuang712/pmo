@@ -261,7 +261,7 @@ func TestCheckRemindsOfConflictsAndStaysAReminder(t *testing.T) {
 	m.rebaseStops()
 	r := m.pmo("check")
 	want := "pmo: reminder: git holds the store as unmerged and 1 conflict is left, which `pmo conflicts` lists (1): " + m.a + "\n"
-	if r.code != 0 || r.out != "" || r.err != want {
+	if r.code != 0 || r.out != "" || noHints(r.err) != want {
 		t.Errorf("exit %d\nstdout %q\nstderr %q\nwant   %q", r.code, r.out, r.err, want)
 	}
 	m.pmoOK("set", m.a, "title=Settled")

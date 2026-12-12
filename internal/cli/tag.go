@@ -175,10 +175,8 @@ func (c *call) tags() error {
 		if err := c.printJSON(inv); err != nil {
 			return err
 		}
-		c.emitReadHint(len(inv.Tags))
 		return nil
 	}
 	c.printf("%s", inv.Text())
-	c.emitReadHint(len(inv.Tags))
 	return nil
 }

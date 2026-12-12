@@ -135,7 +135,7 @@ func TestViewsAnswer(t *testing.T) {
 	if err != nil || len(hits) != 1 || hits[0].ID != "search-the-text" {
 		t.Errorf("find %v %v", hits, err)
 	}
-	if b, err := e.Board(engine.BoardRequest{}); err != nil || b.Text() == "" {
+	if b, err := e.Board(engine.BoardRequest{}); err != nil || b.Text(nil) == "" {
 		t.Errorf("board %v", err)
 	}
 	if _, err := e.Board(engine.BoardRequest{By: "colour"}); err == nil {

@@ -32,7 +32,7 @@ func (c *call) importDoc() error {
 	if c.json {
 		err = c.printJSON(map[string]any{"id": done.ID, "sections": done.Sections, "path": done.Path})
 	} else {
-		c.printf("%s  %d sections  %s\n", done.ID, done.Sections, done.Path)
+		c.printf("%s  %d sections  %s\n", c.ref(done.ID), done.Sections, done.Path)
 	}
 	c.sayDryRun()
 	return err

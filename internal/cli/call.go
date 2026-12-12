@@ -3,7 +3,6 @@ package cli
 import (
 	"flag"
 	"io"
-	"os"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
@@ -12,11 +11,10 @@ import (
 // call is one run of one command.
 type call struct {
 	*app
-	name  string
-	args  []string
-	fs    *flag.FlagSet
-	json  bool
-	quiet bool
+	name string
+	args []string
+	fs   *flag.FlagSet
+	json bool
 	// selected holds the keys that --select keeps; selectSet says the flag was given.
 	selected  stringList
 	selectSet bool
@@ -28,11 +26,6 @@ type call struct {
 	// collects the files that a real run would write or remove.
 	dry     bool
 	preview *engine.Preview
-}
-
-func envQuiet() bool {
-	v := strings.TrimSpace(strings.ToLower(os.Getenv("PMO_QUIET")))
-	return v == "1" || v == "true"
 }
 
 // stringList is a flag that may repeat and may hold several values with commas.
@@ -54,9 +47,9 @@ func (c *call) flags() {
 	c.fs = flag.NewFlagSet(c.name, flag.ContinueOnError)
 	c.fs.SetOutput(io.Discard)
 	c.fs.BoolVar(&c.json, "json", false, "print the result as JSON")
-	c.quiet = envQuiet()
-	c.fs.BoolVar(&c.quiet, "quiet", c.quiet, "suppress contextual pmo: hint lines on stderr")
-	c.fs.BoolVar(&c.quiet, "q", c.quiet, "short for --quiet")
+	c.fs.Bool("quiet", false, "accepted and ignored: nothing turns hints or reminders off")
+	c.fs.Bool("q", false, "short for --quiet")
+	c.fs.Bool(noIDsFlag, false, "print titles and words, and no ID or number of an item; no plain-language hint comes with it")
 	c.fs.Var(&c.selected, "select", "keep only these top-level keys of the JSON result (with --json)")
 	c.fs.StringVar(&c.dir, "C", c.dir, "start the search for project.pmo in this directory")
 	if c.takesDryRun() {

@@ -217,17 +217,17 @@ func (k *keyer) label(key string) string {
 }
 
 // Text writes the board as plain text.
-func (b *Board) Text() string {
+func (b *Board) Text(r *Refs) string {
 	var out strings.Builder
 	for _, blk := range b.Blocks {
 		fmt.Fprintf(&out, "%s %s (%d)\n", blk.Mark, blk.Status, blk.Count)
 		if len(blk.Groups) == 0 {
-			writeItems(&out, blk.Items, "  ")
+			writeItems(&out, blk.Items, "  ", r)
 			continue
 		}
 		for _, g := range blk.Groups {
 			fmt.Fprintf(&out, "  %s (%d)\n", g.Value, len(g.Items))
-			writeItems(&out, g.Items, "    ")
+			writeItems(&out, g.Items, "    ", r)
 		}
 	}
 	if !b.All {
@@ -240,13 +240,13 @@ func (b *Board) Text() string {
 	return out.String()
 }
 
-func writeItems(out *strings.Builder, items []BoardItem, indent string) {
+func writeItems(out *strings.Builder, items []BoardItem, indent string, r *Refs) {
 	for _, it := range items {
 		pr := it.Priority
 		if pr == "" {
 			pr = "-"
 		}
-		fmt.Fprintf(out, "%s%s  %s  %s\n", indent, it.ID, pr, it.Title)
+		fmt.Fprintf(out, "%s%s\n", indent, Cols(r.ID(it.ID), pr, it.Title))
 	}
 }
 

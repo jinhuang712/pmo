@@ -18,6 +18,8 @@ import (
 type Reminder struct {
 	Text string   `json:"text"`
 	IDs  []string `json:"ids"`
+	// Files is set when IDs holds the names of files and not the IDs of items.
+	Files bool `json:"-"`
 }
 
 // remindedIDs is how many items a reminder names. The rest are counted, since naming hundreds helps nobody.

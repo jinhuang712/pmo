@@ -109,8 +109,15 @@ func (g grid) rowLines(label string, cells [][]string) string {
 	return out.String()
 }
 
-// Text writes the grid as plain text, with its columns lined up.
-func (m *Matrix) Text() string {
+// Text writes the grid as plain text, with its columns lined up. Its cells are IDs, which r counts.
+func (m *Matrix) Text(r *Refs) string {
+	for _, byEffort := range m.Cells {
+		for _, ids := range byEffort {
+			for _, id := range ids {
+				r.ID(id)
+			}
+		}
+	}
 	g := m.layout()
 	head := make([]string, len(g.heads))
 	rule := make([]string, len(g.heads))

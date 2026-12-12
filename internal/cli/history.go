@@ -29,6 +29,9 @@ func (c *call) history() error {
 		return c.printJSON(lines)
 	}
 	for _, l := range lines {
+		if namesItem(l.Field) {
+			c.refs.Mark()
+		}
 		c.printf("%s  %s  %s\n", l.Date, orDash(l.Commit), l.Change)
 	}
 	return nil
@@ -67,10 +70,19 @@ func (c *call) diff() error {
 func (c *call) printDiffLine(l engine.DiffLine) {
 	switch {
 	case l.Field != engine.FieldItem:
-		c.printf("~ %s  %s\n", l.ID, l.Change)
+		c.printf("~ %s  %s\n", c.ref(l.ID), l.Change)
 	case l.To != "":
-		c.printf("+ %s  %s  %s\n", l.ID, l.Kind, l.Title)
+		c.printf("+ %s  %s  %s\n", c.ref(l.ID), l.Kind, l.Title)
 	default:
-		c.printf("- %s  %s  %s\n", l.ID, l.Kind, l.Title)
+		c.printf("- %s  %s  %s\n", c.ref(l.ID), l.Kind, l.Title)
 	}
+}
+
+// namesItem reports whether a change of this field names another item by its ID: a new ID, a parent, a link or a plan.
+func namesItem(field string) bool {
+	switch field {
+	case engine.FieldID, engine.FieldParent, engine.FieldLink, engine.FieldPlan:
+		return true
+	}
+	return false
 }

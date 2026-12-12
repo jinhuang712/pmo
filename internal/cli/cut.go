@@ -6,6 +6,8 @@ import (
 	"io"
 	"slices"
 	"strings"
+
+	"github.com/jinhuang712/pmo/internal/engine"
 )
 
 // textBudget is the most that `show` and `tree` print as text unless --whole is given. The hosts of agents cut a
@@ -32,10 +34,10 @@ type cut struct {
 	page  int
 }
 
-// cutMark is where the text of an item starts.
+// cutMark is where the text of an item starts, and what names the item: its ID, or its title under --no-ids.
 type cutMark struct {
-	at int
-	id string
+	at   int
+	name string
 }
 
 // cutOptions are the flags that print past the budget.
@@ -75,11 +77,16 @@ func (c *call) startCut(whole bool, page int) (*cut, error) {
 	return k, nil
 }
 
-// mark says that the text of the item id starts here.
-func (k *cut) mark(id string) {
-	if k != nil {
-		k.marks = append(k.marks, cutMark{k.buf.Len(), id})
+// mark says that the text of the item id starts here. Under --no-ids the note names it by its title.
+func (k *cut) mark(id, title string, refs *engine.Refs) {
+	if k == nil {
+		return
 	}
+	name := id
+	if refs.Hides() {
+		name = "«" + title + "»"
+	}
+	k.marks = append(k.marks, cutMark{k.buf.Len(), name})
 }
 
 // finish prints the page of the text that was asked for, cut at the budget at the end of a line, and then the line
@@ -125,6 +132,7 @@ func (c *call) cutNote(k *cut, text []byte, at int) string {
 	lines := bytes.Count(rest, []byte("\n"))
 	note := fmt.Sprintf("pmo: cut at 8 KB; left out: %s (%s)", plural(lines, "line", "lines"), size(len(rest)))
 	if items := leftOut(k.marks, at); items != "" {
+		c.refs.Mark() // the note names the items by ID, unless --no-ids
 		note += ", " + items
 	}
 	base := c.argsWithout("page", "whole")
@@ -138,9 +146,9 @@ func leftOut(marks []cutMark, at int) string {
 	for i, m := range marks {
 		switch {
 		case m.at >= at:
-			after = append(after, m.id)
+			after = append(after, m.name)
 		case i+1 == len(marks) || marks[i+1].at > at:
-			parts = append(parts, "the rest of "+m.id)
+			parts = append(parts, "the rest of "+m.name)
 		}
 	}
 	if len(after) > 0 {

@@ -191,7 +191,7 @@ func filterAuditEntries(entries []TagEntry) []TagEntry {
 	return out
 }
 
-// Text formats the tag inventory and audit summary in plain aligned text.
+// Text formats the tag inventory and audit summary in plain aligned text. It shows no reference to an item.
 func (inv *TagInventory) Text() string {
 	if len(inv.Tags) == 0 {
 		return inv.emptyText()

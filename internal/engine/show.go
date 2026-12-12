@@ -134,3 +134,16 @@ func (e *Engine) gatherLinks(x *index.Index, id string, it *Item) error {
 	}
 	return nil
 }
+
+// Titles gives the title of every item by its ID, so that a reference can be said by the title it leads to.
+func (e *Engine) Titles() (map[string]string, error) {
+	out := map[string]string{}
+	err := e.read(func(_ string, x *index.Index) error {
+		rows, err := x.List(index.Filter{})
+		for _, r := range rows {
+			out[r.ID] = r.Title
+		}
+		return err
+	})
+	return out, err
+}

@@ -8,7 +8,7 @@ import (
 )
 
 // Text formats the inbox for human/agent review, omitting empty sections.
-func (ib *Inbox) Text() string {
+func (ib *Inbox) Text(r *Refs) string {
 	if ib.Activity == nil && len(ib.Questions)+len(ib.Halted)+len(ib.MissedEvals)+len(ib.Building)+len(ib.Claimed)+len(ib.Noted)+ib.UnplannedTotal+len(ib.Recent) == 0 {
 		return "nothing needs attention\n"
 	}
@@ -18,14 +18,14 @@ func (ib *Inbox) Text() string {
 			fmt.Fprintf(&out, "activity: %s\n", s)
 		}
 	}
-	writeInboxQuestions(&out, ib.Questions)
-	writeInboxSection(&out, inboxSection{heading: "halted", items: ib.Halted, total: len(ib.Halted), age: ib.HaltedAge, showSince: true})
-	writeInboxSection(&out, inboxSection{heading: "missed evals", items: ib.MissedEvals, total: len(ib.MissedEvals)})
-	writeInboxSection(&out, inboxSection{heading: "building", items: ib.Building, total: len(ib.Building), age: ib.BuildingAge, showSince: true})
-	writeInboxSection(&out, inboxSection{heading: "claimed", items: ib.Claimed, total: len(ib.Claimed), age: ib.ClaimedAge, showSince: true})
-	writeInboxSection(&out, inboxSection{heading: "noted", items: ib.Noted, total: len(ib.Noted)})
-	writeInboxSection(&out, inboxSection{heading: "unplanned", items: ib.Unplanned, total: ib.UnplannedTotal, capN: inboxListLimit, moreCmd: "run pmo list --unplanned --open"})
-	writeInboxRecent(&out, ib.Since, ib.Recent)
+	writeInboxQuestions(&out, ib.Questions, r)
+	writeInboxSection(&out, inboxSection{heading: "halted", items: ib.Halted, total: len(ib.Halted), age: ib.HaltedAge, showSince: true}, r)
+	writeInboxSection(&out, inboxSection{heading: "missed evals", items: ib.MissedEvals, total: len(ib.MissedEvals)}, r)
+	writeInboxSection(&out, inboxSection{heading: "building", items: ib.Building, total: len(ib.Building), age: ib.BuildingAge, showSince: true}, r)
+	writeInboxSection(&out, inboxSection{heading: "claimed", items: ib.Claimed, total: len(ib.Claimed), age: ib.ClaimedAge, showSince: true}, r)
+	writeInboxSection(&out, inboxSection{heading: "noted", items: ib.Noted, total: len(ib.Noted)}, r)
+	writeInboxSection(&out, inboxSection{heading: "unplanned", items: ib.Unplanned, total: ib.UnplannedTotal, capN: inboxListLimit, moreCmd: "run pmo list --unplanned --open"}, r)
+	writeInboxRecent(&out, ib.Since, ib.Recent, r)
 	return out.String()
 }
 
@@ -39,20 +39,20 @@ type inboxSection struct {
 	showSince bool
 }
 
-func writeInboxQuestions(out *strings.Builder, qs []Question) {
+func writeInboxQuestions(out *strings.Builder, qs []Question, r *Refs) {
 	if len(qs) == 0 {
 		return
 	}
 	fmt.Fprintf(out, "questions (%d):\n", len(qs))
 	for _, q := range qs {
-		fmt.Fprintf(out, "  %s  %s  %s — holds up %s\n", q.ID, cmp.Or(q.Priority, "-"), q.Title, strings.Join(q.HoldsUp, ", "))
+		fmt.Fprintf(out, "  %s — holds up %s\n", Cols(r.ID(q.ID), cmp.Or(q.Priority, "-"), q.Title), r.List(q.HoldsUp))
 		if q.Note != "" {
 			fmt.Fprintf(out, "    note: %s\n", q.Note)
 		}
 	}
 }
 
-func writeInboxSection(out *strings.Builder, sec inboxSection) {
+func writeInboxSection(out *strings.Builder, sec inboxSection, r *Refs) {
 	if sec.total == 0 {
 		return
 	}
@@ -66,7 +66,7 @@ func writeInboxSection(out *strings.Builder, sec inboxSection) {
 		if sec.showSince {
 			since = sinceText(it)
 		}
-		fmt.Fprintf(out, "  %s  %s  %s  %s  %s%s\n", it.ID, cmp.Or(it.Priority, "-"), cmp.Or(it.Status, "-"), it.Kind, it.Title, since)
+		fmt.Fprintf(out, "  %s%s\n", Cols(r.ID(it.ID), cmp.Or(it.Priority, "-"), cmp.Or(it.Status, "-"), it.Kind, it.Title), since)
 		if it.Note != "" {
 			fmt.Fprintf(out, "    note: %s\n", it.Note)
 		}
@@ -97,7 +97,7 @@ func writeInboxHeading(out *strings.Builder, sec inboxSection) {
 	fmt.Fprintf(out, "%s (%d):\n", sec.heading, sec.total)
 }
 
-func writeInboxRecent(out *strings.Builder, since string, recent []RecentItem) {
+func writeInboxRecent(out *strings.Builder, since string, recent []RecentItem, r *Refs) {
 	if len(recent) == 0 {
 		return
 	}
@@ -115,7 +115,7 @@ func writeInboxRecent(out *strings.Builder, since string, recent []RecentItem) {
 	}
 	for _, it := range shown {
 		when := time.Unix(it.At, 0).UTC().Format("2006-01-02")
-		fmt.Fprintf(out, "  %s  %s  %s  %s (%s %s)\n", it.ID, cmp.Or(it.Status, "-"), it.Kind, it.Title, it.Event, when)
+		fmt.Fprintf(out, "  %s (%s %s)\n", Cols(r.ID(it.ID), cmp.Or(it.Status, "-"), it.Kind, it.Title), it.Event, when)
 	}
 	if len(recent) > len(shown) {
 		fmt.Fprintf(out, "  ... and %d more (use --since to filter)\n", len(recent)-len(shown))

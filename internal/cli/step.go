@@ -55,6 +55,7 @@ func (c *call) runPlan(plan planner) error {
 			return err
 		}
 	} else {
+		c.markText(text)
 		c.printf("%s", text)
 	}
 	c.emitStepHint(s.change, applied.Results[0], applied)

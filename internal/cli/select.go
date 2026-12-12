@@ -30,17 +30,16 @@ func (c *call) checkSelect() error {
 
 // printJSON writes one JSON value, cut down to the keys that --select names.
 func (c *call) printJSON(v any) error {
-	if !c.selectSet {
-		return c.app.printJSON(v)
-	}
-	b, err := json.Marshal(v)
+	out, err := json.Marshal(v)
 	if err != nil {
 		return err
 	}
-	out, err := selectKeys(b, c.selected)
-	if err != nil {
-		return err
+	if c.selectSet {
+		if out, err = selectKeys(out, c.selected); err != nil {
+			return err
+		}
 	}
+	c.markJSON(out)
 	_, err = c.env.Stdout.Write(append(out, '\n'))
 	return err
 }

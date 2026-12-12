@@ -118,38 +118,34 @@ func (c *call) writeList(rows []engine.Row, mode granularity) error {
 			if err := c.printJSON(map[string]int{"count": len(rows)}); err != nil {
 				return err
 			}
-			c.emitReadHint(len(rows))
 			return nil
 		}
 		if err := c.printJSON(rows); err != nil {
 			return err
 		}
-		c.emitReadHint(len(rows))
 		return nil
 	}
 	if mode == granCount {
 		c.printf("%d\n", len(rows))
-		c.emitReadHint(len(rows))
 		return nil
 	}
 	for _, r := range rows {
 		c.writeListRow(r, mode)
 	}
-	c.emitReadHint(len(rows))
 	return nil
 }
 
 func (c *call) writeListRow(r engine.Row, mode granularity) {
 	if mode == granTitles {
-		c.printf("%s  %s\n", r.ID, r.Title)
+		c.printf("%s\n", engine.Cols(c.ref(r.ID), r.Title))
 		return
 	}
-	c.printf("%s  %s  %s  %s  %s  %s\n", r.ID, r.NumberOrMark(), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title)
+	c.printf("%s\n", engine.Cols(c.ref(r.ID), c.num(r.Number), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title))
 	if (mode == granSummary || mode == granFull) && r.Summary != "" {
 		c.printf("  %s\n", r.Summary)
 	}
 	if mode == granFull && r.Body != "" {
-		c.printf("\n%s\n\n", r.Body)
+		c.printf("\n%s\n\n", c.body(r.Body))
 	}
 }
 
@@ -213,7 +209,6 @@ func (c *call) writeTree(q engine.TreeRequest, t *engine.Tree, mode granularity,
 	if err != nil {
 		return err
 	}
-	c.emitReadHint(n)
 	return nil
 }
 
@@ -241,7 +236,7 @@ func (c *call) printByModule(k *cut, groups []engine.TreeGroup, mode granularity
 	for _, g := range groups {
 		level := 0
 		if g.Module != nil {
-			k.mark(g.Module.ID)
+			k.mark(g.Module.ID, g.Module.Title, c.refs)
 			c.printf("%s\n", c.treeLine(g.Module, mode))
 			level = 1
 		}
@@ -251,17 +246,20 @@ func (c *call) printByModule(k *cut, groups []engine.TreeGroup, mode granularity
 
 func (c *call) printTree(k *cut, ns []*engine.TreeNode, level int, mode granularity) {
 	for _, n := range ns {
-		k.mark(n.ID)
+		k.mark(n.ID, n.Title, c.refs)
 		c.printf("%s%s\n", strings.Repeat("  ", level), c.treeLine(n, mode))
 		if n.Body != "" {
-			c.printf("\n%s\n\n", n.Body)
+			c.printf("\n%s\n\n", c.body(n.Body))
 		}
 		c.printTree(k, n.Children, level+1, mode)
 	}
 }
 
 func (c *call) treeLine(r *engine.TreeNode, mode granularity) string {
-	s := r.Label()
+	s := r.Title
+	if num := c.num(r.Number); num != "" && r.Number != engine.NoNumber {
+		s = num + " " + s
+	}
 	if mark := r.Mark(c.p); mark != "" {
 		s = mark + " " + s
 	}
@@ -271,7 +269,10 @@ func (c *call) treeLine(r *engine.TreeNode, mode granularity) string {
 	if r.Work != nil {
 		s += fmt.Sprintf("  %d of %d verified", r.Work.Done, r.Work.Of)
 	}
-	return s + "  [" + r.ID + "]"
+	if id := c.ref(r.ID); id != "" {
+		s += "  [" + id + "]"
+	}
+	return s
 }
 
 func nonNil[T any](s []T) []T {

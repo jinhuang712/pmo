@@ -2,7 +2,6 @@ package cli
 
 import (
 	"cmp"
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -28,7 +27,6 @@ func (c *call) show() error {
 	if err := c.writeShown(items, o); err != nil {
 		return err
 	}
-	c.emitReadHint(len(items))
 	return nil
 }
 
@@ -42,7 +40,7 @@ func (c *call) writeShown(items []*engine.Item, o cutOptions) error {
 	}
 	return c.printCut(o, func(k *cut) {
 		for i, it := range items {
-			k.mark(it.ID)
+			k.mark(it.ID, it.Title, c.refs)
 			if i > 0 {
 				c.printf("\n")
 			}
@@ -70,28 +68,28 @@ func (c *call) showAll(ids []string) ([]*engine.Item, error) {
 }
 
 func (c *call) printShow(it *engine.Item) {
-	c.printf("%s  %s  %s\n", it.ID, it.NumberOrMark(), it.Kind)
+	c.printf("%s\n", engine.Cols(c.ref(it.ID), c.num(it.Number), it.Kind))
 	c.printFields(it)
 	switch {
 	case it.ParentItem != nil:
-		c.printf("parent:   %s  %s  %s\n", it.ParentItem.ID, it.ParentItem.Number, it.ParentItem.Title)
+		c.printf("parent:   %s\n", engine.Cols(c.ref(it.ParentItem.ID), c.num(it.ParentItem.Number), it.ParentItem.Title))
 	case it.Parent != "":
-		c.printf("parent:   %s  (missing)\n", it.Parent)
+		c.printf("parent:   %s\n", engine.Cols(c.ref(it.Parent), "(missing)"))
 	}
 	printSection(c, "children:", it.Children, func(r engine.Ref) string {
-		return fmt.Sprintf("%s  %s  %s  %s", r.ID, r.Number, orDash(r.Status), r.Title)
+		return engine.Cols(c.ref(r.ID), c.num(r.Number), orDash(r.Status), r.Title)
 	})
 	printSection(c, "links:", it.Links, func(l engine.ItemLink) string {
 		if l.Missing {
-			return fmt.Sprintf("%s  %s  (missing)", l.Type, l.ID)
+			return engine.Cols(l.Type, c.ref(l.ID), "(missing)")
 		}
-		return fmt.Sprintf("%s  %s  %s  %s", l.Type, l.ID, l.Number, l.Title) + linkValues(l)
+		return engine.Cols(l.Type, c.ref(l.ID), c.num(l.Number), l.Title) + linkValues(l)
 	})
 	printSection(c, "referred by:", it.ReferredBy, func(r engine.Ref) string {
-		return fmt.Sprintf("%s  %s  %s", r.ID, r.Number, r.Title)
+		return engine.Cols(c.ref(r.ID), c.num(r.Number), r.Title)
 	})
 	if it.Body != "" {
-		c.printf("\n%s\n", it.Body)
+		c.printf("\n%s\n", c.body(it.Body))
 	}
 }
 

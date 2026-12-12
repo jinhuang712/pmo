@@ -25,6 +25,7 @@ func (c *call) sayDryRun() {
 	if !c.dry {
 		return
 	}
+	c.flushHints() // the line of the dry run is the last on stderr
 	var files []string
 	if c.preview != nil {
 		files = c.preview.Files()

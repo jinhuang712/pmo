@@ -49,13 +49,16 @@ func (e *lineError) Unwrap() error { return e.err }
 
 // wantsJSON reports whether --json is among the arguments, before a lone `--`. The arguments are not parsed yet, and
 // parsing may fail before the flag is read.
-func wantsJSON(args []string) bool {
+func wantsJSON(args []string) bool { return hasFlag(args, "json") }
+
+// hasFlag reports whether the boolean flag of that name is among the arguments, before a lone `--`, and not set false.
+func hasFlag(args []string, flag string) bool {
 	for _, a := range args {
 		if a == "--" {
 			return false
 		}
 		name, value, hasValue := strings.Cut(strings.TrimLeft(a, "-"), "=")
-		if !strings.HasPrefix(a, "-") || name != "json" {
+		if !strings.HasPrefix(a, "-") || name != flag {
 			continue
 		}
 		if !hasValue {

@@ -3,6 +3,7 @@ package views
 import (
 	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -10,13 +11,13 @@ import (
 )
 
 // Text writes the summary as plain text.
-func (s *Summary) Text(p *preset.Preset) string {
+func (s *Summary) Text(p *preset.Preset, r *Refs) string {
 	var out strings.Builder
 	for i, sc := range s.Scopes {
 		if i > 0 {
 			out.WriteString("\n")
 		}
-		sc.writeText(&out, p)
+		sc.writeText(&out, p, r)
 	}
 	if s.Store != nil && (s.Store.CommitsBehind > 0 || s.Store.WorkCommitsBehind > 0) {
 		if out.Len() > 0 {
@@ -65,7 +66,7 @@ func utcDate(unix int64) string {
 }
 
 // writeCheckpoint says where on the road the project is, and what comes next there.
-func (sc Scope) writeCheckpoint(out *strings.Builder) {
+func (sc Scope) writeCheckpoint(out *strings.Builder, r *Refs) {
 	switch {
 	case sc.Checkpoint != nil:
 		c := sc.Checkpoint
@@ -77,9 +78,10 @@ func (sc Scope) writeCheckpoint(out *strings.Builder) {
 		if c.Tasksets > 0 {
 			tsInfo = fmt.Sprintf(", %d of %d tasksets passed", c.TasksetsMet, c.Tasksets)
 		}
-		fmt.Fprintf(out, "  checkpoint: %s %s %s [%s] — %s, %d of %d delivered items verified%s%s\n", c.Mark, c.Number, c.Title, c.ID, c.Phase, c.Done, c.Delivered, evalInfo, tsInfo)
+		head := strings.Join(slices.DeleteFunc([]string{c.Mark, r.ID(c.Number), c.Title}, func(s string) bool { return s == "" }), " ")
+		fmt.Fprintf(out, "  checkpoint: %s%s — %s, %d of %d delivered items verified%s%s\n", head, r.Bracket(c.ID), c.Phase, c.Done, c.Delivered, evalInfo, tsInfo)
 		if n := c.Next; n != nil {
-			fmt.Fprintf(out, "  next: %s  %s  %s  %s\n", n.ID, cmp.Or(n.Priority, "-"), n.Status, n.Title)
+			fmt.Fprintf(out, "  next: %s\n", Cols(r.ID(n.ID), cmp.Or(n.Priority, "-"), n.Status, n.Title))
 		}
 	case sc.State == "none open":
 		fmt.Fprintf(out, "  checkpoint: none open%s\n", sc.InModules.text())
@@ -88,20 +90,16 @@ func (sc Scope) writeCheckpoint(out *strings.Builder) {
 	}
 }
 
-func (sc Scope) writeText(out *strings.Builder, p *preset.Preset) {
-	if sc.Module != "" {
-		fmt.Fprintf(out, "%s [%s]\n", sc.Name, sc.Module)
-	} else {
-		fmt.Fprintf(out, "%s\n", sc.Name)
-	}
-	sc.writeCheckpoint(out)
+func (sc Scope) writeText(out *strings.Builder, p *preset.Preset, r *Refs) {
+	fmt.Fprintf(out, "%s%s\n", sc.Name, r.Bracket(sc.Module))
+	sc.writeCheckpoint(out, r)
 	if m := sc.Milestone; m != nil {
-		fmt.Fprintf(out, "  milestone: %s %s [%s] — %d open checkpoints before it\n", m.Mark, m.Title, m.ID, m.Left)
+		fmt.Fprintf(out, "  milestone: %s %s%s — %d open checkpoints before it\n", m.Mark, m.Title, r.Bracket(m.ID), m.Left)
 	}
 	for _, r := range sc.Rules {
 		sc.writeRule(out, r)
 	}
-	sc.writeQuestions(out)
+	sc.writeQuestions(out, r)
 	sc.writeAttention(out)
 	for _, k := range sc.Kinds {
 		parts := make([]string, len(k.Counts))
@@ -118,7 +116,7 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset) {
 	if len(sc.Open) > 0 {
 		fmt.Fprintf(out, "  open %s:\n", strings.Join(p.Priorities[:min(2, len(p.Priorities))], "/"))
 		for _, it := range sc.Open {
-			fmt.Fprintf(out, "    %s  %s  %s  %s\n", it.ID, it.Priority, it.Status, it.Title)
+			fmt.Fprintf(out, "    %s\n", Cols(r.ID(it.ID), it.Priority, it.Status, it.Title))
 		}
 	}
 }

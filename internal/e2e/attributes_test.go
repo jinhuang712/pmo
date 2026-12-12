@@ -134,7 +134,7 @@ func TestTagAndUntag(t *testing.T) {
 	p.add("feature", "One", "--tag", "performance", "--tag", "interfaces")
 	p.add("feature", "Two")
 	r := p.pmo("tag", "two", "ux", "api")
-	if r.code != 0 || r.out != "two  api ux\n" || r.err != "" {
+	if r.code != 0 || r.out != "two  api ux\n" || noHints(r.err) != "" {
 		t.Fatalf("tag: exit %d %q %q", r.code, r.out, r.err)
 	}
 	// adding what is there, and removing what is not, change nothing
@@ -164,7 +164,7 @@ func TestTagAndUntag(t *testing.T) {
 	}
 	// no note for a tag some item has, for one far from all, or for a very short one
 	for _, tag := range []string{"performance", "database", "ui"} {
-		if r := p.pmo("tag", "two", tag); r.err != "" {
+		if r := p.pmo("tag", "two", tag); noHints(r.err) != "" {
 			t.Errorf("tag %s: unexpected note %q", tag, r.err)
 		}
 	}
@@ -190,7 +190,7 @@ func TestNumberedSiblingTagsDoNotWarnAsClose(t *testing.T) {
 	p := newProject(t)
 	p.add("feature", "Items", "--id", "items")
 	for _, tag := range []string{"cp1", "cp2", "cp3", "cp10", "cp12", "phase-1", "phase-2", "phase-10"} {
-		if r := p.pmo("tag", "items", tag); r.code != 0 || r.err != "" {
+		if r := p.pmo("tag", "items", tag); r.code != 0 || noHints(r.err) != "" {
 			t.Errorf("sibling numbered tag %s: exit %d stderr %q", tag, r.code, r.err)
 		}
 	}

@@ -15,6 +15,14 @@ import (
 // FieldItem is the field of a change that adds or removes an item: To is its ID when it was added, From when removed.
 const FieldItem = history.FieldItem
 
+// The fields of a change that name another item by its ID.
+const (
+	FieldID     = history.FieldID
+	FieldParent = history.FieldParent
+	FieldLink   = history.FieldLink
+	FieldPlan   = history.FieldPlan
+)
+
 // HistoryLine is one change of an item, as `pmo history` prints it.
 type HistoryLine struct {
 	Date   string `json:"date"`   // the day of the commit, YYYY-MM-DD, or "now" for what is not committed

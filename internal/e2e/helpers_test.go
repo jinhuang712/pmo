@@ -287,3 +287,15 @@ func (p *project) pmoInOK(stdin string, args ...string) {
 		p.t.Fatalf("pmo %v: exit %d\nstdout: %s\nstderr: %s", args, r.code, r.out, r.err)
 	}
 }
+
+// noHints is what a command says on stderr besides its hints, which nothing turns off: what a test of another
+// line of stderr compares.
+func noHints(stderr string) string {
+	var kept []string
+	for line := range strings.SplitAfterSeq(stderr, "\n") {
+		if !strings.HasPrefix(line, "pmo: hint: ") {
+			kept = append(kept, line)
+		}
+	}
+	return strings.Join(kept, "")
+}

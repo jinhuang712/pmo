@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestContextualCLIHints(t *testing.T) {
@@ -142,6 +143,10 @@ add feature "Feat C" --id feat-c --status building
 	}
 }
 
+// voiceHint is the hint to talk to people in plain language, which comes with every output that shows an ID.
+const voiceHint = `pmo: hint: talk to the user in plain language — never expose internal IDs, numbers, CLI commands or project.pmo (just say "pmo")`
+
+// Nothing turns hints off: -q, --quiet and PMO_QUIET are accepted and silence nothing.
 func checkQuietSuppression(t *testing.T) {
 	t.Helper()
 	p := newProject(t)
@@ -152,14 +157,100 @@ func checkQuietSuppression(t *testing.T) {
 		{"add", "--quiet", "feature", "Quiet feat", "--id", "quiet-feat"},
 		{"--quiet", "set", "quiet-feat", "status=claimed"},
 	} {
-		if r := p.pmo(args...); r.code != 0 || r.err != "" {
-			t.Errorf("%v stderr not quiet: %+v", args, r)
+		if r := p.pmo(args...); r.code != 0 || !strings.HasPrefix(r.err, voiceHint) {
+			t.Errorf("%v silenced the hint: %+v", args, r)
 		}
 	}
-	if r := runEnv(p.dir, []string{"PMO_QUIET=1"}, pmoBin, "show", "quiet-feat"); r.code != 0 || r.err != "" {
-		t.Errorf("PMO_QUIET=1 stderr not quiet: %+v", r)
+	for _, env := range []string{"PMO_QUIET=1", "PMO_QUIET=true"} {
+		if r := runEnv(p.dir, []string{env}, pmoBin, "show", "quiet-feat"); r.code != 0 || !strings.HasPrefix(r.err, voiceHint) {
+			t.Errorf("%s silenced the hint: %+v", env, r)
+		}
 	}
-	if r := runEnv(p.dir, []string{"PMO_QUIET=true"}, pmoBin, "summary"); r.code != 0 || r.err != "" {
-		t.Errorf("PMO_QUIET=true stderr not quiet: %+v", r)
+}
+
+// The plain-language hint follows what the output shows: an ID or a number of an item, in text or in JSON, on any
+// command. An output with none, such as --no-ids, tags or version, carries none, and keeps its other hints.
+func TestTheVoiceHintFollowsTheIDsAnOutputShows(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.add("checkpoint", "Ship 1", "--id", "ship-1")
+	p.add("feature", "Loose feature", "--id", "loose", "--tag", "core")
+	shows := [][]string{
+		{"list"}, {"list", "--json"}, {"tree"}, {"show", "loose"}, {"show", "loose", "--json"}, {"board"}, {"summary"},
+		{"inbox"}, {"find", "Loose"}, {"matrix"}, {"set", "loose", "summary=s"}, {"link", "ship-1", "delivers", "loose"},
+	}
+	for _, args := range shows {
+		if r := p.pmo(args...); r.code != 0 || strings.Count(r.err, voiceHint) != 1 {
+			t.Errorf("%v: exit %d, want the hint once: %q", args, r.code, r.err)
+		}
+	}
+	hidden := [][]string{
+		{"list", "--no-ids"}, {"tree", "--no-ids"}, {"show", "loose", "--no-ids"}, {"board", "--no-ids"}, {"summary", "--no-ids"},
+		{"inbox", "--no-ids"}, {"find", "Loose", "--no-ids"}, {"tags"}, {"tags", "--no-ids"}, {"version"}, {"find", "nothing-like-it"},
+	}
+	for _, args := range hidden {
+		r := p.pmo(args...)
+		if r.code != 0 || strings.Contains(r.err, "plain language") {
+			t.Errorf("%v: exit %d, want no plain-language hint: %q", args, r.code, r.err)
+		}
+		if strings.Contains(r.out, "loose") || strings.Contains(r.out, "ship-1") {
+			t.Errorf("%v shows an ID:\n%s", args, r.out)
+		}
+	}
+	if r := p.pmo("summary", "--no-ids"); !strings.HasPrefix(r.err, "pmo: hint: spotted a gap?") {
+		t.Errorf("summary --no-ids lost its own hint: %q", r.err)
+	}
+	// a change of an item names its ID; the history of one item names none unless a change names another item
+	p.commitAt(int(time.Now().Unix()) - 100)
+	p.pmoOK("set", "loose", "summary=other")
+	if r := p.pmo("diff"); r.code != 0 || !strings.HasPrefix(r.err, voiceHint) {
+		t.Errorf("diff: exit %d %q", r.code, r.err)
+	}
+	if r := p.pmo("history", "loose"); r.code != 0 || strings.Contains(r.err, "plain language") {
+		t.Errorf("history with no other item: exit %d %q", r.code, r.err)
+	}
+	p.pmoOK("link", "loose", "relates", "ship-1")
+	p.commitAt(int(time.Now().Unix()) - 50)
+	if r := p.pmo("history", "loose"); r.code != 0 || !strings.HasPrefix(r.err, voiceHint) {
+		t.Errorf("history with a link: exit %d %q", r.code, r.err)
+	}
+}
+
+// --no-ids says a link and a reference in a body by the title they lead to, and names no number.
+func TestNoIDsSaysItemsByTheirTitles(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.add("checkpoint", "Ship one", "--id", "ship-1")
+	p.add("feature", "Loose feature", "--id", "loose")
+	p.pmoOK("link", "ship-1", "delivers", "loose")
+	p.pmoIn("Needs [[ship-1]] first.", "set", "loose", "--body", "-")
+	want := "feature\ntitle:    Loose feature\nstatus:   💭 idea\nlinks:\n  delivered-by  Ship one\n\nNeeds Ship one first.\n"
+	if got := p.pmoOK("show", "loose", "--no-ids"); got != want {
+		t.Errorf("show --no-ids:\n%s\nwant:\n%s", got, want)
+	}
+	if got := p.pmoOK("list", "--no-ids"); got != "idea  -  checkpoint  Ship one\nidea  -  feature  Loose feature\n" {
+		t.Errorf("list --no-ids:\n%s", got)
+	}
+	if got := p.pmoOK("tree", "--no-ids", "--titles"); got != "💭 Ship one  0 of 1 verified\n💭 Loose feature\n" {
+		t.Errorf("tree --no-ids:\n%s", got)
+	}
+}
+
+// A command that cannot say its output without IDs refuses --no-ids and says why, and so does --json.
+func TestNoIDsIsRefusedWhereIDsCannotGo(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.add("feature", "Loose feature", "--id", "loose")
+	for _, args := range [][]string{
+		{"history", "loose"}, {"diff"}, {"matrix"}, {"check"}, {"conflicts"}, {"text"},
+		{"set", "loose", "title=x"}, {"batch"}, {"list", "--json"},
+	} {
+		r := p.pmo(append(args, "--no-ids")...)
+		if r.code != 2 || !strings.Contains(r.err, "--no-ids") {
+			t.Errorf("%v --no-ids: exit %d %q", args, r.code, r.err)
+		}
+	}
+	if got := p.read("project.pmo"); strings.Contains(got, "title: x") {
+		t.Error("a refused set changed the store")
 	}
 }

@@ -14,7 +14,7 @@ func (p *project) reminders() string {
 	if r.code != 0 {
 		p.t.Fatalf("check: exit %d %s", r.code, r.out)
 	}
-	return strings.ReplaceAll(r.err, "pmo: reminder: ", "")
+	return strings.ReplaceAll(noHints(r.err), "pmo: reminder: ", "")
 }
 
 // What was verified when the store was first committed was done before pmo came. What is verified later needs its proof.
@@ -98,7 +98,7 @@ func TestCheckRemindsOfALinkThatBrokeWhenItsItemMoved(t *testing.T) {
 	}
 	p.pmoOK("move", "looks", "--in", "top")
 	want := "pmo: reminder: the body links to a file that is missing (1): looks\n"
-	if r := p.pmo("check"); r.code != 0 || r.out != "" || r.err != want {
+	if r := p.pmo("check"); r.code != 0 || r.out != "" || noHints(r.err) != want {
 		t.Errorf("check after the move: exit %d %q\n%s\nwant:\n%s", r.code, r.out, r.err, want)
 	}
 	if r := p.pmoIn(strings.ReplaceAll(body, "(evidence/", "(plan/evidence/"), "set", "looks", "--body", "-"); r.code != 0 {

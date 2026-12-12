@@ -33,7 +33,7 @@ func (s *summarizer) questions(rows []index.Row) []Question {
 	return out
 }
 
-func (sc Scope) writeQuestions(out *strings.Builder) {
+func (sc Scope) writeQuestions(out *strings.Builder, r *Refs) {
 	if len(sc.Questions) == 0 {
 		return
 	}
@@ -43,7 +43,7 @@ func (sc Scope) writeQuestions(out *strings.Builder) {
 		if priority == "" {
 			priority = "-"
 		}
-		fmt.Fprintf(out, "    %s  %s  %s — holds up %s\n", q.ID, priority, q.Title, strings.Join(q.HoldsUp, ", "))
+		fmt.Fprintf(out, "    %s — holds up %s\n", Cols(r.ID(q.ID), priority, q.Title), r.List(q.HoldsUp))
 	}
 }
 

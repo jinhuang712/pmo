@@ -41,7 +41,7 @@ func (c *call) printConflicts(found engine.Conflicts) {
 	c.printf("%s is unmerged in git, with %s in %s\n", found.Store, count(len(found.Conflicts), "conflict"), count(itemsOf(found.Conflicts), "item"))
 	c.printSides(found)
 	for _, cf := range found.Conflicts {
-		c.printf("\n%s  %s\n", cf.ID, cf.Title)
+		c.printf("\n%s  %s\n", c.ref(cf.ID), cf.Title)
 		c.printConflict(cf)
 	}
 	c.printf("\nSettle each with the ordinary commands, such as `pmo set`, then mark the store as merged with `git add %s` and let git go on.\n", found.Store)

@@ -35,7 +35,7 @@ func TestSummaryTextStoreLag(t *testing.T) {
 	}
 	for _, tc := range cases {
 		s := &Summary{Store: tc.store}
-		if got := s.Text(preset.V1); got != tc.want {
+		if got := s.Text(preset.V1, nil); got != tc.want {
 			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
 		}
 	}
@@ -60,7 +60,7 @@ func TestSummaryTextCheckpointMustPassEvals(t *testing.T) {
 		}},
 	}
 	want := "pmo\n  checkpoint: 🟨 1 Alpha [cp-1] — testing, 2 of 3 delivered items verified, 2 of 4 must-pass evals met\n"
-	if got := s.Text(preset.V1); got != want {
+	if got := s.Text(preset.V1, nil); got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
@@ -75,7 +75,7 @@ func TestSummaryTextMissing(t *testing.T) {
 		}},
 	}
 	want := "pmo\n  checkpoint: no checkpoints\n  missing: 1 feature without effort · 2 without priority · 1 issue without class · 3 untagged\n"
-	if got := s.Text(preset.V1); got != want {
+	if got := s.Text(preset.V1, nil); got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }

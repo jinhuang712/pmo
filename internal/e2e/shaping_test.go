@@ -73,26 +73,26 @@ func TestListLimit(t *testing.T) {
 		t.Fatalf("list:\n%v", all)
 	}
 	r := p.pmo("--quiet", "list", "--limit", "2")
-	if r.code != 0 || r.out != strings.Join(all[:2], "\n")+"\n" || r.err != "pmo: showing 2 of 3\n" {
+	if r.code != 0 || r.out != strings.Join(all[:2], "\n")+"\n" || noHints(r.err) != "pmo: showing 2 of 3\n" {
 		t.Errorf("list --limit 2: exit %d out %q err %q", r.code, r.out, r.err)
 	}
 	// a limit that cuts nothing says nothing
 	for _, n := range []string{"3", "10"} {
-		if r := p.pmo("--quiet", "list", "--limit", n); r.out != strings.Join(all, "\n")+"\n" || r.err != "" {
+		if r := p.pmo("--quiet", "list", "--limit", n); r.out != strings.Join(all, "\n")+"\n" || noHints(r.err) != "" {
 			t.Errorf("list --limit %s: out %q err %q", n, r.out, r.err)
 		}
 	}
 	// filters come first
-	if r := p.pmo("--quiet", "list", "--status", "idea", "--limit", "1"); strings.Count(r.out, "\n") != 1 || r.err != "pmo: showing 1 of 2\n" {
+	if r := p.pmo("--quiet", "list", "--status", "idea", "--limit", "1"); strings.Count(r.out, "\n") != 1 || noHints(r.err) != "pmo: showing 1 of 2\n" {
 		t.Errorf("filtered: out %q err %q", r.out, r.err)
 	}
 	// json cuts the array
 	r = p.pmo("--quiet", "list", "--limit", "1", "--json", "--select", "id")
-	if r.out != `[{"id":"alpha-thing"}]`+"\n" || r.err != "pmo: showing 1 of 3\n" {
+	if r.out != `[{"id":"alpha-thing"}]`+"\n" || noHints(r.err) != "pmo: showing 1 of 3\n" {
 		t.Errorf("json: out %q err %q", r.out, r.err)
 	}
 	// --count ignores the limit
-	if r := p.pmo("--quiet", "list", "--limit", "1", "--count"); r.out != "3\n" || r.err != "" {
+	if r := p.pmo("--quiet", "list", "--limit", "1", "--count"); r.out != "3\n" || noHints(r.err) != "" {
 		t.Errorf("count: out %q err %q", r.out, r.err)
 	}
 	if r := p.pmo("--quiet", "list", "--limit", "1", "--count", "--json"); r.out != `{"count":3}`+"\n" {
@@ -109,14 +109,14 @@ func TestFindLimit(t *testing.T) {
 	t.Parallel()
 	p := shapingProject(t)
 	r := p.pmo("--quiet", "find", "thing", "--limit", "2")
-	if r.code != 0 || strings.Count(r.out, "  feature  ") != 2 || r.err != "pmo: showing 2 of 3\n" {
+	if r.code != 0 || strings.Count(r.out, "  feature  ") != 2 || noHints(r.err) != "pmo: showing 2 of 3\n" {
 		t.Errorf("find --limit 2: exit %d out %q err %q", r.code, r.out, r.err)
 	}
-	if r := p.pmo("--quiet", "find", "thing", "--limit", "3"); strings.Count(r.out, "  feature  ") != 3 || r.err != "" {
+	if r := p.pmo("--quiet", "find", "thing", "--limit", "3"); strings.Count(r.out, "  feature  ") != 3 || noHints(r.err) != "" {
 		t.Errorf("find --limit 3: out %q err %q", r.out, r.err)
 	}
 	r = p.pmo("--quiet", "find", "thing", "--limit", "1", "--json", "--select", "id")
-	if r.out != `[{"id":"alpha-thing"}]`+"\n" || r.err != "pmo: showing 1 of 3\n" {
+	if r.out != `[{"id":"alpha-thing"}]`+"\n" || noHints(r.err) != "pmo: showing 1 of 3\n" {
 		t.Errorf("json: out %q err %q", r.out, r.err)
 	}
 	if r := p.pmo("find", "thing", "--limit", "0"); r.code != 2 {

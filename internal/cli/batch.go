@@ -75,6 +75,7 @@ func (c *call) printBatchOutputs(steps []*step, results []any) error {
 		return c.printJSON(nonNil(trimLines(outputs)))
 	}
 	for _, o := range outputs {
+		c.markText(o)
 		c.printf("%s", o)
 	}
 	return nil
@@ -88,7 +89,7 @@ func (c *call) planLines(lines []batchLine) ([]*step, error) {
 		if ln.body != nil && ln.name != "add" && ln.name != "set" {
 			return steps, usageErr("%s does not take a JSON body field; only add and set take body", ln.name)
 		}
-		sub := &call{app: c.app, name: ln.name, args: ln.args, dir: c.dir, quiet: c.quiet, inBatch: true, inlineBody: ln.body}
+		sub := &call{app: c.app, name: ln.name, args: ln.args, dir: c.dir, inBatch: true, inlineBody: ln.body}
 		st, err := ln.plan(sub)
 		if err != nil {
 			return steps, err

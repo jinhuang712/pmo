@@ -329,5 +329,5 @@ func (e *Engine) staleDocReminders(path string, x *index.Index) []Reminder {
 		return nil
 	}
 	text := "a written doc is out of date until `pmo render` writes it again"
-	return []Reminder{{Text: text, IDs: files}}
+	return []Reminder{{Text: text, IDs: files, Files: true}}
 }

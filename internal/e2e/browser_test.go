@@ -23,11 +23,14 @@ const readyDrawn = `document.documentElement.dataset.ready !== undefined`
 const pageDeadline = 90 * time.Second
 
 // chromeFlags keep the browser to the page: no profile of a person, no network, no update, no background work, and no
-// window. The pages are files, so a name that does not resolve costs them nothing.
+// window. The pages are files, so a name that does not resolve costs them nothing. Chrome keeps a spare renderer ready
+// for the next tab, and since each page has a browser context of its own, which no spare can serve, every spare was
+// started for nothing: a sixth of what a page cost.
 var chromeFlags = []string{
 	"--headless", "--disable-gpu", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check",
 	"--disable-background-networking", "--disable-component-update", "--disable-sync", "--disable-extensions",
 	"--disable-default-apps", "--disable-breakpad", "--disk-cache-size=1", "--media-cache-size=1", "--mute-audio", "--host-resolver-rules=MAP * ~NOTFOUND",
+	"--disable-features=SpareRendererForSitePerProcess",
 }
 
 // devtools talks the DevTools protocol with a browser over a pipe: one JSON message at a time, each ended by a NUL.

@@ -361,7 +361,7 @@ Measures of pace depend on a team's own rhythm: the commits since the store was 
 
 **Relates** (1):
 
-- 💭 A team that works on one checkpoint at a time is not told when more are building
+- 🚫 A team that works on one checkpoint at a time is not told when more are building
 
 ---
 

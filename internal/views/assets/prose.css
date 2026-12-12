@@ -252,13 +252,12 @@
     padding-right: 0;
     font-size: 12px;
   }
-  /* A title is what a person came for, so on a narrow screen it wraps and is never cut. A value goes under its title. */
+  /* A row with no summary gets room for a title on two lines. A value goes under its title. */
   .row {
     padding-block: 6px;
   }
-  .row-title {
-    white-space: normal;
-    overflow-wrap: anywhere;
+  .row:has(> .row-text) {
+    padding-block: 0;
   }
   .goal.row {
     grid-template-columns: 16px minmax(0, 1fr);
@@ -270,7 +269,6 @@
     color: var(--ink-2);
     font-size: 13px;
   }
-  .row-note,
   .row-rel,
   .goal-type,
   .goal-ties,

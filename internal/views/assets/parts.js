@@ -55,7 +55,7 @@
   function clip(it) { return it.files.length ? h("span", { class: "type", title: tp("files.count", it.files.length, "{n} file", "{n} files") }, icon("clip"), it.files.length) : null; }
   function noteMark(it) { return it.note ? h("span", { class: "type", title: t("note.has", "Has model note") }, icon("note")) : null; }
 
-  /* ---- a row: one item on one line ---- */
+  /* ---- a row: one item, its title on one line and its summary under it ---- */
   function rowClass(it, extra) {
     const cls = ["row"];
     if (it.status === "not-planned") { cls.push("is-dropped"); } else if (isClosed(it.status)) { cls.push("is-done"); }
@@ -63,13 +63,15 @@
     return cls.join(" ");
   }
   function note(text) { return text ? h("span", { class: "row-note" }, ticks(text)) : null; }
+  // A summary stands under its title, whole, so the two go in one block. A row with no summary keeps its title alone.
+  function titled(title, said) { return said ? h("span", { class: "row-text" }, title, said) : title; }
   // opts: lead (a symbol in place of the status), said (what the groups of the list say already), note (quiet text after the title), meta (nodes at the end), cls, depth, and kind for a row that says what it is.
   // The labels of every row stand under one another, and the status and the title step in with the tree. They are its first step.
   function row(it, opts) {
     opts = opts || {};
     return h("a", { class: rowClass(it, opts.cls), href: hashFor({ id: it.id }), "data-id": it.id },
       labels(it, opts.said), opts.depth > 1 ? h("span", { style: "width:" + STEP * (opts.depth - 1) + "px" }) : null, opts.lead || statusIcon(it.status),
-      h("span", { class: "row-title" }, moduleWord(it), opts.kind ? kindWord(it) : null, ticks(it.title)), note(opts.note),
+      titled(h("span", { class: "row-title" }, moduleWord(it), opts.kind ? kindWord(it) : null, ticks(it.title)), note(opts.note)),
       h("span", { class: "row-meta" }, opts.meta, noteMark(it), clip(it), when(it)));
   }
 
@@ -90,13 +92,10 @@
       opts.lead,
       prioIcon(it),
       typeMark(it),
-      h(
-        "a",
-        { class: "row-title", href: hashFor({ id: it.id }), "data-id": it.id },
-        opts.kind ? kindWord(it) : null,
-        ticks(it.title),
+      titled(
+        h("a", { class: "row-title", href: hashFor({ id: it.id }), "data-id": it.id }, opts.kind ? kindWord(it) : null, ticks(it.title)),
+        note(opts.note),
       ),
-      note(opts.note),
       h("span", { class: "row-meta" }, opts.meta, noteMark(it), arrow(it.id, opts.shut)),
     );
   }
@@ -154,5 +153,5 @@
   // A person reads this page and never runs pmo, so an empty panel names no command.
   function empty(text) { return h("div", { class: "empty" }, h("p", { text: text })); }
 
-  Object.assign(PMO, { folded, kindName, kindWord, moduleWord, ticks, sentence, classOf, ISSUE_CLASSES, typeIcon, typeMark, labels, rowClass, when, statusIcon, stepPin, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, choice, bar, head, empty });
+  Object.assign(PMO, { folded, titled, kindName, kindWord, moduleWord, ticks, sentence, classOf, ISSUE_CLASSES, typeIcon, typeMark, labels, rowClass, when, statusIcon, stepPin, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, choice, bar, head, empty });
 })();

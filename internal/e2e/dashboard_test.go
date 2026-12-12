@@ -483,8 +483,8 @@ const b2DashboardChecks = `<script>
 });
 </script>`
 
-// phoneChecks visits four panels and names every title that its row cuts.
-const phoneChecks = `<script>
+// wholeChecks visits four panels and names every title or summary that its row cuts, and every summary that is not under its title.
+const wholeChecks = `<script>
 (async () => {
   const hash = (value) => new Promise((resolve) => {
     window.addEventListener("hashchange", () => setTimeout(resolve, 0), { once: true });
@@ -493,40 +493,47 @@ const phoneChecks = `<script>
   const cut = [];
   for (const panel of ["roadmap", "issues", "goals", "features"]) {
     await hash("panel=" + panel);
-    document.querySelectorAll(".row-title").forEach((el) => {
+    document.querySelectorAll(".row-title, .row-note").forEach((el) => {
       if (el.offsetParent && el.scrollWidth > el.clientWidth + 1) { cut.push(panel + ": " + el.textContent); }
+    });
+    document.querySelectorAll(".row-note").forEach((el) => {
+      const title = el.parentElement.querySelector(".row-title");
+      if (el.offsetParent && (!title || el.getBoundingClientRect().top < title.getBoundingClientRect().bottom - 1)) { cut.push(panel + " beside its title: " + el.textContent); }
     });
   }
   return cut.length ? "cut " + cut.join(" | ") : "passed";
 })().catch((error) => "failed " + error.message).then((said) => {
   const out = document.createElement("output");
-  out.id = "phone-result";
+  out.id = "whole-result";
   out.textContent = said;
   document.body.appendChild(out);
 });
 </script>`
 
-func TestDashboardPhoneKeepsEveryTitleWhole(t *testing.T) {
+// A title is never cut, and a summary stands whole under its title, on a phone and on a wide screen.
+func TestDashboardKeepsEveryTitleAndSummaryWhole(t *testing.T) {
 	t.Parallel()
 	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
 	p := newProject(t)
 	p.pmoInOK(`
-add checkpoint "A checkpoint whose title runs well past the width of a phone screen" --id cp --priority P1
-add issue "An issue whose title runs well past the width of a phone screen as well" --id iss --class todo --priority P1
+add checkpoint "A checkpoint whose title runs well past the width of a phone screen" --id cp --priority P1 --summary "a summary that is long enough to be cut on one line beside its title, as it was before the owner chose to put it under the title"
+add issue "An issue whose title runs well past the width of a phone screen as well" --id iss --class todo --priority P1 --summary "an issue summary that is long enough to be cut on one line beside its title, as it was before, on every panel"
 plan iss --in cp
 add objective "An objective whose title runs well past the width of a phone screen" --id obj
 add eval "An eval whose title runs well past the width of a phone screen too" --id ev --in obj --value "a measured value that is long enough to push the title aside" --target "short"
-add feature "A feature whose title runs well past the width of a phone screen" --id feat --priority P1
+add feature "A feature whose title runs well past the width of a phone screen" --id feat --priority P1 --summary "a feature summary that is long enough to be cut on one line beside its title, as it was before the owner chose"
 `, "batch")
 	p.pmoOK("dashboard")
 	page := p.read("pmo.html")
-	p.write("check-phone.html", strings.Replace(page, "</body>", phoneChecks+"</body>", 1))
-	dom := runDashboardDOMSized(t, filepath.Join(p.dir, "check-phone.html"), "", "390,844")
-	mark := regexp.MustCompile(`<output id="phone-result">([^<]*)</output>`).FindStringSubmatch(dom)
-	if len(mark) != 2 {
-		t.Fatal("the browser did not finish the phone checks")
-	}
-	if mark[1] != "passed" {
-		t.Fatal(mark[1])
+	p.write("check-whole.html", strings.Replace(page, "</body>", wholeChecks+"</body>", 1))
+	for _, size := range []string{"390,844", "1440,900"} {
+		dom := runDashboardDOMSized(t, filepath.Join(p.dir, "check-whole.html"), "", size)
+		mark := regexp.MustCompile(`<output id="whole-result">([^<]*)</output>`).FindStringSubmatch(dom)
+		if len(mark) != 2 {
+			t.Fatalf("at %s the browser did not finish the checks", size)
+		}
+		if mark[1] != "passed" {
+			t.Errorf("at %s: %s", size, mark[1])
+		}
 	}
 }

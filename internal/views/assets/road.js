@@ -378,8 +378,8 @@
     return { mark: all.some((it) => it.status) ? ring(done, all.length, SMALL, t("road.of_done", "{done} of {total} done", { done, total: all.length })) : h("span", { class: "icon" }), count: all.length || "" };
   }
   function moduleRow(m, s, href) {
-    return h("a", { class: "row module-row", href }, s.mark, h("span", { class: "row-title" }, PMO.ticks(m.title)),
-      s.note ? h("span", { class: "row-note module-at" }, s.note) : null, h("span", { class: "row-meta" }, s.count));
+    return h("a", { class: "row module-row", href }, s.mark, PMO.titled(h("span", { class: "row-title" }, PMO.ticks(m.title)),
+      s.note ? h("span", { class: "row-note module-at" }, s.note) : null), h("span", { class: "row-meta" }, s.count));
   }
   function moduleRows(root, panel) {
     if (!MODULES.length || state.module || !(panel === "roadmap" || HELD[panel]) || (panel === "roadmap" && isProjectRoad())) { return; }

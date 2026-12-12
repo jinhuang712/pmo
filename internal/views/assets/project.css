@@ -57,7 +57,7 @@
 .wait-chip { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 2px; color: var(--ink-3); font-size: 12px; white-space: nowrap; }
 .wait-chip:hover { color: var(--ink); }
 .wait-chip > .twig-node { width: 20px; height: 20px; border-radius: 6px; font-size: 11px; }
-.cp-row:has(.cp-line.is-target-hit), .row:has(> .is-target-hit), .twig.is-target-hit { background: var(--wash); box-shadow: inset 2px 0 0 var(--ink); }
+.cp-row:has(.cp-line.is-target-hit), .row:has(> .is-target-hit, > .row-text > .is-target-hit), .twig.is-target-hit { background: var(--wash); box-shadow: inset 2px 0 0 var(--ink); }
 .peek-list { display: grid; gap: 6px; margin-top: 8px; }
 .peek-list-item { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink-2); }
 

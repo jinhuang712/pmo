@@ -240,6 +240,17 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 
 /* ---- a row: one item on one line. Its symbol says its stage, and its place says how far it is from done. ---- */
 .row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 36px; margin: 0 calc(-1 * var(--reach, 10px)); padding: 0 var(--reach, 10px); border-radius: 6px; }
+/* A title is never cut. A summary stands under its title, whole, and the symbols of the row stay level with the first line of the title. */
+:is(.row, .row-text) > .row-title { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; padding-block: 7px; }
+.row-text > .row-title { line-height: 22px; }
+.row-text > .row-note { flex: none; white-space: normal; overflow: visible; overflow-wrap: anywhere; font-size: 13px; line-height: 19px; }
+.row:has(> .row-text) { align-items: flex-start; }
+.row:has(> .row-text) > :not(.row-text, .row-meta) { margin-top: 10px; }
+.row:has(> .row-text) > .row-meta { min-height: 36px; }
+.row.is-done:not(.is-parent) > .row-text { padding-block: 4px; }
+.row.is-done:not(.is-parent):has(> .row-text) > :not(.row-text, .row-meta) { margin-top: 7px; }
+.row.is-done:not(.is-parent):has(> .row-text) > .row-meta { min-height: 30px; }
 .row:hover, .row[aria-current], .row:has(.row-title[aria-current]) { background: var(--wash); }
 .row-title { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The labels of a row each have a place of their own. A list or a block where no row has one gives its place up, but the tree of features keeps both: they are its first step. */

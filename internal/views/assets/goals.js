@@ -67,7 +67,7 @@
   // A group is an objective with its evals, or a task set with the evals that run on it.
   function group(it, mark, evals, row) {
     return place(h("section", { class: "tree" },
-      h("div", { class: "row is-parent" }, mark(), h("a", { class: "row-title", href: hashFor({ id: it.id }), "data-id": it.id }, ticks(it.title)), groupNote(it)),
+      h("div", { class: "row is-parent" }, mark(), PMO.titled(h("a", { class: "row-title", href: hashFor({ id: it.id }), "data-id": it.id }, ticks(it.title)), groupNote(it))),
       evals.map(row)), { mark: mark(), name: ticks(it.title), count: evals.length });
   }
   function rest(name, evals, row) {
@@ -98,11 +98,9 @@
     add(root, view() ? taskSets(evals) : list(evals));
   }
 
-  function gateNote(ed) {
-    if (ed.item.kind !== "taskset") { return ed.item.value; }
-    if (ed.standing && !ed.result) { return t("goal.standing_cue", "standing"); }
-    return "";
-  }
+  // An eval says its value under its title. "standing" is a cue and no summary, so it stands with the other quiet facts at the end of the row.
+  function gateNote(ed) { return ed.item.kind === "taskset" ? "" : ed.item.value; }
+  function gateCue(ed) { return ed.item.kind === "taskset" && ed.standing && !ed.result ? h("span", { class: "gate-cue", text: t("goal.standing_cue", "standing") }) : null; }
   function gateLead(ed) {
     if (ed.item.kind === "taskset" || ed.result) { return tasksetGateMark(ed.result); }
     return evalMark(ed.item);
@@ -115,7 +113,7 @@
     if (!isClosed(cp.status)) {
       standingTasksets(cp).forEach((ts) => { if (!tsEdges.some((ed) => ed.item.id === ts.id)) { tsEdges.push({ item: ts, result: "", standing: true }); } });
     }
-    const edgeRow = (ed) => PMO.row(ed.item, { lead: gateLead(ed), note: gateNote(ed) });
+    const edgeRow = (ed) => PMO.row(ed.item, { lead: gateLead(ed), note: gateNote(ed), meta: gateCue(ed) });
     const look = (one, many) => ({ cls: "head-block", box: true, one, many });
     return [
       PMO.block(cp.id + ":must-pass", icon("goals"), evalEdges.map(edgeRow), look(t("block.eval_must_pass", "eval must pass"), t("block.evals_must_pass", "evals must pass"))),

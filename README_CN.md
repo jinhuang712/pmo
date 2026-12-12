@@ -15,7 +15,7 @@
 
 [English](README.md) · [为什么需要 pmo](#readme-cn-why-pmo) · [工作原理](#readme-cn-how-it-works) · [快速上手](#readme-cn-quick-start) · [架构与技术亮点](#readme-cn-architecture) · [文档地图](#readme-cn-docs) · [理念](PHILOSOPHY.md)
 
-![pmo 自身项目的看板视图：顶部是一条检查点与里程碑路线，下方是推进中的交付项、验收与任务清单门禁](assets/dashboard.png)
+![pmo 自身项目的看板视图：顶部是一条检查点与里程碑路线，下方是当前检查点、它必须通过的任务清单，以及它交付的工作](assets/dashboard.png)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | sh

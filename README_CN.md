@@ -9,9 +9,9 @@
 [![Go](https://img.shields.io/github/go-mod/go-version/jinhuang712/pmo?color=2F6FEB)](go.mod)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-7C4DDB)](LICENSE)
 
-**The AI-native way of managing complex projects and builds.** — 面向复杂工程与长期迭代的 AI 原生项目管理。
+**给人和 AI Agent 一起做的长期项目用的计划。**
 
-仓库里的单个 git 可合并文件（`project.pmo`）：为 AI Agent 提供精炼原子 CLI，为人类生成零依赖离线 HTML 面板，为外部读者自动渲染全部 Markdown 文档。
+计划就是仓库里的一个文件 `project.pmo`，git 按条目合并它。Agent 用简短的命令读写它。人在一个离线可用的面板上看它。工作之外的读者拿到的是 pmo 从它写出的 Markdown 文档。
 
 [English](README.md) · [为什么需要 pmo](#readme-cn-why-pmo) · [工作原理](#readme-cn-how-it-works) · [快速上手](#readme-cn-quick-start) · [架构与技术亮点](#readme-cn-architecture) · [文档地图](#readme-cn-docs) · [理念](PHILOSOPHY.md)
 
@@ -24,22 +24,22 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 <a id="readme-cn-why-pmo"></a>
 ## 为什么需要 pmo
 
-**第 1 周**带着 Coding Agent 干活很轻松——聊几轮对话、写份 `README`，顶多加几份草稿笔记就够了。
+**第 1 周**，和编程 Agent 一起干活很轻松。聊几轮、写一份 `README`、记几条笔记就够了。
 
-**第 2 个月**会从两头悄悄失控：随手对话在压缩后失忆，手工维护 Markdown 会在改名时断链、跨分支冲突。
+**到第 2 个月**，会从两头出问题。零散的笔记在 Agent 的上下文被压缩后丢掉决定。手工维护的 Markdown 链接会断，在分支之间互相冲突。
 
-> **真实案例：** 在一个真实 monorepo 里，手工计划膨大到 **526 个 Markdown 文件（7.3 MB）**，三个月里仅仅同步状态就手改了 **691 次**（完整故事见 [PROPOSAL.md](PROPOSAL.md#proposal-the-story)）。
+> **真实案例：** 在一个真实的 monorepo 里，手工维护的计划长到了 **526 个 Markdown 文件（7.3 MB）**。三个月里有 **691 次**修改只是把状态从一个文件抄到另一个文件（完整故事见 [PROPOSAL.md](PROPOSAL.md#proposal-the-story)）。
 
 ![复杂 AI 工程在上下文与协作管理两层的八大失效模式](assets/eight-failures.svg)
 
-| | 零散 Markdown 与对话 | 传统敏捷 / 看板追踪器 | pmo |
+| | 零散的 Markdown 和对话 | 敏捷与 Scrum 工具 | pmo |
 |---|---|---|---|
-| **计划存放在哪** | 散落的文件与聊天记录 | 独立 Web 应用，与仓库割裂 | 单个 `project.pmo`，逐条目合并 |
-| **多 Agent 规模化时** | 断链、膨胀与静默丢记忆 | 靠开会与人工同步，隔绝 Agent | 按路径加载规则、原子 CLI 与三方合并 |
-| **靠什么保证真实** | 人肉重读全文 | 合并后人工去拖卡片 | `claimed` vs `verified`、证据审计、`eval` 与 `taskset` 门禁 |
-| **最适合谁** | 单次会话小脚本 | 纯人类产研团队 | 长期演进、多会话、多 Agent 复杂工程 |
+| **计划放在哪** | 散在各处的文件和旧对话里 | 在托管的应用里，和 git 分开 | 在一个文件 `project.pmo` 里，按条目合并 |
+| **Agent 多了以后** | 链接断掉，文件越长越大，东西丢了也没人知道 | 靠开会，Agent 进不来 | 每个 Agent 只读它那部分代码的规则，一条命令改计划，git 合并计划 |
+| **靠什么保持真实** | 把整个文件重读一遍 | 合并后手工挪卡片 | Agent 说做完了（`claimed`）不算证明（`verified`），要写明是哪个测试或评审证明的。pmo 会核对这些名字，`eval` 和 `taskset` 检查没过，检查点就不能完成 |
+| **最适合谁** | 一次对话就能写完的小脚本 | 只有人的团队 | 许多 Agent 一起做的长期项目 |
 
-> **什么时候别用：** 写一次性脚本或几天收工的小原型时请直接跳过 `pmo`——当复杂度不够高时，对话配一份 Markdown 轻快得多。
+> **什么时候别用：** 写一次性的小脚本，就别用 `pmo`。工作简单时，对话加一份 Markdown 更快。
 
 <a id="readme-cn-how-it-works"></a>
 ## 工作原理
@@ -123,30 +123,35 @@ $ pmo dashboard
 
 ![Agent 与 git 调用引擎；引擎管理 project.pmo 并输出查询结果、生成文档与离线面板](assets/architecture.svg)
 
-- **Skill（冷启动入口）**：可选初始化引导，不承担长期规则记忆。
-- **CLI（抗压缩对话窗口）**：保持 `stdout`/`--json` 纯净，只在 `stderr` 给出最多 1 行上下文微提醒。
-- **Engine & Store**：全部校验、图查询、三方合并、git 时间线推导与文档/离线面板渲染都在单二进制引擎内完成，数据源为可替换方法论驱动的 `project.pmo`。
+- **技能**让 Agent 开个头：它指向 `pmo summary` 和 `pmo help`。技能可以不装，也不放必须长期记住的规则，因为上下文压缩后 Agent 会忘掉技能。
+- **命令**是 Agent 一直看得到的东西。`stdout` 和 `--json` 只放结果。`stderr` 最多一行简短提示，这样每次压缩之后提醒还能再到 Agent 眼前。
+- **引擎**检查和合并存储，从 git 读出每次改动的时间，写出 `pmo.html` 和 Markdown 文档。这一切都来自一个文件 `project.pmo`，它可以是打包的。
 
-![引擎底层能力：紧凑增量打包容器、头体分离毫秒查询、三方合并与离线面板](assets/engine-highlights.svg)
+![引擎内部：用纯 Go 写的打包存储，按增量保存改动；查询先读文件头部；git 三方合并；离线可用的页面](assets/engine-highlights.svg)
 
-> **实测数据：** `29.6%` 紧凑体积（`804 KB → 238 KB`）· `0.13 ms` 头部解包 · 697 条目 `6–10 ms` 响应（5,591 条目 `13.9 ms`）· 压缩包 `< 3 MiB` · 仅 `1` 个第三方依赖 · MIT（基准测试见 [specs/ENGINE.md](specs/ENGINE.md)，容器规范见 [specs/FORMAT.md](specs/FORMAT.md)）。
+> **实测：**
+> - 打包后，存储只有文本形式的 `29.6%`（`804 KB → 238 KB`）。
+> - 读出打包存储的头部要 `0.13 ms`。
+> - 697 个条目时一次查询 `6–10 ms`，5,591 个条目时 `13.9 ms`。
+> - 发布的压缩包小于 `3 MiB`，程序只用 `1` 个外部库。
+> - 许可证是 MIT。测量与规范见 [specs/ENGINE.md](specs/ENGINE.md)，格式见 [specs/FORMAT.md](specs/FORMAT.md)。
 
 <a id="readme-cn-docs"></a>
 ## 文档地图
 
 | 文档 | 内容 |
 |---|---|
-| [README.md](README.md) | 英文主说明页 |
-| [INSTALL.md](INSTALL.md) | 全平台安装、插件配置、升级与卸载 |
+| [README.md](README.md) | 英文版说明 |
+| [INSTALL.md](INSTALL.md) | 每一种安装、升级和卸载 `pmo` 的方法 |
 | [Releases](https://github.com/jinhuang712/pmo/releases) | 每个版本改了什么 |
-| [PHILOSOPHY.md](PHILOSOPHY.md) | 复杂 AI 工程 8 大失效模式、人机分工边界与自治循环 |
-| [PROPOSAL.md](PROPOSAL.md) | 起源故事、问题根源与产品取舍 |
-| [CLI.md](CLI.md) | 全部 CLI 命令契约与输出格式 |
-| [specs/FORMAT.md](specs/FORMAT.md) & [specs/ENGINE.md](specs/ENGINE.md) | 打包容器格式、三方合并规则与可复现基准指标 |
-| [DESIGNS.md](DESIGNS.md) & [UIUX.md](UIUX.md) | 全部设计规则、分层 UI/UX 界面与原型索引 |
-| [AGENTS.md](AGENTS.md) | 仓库协作规范、构建方式与 7 项提交前检查 |
+| [PHILOSOPHY.md](PHILOSOPHY.md) | 8 种失效，人和 Agent 各做什么，以及 Agent 能自己走多远 |
+| [PROPOSAL.md](PROPOSAL.md) | `pmo` 为什么存在，我们要什么，不要什么 |
+| [CLI.md](CLI.md) | 每条命令和它印出什么 |
+| [specs/FORMAT.md](specs/FORMAT.md) 和 [specs/ENGINE.md](specs/ENGINE.md) | 打包存储的格式、合并怎么做，以及速度和大小的测量 |
+| [DESIGNS.md](DESIGNS.md) 和 [UIUX.md](UIUX.md) | 设计规则、分层的界面，以及链到它们的原型 |
+| [AGENTS.md](AGENTS.md) | 怎样参与 pmo、怎样构建，以及 7 项检查 |
 
-计划本身不额外落地手工文件——Agent 通过 CLI 读写 `pmo`，人通过离线面板直观查看全局。
+计划没有单独的文件。Agent 去问 `pmo`，人看离线可用的面板。
 
 <a id="readme-cn-licence"></a>
 ## 许可证

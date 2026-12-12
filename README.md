@@ -9,9 +9,9 @@
 [![Go](https://img.shields.io/github/go-mod/go-version/jinhuang712/pmo?color=2F6FEB)](go.mod)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-7C4DDB)](LICENSE)
 
-**The AI-native way of managing complex projects and builds.**
+**A plan for long projects that people build with AI agents.**
 
-One git-merged file (`project.pmo`) in your repository — terse CLI for AI agents, offline HTML dashboard for humans, generated Markdown for outside readers.
+The plan is one file in your repository, `project.pmo`, and git merges it item by item. Agents read and change it with short commands. People read it on a dashboard that works offline. Readers outside the work get Markdown docs that pmo writes from it.
 
 [中文](README_CN.md) · [Why pmo](#readme-why-pmo) · [How it works](#readme-what-it-does) · [Quick start](#readme-how-to-use) · [Architecture](#readme-architecture) · [Docs](#readme-docs) · [Philosophy](PHILOSOPHY.md)
 
@@ -24,22 +24,22 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 <a id="readme-why-pmo"></a>
 ## Why pmo
 
-**Week 1** with coding agents feels easy — chat sessions, a `README`, a few notes.
+**In week 1**, work with coding agents feels easy. A few chats, a `README` and some notes are enough.
 
-**Month 2** breaks from either side: loose notes lose decisions after compaction, while hand-kept Markdown breaks links and collides across branches.
+**By month 2**, it breaks in one of two ways. Loose notes lose decisions when an agent's context is compacted. Markdown kept by hand gets dead links and clashes between branches.
 
-> **Real-world case:** On one real monorepo, hand-kept plans swelled to **526 Markdown files (7.3 MB)** with **691 status-copy edits** in three months ([full story](PROPOSAL.md#proposal-the-story)).
+> **A real case:** in one real monorepo, the plans kept by hand grew to **526 Markdown files (7.3 MB)**. In three months, **691 edits** only copied a status from one file to another ([the full story](PROPOSAL.md#proposal-the-story)).
 
 ![Eight failures of complex AI builds](assets/eight-failures.svg)
 
-| | Loose Markdown & chat | Traditional agile / scrum trackers | pmo |
+| | Loose Markdown and chat | Agile and scrum trackers | pmo |
 |---|---|---|---|
-| **Where the plan lives** | Scattered files & chat history | Hosted app, split from git | One file (`project.pmo`), merged item by item |
-| **At multi-agent scale** | Dead links, bloat & silent loss | Manual meetings isolate agents | Path-scoped rules, atomic CLI & git merge |
-| **What keeps it true** | Re-reading whole files | Dragging cards after merges | `claimed` vs `verified`, proof audit, `eval` & `taskset` gates |
-| **Best for** | Small one-session scripts | Human-only product orgs | Long, multi-agent, complex builds |
+| **Where the plan lives** | In files here and there, and in old chats | In a hosted app, apart from git | In one file, `project.pmo`, merged item by item |
+| **With many agents** | Dead links, files that grow, and things lost without a sign | Meetings that agents cannot join | Each agent reads only the rules for its part of the code, changes the plan in one command, and git merges the plan |
+| **What keeps it true** | Reading whole files again | Moving cards by hand after a merge | Work an agent calls done (`claimed`) is not proven (`verified`) until a test or review is named. pmo checks those names, and `eval` and `taskset` checks hold back a checkpoint |
+| **Best for** | Small scripts done in one session | Teams of people only | Long projects that many agents build |
 
-> **When to skip:** Skip `pmo` for trivial one-off scripts — simpler Markdown and chat are faster when complexity is low.
+> **When to skip it:** for a small one-off script, skip `pmo`. Chat and a Markdown file are faster when the work is simple.
 
 <a id="readme-what-it-does"></a>
 ## How it works
@@ -123,13 +123,18 @@ Some output is cut short here. `pmo init` also says what it set up in git, `pmo 
 
 ![An agent and git call the engine. The engine keeps project.pmo, and gives answers, docs and the dashboard.](assets/architecture.svg)
 
-- **Skill (kickstart)**: optional cold-start entry (`pmo summary`, `pmo help`); never holds long-lived rules.
-- **CLI (continuous window)**: pure `stdout` / `--json` plus one-line contextual `stderr` hints that survive compactions.
-- **Engine & Store**: validates, merges, derives git timelines and renders `pmo.html` and Markdown from one packed file (`project.pmo`).
+- **The skill** gets an agent started: it points to `pmo summary` and `pmo help`. It is optional, and it holds no rule that must last, since an agent forgets a skill when its context is compacted.
+- **The commands** are what an agent sees all the time. `stdout` and `--json` hold only the result. At most one short hint goes to `stderr`, so a reminder reaches the agent again after each compaction.
+- **The engine** checks and merges the store, reads the times of changes from git, and writes `pmo.html` and the Markdown docs. All of it comes from one file, `project.pmo`, which may be packed.
 
-![Under the hood: custom pure-Go packed delta store, split-head queries, 3-way git merge and offline UI](assets/engine-highlights.svg)
+![Under the hood: a packed store in pure Go that keeps changes as deltas, queries that read the head of the file first, a three-way git merge and a page that works offline](assets/engine-highlights.svg)
 
-> **Measured numbers:** `29.6%` packed size (`804 KB → 238 KB`) · `0.13 ms` header unpack · `6–10 ms` queries on 697 items (`13.9 ms` on 5,591 items) · `< 3 MiB` release archive · `1` library dependency · MIT ([benchmarks & spec](specs/ENGINE.md), [format](specs/FORMAT.md)).
+> **Measured:**
+> - Packed, the store takes `29.6%` of its size as text (`804 KB → 238 KB`).
+> - Reading the head of a packed store takes `0.13 ms`.
+> - A query takes `6–10 ms` on 697 items, and `13.9 ms` on 5,591 items.
+> - A release archive is under `3 MiB`, and the program uses `1` outside library.
+> - The licence is MIT. [specs/ENGINE.md](specs/ENGINE.md) has the measures and the spec, and [specs/FORMAT.md](specs/FORMAT.md) the format.
 
 <a id="readme-docs"></a>
 ## Docs
@@ -138,14 +143,14 @@ Some output is cut short here. `pmo init` also says what it set up in git, `pmo 
 |---|---|
 | [INSTALL.md](INSTALL.md) | Every way to install, update and remove `pmo` |
 | [Releases](https://github.com/jinhuang712/pmo/releases) | What changed in each version |
-| [PHILOSOPHY.md](PHILOSOPHY.md) | The 8 failures, human–agent roles and bounded autonomous loops |
+| [PHILOSOPHY.md](PHILOSOPHY.md) | The 8 failures, what people and agents each do, and how far an agent works on its own |
 | [PROPOSAL.md](PROPOSAL.md) | Why `pmo` exists, what we want and what we do not want |
 | [CLI.md](CLI.md) | Every command and what it prints |
-| [specs/FORMAT.md](specs/FORMAT.md) & [specs/ENGINE.md](specs/ENGINE.md) | Packed store format, 3-way merge rules and measured benchmarks |
-| [DESIGNS.md](DESIGNS.md) & [UIUX.md](UIUX.md) | Design rules, layered UI/UX screens, and linked prototypes |
-| [AGENTS.md](AGENTS.md) | Collaboration rules, build and the seven checks |
+| [specs/FORMAT.md](specs/FORMAT.md) and [specs/ENGINE.md](specs/ENGINE.md) | The format of the packed store, how a merge works, and the measures of speed and size |
+| [DESIGNS.md](DESIGNS.md) and [UIUX.md](UIUX.md) | The design rules, the screens in their layers, and the prototypes linked to them |
+| [AGENTS.md](AGENTS.md) | How to work on pmo, how to build it, and the seven checks |
 
-The plan has no file — agents query `pmo` and people scan the offline dashboard.
+The plan has no file. Agents ask `pmo`, and people read the dashboard, which works offline.
 
 <a id="readme-licence"></a>
 ## Licence

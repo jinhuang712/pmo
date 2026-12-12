@@ -263,6 +263,10 @@ Checkpoints stay one level (*Checkpoints have one level*), and an item is delive
 
 - Checkpoints have one level
 
+**Relates** (1):
+
+- 💭 plan moves an item out of the other checkpoints of its module only
+
 ---
 
 <a id="claimed-is-not-verified"></a>

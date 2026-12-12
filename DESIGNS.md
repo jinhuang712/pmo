@@ -259,9 +259,10 @@ with one owner it is always clear where the item stands and who plans it again
 
 Checkpoints stay one level (*Checkpoints have one level*), and an item is delivered by at most one checkpoint of a module. When a capability ships in stages across checkpoints, split the later increment into a child feature under the parent feature rather than assigning the same leaf to two checkpoints.
 
-**Shaped by** (1):
+**Shaped by** (2):
 
 - Checkpoints have one level
+- An item is delivered by one checkpoint of the whole project
 
 **Relates** (1):
 

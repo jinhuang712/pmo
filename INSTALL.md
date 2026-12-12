@@ -4,6 +4,14 @@
 
 pmo is one program, with nothing else to install. This doc has every way to put it on a machine, what a repository needs once, and how to update and remove pmo.
 
+Three steps start you with any coding agent:
+
+1. **Install the program**, [with the script](#install-with-the-script) or [with Go](#install-with-go).
+2. **Give your agent the skills of pmo.** Claude Code and Antigravity take [the plugin](#install-the-plugin). Cursor, Codex and Gemini CLI take [`pmo skills install`](#install-the-skills-in-other-agents).
+3. **Run `pmo init` once** [in each repository](#install-in-each-repository).
+
+What changed in each version is on [the releases page](https://github.com/jinhuang712/pmo/releases).
+
 <a id="install-what-must-be-in-place"></a>
 ## What must be in place
 
@@ -56,7 +64,7 @@ go install ./cmd/pmo
 This is the way to run a change of your own. Check that it worked with `pmo version`, as above. `AGENTS.md` has the seven checks that a change must pass.
 
 <a id="install-the-plugin"></a>
-## The plugin
+## The plugin for Claude Code and Antigravity
 
 The plugin teaches an agent to use pmo, and adds the `dashboard` skill (`/pmo:dashboard` in Claude Code, `/dashboard` in Antigravity), which opens the dashboard.
 
@@ -80,7 +88,7 @@ Check that it worked: `agy plugin list` names `pmo`.
 The plugin holds no program. Its skill tells the agent to install `pmo` with the script when a project has a `project.pmo` and the machine has no `pmo`.
 
 <a id="install-the-skills-in-other-agents"></a>
-## The skills in other agents
+## The skills for Cursor, Codex and Gemini CLI
 
 Cursor, Codex and Gemini CLI have no plugin of pmo, and the program carries the same skills inside it. Run this once after installing `pmo`:
 
@@ -136,9 +144,9 @@ Install again in the way you installed:
 - **Go**: run `go install` again.
 - **A clone**: `git pull`, then `go install ./cmd/pmo`.
 - **The plugin**: `claude plugin update pmo@pmo` for Claude Code, or `agy plugin install https://github.com/jinhuang712/pmo` for Antigravity.
-- **The skills in Cursor, Codex and Gemini CLI**: run `pmo skills install` again after the update; `pmo skills` says which agent holds an older copy.
+- **The skills in Cursor, Codex and Gemini CLI**: run `pmo skills install` again after the update. `pmo skills` says which agent holds an older copy.
 
-A newer pmo reads the store of an older one. `pmo upgrade` changes a store to the newest format.
+[The releases page](https://github.com/jinhuang712/pmo/releases) says what changed in each version. A newer pmo reads the store of an older one. `pmo upgrade` changes a store to the newest format.
 
 <a id="install-remove"></a>
 ## Remove

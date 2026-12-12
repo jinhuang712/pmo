@@ -39,6 +39,7 @@ type Scope struct {
 	Kinds     []KindCounts      `json:"kinds"`
 	Unplanned int               `json:"unplanned,omitempty"`
 	Missing   *MissingSummary   `json:"missing,omitempty"`
+	Uncovered *UncoveredSummary `json:"uncovered,omitempty"`
 	Open      []OpenItem        `json:"open"`
 }
 
@@ -113,14 +114,17 @@ type OpenItem struct {
 }
 
 // MakeSummary collects the summary. project names the part for the items under no module; in, when it is
-// not empty, is the ID of the one module to show.
-func MakeSummary(x *index.Index, p *preset.Preset, project, in string) (*Summary, error) {
+// not empty, is the ID of the one module to show. dir is where the project lies, for the tests that a proof names.
+func MakeSummary(x *index.Index, p *preset.Preset, project, dir, in string) (*Summary, error) {
 	rows, err := x.List(index.Filter{})
 	if err != nil {
 		return nil, err
 	}
 	s, err := newSummarizer(x, p, rows)
 	if err != nil {
+		return nil, err
+	}
+	if s.uncovered, err = UncoveredSet(x, p, dir); err != nil {
 		return nil, err
 	}
 	out := &Summary{}
@@ -161,6 +165,7 @@ type summarizer struct {
 	road      *road
 	unplanned map[string]bool
 	groups    map[string]bool
+	uncovered map[string]bool
 }
 
 // scope summarizes the items of one module, or the items under none; it is nil when there are none.
@@ -177,6 +182,7 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 	sc.Attention = s.attentionCount(rows)
 	sc.Unplanned = s.unplannedOpen(rows)
 	sc.Missing = missingSummary(s.p, rows, s.groups)
+	sc.Uncovered = s.uncoveredSummary(rows)
 	return sc
 }
 

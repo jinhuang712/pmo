@@ -114,6 +114,7 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset) {
 		fmt.Fprintf(out, "  unplanned: %d open\n", sc.Unplanned)
 	}
 	sc.writeMissing(out)
+	sc.writeUncovered(out)
 	if len(sc.Open) > 0 {
 		fmt.Fprintf(out, "  open %s:\n", strings.Join(p.Priorities[:min(2, len(p.Priorities))], "/"))
 		for _, it := range sc.Open {
@@ -162,6 +163,18 @@ func (sc Scope) writeMissing(out *strings.Builder) {
 	parts = appendAttentionCount(parts, sc.Missing.Tags, "untagged", "untagged")
 	if len(parts) > 0 {
 		fmt.Fprintf(out, "  missing: %s\n", strings.Join(parts, " · "))
+	}
+}
+
+func (sc Scope) writeUncovered(out *strings.Builder) {
+	if sc.Uncovered == nil {
+		return
+	}
+	var parts []string
+	parts = appendAttentionCount(parts, sc.Uncovered.Features, "must-have feature", "must-have features")
+	parts = appendAttentionCount(parts, sc.Uncovered.Rules, "design rule", "design rules")
+	if len(parts) > 0 {
+		fmt.Fprintf(out, "  uncovered: %s\n", strings.Join(parts, " · "))
 	}
 }
 

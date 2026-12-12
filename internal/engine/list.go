@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -32,6 +33,8 @@ type ListRequest struct {
 	Unplanned bool
 	// Open keeps the items that are not done and not put away.
 	Open bool
+	// Uncovered keeps the must-have features and the design rules that carry no evidence.
+	Uncovered bool
 	// For keeps items matching this relative path prefix (plus global unscoped items).
 	For string
 	// Full fills each returned row's Body.
@@ -66,15 +69,15 @@ func (e *Engine) List(q ListRequest) ([]Row, error) {
 		return nil, err
 	}
 	var rows []Row
-	err := e.read(func(_ string, x *index.Index) error {
+	err := e.read(func(path string, x *index.Index) error {
 		var err error
-		rows, err = e.list(x, q)
+		rows, err = e.list(x, q, filepath.Dir(path))
 		return err
 	})
 	return rows, err
 }
 
-func (e *Engine) list(x *index.Index, q ListRequest) ([]Row, error) {
+func (e *Engine) list(x *index.Index, q ListRequest, dir string) ([]Row, error) {
 	f, err := listFilter(x, q)
 	if err != nil {
 		return nil, err
@@ -83,7 +86,7 @@ func (e *Engine) list(x *index.Index, q ListRequest) ([]Row, error) {
 	if err != nil {
 		return nil, err
 	}
-	if rows, err = e.filterListRows(x, rows, q); err != nil {
+	if rows, err = e.filterListRows(x, rows, q, dir); err != nil {
 		return nil, err
 	}
 	if q.Full {
@@ -94,7 +97,7 @@ func (e *Engine) list(x *index.Index, q ListRequest) ([]Row, error) {
 	return nonNil(rows), nil
 }
 
-func (e *Engine) filterListRows(x *index.Index, rows []index.Row, q ListRequest) ([]index.Row, error) {
+func (e *Engine) filterListRows(x *index.Index, rows []index.Row, q ListRequest, dir string) ([]index.Row, error) {
 	if q.Open {
 		rows = slices.DeleteFunc(rows, func(r index.Row) bool { return r.Status == "" || e.p.IsClosed(r.Status) })
 	}
@@ -109,7 +112,20 @@ func (e *Engine) filterListRows(x *index.Index, rows []index.Row, q ListRequest)
 			return nil, err
 		}
 	}
+	if q.Uncovered {
+		if rows, err = listUncovered(x, e.p, rows, dir); err != nil {
+			return nil, err
+		}
+	}
 	return e.filterByFor(x, rows, q.For)
+}
+
+func listUncovered(x *index.Index, p *preset.Preset, rows []index.Row, dir string) ([]index.Row, error) {
+	uncovered, err := views.UncoveredSet(x, p, dir)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(rows, func(r index.Row) bool { return !uncovered[r.ID] }), nil
 }
 
 func listFilter(x *index.Index, q ListRequest) (index.Filter, error) {

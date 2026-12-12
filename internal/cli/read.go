@@ -61,6 +61,7 @@ func (c *call) list() error {
 	c.fs.StringVar(&q.In, "in", "", "keep the descendants of this item")
 	c.fs.StringVar(&q.Checkpoint, "checkpoint", "", "keep what this checkpoint delivers, in the order of its work")
 	c.fs.BoolVar(&q.Unplanned, "unplanned", false, "keep work items that no checkpoint delivers")
+	c.fs.BoolVar(&q.Uncovered, "uncovered", false, "keep must-have features and design rules that carry no evidence")
 	c.fs.BoolVar(&q.Open, "open", false, "keep the items that are not done and not put away")
 	c.fs.BoolVar(&countOnly, "count", false, "print only the count of matched items")
 	c.fs.BoolVar(&titlesOnly, "titles", false, "print only item IDs and titles")

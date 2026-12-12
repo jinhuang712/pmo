@@ -1,0 +1,167 @@
+package e2e
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// coverageProject has one must-have feature and one design rule for every kind of evidence, and one real test file.
+func coverageProject(t *testing.T) *project {
+	t.Helper()
+	p := newProject(t)
+	if err := os.Mkdir(filepath.Join(p.dir, "docs"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	p.write("docs/run.md", "the run\n")
+	p.write("real_test.go", "package x\n\nfunc TestReal(t *testing.T) {}\n")
+	p.pmoInOK(`
+add objective "Quality" --id obj
+add eval "Latency" --id ev --in obj
+add taskset "Scoped suite" --id suite --on feature --scope internal/scoped
+add feature "Bare" --id bare --class must-have
+add feature "Checked" --id checked --class must-have
+add feature "Passing" --id passing --class must-have
+add feature "Watching" --id watching --class must-have
+add feature "Standing" --id standing --class must-have --scope internal/scoped
+add feature "Real proof" --id real-proof --class must-have
+add feature "Missing proof" --id missing-proof --class must-have
+add feature "Prose proof" --id prose-proof --class must-have
+add feature "File proof" --id file-proof --class must-have
+add feature "Missing file" --id missing-file --class must-have
+add feature "Nice" --id nice --class good-to-have
+add feature "Gone" --id gone --class must-have
+add design "Checked rule" --id checked-rule
+add design "Bare rule" --id bare-rule
+link ev checks checked
+link passing must-pass ev
+link watching watches suite
+link ev checks checked-rule
+set real-proof proof=TestReal
+set missing-proof proof=TestNowhere
+set file-proof proof="docs/run.md"
+set missing-file proof="docs/gone.md"
+set prose-proof proof="ran it by hand"
+set gone status=not-planned
+`, "batch")
+	return p
+}
+
+func (p *project) uncovered(args ...string) []string {
+	p.t.Helper()
+	var ids []string
+	for line := range strings.SplitSeq(strings.TrimSpace(p.pmoOK(append([]string{"list", "--uncovered", "--titles"}, args...)...)), "\n") {
+		if f := strings.Fields(line); len(f) > 0 {
+			ids = append(ids, f[0])
+		}
+	}
+	return ids
+}
+
+func TestListUncoveredKeepsOnlyItemsWithoutEvidence(t *testing.T) {
+	t.Parallel()
+	p := coverageProject(t)
+	got := strings.Join(p.uncovered(), " ")
+	for _, id := range []string{"bare", "missing-proof", "missing-file", "prose-proof", "bare-rule"} {
+		if !strings.Contains(" "+got+" ", " "+id+" ") {
+			t.Errorf("%s should be uncovered, got: %s", id, got)
+		}
+	}
+	for _, id := range []string{"checked", "passing", "watching", "standing", "real-proof", "file-proof", "checked-rule", "nice", "gone", "ev", "suite"} {
+		if strings.Contains(" "+got+" ", " "+id+" ") {
+			t.Errorf("%s should not be listed, got: %s", id, got)
+		}
+	}
+}
+
+func TestListUncoveredStandingTasksetCoversByKindAndScope(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add taskset "Views suite" --id views-suite --on feature --scope internal/views
+add feature "In views" --id in-views --class must-have --scope internal/views
+add feature "Elsewhere" --id elsewhere --class must-have --scope internal/cli
+`, "batch")
+	if got := strings.Join(p.uncovered(), " "); got != "elsewhere" {
+		t.Fatalf("only the feature outside the scope should be uncovered, got %q", got)
+	}
+}
+
+func TestListUncoveredEvidenceIsPerItem(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add objective "Quality" --id obj
+add eval "Latency" --id ev --in obj
+add feature "Parent" --id parent --class must-have
+add feature "Child" --id child --class must-have --in parent
+add feature "Other parent" --id other --class must-have
+add feature "Other child" --id other-child --class must-have --in other
+link ev checks parent
+link other-child must-pass ev
+`, "batch")
+	if got := strings.Join(p.uncovered(), " "); got != "child other" {
+		t.Fatalf("parent evidence must not cover its child, nor the reverse: got %q", got)
+	}
+}
+
+func TestListUncoveredComposesWithOtherFlags(t *testing.T) {
+	t.Parallel()
+	p := coverageProject(t)
+	if got := strings.TrimSpace(p.pmoOK("list", "--uncovered", "--count")); got != "5" {
+		t.Fatalf("--count: want 5, got %q", got)
+	}
+	if got := strings.TrimSpace(p.pmoOK("list", "--uncovered", "--kind", "design", "--count")); got != "1" {
+		t.Fatalf("--kind design --count: want 1, got %q", got)
+	}
+	if got := strings.Join(p.uncovered("--kind", "feature", "--limit", "1"), " "); got != "bare" {
+		t.Fatalf("--kind feature --limit 1: got %q", got)
+	}
+	var count map[string]int
+	if err := json.Unmarshal([]byte(p.pmoOK("list", "--uncovered", "--kind", "feature", "--count", "--json")), &count); err != nil || count["count"] != 4 {
+		t.Fatalf("--json --count: %v %v", count, err)
+	}
+	var rows []struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal([]byte(p.pmoOK("list", "--uncovered", "--json", "--select", "id")), &rows); err != nil || len(rows) != 5 {
+		t.Fatalf("--json --select: %v %v", rows, err)
+	}
+	if got := strings.TrimSpace(p.pmoOK("list", "--uncovered", "--tag", "nonesuch", "--count")); got != "0" {
+		t.Fatalf("--tag with no match: got %q", got)
+	}
+}
+
+func TestSummaryUncoveredLine(t *testing.T) {
+	t.Parallel()
+	p := coverageProject(t)
+	if out := p.pmoOK("summary"); !strings.Contains(out, "  uncovered: 4 must-have features · 1 design rule\n") {
+		t.Fatalf("summary lacks the uncovered line:\n%s", out)
+	}
+	var s struct {
+		Scopes []struct {
+			Uncovered struct{ Features, Rules int } `json:"uncovered"`
+		} `json:"scopes"`
+	}
+	if err := json.Unmarshal([]byte(p.pmoOK("summary", "--json")), &s); err != nil || len(s.Scopes) != 1 || s.Scopes[0].Uncovered.Features != 4 || s.Scopes[0].Uncovered.Rules != 1 {
+		t.Fatalf("summary --json: %+v %v", s, err)
+	}
+	// Cover the rule, and the line keeps only the features.
+	p.pmoOK("link", "ev", "checks", "bare-rule")
+	if out := p.pmoOK("summary"); !strings.Contains(out, "  uncovered: 4 must-have features\n") {
+		t.Fatalf("a part that is 0 should be dropped:\n%s", out)
+	}
+	// Cover everything left, and the line goes.
+	for _, id := range []string{"bare", "missing-proof", "missing-file", "prose-proof"} {
+		p.pmoOK("link", id, "watches", "suite")
+	}
+	out := p.pmoOK("summary")
+	if strings.Contains(out, "uncovered") {
+		t.Fatalf("no line when nothing is uncovered:\n%s", out)
+	}
+	if strings.Contains(p.pmoOK("summary", "--json"), `"uncovered"`) {
+		t.Fatalf("summary --json should leave out uncovered when it is empty")
+	}
+}

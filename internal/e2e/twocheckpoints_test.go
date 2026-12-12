@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-// twoRoads is a store of version 2 with a module of its own, so that a checkpoint at the root and one in the
-// module can both deliver the same three features.
+// twoRoads is a store of version 2 where a checkpoint at the root and one in a module both deliver the same three
+// features. Plan would move them, so the second checkpoint gets them by links made by hand, each with its place.
 func twoRoads(t *testing.T) *project {
 	t.Helper()
 	p := newProject(t)
@@ -20,7 +20,9 @@ add feature "Ant" --id ant --status agreed
 add feature "Bee" --id bee --status agreed
 add feature "Cat" --id cat --status agreed
 plan ant bee cat --in root-road --first
-plan cat bee ant --in app-road --first
+link app-road delivers cat step=h
+link app-road delivers bee step=p
+link app-road delivers ant step=t
 `, "batch")
 	return p
 }
@@ -40,16 +42,17 @@ func TestTwoCheckpointsGiveOneItemAPlaceEach(t *testing.T) {
 		}
 	}
 	// placing an item in one road leaves the other road as it was
-	p.pmoOK("plan", "cat", "--in", "root-road", "--first")
-	p.wantWork("root-road", "cat ant bee")
-	p.wantWork("app-road", "cat bee ant")
-	p.pmoOK("plan", "ant", "--in", "app-road", "--before", "cat")
+	p.pmoOK("link", "app-road", "delivers", "ant", "step=d")
 	p.wantWork("app-road", "ant cat bee")
-	p.wantWork("root-road", "cat ant bee")
+	p.wantWork("root-road", "ant bee cat")
 	// taking an item out of one road takes its place there only
 	p.pmoOK("unlink", "app-road", "delivers", "cat")
 	p.wantWork("app-road", "ant bee")
-	p.wantWork("root-road", "cat ant bee")
+	p.wantWork("root-road", "ant bee cat")
+	// plan gives an item one checkpoint, and takes it out of the other road
+	p.pmoOK("plan", "bee", "--in", "root-road", "--first")
+	p.wantWork("root-road", "bee ant cat")
+	p.wantWork("app-road", "ant")
 }
 
 func TestTheNextItemOfEachRoadIsItsOwn(t *testing.T) {

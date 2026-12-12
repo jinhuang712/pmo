@@ -8,8 +8,8 @@ import (
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
-// Plan puts items in the work of one checkpoint, at a place in its order, and takes them out of the work of the
-// other checkpoints of the same module. In names the checkpoint; without it, the checkpoint is the one that
+// Plan puts items in the work of one checkpoint, at a place in its order, and takes them out of the work of every
+// other checkpoint, in any module. In names the checkpoint; without it, the checkpoint is the one that
 // delivers the item to stand next to, or with First the one that delivers the first item. Its result is a Planned.
 type Plan struct {
 	Refs          []string
@@ -118,15 +118,15 @@ func (e *Engine) workCheckpoint(x *index.Index, wp Plan, beside, first string) (
 	return index.Row{}, fail("more than one checkpoint delivers %s; name one with --in", from)
 }
 
-// takeOver makes a checkpoint deliver an item in place of the others on its road. Each module has a road of its
-// own, so a checkpoint of another module keeps the item. One that is new here has no place in the order yet.
+// takeOver makes a checkpoint deliver an item in place of every other one, in any module, since the checkpoints of
+// all modules are one road and an item has one place on it. One that is new here has no place in the order yet.
 func (e *Engine) takeOver(m *store.Model, x *index.Index, cp index.Row, id string) error {
 	in, err := e.deliverers(x, id)
 	if err != nil {
 		return err
 	}
 	for _, other := range in {
-		if other.ID != cp.ID && other.Module == cp.Module {
+		if other.ID != cp.ID {
 			e.dropWork(m, x, other.ID, id)
 		}
 	}

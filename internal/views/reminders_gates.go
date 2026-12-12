@@ -66,28 +66,19 @@ func (r *road) legacyEvalStatus(row, target index.Row, was past) evalGateStatus 
 	return evalGateUnmetAtClosure
 }
 
+// multiDelivered reports whether two checkpoints deliver an item, in any modules, since the checkpoints of all
+// modules are one road and an item has one place on it. A checkpoint that was put away is left out.
 func (r *road) multiDelivered(row index.Row) bool {
-	if len(r.in[row.ID]) < 2 {
-		return false
-	}
-	byMod := map[string]int{}
-	seen := map[string]bool{}
-	cpKind := r.p.CheckpointKind()
+	n, seen := 0, map[string]bool{}
 	for _, cpID := range r.in[row.ID] {
-		if seen[cpID] {
+		cp, ok := r.byID[cpID]
+		if seen[cpID] || !ok || cp.Kind != r.p.CheckpointKind() || r.p.IsAway(cp.Status) {
 			continue
 		}
 		seen[cpID] = true
-		cp, ok := r.byID[cpID]
-		if !ok || cp.Kind != cpKind || r.p.IsAway(cp.Status) {
-			continue
-		}
-		byMod[cp.Module]++
-		if byMod[cp.Module] > 1 {
-			return true
-		}
+		n++
 	}
-	return false
+	return n > 1
 }
 
 func (r *road) redundantTag(row index.Row) bool {

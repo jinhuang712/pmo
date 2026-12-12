@@ -97,19 +97,33 @@ func TestPlanMovesWorkToAnotherCheckpoint(t *testing.T) {
 	}
 }
 
-// Each module has a road of its own, so the plan of one takes nothing from another.
-func TestPlanLeavesTheRoadOfAnotherModuleAlone(t *testing.T) {
+// The checkpoints of all modules are one road, so plan takes an item out of a checkpoint of another module too, in a
+// store of either version. A link made by hand still makes a second checkpoint deliver it.
+func TestPlanTakesAnItemOutOfAnotherModule(t *testing.T) {
 	t.Parallel()
-	p := planned(t)
-	p.pmoInOK(`
+	for _, upgraded := range []bool{false, true} {
+		p := planned(t)
+		if upgraded {
+			p.pmoOK("upgrade")
+		}
+		p.pmoInOK(`
 add module "Lib" --id lib --path lib
 add checkpoint "Lib step" --id lib-step --in lib
+plan bee --first
 plan ant --in lib-step
 `, "batch")
-	p.wantWork("near", "ant bee cat dog")
-	p.wantWork("lib-step", "ant")
-	if r := p.pmo("plan", "ant", "--first"); r.code != 1 || !strings.Contains(r.err, "more than one checkpoint delivers ant; name one with --in") {
-		t.Errorf("plan with two checkpoints: %+v", r)
+		p.wantWork("near", "bee cat dog")
+		p.wantWork("lib-step", "ant")
+		p.pmoOK("plan", "bee", "--in", "lib-step", "--first")
+		p.wantWork("near", "cat dog")
+		p.wantWork("lib-step", "bee ant")
+		if n := countSteps(p.storeText()); !packedRun() && n != 1 {
+			t.Errorf("upgraded %v: %d places, want the one of bee in lib-step:\n%s", upgraded, n, p.storeText())
+		}
+		p.pmoOK("link", "near", "delivers", "ant")
+		if r := p.pmo("plan", "ant", "--first"); r.code != 1 || !strings.Contains(r.err, "more than one checkpoint delivers ant; name one with --in") {
+			t.Errorf("upgraded %v: plan with two checkpoints: %+v", upgraded, r)
+		}
 	}
 }
 

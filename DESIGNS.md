@@ -257,7 +257,7 @@ Models read prose well. Keep nuance, context and edge cases in the body, and add
 
 with one owner it is always clear where the item stands and who plans it again
 
-Checkpoints stay one level (*Checkpoints have one level*), and an item is delivered by at most one checkpoint of a module. When a capability ships in stages across checkpoints, split the later increment into a child feature under the parent feature rather than assigning the same leaf to two checkpoints.
+Checkpoints stay one level (*Checkpoints have one level*), and an item is delivered by at most one checkpoint of the whole project, since the checkpoints of all modules read as one road (*The checkpoints of all modules read as one road, as facts and with no limit*) and an item has one place on it. `pmo plan` takes an item out of every other checkpoint, and `pmo check` reminds of one that two deliver (*An item is delivered by one checkpoint of the whole project*). When a capability ships in stages across checkpoints, split the later increment into a child feature under the parent feature rather than assigning the same leaf to two checkpoints.
 
 **Shaped by** (2):
 
@@ -266,7 +266,7 @@ Checkpoints stay one level (*Checkpoints have one level*), and an item is delive
 
 **Relates** (1):
 
-- 💭 plan moves an item out of the other checkpoints of its module only
+- ✅ plan moves an item out of the other checkpoints of its module only
 
 ---
 
@@ -405,4 +405,4 @@ the hints that ship with pmo fit every project, and a taskset linked to an item 
 - A taskset can be required to pass before an item closes
 - pmo counts missing fields and requires none
 
-<!-- pmo-doc: 0.1.11 -->
+<!-- pmo-doc: 0.1.12 -->

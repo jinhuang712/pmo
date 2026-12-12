@@ -202,7 +202,7 @@ Prints the ordered IDs on one line.
 <a id="cli-pmo-plan"></a>
 ### ✅ `pmo plan <id>...`
 
-Puts work in a checkpoint, at its place in the order of that work. The checkpoint then delivers the items, and no other checkpoint of the same module does, so one command moves work along the road.
+Puts work in a checkpoint, at its place in the order of that work. The checkpoint then delivers the items, and no other checkpoint does, in any module, since the checkpoints of all modules are one road and an item has one place on it. So one command moves work along the road. A `delivers` link made by hand with `pmo link` can still give an item a second checkpoint, and `pmo check` reminds of it.
 
 | Flag | Does |
 |---|---|
@@ -212,7 +212,7 @@ Puts work in a checkpoint, at its place in the order of that work. The checkpoin
 
 Without a place, an item that is new in the checkpoint goes to the work that has no order yet, which comes last and stands in tree order. One that is there already keeps its place. `pmo unlink` takes an item out of a checkpoint.
 
-Where the place is kept depends on the version of the store. A store of version 1 keeps it on the item as its `step`, so an item that checkpoints of two modules deliver has one place for both, and placing it in one moves it in the other. A store of version 2 keeps it on the link of each checkpoint, so the item has a place in each, and `list --checkpoint`, the summary and the dashboard read the place of the checkpoint they show.
+Where the place is kept depends on the version of the store. A store of version 1 keeps it on the item as its `step`, so an item that two checkpoints deliver, by a link made by hand, has one place for both, and placing it in one moves it in the other. A store of version 2 keeps it on the link of each checkpoint, so such an item has a place in each. Either way `plan` drops the link of every other checkpoint, and `list --checkpoint`, the summary and the dashboard read the place of the checkpoint they show.
 
 Prints `<id>  <checkpoint>  <title>` for each item.
 
@@ -656,7 +656,7 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 - `waits-for` links form a cycle
 - an `eval` has a `result` and no `proof`
 - a feature is agreed on and open, and no checkpoint delivers it or an item it sits under. A feature with features under it is a group, and its parts are looked at one by one
-- an item is delivered by more than one non-away checkpoint in the same module
+- an item is delivered by more than one checkpoint that is not away, in any modules, since the checkpoints of all modules are one road. It reminds and refuses nothing, so a `delivers` link made by hand stays until `pmo plan` or `pmo unlink` takes it away
 - the body of an open checkpoint names, as `[[id]]`, an item that the checkpoint delivers. What a checkpoint delivers lives in its `delivers` links, which every view reads, and a list of it in the text drifts from them. The test is plainly true or false: a reference names an item of the work or it does not, and the wording around it is not read. A closed checkpoint is left out, since its text tells what was
 - a feature is being built, and a screen that draws it has no picked option
 - a file that hangs on an item is missing
@@ -1006,4 +1006,4 @@ Any status may follow any other. Priorities are `P0` to `P3`.
 
 A number is an item's place in its tree, such as `1.4`. Each part counts the item among the siblings of its own kind, so the first feature and the first checkpoint are both `1`. It is shown and never taken as input, since it changes when items move.
 
-<!-- pmo-doc: 0.1.11 -->
+<!-- pmo-doc: 0.1.12 -->

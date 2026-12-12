@@ -236,7 +236,7 @@ func (r *road) rules(rows []index.Row, f files, was past) []rule {
 		{"waits-for forms a cycle", r.waitCycle},
 		{"an eval has a result and no proof", func(row index.Row) bool { return row.Result != "" && row.Proof == "" }},
 		{"a feature is agreed and no checkpoint delivers it", r.offRoad(rows)},
-		{"delivered by more than one checkpoint in the same module", r.multiDelivered},
+		{"delivered by more than one checkpoint", r.multiDelivered},
 		{"a feature is being built and its screen has no picked option", r.unpicked},
 		{"halted with no open blocker", func(row index.Row) bool { return row.Status == stageHalted && !r.blocked(row.ID) }},
 		{"scope names a path that was not found", func(row index.Row) bool { return len(row.Scopes) > 0 && fileGone(f.dir, row.Scopes) }},

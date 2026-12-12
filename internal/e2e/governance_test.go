@@ -26,16 +26,24 @@ link app-3 delivers cross
 `, "batch")
 
 	rem := p.reminders()
-	if !strings.Contains(rem, "delivered by more than one checkpoint in the same module (1): widget") {
-		t.Fatalf("expected multi-checkpoint reminder for widget, got:\n%s", rem)
+	if !strings.Contains(rem, "delivered by more than one checkpoint (2): widget, cross") {
+		t.Fatalf("expected the reminder for widget in one module and cross in two, got:\n%s", rem)
 	}
-	if strings.Contains(rem, "cross") {
-		t.Fatalf("cross-module or not-planned checkpoint must not trigger reminder:\n%s", rem)
+	// a checkpoint that was put away delivers nothing
+	p.pmoOK("unlink", "web-1", "delivers", "cross")
+	if rem := p.reminders(); !strings.Contains(rem, "delivered by more than one checkpoint (1): widget") {
+		t.Fatalf("a not-planned checkpoint must not count, got:\n%s", rem)
 	}
+	// it reminds and never refuses: a link made by hand stays
+	p.pmoOK("link", "web-1", "delivers", "cross")
 	p.pmoOK("plan", "widget", "--in", "app-2")
+	p.pmoOK("plan", "cross", "--in", "web-1")
 	if remAfter := p.reminders(); strings.Contains(remAfter, "more than one checkpoint") {
-		t.Fatalf("pmo plan should clear duplicate same-module link, got:\n%s", remAfter)
+		t.Fatalf("pmo plan should leave one checkpoint for each item, got:\n%s", remAfter)
 	}
+	p.wantWork("app-1", "")
+	p.wantWork("app-3", "")
+	p.wantWork("web-1", "cross")
 }
 
 func TestRegressedEvalClarity(t *testing.T) {

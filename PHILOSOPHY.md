@@ -240,7 +240,7 @@ Every refusal in [What we don't want](PROPOSAL.md#proposal-what-we-don-t-want) f
 - **One file in git, never a server**: no accounts, no daemon, no sync cache, no SQLite blob, and no dashboard that gathers branches together. Comparing branches is git's job.
 - **A ledger of the project, never a harness**: pmo does not drive model loops, manage sandboxes or replace your coding harness. It keeps the project's state in git, with guardrails against decay, and any harness can drive it safely.
 - **General commands, never one-off migration parsers**: build small commands that each do one whole thing (`import`, `batch`, `plan`, `move`), so that an agent can move in any old layout.
-- **Skeleton of fields, body of prose**: store only the fields that a view or a check uses. Work out dates from git, and numbers and phases from the rest, instead of storing them. Keep one level of checkpoints, and one delivering checkpoint for each item in each module.
+- **Skeleton of fields, body of prose**: store only the fields that a view or a check uses. Work out dates from git, and numbers and phases from the rest, instead of storing them. Keep one level of checkpoints, and one delivering checkpoint for each item.
 - **Audience decides what becomes a file**: write Markdown for outside readers, keep plans in the store unless a doc is asked for, and never edit generated docs by hand.
 - **Inform and remind, never police the workflow**: refuse only what corrupts the store, and leave how people and agents work together to the team's rules.
 - **Few hooks, a lasting CLI**: do not rely on git or IDE hooks, which break easily, to keep agents in line. Use one-line hints from the CLI on `stderr`, matched to the command, instead of skills, which are soon lost ([pmo guides agents with one-line hints, not with skills or hooks](DESIGNS.md#cli-hints-not-hooks)).
@@ -256,4 +256,4 @@ These principles anchor every other document in the repository:
 - [CLI.md](CLI.md) defines the command contract for agents, git hooks and CI.
 - [specs/FORMAT.md](specs/FORMAT.md) defines the single-file format and item-by-item merge rules that outlive every version.
 
-<!-- pmo-doc: 0.1.11 -->
+<!-- pmo-doc: 0.1.12 -->

@@ -321,7 +321,7 @@ func (e *Engine) staleDocReminders(path string, x *index.Index) []Reminder {
 	}
 	files := []string{}
 	for _, r := range results {
-		if r.Action != "current" {
+		if r.Action != "current" && r.Action != "left" { // a doc that a newer pmo wrote is not behind
 			files = append(files, r.File)
 		}
 	}

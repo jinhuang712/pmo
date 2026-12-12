@@ -63,6 +63,7 @@ func TestADocWhoseTextIsCurrentKeepsTheVersionThatWroteIt(t *testing.T) {
 	}
 }
 
+// pmoVersion is the release of the pmo under test, which it stamps on the docs it writes.
 func pmoVersion(t *testing.T, p *project) string {
 	t.Helper()
 	var v struct {
@@ -71,5 +72,6 @@ func pmoVersion(t *testing.T, p *project) string {
 	if err := json.Unmarshal([]byte(p.pmoOK("version", "--json")), &v); err != nil {
 		t.Fatal(err)
 	}
-	return v.PMO
+	release, _, _ := strings.Cut(v.PMO, "+") // a build between releases adds its commit, and stamps its docs as its release
+	return release
 }

@@ -24,26 +24,11 @@ type readmeStep struct {
 // readmeSmokeBlock returns the lines of the console block that follows the marker in a doc at the top of the module.
 func readmeSmokeBlock(t *testing.T, name string) []string {
 	t.Helper()
-	// The doc is read through the module root, so that its name can lead to no file outside it.
-	root, err := os.OpenRoot(moduleRootOrFail(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = root.Close() }()
-	data, err := root.ReadFile(name)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, after, ok := strings.Cut(string(data), readmeSmokeMarker)
-	if !ok {
+	blocks := markedBlocks(t, name, readmeSmokeMarker)
+	if len(blocks) == 0 {
 		t.Fatalf("%s has no line %q before its quick start", name, readmeSmokeMarker)
 	}
-	_, block, ok := strings.Cut(after, "```console\n")
-	block, _, ok2 := strings.Cut(block, "\n```")
-	if !ok || !ok2 {
-		t.Fatalf("%s has no console block after %q", name, readmeSmokeMarker)
-	}
-	return strings.Split(block, "\n")
+	return blocks[0]
 }
 
 // readmeSteps splits the block into commands, each a line that starts with "$ ", and the output lines under each.

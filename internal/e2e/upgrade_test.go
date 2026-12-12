@@ -180,19 +180,7 @@ func TestUpgradeSaysWhatItDidAsJSON(t *testing.T) {
 
 func TestUpgradeRefusesAnUnmergedStore(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
-	p.pmoOK("add", "feature", "Base", "--id", "base")
-	p.git("add", "-A")
-	p.git("commit", "-qm", "base")
-	p.git("checkout", "-qb", "other")
-	p.pmoOK("set", "base", "title=Theirs")
-	p.git("commit", "-qam", "theirs")
-	p.git("checkout", "-q", "-")
-	p.pmoOK("set", "base", "title=Ours")
-	p.git("commit", "-qam", "ours")
-	if r := run(p.dir, "", "git", "merge", "-q", "other"); r.code == 0 {
-		t.Fatal("the merge was meant to conflict")
-	}
+	p := unmergedProject(t)
 	before := p.storeText()
 	r := p.pmo("upgrade")
 	if r.code != 1 || !strings.Contains(r.err, "unmerged; finish the merge") {

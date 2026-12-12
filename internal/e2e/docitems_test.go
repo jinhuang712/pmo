@@ -36,6 +36,16 @@ func TestEditReplacesOneOccurrence(t *testing.T) {
 			t.Errorf("--old %q: exit %d %q", c.old, r.code, r.err)
 		}
 	}
+	// a miss names the item that holds the text, and a heading that a doc wrote before it
+	for _, c := range []struct{ id, old, want string }{
+		{"guide-one", "Second section.", "not in the body of guide-one: the body of guide-two holds it"},
+		{"guide-two", "<a id=\"guide-two\"></a>\n## Two\nSecond section.", `it starts with the heading "## Two", which is the title of a section and no part of its body`},
+		{"guide-two", "## Two\nSecond section.", "without the heading, the body of guide-two holds it"},
+	} {
+		if r := p.pmo("edit", c.id, "--old", c.old, "--new", "x"); r.code != 1 || !strings.Contains(r.err, c.want) {
+			t.Errorf("--old %q: exit %d %q", c.old, r.code, r.err)
+		}
+	}
 	// text from stdin, for either flag but not both; an empty --new deletes
 	if r := p.pmoIn("Second section.", "edit", "guide-two", "--old", "-", "--new", "Second, rewritten."); r.code != 0 {
 		t.Errorf("--old -: %d %s", r.code, r.err)

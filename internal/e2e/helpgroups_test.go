@@ -271,8 +271,11 @@ func TestHelpJSONHoldsThePreset(t *testing.T) {
 		t.Errorf("classes of eval, feature and issue: %v", classes)
 	}
 	pr := all.Preset
-	for key, n := range map[string]int{"statuses": len(pr.Statuses), "priorities": len(pr.Priorities), "efforts": len(pr.Efforts),
-		"classes": len(pr.Classes), "results": len(pr.Results), "file_roles": len(pr.FileRoles), "links": len(pr.Links)} {
+	counts := map[string]int{
+		"statuses": len(pr.Statuses), "priorities": len(pr.Priorities), "efforts": len(pr.Efforts),
+		"classes": len(pr.Classes), "results": len(pr.Results), "file_roles": len(pr.FileRoles), "links": len(pr.Links),
+	}
+	for key, n := range counts {
 		if n == 0 {
 			t.Errorf("preset has no %s", key)
 		}

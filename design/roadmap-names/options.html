@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pmo: the roadmap names its checkpoints once</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 32px 56px; background: #fff; color: #18181B; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  h1 { margin: 0; font-size: 18px; font-weight: 650; }
+  .sub { margin: 4px 0 24px; color: #52525B; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; align-items: start; }
+  .opt { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
+  .opt h2 { margin: 0; font-size: 14px; font-weight: 600; display: flex; gap: 10px; align-items: baseline; }
+  .opt h2 b { font-size: 16px; min-width: 14px; }
+  .now h2 b { color: #71717A; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 12px; align-self: start; color: #3F3F46; }
+  dt { color: #A1A1AA; }
+  dd { margin: 0; }
+  a.shot { display: block; border: 1px solid #E4E4E7; border-radius: 8px; overflow: hidden; }
+  a.shot:hover { border-color: #A1A1AA; }
+  img { display: block; width: 100%; height: auto; }
+  .phone { width: 44%; margin-top: 14px; align-self: start; }
+  .same { margin: 14px 0 0; color: #A1A1AA; font-size: 13px; }
+  @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<h1>The roadmap names its checkpoints three times</h1>
+<p class="sub">The line on top, the list on the left and the tree under the line. Each picture is pmo's own dashboard at 1280 px, with the option put in. Press a picture to see it full size. C is shown with checkpoint 18 picked on the line.</p>
+<div class="grid">
+  <section class="opt now">
+    <h2><b>·</b>now</h2>
+    <dl><dt>names</dt><dd>line (numbers), side list, tree</dd></dl>
+    <a class="shot" href="0-now.png"><img src="0-now.png" alt="The roadmap today: the line, the side list and the tree"></a>
+    <a class="shot phone" href="0-now-phone.png"><img src="0-now-phone.png" alt="The roadmap today on a phone"></a>
+  </section>
+  <section class="opt">
+    <h2><b>A</b>the line and the tree</h2>
+    <dl><dt>changes</dt><dd>The side list leaves the roadmap, and the line and the tree take the whole width.</dd>
+        <dt>loses</dt><dd>A list of names to jump by: the line gives numbers, and a name only under the pointer.</dd></dl>
+    <a class="shot" href="a.png"><img src="a.png" alt="Option A: no side list"></a>
+    <p class="same">phone: as now</p>
+  </section>
+  <section class="opt">
+    <h2><b>B</b>the side list is the road</h2>
+    <dl><dt>changes</dt><dd>The line leaves, and the side list takes its numbered squares and brackets.</dd>
+        <dt>loses</dt><dd>The road across the top; a phone has no side list, so it shows no road at all.</dd></dl>
+    <a class="shot" href="b.png"><img src="b.png" alt="Option B: the side list carries the road symbols, and there is no line"></a>
+    <a class="shot phone" href="b-phone.png"><img src="b-phone.png" alt="Option B on a phone"></a>
+  </section>
+  <section class="opt">
+    <h2><b>C</b>the line picks, one checkpoint shows</h2>
+    <dl><dt>changes</dt><dd>The side list leaves, and under the line stands only the checkpoint picked on it, the current one at first.</dd>
+        <dt>loses</dt><dd>Scrolling through the work of every checkpoint: each other one costs a press on the line.</dd></dl>
+    <a class="shot" href="c.png"><img src="c.png" alt="Option C: checkpoint 18 picked on the line, and only it below"></a>
+    <a class="shot phone" href="c-phone.png"><img src="c-phone.png" alt="Option C on a phone"></a>
+  </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,94 @@
+package e2e
+
+import (
+	"encoding/json"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+const oneRoadPlan = `
+add module "Models" --id models --path docs/models
+add module "Runtime" --id runtime --path docs/runtime
+add module "Desktop" --id desktop --path docs/desktop
+add checkpoint "Wires" --id m1 --in models --status verified --proof TestWires
+add checkpoint "Live wires" --id m2 --in models --status building
+add checkpoint "Pictures" --id m3 --in models
+add checkpoint "Record" --id r1 --in runtime --status claimed
+add checkpoint "Release" --id r2 --in runtime
+add checkpoint "Composer" --id d1 --in desktop --status on-hold
+add checkpoint "Settings" --id d2 --in desktop --status building
+add checkpoint "Loop one" --id c1 --in desktop
+add milestone "Runtime out" --id gate --in runtime
+link d1 waits-for gate
+link gate waits-for r2
+link m3 waits-for r2
+add decision "One road" --id one-road
+add checkpoint "Loop two" --id c1-twin --in desktop
+link c1 waits-for c1-twin
+link c1-twin waits-for c1
+`
+
+// The checkpoints of all modules read as one road: the command line and the page of the project, in its By sequence
+// view, give the same order, since pmo works it out once. The summary says how many are building at once.
+func TestTheCheckpointsOfAllModulesReadAsOneRoad(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(oneRoadPlan, "batch")
+	want := `step 1
+  now   🟨 models 2 Live wires  [m2]
+  now   ❔ runtime 1 Record  [r1]
+step 2
+  next  💭 runtime 2 Release  [r2]
+step 3
+        💭 models 3 Pictures  [m3]
+        ⏸️ desktop 1 Composer  [d1]
+step 4
+  now   🟨 desktop 2 Settings  [d2]
+waits in a cycle
+        💭 desktop 3 Loop one  [c1]
+        💭 desktop 4 Loop two  [c1-twin]
+done
+        ✅ models 1 Wires  [m1]
+`
+	if got := p.pmoOK("tree", "checkpoint", "--by", "sequence"); got != want {
+		t.Errorf("tree checkpoint --by sequence:\n%s\nwant:\n%s", got, want)
+	}
+	var stops []struct{ ID, Place string }
+	if err := json.Unmarshal([]byte(p.pmoOK("tree", "checkpoint", "--by", "sequence", "--json", "--open")), &stops); err != nil {
+		t.Fatal(err)
+	}
+	var order []string
+	for _, s := range stops {
+		order = append(order, s.ID)
+	}
+	if got := strings.Join(order, " "); got != "m2 r1 r2 m3 d1 d2 c1 c1-twin" {
+		t.Errorf("--json --open order: %s", got)
+	}
+	if r := p.pmo("tree", "feature", "--by", "sequence"); r.code != 2 {
+		t.Errorf("--by sequence of features: exit %d", r.code)
+	}
+	if got := p.pmoOK("summary"); !strings.Contains(got, "\n  road: 2 building at once: models 1, desktop 1; in one order: pmo tree checkpoint --by sequence\n") {
+		t.Errorf("summary says no count of what is building at once:\n%s", got)
+	}
+	pageOrdersTheRoadAs(t, p, strings.Join(order, " ")+" m1")
+}
+
+// pageOrdersTheRoadAs checks that the By sequence view of the page lists the checkpoints in this order, in six groups.
+func pageOrdersTheRoadAs(t *testing.T, p *project, want string) {
+	t.Helper()
+	p.pmoOK("dashboard")
+	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "view=sequence")
+	var page []string
+	for _, m := range regexp.MustCompile(`class="cp-line" href="[^"]*" data-id="([^"]+)"`).FindAllStringSubmatch(dom, -1) {
+		page = append(page, m[1])
+	}
+	if got := strings.Join(page, " "); got != want {
+		t.Errorf("the page orders the road as %s", got)
+	}
+	steps := regexp.MustCompile(`class="step-label">([^<]+)<`).FindAllStringSubmatch(dom, -1)
+	if len(steps) != 6 || steps[3][1] != "Step 4" || steps[4][1] != "Unresolved waits" {
+		t.Errorf("the page has the steps %v", steps)
+	}
+}

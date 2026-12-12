@@ -348,6 +348,25 @@ With `--json` it prints an array of `{"id", "kind", "title", "change", "field", 
 
 Prints the items as an outline, each line with the status mark, the number, the title, the summary and the ID. A checkpoint also says how many of the items it delivers are verified. With a kind, only that kind's tree; several kinds, or `--kind <k>,<k>`, print the trees of them all. `--in <id>` prints one branch, and so do `--module <id>`, `--under <id>` and an ID given as a word, such as `pmo tree cli`; a word that is neither a kind nor an item is a usage error that names the kinds. `--open` keeps the items that are not done and not put away, as `list --open` does, `--tag <t>` filters by tag (repeatable), and `--for <path>` keeps items whose `scope` or module path matches `<path>` together with global unscoped items. Granularity flags (mutually exclusive): `--count` prints the matched node count, `--titles` prints titles and IDs only, default includes summaries, and `--full` prints the body of each item under its line. The text is cut at 8 KB, and `--page <n>` and `--whole` print past it; see *Global rules*.
 
+`pmo tree checkpoint --by sequence` prints every checkpoint of the project in one order, across its modules: the order that `waits-for` sets, and the road of each module within it. It is the order of the *By sequence* view of the project page of `pmo dashboard`, which pmo works out once for both. `--by module`, the default, is the outline above. The order is a tree flag, and not a command of its own, since it is the same checkpoints as the outline, laid out another way.
+
+- An open checkpoint waits for the open checkpoints that its `waits-for` links name, also through a milestone or a release that it waits for, and for the open checkpoint before it on the road of its module. One that waits for nothing open is in step 1, and any other one step after the latest that it waits for. Within a step the checkpoints keep the order of the tree.
+- Under a line for each step come its checkpoints; then `waits in a cycle`, the open checkpoints whose waits come back to them; then `done`, the closed ones. A checkpoint that is put away is left out.
+- A line is that of the outline, with the module before the number, since each module numbers its checkpoints from 1, and a label before it: `now` for one that is `building` or `claimed`, `next` for the first open one in the order that is neither now nor `on-hold` or `halted`.
+
+```
+step 1
+  now   🟨 models 1 Four wires live verification  1 of 5 verified  [live-wire-verification]
+  now   🟨 runtime 6 Core runtime polish  6 of 8 verified  [the-record]
+step 2
+  next  ⬜ models 2 Multimodal and model switching  0 of 2 verified  [models-multimodal-switching]
+        ⬜ runtime 7 Live benchmarks, examples, and v0.4.0 release  1 of 2 verified  [the-0-4-0-release]
+done
+        ✅ runtime 1 The first release, 0.2.0  13 of 13 verified  [the-first-release-0-2-0]
+```
+
+`--open` leaves out what is done, `--titles` and `--count` work as for the outline, and `--in`, `--for`, `--tag` and `--full` are refused, since the order is that of the whole project. With `--json` it prints an array of `{"id", "number", "module", "title", "summary", "status", "work", "step", "place"}`, where `step` is left out for a checkpoint in no step and `place` is `now`, `next`, `later` or `done`.
+
 <a id="cli-pmo-board"></a>
 ### ✅ `pmo board [<kind>...]`
 
@@ -367,6 +386,7 @@ Prints where the project stands, in a few lines for each module and for the item
 The lines come in this order:
 
 - **The current checkpoint**, which is the first open one in order with active work (`building` or `claimed`), or else the first open one in order. It shows its phase and how many of the items it delivers are verified, plus `must-pass` eval and explicit/standing taskset progress when present. When there is none, it says `no checkpoints` or `none open`. For the items under no module it then counts the checkpoints of the modules, since a project with modules keeps its road there: `no checkpoints of its own; 36 in 5 modules, 19 open`.
+- **For the items under no module of a project with modules, the road** across the modules: how many checkpoints are `building` at once, and how many of them in each module, as a fact that pmo judges against no number, and the command that lists them in one order: `road: 8 building at once: models 1, runtime 1, harness 2, desktop 3, eval 1; in one order: pmo tree checkpoint --by sequence`, or `road: none building at once; …`. With `--json` the scope has `in_modules.building`, an array of `{"module", "count"}`.
 - **The item that comes next** in it.
 - **The next milestone** that is not cleared.
 - **How many design rules there are**, plus available tags, scoped rule count, and `--titles` / `--tag` / `--for <path>` cues when a rule set is tagged, scoped, or larger than 12.

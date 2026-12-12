@@ -266,38 +266,20 @@
         ring(done, cps.length, LANE_RING), h("span", { class: "lane-mod-name" }, PMO.ticks(m.title)), icon("chevron", { cls: "mod-drill-arrow" })),
       h("span", { class: "lane-mod-sub", text: fraction(done, cps.length) })), openFirst(cps), false);
   }
+  // pmo orders the checkpoints of the project once, and the command line reads the same order: seq is the step of an
+  // open checkpoint, by its waits and by the road of its module, and an open one without it waits in a cycle.
   function sequence(cps) {
-    const pending = new Map(cps.filter(isOpen).map((cp) => [cp, 0])), downstream = new Map(), steps = [];
-    pending.forEach((_, cp) => {
-      const deps = upstreamOpenCps(cp).filter((dst) => pending.has(dst));
-      pending.set(cp, deps.length);
-      deps.forEach((dst) => {
-        if (!downstream.has(dst)) { downstream.set(dst, []); }
-        downstream.get(dst).push(cp);
-      });
-    });
-    let batch = [...pending.keys()].filter((cp) => pending.get(cp) === 0);
-    while (batch.length) {
-      steps.push(batch);
-      batch.forEach((cp) => pending.delete(cp));
-      const next = [];
-      batch.forEach((cp) => (downstream.get(cp) || []).forEach((src) => {
-        if (!pending.has(src)) { return; }
-        const left = pending.get(src) - 1;
-        pending.set(src, left);
-        if (!left) { next.push(src); }
-      }));
-      batch = next.toSorted((a, b) => a.pos - b.pos);
-    }
-    return { steps, unresolved: [...pending.keys()] };
+    const open = cps.filter(isOpen), steps = [...new Set(open.map((cp) => cp.seq).filter(Boolean))].toSorted((a, b) => a - b);
+    return { steps: steps.map((n) => ({ n, cps: open.filter((cp) => cp.seq === n).toSorted((a, b) => a.pos - b.pos) })),
+      unresolved: open.filter((cp) => !cp.seq) };
   }
   function stepLane(title, sub, cps) {
     return cps.length ? lane(h("div", { class: "lane-mod" }, h("span", { class: "step-label", text: title }), h("span", { class: "step-sub", text: sub })), cps, true) : null;
   }
   function sequenceLanes(cps) {
     const { steps, unresolved } = sequence(cps), done = cps.filter((c) => isClosed(c.status));
-    return steps.map((batch, i) => stepLane(t("road.step", "Step {n}", { n: i + 1 }),
-      i ? t("road.after_step", "After step {n}", { n: i }) : t("road.no_open_waits", "No open waits"), batch))
+    return steps.map(({ n, cps: batch }) => stepLane(t("road.step", "Step {n}", { n }),
+      n > 1 ? t("road.after_step", "After step {n}", { n: n - 1 }) : t("road.no_open_waits", "No open waits"), batch))
       .concat(stepLane(t("road.unresolved_waits", "Unresolved waits"), "", unresolved),
         stepLane(t("fact.verified", "Verified"), t("road.verified", "{n} verified", { n: done.length }), done));
   }

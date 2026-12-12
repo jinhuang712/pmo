@@ -82,6 +82,7 @@ type pageItem struct {
 	Status   string     `json:"status"`
 	From     string     `json:"from"`
 	Phase    string     `json:"phase,omitempty"` // of a checkpoint
+	Seq      int        `json:"seq,omitempty"`   // the step of an open checkpoint on the one road of the project, as Sequence gives it
 	Proof    string     `json:"proof"`
 	Note     string     `json:"note,omitempty"`
 	Priority string     `json:"priority"`
@@ -193,7 +194,7 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 		DesignBase: x.DesignBases(), PrototypeDir: x.PrototypeDir(),
 	}
 	road := newRoad(p, rows, links)
-	edges := road.pageEdges(links)
+	edges, seq := road.pageEdges(links), road.stepsOf(rows)
 	album, folders := &album{dir: in.Dir, shown: map[string]string{}}, foldersOf(rows)
 	d.Pictures = album.shown
 	for _, r := range rows {
@@ -204,7 +205,7 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 			Pictures: album.inBody(bodies[r.ID], folders[r.ID]),
 		}
 		if r.Kind == p.CheckpointKind() {
-			it.Phase = road.phase(r)
+			it.Phase, it.Seq = road.phase(r), seq[r.ID]
 		}
 		d.Items = append(d.Items, it)
 	}

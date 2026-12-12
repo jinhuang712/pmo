@@ -160,18 +160,11 @@ func (c *call) tree() error {
 	var tags, kinds stringList
 	var countOnly, titlesOnly bool
 	var o cutOptions
-	c.flags()
-	c.cutFlags(&o.whole, &o.page)
-	c.fs.Var(&tags, "tag", "keep items with this tag; the flag may repeat")
-	c.fs.Var(&kinds, "kind", "the same as a kind named as a word; a comma separates several")
-	c.fs.StringVar(&q.For, "for", "", "keep items matching this path prefix (plus global items)")
-	c.fs.StringVar(&q.In, "in", "", "print only this item and what is under it")
-	c.fs.StringVar(&q.In, "module", "", "the same as --in")
-	c.fs.StringVar(&q.In, "under", "", "the same as --in")
-	c.fs.BoolVar(&q.Open, "open", false, "keep the items that are not done and not put away")
+	var by string
+	c.treeFlags(&q, &tags, &kinds, &o)
+	c.fs.StringVar(&by, "by", "", "with the kind checkpoint: module, the outline, or sequence, every checkpoint in one order with now and next")
 	c.fs.BoolVar(&countOnly, "count", false, "print only the count of matched items")
 	c.fs.BoolVar(&titlesOnly, "titles", false, "print only titles and IDs without summaries")
-	c.fs.BoolVar(&q.Full, "full", false, "print the body of each item too")
 	pos, err := c.parse()
 	if err != nil {
 		return err
@@ -191,12 +184,31 @@ func (c *call) tree() error {
 	if err != nil {
 		return err
 	}
+	if seq, err := c.wantsSequence(by, q, tags, mode); err != nil {
+		return err
+	} else if seq {
+		return c.writeSequence(q, mode, o)
+	}
 	q.Tags = tags
 	t, err := c.engine().Tree(q)
 	if err != nil {
 		return err
 	}
 	return c.writeTree(q, t, mode, o)
+}
+
+// treeFlags are the flags of a tree that choose its items.
+func (c *call) treeFlags(q *engine.TreeRequest, tags, kinds *stringList, o *cutOptions) {
+	c.flags()
+	c.cutFlags(&o.whole, &o.page)
+	c.fs.Var(tags, "tag", "keep items with this tag; the flag may repeat")
+	c.fs.Var(kinds, "kind", "the same as a kind named as a word; a comma separates several")
+	c.fs.StringVar(&q.For, "for", "", "keep items matching this path prefix (plus global items)")
+	c.fs.StringVar(&q.In, "in", "", "print only this item and what is under it")
+	c.fs.StringVar(&q.In, "module", "", "the same as --in")
+	c.fs.StringVar(&q.In, "under", "", "the same as --in")
+	c.fs.BoolVar(&q.Open, "open", false, "keep the items that are not done and not put away")
+	c.fs.BoolVar(&q.Full, "full", false, "print the body of each item too")
 }
 
 func (c *call) writeTree(q engine.TreeRequest, t *engine.Tree, mode granularity, o cutOptions) error {

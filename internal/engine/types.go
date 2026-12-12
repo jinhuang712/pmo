@@ -33,6 +33,8 @@ type (
 	Hit = views.Hit
 	// Work is how far the work of a checkpoint is.
 	Work = views.Work
+	// Stop is one checkpoint on the one road of a project.
+	Stop = views.Stop
 	// Board is the items by stage.
 	Board = views.Board
 	// Summary is where the project stands.

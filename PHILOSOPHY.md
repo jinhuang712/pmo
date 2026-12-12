@@ -10,241 +10,241 @@
 <a id="philosophy-eight-failures"></a>
 ## Eight failures of complex AI builds
 
-Writing context down is easy — a chat window and a few Markdown files are far simpler than `pmo`.
+Writing context down is easy. A chat window and a few Markdown files are far simpler than `pmo`.
 
-If a build fits in one window or lasts a few days, `pmo` adds more structure than it saves. `pmo` earns its keep only on **complex, long-running builds** where two failure modes compound silently across sessions and branches:
+If a build fits in one window or lasts a few days, `pmo` adds more structure than it saves. It pays off only on **complex builds that run for a long time**. There, two kinds of failure feed each other, unseen, across sessions and branches:
 
 ![Eight failures of complex AI builds split across context and management](assets/eight-failures.svg)
 
-- **Context failures (why Markdown + chat breaks)**:
+- **Failures of context: why Markdown and chat break**
   - **Rot**: renames and restructures leave dead links, broken anchors and stale notes behind.
-  - **Misinformation**: the same fact is hand-copied into multiple docs that drift apart and feed fresh agents false authority.
-  - **Bloat**: context docs swell until loading them fills the window and degrades reasoning.
-  - **Laziness**: while a session's context is hot, agents have little incentive to write decisions or left-over findings down — memory disappears quietly, and because AI produces far more than humans can read file by file, losses go unnoticed until regressions surface.
-- **Management failures (why scaling agents breaks)**:
-  - **Drift**: amnesiac sessions miss earlier rules or rejected options and wander off-spec or rework settled choices.
-  - **Hallucination**: fast agents announce work is complete (`claimed`) without proof or regression gates (`eval`).
-  - **Collision**: parallel agents and branches edit shared roadmaps and trigger git merge conflicts.
-  - **Opacity**: high-volume AI output leaves humans blind to true readiness and unaware of decisions waiting on their judgement.
+  - **Misinformation**: the same fact is copied by hand into several docs. The copies drift apart, and a fresh agent trusts a wrong one as if it were true.
+  - **Bloat**: context docs grow until loading them fills the window and the agent reasons worse.
+  - **Laziness**: while a session's context is hot, an agent has little reason to write down decisions or the findings it left over. The memory is lost quietly. AI writes far more than people can read file by file, so the loss goes unseen until something regresses.
+- **Failures of management: why more agents break**
+  - **Drift**: a session that remembers nothing misses earlier rules or rejected options. It wanders from the spec or reopens settled choices.
+  - **Hallucination**: a fast agent says work is done (`claimed`) with no proof and no gate against regressions (`eval`).
+  - **Collision**: parallel agents and branches edit the same roadmap and hit merge conflicts in git.
+  - **Opacity**: so much AI output leaves people unable to see what is really ready, or which decisions wait on their judgement.
 
-> Solving context alone (notes or search over files) still leaves **Drift**, **Hallucination**, **Collision** and **Opacity** unsolved. Solving management alone (traditional trackers) splits the plan from git and cuts off AI agents. `pmo` unifies both in one repository file.
+> Solving context alone, with notes or a search over files, still leaves **Drift**, **Hallucination**, **Collision** and **Opacity**. Solving management alone, with a traditional tracker, splits the plan from git and shuts AI agents out. `pmo` solves both in one file of the repository.
 
 <a id="philosophy-beyond-markdown"></a>
-## What Markdown cannot do — and how large open-source projects survive
+## What Markdown cannot do, and how large open-source projects survive
 
-Plain Markdown is a great view and a poor database. Five or ten small docs work fine; at scale, plain text files lack six structural primitives:
+Plain Markdown is a good view and a poor database. Five or ten small docs work fine. At scale, plain text files lack six things that a store needs:
 
-### Six things plain Markdown structurally cannot do
+### Six things plain Markdown cannot do
 
-| Primitive | What fails in plain Markdown | What `pmo` gives you |
+| What a store needs | What fails in plain Markdown | What `pmo` gives you |
 |---|---|---|
-| **Stable identity** | File names, headings and `1.4` numbers break links whenever things move | Immutable IDs plus `was` aliases; `rename`, `merge` and `order` rewrite every `[[id]]` reference |
-| **Typed graph queries** | Text has no typed edges — finding blockers or affected rules needs brute-force scanning | 12 bidirectional link types answered in milliseconds by `summary`, `tree`, `list`, `show` and `find` |
-| **Schema & invariants** | Nothing stops untested claims, conflicting deliveries or missing proof | Invalid structures fail on write; `pmo check` surfaces missing `proof`, unmet evals and broken `#anchors` |
-| **Derived truth** | Progress tables, phases and summary counts drift across hand-edited copies | Store each fact once; phases, generated docs and the dashboard are computed from it |
-| **Item- & field-level merge** | Two branches editing the same Markdown checklist or plan file hit line conflicts | Fractional ranks and custom git drivers merge parallel items, docs and `.gitattributes` cleanly |
-| **Split human & agent UI** | One Markdown file is too verbose for agent context and too flat for human oversight | Terse atomic CLI commands for agents; one self-contained offline HTML dashboard for humans |
+| **Names that last** | File names, headings and numbers such as `1.4` break links whenever things move | IDs that never change, plus `was` aliases; `rename`, `merge` and `order` rewrite every `[[id]]` reference |
+| **Questions over typed links** | Text has no typed links, so finding blockers or the rules a change touches means scanning everything | 12 kinds of link, each read from both ends, answered in milliseconds by `summary`, `tree`, `list`, `show` and `find` |
+| **Rules the store keeps** | Nothing stops untested claims, an item delivered twice, or missing proof | A broken structure fails when it is written; `pmo check` names missing `proof`, unmet evals and broken `#anchors` |
+| **Facts worked out, not copied** | Progress tables, phases and counts drift across copies edited by hand | Each fact is stored once; phases, generated docs and the dashboard are computed from it |
+| **Merge by item and by field** | Two branches that edit the same Markdown checklist or plan file hit line conflicts | Fractional ranks and pmo's own git drivers merge parallel items, docs and `.gitattributes` cleanly |
+| **One face for people, one for agents** | One Markdown file is too long for an agent's context and too flat for a person to oversee | Short commands that each do one thing, for agents; one offline HTML dashboard in a single file, for people |
 
-### How large open-source projects actually survive complexity
+### How large open-source projects cope
 
-No major open-source project manages real scale with a few loose Markdown files. They survive by pairing external trackers or structured metadata with **dozens of human maintainers acting as living memory and manual glue**:
+No large open-source project runs at real scale on a few loose Markdown files. They pair outside trackers or structured metadata with **dozens of maintainers, who act as the memory and do the linking by hand**:
 
-| Project | How work and memory are kept | What prevents rot and drift |
+| Project | How work and memory are kept | What holds off rot and drift |
 |---|---|---|
-| **Rust** | RFC repo + GitHub tracking issues + `triagebot` and `bors` automation | Dedicated triage teams and core leads maintaining tags, states and historical context |
-| **Kubernetes** | Enhancement Proposals with structured `kep.yaml` metadata + GitHub issues + CI grids | A multi-dozen-person **Release Team** per cycle chasing status, tests and docs by hand |
-| **Go / Python** | Formal Proposals / PEPs + issue trackers and milestones + strict code review | Core maintainers who carry years of rejected options in their heads |
-| **Linux / Chromium** | Mailing lists or dedicated issue trackers + subsystem maintainer trees + custom bots | Hierarchical human maintainers and dedicated tooling teams keeping bugs linked to commits |
+| **Rust** | An RFC repository, tracking issues on GitHub, and the `triagebot` and `bors` bots | Triage teams and core leads who keep tags, states and history up to date |
+| **Kubernetes** | Enhancement proposals with structured `kep.yaml` metadata, GitHub issues and CI grids | A **release team** of dozens of people each cycle, chasing status, tests and docs by hand |
+| **Go / Python** | Formal proposals or PEPs, issue trackers with milestones, and strict code review | Core maintainers who carry years of rejected options in their heads |
+| **Linux / Chromium** | Mailing lists or their own issue trackers, a tree for each subsystem's maintainers, and custom bots | Layers of maintainers, and tooling teams that keep bugs linked to commits |
 
-Notice two lessons:
+Two lessons:
 
-- Even large open-source projects outgrew plain Markdown (`kep.yaml`, external issue trackers, sync bots).
-- Their real defense against rot, drift and laziness is **dozens of human maintainers** triaging daily and remembering five-year-old trade-offs.
+- Even large open-source projects outgrew plain Markdown: `kep.yaml`, outside issue trackers, sync bots.
+- What really holds off rot, drift and laziness is **dozens of maintainers**, who triage every day and remember trade-offs from five years ago.
 
-> One builder or a small team working with parallel AI agents has **no 30-person release team**, and scattered web issue threads cut agents off from the git repository. `pmo` compresses that anti-rot, anti-drift machinery into one git-native file inside the repo.
+> One builder, or a small team with parallel AI agents, has **no release team of 30**. Issue threads on the web also keep agents away from the git repository. `pmo` puts that work against rot and drift into one file inside the repository, kept in git.
 
 <a id="philosophy-why-scrum-broke"></a>
 ## Why traditional agile and scrum-master style do not fit the AI era
 
-Traditional agile development and scrum-master-style project management were built for an earlier bottleneck: slow human coding hours and multi-person alignment.
+Traditional agile development and scrum-master-style project management were built for an older bottleneck: people coded slowly, and many people had to agree.
 
 Five assumptions sat underneath them:
 
-- **Coding is the bottleneck** — so teams estimate story points, split tickets up front and track velocity.
-- **The worker remembers** — context and past trade-offs live in human heads across weeks.
-- **A two-week time-box aligns the team** — planning, standups and retrospectives synchronise memory.
-- **Plans can live outside git** — a hosted web app sits apart from the code, bridged by manual links.
-- **Schedule slip is the main risk** — not a fast worker drifting off-spec or calling untested work done.
+- **Coding is the bottleneck**, so teams estimate story points, split tickets up front and track velocity.
+- **The worker remembers**: context and past trade-offs live in people's heads for weeks.
+- **A two-week time-box aligns the team**: planning, standups and retrospectives keep everyone's memory in step.
+- **Plans can live outside git**: a hosted web app sits apart from the code, joined to it by links made by hand.
+- **Schedule slip is the main risk**, not a fast worker that drifts from the spec or calls untested work done.
 
-With AI agents, every one of those assumptions flips:
+With AI agents, every one of those assumptions turns around:
 
-- **Human attention, intent, taste and verification** are now the scarce resources, not typing code.
-- **Two-week sprints and story points become dead weight** when an iteration finishes in an hour.
-- **Browser ticket queues cut agents off** from the repository where the work actually happens.
+- **Human attention, intent, taste and checking** are now what is scarce, not typing code.
+- **Two-week sprints and story points become dead weight** when an iteration takes an hour.
+- **Ticket queues in a browser keep agents away** from the repository, where the work happens.
 
-The agile spirit — small steps, working software, fast feedback, transparency — still holds.
+The spirit of agile still holds: small steps, working software, fast feedback and openness.
 
-The heavy ceremony built around human capacity planning does not.
+The heavy ceremony built around planning people's capacity does not.
 
 <a id="philosophy-humans-and-agents"></a>
 ## Humans and agents are two different species
 
-Humans and AI agents are not a faster and a slower version of the same worker — their strengths and limits are almost inverted:
+Humans and AI agents are not a fast and a slow version of the same worker. Their strengths and limits are almost opposite:
 
 | | AI agent | Human |
 |---|---|---|
-| **Speed and scale** | Fast, parallel, tireless | Slow, serial, easily fatigued |
-| **Memory** | Amnesiac between sessions; degrades on noisy context | Vast tacit memory of domain and users; tiny working memory |
-| **Sparks and timing** | Captures a rough note in seconds and waits cleanly | Ideas strike out of order and vanish if not caught |
-| **Purpose and taste** | No long-term vision, user empathy or pain from tech debt | Source of imagination, taste and product judgement |
-| **Accountability** | Cannot bear responsibility; prone to untested claims | Bears final responsibility for what ships |
-| **Routine consistency** | Zero resistance to keeping links, states and checks synced | Hates administrative tax; forgets details across files |
+| **Speed and scale** | Fast, parallel, tireless | Slow, serial, easily tired |
+| **Memory** | Remembers nothing between sessions; reasons worse on noisy context | Vast tacit memory of the domain and the users; tiny working memory |
+| **Sparks and timing** | Writes down a rough note in seconds, and it keeps until it is wanted | Ideas strike out of order and vanish if not caught |
+| **Purpose and taste** | No long-term vision, no feel for users, no pain from tech debt | Source of imagination, taste and product judgement |
+| **Accountability** | Cannot bear responsibility; apt to claim work it has not tested | Bears final responsibility for what ships |
+| **Routine consistency** | Never minds keeping links, states and checks in step | Hates admin work; forgets details across files |
 
 - **Human**: holds direction, taste, boundaries and final accountability.
-- **Agent**: absorbs speed, parallel execution and mechanical consistency.
+- **Agent**: takes on speed, parallel work and mechanical consistency.
 
 <a id="philosophy-five-bridges"></a>
 ## Five bridges
 
-Project management in the AI era is not a ticket queue — it is five bridges between two different species:
+Project management in the AI era is not a ticket queue. It is five bridges between two different species:
 
-- **Living memory across amnesia**: store the *what* (road), *why* (decisions), *rules* (designs) and *looks* (screens) so every fresh agent loads full context instead of guessing from vanished chats.
-- **A home for fleeting sparks**: capture passing thoughts as `idea` items in seconds without derailing today's work, ready for any future agent to pick up and build.
-- **Proof across confident illusion**: split `claimed` ("agent says done") from `verified` ("named test, eval or review proved it") so a person can own the outcome without reading every line.
-- **Two faces of one truth**: short, quiet CLI answers for agents (where model scratchpad `note`s and `pmo inbox` live) and a visual, zero-form read-only dashboard for humans, with decisions and follow-ups handled strictly in agent–human conversation.
-- **Parallel work, serial attention**: agents merge item by item through git while only blockers, halts and open decisions surface to the human.
+- **Memory that outlasts forgetting**: store the *what* (the road), the *why* (decisions), the *rules* (designs) and the *looks* (screens). Every fresh agent then loads the whole context instead of guessing from chats that are gone.
+- **A home for passing ideas**: catch a passing thought as an `idea` item in seconds, without breaking off today's work. Any later agent can pick it up and build it.
+- **Proof against confident claims**: `claimed` ("the agent says it is done") is kept apart from `verified` ("a named test, eval or review proved it"). A person can then own the outcome without reading every line.
+- **Two faces of one truth**: agents get short, quiet answers from the CLI, where the model's scratch `note`s and `pmo inbox` live. People get a read-only dashboard that shows the work and asks them to fill in nothing. Decisions and follow-ups are handled only in conversation between agent and person.
+- **Parallel work, serial attention**: agents merge item by item through git, and only blockers, halts and open decisions reach the person.
 
 <a id="philosophy-how-it-runs"></a>
 ## How it runs
 
-Three orthogonal views describe how an AI-native store runs day to day:
+Three views, each apart from the others, show how a store runs from day to day:
 
 - **Structure**: what objects exist and how they link.
 - **State**: how work crosses the proof gate.
-- **Rhythm**: how humans and agents interact without sprints.
+- **Rhythm**: how humans and agents work together without sprints.
 
 <a id="philosophy-topology"></a>
-### Object topology
+### Items and how they link
 
 ![Living memory and links](assets/topology.svg)
 
-- **Living memory**: `decision` (why and rejected), `design` (global rules), `story` (user journeys covering features, screens and objectives) and layered/connected `screen` items (`screen`, `part`, `menu`, `state`, linked with `leads-to` / `used-in` and carrying `prototype`, `built` or `exploration` attachments).
-- **Road and features**: up to three-level feature trees, one-level checkpoints, milestones and releases.
-- **Work and problems**: `bug`, `task` and `issue` (split into `discussion` for humans and `todo` for agents).
-- **Truth and quality**: `objective`, numeric/verdict `eval` checks and reusable semantic `taskset` checklists (explicit `must-pass` or standing by `on` kind and `scope`).
-- **Outside docs**: Markdown files citing items by stable `[[id]]`.
+- **Living memory**: `decision` (the why, and what was rejected), `design` (rules for all work), `story` (user journeys that cover features, screens and objectives) and `screen` items. Screens nest as `screen`, `part`, `menu` and `state`, link with `leads-to` and `used-in`, and carry files marked `prototype`, `built` or `exploration`.
+- **Road and features**: feature trees up to three levels deep, checkpoints of one level, milestones and releases.
+- **Work and problems**: `bug`, `task` and `issue`. An issue is a `discussion` for people or a `todo` for agents.
+- **Truth and quality**: `objective`; `eval` checks that hold a number or a verdict; and `taskset` checklists that are judged by meaning and can be reused. A taskset is required by a `must-pass` link, or stands over a kind through `on` and `scope`.
+- **Outside docs**: Markdown files that cite items by their stable `[[id]]`.
 
 <a id="philosophy-lifecycle"></a>
 ### Lifecycle and proof gate
 
 ![Item lifecycle and proof gate](assets/lifecycle.svg)
 
-- **Main line**: `idea` → `agreed` → `specced` (human) → `building` → `claimed` (agent) → **`proof + eval + taskset` gate** → `verified`.
-- **Side states**: `on-hold`, `halted` (must link `blocks`), `not-planned` (keeps reason so fresh agents never re-propose it) and `archived`.
-- **Breaker signals**: `halted` items without open blockers, broken `scope` paths and `missed` evals surface first in `summary` and `inbox`; `verified` items and checkpoints also surface unpassed `must-pass` or standing `taskset`s.
-- **Derived checkpoint phase**: `planning` → `implementation` → `testing` → `delivery` → `delivered`, computed from work and never hand-reported.
+- **Main line**: `idea` → `agreed` → `specced` (by a person) → `building` → `claimed` (by an agent) → the gate of **`proof`, `eval` and `taskset`** → `verified`.
+- **Side states**: `on-hold`; `halted`, which must have a `blocks` link; `not-planned`, which keeps its reason so that a fresh agent never proposes it again; and `archived`.
+- **Breaker signals**: a `halted` item with no open blocker, a broken `scope` path and a `missed` eval come first in `summary` and `inbox`. A `verified` item or checkpoint also shows any `must-pass` or standing `taskset` it has not passed.
+- **The phase of a checkpoint**: `planning` → `implementation` → `testing` → `delivery` → `delivered`. It is computed from the work and never reported by hand.
 
 <a id="philosophy-loops"></a>
-### Five async loops
+### Five loops, each at its own pace
 
 ![Five asynchronous micro-loops](assets/loops.svg)
 
-No two-week sprints and no daily standups — five independent loops run at their own cadence:
+No two-week sprints and no daily standups. Five loops run apart from each other, each at its own pace:
 
-- **Spark** (`seconds`): catch a passing thought as an `idea` and return straight to current work.
-- **Decide** (`minutes`): glance at red blockers, open discussions and 1-of-3 screens; pick direction in plain words.
-- **Hydrate** (`ms`): fresh agent loads all design rules and queries only the exact item and decisions it needs.
-- **Parallel & merge** (`continuous`): branches build in parallel and merge field by field in git; only same-field clashes ask.
-- **Check & sync** (`every commit`): hard corruption refuses; missing proof or stale docs raise a gentle reminder.
+- **Spark** (`seconds`): catch a passing thought as an `idea`, and go straight back to the work at hand.
+- **Decide** (`minutes`): glance at red blockers, open discussions and screens drawn as three options, and pick a direction in plain words.
+- **Hydrate** (`ms`): a fresh agent loads every design rule, and asks only for the item and the decisions it needs.
+- **Parallel & merge** (`continuous`): branches are built in parallel and merge field by field in git. Only a clash on the same field asks a person.
+- **Check & sync** (`every commit`): a broken store is refused; missing proof or a stale doc brings a gentle reminder.
 
 <a id="philosophy-three-layers"></a>
-## Three layers, one durable window
+## Three layers, and the window that lasts
 
 ![Three internal layers and two agent-facing windows across compaction](assets/three-windows.svg)
 
-`pmo` separates into three layers and two agent-facing windows, plus one minimal half-window:
+`pmo` has three layers. Two of them are windows that face the agent, and hooks make a small half-window:
 
-| Layer | Role | Window lifetime |
+| Layer | What it does | How long it lasts |
 |---|---|---|
-| **Skill (`SKILL.md`)** | Cold-start kickstart (`pmo summary`, `pmo help`) | Ephemeral — lost on context compaction and skipped without plugin install |
-| **CLI (`pmo`)** | Continuous dialogue window & atomic mutations | Durable — survives compactions, model switches and every shell session |
-| **Engine & Store** | Fact core (`project.pmo`), validation, merge drivers, docs and offline dashboard | Permanent — versioned in git |
+| **Skill (`SKILL.md`)** | Starts an agent cold (`pmo summary`, `pmo help`) | Briefly: lost when the context is compacted, and absent when the plugin is not installed |
+| **CLI (`pmo`)** | The window an agent keeps talking through, and changes made one command at a time | It lasts: through compactions, changes of model and every shell session |
+| **Engine and store** | The facts (`project.pmo`), the checks, the merge drivers, the docs and the offline dashboard | For good: kept in git |
 
-Because single-turn instructions decay in long sessions and disappear on compaction, durable behavioral calibration belongs on CLI `stderr` as at most one context-matched `pmo: hint:` line per action while keeping `stdout` and `--json` clean (pmo keeps reminding agents, and a skill only starts them (`cli-is-the-continuous-window`)). At closeout moments (`claimed`, `verified`, or checkpoint `delivery`), `pmo` pairs mechanical `proof` and `eval` checks with non-blocking reminders for attached or standing semantic `taskset`s (A taskset can be required to pass before an item closes (`taskset-gates-and-standing-checks`)).
+Instructions given once fade in a long session and vanish when it is compacted. So the reminders that keep an agent on course come from the CLI on `stderr`: at most one `pmo: hint:` line for each command, matched to what it did, while `stdout` and `--json` stay clean (pmo keeps reminding agents, and a skill only starts them (`cli-is-the-continuous-window`)). When work closes (`claimed`, `verified`, or a checkpoint in `delivery`), `pmo` checks `proof` and `eval` mechanically. It also reminds the agent, without blocking, of any `taskset` linked to the item or standing over its kind, whose checks only a model or a person can judge (A taskset can be required to pass before an item closes (`taskset-gates-and-standing-checks`)).
 
-> **Note on hooks (half-window):** `pmo init` keeps only `post-merge` and `post-rewrite` strictly for mechanical doc sync — never as a workflow policeman.
+> **Note on hooks (the half-window):** `pmo init` installs only `post-merge` and `post-rewrite`, and only to write the docs again after git changes history. They never police the workflow.
 
 <a id="philosophy-harness-and-autonomy"></a>
 ## Model, harness and bounded autonomous loops
 
-An **agent harness** is the runtime shell wrapped around a stateless model: the tool-execution loop, context-window compaction, filesystem sandboxing, permission gates, verification hooks and subagent scheduling. Coding tools and autonomous runners are harnesses; `pmo` is not.
+An **agent harness** is the program that runs around a model, which keeps no state of its own. The harness runs the loop of tool calls, compacts the context window, sandboxes the file system, asks for permissions, runs checks through hooks and schedules subagents. Coding tools and autonomous runners are harnesses; `pmo` is not.
 
 ![Model, agent harness and pmo project ledger stack](assets/stack-layers.svg)
 
 | Layer | Role | Examples | Lifetime | Question it answers |
 |---|---|---|---|---|
-| **Model** | Stateless reasoning and generation | Gemini, Claude, GPT | Single turn | How should I think through or write this step? |
-| **Harness** | Runtime control loop and guardrails | Antigravity, Claude Code, Codex, CI loops | One session or run (tool-specific) | How do tools, context, retries and checks execute? |
-| **Project ledger (`pmo`)** | Repo-native state and anti-entropy layer | `project.pmo`, CLI, offline dashboard | Whole project (in git, harness-agnostic) | What are we building, why, under what rules and what is proved done? |
+| **Model** | Reasons and writes, and keeps no state | Gemini, Claude, GPT | One turn | How should I think through or write this step? |
+| **Harness** | Runs the loop and its guardrails | Antigravity, Claude Code, Codex, CI loops | One session or run, as the tool decides | How are tools, context, retries and checks run? |
+| **Project ledger (`pmo`)** | Keeps the state of the project in the repository, and keeps it from decaying | `project.pmo`, CLI, offline dashboard | The whole project, in git, whatever the harness | What are we building, why, under what rules, and what is proved done? |
 
-> A harness makes an agent run reliably inside a session. `pmo` keeps a complex project from drifting across dozens of sessions, models and harnesses. Because `project.pmo` lives in git and speaks through a quiet CLI rather than harness-specific hooks, switching harnesses or models loses zero project memory.
+> A harness makes an agent run reliably within a session. `pmo` keeps a complex project from drifting across dozens of sessions, models and harnesses. `project.pmo` lives in git and speaks through a quiet CLI, not through the hooks of one harness, so a change of harness or model loses none of the project's memory.
 
-### Two-stage bounded autonomous loops
+### Autonomous loops in two stages, within bounds
 
 ![Two-stage bounded autonomous loop with human charter and circuit breakers](assets/autonomous-loop.svg)
 
-Pair a loop-driving harness with `pmo` and autonomy scales in two stages without collapsing into drift or reward hacking:
+Pair `pmo` with a harness that drives a loop, and autonomy grows in two stages without sliding into drift or reward hacking:
 
-- **Stage 1 — Execute an agreed roadmap**: the human settles goals, `design` rules, `eval` gates and an autonomy budget up front; the agent reads scoped rules (`--for <path>`), decides engineering details, writes code and tests, records `proof` and logs side findings into the unplanned queue (`pmo add issue` / `bug` / `idea`) without losing focus.
-- **Stage 2 — Self-extract and roll forward**: after closing a checkpoint, the agent reviews `pmo list --unplanned` and `pmo check`, groups in-bounds bugs or technical debt into the next checkpoint, records engineering `decision`s and starts the next cycle — while leaving out-of-scope product proposals for human review.
+- **Stage 1, carry out an agreed roadmap**: before work starts, the human settles the goals, the `design` rules, the `eval` gates and how far the agent may go on its own, its autonomy budget. The agent reads the rules for its paths (`--for <path>`), decides the engineering details, writes code and tests, and records `proof`. It logs side findings as unplanned items (`pmo add issue`, `bug` or `idea`) and keeps its focus.
+- **Stage 2, find the next work and roll forward**: after it closes a checkpoint, the agent reviews `pmo list --unplanned` and `pmo check`. It groups bugs and technical debt that lie within bounds into the next checkpoint, records engineering `decision`s and starts the next cycle. Product proposals outside the bounds it leaves for the human to review.
 
-### Human accountability vs agent autonomy
+### What the human owns and what the agent owns
 
-| Phase | Human owns (low-frequency, high-leverage) | Agent owns (high-frequency, continuous) | `pmo` primitives |
+| Phase | The human owns (seldom, with large effect) | The agent owns (often, without pause) | `pmo` commands and kinds |
 |---|---|---|---|
-| **0. Charter & budget** | Vision, acceptance gates, rules and autonomy ceiling (e.g. target checkpoint) | Turning intent into a linked store and flagging missing gates or contradictions | `objective`, `eval`, `design`, `decision`, `checkpoint` |
-| **1. Roadmap execution** | Hands-off unless a circuit breaker fires | Scoped rule lookup, implementation choices, tests, `proof` and frictionless side capture | `list --for`, `set verified --proof`, `add bug/issue/idea` |
-| **2. Self-extraction & rolling** | Async review of blockers, proposals and key trade-offs | Triaging `unplanned` debt/bugs inside agreed scope into the next checkpoint | `list --unplanned`, `check`, `inbox`, `note` |
+| **0. Charter and budget** | The vision, the gates for acceptance, the rules, and how far autonomy goes (such as a target checkpoint) | Turning intent into linked items, and pointing out missing gates or contradictions | `objective`, `eval`, `design`, `decision`, `checkpoint` |
+| **1. Carrying out the roadmap** | Stays out unless a circuit breaker trips | Looking up the rules in scope, choosing how to build, tests, `proof`, and catching side findings without losing the thread | `list --for`, `set verified --proof`, `add bug/issue/idea` |
+| **2. Finding the next work** | Reviews blockers, proposals and key trade-offs when it suits them | Sorting `unplanned` debt and bugs within the agreed scope into the next checkpoint | `list --unplanned`, `check`, `inbox`, `note` |
 
-Four responsibilities stay strictly human even in Stage 2:
+Four responsibilities stay with the human even in Stage 2:
 
-- **Direction and scope**: agents may capture `idea` or `discussion` items, never self-approve product pivots or new core `objective`s.
-- **Rules and evals**: agents may propose changes to `design` rules or `eval` targets, never weaken a gate to pass it (preventing reward hacking).
-- **Taste and kill**: humans judge UX feel, mark items `not-planned` with reasons and stop branches that are over-engineered or off-track.
-- **Release and accountability**: humans own tags, pushes and external commitments — verifying `proof`, `eval` and `pmo inbox` instead of micromanaging every diff ([Claimed work is not verified without proof](DESIGNS.md#claimed-is-not-verified)).
+- **Direction and scope**: an agent may write down an `idea` or a `discussion` item. It never approves a change of product direction or a new core `objective` by itself.
+- **Rules and evals**: an agent may propose a change to a `design` rule or an `eval` target. It never weakens a gate in order to pass it, which is what stops reward hacking.
+- **Taste and kill**: humans judge how the UX feels, mark items `not-planned` with a reason, and stop branches that are overbuilt or off course.
+- **Release and accountability**: humans own tags, pushes and promises made outside the project. They check `proof`, `eval` and `pmo inbox` instead of reading every diff ([Claimed work is not verified without proof](DESIGNS.md#claimed-is-not-verified)).
 
 ### Four circuit breakers
 
-A reliable autonomous loop does not run forever — it halts cleanly, attaches context as a `note` (or `halted` / `discussion`) and waits for human input via `pmo inbox` whenever it hits one of four lines:
+A reliable autonomous loop does not run forever. When it reaches one of four lines, it stops cleanly, writes what it knows in a `note` (or marks the item `halted`, or opens a `discussion`), and waits for the human through `pmo inbox`:
 
-- **Product ambiguity**: two reasonable behaviors change user-facing semantics rather than internal implementation.
-- **Guardrail conflict**: completing a task would break a `design` rule or regress an `eval`.
-- **Irreversible external action**: version bumps, release tags, remote pushes or destructive external changes.
-- **Autonomy budget reached**: the approved target checkpoint is delivered, or the loop stalls on repeated failures.
+- **Product ambiguity**: two reasonable behaviours would change what users see, not only how it is built inside.
+- **Conflict with a guardrail**: finishing a task would break a `design` rule or regress an `eval`.
+- **An outside action that cannot be undone**: a version bump, a release tag, a push, or a destructive change outside the repository.
+- **The autonomy budget is spent**: the approved target checkpoint is delivered, or the loop stalls on repeated failures.
 
 ### In practice
 
-> **Case 1 — Stage 1 in-bounds autonomy (zero interruptions):** Before a patch release, the human settles three product decisions and authorizes the agent to finish the checkpoint while deciding technical details on its own. Along the way, headless-browser tests hit a concurrency watchdog timeout, static analysis flags function complexity and `proof` audit catches a renamed test symbol. The agent adds a concurrency semaphore, extracts cohesive helpers, fixes the test reference, updates docs and passes every check without waking the human.
+> **Case 1. Stage 1 within bounds, with no interruption:** before a patch release, the human settles three product decisions and lets the agent finish the checkpoint, deciding the technical details itself. On the way, tests in a headless browser hit a watchdog timeout on concurrency, static analysis flags a function as too complex, and the `proof` audit catches a test that was renamed. The agent adds a semaphore for the concurrency, pulls out helper functions, fixes the test reference, updates the docs and passes every check without waking the human.
 
-> **Case 2 — Stage 2 boundary split:** During an indexing pass, the agent notices both a memory-allocation regression (`bug`) and a UI shortcut-palette suggestion (`idea`), capturing both as `unplanned` in one command each. After verifying the current checkpoint, it schedules and fixes the allocation regression in the next patch checkpoint with a benchmark `proof`, while leaving the new UI feature in `unplanned` with a `note` for the human.
+> **Case 2. Stage 2 at the boundary:** during an indexing pass, the agent notices a regression in memory allocation (a `bug`) and a suggestion for a shortcut palette in the UI (an `idea`). It records each as `unplanned` with one command. After it verifies the current checkpoint, it schedules the regression into the next patch checkpoint and fixes it, with a benchmark as `proof`. It leaves the new UI feature in `unplanned`, with a `note` for the human.
 
-> **Case 3 — Circuit breaker against reward hacking:** A feature pulls in a dependency that pushes binary size to 11 MB, breaking a `< 10 MB` `eval`. Instead of raising the `eval` threshold to mark itself done, the agent sets the item `halted`, attaches a `note` comparing a slim 200-line hand-written implementation against relaxing the ceiling, and pauses for a one-line answer in `pmo inbox`.
+> **Case 3. A circuit breaker against reward hacking:** a feature pulls in a dependency that takes the program to 11 MB and breaks an `eval` of `< 10 MB`. The agent does not raise the `eval` threshold to call itself done. It sets the item `halted`, attaches a `note` that weighs a slim hand-written version of 200 lines against raising the ceiling, and waits for a one-line answer through `pmo inbox`.
 
-> **Case 4 — Ten-minute daily human review:** Instead of auditing dozens of commits line by line, the human glances at the read-only offline dashboard for visual structure and asks the agent for a plain-language catch-up, trusting green `verified` checkpoints backed by real `proof` and `eval` runs while resolving paused trade-offs in conversation (never triaging model `note`s or forms inside the page).
+> **Case 4. Ten minutes of review a day:** the human does not read dozens of commits line by line. They glance at the read-only offline dashboard to see the shape of the work, and ask the agent to catch them up in plain words. They trust green `verified` checkpoints that real `proof` and `eval` runs back, and settle paused trade-offs in conversation. They never sort model `note`s or fill in forms on the page.
 
 <a id="philosophy-boundaries"></a>
 ## Hard boundaries
 
-Every refusal in [What we don't want](PROPOSAL.md#proposal-what-we-don-t-want) follows from these premises, sharpened by real projects (`gotato`, `grafical`, `broom`):
+Every refusal in [What we don't want](PROPOSAL.md#proposal-what-we-don-t-want) follows from these premises. Real projects (`gotato`, `grafical`, `broom`) sharpened them:
 
-- **One file in git, never a server**: no accounts, daemon, sync cache, SQLite blob or cross-branch dashboard aggregator (comparing branches is git's job).
-- **Project ledger, never a harness**: pmo does not drive model loops, manage sandboxes or replace your coding harness — it provides the git-native state and anti-entropy guardrails that any harness can drive safely.
-- **General primitives, never one-off migration parsers**: invest in atomic commands (`import`, `batch`, `plan`, `move`) so an agent can migrate any legacy layout.
-- **Skeleton of fields, body of prose**: store only fields a view or check uses; derive git dates, numbers and phases; keep one level of checkpoints and one delivering checkpoint per item.
-- **Audience decides what becomes a file**: write Markdown for outside readers, keep plans in the store unless opted in, and never hand-edit generated docs.
-- **Inform and remind, never police the workflow**: refuse only what corrupts the store and leave human–agent process to team rules.
-- **Minimal hooks, durable CLI**: avoid fragile git or IDE hooks for agent discipline; use one-line contextual CLI hints on `stderr` instead of relying on ephemeral skills ([pmo guides agents with one-line hints, not with skills or hooks](DESIGNS.md#cli-hints-not-hooks)).
-- **Build for real callers, not imagined ones**: no speculative error layers or abstractions for a server that does not exist.
+- **One file in git, never a server**: no accounts, no daemon, no sync cache, no SQLite blob, and no dashboard that gathers branches together. Comparing branches is git's job.
+- **A ledger of the project, never a harness**: pmo does not drive model loops, manage sandboxes or replace your coding harness. It keeps the project's state in git, with guardrails against decay, and any harness can drive it safely.
+- **General commands, never one-off migration parsers**: build small commands that each do one whole thing (`import`, `batch`, `plan`, `move`), so that an agent can move in any old layout.
+- **Skeleton of fields, body of prose**: store only the fields that a view or a check uses. Work out dates from git, and numbers and phases from the rest, instead of storing them. Keep one level of checkpoints, and one delivering checkpoint for each item.
+- **Audience decides what becomes a file**: write Markdown for outside readers, keep plans in the store unless a doc is asked for, and never edit generated docs by hand.
+- **Inform and remind, never police the workflow**: refuse only what corrupts the store, and leave how people and agents work together to the team's rules.
+- **Few hooks, a lasting CLI**: do not rely on git or IDE hooks, which break easily, to keep agents in line. Use one-line hints from the CLI on `stderr`, matched to the command, instead of skills, which are soon lost ([pmo guides agents with one-line hints, not with skills or hooks](DESIGNS.md#cli-hints-not-hooks)).
+- **Build for real callers, not imagined ones**: no error layers or abstractions built in advance for a server that does not exist.
 
 <a id="philosophy-what-follows"></a>
 ## What follows

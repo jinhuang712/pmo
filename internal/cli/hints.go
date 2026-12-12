@@ -68,7 +68,7 @@ type hintContext struct {
 	unmetTasksets  map[string][]string
 	readyCP        string
 	readyGates     []string
-	reopened       map[string]bool
+	reopened       map[string]string
 }
 
 func (c *call) emitStepHint(ch engine.Change, res any, applied engine.Applied) {
@@ -237,7 +237,7 @@ func setStepHint(p *engine.Preset, sp engine.Set, res any, ctx hintContext) (hin
 	case p.DoneStatus:
 		return verifiedStepHint(p, r, ctx)
 	default:
-		return reopenStepHint(r, ctx)
+		return reopenStepHint(r, sp, ctx)
 	}
 }
 
@@ -274,14 +274,26 @@ func verifiedStepHint(p *engine.Preset, r engine.Row, ctx hintContext) (hintEntr
 	return verifiedSetHint(p, r)
 }
 
-func reopenStepHint(r engine.Row, ctx hintContext) (hintEntry, bool) {
-	if !ctx.reopened[r.ID] {
+// reopenStepHint asks for the reason when claimed or verified work is sent back and the same command gives none, so
+// that the next session finds why the attempt failed. It never refuses the change.
+func reopenStepHint(r engine.Row, sp engine.Set, ctx hintContext) (hintEntry, bool) {
+	from, ok := ctx.reopened[r.ID]
+	if !ok {
 		return hintEntry{}, false
 	}
-	return hintEntry{
-		kind: hintReopen,
-		text: `reopened verified item (old proof cleared) — re-verify and check linked evals when done`,
-	}, true
+	cleared, then := "", "re-claim and verify with proof when done"
+	if from != "claimed" {
+		cleared, then = " (old proof cleared)", "re-verify and check linked evals when done"
+	}
+	text := fmt.Sprintf("reopened %s item%s — %s", from, cleared, then)
+	if !givesNote(sp.Fields) {
+		text = fmt.Sprintf(`reopened %s item%s — say why it went back with pmo set %s note="<why>"; %s`, from, cleared, r.ID, then)
+	}
+	return hintEntry{kind: hintReopen, text: text}, true
+}
+
+func givesNote(fields []engine.Field) bool {
+	return slices.ContainsFunc(fields, func(f engine.Field) bool { return f.Name == "note" && f.Value != "" })
 }
 
 type gatePhase int

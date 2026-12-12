@@ -107,7 +107,7 @@ Two fields follow the status by themselves. An item that goes to a status beside
 
 The result of an `eval` judges one value against one target. So a new `value` drops the old `result` and the old `proof`, and a new `target` drops the old `result`, each unless the same command gives it anew.
 
-Prints `<id>  <status>  <title>`. When transitioning an item or road stop to `claimed` or `verified` while explicit or standing `must-pass` tasksets or evals remain unpassed, verifying the last open item of a checkpoint whose gates remain unpassed, setting `halted` without a `note`, or reopening a `verified` item, `stderr` emits a one-line contextual `pmo: hint:`.
+Prints `<id>  <status>  <title>`. When transitioning an item or road stop to `claimed` or `verified` while explicit or standing `must-pass` tasksets or evals remain unpassed, verifying the last open item of a checkpoint whose gates remain unpassed, setting `halted` without a `note`, or sending a `claimed` or `verified` item back to an open status, `stderr` emits a one-line contextual `pmo: hint:`. When the same command gives no `note=` for the item that went back, the hint asks for the reason (`pmo set <id> note="<why>"`), so that the next session finds why the attempt failed; with one it reminds to verify again. The change is never refused for want of a note, and `pmo show` and `pmo inbox` show the note.
 
 <a id="cli-pmo-edit-id-old-text-new-text"></a>
 ### ✅ `pmo edit <id> --old <text> --new <text>`
@@ -413,9 +413,9 @@ Lists the design references and prototype folder. JSON gives `base` as an array 
 Paths are relative to the working folder and must lie under the store. A reference being added must be an existing regular file. The prototype folder being set must be an existing directory. The command accepts each reference path once per call and one of the two prototype folder flags. Changes are applied together and require version 2.
 
 <a id="cli-pmo-check"></a>
-### ✅ `pmo check`
+### ✅ `pmo check [<id>...]`
 
-Lists the problems the store holds, one per line, and exits with `4` when there is one. The problems are the 4 kinds in `specs/FORMAT.md`, every item that breaks a rule of the preset, and every setting `write` that names no doc of the plan. A setting belongs to no item, so its line starts with `.settings`, such as `.settings  bad-setting  write: NOTES.md names no doc of the plan; only these can be asked for: …`. Such a setting does nothing. A merge can bring one in, and `pmo docs --no-write <file>` takes it out.
+With no ID, lists the problems the store holds, one per line, and exits with `4` when there is one. The problems are the 4 kinds in `specs/FORMAT.md`, every item that breaks a rule of the preset, and every setting `write` that names no doc of the plan. A setting belongs to no item, so its line starts with `.settings`, such as `.settings  bad-setting  write: NOTES.md names no doc of the plan; only these can be asked for: …`. Such a setting does nothing. A merge can bring one in, and `pmo docs --no-write <file>` takes it out.
 
 On a packed store it first reads the whole file: the checksum of every part and the fingerprint of every item. A damaged file is a failure with exit code `1`, as every command makes it, and the error names the part, such as `pmo: /work/project.pmo: pack: heads: checksum does not match`.
 
@@ -444,6 +444,20 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 - an item carries a tag identical to one of its own field values (`kind`, `status`, `class`, `priority`, `effort`, or `result`)
 
 The first two leave alone what has been `verified` since the store was first committed: a project that moves to pmo brings it along. Git tells them, so before that commit, and outside git, they know no past and remind of all of it.
+
+With one or more IDs it audits nothing: for each item it lists what stands between the item and its done status, `verified`. Preparing to close an item then takes one call, where it took a trial and an error. A gap is one of:
+
+- `eval`: an eval that must pass for it (`must-pass`) and is not met
+- `taskset`: a taskset that must pass for it, named by a `must-pass` link or standing for its kind and scope, whose result for the item is not `met`. `eval` and `taskset` use the same test of "passed" as the hints of `pmo set`
+- `blocked-by`: an open item that `blocks` it
+- `delivers`: for a checkpoint, an item it delivers that is not `verified`. An item that was put away is not owed
+- `ships`: for a release, a checkpoint it ships that is not `verified`
+- `waits-for`: a stop it waits for that is not `verified`
+- `proof`: it has no `proof`, and it is of a kind that `pmo check` wants a proof for once it is `verified`
+
+Each gap is a line `<id>  <gap>  <other-id>  <title of the other item>`, and the line of a missing proof is `<id>  proof  -  no proof yet`. An item with no gap prints `<id>  ready`. The items come in the order given, and one that is named twice comes once. The exit code is `0` when every item is ready and `4` when any has a gap. An ID that fits no item fails with the usual codes, and an item of a kind that has no status fails with exit code `2`. Nothing is printed when one ID fails.
+
+With `--json` each item is `{"id","ready","gaps":[{"gap","id","title"}]}`, the `id` and `title` of a gap being those of the other item (empty for `proof`). One ID prints one object and several print an array, as `pmo show` does.
 
 <a id="cli-pmo-conflicts"></a>
 ### ✅ `pmo conflicts`

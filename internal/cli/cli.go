@@ -185,7 +185,7 @@ func adminCommands() []command {
 		plain(pagesWrite, "render", "", "write every doc of the project", (*call).render),
 		plain(pagesWrite, "docs", "", "list the docs, and choose which docs of the plan are written", (*call).docs),
 		plain(pagesWrite, "uiux", "", "show or change design bases and the prototype directory", (*call).uiux),
-		plain(storeRead, "check", "", "list the problems in the store, and remind", (*call).check),
+		plain(storeRead, "check", "[<id>...]", "list the problems in the store, and remind; with IDs, list what stands between each item and done", (*call).check),
 		plain(storeRead, "conflicts", "", "list what both sides changed in an unmerged store", (*call).conflicts),
 		plain(storeDestroy, "upgrade", "", "change the store to the newest format, packed", (*call).upgrade),
 		plain(storeRead, "text", "[<file>]", "print the store, or a store file, in text form", (*call).text),

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/jinhuang712/pmo/internal/engine"
 )
@@ -63,8 +64,8 @@ func (c *call) check() error {
 	if err != nil {
 		return err
 	}
-	if err := c.need(pos, 0, 0, "no arguments"); err != nil {
-		return err
+	if len(pos) > 0 {
+		return c.checkReady(pos)
 	}
 	found, err := c.engine().Check()
 	if err != nil {
@@ -91,4 +92,47 @@ func (c *call) reportProblems(problems []engine.Problem) error {
 		return reported()
 	}
 	return nil
+}
+
+// checkReady says for each item what stands between it and its done status, and ends the command with the code that
+// says there is something when any item has a gap.
+func (c *call) checkReady(ids []string) error {
+	ready, err := c.engine().Ready(ids)
+	if err != nil {
+		return err
+	}
+	if err := c.printReadiness(ready); err != nil {
+		return err
+	}
+	if slices.ContainsFunc(ready, func(r engine.Readiness) bool { return !r.Ready }) {
+		return reported()
+	}
+	return nil
+}
+
+func (c *call) printReadiness(ready []engine.Readiness) error {
+	if !c.json {
+		for _, r := range ready {
+			c.printReady(r)
+		}
+		return nil
+	}
+	if len(ready) == 1 {
+		return c.printJSON(ready[0])
+	}
+	return c.printJSON(ready)
+}
+
+func (c *call) printReady(r engine.Readiness) {
+	if r.Ready {
+		c.printf("%s  ready\n", r.ID)
+		return
+	}
+	for _, g := range r.Gaps {
+		if g.Gap == engine.GapProof {
+			c.printf("%s  %s  -  %s\n", r.ID, g.Gap, g.Title)
+			continue
+		}
+		c.printf("%s  %s  %s  %s\n", r.ID, g.Gap, g.ID, g.Title)
+	}
 }

@@ -43,8 +43,8 @@ type Applied struct {
 	ReadyCheckpoint string
 	// ReadyCheckpointGates lists the unpassed eval/taskset IDs blocking ReadyCheckpoint.
 	ReadyCheckpointGates []string
-	// Reopened flags verified items reopened into an active open stage during this run.
-	Reopened map[string]bool
+	// Reopened maps the items sent back from claimed or verified into an active open stage during this run to the status they left.
+	Reopened map[string]string
 }
 
 // NewTag is a tag that is new to the project, and the tags that stand close to it, so that a slip does not make a second tag.

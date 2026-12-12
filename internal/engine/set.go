@@ -60,11 +60,11 @@ func (s *session) applySet(m *store.Model, x *index.Index, sp Set) (string, erro
 
 func (s *session) recordSetHintMeta(it *store.Item, was store.Item) {
 	p := s.e.p
-	if was.Status == p.DoneStatus && it.Status != p.DoneStatus && !p.IsSide(it.Status) {
+	if sentBack(p, was.Status, it.Status) {
 		if s.applied.Reopened == nil {
-			s.applied.Reopened = map[string]bool{}
+			s.applied.Reopened = map[string]string{}
 		}
-		s.applied.Reopened[it.ID] = true
+		s.applied.Reopened[it.ID] = was.Status
 	}
 	if it.Status == "claimed" || it.Status == p.DoneStatus {
 		if s.checkGates == nil {
@@ -75,6 +75,11 @@ func (s *session) recordSetHintMeta(it *store.Item, was store.Item) {
 	if it.Status == p.DoneStatus && was.Status != p.DoneStatus && slices.Contains(p.BoardKinds(), it.Kind) {
 		s.verifiedWork = append(s.verifiedWork, it.ID)
 	}
+}
+
+// sentBack reports whether work that was said to be done, or proven, goes back to an open stage on the main line.
+func sentBack(p *preset.Preset, was, now string) bool {
+	return (was == p.DoneStatus || was == "claimed") && now != was && now != p.DoneStatus && now != "claimed" && !p.IsSide(now)
 }
 
 func (s *session) finishHintMeta(after *index.Index) error {

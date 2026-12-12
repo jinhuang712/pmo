@@ -5,10 +5,12 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	// The tests run the built program, which go cannot see. Importing its code makes a change to it run them again.
@@ -27,6 +29,11 @@ func TestMain(m *testing.M) {
 
 func buildAndRun(m *testing.M) int {
 	defer endBrowsers()
+	defer func() {
+		if blankDir != "" {
+			_ = os.RemoveAll(blankDir)
+		}
+	}()
 	defer func() {
 		if releaseCacheDir != "" {
 			_ = os.RemoveAll(releaseCacheDir)
@@ -145,12 +152,45 @@ func packedRun() bool { return os.Getenv("PMO_E2E_PACKED") == "1" }
 func newProject(t *testing.T) *project {
 	t.Helper()
 	p := &project{t: t, dir: t.TempDir()}
-	p.git("init", "-q")
-	p.pmoOK("init")
-	if packedRun() {
-		p.pmoOK("upgrade")
+	if err := os.CopyFS(p.dir, os.DirFS(blankProject(t))); err != nil {
+		t.Fatal(err)
 	}
 	return p
+}
+
+var (
+	blankOnce sync.Once
+	blankDir  string
+	blankErr  string
+)
+
+// blankProject is a folder made once for the run as newProject would make it: a git repository with a store that
+// pmo init made, packed in the run on packed stores. Each newProject copies it, since the twenty git processes of
+// an init cost more than the rest of most tests. The tests of init itself make their own.
+func blankProject(t *testing.T) string {
+	t.Helper()
+	blankOnce.Do(func() {
+		dir, err := os.MkdirTemp("", "pmo-e2e-blank-")
+		if err != nil {
+			blankErr = err.Error()
+			return
+		}
+		blankDir = dir
+		steps := [][]string{{"git", "init", "-q"}, {pmoBin, "init"}}
+		if packedRun() {
+			steps = append(steps, []string{pmoBin, "upgrade"})
+		}
+		for _, s := range steps {
+			if r := run(dir, "", s[0], s[1:]...); r.code != 0 {
+				blankErr = fmt.Sprintf("%v: exit %d\n%s%s", s, r.code, r.out, r.err)
+				return
+			}
+		}
+	})
+	if blankErr != "" {
+		t.Fatal("the blank project: " + blankErr)
+	}
+	return blankDir
 }
 
 // storeAttr is the line of .gitattributes for the store, in the form that this run gives it.

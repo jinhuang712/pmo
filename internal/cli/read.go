@@ -106,7 +106,11 @@ func (c *call) runList(q engine.ListRequest, ins []string, mode granularity, lim
 	if mode != granCount {
 		rows = c.cut(rows, n)
 	}
-	return c.writeList(rows, mode)
+	num, err := c.numberColumn(q.Checkpoint)
+	if err != nil {
+		return err
+	}
+	return c.writeList(rows, mode, num)
 }
 
 // cut keeps the first n rows, where n is 0 for no limit, and says on stderr that it cut some.
@@ -118,7 +122,7 @@ func (c *call) cut(rows []engine.Row, n int) []engine.Row {
 	return rows[:n]
 }
 
-func (c *call) writeList(rows []engine.Row, mode granularity) error {
+func (c *call) writeList(rows []engine.Row, mode granularity, num func(engine.Row) string) error {
 	if c.json {
 		if mode == granCount {
 			if err := c.printJSON(map[string]int{"count": len(rows)}); err != nil {
@@ -136,17 +140,17 @@ func (c *call) writeList(rows []engine.Row, mode granularity) error {
 		return nil
 	}
 	for _, r := range rows {
-		c.writeListRow(r, mode)
+		c.writeListRow(r, mode, num)
 	}
 	return nil
 }
 
-func (c *call) writeListRow(r engine.Row, mode granularity) {
+func (c *call) writeListRow(r engine.Row, mode granularity, num func(engine.Row) string) {
 	if mode == granTitles {
 		c.printf("%s\n", engine.Cols(c.ref(r.ID), r.Title))
 		return
 	}
-	c.printf("%s\n", engine.Cols(c.ref(r.ID), c.num(r.Number), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title))
+	c.printf("%s\n", engine.Cols(c.ref(r.ID), num(r), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title))
 	if (mode == granSummary || mode == granFull) && r.Summary != "" {
 		c.printf("  %s\n", r.Summary)
 	}

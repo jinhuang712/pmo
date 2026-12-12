@@ -279,6 +279,8 @@ Takes one or more IDs and prints each item in full, in the order given, with one
 
 The text is cut at 8 KB, and `--page <n>` and `--whole` print past it; see *Global rules*.
 
+A checkpoint that delivers something has a hint on stderr that names `pmo list --checkpoint <id>`, which lists what it delivers with the status of each item and the module of an item from another module, both of which the lines of its links leave out.
+
 Attached files print their role in parentheses when set (`file (role)`), and `--json` includes `file_roles` when present. A link that holds values prints them after the title, as the store writes them. In a store of version 2 that is the `step` on a `delivers` or `covers` link, the `trigger` on a `leads-to` link, or the `result` of a `must-pass` link, and both ends of the link print it:
 
 ```
@@ -298,7 +300,7 @@ Prints one line for each item, `<id>  <number>  <status>  <priority>  <kind>  <t
 | `--kind <k>` · `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--tag <t>` | items with that value. A flag may repeat, and a comma separates several values |
 | `--in <id>` | that item's descendants. A comma separates several, and each item's are listed in the order given, an item once. `--module <id>` is the same |
 | `<kind>...` | a kind given as a word is the same as `--kind`, such as `pmo list decision`; a word that is no kind is a usage error |
-| `--checkpoint <id>` | what that checkpoint delivers, in the order of its work |
+| `--checkpoint <id>` | what that checkpoint delivers, in the order of its work. An item of another module than the checkpoint has the ID of its module before its number, in the same column, such as `laid-out-for-the-cache  runtime 4.2  verified  -  feature  Laid out for the cache`, since every module numbers its items from 1; with `--no-ids` the module is named by its title |
 | `--unplanned` | schedulable work items that no checkpoint delivers |
 | `--open` | items with a status that are not done and not put away |
 | `--uncovered` | the `must-have` features that carry no evidence, leaving out those that are put away (`not-planned`, `archived`). Evidence is any one of: an `eval` that `checks` the item; a `must-pass` or `watches` link from the item to an `eval` or a `taskset`; a standing `taskset` that applies to the item by its `on` kind and its `scope`; a `proof` that names a test symbol or a file that exists (a proof that names none, or one that names a test or file that is missing, is none). Evidence is the item's own: a parent's evidence does not cover its children, nor the reverse. A design rule is never listed: it binds every later change and is never proven once, so it owes no evidence |

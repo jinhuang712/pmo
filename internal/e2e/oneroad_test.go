@@ -92,3 +92,32 @@ func pageOrdersTheRoadAs(t *testing.T, p *project, want string) {
 		t.Errorf("the page has the steps %v", steps)
 	}
 }
+
+// The work of a checkpoint names the module of an item from another module, since each module numbers its items from
+// 1, and the show of the checkpoint points at that list.
+func TestTheWorkOfACheckpointNamesTheModuleOfAnItemFromAnother(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add module "Runtime" --id runtime --path docs/runtime
+add module "Harness" --id harness --path docs/harness
+add feature "The cache" --id cache --in runtime
+add feature "Notices" --id notices --in harness
+add checkpoint "Events" --id events --in harness
+link events delivers notices
+link events delivers cache
+`, "batch")
+	want := "cache  runtime 1  idea  -  feature  The cache\nnotices  1  idea  -  feature  Notices\n"
+	if got := p.pmoOK("list", "--checkpoint", "events"); got != want {
+		t.Errorf("list --checkpoint:\n%s\nwant:\n%s", got, want)
+	}
+	if got := p.pmoOK("--no-ids", "list", "--checkpoint", "events"); got != "Runtime  idea  -  feature  The cache\nidea  -  feature  Notices\n" {
+		t.Errorf("list --checkpoint --no-ids:\n%s", got)
+	}
+	if r := p.pmo("show", "events"); !strings.Contains(r.err, "pmo list --checkpoint events\n") {
+		t.Errorf("show of a checkpoint does not point at its work: %s", r.err)
+	}
+	if r := p.pmo("show", "cache"); strings.Contains(r.err, "--checkpoint") {
+		t.Errorf("show of a feature points at the work of a checkpoint: %s", r.err)
+	}
+}

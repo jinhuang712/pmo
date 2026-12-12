@@ -27,7 +27,21 @@ func (c *call) show() error {
 	if err := c.writeShown(items, o); err != nil {
 		return err
 	}
+	c.emitDeliversHint(items)
 	return nil
+}
+
+// emitDeliversHint names, for a checkpoint that delivers something, the list of its work: one line for each item,
+// with its status and the module of an item from another module, which the links of show do not say.
+func (c *call) emitDeliversHint(items []*engine.Item) {
+	for _, it := range items {
+		if it.Kind == c.p.CheckpointKind() && slices.ContainsFunc(it.Links, func(l engine.ItemLink) bool {
+			return l.Type == c.p.DeliveryLink && l.Direction == "out"
+		}) {
+			c.emitHint("what it delivers, each item with its status and its module: pmo list --checkpoint " + it.ID)
+			return
+		}
+	}
 }
 
 // writeShown prints the items: one object or an array of them as JSON, or each in full as text.

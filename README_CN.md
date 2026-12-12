@@ -99,7 +99,7 @@ $ pmo add doc "Tide" --id tide-doc --path TIDE.md --body @lead.md
 tide-doc  -  Tide
 $ pmo set tide-table title="Show today's tides for a harbour"
 tide-table  idea  Show today's tides for a harbour
-$ tail -1 TIDE.md
+$ grep First TIDE.md
 Tide tables for small harbours. First comes *Show today's tides for a harbour*.
 $ pmo dashboard
 ```
@@ -157,3 +157,5 @@ $ pmo dashboard
 ## 许可证
 
 本项目采用 MIT 协议，见 [LICENSE](LICENSE)。随二进制一同分发的压缩包还包含编译进程序的唯一第三方依赖库的许可证。
+
+<!-- pmo-doc: 0.1.10 -->

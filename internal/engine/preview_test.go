@@ -9,9 +9,9 @@ func TestAPreviewNamesTheStoreFirstAndEachFileOnce(t *testing.T) {
 	t.Parallel()
 	p := &Preview{store: "project.pmo"}
 	got := p.settled([]DocResult{
-		{"A.md", "out-of-date"}, {"B.md", "current"}, {"C.md", "missing"}, {"D.md", "stale"}, {"A.md", "out-of-date"},
+		{File: "A.md", Action: "out-of-date"}, {File: "B.md", Action: "current"}, {File: "C.md", Action: "missing"}, {File: "D.md", Action: "stale"}, {File: "A.md", Action: "out-of-date"},
 	})
-	want := []DocResult{{"A.md", "wrote"}, {"B.md", "unchanged"}, {"C.md", "wrote"}, {"D.md", "removed"}, {"A.md", "wrote"}}
+	want := []DocResult{{File: "A.md", Action: "wrote"}, {File: "B.md", Action: "unchanged"}, {File: "C.md", Action: "wrote"}, {File: "D.md", Action: "removed"}, {File: "A.md", Action: "wrote"}}
 	if !slices.Equal(got, want) {
 		t.Errorf("settled: %v, want %v", got, want)
 	}
@@ -23,7 +23,7 @@ func TestAPreviewNamesTheStoreFirstAndEachFileOnce(t *testing.T) {
 func TestNoPreviewLeavesTheResultsAlone(t *testing.T) {
 	t.Parallel()
 	var p *Preview
-	in := []DocResult{{"A.md", "out-of-date"}}
+	in := []DocResult{{File: "A.md", Action: "out-of-date"}}
 	if got := p.settled(in); !slices.Equal(got, in) {
 		t.Errorf("settled: %v", got)
 	}

@@ -77,6 +77,25 @@ func TestMergeDoc(t *testing.T) {
 	}
 }
 
+// Two branches that two versions of pmo wrote change the last line of a doc each, and the merge keeps the newest.
+func TestMergeDocKeepsTheNewestVersionThatWroteIt(t *testing.T) {
+	stamp := func(text, v string) []byte { return []byte(text + "\n<!-- pmo-doc: " + v + " -->\n") }
+	p := writeFiles(t, stamp("a\nb\nc\n", "0.1.10"), stamp("A\nb\nc\n", "0.1.12"), stamp("a\nb\nC\n", "0.1.11"))
+	if err := engine.MergeDoc(p[0], p[1], p[2]); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(filepath.Clean(p[1])); string(got) != string(stamp("A\nb\nC\n", "0.1.12")) {
+		t.Errorf("merged %q", got)
+	}
+	q := writeFiles(t, []byte("a\nb\nc\n"), []byte("A\nb\nc\n"), stamp("a\nb\nC\n", "0.1.11"))
+	if err := engine.MergeDoc(q[0], q[1], q[2]); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(filepath.Clean(q[1])); string(got) != string(stamp("A\nb\nC\n", "0.1.11")) {
+		t.Errorf("merged with a side that an older pmo wrote %q", got)
+	}
+}
+
 func TestMergeAttrs(t *testing.T) {
 	base := "*.pmo merge=pmo\n.gitattributes merge=pmo-attrs\n*.png binary\n# pmo: generated docs, do not edit this block\nFEATURES.md merge=pmo-doc\n# pmo: end\n"
 	ours := "*.pmo merge=pmo\n.gitattributes merge=pmo-attrs\n*.png binary\n# pmo: generated docs, do not edit this block\nGOALS.md merge=pmo-doc\n# pmo: end\n"

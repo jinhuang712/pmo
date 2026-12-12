@@ -33,6 +33,8 @@ type Applied struct {
 	NewTags []NewTag
 	// RemovedPlanDocs are the docs of the plan that an older pmo wrote and that this write removed.
 	RemovedPlanDocs []string
+	// DocsLeft are the docs that this change would have written, left as a newer pmo wrote them.
+	DocsLeft []DocResult
 	// HasOpenCheckpoint reports whether the resulting store has at least one open checkpoint.
 	HasOpenCheckpoint bool
 	// UnmetEvals maps item/checkpoint IDs transitioned to claimed/verified in this run to their unmet must-pass eval count.
@@ -264,6 +266,7 @@ func (s *session) mutate(mu mutation) (*index.Index, error) {
 		results, err := e.syncDocs(path, after, prev, e.syncModeOf()) // the docs follow the store, under the same lock
 		results = e.preview.settled(results)
 		s.applied.RemovedPlanDocs = e.planDocsRemoved(after, results)
+		s.applied.DocsLeft = docsLeft(results)
 		s.applied.HasOpenCheckpoint = hasOpenCheckpoint(after, e.p)
 		return errors.Join(err, s.finishHintMeta(after))
 	}
@@ -279,6 +282,17 @@ func (s *session) mutate(mu mutation) (*index.Index, error) {
 		return nil, err
 	}
 	return after, nil
+}
+
+// docsLeft are the results of the docs that were left as a newer pmo wrote them.
+func docsLeft(results []DocResult) []DocResult {
+	var out []DocResult
+	for _, r := range results {
+		if r.Action == "left" {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // planDocsRemoved names the docs of the plan that an older pmo wrote and that this write has removed, so that

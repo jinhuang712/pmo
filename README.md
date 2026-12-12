@@ -99,7 +99,7 @@ $ pmo add doc "Tide" --id tide-doc --path TIDE.md --body @lead.md
 tide-doc  -  Tide
 $ pmo set tide-table title="Show today's tides for a harbour"
 tide-table  idea  Show today's tides for a harbour
-$ tail -1 TIDE.md
+$ grep First TIDE.md
 Tide tables for small harbours. First comes *Show today's tides for a harbour*.
 $ pmo dashboard
 ```
@@ -156,3 +156,5 @@ The plan has no file. Agents ask `pmo`, and people read the dashboard, which wor
 ## Licence
 
 MIT, in [LICENSE](LICENSE). An archive of a release also carries the licence of the one library that is built into the program.
+
+<!-- pmo-doc: 0.1.10 -->

@@ -149,7 +149,7 @@ Prints `<id>  <title>`.
 
 Called once for each doc that was written by hand. Reads a Markdown file and makes a `doc` item from it, with one `section` item for each heading, nested as the headings are. The text before the first section is the body.
 
-A file is taken as it is written, so that what comes back differs only by the generated comment and the anchors:
+A file is taken as it is written, so that what comes back differs only by the generated comment, the anchors and the last line that names the version of pmo:
 
 - A file that starts with a heading of level 1 becomes a `doc` with that title.
 - A file with text before its heading of level 1 becomes a `doc` with a `lead` that holds that text.
@@ -541,7 +541,7 @@ Writes the docs of the project that have readers outside the work:
 
 The docs of the plan (goals, features, roadmap, releases, issues, decisions and user stories) are not written: the developers read the plan with `pmo tree`, `pmo list` and `pmo show` and on the dashboard. A project whose store is of version 2 may ask for one with `pmo docs --write`, and it is then written as the others are. *Docs* below says where each one goes.
 
-- Each doc starts with a comment that says it is generated and must not be edited.
+- Each doc starts with a comment that says it is generated and must not be edited, and ends with one that names the version of pmo that wrote it, `<!-- pmo-doc: 0.1.11 -->`, after an empty line.
 - A reference in a body becomes the title and link of the item, or its title alone in italics, with no link and no ID, when the item is in the plan, since no file holds it. The italics keep the titles of a list apart when a title holds a comma of its own. It has no number, so an item added before that one leaves the doc as it is.
 
 Prints one line for each file it wrote, left unchanged or removed.
@@ -551,6 +551,8 @@ Prints one line for each file it wrote, left unchanged or removed.
 A doc of the plan that the project does not ask for, which an older pmo or an earlier setting wrote and that lies on disk, next to the store or in the folder of a module, is removed, and its line says `removed`. Only a file that starts with the comment of a generated doc is removed: a file of that name that pmo did not write is never touched. `--check` reports such a file as `stale`.
 
 `render` also keeps a block in `.gitattributes` that names every doc it writes, and no doc of the plan that is not written, with `merge=pmo-doc`, so git merges each of them with pmo. `render --check` reports that block when it is out of date.
+
+**Two versions of pmo on one team.** The git hooks write the docs with the pmo of whoever merges, and each version writes them its own way: an older one would put back what a newer one took out, and the docs would swing to and fro. So a pmo that finds a doc that a later release wrote writes no doc, removes none and leaves `.gitattributes` as it is, whether in `render` or in a command that changes the store. It says on stderr how many docs it left, which version wrote them and which version it is, and prints no line for them on stdout, since a hook takes each such line for a doc to commit. Its `--check` does not call them out of date: it cannot judge them. The JSON says `left`, with the version in `by`. Only the release number `X.Y.Z` counts, so a build between releases writes as the release it starts from, and a build with no release number is never older. A doc whose text is as pmo would write it keeps the version that wrote it, so a new release rewrites no doc for its version alone, and the last line changes only when the doc changes anyway. pmo 0.1.10 and before write no such line, read none and write over the docs of any version, so the rule holds once everyone on the team runs a later one.
 
 An agent runs `render` after a git merge or rebase, and commits the result. `render --check` belongs in CI, where it catches a doc that was edited by hand or left behind by a merge.
 
@@ -744,7 +746,7 @@ Each of the three files may be in text form, of either version, or packed, since
 <a id="cli-pmo-merge-doc-base-ours-theirs-path"></a>
 ### ✅ `pmo merge-doc <base> <ours> <theirs> <path>`
 
-Called by git, never by a person. Merges a generated doc line by line and writes the result to `<ours>`. Where both sides changed the same lines it keeps ours and says on stderr that `<path>` is out of date until `pmo render` writes it again, which the hooks of `pmo init` do. It exits with `0`, except when a file it is handed is over the limit of a store file, which fails with `2`: a doc can be written again from the store, so it is never a conflict a person has to settle.
+Called by git, never by a person. Merges a generated doc line by line and writes the result to `<ours>`. The last line, which names the version that wrote the doc, is not merged as text: the result names the newest of the versions, so two branches that two versions wrote do not conflict there. Where both sides changed the same lines it keeps ours and says on stderr that `<path>` is out of date until `pmo render` writes it again, which the hooks of `pmo init` do. It exits with `0`, except when a file it is handed is over the limit of a store file, which fails with `2`: a doc can be written again from the store, so it is never a conflict a person has to settle.
 
 <a id="cli-pmo-merge-attrs"></a>
 ### ✅ `pmo merge-attrs <base> <ours> <theirs>`
@@ -957,3 +959,5 @@ Any status may follow any other. Priorities are `P0` to `P3`.
 | `relates` | any item | any item | `relates` |
 
 A number is an item's place in its tree, such as `1.4`. Each part counts the item among the siblings of its own kind, so the first feature and the first checkpoint are both `1`. It is shown and never taken as input, since it changes when items move.
+
+<!-- pmo-doc: 0.1.10 -->

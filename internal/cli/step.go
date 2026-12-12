@@ -73,6 +73,7 @@ func (c *call) sayApplied(a engine.Applied) {
 		fmt.Fprintf(c.env.Stderr, "pmo: note: the tag %q is new to the project; close to it: %s\n", t.Tag, strings.Join(near, ", "))
 	}
 	c.sayPlanDocsRemoved(a.RemovedPlanDocs)
+	c.sayDocsLeft(a.DocsLeft)
 }
 
 // sayPlanDocsRemoved names the docs of the plan that an older pmo wrote and that a write has removed, so that

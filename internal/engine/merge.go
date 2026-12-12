@@ -32,7 +32,8 @@ func MergeStore(basePath, oursPath, theirsPath string) ([]Conflict, error) {
 
 // MergeDoc is the merge driver of git for a generated doc: it merges three versions line by line and writes the
 // result over ours. Where both sides changed the same lines it fails and leaves ours, since the doc can be written
-// again from the store.
+// again from the store. The last line, which names the version of pmo that wrote the doc, is no line of the text: the
+// merged doc names the newest version of the three, so that two branches written by two versions never conflict there.
 func MergeDoc(basePath, oursPath, theirsPath string) error {
 	base, err := store.ReadCapped(basePath)
 	if err != nil && !os.IsNotExist(err) {
@@ -46,6 +47,9 @@ func MergeDoc(basePath, oursPath, theirsPath string) error {
 	if err != nil {
 		return err
 	}
+	base, _ = unstampDoc(base)
+	ours, byOurs := unstampDoc(ours)
+	theirs, byTheirs := unstampDoc(theirs)
 	out, conflict, err := merge.Text(base, ours, theirs)
 	if err != nil {
 		return err
@@ -53,7 +57,11 @@ func MergeDoc(basePath, oursPath, theirsPath string) error {
 	if conflict {
 		return errors.New("both sides changed the same lines")
 	}
-	return store.WriteAtomic(oursPath, out)
+	by := byOurs
+	if newerThan(byTheirs, by) || by == "" {
+		by = byTheirs
+	}
+	return store.WriteAtomic(oursPath, stampDoc(out, by))
 }
 
 // MergeAttrs is the git merge driver for .gitattributes: outside the managed doc block it merges lines as text, and

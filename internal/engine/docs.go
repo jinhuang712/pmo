@@ -21,7 +21,9 @@ const dirMode = 0o750
 // DocResult is what was done with one doc, or with --check, what was found.
 type DocResult struct {
 	File   string `json:"file"`
-	Action string `json:"action"` // wrote, unchanged, removed, or, with --check, current, out-of-date, missing, stale
+	Action string `json:"action"` // wrote, unchanged, removed, left, or, with --check, current, out-of-date, missing, stale, left
+	// By is the version of pmo that wrote a doc that is left: a newer one than this.
+	By string `json:"by,omitempty"`
 }
 
 // syncMode says whether syncDocs writes the docs or only compares them.
@@ -44,12 +46,16 @@ func (e *Engine) syncDocs(storePath string, x *index.Index, prev []string, mode 
 	if err != nil {
 		return nil, err
 	}
+	on, err := readDocs(dir, files)
+	if err != nil {
+		return nil, err
+	}
+	if by := newestWriter(on); newerThan(by, e.version) {
+		return leftDocs(files, on, by, mode), nil
+	}
 	var results []DocResult
 	for _, f := range files {
-		if err := guardWrite(dir, f.Name); err != nil {
-			return nil, err
-		}
-		res, err := e.settle(dir, f, mode)
+		res, err := e.settle(dir, f, on[f.Name], mode)
 		if err != nil {
 			return nil, err
 		}
@@ -114,14 +120,14 @@ func (e *Engine) syncAttributes(dir string, names []string, mode syncMode) (attr
 	nu := render.ApplyBlock(old, names)
 	switch {
 	case bytes.Equal(old, nu):
-		st.result = DocResult{".gitattributes", unchangedOr(mode)}
+		st.result = DocResult{File: ".gitattributes", Action: unchangedOr(mode)}
 	case mode == syncCheck:
-		st.result = DocResult{".gitattributes", "out-of-date"}
+		st.result = DocResult{File: ".gitattributes", Action: "out-of-date"}
 	default:
 		if err := store.WriteIn(dir, ".gitattributes", nu); err != nil {
 			return st, writeFailure(err)
 		}
-		st.result = DocResult{".gitattributes", "wrote"}
+		st.result = DocResult{File: ".gitattributes", Action: "wrote"}
 	}
 	return st, nil
 }
@@ -151,14 +157,14 @@ func (e *Engine) removeStale(dir string, prev, named, names []string, mode syncM
 			continue
 		}
 		if mode == syncCheck {
-			out = append(out, DocResult{n, "stale"})
+			out = append(out, DocResult{File: n, Action: "stale"})
 			continue
 		}
 		if err := store.RemoveIn(dir, n); err != nil {
 			return nil, writeFailure(err)
 		}
 		store.RemoveEmptyDirsIn(dir, filepath.ToSlash(filepath.Dir(n)))
-		out = append(out, DocResult{n, "removed"})
+		out = append(out, DocResult{File: n, Action: "removed"})
 	}
 	return out, nil
 }
@@ -179,44 +185,77 @@ func generated(file string) bool {
 	return render.IsGenerated(head[:n])
 }
 
-// docState is how a doc on disk compares with the one pmo would write.
-type docState int
-
-const (
-	docMissing docState = iota
-	docStale
-	docCurrent
-)
-
-func stateOf(path string, data []byte) (docState, error) {
-	old, err := os.ReadFile(filepath.Clean(path))
-	switch {
-	case os.IsNotExist(err):
-		return docMissing, nil
-	case err != nil:
-		return docMissing, err
-	case bytes.Equal(old, data):
-		return docCurrent, nil
-	}
-	return docStale, nil
+// onDisk is a doc as it lies on disk: its text without the version line, and the version that wrote it.
+type onDisk struct {
+	text    []byte
+	by      string
+	missing bool
 }
 
-// settle writes a doc, or with check compares it, and says what it found.
-func (e *Engine) settle(dir string, f render.File, mode syncMode) (DocResult, error) {
-	st, err := stateOf(filepath.Join(dir, filepath.FromSlash(f.Name)), f.Data)
-	if err != nil {
-		return DocResult{}, fail("%w", err)
+// readDocs reads the docs that pmo would write, as they lie on disk.
+func readDocs(dir string, files []render.File) (map[string]onDisk, error) {
+	out := make(map[string]onDisk, len(files))
+	for _, f := range files {
+		if err := guardWrite(dir, f.Name); err != nil {
+			return nil, err
+		}
+		old, err := os.ReadFile(filepath.Clean(filepath.Join(dir, filepath.FromSlash(f.Name))))
+		switch {
+		case os.IsNotExist(err):
+			out[f.Name] = onDisk{missing: true}
+		case err != nil:
+			return nil, fail("%w", err)
+		default:
+			text, by := unstampDoc(old)
+			out[f.Name] = onDisk{text: text, by: by}
+		}
 	}
+	return out, nil
+}
+
+// newestWriter is the latest version of pmo that wrote one of the docs, or "".
+func newestWriter(docs map[string]onDisk) string {
+	newest := ""
+	for _, d := range docs {
+		if newest == "" || newerThan(d.by, newest) {
+			newest = d.by
+		}
+	}
+	return newest
+}
+
+// leftDocs is what a pmo older than the one that wrote the docs does: it writes and removes nothing, and says which
+// docs it would have changed. Its own way of writing them is older, and it would put back what the newer one took out.
+func leftDocs(files []render.File, docs map[string]onDisk, by string, mode syncMode) []DocResult {
+	out := make([]DocResult, 0, len(files))
+	for _, f := range files {
+		if d := docs[f.Name]; !d.missing && bytes.Equal(d.text, f.Data) {
+			out = append(out, DocResult{File: f.Name, Action: unchangedOr(mode)})
+			continue
+		}
+		out = append(out, DocResult{File: f.Name, Action: "left", By: by})
+	}
+	return out
+}
+
+// settle writes a doc, or with check compares it, and says what it found. A doc whose text is as pmo would write it
+// is left as it is, with the version that wrote it, so that a new release writes no doc for its version alone.
+func (e *Engine) settle(dir string, f render.File, d onDisk, mode syncMode) (DocResult, error) {
+	current := !d.missing && bytes.Equal(d.text, f.Data)
 	switch {
+	case mode == syncCheck && d.missing:
+		return DocResult{File: f.Name, Action: "missing"}, nil
+	case mode == syncCheck && current:
+		return DocResult{File: f.Name, Action: "current"}, nil
 	case mode == syncCheck:
-		return DocResult{f.Name, map[docState]string{docMissing: "missing", docStale: "out-of-date", docCurrent: "current"}[st]}, nil
-	case st == docCurrent:
-		return DocResult{f.Name, "unchanged"}, nil
+		return DocResult{File: f.Name, Action: "out-of-date"}, nil
+	case current:
+		return DocResult{File: f.Name, Action: "unchanged"}, nil
 	}
-	if err := store.WriteIn(dir, f.Name, f.Data); err != nil {
+	if err := store.WriteIn(dir, f.Name, stampDoc(f.Data, e.version)); err != nil {
 		return DocResult{}, writeFailure(err)
 	}
-	return DocResult{f.Name, "wrote"}, nil
+	return DocResult{File: f.Name, Action: "wrote"}, nil
 }
 
 // Render writes every doc of the project that is not as the store says, removes the docs that no item makes any

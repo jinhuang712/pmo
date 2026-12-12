@@ -136,7 +136,7 @@ func (c *call) engine() *engine.Engine {
 	if c.dry && c.preview == nil {
 		c.preview = &engine.Preview{}
 	}
-	return engine.New(engine.Options{Dir: c.dir, WorkDir: c.env.Dir, Preview: c.preview})
+	return engine.New(engine.Options{Dir: c.dir, WorkDir: c.env.Dir, Preview: c.preview, Version: Version})
 }
 
 // readBody reads the text that --body points at: "-" is stdin and "@file" is a file.

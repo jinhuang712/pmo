@@ -47,8 +47,11 @@ func (c *call) printDocs(results []engine.DocResult, check bool) error {
 	if c.json {
 		return c.printJSON(results)
 	}
+	c.sayDocsLeft(results)
 	for _, r := range results {
 		switch {
+		case r.Action == "left":
+			// said on stderr: a hook reads these lines, and tells a person to commit each doc that is not unchanged
 		case !check:
 			c.printf("%s  %s\n", r.Action, r.File)
 		case r.Action != "current":
@@ -56,6 +59,24 @@ func (c *call) printDocs(results []engine.DocResult, check bool) error {
 		}
 	}
 	return nil
+}
+
+// sayDocsLeft says, once, that the docs were left as a newer pmo wrote them, and which versions the two are.
+func (c *call) sayDocsLeft(results []engine.DocResult) {
+	n, by := 0, ""
+	for _, r := range results {
+		if r.Action == "left" {
+			n, by = n+1, r.By
+		}
+	}
+	if n == 0 {
+		return
+	}
+	docs := "docs"
+	if n == 1 {
+		docs = "doc"
+	}
+	fmt.Fprintf(c.env.Stderr, "pmo: left %d %s as pmo %s wrote them; this is pmo %s, which is older and does not write over them: upgrade pmo\n", n, docs, by, Version)
 }
 
 func (c *call) check() error {

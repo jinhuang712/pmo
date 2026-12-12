@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -36,7 +37,9 @@ type devtools struct {
 	read *bufio.Reader
 	next int
 	// wait is how long a call may wait for its answer.
-	wait time.Duration
+	wait    time.Duration
+	cmd     *exec.Cmd
+	profile string
 }
 
 // send makes one call and returns its result. A message that is not the answer to it is an event, and is passed over.
@@ -93,85 +96,126 @@ func (d *devtools) evaluate(session, expr string) (string, error) {
 
 // startBrowser starts Chrome with a pipe to its protocol, in a group of its own so that the whole browser can be
 // ended at once, and a profile folder of its own.
-func startBrowser(t *testing.T) *devtools {
-	t.Helper()
+func startBrowser(path string) (*devtools, error) {
 	toBrowser, fromHere, err := os.Pipe()
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
 	fromBrowser, toHere, err := os.Pipe()
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
 	profile, err := os.MkdirTemp("", "pmo-chrome-")
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
 	args := append([]string{"--user-data-dir=" + profile}, chromeFlags...)
-	cmd := start("", "", chrome(t), args...)
+	cmd := start("", "", path, args...)
 	cmd.ExtraFiles = []*os.File{toBrowser, toHere} // the browser reads file 3 and writes file 4
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	if err := cmd.Start(); err != nil {
-		t.Fatalf("chrome: %v", err)
-	}
+	err = cmd.Start()
 	_ = toBrowser.Close()
 	_ = toHere.Close()
-	d := &devtools{out: fromHere, in: fromBrowser, read: bufio.NewReader(fromBrowser), wait: pageDeadline + 30*time.Second}
-	t.Cleanup(func() { d.end(cmd, profile) })
-	return d
+	if err != nil {
+		_ = fromHere.Close()
+		_ = fromBrowser.Close()
+		_ = os.RemoveAll(profile)
+		return nil, fmt.Errorf("chrome: %w", err)
+	}
+	return &devtools{out: fromHere, in: fromBrowser, read: bufio.NewReader(fromBrowser), wait: pageDeadline + 30*time.Second, cmd: cmd, profile: profile}, nil
 }
 
 // end closes the browser. It is asked to close, so that its helpers stop writing to the profile; it is ended with its
 // whole group when it does not close in time, since its teardown can run out under load, and a check has nothing to
 // learn from that. The profile is a temp folder that is removed as well as it can be.
-func (d *devtools) end(cmd *exec.Cmd, profile string) {
+func (d *devtools) end() {
 	d.wait = 5 * time.Second
 	_, _ = d.send("", "Browser.close", nil)
 	stopped := make(chan struct{})
-	go func() { _ = cmd.Wait(); close(stopped) }()
+	go func() { _ = d.cmd.Wait(); close(stopped) }()
 	select {
 	case <-stopped:
 	case <-time.After(10 * time.Second):
-		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		_ = syscall.Kill(-d.cmd.Process.Pid, syscall.SIGKILL)
 		<-stopped
 	}
-	_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) // helpers that are left
+	_ = syscall.Kill(-d.cmd.Process.Pid, syscall.SIGKILL) // helpers that are left
 	_ = d.out.Close()
 	_ = d.in.Close()
-	_ = os.RemoveAll(profile)
+	_ = os.RemoveAll(d.profile)
 }
 
-// open makes a tab of the given size at the page and returns the session that talks to it.
-func (d *devtools) open(page, size string) (string, error) {
+// idleBrowsers holds the browsers that no page uses now. Starting Chrome costs far more than a page in it, so a
+// browser serves one page after another, and each page gets a browser context of its own: a fresh profile in memory,
+// with no cache, storage or cookie of an earlier page.
+var idleBrowsers = make(chan *devtools, cap(chromeSlots))
+
+// takeBrowser gives a browser that no other page uses: an idle one, or a new one.
+func takeBrowser(t *testing.T) *devtools {
+	t.Helper()
+	path := chrome(t)
+	select {
+	case d := <-idleBrowsers:
+		return d
+	default:
+	}
+	d, err := startBrowser(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+// endBrowsers closes every idle browser, all at once, when the tests are over.
+func endBrowsers() {
+	var wg sync.WaitGroup
+	for {
+		select {
+		case d := <-idleBrowsers:
+			wg.Go(d.end)
+		default:
+			wg.Wait()
+			return
+		}
+	}
+}
+
+// open makes a tab of the given size at the page, in a browser context of its own, and returns the context and the
+// session that talks to the tab.
+func (d *devtools) open(page, size string) (string, string, error) {
 	var w, h int
 	if _, err := fmt.Sscanf(size, "%d,%d", &w, &h); err != nil {
-		return "", fmt.Errorf("size %q: %w", size, err)
+		return "", "", fmt.Errorf("size %q: %w", size, err)
 	}
-	raw, err := d.send("", "Target.createTarget", map[string]any{"url": "about:blank"})
+	var made struct {
+		BrowserContextID string `json:"browserContextId"`
+		TargetID         string `json:"targetId"`
+		SessionID        string `json:"sessionId"`
+	}
+	if err := d.call("", "Target.createBrowserContext", map[string]any{}, &made); err != nil {
+		return "", "", err
+	}
+	tab := map[string]any{"url": "about:blank", "browserContextId": made.BrowserContextID}
+	if err := d.call("", "Target.createTarget", tab, &made); err != nil {
+		return made.BrowserContextID, "", err
+	}
+	if err := d.call("", "Target.attachToTarget", map[string]any{"targetId": made.TargetID, "flatten": true}, &made); err != nil {
+		return made.BrowserContextID, "", err
+	}
+	if _, err := d.send(made.SessionID, "Emulation.setDeviceMetricsOverride", map[string]any{"width": w, "height": h, "deviceScaleFactor": 1, "mobile": false}); err != nil {
+		return made.BrowserContextID, "", err
+	}
+	_, err := d.send(made.SessionID, "Page.navigate", map[string]any{"url": page})
+	return made.BrowserContextID, made.SessionID, err
+}
+
+// call makes one call and reads its result into into.
+func (d *devtools) call(session, method string, params, into any) error {
+	raw, err := d.send(session, method, params)
 	if err != nil {
-		return "", err
+		return err
 	}
-	var target struct {
-		TargetID string `json:"targetId"`
-	}
-	if err := json.Unmarshal(raw, &target); err != nil {
-		return "", err
-	}
-	raw, err = d.send("", "Target.attachToTarget", map[string]any{"targetId": target.TargetID, "flatten": true})
-	if err != nil {
-		return "", err
-	}
-	var attached struct {
-		SessionID string `json:"sessionId"`
-	}
-	if err := json.Unmarshal(raw, &attached); err != nil {
-		return "", err
-	}
-	if _, err := d.send(attached.SessionID, "Emulation.setDeviceMetricsOverride", map[string]any{"width": w, "height": h, "deviceScaleFactor": 1, "mobile": false}); err != nil {
-		return "", err
-	}
-	_, err = d.send(attached.SessionID, "Page.navigate", map[string]any{"url": page})
-	return attached.SessionID, err
+	return json.Unmarshal(raw, into)
 }
 
 // waitScript waits until the page itself says that it is done: its load has finished and the signal holds, then two
@@ -197,8 +241,16 @@ func renderPage(t *testing.T, page, hash, size, ready string) string {
 	t.Helper()
 	chromeSlots <- struct{}{}
 	defer func() { <-chromeSlots }()
-	d := startBrowser(t)
-	session, err := d.open("file://"+page+"#"+hash, size)
+	d := takeBrowser(t)
+	done := false
+	defer func() {
+		if done {
+			idleBrowsers <- d
+		} else {
+			d.end() // a browser that failed a page serves no other
+		}
+	}()
+	context, session, err := d.open("file://"+page+"#"+hash, size)
 	if err != nil {
 		t.Fatalf("chrome: %v", err)
 	}
@@ -210,5 +262,9 @@ func renderPage(t *testing.T, page, hash, size, ready string) string {
 	if err != nil || !strings.Contains(dom, "<html") {
 		t.Fatalf("chrome gave no page: %v", err)
 	}
+	if _, err := d.send("", "Target.disposeBrowserContext", map[string]any{"browserContextId": context}); err != nil {
+		t.Fatalf("chrome: %v", err)
+	}
+	done = true
 	return dom
 }

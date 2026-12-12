@@ -26,6 +26,7 @@ func TestMain(m *testing.M) {
 }
 
 func buildAndRun(m *testing.M) int {
+	defer endBrowsers()
 	defer func() {
 		if releaseCacheDir != "" {
 			_ = os.RemoveAll(releaseCacheDir)

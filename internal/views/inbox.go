@@ -13,13 +13,11 @@ import (
 )
 
 const (
-	inboxListLimit = 10
-	inboxRecentCap = 15
-	hoursPerDay    = 24
-	ageDays3       = 3
-	ageDays7       = 7
-	ageDays14      = 14
-	ageDays30      = 30
+	hoursPerDay = 24
+	ageDays3    = 3
+	ageDays7    = 7
+	ageDays14   = 14
+	ageDays30   = 30
 )
 
 // AgeBuckets counts items across fixed disjoint age ranges so callers read project tempo without threshold filtering.

@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -127,5 +128,36 @@ plan leaf-work --in alpha
 	inbox := p.pmoOK("inbox")
 	if strings.Contains(inbox, "container-group") || !strings.Contains(inbox, "leaf-work") {
 		t.Errorf("expected container-group excluded and leaf-work kept:\n%s", inbox)
+	}
+}
+
+// The text of inbox and summary shows a few items of each group, and says on its last line what it left out and the
+// command that prints it all; --whole and --json hold every item.
+func TestInboxAndSummaryShowAFewOfEachGroup(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	var batch strings.Builder
+	batch.WriteString("add module \"Core\" --id core --path core\n")
+	for i := range 12 {
+		fmt.Fprintf(&batch, "add feature \"Work %02d\" --id work-%02d --in core --status building --priority P1\n", i, i)
+	}
+	p.pmoInOK(batch.String(), "batch")
+	inbox := p.pmoOK("inbox")
+	if strings.Count(inbox, "  building  feature  ") != 20 || !strings.HasSuffix(inbox, "pmo: left out: 2 of 12 building and 2 of 12 unplanned; `pmo inbox --whole` prints them all\n") {
+		t.Errorf("inbox:\n%s", inbox)
+	}
+	summary := p.pmoOK("summary", "--in", "core")
+	if strings.Count(summary, "  P1  building  ") != 5 || !strings.HasSuffix(summary, "pmo: left out: 7 of 12 open P0/P1 of Core; `pmo summary --in core --whole` prints them all\n") {
+		t.Errorf("summary:\n%s", summary)
+	}
+	if whole := p.pmoOK("inbox", "--whole"); strings.Count(whole, "  building  feature  ") != 24 || strings.Contains(whole, "left out") {
+		t.Errorf("inbox --whole:\n%s", whole)
+	}
+	if whole := p.pmoOK("summary", "--whole"); strings.Count(whole, "  P1  building  ") != 12 {
+		t.Errorf("summary --whole:\n%s", whole)
+	}
+	var ib struct{ Building []struct{ ID string } }
+	if err := json.Unmarshal([]byte(p.pmoOK("inbox", "--json")), &ib); err != nil || len(ib.Building) != 12 {
+		t.Errorf("inbox --json: %v %d", err, len(ib.Building))
 	}
 }

@@ -33,12 +33,12 @@ func (s *summarizer) questions(rows []index.Row) []Question {
 	return out
 }
 
-func (sc Scope) writeQuestions(out *strings.Builder, r *Refs) {
+func (sc Scope) writeQuestions(out *strings.Builder, r *Refs, f *Few) {
 	if len(sc.Questions) == 0 {
 		return
 	}
 	fmt.Fprintf(out, "  questions: %s up work:\n", plural(len(sc.Questions), "holds", "hold"))
-	for _, q := range sc.Questions {
+	for _, q := range sc.Questions[:f.take(sc.groupName("questions"), len(sc.Questions))] {
 		priority := q.Priority
 		if priority == "" {
 			priority = "-"

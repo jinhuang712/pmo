@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
+	"github.com/jinhuang712/pmo/internal/views"
 )
 
 // textBudget is the most that `show` and `tree` print as text unless --whole is given. The hosts of agents cut a
@@ -206,4 +207,33 @@ func quoteWord(w string) string {
 		return w
 	}
 	return "'" + strings.ReplaceAll(w, "'", `'\''`) + "'"
+}
+
+// How many items of each group the text of summary and inbox shows unless --whole is given: the inbox the newest of
+// each group, and the summary the first of each list of a module, which comes in the order of what is nearest. A large
+// project then prints a few dozen lines that an agent reads in one go, where it printed over a hundred.
+const (
+	inboxFew   = 10
+	summaryFew = 5
+)
+
+// fewFlags adds --whole and --page to a command whose text shows a few items of each group and is cut.
+func (c *call) fewFlags(o *cutOptions) {
+	c.fs.BoolVar(&o.whole, "whole", false, "print every item of every group, and all of the text past 8 KB")
+	c.fs.IntVar(&o.page, "page", 1, pageHelp)
+}
+
+// printFew prints a text with a few items of each group, unless --whole asks for all, then a line that says what was
+// left out and the command that prints it all. The text is cut at 8 KB as show and tree are.
+func (c *call) printFew(o cutOptions, n int, text func(*views.Few) string) error {
+	f := &views.Few{N: n}
+	if o.whole {
+		f.N = 0
+	}
+	return c.printCut(o, func(*cut) {
+		c.printf("%s", text(f))
+		if left := f.String(); left != "" {
+			c.printf("pmo: left out: %s; `%s --whole` prints them all\n", left, c.argsWithout("page", "whole"))
+		}
+	})
 }

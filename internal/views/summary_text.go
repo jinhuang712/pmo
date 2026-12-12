@@ -11,13 +11,16 @@ import (
 )
 
 // Text writes the summary as plain text.
-func (s *Summary) Text(p *preset.Preset, r *Refs) string {
+func (s *Summary) Text(p *preset.Preset, r *Refs) string { return s.TextFew(p, r, nil) }
+
+// TextFew is Text with at most f.N items in each list of a module, the first in its order; f keeps what was left out.
+func (s *Summary) TextFew(p *preset.Preset, r *Refs, f *Few) string {
 	var out strings.Builder
 	for i, sc := range s.Scopes {
 		if i > 0 {
 			out.WriteString("\n")
 		}
-		sc.writeText(&out, p, r)
+		sc.writeText(&out, p, r, f)
 	}
 	if s.Store != nil && (s.Store.CommitsBehind > 0 || s.Store.WorkCommitsBehind > 0) {
 		if out.Len() > 0 {
@@ -90,7 +93,7 @@ func (sc Scope) writeCheckpoint(out *strings.Builder, r *Refs) {
 	}
 }
 
-func (sc Scope) writeText(out *strings.Builder, p *preset.Preset, r *Refs) {
+func (sc Scope) writeText(out *strings.Builder, p *preset.Preset, r *Refs, f *Few) {
 	fmt.Fprintf(out, "%s%s\n", sc.Name, r.Bracket(sc.Module))
 	sc.writeCheckpoint(out, r)
 	if m := sc.Milestone; m != nil {
@@ -99,7 +102,7 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset, r *Refs) {
 	for _, r := range sc.Rules {
 		sc.writeRule(out, r)
 	}
-	sc.writeQuestions(out, r)
+	sc.writeQuestions(out, r, f)
 	sc.writeAttention(out)
 	for _, k := range sc.Kinds {
 		parts := make([]string, len(k.Counts))
@@ -114,8 +117,9 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset, r *Refs) {
 	sc.writeMissing(out)
 	sc.writeUncovered(out)
 	if len(sc.Open) > 0 {
-		fmt.Fprintf(out, "  open %s:\n", strings.Join(p.Priorities[:min(2, len(p.Priorities))], "/"))
-		for _, it := range sc.Open {
+		group := "open " + strings.Join(p.Priorities[:min(2, len(p.Priorities))], "/")
+		fmt.Fprintf(out, "  %s:\n", group)
+		for _, it := range sc.Open[:f.take(sc.groupName(group), len(sc.Open))] {
 			fmt.Fprintf(out, "    %s\n", Cols(r.ID(it.ID), it.Priority, it.Status, it.Title))
 		}
 	}
@@ -183,4 +187,12 @@ func appendAttentionCount(parts []string, n int, one, many string) []string {
 		label = one
 	}
 	return append(parts, fmt.Sprintf("%d %s", n, label))
+}
+
+// groupName names a list of the scope in a line that says what was left out of it.
+func (sc Scope) groupName(group string) string {
+	if sc.Module == "" {
+		return group
+	}
+	return group + " of " + sc.Name
 }

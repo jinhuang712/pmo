@@ -8,7 +8,11 @@ import (
 )
 
 // Text formats the inbox for human/agent review, omitting empty sections.
-func (ib *Inbox) Text(r *Refs) string {
+func (ib *Inbox) Text(r *Refs) string { return ib.TextFew(r, nil) }
+
+// TextFew is Text with at most f.N items of each group, the newest of a group whose items have a time; f keeps what was
+// left out.
+func (ib *Inbox) TextFew(r *Refs, f *Few) string {
 	if ib.Activity == nil && len(ib.Questions)+len(ib.Halted)+len(ib.MissedEvals)+len(ib.Building)+len(ib.Claimed)+len(ib.Noted)+ib.UnplannedTotal+len(ib.Recent) == 0 {
 		return "nothing needs attention\n"
 	}
@@ -18,33 +22,34 @@ func (ib *Inbox) Text(r *Refs) string {
 			fmt.Fprintf(&out, "activity: %s\n", s)
 		}
 	}
-	writeInboxQuestions(&out, ib.Questions, r)
-	writeInboxSection(&out, inboxSection{heading: "halted", items: ib.Halted, total: len(ib.Halted), age: ib.HaltedAge, showSince: true}, r)
-	writeInboxSection(&out, inboxSection{heading: "missed evals", items: ib.MissedEvals, total: len(ib.MissedEvals)}, r)
-	writeInboxSection(&out, inboxSection{heading: "building", items: ib.Building, total: len(ib.Building), age: ib.BuildingAge, showSince: true}, r)
-	writeInboxSection(&out, inboxSection{heading: "claimed", items: ib.Claimed, total: len(ib.Claimed), age: ib.ClaimedAge, showSince: true}, r)
-	writeInboxSection(&out, inboxSection{heading: "noted", items: ib.Noted, total: len(ib.Noted)}, r)
-	writeInboxSection(&out, inboxSection{heading: "unplanned", items: ib.Unplanned, total: ib.UnplannedTotal, capN: inboxListLimit, moreCmd: "run pmo list --unplanned --open"}, r)
-	writeInboxRecent(&out, ib.Since, ib.Recent, r)
+	writeInboxQuestions(&out, ib.Questions, r, f)
+	for _, sec := range []inboxSection{
+		{heading: "halted", items: ib.Halted, age: ib.HaltedAge, showSince: true},
+		{heading: "missed evals", items: ib.MissedEvals},
+		{heading: "building", items: ib.Building, age: ib.BuildingAge, showSince: true},
+		{heading: "claimed", items: ib.Claimed, age: ib.ClaimedAge, showSince: true},
+		{heading: "noted", items: ib.Noted},
+		{heading: "unplanned", items: ib.Unplanned},
+	} {
+		writeInboxSection(&out, sec, r, f)
+	}
+	writeInboxRecent(&out, ib.Since, ib.Recent, r, f)
 	return out.String()
 }
 
 type inboxSection struct {
 	heading   string
 	items     []InboxItem
-	total     int
-	capN      int
-	moreCmd   string
 	age       *AgeBuckets
 	showSince bool
 }
 
-func writeInboxQuestions(out *strings.Builder, qs []Question, r *Refs) {
+func writeInboxQuestions(out *strings.Builder, qs []Question, r *Refs, f *Few) {
 	if len(qs) == 0 {
 		return
 	}
 	fmt.Fprintf(out, "questions (%d):\n", len(qs))
-	for _, q := range qs {
+	for _, q := range qs[:f.take("questions", len(qs))] {
 		fmt.Fprintf(out, "  %s — holds up %s\n", Cols(r.ID(q.ID), cmp.Or(q.Priority, "-"), q.Title), r.List(q.HoldsUp))
 		if q.Note != "" {
 			fmt.Fprintf(out, "    note: %s\n", q.Note)
@@ -52,16 +57,12 @@ func writeInboxQuestions(out *strings.Builder, qs []Question, r *Refs) {
 	}
 }
 
-func writeInboxSection(out *strings.Builder, sec inboxSection, r *Refs) {
-	if sec.total == 0 {
+func writeInboxSection(out *strings.Builder, sec inboxSection, r *Refs, f *Few) {
+	if len(sec.items) == 0 {
 		return
 	}
 	writeInboxHeading(out, sec)
-	shown := sec.items
-	if sec.capN > 0 && len(shown) > sec.capN {
-		shown = shown[:sec.capN]
-	}
-	for _, it := range shown {
+	for _, it := range newest(f, sec.heading, sec.items) {
 		since := ""
 		if sec.showSince {
 			since = sinceText(it)
@@ -70,9 +71,6 @@ func writeInboxSection(out *strings.Builder, sec inboxSection, r *Refs) {
 		if it.Note != "" {
 			fmt.Fprintf(out, "    note: %s\n", it.Note)
 		}
-	}
-	if sec.capN > 0 && sec.total > len(shown) {
-		fmt.Fprintf(out, "  ... and %d more (%s)\n", sec.total-len(shown), sec.moreCmd)
 	}
 }
 
@@ -90,34 +88,24 @@ func sinceText(it InboxItem) string {
 func writeInboxHeading(out *strings.Builder, sec inboxSection) {
 	if sec.age != nil {
 		if s := sec.age.String(); s != "" {
-			fmt.Fprintf(out, "%s (%d: %s):\n", sec.heading, sec.total, s)
+			fmt.Fprintf(out, "%s (%d: %s):\n", sec.heading, len(sec.items), s)
 			return
 		}
 	}
-	fmt.Fprintf(out, "%s (%d):\n", sec.heading, sec.total)
+	fmt.Fprintf(out, "%s (%d):\n", sec.heading, len(sec.items))
 }
 
-func writeInboxRecent(out *strings.Builder, since string, recent []RecentItem, r *Refs) {
+func writeInboxRecent(out *strings.Builder, since string, recent []RecentItem, r *Refs, f *Few) {
 	if len(recent) == 0 {
 		return
 	}
-	shown := recent
-	if len(shown) > inboxRecentCap {
-		shown = shown[:inboxRecentCap]
-	}
-	switch {
-	case since != "":
+	if since != "" {
 		fmt.Fprintf(out, "recent (%s, %d):\n", since, len(recent))
-	case len(recent) > len(shown):
-		fmt.Fprintf(out, "recent (showing %d of %d):\n", len(shown), len(recent))
-	default:
+	} else {
 		fmt.Fprintf(out, "recent (%d):\n", len(recent))
 	}
-	for _, it := range shown {
+	for _, it := range recent[:f.take("recent", len(recent))] { // the newest first
 		when := time.Unix(it.At, 0).UTC().Format("2006-01-02")
 		fmt.Fprintf(out, "  %s (%s %s)\n", Cols(r.ID(it.ID), cmp.Or(it.Status, "-"), it.Kind, it.Title), it.Event, when)
-	}
-	if len(recent) > len(shown) {
-		fmt.Fprintf(out, "  ... and %d more (use --since to filter)\n", len(recent)-len(shown))
 	}
 }

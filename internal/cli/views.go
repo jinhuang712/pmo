@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/jinhuang712/pmo/internal/engine"
+	"github.com/jinhuang712/pmo/internal/views"
 )
 
 func (c *call) parseFind() (engine.FindRequest, error) {
@@ -108,8 +109,10 @@ func boardCount(b *engine.Board) int {
 
 func (c *call) summary() error {
 	var in string
+	var o cutOptions
 	c.flags()
 	c.fs.StringVar(&in, "in", "", "print this module only")
+	c.fewFlags(&o)
 	pos, err := c.parse()
 	if err != nil {
 		return err
@@ -128,14 +131,16 @@ func (c *call) summary() error {
 		c.emitSummaryHint(s)
 		return nil
 	}
-	c.printf("%s", s.Text(c.p, c.refs))
+	err = c.printFew(o, summaryFew, func(f *views.Few) string { return s.TextFew(c.p, c.refs, f) })
 	c.emitSummaryHint(s)
-	return nil
+	return err
 }
 
 func (c *call) inbox() error {
 	var in, sinceStr string
+	var o cutOptions
 	c.flags()
+	c.fewFlags(&o)
 	c.fs.StringVar(&in, "in", "", "keep items under this module only")
 	c.fs.StringVar(&sinceStr, "since", "", "filter recent changes to a window, such as 7d or 48h")
 	if err := c.parseNoArgs(); err != nil {
@@ -156,9 +161,9 @@ func (c *call) inbox() error {
 		c.emitInboxHint()
 		return nil
 	}
-	c.printf("%s", ib.Text(c.refs))
+	err = c.printFew(o, inboxFew, func(f *views.Few) string { return ib.TextFew(c.refs, f) })
 	c.emitInboxHint()
-	return nil
+	return err
 }
 
 func parseSince(raw string) (time.Duration, error) {

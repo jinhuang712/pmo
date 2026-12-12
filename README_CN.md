@@ -124,7 +124,7 @@ $ pmo dashboard
 ![Agent 与 git 调用引擎；引擎管理 project.pmo 并输出查询结果、生成文档与离线面板](assets/architecture.svg)
 
 - **技能**让 Agent 开个头：它指向 `pmo summary` 和 `pmo help`。技能可以不装，也不放必须长期记住的规则，因为上下文压缩后 Agent 会忘掉技能。
-- **命令**是 Agent 一直看得到的东西。`stdout` 和 `--json` 只放结果。`stderr` 最多一行简短提示，这样每次压缩之后提醒还能再到 Agent 眼前。
+- **命令**是 Agent 一直看得到的东西。`stdout` 只放结果，命令失败时最后多一行说明原因；`--json` 只放结果。`stderr` 最多一行简短提示，这样每次压缩之后提醒还能再到 Agent 眼前。
 - **引擎**检查和合并存储，从 git 读出每次改动的时间，写出 `pmo.html` 和 Markdown 文档。这一切都来自一个文件 `project.pmo`，它可以是打包的。
 
 ![引擎内部：用纯 Go 写的打包存储，按增量保存改动；查询先读文件头部；git 三方合并；离线可用的页面](assets/engine-highlights.svg)
@@ -158,4 +158,4 @@ $ pmo dashboard
 
 本项目采用 MIT 协议，见 [LICENSE](LICENSE)。随二进制一同分发的压缩包还包含编译进程序的唯一第三方依赖库的许可证。
 
-<!-- pmo-doc: 0.1.10 -->
+<!-- pmo-doc: 0.1.12 -->

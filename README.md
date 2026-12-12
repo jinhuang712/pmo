@@ -124,7 +124,7 @@ Some output is cut short here. `pmo init` also says what it set up in git, `pmo 
 ![An agent and git call the engine. The engine keeps project.pmo, and gives answers, docs and the dashboard.](assets/architecture.svg)
 
 - **The skill** gets an agent started: it points to `pmo summary` and `pmo help`. It is optional, and it holds no rule that must last, since an agent forgets a skill when its context is compacted.
-- **The commands** are what an agent sees all the time. `stdout` and `--json` hold only the result. At most one short hint goes to `stderr`, so a reminder reaches the agent again after each compaction.
+- **The commands** are what an agent sees all the time. `stdout` holds only the result, and one last line that says why when a command fails; `--json` holds only the result. At most one short hint goes to `stderr`, so a reminder reaches the agent again after each compaction.
 - **The engine** checks and merges the store, reads the times of changes from git, and writes `pmo.html` and the Markdown docs. All of it comes from one file, `project.pmo`, which may be packed.
 
 ![Under the hood: a packed store in pure Go that keeps changes as deltas, queries that read the head of the file first, a three-way git merge and a page that works offline](assets/engine-highlights.svg)
@@ -157,4 +157,4 @@ The plan has no file. Agents ask `pmo`, and people read the dashboard, which wor
 
 MIT, in [LICENSE](LICENSE). An archive of a release also carries the licence of the one library that is built into the program.
 
-<!-- pmo-doc: 0.1.10 -->
+<!-- pmo-doc: 0.1.12 -->

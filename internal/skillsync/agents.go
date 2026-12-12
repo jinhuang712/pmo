@@ -1,0 +1,145 @@
+// Package skillsync writes the skills that pmo carries into the coding agents of a machine, and says which agent
+// holds an old copy. It needs no store and no network: the agents are the files and folders that they leave on disk.
+package skillsync
+
+import (
+	"io/fs"
+	"os"
+	"path/filepath"
+)
+
+// Env is what the sync reads about the machine, so that a test can put a machine in a temp folder.
+type Env struct {
+	// Home is the home folder. Every user-level folder of an agent lies below it.
+	Home string
+	// Version is the version of pmo that writes the files.
+	Version string
+	// Skills holds the skills as `<name>/SKILL.md`.
+	Skills fs.FS
+	// LookPath finds a program on the PATH, as exec.LookPath does.
+	LookPath func(string) (string, error)
+	// Getenv reads an environment variable.
+	Getenv func(string) string
+}
+
+func (e Env) home(parts ...string) string {
+	return filepath.Join(append([]string{e.Home}, parts...)...)
+}
+
+func (e Env) exists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+// hasProgram says whether one of the programs is on the PATH.
+func (e Env) hasProgram(names ...string) bool {
+	for _, n := range names {
+		if _, err := e.LookPath(n); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
+// Agent is a coding agent that reads skills, as a folder of `<name>/SKILL.md` below a user-level directory.
+type Agent struct {
+	// Name is what a person types: `pmo skills install cursor`.
+	Name string
+	// Source is the page of the agent's documentation that says where it reads skills. It is for the maintainer: these
+	// facts live outside the repository and change often, so look here first when an agent stops finding the skills.
+	Source string
+	// Dir is the folder that the skills are written to.
+	Dir func(Env) string
+	// Reads are the other user-level folders that the agent reads skills from. Skills of pmo found there serve the
+	// agent already, so that it never holds two copies.
+	Reads []func(Env) string
+	// Found says whether the agent is on the machine.
+	Found func(Env) bool
+	// Plugin says whether the pmo plugin of the agent is installed, so that the plugin serves the skills. Nil when
+	// the agent has no plugin of pmo.
+	Plugin func(Env) bool
+}
+
+func homeDir(parts ...string) func(Env) string {
+	return func(e Env) string { return e.home(parts...) }
+}
+
+// agentsDir is the folder that Codex and Gemini CLI both read, and Cursor reads too: one copy serves all of them.
+var agentsDir = homeDir(".agents", "skills")
+
+// Agents are the agents that pmo installs skills into, in the order that `pmo skills` lists them. An agent stands after
+// the agents whose folder it reads, so that an install that fills the folder has served it before it is looked at.
+var Agents = []Agent{
+	{
+		// https://code.claude.com/docs/en/skills: personal skills are ~/.claude/skills/<name>/SKILL.md, and
+		// CLAUDE_CONFIG_DIR moves the ~/.claude folder.
+		Name:   "claude-code",
+		Source: "https://code.claude.com/docs/en/skills",
+		Dir:    claudeDir,
+		Found: func(e Env) bool {
+			return e.hasProgram("claude") || e.exists(filepath.Dir(claudeDir(e)))
+		},
+		Plugin: claudePlugin,
+	},
+	{
+		// https://antigravity.google/docs/skills: global skills are ~/.gemini/config/skills/<name>/SKILL.md for the
+		// App, the CLI (agy) and the IDE; the older ~/.gemini/antigravity/skills is still read by the IDE.
+		Name:   "antigravity",
+		Source: "https://antigravity.google/docs/skills",
+		Dir:    homeDir(".gemini", "config", "skills"),
+		Found: func(e Env) bool {
+			return e.hasProgram("agy") || e.exists(e.home(".gemini", "config"))
+		},
+		Plugin: antigravityPlugin,
+	},
+	{
+		// https://developers.openai.com/codex/skills: the user scope is $HOME/.agents/skills.
+		Name:   "codex",
+		Source: "https://developers.openai.com/codex/skills",
+		Dir:    agentsDir,
+		Found: func(e Env) bool {
+			return e.hasProgram("codex") || e.exists(e.home(".codex"))
+		},
+	},
+	{
+		// https://geminicli.com/docs/cli/skills/: user skills are ~/.gemini/skills/ or its alias ~/.agents/skills/,
+		// and the alias wins when both hold a skill. The alias is written to, so that Codex shares the copy.
+		Name:   "gemini",
+		Source: "https://geminicli.com/docs/cli/skills/",
+		Dir:    agentsDir,
+		Reads:  []func(Env) string{homeDir(".gemini", "skills")},
+		Found: func(e Env) bool {
+			return e.hasProgram("gemini") || e.exists(e.home(".gemini", "settings.json"))
+		},
+	},
+	{
+		// https://cursor.com/docs/skills: user-level skills are ~/.cursor/skills/ and ~/.agents/skills/. The pages
+		// disagree on whether the second is read, so the first is the one written to, and a copy found in the
+		// second counts as serving Cursor.
+		Name:   "cursor",
+		Source: "https://cursor.com/docs/skills",
+		Dir:    homeDir(".cursor", "skills"),
+		Reads:  []func(Env) string{agentsDir},
+		Found: func(e Env) bool {
+			return e.hasProgram("cursor", "cursor-agent") || e.exists(e.home(".cursor"))
+		},
+	},
+}
+
+// Lookup finds an agent by its name.
+func Lookup(name string) (Agent, bool) {
+	for _, a := range Agents {
+		if a.Name == name {
+			return a, true
+		}
+	}
+	return Agent{}, false
+}
+
+// claudeDir is the personal skills folder of Claude Code, which CLAUDE_CONFIG_DIR may move.
+func claudeDir(e Env) string {
+	if d := e.Getenv("CLAUDE_CONFIG_DIR"); d != "" {
+		return filepath.Join(d, "skills")
+	}
+	return e.home(".claude", "skills")
+}

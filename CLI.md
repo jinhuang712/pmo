@@ -21,7 +21,7 @@ Status: ✅ built · ⬜ planned.
 - The store is in text form or packed, and every command reads either: the first bytes of the file say which. A store is written in the form it has, and only `pmo upgrade` packs it. A packed store is written on the file it was read from, so the bytes of its base stay. A packed file that is damaged is refused, and the error names the part, such as `pmo: /work/project.pmo: pack: segment 0: checksum does not match`.
 - A command that changes the store writes the docs again in the same step, as `pmo render` does. The docs in the working tree then always match the store, and nobody has to remember to render. Only git can make them differ, by a merge or a checkout. A doc of the plan that an older pmo wrote, or that the project no longer asks for, is removed in the same step, and stderr names it.
 - A change that the preset rules out is refused, and stderr says which rule.
-- `--dry-run` previews a change. Every command that changes the store through one step takes it (`add`, `set`, `edit`, `rename`, `move`, `order`, `plan`, `link`, `unlink`, `merge`, `tag`, `untag`, `attach`, `detach`, `rm`), and so do `batch`, `import` and `replace`. The command makes every check that the real run makes, the rules of the preset included, in memory, and then writes nothing: not the store, not a doc, not `.gitattributes`, not the page, and it takes no lock. stdout is what the real run would print, in text and with `--json` (and `--select` works as usual). A failure or a refusal is reported as the real run reports it, with the same exit code and, under `--json`, the same error. When the run would succeed, stderr ends with one line, which `--quiet` does not hide: `pmo: dry run: nothing written; would write <file>, <file>`, naming `project.pmo` when its bytes would change and every doc and `.gitattributes` that the real run would write or remove, as paths from the folder of the store, or `pmo: dry run: nothing written; no file would change`. `pmo init`, `pmo upgrade`, `pmo docs` and `pmo uiux` do not take the flag, and a line of a batch does not either, since `batch --dry-run` takes it for all its lines.
+- `--dry-run` previews a change. Every command that changes the store through one step takes it (`add`, `set`, `edit`, `rename`, `move`, `order`, `plan`, `link`, `unlink`, `merge`, `tag`, `untag`, `attach`, `detach`, `rm`), and so do `batch`, `import` and `replace`. The command makes every check that the real run makes, the rules of the preset included, in memory, and then writes nothing: not the store, not a doc, not `.gitattributes`, not the page, and it takes no lock. stdout is what the real run would print, in text and with `--json` (and `--select` works as usual). A failure or a refusal is reported as the real run reports it, with the same exit code and, under `--json`, the same error. When the run would succeed, stderr ends with one line, which `--quiet` does not hide: `pmo: dry run: nothing written; would write <file>, <file>`, naming `project.pmo` when its bytes would change and every doc and `.gitattributes` that the real run would write or remove, as paths from the folder of the store, or `pmo: dry run: nothing written; no file would change`. `pmo init`, `pmo upgrade`, `pmo docs` and `pmo uiux` do not take the flag, and a line of a batch does not either, since `batch --dry-run` takes it for all its lines. `pmo skills install` takes it too, but it writes skill files in the home folder and no store: see its section.
 - With `--json` among the arguments (before a lone `--`), a failure that exits 1 or 2 writes its error on stderr as one line of JSON in place of the `pmo: <message>` lines; see "Exit codes". Without `--json`, stderr is plain text, as it always was.
 - pmo never writes over a file that it did not write. A change that would put a doc in the place of one is refused, and stderr names the file.
 
@@ -632,6 +632,59 @@ The preset object is the preset that every change is checked with. Fields that a
 Prints the version of pmo, every version of the format that it reads and writes, and the version of the layout of the packed form, such as `pmo 0.1.0  formats 1 2  packed 1`. A store keeps the version and the form it has. With `--json`, `format` is the newest version, `formats` lists them all and `packed` is the layout of the packed form.
 
 ---
+
+<a id="cli-pmo-skills"></a>
+### ✅ `pmo skills [install [<agent>...]]`
+
+Says what each coding agent on the machine holds of the skills that this pmo carries, and writes them. The skills are inside the program, so one install of pmo is enough, and no clone, no network and no store is needed. The command reads and writes the home folder of the person who runs it: one install for the machine, as for the program.
+
+`pmo skills` prints one line for each agent: its name, the folder its skills go to and its state.
+
+```
+$ pmo skills
+claude-code  ~/.claude/skills  served by plugin
+antigravity  ~/.gemini/config/skills  agent not found
+codex        ~/.agents/skills  stale (0.1.5)
+gemini       ~/.agents/skills  stale (0.1.5)
+cursor       ~/.cursor/skills  served by ~/.agents/skills
+```
+
+The state is one of `current`, `stale (<version>)` for a copy that an older pmo wrote or that differs from the one in this pmo, `missing`, `incomplete (missing <skill>)`, `blocked (<skill> not written by pmo)`, `agent not found`, `served by plugin` and `served by <folder>`. With `--json` it prints `{"pmo":"0.1.8","agents":[{"agent":"codex","dir":"/home/me/.agents/skills","found":true,"state":"stale","version":"0.1.5"}]}`, where `state` is `current`, `stale`, `missing`, `incomplete`, `blocked`, `not-found`, `plugin` or `shared`, `version` is the version found in a stale copy, `by` is the folder that serves a `shared` agent, and `skills` names the skills that make a state `incomplete` or `blocked`. When an agent is stale, stderr says so in one reminder line, which `--quiet` hides.
+
+`pmo skills install [<agent>...]` writes the skills for the named agents, or for every agent that is found on the machine when none is named, and prints one line for each file written and one for each agent or file left alone.
+
+```
+$ pmo skills install
+wrote ~/.agents/skills/dashboard/SKILL.md  (codex, gemini)
+wrote ~/.agents/skills/pmo/SKILL.md  (codex, gemini)
+wrote ~/.agents/skills/uiux/SKILL.md  (codex, gemini)
+skipped claude-code: served by plugin
+skipped cursor: served by ~/.agents/skills
+```
+
+A file that is current is not written again. `--json` prints `{"pmo":"0.1.8","dry_run":false,"written":[{"path":"...","skill":"pmo","action":"wrote","agents":["codex","gemini"]}],"skipped":[{"agents":["cursor"],"reason":"served by ..."}]}`.
+
+| Agent | Folder (below the home folder) | Source |
+|---|---|---|
+| `claude-code` | `.claude/skills`, or `skills` in `CLAUDE_CONFIG_DIR` | https://code.claude.com/docs/en/skills |
+| `antigravity` | `.gemini/config/skills` | https://antigravity.google/docs/skills |
+| `codex` | `.agents/skills` | https://developers.openai.com/codex/skills |
+| `gemini` | `.agents/skills`, which Gemini CLI reads as the alias of `.gemini/skills` | https://geminicli.com/docs/cli/skills/ |
+| `cursor` | `.cursor/skills` | https://cursor.com/docs/skills |
+
+These facts live in the documentation of the agents, which change often, and the sources say where to look when an agent stops finding the skills. Every skill is a folder with a `SKILL.md`, as each of them reads it.
+
+An agent never holds two copies:
+
+- **Where the plugin serves the agent.** The plugin of Claude Code is found in `plugins/installed_plugins.json` below its config folder, as a user install of `pmo` that `enabledPlugins` in `settings.json` does not switch off; an install for one project does not count. The plugin of Antigravity is found as the folder `~/.gemini/config/plugins/pmo` with its `plugin.json` that `agy plugin install` stages there, since Antigravity documents no file that lists its plugins. Such an agent is skipped with `served by plugin` unless it is named, as in `pmo skills install claude-code`.
+- **Where another folder serves it.** Codex and Gemini CLI read one folder, so one write serves both. Cursor also reads `~/.agents/skills` and Gemini CLI reads `~/.gemini/skills`; an agent whose folder is empty and that reads another folder holding the skills is skipped with `served by <folder>`, also when it is named. The page of Cursor does not make clear whether it reads `~/.agents/skills`.
+- **Where the agent is not found.** An agent is found by its program on the `PATH` or by its folder in the home folder. One that is not found is left out in silence when no name is given, and written when it is named.
+
+Every file that pmo writes ends with the version of pmo that wrote it, in a last line that is an HTML comment, `<!-- pmo-skill: 0.1.8 -->`. The frontmatter holds no new key, so that an agent that checks its keys reads the file as it reads any other, and the state `stale` is read from that line. A file without the line was not written by pmo, so `install` never replaces it and says so on a line that starts with `skipped`, unless `--force` is given. A file is written whole or not at all.
+
+`--dry-run` belongs to `install`: it makes every check, prints the lines of the real run with `would write` in place of `wrote`, and writes nothing; stderr ends with `pmo: dry run: nothing written; would write <n> files`. `--force` replaces a skill that pmo did not write. With no `install`, both are a usage error.
+
+The risk of the command is `write`, the highest that its forms reach: with no argument it only reads. It exits 2 for a word that is neither `install` nor an agent, with the agents named in the message.
 
 <a id="cli-the-preset"></a>
 ## The preset

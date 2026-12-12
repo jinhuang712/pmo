@@ -196,6 +196,12 @@ func adminCommands() []command {
 		plain(storeGit, "merge-doc", "<base> <ours> <theirs> <path>", "the git merge driver for docs", (*call).mergeDoc),
 		plain(storeGit, "merge-attrs", "<base> <ours> <theirs>", "the git merge driver for .gitattributes", (*call).mergeAttrs),
 		plain(storeRead, "version", "", "print the versions", (*call).version),
+		plain(storeWrite, "skills", "[install [<agent>...]]", "list what each coding agent holds of the pmo skills, or install them", (*call).skills).withDetail(
+			"With no argument: one line for each agent with its skills folder and its state: current, stale (the version found), missing,\n" +
+				"incomplete, blocked, agent not found, served by plugin, or served by another folder. Risk read.\n" +
+				"With install: write the skills that this pmo carries for the named agents, or for every agent found when none is named.\n" +
+				"The agents: claude-code, antigravity, codex, gemini, cursor. Risk write.",
+		),
 	}
 }
 

@@ -79,6 +79,21 @@ Check that it worked: `agy plugin list` names `pmo`.
 
 The plugin holds no program. Its skill tells the agent to install `pmo` with the script when a project has a `project.pmo` and the machine has no `pmo`.
 
+<a id="install-the-skills-in-other-agents"></a>
+## The skills in other agents
+
+Cursor, Codex and Gemini CLI have no plugin of pmo, and the program carries the same skills inside it. Run this once after installing `pmo`:
+
+```
+pmo skills install
+```
+
+It writes the skills of pmo for each of these agents that it finds on the machine, in the folder where the agent reads user skills: `~/.agents/skills` for Codex and Gemini CLI, which share one copy, and `~/.cursor/skills` for Cursor when `~/.agents/skills` does not serve it. Name an agent to write for it whether or not it is found, as in `pmo skills install cursor`, and add `--dry-run` to see the files first.
+
+Check that it worked: `pmo skills` names each agent with its folder and the state `current`.
+
+An agent that the plugin serves, Claude Code or Antigravity, is skipped and shows `served by plugin`, so it never holds two copies. A skill that came to the folder by another way and that pmo did not write is never replaced without `--force`. Each file ends with the version of pmo that wrote it, so after an update `pmo skills` shows `stale` until `pmo skills install` is run again. `CLI.md` says every state that `pmo skills` can show.
+
 <a id="install-in-each-repository"></a>
 ## In each repository
 
@@ -121,6 +136,7 @@ Install again in the way you installed:
 - **Go**: run `go install` again.
 - **A clone**: `git pull`, then `go install ./cmd/pmo`.
 - **The plugin**: `claude plugin update pmo@pmo` for Claude Code, or `agy plugin install https://github.com/jinhuang712/pmo` for Antigravity.
+- **The skills in Cursor, Codex and Gemini CLI**: run `pmo skills install` again after the update; `pmo skills` says which agent holds an older copy.
 
 A newer pmo reads the store of an older one. `pmo upgrade` changes a store to the newest format.
 

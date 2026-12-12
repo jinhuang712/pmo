@@ -16,7 +16,7 @@ var wantGroups = []struct {
 	{"change the store:", "change", strings.Fields("add set edit import rename move order plan link unlink merge tag untag attach detach rm batch")},
 	{"read:", "read", strings.Fields("show list tree find history diff board summary inbox matrix tags")},
 	{"write pages and docs:", "pages", strings.Fields("dashboard render docs uiux")},
-	{"look after the store:", "store", strings.Fields("init check conflicts upgrade text replace version")},
+	{"look after the store:", "store", strings.Fields("init check conflicts upgrade text replace version skills")},
 }
 
 var gitCommands = []string{"merge-file", "merge-doc", "merge-attrs"}

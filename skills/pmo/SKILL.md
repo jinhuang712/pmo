@@ -5,7 +5,7 @@ description: pmo keeps a project's goals, features, roadmap, issues, bugs, tasks
 
 # Working in a pmo-managed repository
 
-If `project.pmo` exists at the repository root, the plan lives there. Keep titles and summaries plain for people reading the dashboard. Without `project.pmo`, nothing here applies.
+If `project.pmo` exists at the repository root, the plan lives there. A title reads best as one short sentence with few punctuation marks, but the project's own title style comes first. Without `project.pmo`, nothing here applies.
 
 If `pmo` is not installed yet, ask the user before running:
 
@@ -38,4 +38,5 @@ pmo show <id>                   # read relevant rule bodies in full before editi
 - Keep `why`, `rules`, and `looks` in `decision`, `design`, and `screen` items (log rejected trade-offs when adding rules or changing contracts); mutate the store and generated docs only through `pmo` (`pmo check` and `pmo render --check` before commit).
 - For user stories (`story`), layered/connected `screen` specs, role-tagged prototypes (`--role prototype|built|exploration`), and `pmo uiux` settings, read `skills/uiux/SKILL.md` (`pmo:uiux`).
 - **Speak human**: talk to the user in plain language and item titles only — never expose internal IDs, transient tree numbers, CLI commands, or the filename `project.pmo` (just say "pmo", e.g. "add this to pmo?"). Use IDs only inside your own commands.
+- **Version drift**: when a flag or command is unknown, run `pmo version` and `pmo help <command>` instead of retrying; pmo may be older than this skill, so suggest updating pmo and running `pmo skills install`.
 - Follow the one-line `pmo: hint:` cues on `stderr` mid-session (use `--quiet` or `PMO_QUIET=1` only in scripts/CI).

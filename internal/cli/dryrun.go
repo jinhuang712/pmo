@@ -6,13 +6,13 @@ import (
 )
 
 // takesDryRun says whether the command takes --dry-run: a command that changes the store, and that a person runs
-// on its own. A line of a batch does not, since the batch takes it for all its lines.
+// on its own. `skills` takes it for its `install`, which writes files outside the store. A line of a batch does not, since the batch takes it for all its lines.
 func (c *call) takesDryRun() bool {
 	if c.inBatch {
 		return false
 	}
 	switch c.name {
-	case "batch", "import", "replace":
+	case "batch", "import", "replace", "skills":
 		return true
 	}
 	_, ok := batchPlan(c.name)

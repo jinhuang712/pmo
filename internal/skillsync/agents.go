@@ -20,6 +20,9 @@ type Env struct {
 	LookPath func(string) (string, error)
 	// Getenv reads an environment variable.
 	Getenv func(string) string
+	// Apps are the folders that hold Mac apps, such as /Applications and ~/Applications. It is empty off macOS and
+	// where a test wants a machine with no apps.
+	Apps []string
 }
 
 func (e Env) home(parts ...string) string {
@@ -36,6 +39,18 @@ func (e Env) hasProgram(names ...string) bool {
 	for _, n := range names {
 		if _, err := e.LookPath(n); err == nil {
 			return true
+		}
+	}
+	return false
+}
+
+// hasApp says whether one of the Mac apps, named as its bundle is, such as "Cursor.app", is in an app folder.
+func (e Env) hasApp(names ...string) bool {
+	for _, dir := range e.Apps {
+		for _, n := range names {
+			if e.exists(filepath.Join(dir, n)) {
+				return true
+			}
 		}
 	}
 	return false
@@ -83,22 +98,26 @@ var Agents = []Agent{
 	},
 	{
 		// https://antigravity.google/docs/skills: global skills are ~/.gemini/config/skills/<name>/SKILL.md for the
-		// App, the CLI (agy) and the IDE; the older ~/.gemini/antigravity/skills is still read by the IDE.
+		// App, the CLI (agy) and the IDE; the older ~/.gemini/antigravity/skills is still read by the IDE. The Mac app
+		// is Antigravity.app: the cask "antigravity" of Homebrew installs /Applications/Antigravity.app, as it stands
+		// on the machine that this was checked on.
 		Name:   "antigravity",
 		Source: "https://antigravity.google/docs/skills",
 		Dir:    homeDir(".gemini", "config", "skills"),
 		Found: func(e Env) bool {
-			return e.hasProgram("agy") || e.exists(e.home(".gemini", "config"))
+			return e.hasProgram("agy") || e.exists(e.home(".gemini", "config")) || e.hasApp("Antigravity.app")
 		},
 		Plugin: antigravityPlugin,
 	},
 	{
-		// https://developers.openai.com/codex/skills: the user scope is $HOME/.agents/skills.
+		// https://developers.openai.com/codex/skills: the user scope is $HOME/.agents/skills. The Mac app is Codex.app
+		// (the cask "codex-app" of Homebrew, now deprecated in favour of the ChatGPT app, which pmo does not take for
+		// Codex, since ChatGPT.app is installed by people who never use Codex).
 		Name:   "codex",
 		Source: "https://developers.openai.com/codex/skills",
 		Dir:    agentsDir,
 		Found: func(e Env) bool {
-			return e.hasProgram("codex") || e.exists(e.home(".codex"))
+			return e.hasProgram("codex") || e.exists(e.home(".codex")) || e.hasApp("Codex.app")
 		},
 	},
 	{
@@ -117,12 +136,14 @@ var Agents = []Agent{
 		// user-level folders are ~/.agents/skills/ and ~/.cursor/skills/, and "~/.agents/skills/ is the only
 		// directory both surfaces read, so put a skill there when you want it in both." So the skills are written
 		// to ~/.agents/skills, where Codex and Gemini CLI share the copy, and a copy in ~/.cursor/skills serves Cursor.
+		// The Mac app was Cursor.app and is Grok Build.app now: Homebrew renamed its cask "cursor" to "grok-build-app",
+		// whose download is still Cursor-darwin-arm64.zip, so a machine may hold either.
 		Name:   "cursor",
 		Source: "https://docs.grok.com/build/agents-window/skills",
 		Dir:    agentsDir,
 		Reads:  []func(Env) string{homeDir(".cursor", "skills")},
 		Found: func(e Env) bool {
-			return e.hasProgram("cursor", "cursor-agent") || e.exists(e.home(".cursor"))
+			return e.hasProgram("cursor", "cursor-agent") || e.exists(e.home(".cursor")) || e.hasApp("Cursor.app", "Grok Build.app")
 		},
 	},
 }

@@ -3,7 +3,9 @@ package engine
 import (
 	"errors"
 	"os"
+	"os/user"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -55,5 +57,26 @@ func TestAnUnknownAgentIsAUsageError(t *testing.T) {
 	_, err := InstallSkills("1", []string{"vim"}, SkillOptions{})
 	if ee, ok := errors.AsType[*Error](err); !ok || !ee.Usage || !strings.Contains(ee.Msg, `unknown agent "vim"`) {
 		t.Errorf("%v", err)
+	}
+}
+
+// The system app folder belongs to the person whose home folder it is, so a test with a temp $HOME finds no app of the
+// machine it runs on, and only ~/Applications of that home is looked in.
+func TestMacAppsAreTheAppFoldersOfTheHomeFolderThatIsLookedIn(t *testing.T) {
+	home := t.TempDir()
+	got := macApps(home)
+	if runtime.GOOS != "darwin" {
+		if got != nil {
+			t.Fatalf("off macOS: %v", got)
+		}
+		return
+	}
+	if len(got) != 1 || got[0] != filepath.Join(home, "Applications") {
+		t.Errorf("a temp home: %v", got)
+	}
+	if u, err := user.Current(); err == nil {
+		if got := macApps(u.HomeDir); len(got) != 2 || got[1] != "/Applications" {
+			t.Errorf("the real home: %v", got)
+		}
 	}
 }

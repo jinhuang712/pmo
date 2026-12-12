@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"os/user"
+	"path/filepath"
+	"runtime"
 
 	pmo "github.com/jinhuang712/pmo"
 	"github.com/jinhuang712/pmo/internal/skillsync"
@@ -30,7 +33,20 @@ func skillsMachine(version string) (skillsync.Env, error) {
 	if err != nil {
 		return skillsync.Env{}, fmt.Errorf("cannot find the home folder: %w", err)
 	}
-	return skillsync.Env{Home: home, Version: version, Skills: pmo.Skills(), LookPath: exec.LookPath, Getenv: os.Getenv}, nil
+	return skillsync.Env{Home: home, Version: version, Skills: pmo.Skills(), LookPath: exec.LookPath, Getenv: os.Getenv, Apps: macApps(home)}, nil
+}
+
+// macApps are the app folders of a Mac: ~/Applications, and /Applications for the person whose home folder it is, so
+// that a test with $HOME in a temp folder does not find the apps of the machine it runs on. Other systems have none.
+func macApps(home string) []string {
+	if runtime.GOOS != "darwin" {
+		return nil
+	}
+	apps := []string{filepath.Join(home, "Applications")}
+	if u, err := user.Current(); err == nil && u.HomeDir == home {
+		apps = append(apps, "/Applications")
+	}
+	return apps
 }
 
 // SkillHome is the home folder that the skills are written below.

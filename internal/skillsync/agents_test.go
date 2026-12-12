@@ -1,6 +1,8 @@
 package skillsync
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -39,6 +41,37 @@ func TestAnAgentIsFoundByItsProgramOrItsFolder(t *testing.T) {
 		if got := stateOf(t, e, a).State; got != StateMissing {
 			t.Errorf("%s with its program: %s", a, got)
 		}
+	}
+}
+
+func TestAnAgentIsFoundByItsMacApp(t *testing.T) {
+	for _, c := range []struct{ agent, app string }{
+		{"antigravity", "Antigravity.app"}, {"codex", "Codex.app"}, {"cursor", "Cursor.app"}, {"cursor", "Grok Build.app"},
+	} {
+		e := machine(t)
+		system, user := t.TempDir(), e.home("Applications")
+		e.Apps = []string{user, system}
+		if got := stateOf(t, e, c.agent).State; got != StateNotFound {
+			t.Fatalf("%s with no app: %s", c.agent, got)
+		}
+		for _, dir := range []string{system, user} {
+			if err := os.MkdirAll(filepath.Join(dir, c.app, "Contents"), 0o750); err != nil {
+				t.Fatal(err)
+			}
+			if got := stateOf(t, e, c.agent).State; got != StateMissing {
+				t.Errorf("%s with %s in %s: %s", c.agent, c.app, dir, got)
+			}
+			if err := os.RemoveAll(filepath.Join(dir, c.app)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	e := machine(t)
+	if err := os.MkdirAll(filepath.Join(e.Home, "Applications", "Cursor.app"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if got := stateOf(t, e, "cursor").State; got != StateNotFound {
+		t.Errorf("a machine with no app folders reads %s", got)
 	}
 }
 

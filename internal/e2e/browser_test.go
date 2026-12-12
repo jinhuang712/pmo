@@ -3,11 +3,13 @@ package e2e
 import (
 	"bufio"
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync"
 	"syscall"
@@ -255,9 +257,52 @@ func waitScript(ready string) string {
 })()`
 }
 
+// pageLoad is one load of a page, which every check of the same page shares.
+type pageLoad struct {
+	once sync.Once
+	dom  string
+	by   string
+}
+
+// pageLoads holds the loads of the run, by the page, the bytes of its file, the hash, the size and the signal.
+var pageLoads = struct {
+	sync.Mutex
+	by map[string]*pageLoad
+}{by: map[string]*pageLoad{}}
+
 // renderPage opens the page in a headless browser of the given size, which shows no window, waits for the signal of
 // the page, and returns the page as it stands then. ready is an expression that holds when the page is done.
+//
+// The page loads nothing but its own file, so the same file opened at the same hash, size and signal gives the same
+// page: the checks that ask for it again share one load. A tenth of the loads of a run were such repeats, and a load
+// costs a renderer process.
 func renderPage(t *testing.T, page, hash, size, ready string) string {
+	t.Helper()
+	chrome(t)
+	data, err := os.ReadFile(filepath.Clean(page))
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := fmt.Sprintf("%s\x00%x\x00%s\x00%s\x00%s", page, sha256.Sum256(data), hash, size, ready)
+	pageLoads.Lock()
+	load := pageLoads.by[key]
+	if load == nil {
+		load = &pageLoad{}
+		pageLoads.by[key] = load
+	}
+	pageLoads.Unlock()
+	load.once.Do(func() {
+		load.by = t.Name()
+		load.dom = loadPage(t, page, hash, size, ready)
+	})
+	if load.dom == "" {
+		t.Fatalf("the load of the page #%s failed in %s", hash, load.by)
+	}
+	return load.dom
+}
+
+// loadPage opens the page in a browser and returns the page once it has given its signal.
+func loadPage(t *testing.T, page, hash, size, ready string) string {
 	t.Helper()
 	chromeSlots <- struct{}{}
 	defer func() { <-chromeSlots }()

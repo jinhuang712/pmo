@@ -170,7 +170,7 @@ No two-week sprints and no daily standups — five independent loops run at thei
 | **CLI (`pmo`)** | Continuous dialogue window & atomic mutations | Durable — survives compactions, model switches and every shell session |
 | **Engine & Store** | Fact core (`project.pmo`), validation, merge drivers, docs and offline dashboard | Permanent — versioned in git |
 
-Because single-turn instructions decay in long sessions and disappear on compaction, durable behavioral calibration belongs on CLI `stderr` as at most one context-matched `pmo: hint:` line per action while keeping `stdout` and `--json` clean (The CLI is the continuous window to the agent; Skill is only a kickstart (`cli-is-the-continuous-window`)). At closeout moments (`claimed`, `verified`, or checkpoint `delivery`), `pmo` pairs mechanical `proof` and `eval` checks with non-blocking reminders for attached or standing semantic `taskset`s (Tasksets act as reusable verification gates on any work item or road stop, with per-link pass state and optional standing scope by kind (`taskset-gates-and-standing-checks`)).
+Because single-turn instructions decay in long sessions and disappear on compaction, durable behavioral calibration belongs on CLI `stderr` as at most one context-matched `pmo: hint:` line per action while keeping `stdout` and `--json` clean (pmo keeps reminding agents, and a skill only starts them (`cli-is-the-continuous-window`)). At closeout moments (`claimed`, `verified`, or checkpoint `delivery`), `pmo` pairs mechanical `proof` and `eval` checks with non-blocking reminders for attached or standing semantic `taskset`s (A taskset can be required to pass before an item closes (`taskset-gates-and-standing-checks`)).
 
 > **Note on hooks (half-window):** `pmo init` keeps only `post-merge` and `post-rewrite` strictly for mechanical doc sync — never as a workflow policeman.
 
@@ -243,7 +243,7 @@ Every refusal in [What we don't want](PROPOSAL.md#proposal-what-we-don-t-want) f
 - **Skeleton of fields, body of prose**: store only fields a view or check uses; derive git dates, numbers and phases; keep one level of checkpoints and one delivering checkpoint per item.
 - **Audience decides what becomes a file**: write Markdown for outside readers, keep plans in the store unless opted in, and never hand-edit generated docs.
 - **Inform and remind, never police the workflow**: refuse only what corrupts the store and leave human–agent process to team rules.
-- **Minimal hooks, durable CLI**: avoid fragile git or IDE hooks for agent discipline; use one-line contextual CLI hints on `stderr` instead of relying on ephemeral skills ([Guide agents through one-line contextual CLI hints, not skills or hooks](DESIGNS.md#cli-hints-not-hooks)).
+- **Minimal hooks, durable CLI**: avoid fragile git or IDE hooks for agent discipline; use one-line contextual CLI hints on `stderr` instead of relying on ephemeral skills ([pmo guides agents with one-line hints, not with skills or hooks](DESIGNS.md#cli-hints-not-hooks)).
 - **Build for real callers, not imagined ones**: no speculative error layers or abstractions for a server that does not exist.
 
 <a id="philosophy-what-follows"></a>

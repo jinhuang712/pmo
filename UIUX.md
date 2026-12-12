@@ -214,7 +214,7 @@ What is built (`design/uiux-panel/gotato-trial.html` archived as `prototype`, `o
 
 **Shaped by** (1):
 
-- Manage User Stories, layered connected screens, and role-tagged prototypes with Dashboard B2 instead of heavy graphs or workflow locks (`uiux-stories-screens-prototypes-b2`)
+- Screens are light nested items, and no design workflow is forced (`uiux-stories-screens-prototypes-b2`)
 
 **Draws** (1):
 
@@ -222,7 +222,7 @@ What is built (`design/uiux-panel/gotato-trial.html` archived as `prototype`, `o
 
 **Relates** (1):
 
-- ✅ UI/UX panel stacks rail above gallery when open, misfiles uses in Upstream, and omits HTML prototype previews (`uiux-panel-b2-layout-and-html-preview`)
+- ✅ The screens panel is laid out wrong and shows no HTML prototype (`uiux-panel-b2-layout-and-html-preview`)
 
 ---
 
@@ -282,7 +282,7 @@ As built:
 
 ## Cross-module B+ (2026-12-11)
 
-Tested on the five-module gotato store (`design/project-tree/cross-module-options.html`) and settled as B+ (`design/project-tree/cross-module-b-plus.html`), recorded in Cross-module roadmap B+ layout and checkpoint waits-for (`cross-module-roadmap-b-plus-decision`):
+Tested on the five-module gotato store (`design/project-tree/cross-module-options.html`) and settled as B+ (`design/project-tree/cross-module-b-plus.html`), recorded in Checkpoints can wait for each other across modules (`cross-module-roadmap-b-plus-decision`):
 
 - **Option A** (stage line + foldable cross-module wave + module groups): kept as the structural backbone.
 - **Option B** (stage rail + cross-module sequence & dependency chips): folded into the `By sequence` toggle view and inline wait chips.
@@ -306,11 +306,11 @@ As built (B+):
 
 **Delivered by** (1):
 
-- ✅ Real-world install, multi-browser dashboard, and goal evals (`real-world-adoption-v0-1-4`)
+- ✅ A stranger can install pmo and read its dashboard (`real-world-adoption-v0-1-4`)
 
 **Shaped by** (1):
 
-- Cross-module roadmap B+ layout and checkpoint waits-for (`cross-module-roadmap-b-plus-decision`)
+- Checkpoints can wait for each other across modules (`cross-module-roadmap-b-plus-decision`)
 
 **Draws** (1):
 
@@ -318,4 +318,4 @@ As built (B+):
 
 **Relates** (1):
 
-- ✅ Cross-module B+ roadmap, checkpoint waits-for, and cycle checks (`cross-module-roadmap-b-plus`)
+- ✅ The project roadmap hides the order of work across modules (`cross-module-roadmap-b-plus`)

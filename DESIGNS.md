@@ -19,20 +19,20 @@ Designs
 │   ├── 10 Away from its own panel, an item says in a word what it is — a symbol alone does not tell an issue from a feature  [kind-in-words]
 │   ├── 11 Labels stand before the title, and titles stand under one another — a symbol at the far end of a row is a long way from the name it belongs to  [labels-first]
 │   ├── 12 Choices lie open on the page, and a menu is short — a person sees what there is to choose without opening anything  [choices-lie-open]
-│   └── 22 Keep the dashboard read-only; show model notes only as quiet transparency cues — Never build a task-processing inbox into the HTML page; show a subtle note indicator and read-only note/scope facts in the inspector  [dashboard-readonly-notes-for-model]
+│   └── 22 The dashboard only shows, and an agent's notes appear there quietly — work is handled in talk with an agent, so the page has no inbox; it marks an item that has notes and lets a person read them  [dashboard-readonly-notes-for-model]
 ├── #brand
 │   └── 13 The logo is the word pmo, and its o is a milestone — a mark that the roadmap already draws needs no second symbol  [logo-is-a-milestone]
 ├── #model
 │   ├── 14 What can be worked out is never stored — a stored copy of a derived fact drifts as soon as the truth moves  [derive-dont-store]
 │   ├── 15 Every field must be used by a view or a check — a field that nothing filters, sorts, counts or validates is a tax on every item  [fields-earn-their-keep]
-│   ├── 16 One item belongs to one delivering checkpoint — a single owner keeps progress, completion and re-planning unambiguous  [one-item-one-checkpoint]
+│   ├── 16 One item belongs to one delivering checkpoint — with one owner it is always clear where the item stands and who plans it again  [one-item-one-checkpoint]
 │   └── 17 Claimed work is not verified without proof — an agent saying work is done is a claim; a named run or review is what proves it  [claimed-is-not-verified]
 └── #cli
-    ├── 18 Commands are short, atomic and quiet — the CLI is an agent's hands: every line of output costs context, and every multi-step dance invites drift  [quiet-atomic-cli]
-    ├── 19 Inform and remind, never police the workflow — pmo refuses only what corrupts the store, and leaves how people and agents work to them  [remind-never-police]
-    ├── 20 Guide agents through one-line contextual CLI hints, not skills or hooks — a skill is only a kickstart and hooks are brittle; keep stdout pure and deliver at most one context-matched hint line on stderr  [cli-hints-not-hooks]
-    ├── 21 Report honest facts and distributions, never guess thresholds — expose raw counts, timestamps and age buckets so agents judge tempo at runtime instead of hardcoding magic numbers  [honest-facts-no-thresholds]
-    └── 23 Project-specific model checks belong in linked or standing tasksets, not hardcoded CLI prompts — Keep built-in hints generic; drive project-specific test suites and semantic model checks from taskset links and standing kind bindings  [taskset-loop-not-hardcoded-prompts]
+    ├── 18 A command does one whole thing and prints little — an agent pays for every line it reads, and a task that takes several commands invites mistakes  [quiet-atomic-cli]
+    ├── 19 pmo reminds and never polices how people work — pmo refuses only what corrupts the store, and leaves how people and agents work to them  [remind-never-police]
+    ├── 20 pmo guides agents with one-line hints, not with skills or hooks — a skill is read once and forgotten, and a hook breaks easily; a hint is one line on stderr, so the output stays clean  [cli-hints-not-hooks]
+    ├── 21 Report the facts and guess no cutoffs — pmo gives raw counts, times and ages, so an agent judges the pace itself instead of trusting a number someone made up  [honest-facts-no-thresholds]
+    └── 23 A project's own checks live in tasksets, not in pmo's hints — the hints that ship with pmo fit every project, and a taskset linked to an item or a kind runs what one project needs  [taskset-loop-not-hardcoded-prompts]
 ```
 
 ---
@@ -255,7 +255,7 @@ Models read prose well. Keep nuance, context and edge cases in the body, and add
 
 `one-item-one-checkpoint` · #model
 
-a single owner keeps progress, completion and re-planning unambiguous
+with one owner it is always clear where the item stands and who plans it again
 
 Checkpoints stay one level (Checkpoints have one level (`one-level`)), and an item is delivered by at most one checkpoint of a module. When a capability ships in stages across checkpoints, split the later increment into a child feature under the parent feature rather than assigning the same leaf to two checkpoints.
 
@@ -277,29 +277,29 @@ Every stage transition is earned in the commit that achieves it. Moving an item 
 ---
 
 <a id="quiet-atomic-cli"></a>
-## 18 Commands are short, atomic and quiet
+## 18 A command does one whole thing and prints little
 
 `quiet-atomic-cli` · #cli
 
-the CLI is an agent's hands: every line of output costs context, and every multi-step dance invites drift
+an agent pays for every line it reads, and a task that takes several commands invites mistakes
 
 Only agents, git and CI run `pmo` (Only agents run the pmo command (`agents-run-pmo`)).
 
 - Return only the lines the caller needs to act on, and suppress false-positive warnings such as similarity noise on numbered tags.
 - Provide atomic primitives for common graph mutations (inline batch input, clean unlink-and-remove, sibling reordering, merging items) instead of forcing fragile multi-command scripts.
 - Never silently break existing links or identifiers on import, and produce readable IDs even for non-Latin headings (An ID is a name that people can read (`readable-ids`)).
-- Keep `stdout` and `--json` terse and uncluttered; deliver at most one context-matched `pmo: hint:` line on `stderr` (deduplicated in `batch`, silenceable via `--quiet` / `PMO_QUIET=1`) to refresh agent attention across compactions ([Guide agents through one-line contextual CLI hints, not skills or hooks](#cli-hints-not-hooks)).
+- Keep `stdout` and `--json` terse and uncluttered; deliver at most one context-matched `pmo: hint:` line on `stderr` (deduplicated in `batch`, silenceable via `--quiet` / `PMO_QUIET=1`) to refresh agent attention across compactions ([pmo guides agents with one-line hints, not with skills or hooks](#cli-hints-not-hooks)).
 
 **Shaped by** (3):
 
 - An ID is a name that people can read (`readable-ids`)
 - Only agents run the pmo command (`agents-run-pmo`)
-- The CLI is the continuous window to the agent; Skill is only a kickstart (`cli-is-the-continuous-window`)
+- pmo keeps reminding agents, and a skill only starts them (`cli-is-the-continuous-window`)
 
 ---
 
 <a id="remind-never-police"></a>
-## 19 Inform and remind, never police the workflow
+## 19 pmo reminds and never polices how people work
 
 `remind-never-police` · #cli
 
@@ -311,18 +311,18 @@ Broken structure, invalid kinds or bad references fail loudly. Missing proofs, u
 
 - pmo reminds and does not block (`remind-not-block`)
 - pmo informs, and how an agent works with the user is theirs (`informs-only`)
-- Expose raw missing-field counts and reuse standing tasksets instead of required-field enforcement (`honest-missing-fields-over-enforcement`)
+- pmo counts missing fields and requires none (`honest-missing-fields-over-enforcement`)
 
 ---
 
 <a id="cli-hints-not-hooks"></a>
-## 20 Guide agents through one-line contextual CLI hints, not skills or hooks
+## 20 pmo guides agents with one-line hints, not with skills or hooks
 
 `cli-hints-not-hooks` · #cli
 
-a skill is only a kickstart and hooks are brittle; keep stdout pure and deliver at most one context-matched hint line on stderr
+a skill is read once and forgotten, and a hook breaks easily; a hint is one line on stderr, so the output stays clean
 
-Because `SKILL.md` is discarded on compaction and attention decays mid-session, `pmo` calibrates agents through its continuous window — the CLI (The CLI is the continuous window to the agent; Skill is only a kickstart (`cli-is-the-continuous-window`)):
+Because `SKILL.md` is discarded on compaction and attention decays mid-session, `pmo` calibrates agents through its continuous window — the CLI (pmo keeps reminding agents, and a skill only starts them (`cli-is-the-continuous-window`)):
 
 - **Pure `stdout` and `--json`**: command output and JSON never carry prose instructions.
 - **Read commands** (`summary`, `list`, `tree`, `board`, `show`, `find`, `inbox`): emit at most one `stderr` hint reminding the agent to talk in plain human language — never exposing internal IDs, numbers, CLI commands or `project.pmo` (just say "pmo") — plus any open unplanned count when relevant.
@@ -332,17 +332,17 @@ Because `SKILL.md` is discarded on compaction and attention decays mid-session, 
 
 **Shaped by** (2):
 
-- The CLI is the continuous window to the agent; Skill is only a kickstart (`cli-is-the-continuous-window`)
-- pmo is a repo-native project ledger, never an agent harness (`ledger-never-a-harness`)
+- pmo keeps reminding agents, and a skill only starts them (`cli-is-the-continuous-window`)
+- pmo keeps the record of a project and never runs agents (`ledger-never-a-harness`)
 
 ---
 
 <a id="honest-facts-no-thresholds"></a>
-## 21 Report honest facts and distributions, never guess thresholds
+## 21 Report the facts and guess no cutoffs
 
 `honest-facts-no-thresholds` · #cli #model
 
-expose raw counts, timestamps and age buckets so agents judge tempo at runtime instead of hardcoding magic numbers
+pmo gives raw counts, times and ages, so an agent judges the pace itself instead of trusting a number someone made up
 
 `pmo check` verifies objective binary facts: a corrupt store, broken `[[id]]` or `#anchor` links, missing `proof`, a `proof` naming a test symbol or relative file that does not exist, or an unmet `eval`.
 
@@ -352,19 +352,19 @@ Expose raw counts, timestamps and fixed disjoint age gradients (`≤3d`, `4–7d
 
 **Shaped by** (2):
 
-- Expose raw facts and 5-bucket age gradients instead of guessed thresholds (`no-guessed-thresholds`)
-- Expose raw missing-field counts and reuse standing tasksets instead of required-field enforcement (`honest-missing-fields-over-enforcement`)
+- pmo shows raw facts and five age buckets in place of guessed cutoffs (`no-guessed-thresholds`)
+- pmo counts missing fields and requires none (`honest-missing-fields-over-enforcement`)
 
 ---
 
 <a id="dashboard-readonly-notes-for-model"></a>
-## 22 Keep the dashboard read-only; show model notes only as quiet transparency cues
+## 22 The dashboard only shows, and an agent's notes appear there quietly
 
 `dashboard-readonly-notes-for-model` · #dashboard
 
-Never build a task-processing inbox into the HTML page; show a subtle note indicator and read-only note/scope facts in the inspector
+work is handled in talk with an agent, so the page has no inbox; it marks an item that has notes and lets a person read them
 
-Follows Notes are model scratchpads; humans process work in conversation, never in the dashboard (`notes-for-model-conversation-for-human`), Attention notes stay attached to items in the engine, not a dashboard panel (`attention-is-node-attached`) and The dashboard has no mark for what waits for the owner (`no-waiting-mark`):
+Follows Notes are for agents, and people handle work in conversation (`notes-for-model-conversation-for-human`), A note that needs attention stays on its item, not in a dashboard panel (`attention-is-node-attached`) and The dashboard has no mark for what waits for the owner (`no-waiting-mark`):
 
 - Model `note`s remain cross-session scratchpads digested by agents via `pmo inbox`, never human action queues in `pmo.html`.
 - Show only a quiet monochrome note icon on rows carrying a `note`, plus read-only `Note` and `Scope` facts in the item inspector and searchable text in the dashboard search bar.
@@ -372,16 +372,16 @@ Follows Notes are model scratchpads; humans process work in conversation, never 
 
 **Shaped by** (1):
 
-- Notes are model scratchpads; humans process work in conversation, never in the dashboard (`notes-for-model-conversation-for-human`)
+- Notes are for agents, and people handle work in conversation (`notes-for-model-conversation-for-human`)
 
 ---
 
 <a id="taskset-loop-not-hardcoded-prompts"></a>
-## 23 Project-specific model checks belong in linked or standing tasksets, not hardcoded CLI prompts
+## 23 A project's own checks live in tasksets, not in pmo's hints
 
 `taskset-loop-not-hardcoded-prompts` · #cli #dashboard #model
 
-Keep built-in hints generic; drive project-specific test suites and semantic model checks from taskset links and standing kind bindings
+the hints that ship with pmo fit every project, and a taskset linked to an item or a kind runs what one project needs
 
 - Mechanical invariants belong in tests, scripts and `pmo check`; semantic checks that only a model can judge (such as README alignment or doc consistency) belong in `taskset` items attached via `must-pass` or declared as standing for a kind (and optional `scope`).
 - Pass state is tracked per target (`(item, taskset)`), never globally, so reusing a `taskset` across features or checkpoints always starts fresh.
@@ -389,5 +389,5 @@ Keep built-in hints generic; drive project-specific test suites and semantic mod
 
 **Shaped by** (2):
 
-- Tasksets act as reusable verification gates on any work item or road stop, with per-link pass state and optional standing scope by kind (`taskset-gates-and-standing-checks`)
-- Expose raw missing-field counts and reuse standing tasksets instead of required-field enforcement (`honest-missing-fields-over-enforcement`)
+- A taskset can be required to pass before an item closes (`taskset-gates-and-standing-checks`)
+- pmo counts missing fields and requires none (`honest-missing-fields-over-enforcement`)

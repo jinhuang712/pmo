@@ -8,6 +8,7 @@ import (
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/render"
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
 // fileGuard keeps pmo from writing over a file that it did not write.
@@ -19,10 +20,55 @@ type fileGuard struct {
 // check fails when a change would put a doc in the place of such a file. old is the docs before the change, and
 // allow is a path that a doc item may take all the same.
 func (g fileGuard) check(before, after *index.Index, old []render.File, allow string) error {
+	if err := g.refuseUnsafePaths(after); err != nil {
+		return err
+	}
 	if err := g.refuseHandWritten(before, after, allow); err != nil {
 		return err
 	}
 	return g.refuseTakenDoc(old, after)
+}
+
+// refuseUnsafePaths fails when a doc would be written at a path that leaves the folder of the store, or that is
+// reserved, so that the change is refused before it is saved and not when its docs are written. It looks at the state
+// after the change alone: a store that holds such a path is mended by the change that takes it away.
+func (g fileGuard) refuseUnsafePaths(after *index.Index) error {
+	rows, err := g.docRows(after)
+	if err != nil {
+		return err
+	}
+	for _, r := range rows {
+		if r.Path == "" {
+			continue
+		}
+		if err := store.Contained(g.dir, r.Path); err != nil {
+			return fail("refused: %s: %v", r.ID, err)
+		}
+	}
+	folders, err := g.folders(after)
+	if err != nil {
+		return err
+	}
+	for _, folder := range folders {
+		if err := g.refuseUnsafeFolder(after, folder); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// refuseUnsafeFolder fails when a doc of the preset that is written in the folder would go where it must not.
+func (g fileGuard) refuseUnsafeFolder(x *index.Index, folder string) error {
+	for _, d := range g.p.Docs {
+		name := x.DocPath(d.File, folder)
+		if !render.Written(x, d) {
+			continue
+		}
+		if err := store.Contained(g.dir, name); err != nil {
+			return fail("refused: %s: %v", name, err)
+		}
+	}
+	return nil
 }
 
 // refuseHandWritten fails when a doc item has taken a path that holds a file pmo did not write.

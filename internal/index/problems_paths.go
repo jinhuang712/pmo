@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/preset"
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
 // pathChecker checks one-per-parent uniqueness and path collision rules across the index.
@@ -162,6 +163,7 @@ func (x pathChecker) pathProblemsOf(items []heldPath) []Problem {
 	var out []Problem
 	dir := x.DocsDir()
 	for _, h := range items {
+		out = append(out, reservedProblem(h)...)
 		if dir != "" && h.kind == x.p.KindOfRole(preset.RoleModule) && strings.EqualFold(h.path, dir) {
 			out = append(out, Problem{
 				ID: h.id, Code: CodePathCollides, Preset: true,
@@ -182,4 +184,13 @@ func (x pathChecker) pathProblemsOf(items []heldPath) []Problem {
 		}
 	}
 	return out
+}
+
+// reservedProblem is the problem of an item whose path is one where pmo never writes, such as a path in .git.
+func reservedProblem(h heldPath) []Problem {
+	why := store.Reserved(h.path)
+	if why == "" {
+		return nil
+	}
+	return []Problem{{ID: h.id, Code: CodePathReserved, Preset: true, Message: fmt.Sprintf("path %s %s, where pmo never writes", h.path, why)}}
 }

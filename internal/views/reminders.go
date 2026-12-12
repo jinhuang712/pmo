@@ -1,6 +1,7 @@
 package views
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -76,7 +77,26 @@ func settingReminders(x *index.Index, rows []index.Row, dir string) []Reminder {
 	if i18n := x.I18n(); i18n != "" && fileGone(dir, []string{i18n}) {
 		out = append(out, Reminder{Text: "the dashboard translation file is missing", IDs: []string{i18n}})
 	}
+	out = append(out, pathReminders(rows, dir)...)
 	return append(out, uiuxReminders(x, rows, dir)...)
+}
+
+// pathReminders names the items whose path or attached file leaves the folder of the store through a link. pmo writes
+// no doc there and reads no file there; the link is for a person to look at, and the store a clone brought may have put it.
+func pathReminders(rows []index.Row, dir string) []Reminder {
+	var ids []string
+	for _, r := range rows {
+		for _, p := range append([]string{r.Path}, r.Files...) {
+			if _, ok := errors.AsType[*store.LinkError](store.Contained(dir, p)); ok {
+				ids = append(ids, r.ID)
+				break
+			}
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	return []Reminder{{Text: "path leaves the folder of the store through a link, and pmo does not write or read there", IDs: ids}}
 }
 
 // rule is a reminder in words, and the test that an item it is about passes.
@@ -358,6 +378,9 @@ func (f files) anchorsForPath(p string) (map[string]bool, bool) {
 	}
 	if anchors := f.presetDocs[p]; anchors != nil {
 		return anchors, true
+	}
+	if store.Contained(f.dir, p) != nil {
+		return nil, false
 	}
 	data, err := os.ReadFile(filepath.Clean(filepath.Join(f.dir, filepath.FromSlash(p))))
 	if err != nil {

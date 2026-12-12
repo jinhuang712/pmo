@@ -98,11 +98,24 @@ func changeFiles(m *store.Model, x *index.Index, a Attach, ch fileChange) (outco
 	}, nil
 }
 
+// storeDir is the folder of the store, which is the root of every path in it.
+func (e *Engine) storeDir() (string, error) {
+	p, err := e.storePath()
+	return filepath.Dir(p), err
+}
+
 // existingFile is the path of a file that is there.
 func (e *Engine) existingFile(arg string) (string, error) {
 	abs, rel, err := e.underStore(arg)
 	if err != nil {
 		return "", err
+	}
+	dir, err := e.storeDir()
+	if err != nil {
+		return "", err
+	}
+	if err := store.Contained(dir, rel); err != nil {
+		return "", fail("%s: %v", arg, err)
 	}
 	st, err := os.Stat(abs)
 	if err != nil || !st.Mode().IsRegular() {

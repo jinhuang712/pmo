@@ -107,7 +107,7 @@ Two people can choose the same ID for two different items on two branches. The m
 | `rank` | its place among the items with the same parent | yes |
 | `step` | its place in the work of the checkpoint that delivers it. It has the form of a rank. Version 2 keeps it on the link instead | no |
 | `link` | `<type> <id>`: a relation to another item. The key may repeat | no |
-| `path` | where the item is written as a doc: a file for a doc, a folder for a module. It is relative to the store, uses `/`, and never holds `..` | no |
+| `path` | where the item is written as a doc: a file for a doc, a folder for a module. It is relative to the store, uses `/`, and never holds `..`. The preset also refuses a part `.git` and the names `project.pmo` and `project.pmo.lock`, since pmo never writes a doc there; the file itself still reads | no |
 | `was` | a former ID of this item. The key may repeat | no |
 
 Which kinds, statuses and link types exist is the preset's business and not the format's, and so is which kinds have a status or a path. The format accepts any value.

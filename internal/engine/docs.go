@@ -46,6 +46,9 @@ func (e *Engine) syncDocs(storePath string, x *index.Index, prev []string, mode 
 	}
 	var results []DocResult
 	for _, f := range files {
+		if err := guardWrite(dir, f.Name); err != nil {
+			return nil, err
+		}
 		res, err := e.settle(filepath.Join(dir, filepath.FromSlash(f.Name)), f, mode)
 		if err != nil {
 			return nil, err
@@ -69,6 +72,16 @@ func (e *Engine) syncDocs(storePath string, x *index.Index, prev []string, mode 
 		results = append(results, attrs.result)
 	}
 	return results, nil
+}
+
+// guardWrite refuses a path of the store that pmo must not write: one that leaves the folder of the store, by a part that is
+// a link, or that is reserved, such as a path in .git. The store is data that comes with a clone, so a path in it, and
+// a link next to it, are no more to be trusted than any other file of a stranger.
+func guardWrite(dir, name string) error {
+	if err := store.Contained(dir, name); err != nil {
+		return fail("refused: %v", err)
+	}
+	return nil
 }
 
 // attrsState is what syncAttributes found in .gitattributes.
@@ -120,7 +133,7 @@ func (e *Engine) removeStale(dir string, prev, named, names []string, mode syncM
 	}
 	done := map[string]bool{}
 	for _, n := range slices.Concat(prev, named) {
-		if keep[n] || done[n] || !store.ValidPath(n) {
+		if keep[n] || done[n] || store.Contained(dir, n) != nil {
 			continue
 		}
 		done[n] = true

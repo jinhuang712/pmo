@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/render"
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
 // How much of the pictures the page takes in. A page that is sent to someone has to stay small enough to send.
@@ -77,7 +78,9 @@ func (a *album) file(p string) pageFile {
 	ext := strings.ToLower(path.Ext(p))
 	f.HTML = ext == ".html" || ext == ".htm"
 	st, err := os.Stat(full)
-	if err != nil || !st.Mode().IsRegular() {
+	// A file that a link leads out of the folder of the store is not read, and the page says it is missing: a page that
+	// is sent to someone must not carry a picture of the machine that wrote it.
+	if err != nil || !st.Mode().IsRegular() || store.Contained(a.dir, p) != nil {
 		f.Size = "missing"
 		return f
 	}

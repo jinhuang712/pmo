@@ -106,7 +106,7 @@ func timesOf(path string) map[string]*history.Times {
 // pagePath says where the page goes: the file asked for, taken from the work folder, or the default next to the store.
 func (e *Engine) pagePath(dir, out string) (string, error) {
 	if out == "" {
-		return filepath.Join(dir, PageName), nil
+		return filepath.Join(dir, PageName), guardWrite(dir, PageName)
 	}
 	if !filepath.IsAbs(out) {
 		out = filepath.Join(e.workDir(), out)

@@ -33,6 +33,7 @@ const (
 	CodeResult       = "unknown-result"
 	CodeOnePerParent = "more-than-one"
 	CodePathCollides = "path-collides"
+	CodePathReserved = "path-reserved"
 	CodeSetting      = "bad-setting"
 )
 

@@ -35,6 +35,7 @@ Status: ✅ built · ⬜ planned.
   | a file of `pmo attach` | 64 MiB | git carries it in every clone. pmo reads the size only, and not the file |
 
   A file may lie anywhere: pmo takes `@<file>`, `replace <file>` and `text <file>` from outside the repository too, since an agent passes a scratch file from a folder of its own, and it never refuses a path for lying outside. `import` and `attach` take only files under the folder of the store, since they record the path.
+- A path that the store holds never makes pmo write, remove or read a file outside the folder of the store, nor write where git keeps its own files. The store comes with a clone, and so do the links beside it, so a path is trusted no more than that. Before it writes or removes a doc, and before it reads a file that an item names, pmo looks at each part of the path: a part that is a symbolic link is followed, and where it leads must lie in the folder of the store, so `..`, an absolute path and a link that climbs out are all refused. A write that this stops fails with exit code `1` and a message that starts `refused:` and names the path and the link, as in `refused: path docs/NOTES.md leaves the repository through the link docs`, and a change that would make such a path is refused before the store is saved. A stale doc behind such a link is left where it is, and a file behind one is not read into a doc or the dashboard: it shows as missing. A path with a part `.git`, and one that names the store or its lock (`project.pmo`, `project.pmo.lock`), are reserved, since a file in `.git/hooks` runs as a program and the docs must not be written over the store: the preset refuses them, and `pmo check` lists each as `path-reserved`. `pmo check` also reminds of an item whose path or file goes through a link that leaves the folder, so that the link is looked at. The page that `pmo dashboard` writes by default is checked in the same way. A file that the caller names with `--out` is the caller's own choice, and may lie anywhere.
 
 <a id="cli-exit-codes"></a>
 ## Exit codes
@@ -222,7 +223,7 @@ Prints `<id>  <tags in order>` for each changed item (with `--json` on `--rename
 <a id="cli-pmo-attach"></a>
 ### ✅ `pmo attach <id> <file>...` · `pmo detach <id> <file>...`
 
-Hangs pictures or other files on an item, or takes them off. A file is named from the folder the command runs in, and it must lie under the folder of the store. The store keeps its path and optional role. Commit the file with the item. The doc of the item shows its pictures, and so does the dashboard. The dashboard card cover prefers the last `built` image, then the last `prototype` image, then the last image or an HTML prototype cue, so name screenshots in the order they were made, such as `1-options.jpg` and `2-now.jpg`.
+Hangs pictures or other files on an item, or takes them off. A file is named from the folder the command runs in, and it must lie under the folder of the store, so a path with `..` and a link that leads out of that folder are refused, as is a file over 64 MiB or in `.git`. The store keeps its path and optional role. Commit the file with the item. The doc of the item shows its pictures, and so does the dashboard. The dashboard card cover prefers the last `built` image, then the last `prototype` image, then the last image or an HTML prototype cue, so name screenshots in the order they were made, such as `1-options.jpg` and `2-now.jpg`.
 
 `attach` needs an existing file. In version 2, `--role <prototype|built|exploration>` assigns or updates the role of every named file, including files already attached. An attachment made without the flag keeps its current role, if any. `detach` removes the attachment and its role even when the file is gone.
 
@@ -382,7 +383,7 @@ The file holds everything it needs, loads nothing but itself and is read with an
 - **Pictures** that hang on items, and those of the project that a text shows, are inside the file, up to 2 MB each and 16 MB in all. Any other file is named with its path and size, and attached `.html`/`.htm` prototypes on screens open in a new tab via relative links so the dashboard stays single-file.
 - **Times** come from the git history of the store on the current branch, since the store keeps none. A change that is not committed counts as made now, and outside git there are no times. A new place in an order is no change of an item: neither its rank nor its place in the work of a checkpoint counts, on the item in version 1 or on the link in version 2, so `pmo upgrade` changes no item for the past. Of a packed version pmo reads the fingerprints first, and opens only the items whose fingerprint differs from the version before.
 
-`--out <file>` names the file. Without it, the file is `pmo.html` next to the store, which `init` adds to `.gitignore`: it is a view for one moment and not a doc of the project.
+`--out <file>` names the file, which may lie anywhere, since the caller chose it. Without it, the file is `pmo.html` next to the store, which `init` adds to `.gitignore`: it is a view for one moment and not a doc of the project. It is refused when `pmo.html` is a link that leads out of the folder of the store. A picture that an item or a text names behind such a link is not taken into the page.
 
 To show the dashboard in another language in a version 2 store:
 
@@ -475,6 +476,7 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 - an item is delivered by more than one non-away checkpoint in the same module
 - a feature is being built, and a screen that draws it has no picked option
 - a file that hangs on an item is missing
+- the `path` of an item, or a file that hangs on it, goes through a link that leaves the folder of the store. pmo writes and reads nothing there; the reminder is for a person to look at the link
 - a configured design reference or prototype folder is missing
 - an HTML file in the prototype folder is unattached. The check skips `assets` directories, `index.html` files and configured design references
 - an open top-level screen has no incoming `leads-to` link and no `entry` tag. This applies only in modules or at the root where a screen already has an outgoing `leads-to` link
@@ -772,6 +774,7 @@ The class is the type of a feature: a `magical` one is why people choose the pro
 - **A title, a summary and a proof are text.** What looks like Markdown in them is shown as it was typed, and a part between backticks is code. The title of a `doc` or a `section` is Markdown, as its body is.
 - **The summary of `DESIGNS.md` stands by tag**, once an item there has one: each item under its first tag, and those with no tag last.
 - **A reference becomes a link** from the doc it is written in to the doc that holds the target, as a relative path: `[[one-level]]` in `docs/app/PROPOSAL.md` becomes `[Checkpoints have one level](DESIGNS.md#one-level)` when that design is in the same module, and `[Checkpoints have one level](../../DESIGNS.md#one-level)` when it is under none. A reference to a section shows the section's title, and one to a doc shows the doc's title. A reference to an item of a doc of the plan that is not written, or to a task, shows its title and its ID with no link, such as ``Push back (`push-back`)``, since no file holds it. A bullet in a list of links follows the same rule.
+- **A doc is never written inside `.git`, nor over the store.** A `path`, or a folder of a module, with a part `.git`, or a `path` that names `project.pmo` or `project.pmo.lock`, is refused, and `pmo check` lists it as `path-reserved`. A path that leaves the folder of the store through a link is refused when a doc is written, as the global rules say.
 - **Two docs never share a file.** A `path` that another item holds, or that a doc of the preset would use, is refused, and so is the name of a doc of the plan, which pmo writes only when the project asks for it. Two paths that differ only in case count as one. An existing doc can keep the path `STORIES.md` while the story plan doc is off.
 
 | Status | Mark | Means |

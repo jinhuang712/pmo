@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
 // PageI18n holds the language tag and flat key-value translation strings baked into the dashboard.
@@ -20,6 +22,9 @@ func LoadI18n(dir, rel string) (*PageI18n, error) {
 	p := filepath.FromSlash(rel)
 	if !filepath.IsLocal(p) {
 		return nil, fmt.Errorf("%s is not a file under the folder of the store", rel)
+	}
+	if err := store.Contained(dir, rel); err != nil {
+		return nil, err
 	}
 	data, err := os.ReadFile(filepath.Clean(filepath.Join(dir, p)))
 	if err != nil {

@@ -9,7 +9,7 @@
 [![Go](https://img.shields.io/github/go-mod/go-version/jinhuang712/pmo?color=2F6FEB)](go.mod)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-7C4DDB)](LICENSE)
 
-**A plan for long projects that people build with AI agents.**
+**The AI-native way of managing complex projects and builds.**
 
 The plan is one file in your repository, `project.pmo`, and git merges it item by item. Agents read and change it with short commands. People read it on a dashboard that works offline. Readers outside the work get Markdown docs that pmo writes from it.
 

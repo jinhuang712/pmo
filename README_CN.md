@@ -9,7 +9,7 @@
 [![Go](https://img.shields.io/github/go-mod/go-version/jinhuang712/pmo?color=2F6FEB)](go.mod)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-7C4DDB)](LICENSE)
 
-**给人和 AI Agent 一起做的长期项目用的计划。**
+**The AI-native way of managing complex projects and builds.** — 面向复杂工程与长期迭代的 AI 原生项目管理。
 
 计划就是仓库里的一个文件 `project.pmo`，git 按条目合并它。Agent 用简短的命令读写它。人在一个离线可用的面板上看它。工作之外的读者拿到的是 pmo 从它写出的 Markdown 文档。
 

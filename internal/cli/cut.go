@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
-	"github.com/jinhuang712/pmo/internal/views"
 )
 
 // textBudget is the most that `show` and `tree` print as text unless --whole is given. The hosts of agents cut a
@@ -225,8 +224,8 @@ func (c *call) fewFlags(o *cutOptions) {
 
 // printFew prints a text with a few items of each group, unless --whole asks for all, then a line that says what was
 // left out and the command that prints it all. The text is cut at 8 KB as show and tree are.
-func (c *call) printFew(o cutOptions, n int, text func(*views.Few) string) error {
-	f := &views.Few{N: n}
+func (c *call) printFew(o cutOptions, n int, text func(*engine.Few) string) error {
+	f := &engine.Few{N: n}
 	if o.whole {
 		f.N = 0
 	}

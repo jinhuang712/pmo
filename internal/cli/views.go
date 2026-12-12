@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/jinhuang712/pmo/internal/engine"
-	"github.com/jinhuang712/pmo/internal/views"
 )
 
 func (c *call) parseFind() (engine.FindRequest, error) {
@@ -131,7 +130,7 @@ func (c *call) summary() error {
 		c.emitSummaryHint(s)
 		return nil
 	}
-	err = c.printFew(o, summaryFew, func(f *views.Few) string { return s.TextFew(c.p, c.refs, f) })
+	err = c.printFew(o, summaryFew, func(f *engine.Few) string { return s.TextFew(c.p, c.refs, f) })
 	c.emitSummaryHint(s)
 	return err
 }
@@ -161,7 +160,7 @@ func (c *call) inbox() error {
 		c.emitInboxHint()
 		return nil
 	}
-	err = c.printFew(o, inboxFew, func(f *views.Few) string { return ib.TextFew(c.refs, f) })
+	err = c.printFew(o, inboxFew, func(f *engine.Few) string { return ib.TextFew(c.refs, f) })
 	c.emitInboxHint()
 	return err
 }

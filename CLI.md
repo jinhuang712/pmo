@@ -21,7 +21,12 @@ Status: ✅ built · ⬜ planned.
 - The store is in text form or packed, and every command reads either: the first bytes of the file say which. A store is written in the form it has, and only `pmo upgrade` packs it. A packed store is written on the file it was read from, so the bytes of its base stay. A packed file that is damaged is refused, and the error names the part, such as `pmo: /work/project.pmo: pack: segment 0: checksum does not match`.
 - A command that changes the store writes the docs again in the same step, as `pmo render` does. The docs in the working tree then always match the store, and nobody has to remember to render. Only git can make them differ, by a merge or a checkout. A doc of the plan that an older pmo wrote, or that the project no longer asks for, is removed in the same step, and stderr names it.
 - A change that the preset rules out is refused, and stderr says which rule.
-- `--dry-run` previews a change. Every command that changes the store through one step takes it (`add`, `set`, `edit`, `rename`, `move`, `order`, `plan`, `link`, `unlink`, `merge`, `tag`, `untag`, `attach`, `detach`, `rm`), and so do `batch`, `import` and `replace`. The command makes every check that the real run makes, the rules of the preset included, in memory, and then writes nothing: not the store, not a doc, not `.gitattributes`, not the page, and it takes no lock. stdout is what the real run would print, in text and with `--json` (and `--select` works as usual). A failure or a refusal is reported as the real run reports it, with the same exit code and, under `--json`, the same error. When the run would succeed, stderr ends with one line, which `--quiet` does not hide: `pmo: dry run: nothing written; would write <file>, <file>`, naming `project.pmo` when its bytes would change and every doc and `.gitattributes` that the real run would write or remove, as paths from the folder of the store, or `pmo: dry run: nothing written; no file would change`. `pmo init`, `pmo upgrade`, `pmo docs` and `pmo uiux` do not take the flag, and a line of a batch does not either, since `batch --dry-run` takes it for all its lines. `pmo skills install` takes it too, but it writes skill files in the home folder and no store: see its section.
+- `--dry-run` previews a change.
+  - Every command that changes the store through one step takes it (`add`, `set`, `edit`, `rename`, `move`, `order`, `plan`, `link`, `unlink`, `merge`, `tag`, `untag`, `attach`, `detach`, `rm`), and so do `batch`, `import` and `replace`.
+  - The command makes every check that the real run makes, the rules of the preset included, in memory, and then writes nothing: not the store, not a doc, not `.gitattributes`, not the page, and it takes no lock.
+  - stdout is what the real run would print, in text and with `--json` (and `--select` works as usual). A failure or a refusal is reported as the real run reports it, with the same exit code and, under `--json`, the same error.
+  - When the run would succeed, stderr ends with one line, which `--quiet` does not hide: `pmo: dry run: nothing written; would write <file>, <file>`, naming `project.pmo` when its bytes would change and every doc and `.gitattributes` that the real run would write or remove, as paths from the folder of the store, or `pmo: dry run: nothing written; no file would change`.
+  - `pmo init`, `pmo upgrade`, `pmo docs` and `pmo uiux` do not take the flag, and a line of a batch does not either, since `batch --dry-run` takes it for all its lines. `pmo skills install` takes it too, but it writes skill files in the home folder and no store: see its section.
 - With `--json` among the arguments (before a lone `--`), a failure that exits 1 or 2 writes its error on stderr as one line of JSON in place of the `pmo: <message>` lines; see "Exit codes". Without `--json`, stderr is plain text, as it always was.
 - pmo never writes over a file that it did not write. A change that would put a doc in the place of one is refused, and stderr names the file.
 - pmo reads no input without a bound. An input that a caller names and that pmo would read to its end has a limit, and one over its limit is refused whole, as a request that is wrong in itself: exit code `2`, the code `usage`, a message `<what> is larger than <size>, the most that pmo reads of <what the limit is for>`, and nothing is written. A file or a stream that tells no size, such as `/dev/zero`, is stopped at the limit the same way. A limit is set far above any real input, so that only a wrong file meets it:
@@ -35,7 +40,13 @@ Status: ✅ built · ⬜ planned.
   | a file of `pmo attach` | 64 MiB | git carries it in every clone. pmo reads the size only, and not the file |
 
   A file may lie anywhere: pmo takes `@<file>`, `replace <file>` and `text <file>` from outside the repository too, since an agent passes a scratch file from a folder of its own, and it never refuses a path for lying outside. `import` and `attach` take only files under the folder of the store, since they record the path.
-- A path that the store holds never makes pmo write, remove or read a file outside the folder of the store, nor write where git keeps its own files. The store comes with a clone, and so do the links beside it, so a path is trusted no more than that. Before it writes or removes a doc, and before it reads a file that an item names, pmo looks at each part of the path: a part that is a symbolic link is followed, and where it leads must lie in the folder of the store, so `..`, an absolute path and a link that climbs out are all refused. A write that this stops fails with exit code `1` and a message that starts `refused:` and names the path and the link, as in `refused: path docs/NOTES.md leaves the repository through the link docs`, and a change that would make such a path is refused before the store is saved. A stale doc behind such a link is left where it is, and a file behind one is not read into a doc or the dashboard: it shows as missing. A path with a part `.git`, and one that names the store or its lock (`project.pmo`, `project.pmo.lock`), are reserved, since a file in `.git/hooks` runs as a program and the docs must not be written over the store: the preset refuses them, and `pmo check` lists each as `path-reserved`. `pmo check` also reminds of an item whose path or file goes through a link that leaves the folder, so that the link is looked at. The page that `pmo dashboard` writes by default is checked in the same way. A file that the caller names with `--out` is the caller's own choice, and may lie anywhere.
+- A path that the store holds never makes pmo write, remove or read a file outside the folder of the store, nor write where git keeps its own files. The store comes with a clone, and so do the links beside it, so a path is trusted no more than that.
+  - Before it writes or removes a doc, and before it reads a file that an item names, pmo looks at each part of the path: a part that is a symbolic link is followed, and where it leads must lie in the folder of the store, so `..`, an absolute path and a link that climbs out are all refused.
+  - A write that this stops fails with exit code `1` and a message that starts `refused:` and names the path and the link, as in `refused: path docs/NOTES.md leaves the repository through the link docs`, and a change that would make such a path is refused before the store is saved.
+  - A stale doc behind such a link is left where it is, and a file behind one is not read into a doc or the dashboard: it shows as missing.
+  - A path with a part `.git`, and one that names the store or its lock (`project.pmo`, `project.pmo.lock`), are reserved, since a file in `.git/hooks` runs as a program and the docs must not be written over the store: the preset refuses them, and `pmo check` lists each as `path-reserved`.
+  - `pmo check` also reminds of an item whose path or file goes through a link that leaves the folder, so that the link is looked at.
+  - The page that `pmo dashboard` writes by default is checked in the same way. A file that the caller names with `--out` is the caller's own choice, and may lie anywhere.
 
 <a id="cli-exit-codes"></a>
 ## Exit codes
@@ -232,7 +243,13 @@ Prints `<id>  <files in order>`, with the role in parentheses after each typed f
 <a id="cli-pmo-batch"></a>
 ### ✅ `pmo batch`
 
-Runs several commands in one step. It reads stdin, one command a line, written as on a command line without the word `pmo` and with the same quoting as a shell. An empty line and a line that starts with `#` are skipped. The commands are those that change the store: `add`, `set`, `edit`, `move`, `order`, `plan`, `link`, `unlink`, `merge`, `tag`, `untag`, `attach`, `detach`, `rename` and `rm`. A body comes from `--body @<file>`, since stdin is taken. With `--jsonl`, stdin holds one JSON object per line (`{"cmd": "add", "args": [...], "body": "..."}`), letting `add` and `set` pass multiline bodies inline (and `edit` pass multiline `--old`/`--new` values in `args`) without writing temporary files. A body may name an item that a later line makes: its references are checked when the batch ends, and one that still fits no item fails the line that gave the body.
+Runs several commands in one step. It reads stdin, one command a line, written as on a command line without the word `pmo` and with the same quoting as a shell.
+
+- An empty line and a line that starts with `#` are skipped.
+- The commands are those that change the store: `add`, `set`, `edit`, `move`, `order`, `plan`, `link`, `unlink`, `merge`, `tag`, `untag`, `attach`, `detach`, `rename` and `rm`.
+- A body comes from `--body @<file>`, since stdin is taken.
+- With `--jsonl`, stdin holds one JSON object per line (`{"cmd": "add", "args": [...], "body": "..."}`), letting `add` and `set` pass multiline bodies inline (and `edit` pass multiline `--old`/`--new` values in `args`) without writing temporary files.
+- A body may name an item that a later line makes: its references are checked when the batch ends, and one that still fits no item fails the line that gave the body.
 
 The store is locked, read and written once, and the docs are written once. When one command fails, nothing is written, and stderr gives the line number and the reason.
 
@@ -331,7 +348,37 @@ Prints the items by stage: one block for each status of the preset that has item
 <a id="cli-pmo-summary"></a>
 ### ✅ `pmo summary`
 
-Prints where the project stands, in a few lines for each module and for the items under none: the current checkpoint, which is the first open one in order with active work (`building` or `claimed`), or else the first open one in order, with its phase and how many of the items it delivers are verified (plus `must-pass` eval and explicit/standing taskset progress when present); the item that comes next in it; the next milestone that is not cleared; how many design rules there are (plus available tags, scoped rule count, and `--titles` / `--tag` / `--for <path>` cues when a rule set is tagged, scoped, or larger than 12); the questions that hold up work; a terse attention count surfacing `halted` items and `missed` evals first alongside active `building` (excluding pure container feature groups), `claimed` or `noted` items awaiting review (`pmo inbox`); the count of items of each kind at each status; how many unplanned open work items remain; a calm `missing:` line counting open leaf items lacking `effort` (features), `priority`, `class` (issues), or `tags`; a calm `uncovered: <n> must-have features · <m> design rules` line counting what `pmo list --uncovered` keeps (a part that is 0 is dropped, and the line is left out when both are 0; with `--json` each module has `uncovered` with `features` and `rules`, left out when both are 0); the open items of priority `P0` and `P1`, one line each; and a calm `store:` line reporting commits behind `HEAD` (`N commits behind HEAD (last updated YYYY-MM-DD)`) and/or code commits since the last tracked work-item update (`N code commits since last work-item update (last work update YYYY-MM-DD)`) whenever non-work edits (`design`, `decision`, docs) touched the store without advancing work items. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
+Prints where the project stands, in a few lines for each module and for the items under none. `--in <id>` prints one module. The project goes by the name of the folder of the store, and at the top of a git worktree by the name of the repository.
+
+The lines come in this order:
+
+- **The current checkpoint**, which is the first open one in order with active work (`building` or `claimed`), or else the first open one in order. It shows its phase and how many of the items it delivers are verified, plus `must-pass` eval and explicit/standing taskset progress when present.
+- **The item that comes next** in it.
+- **The next milestone** that is not cleared.
+- **How many design rules there are**, plus available tags, scoped rule count, and `--titles` / `--tag` / `--for <path>` cues when a rule set is tagged, scoped, or larger than 12.
+- **The questions that hold up work.**
+- **A terse `attention:` count**: `halted` items and `missed` evals first, then active `building` items (excluding pure container feature groups), and `claimed` or `noted` items awaiting review (`pmo inbox`).
+- **The count of items** of each kind at each status.
+- **How many unplanned open work items remain.**
+- **A calm `missing:` line** counting open leaf items lacking `effort` (features), `priority`, `class` (issues), or `tags`.
+- **A calm `uncovered: <n> must-have features · <m> design rules` line** counting what `pmo list --uncovered` keeps. A part that is 0 is dropped, and the line is left out when both are 0. With `--json` each module has `uncovered` with `features` and `rules`, left out when both are 0.
+- **The open items of priority `P0` and `P1`**, one line each.
+- **A calm `store:` line** reporting commits behind `HEAD` (`N commits behind HEAD (last updated YYYY-MM-DD)`) and/or code commits since the last tracked work-item update (`N code commits since last work-item update (last work update YYYY-MM-DD)`) whenever non-work edits (`design`, `decision`, docs) touched the store without advancing work items.
+
+After the steps of the quick start in the README up to `pmo summary`, in a folder called `tides`:
+
+```console
+$ pmo summary
+tides
+  checkpoint: 💭 1 A first tide table [first-table] — planning, 0 of 1 delivered items verified
+  attention: 1 building (run pmo inbox)
+  feature: 1 idea
+  checkpoint: 1 idea
+  task: 1 building
+  missing: 1 feature without effort · 2 without priority · 2 untagged
+$ pmo summary --json
+{"scopes":[{"name":"tides","checkpoint":{"id":"first-table","number":"1","mark":"💭","title":"A first tide table","phase":"planning","delivered":1,"done":0},"state":"open","attention":{"building":1},"kinds":[{"kind":"feature","counts":[{"status":"idea","count":1}]},{"kind":"checkpoint","counts":[{"status":"idea","count":1}]},{"kind":"task","counts":[{"status":"building","count":1}]}],"missing":{"effort":1,"priority":2,"tags":2},"open":[]}]}
+```
 
 A question holds up work when it is an open `issue` of the class `discussion` that blocks an open item. Left out are one that is `on-hold` or `halted`, one that an open item blocks, since it cannot be answered yet, and one where all that it blocks belongs to a checkpoint that is still an `idea` and has an open one before it. The question about the nearest checkpoint comes first, then the one with the higher priority. `pmo list --class discussion` prints all of them.
 
@@ -352,7 +399,24 @@ An item that is `not-planned` or `archived` is not owed and does not count. One 
 <a id="cli-pmo-inbox"></a>
 ### ✅ `pmo inbox`
 
-Collects what needs attention or review while reporting raw tempo distributions instead of guessed cutoffs: a store `activity:` gradient across fixed disjoint age buckets (`≤3d`, `4–7d`, `8–14d`, `15–30d`, `>30d`), blocking `discussion` questions, `halted` items (sorted oldest-first with age buckets and `(since YYYY-MM-DD)` timestamps) and `missed` evals placed above active non-checkpoint `building` (excluding pure container feature groups) and `claimed` items, non-closed items carrying an explicit `note`, unplanned open work items, and git-backed `recent` changes (showing the newest items by default, or filtered by optional `--since <dur>` such as `7d` or `48h`). `--in <id>` filters to one module. Prints `nothing needs attention` when all sections are empty.
+Collects what needs attention or review. It reports raw tempo distributions instead of guessed cutoffs. Its sections are:
+
+- **`activity:`**, a store gradient across fixed disjoint age buckets (`≤3d`, `4–7d`, `8–14d`, `15–30d`, `>30d`).
+- **Blocking `discussion` questions.**
+- **`halted` items**, sorted oldest-first with age buckets and `(since YYYY-MM-DD)` timestamps, and **`missed` evals**. Both are placed above the next two.
+- **Active non-checkpoint `building` items** (excluding pure container feature groups) and **`claimed` items**.
+- **Non-closed items carrying an explicit `note`.**
+- **Unplanned open work items.**
+- **`recent`**, git-backed changes, showing the newest items by default, or filtered by optional `--since <dur>` such as `7d` or `48h`.
+
+`--in <id>` filters to one module. Prints `nothing needs attention` when all sections are empty.
+
+After the same steps, before any commit:
+
+```console
+$ pmo inbox --json
+{"questions":[],"halted":[],"missed_evals":[],"building":[{"id":"read-feed","kind":"task","status":"building","title":"Read the heights from the public feed"}],"claimed":[],"noted":[],"unplanned":[],"unplanned_total":0,"recent":[]}
+```
 
 <a id="cli-pmo-matrix"></a>
 ### ✅ `pmo matrix`
@@ -376,7 +440,63 @@ Lists every tag in the store ordered by count, with per-kind counts, built-in pr
 <a id="cli-pmo-dashboard"></a>
 ### ✅ `pmo dashboard`
 
-Writes the pmo dashboard: one HTML file that shows the project to a person. It has a panel for the roadmap, the goals, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to. Contents on the left of a panel name its groups and go to them. An opened item takes their place, and a board or a matrix has none. Symbols stand with no word beside them, and a legend at the bottom of the page says what each symbol on it means. The docs stand by the folder they are in, and two docs with one title show their files. A text may carry the few HTML tags that a doc for a code host uses: `div`, `p`, `center`, `details` and `summary` round a block, `img`, `a`, `br`, `sub`, `sup`, `kbd` and the tags for bold and slanted words in a line, with `align`, `open`, `src`, `alt`, `width`, `height` and `href` as their attributes. The page draws these, and a picture in an `img` is held in the page like any other. Every other tag stays text, and so does one of these with any other attribute. The roadmap opens with a line of the road as a map: a square with its number for each checkpoint, each as wide as the next, and a milestone with its name. A long line scrolls, a stop that its edge would cut is hidden whole, and a cue at that end counts the stops out of sight. Under it stands a tree on one trunk: every open checkpoint shows its work, a row each, and a reached one is folded until it is opened. What blocks a checkpoint and what is halted stand in a block whose name is red. The goals have two views: each objective with its evals, and each task set with the evals that run on it. A checkpoint names the evals and explicit or standing tasksets that must pass (with per-link pass marks) and those it only watches, and each item shows its standing `Applies to` kinds and per-link gate marks in references. The features, the tasks and the issues open with a bar and its numbers: how many items there are of each priority, type and status. A press on a number filters by it, and the other numbers follow. The priority and the type count what is open. A button for each field groups the items: priority, type, status, checkpoint, effort and tag, as far as the items of the panel differ in them. A short menu sorts them by priority, status, effort, last change or title. A list and a board both follow, the matrix follows the filter only, and the address of the page keeps the choice. At first the features stand in their tree, the tasks by checkpoint and the issues by class, with the discussions first. In every list the priority and the type of an item stand before its title, and the titles stand under one another. A title is never cut, and the summary of a row stands under its title, whole. Decisions and designs stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to. When user stories exist, Features also offers a `Stories` view, and UI/UX switches from a flat screen grid to a sticky borderless left rail (`Stories`, `Layers`, `Gaps`, `Design base`) beside a layered gallery that folds child sub-screens (`part`, `menu`, `state`). Inspecting a screen shows a 3-column upstream/context/downstream navigation strip and role-grouped attachments (`Built`, `Prototype`, `Exploration`) with relative new-tab links for attached `.html` prototypes (keeping the dashboard single-file and offline-safe), while inspecting a story shows its covered screens in step order. A project with modules is read one level at a time: the project, which is what lies in no module, or one module. The top left of the page names the level and changes it; each panel ends with a row for each module that leads into it unless the project roadmap uses the cross-module wave layout. A row of an item of another level says the name of that level. When the project itself has no open checkpoints, the project roadmap opens with a macro stage rail and foldable cross-module waves (rolling nested cross-module releases or milestones into their top wave while keeping pure single-module milestones inside their modules) alongside left Contents that auto-unfolds folded waves on click and an `Other modules` section for modules outside those waves, and switches inside each wave—or directly when no cross-module gates exist—between hairline `By module` drill-down lanes (showing delivered ratio and 4-pip phase on open checkpoints) and topological `By sequence` steps (`Unresolved waits` for cycles, `Verified` last), with a quiet inline mark for each upstream `waits-for`, an arrow and the square of the checkpoint it waits for, which highlights only target rows and opens a preview on hover. Inspecting a checkpoint, milestone, or release with `waits-for` links in either direction shows a 3-column `Waits for | Current | Awaited by` navigation strip. The search looks in every level, in titles, summaries, bodies, IDs and tags.
+Writes the pmo dashboard: one HTML file that shows the project to a person.
+
+**Panels.** It has a panel for the roadmap, the goals, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to.
+
+- Contents on the left of a panel name its groups and go to them. An opened item takes their place, and a board or a matrix has none.
+- Symbols stand with no word beside them, and a legend at the bottom of the page says what each symbol on it means.
+- The docs stand by the folder they are in, and two docs with one title show their files.
+
+**HTML in a text.** A text may carry the few HTML tags that a doc for a code host uses:
+
+- `div`, `p`, `center`, `details` and `summary` round a block.
+- `img`, `a`, `br`, `sub`, `sup`, `kbd` and the tags for bold and slanted words in a line.
+- `align`, `open`, `src`, `alt`, `width`, `height` and `href` as their attributes.
+
+The page draws these, and a picture in an `img` is held in the page like any other. Every other tag stays text, and so does one of these with any other attribute.
+
+**Roadmap.**
+
+- The roadmap opens with a line of the road as a map: a square with its number for each checkpoint, each as wide as the next, and a milestone with its name.
+- A long line scrolls, a stop that its edge would cut is hidden whole, and a cue at that end counts the stops out of sight.
+- Under it stands a tree on one trunk: every open checkpoint shows its work, a row each, and a reached one is folded until it is opened.
+- What blocks a checkpoint and what is halted stand in a block whose name is red.
+
+**Goals and gates.**
+
+- The goals have two views: each objective with its evals, and each task set with the evals that run on it.
+- A checkpoint names the evals and explicit or standing tasksets that must pass (with per-link pass marks) and those it only watches, and each item shows its standing `Applies to` kinds and per-link gate marks in references.
+
+**Features, tasks and issues.**
+
+- They open with a bar and its numbers: how many items there are of each priority, type and status. A press on a number filters by it, and the other numbers follow. The priority and the type count what is open.
+- A button for each field groups the items: priority, type, status, checkpoint, effort and tag, as far as the items of the panel differ in them.
+- A short menu sorts them by priority, status, effort, last change or title.
+- A list and a board both follow, the matrix follows the filter only, and the address of the page keeps the choice.
+- At first the features stand in their tree, the tasks by checkpoint and the issues by class, with the discussions first.
+- In every list the priority and the type of an item stand before its title, and the titles stand under one another. A title is never cut, and the summary of a row stands under its title, whole.
+
+**Decisions and designs.** They stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to.
+
+**Stories and screens.**
+
+- When user stories exist, Features also offers a `Stories` view, and UI/UX switches from a flat screen grid to a sticky borderless left rail (`Stories`, `Layers`, `Gaps`, `Design base`) beside a layered gallery that folds child sub-screens (`part`, `menu`, `state`).
+- Inspecting a screen shows a 3-column upstream/context/downstream navigation strip and role-grouped attachments (`Built`, `Prototype`, `Exploration`) with relative new-tab links for attached `.html` prototypes (keeping the dashboard single-file and offline-safe).
+- Inspecting a story shows its covered screens in step order.
+
+**Modules.** A project with modules is read one level at a time: the project, which is what lies in no module, or one module.
+
+- The top left of the page names the level and changes it.
+- Each panel ends with a row for each module that leads into it unless the project roadmap uses the cross-module wave layout.
+- A row of an item of another level says the name of that level.
+- When the project itself has no open checkpoints, the project roadmap opens with a macro stage rail and foldable cross-module waves. Nested cross-module releases or milestones roll into their top wave, and pure single-module milestones stay inside their modules.
+- Beside the waves stand left Contents that auto-unfold folded waves on click, and an `Other modules` section for modules outside those waves.
+- Inside each wave, or directly when no cross-module gates exist, the roadmap switches between hairline `By module` drill-down lanes (showing delivered ratio and 4-pip phase on open checkpoints) and topological `By sequence` steps (`Unresolved waits` for cycles, `Verified` last).
+- Each upstream `waits-for` has a quiet inline mark: an arrow and the square of the checkpoint it waits for, which highlights only target rows and opens a preview on hover.
+- Inspecting a checkpoint, milestone, or release with `waits-for` links in either direction shows a 3-column `Waits for | Current | Awaited by` navigation strip.
+
+**Search.** The search looks in every level, in titles, summaries, bodies, IDs and tags.
 
 The file holds everything it needs, loads nothing but itself and is read with any browser:
 
@@ -403,7 +523,17 @@ Prints the path of the file. pmo never opens it.
 <a id="cli-pmo-render"></a>
 ### ✅ `pmo render`
 
-Writes the docs of the project that have readers outside the work: the docs the preset makes from the items of a kind for the designs and the screens, and one file for each `doc` or `page` item. The docs of the plan (goals, features, roadmap, releases, issues, decisions and user stories) are not written: the developers read the plan with `pmo tree`, `pmo list` and `pmo show` and on the dashboard. A project whose store is of version 2 may ask for one with `pmo docs --write`, and it is then written as the others are. *Docs* below says where each one goes. Each doc starts with a comment that says it is generated and must not be edited. A reference in a body becomes the title and link of the item, or its title and ID with no link when the item is in the plan, since no file holds it. It has no number, so an item added before that one leaves the doc as it is. Prints one line for each file it wrote, left unchanged or removed.
+Writes the docs of the project that have readers outside the work:
+
+- the docs the preset makes from the items of a kind for the designs and the screens;
+- one file for each `doc` or `page` item.
+
+The docs of the plan (goals, features, roadmap, releases, issues, decisions and user stories) are not written: the developers read the plan with `pmo tree`, `pmo list` and `pmo show` and on the dashboard. A project whose store is of version 2 may ask for one with `pmo docs --write`, and it is then written as the others are. *Docs* below says where each one goes.
+
+- Each doc starts with a comment that says it is generated and must not be edited.
+- A reference in a body becomes the title and link of the item, or its title and ID with no link when the item is in the plan, since no file holds it. It has no number, so an item added before that one leaves the doc as it is.
+
+Prints one line for each file it wrote, left unchanged or removed.
 
 `--check` writes nothing, prints each doc that is out of date and exits with `4` when there is one.
 

@@ -172,7 +172,8 @@ func version(t *testing.T, m *machine) string {
 	if err := json.Unmarshal([]byte(m.pmo("version", "--json").out), &v); err != nil {
 		t.Fatal(err)
 	}
-	return v.PMO
+	release, _, _ := strings.Cut(v.PMO, "+") // a build between releases adds its commit; skills carry the release
+	return release
 }
 
 func TestSkillsTellsAStaleCopyAndInstallBringsItUp(t *testing.T) {

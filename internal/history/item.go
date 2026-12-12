@@ -87,7 +87,7 @@ func (t *tracker) step(m *store.Model, v version) {
 	p := pairOf(t.last, next, t.delivery)
 	for id, it := range m.Items {
 		if t.ours(it) {
-			t.note(v, p.Item(id))
+			t.note(v, p.withBirth(id))
 		}
 	}
 	for id := range t.last.m.Items {

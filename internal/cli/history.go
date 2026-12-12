@@ -1,6 +1,10 @@
 package cli
 
-import "github.com/jinhuang712/pmo/internal/engine"
+import (
+	"strings"
+
+	"github.com/jinhuang712/pmo/internal/engine"
+)
 
 func (c *call) history() error {
 	var limit string
@@ -28,13 +32,56 @@ func (c *call) history() error {
 	if c.json {
 		return c.printJSON(lines)
 	}
-	for _, l := range lines {
+	for _, l := range foldHistory(lines) {
 		if namesItem(l.Field) {
 			c.refs.Mark()
 		}
 		c.printf("%s  %s  %s\n", l.Date, orDash(l.Commit), l.Change)
 	}
 	return nil
+}
+
+// foldHistory says on one line the links, plans and tags that one commit put in, or took out, of the same kind, such
+// as "link + relates a, b", so that an item added with many links stays short to read. The JSON keeps one change each.
+func foldHistory(lines []engine.HistoryLine) []engine.HistoryLine {
+	var out []engine.HistoryLine
+	for _, l := range lines {
+		if n := len(out); n > 0 && foldsInto(out[n-1], l) {
+			out[n-1].Change += ", " + foldedValue(l)
+			continue
+		}
+		out = append(out, l)
+	}
+	return out
+}
+
+// foldsInto reports whether l says the same kind of change as last, in the same commit, so that it can join it.
+func foldsInto(last, l engine.HistoryLine) bool {
+	if last.Date != l.Date || last.Commit != l.Commit || last.Field != l.Field || (last.To == "") != (l.To == "") {
+		return false
+	}
+	switch l.Field {
+	case engine.FieldLink:
+		return linkType(last) == linkType(l)
+	case engine.FieldPlan, engine.FieldTag:
+		return true
+	}
+	return false
+}
+
+// linkType is the type of the link that a change of a link puts in or takes out.
+func linkType(l engine.HistoryLine) string {
+	t, _, _ := strings.Cut(l.To+l.From, " ")
+	return t
+}
+
+// foldedValue is what a change adds to the line it is folded into: the other item, or the tag.
+func foldedValue(l engine.HistoryLine) string {
+	v := l.To + l.From
+	if l.Field == engine.FieldLink {
+		_, v, _ = strings.Cut(v, " ")
+	}
+	return v
 }
 
 func (c *call) diff() error {

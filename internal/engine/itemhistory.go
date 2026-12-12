@@ -23,6 +23,9 @@ const (
 	FieldPlan   = history.FieldPlan
 )
 
+// FieldTag is the field of a change that puts a tag on an item, or takes one off.
+const FieldTag = history.FieldTag
+
 // HistoryLine is one change of an item, as `pmo history` prints it.
 type HistoryLine struct {
 	Date   string `json:"date"`   // the day of the commit, YYYY-MM-DD, or "now" for what is not committed

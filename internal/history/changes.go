@@ -165,6 +165,18 @@ func (p *Pair) Item(id string) []Change {
 	return append(out, p.plans(oldID, id)...)
 }
 
+// withBirth gives the changes of one item, as Item does, and for an item that the version after brought in, the
+// links it came with and the checkpoints that came to deliver it, after its being added. A link made in the same
+// commit as its item is so in the history of the item, as a link made later is.
+func (p *Pair) withBirth(id string) []Change {
+	out := p.Item(id)
+	if len(out) != 1 || out[0].Field != FieldItem || out[0].To == "" {
+		return out
+	}
+	out = append(out, setChanges(id, FieldLink, nil, p.links(p.b.m.Items[id], nil))...)
+	return append(out, setChanges(id, FieldPlan, nil, p.b.delivered[id])...)
+}
+
 // before finds an item in the version before, also under an ID that it had then.
 func (p *Pair) before(it *store.Item) (string, *store.Item) {
 	if old := p.a.m.Items[it.ID]; old != nil {

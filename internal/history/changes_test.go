@@ -68,3 +68,18 @@ func TestEveryChangeHasItsWords(t *testing.T) {
 		}
 	}
 }
+
+// An item that comes with its links has them in its history, after its being added, as a link made later would be.
+func TestAnItemAddedWithLinksHasThemInItsHistory(t *testing.T) {
+	a := modelOf(t, "pmo 2\n\n== cp\nkind: checkpoint\n\n== two\nkind: feature\n")
+	b := modelOf(t, "pmo 2\n\n== cp\nkind: checkpoint\n\nlink: delivers new\n\n== two\nkind: feature\n\n"+
+		"== new\nkind: issue\n\nlink: relates two\n\nlink: blocks cp\n")
+	p := NewPair(a, b, "delivers")
+	want := "added; link + blocks cp; link + relates two; planned in cp"
+	if got := wordsOf(p.withBirth("new")); got != want {
+		t.Errorf("%q; want %q", got, want)
+	}
+	if got := wordsOf(p.Item("new")); got != "added" {
+		t.Errorf("diff says %q of a new item; want added alone", got)
+	}
+}

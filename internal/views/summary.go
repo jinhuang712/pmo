@@ -28,6 +28,8 @@ type Scope struct {
 	Module string `json:"module,omitempty"` // the ID of the module
 	// Checkpoint is the first checkpoint that is not closed, and State says what there is when it is none.
 	Checkpoint *CheckpointState `json:"checkpoint,omitempty"`
+	// Incoming is the work of the module that checkpoints of other modules deliver.
+	Incoming *Incoming `json:"incoming,omitempty"`
 	// Milestone is the next bar on the road that is not cleared.
 	Milestone *MilestoneState `json:"milestone,omitempty"`
 	State     string          `json:"state"` // "open", "none open" or "none"
@@ -172,6 +174,8 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 	sc.State, sc.Checkpoint = s.checkpoint(rows)
 	if module == "" {
 		sc.InModules = moduleCheckpoints(s.p, all)
+	} else {
+		sc.Incoming = s.incoming(module, rows)
 	}
 	sc.Milestone = s.milestone(rows)
 	sc.Rules = s.rules(rows)

@@ -182,6 +182,8 @@ var defaultChromeCatalog = []i18nEntry{
 	{"road.fraction", "{done} of {total}"},
 	{"road.gate_cleared_suffix", ", cleared"},
 	{"road.gate_not_cleared_suffix", ", not cleared yet"},
+	{"road.incoming_many", "items from other modules' checkpoints"},
+	{"road.incoming_one", "item from another module's checkpoint"},
 	{"road.later", "Show later stops"},
 	{"road.milestones_cleared.many", "{done} of {n} milestones are cleared."},
 	{"road.milestones_cleared.one", "{done} of {n} milestone is cleared."},

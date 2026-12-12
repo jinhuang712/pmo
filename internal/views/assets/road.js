@@ -211,11 +211,12 @@
         h("span", { class: "gate-count", text: fraction(done, all.length) }), h("span", { class: "gate-line" }), PMO.arrow(m.id, shut)),
       branches(all, PMO.isFolded(m.id, shut)));
   }
-  function drawRoad(root, road) {
+  function drawRoad(root, road, between) {
     const cps = road.filter(isCheckpoint), here = PMO.current(road), next = road.find((it) => it.kind === "milestone" && isOpen(it));
     const draw = (it) => place(it.kind === "milestone" ? gate(it, next) : stop(it, here), { mark: markOf(it), name: PMO.ticks(it.title), done: !isOpen(it) });
     PMO.line(root, roadmapSaid(road, cps, here), { road, here });
     root.appendChild(h("div", { class: "road" }, road.filter(isOpen).map(draw)));
+    add(root, between);
     root.appendChild(h("div", { class: "road road-behind" }, road.filter((it) => !isOpen(it)).map(draw)));
   }
 
@@ -342,10 +343,20 @@
       root.appendChild(empty(state.module ? t("empty.checkpoints_module", "This module has no checkpoint yet.") : t("empty.checkpoints_project", "This project has no checkpoint yet.")));
     }
   }
+  // The work of a module that checkpoints of other modules deliver stands under its open road, before what is reached, each item with the module and
+  // the square of the checkpoint that delivers it, so a reader of the module's road sees all that comes to it.
+  function fromOthers(it, module) { return into(it, "delivers").filter((cp) => isCheckpoint(cp) && cp.module !== module); }
+  function incomingBlock(module) {
+    const items = openFirst(DATA.items.filter((it) => it.module === module && !isAway(it) && fromOthers(it, module).length));
+    const by = (it) => fromOthers(it, module).map((cp) => h("span", { class: "wait-chip", "data-peek": cp.id }, "← " + levelTitle(cp.module) + " ", cpSquare(cp)));
+    return block("road:incoming:" + module, icon("roadmap"), items.map((it) => row(it, { kind: true, meta: by(it) })),
+      { one: t("road.incoming_one", "item from another module's checkpoint"), many: t("road.incoming_many", "items from other modules' checkpoints"), cls: "head-block road-incoming" });
+  }
   function roadmap(root) {
     if (isProjectRoad()) { renderProjectRoad(root); return; }
     const road = roadOf(state.module), gone = awayRoadOf(state.module);
-    if (road.length) { drawRoad(root, road); }
+    const incoming = state.module ? incomingBlock(state.module) : null;
+    if (road.length) { drawRoad(root, road, incoming); } else { add(root, incoming); }
     if (gone.length) { add(root, awayBlocks("road:" + (state.module || "root"), gone, (it) => row(it, { kind: true }))); }
     if (!road.length && !gone.length) { emptyRoad(root); }
   }

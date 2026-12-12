@@ -100,6 +100,7 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset, r *Refs, f *Fe
 	if m := sc.Milestone; m != nil {
 		fmt.Fprintf(out, "  milestone: %s %s%s — %d open checkpoints before it\n", m.Mark, m.Title, r.Bracket(m.ID), m.Left)
 	}
+	sc.writeIncoming(out, r, f)
 	for _, r := range sc.Rules {
 		sc.writeRule(out, r)
 	}

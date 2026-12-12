@@ -98,15 +98,7 @@ func pageOrdersTheRoadAs(t *testing.T, p *project, want string) {
 func TestTheWorkOfACheckpointNamesTheModuleOfAnItemFromAnother(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
-	p.pmoInOK(`
-add module "Runtime" --id runtime --path docs/runtime
-add module "Harness" --id harness --path docs/harness
-add feature "The cache" --id cache --in runtime
-add feature "Notices" --id notices --in harness
-add checkpoint "Events" --id events --in harness
-link events delivers notices
-link events delivers cache
-`, "batch")
+	p.pmoInOK(crossDeliveryPlan, "batch")
 	want := "cache  runtime 1  idea  -  feature  The cache\nnotices  1  idea  -  feature  Notices\n"
 	if got := p.pmoOK("list", "--checkpoint", "events"); got != want {
 		t.Errorf("list --checkpoint:\n%s\nwant:\n%s", got, want)
@@ -119,5 +111,36 @@ link events delivers cache
 	}
 	if r := p.pmo("show", "cache"); strings.Contains(r.err, "--checkpoint") {
 		t.Errorf("show of a feature points at the work of a checkpoint: %s", r.err)
+	}
+}
+
+const crossDeliveryPlan = `
+add module "Runtime" --id runtime --path docs/runtime
+add module "Harness" --id harness --path docs/harness
+add feature "The cache" --id cache --in runtime
+add feature "Notices" --id notices --in harness
+add checkpoint "Events" --id events --in harness
+link events delivers notices
+link events delivers cache
+`
+
+// A module's road shows its work that a checkpoint of another module delivers, with that checkpoint: in the summary
+// of the module, and under the open road of the module on the page.
+func TestTheRoadOfAModuleShowsTheWorkThatOthersDeliver(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(crossDeliveryPlan+"add feature \"Old cache\" --id old-cache --in runtime --status verified --proof TestOld\nlink events delivers old-cache\n", "batch")
+	want := "  incoming: 1 open · 1 done, delivered by checkpoints of other modules\n    cache  idea  The cache  by harness 1 Events [events]\n"
+	if got := p.pmoOK("summary", "--in", "runtime"); !strings.Contains(got, want) {
+		t.Errorf("summary of runtime:\n%s\nwant a part:\n%s", got, want)
+	}
+	if got := p.pmoOK("summary", "--in", "harness"); strings.Contains(got, "incoming") {
+		t.Errorf("the module of the checkpoint has nothing incoming:\n%s", got)
+	}
+	p.pmoOK("dashboard")
+	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "module=runtime")
+	block := regexp.MustCompile(`(?s)class="head head-block road-incoming">.*?</h2>(.*?)(<h2|<div class="road road-behind"|$)`).FindStringSubmatch(dom)
+	if block == nil || !strings.Contains(block[0], "2 items from other modules") || !strings.Contains(block[1], `data-id="cache"`) || !strings.Contains(block[1], "← Harness ") {
+		t.Errorf("the road of runtime has no block of what harness delivers to it:\n%v", block)
 	}
 }

@@ -56,6 +56,8 @@ func reported() error { return &exitError{code: ExitReport, quiet: true} }
 type app struct {
 	env Env
 	p   *engine.Preset
+	// json is set when --json is among the arguments, so that a failure is said as JSON too.
+	json bool
 }
 
 type command struct {
@@ -166,7 +168,7 @@ func Run(args []string, env Env) int {
 	out := bufio.NewWriterSize(env.Stdout, stdoutBuffer)
 	env.Stdout = out
 	defer func() { _ = out.Flush() }()
-	a := &app{env: env, p: engine.New(engine.Options{}).Preset()}
+	a := &app{env: env, p: engine.New(engine.Options{}).Preset(), json: wantsJSON(args)}
 	err := a.dispatch(args)
 	var ee *exitError
 	var asked *helpAsked
@@ -176,20 +178,22 @@ func Run(args []string, env Env) int {
 	case errors.As(err, &asked):
 		a.printf("%s", asked.text)
 		return ExitOK
-	case errors.As(err, &ee):
-		if !ee.quiet {
-			fmt.Fprintf(env.Stderr, "pmo: %s\n", ee.msg)
-		}
+	case errors.As(err, &ee) && ee.quiet:
 		return ee.code
 	}
-	code, msg := exitOf(err)
-	fmt.Fprintf(env.Stderr, "pmo: %s\n", msg)
-	return code
+	if a.json {
+		return printJSONFailure(env.Stderr, err)
+	}
+	return printTextFailure(env.Stderr, err)
 }
 
 // exitOf is the exit code of an error and the message that says it. A change that the rules of the preset refuse
 // says each broken rule on a line of its own.
 func exitOf(err error) (int, string) {
+	if le, ok := errors.AsType[*lineError](err); ok {
+		code, msg := exitOf(le.err)
+		return code, fmt.Sprintf("line %d: %s", le.no, msg)
+	}
 	if ee, ok := errors.AsType[*exitError](err); ok {
 		return ee.code, ee.msg
 	}
@@ -207,12 +211,20 @@ func exitOf(err error) (int, string) {
 	return code, err.Error()
 }
 
+// noCommand ends a run that names no command: the usage goes to stderr, or with --json it is an error as JSON.
+func (a *app) noCommand() error {
+	if a.json {
+		return usageErr("no command given; run `pmo help`")
+	}
+	a.usage(a.env.Stderr)
+	return &exitError{code: ExitUsage, quiet: true}
+}
+
 func (a *app) dispatch(args []string) error {
 	name, rest := splitCommand(args)
 	switch name {
 	case "":
-		a.usage(a.env.Stderr)
-		return &exitError{code: ExitUsage, quiet: true}
+		return a.noCommand()
 	case "help", "-h", "--help":
 		if len(rest) == 0 {
 			a.usage(a.env.Stdout)

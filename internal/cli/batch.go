@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"strings"
 
@@ -169,15 +168,15 @@ func parseBatchJSONLine(no int, raw string) (batchLine, bool, error) {
 	dec := json.NewDecoder(strings.NewReader(text))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&entry); err != nil {
-		return batchLine{}, false, usageErr("line %d: %v", no, err)
+		return batchLine{}, false, atLine(no, usageErr("%v", err))
 	}
 	var extra any
 	if err := dec.Decode(&extra); err != io.EOF {
-		return batchLine{}, false, usageErr("line %d: trailing data after JSON object", no)
+		return batchLine{}, false, atLine(no, usageErr("trailing data after JSON object"))
 	}
 	plan, ok := batchPlan(entry.Cmd)
 	if !ok {
-		return batchLine{}, false, usageErr("line %d: %q is not a command a batch runs; it runs %s", no, entry.Cmd, batchCommands)
+		return batchLine{}, false, atLine(no, usageErr("%q is not a command a batch runs; it runs %s", entry.Cmd, batchCommands))
 	}
 	return batchLine{no: no, name: entry.Cmd, args: entry.Args, body: entry.Body, plan: plan}, false, nil
 }
@@ -194,11 +193,11 @@ func (c *call) readBatch() ([]batchLine, error) {
 		}
 		words, err := shellSplit(text)
 		if err != nil {
-			return nil, usageErr("line %d: %v", no, err)
+			return nil, atLine(no, usageErr("%v", err))
 		}
 		plan, ok := batchPlan(words[0])
 		if !ok {
-			return nil, usageErr("line %d: %q is not a command a batch runs; it runs %s", no, words[0], batchCommands)
+			return nil, atLine(no, usageErr("%q is not a command a batch runs; it runs %s", words[0], batchCommands))
 		}
 		lines = append(lines, batchLine{no: no, name: words[0], args: words[1:], plan: plan})
 	}
@@ -218,10 +217,9 @@ func batchPlan(name string) (planner, bool) {
 	return nil, false
 }
 
-// atLine says which line of the batch failed, and keeps the exit code of the failure.
+// atLine says which line of the batch failed, and keeps the exit code and the kind of the failure.
 func atLine(no int, err error) error {
-	code, msg := exitOf(err)
-	return &exitError{code: code, msg: fmt.Sprintf("line %d: %s", no, msg)}
+	return &lineError{no: no, err: err}
 }
 
 // shellSplit splits a line into words as a shell does: a backslash outside quotes takes the next character,

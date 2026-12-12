@@ -21,6 +21,7 @@ Status: ✅ built · ⬜ planned.
 - The store is in text form or packed, and every command reads either: the first bytes of the file say which. A store is written in the form it has, and only `pmo upgrade` packs it. A packed store is written on the file it was read from, so the bytes of its base stay. A packed file that is damaged is refused, and the error names the part, such as `pmo: /work/project.pmo: pack: segment 0: checksum does not match`.
 - A command that changes the store writes the docs again in the same step, as `pmo render` does. The docs in the working tree then always match the store, and nobody has to remember to render. Only git can make them differ, by a merge or a checkout. A doc of the plan that an older pmo wrote, or that the project no longer asks for, is removed in the same step, and stderr names it.
 - A change that the preset rules out is refused, and stderr says which rule.
+- With `--json` among the arguments (before a lone `--`), a failure that exits 1 or 2 writes its error on stderr as one line of JSON in place of the `pmo: <message>` lines; see "Exit codes". Without `--json`, stderr is plain text, as it always was.
 - pmo never writes over a file that it did not write. A change that would put a doc in the place of one is refused, and stderr names the file.
 
 <a id="cli-exit-codes"></a>
@@ -32,6 +33,29 @@ Status: ✅ built · ⬜ planned.
 | `1` | failed: an item not found, a value the preset rules out, a merge conflict, no store |
 | `2` | called wrongly: an unknown command or flag, a missing argument |
 | `4` | `check` found a problem, or `render --check` found a doc out of date |
+
+Code `4` is a report and not an error: it is the same with `--json`, and what was found is on stdout. `--help` is not an error either.
+
+With `--json` among the arguments (before a lone `--`, and before or after the command name), a failure that exits `1` or `2` writes its error on stderr as one line of JSON, in place of the `pmo: <message>` lines:
+
+```
+{"error":{"code":"not-found","exit":1,"message":"no item has the ID \"zzz\"","close":[{"id":"alpha","number":"1","title":"Alpha"}]}}
+```
+
+`message` is the text of the plain error without `pmo: ` and without the list of items that are close. Other stderr lines, such as `pmo: hint:` and `pmo: reminder:`, are as in text and come before the error. The exit code is the same. The `code` is stable, and a program may branch on it:
+
+| code | exit | when | more fields |
+|---|---|---|---|
+| `usage` | 2 | an unknown command or flag, a missing argument, a bad value | |
+| `not-found` | 1 | an ID fits no item | `close`: up to 3 items `{"id","number","title"}`, as the text lists them; `number` is the string the text prints, such as `1.2` |
+| `ambiguous` | 1 | an ID fits several items | `close`, as above |
+| `refused` | 1 | the rules of the preset refuse a change | `refused`: `[{"id","message"}]`, one for each broken rule |
+| `damaged` | 1 | a packed store file cannot be read; `message` names the part | |
+| `unmerged` | 1 | git holds the store unmerged and the command cannot work on it | |
+| `no-store` | 1 | no `project.pmo` is found | |
+| `failed` | 1 | any other failure | |
+
+In `pmo batch`, the error of a failing line has `"line": <n>`, the number of the line on stdin, and its `message` has no line prefix.
 
 ---
 

@@ -176,7 +176,7 @@ link composer delivers text-box
 	}
 	whole := dumpDOM(t, page, "")
 	// the milestone with what it waits for, by module, and a row that leads into each module
-	has(whole, "the page of the project", `class="level"`, `data-id="mvp"`, `class="gate-count">1 of 2<`, `class="cp-line" href="#id=tools"`, `class="cp-line" href="#id=composer"`,
+	has(whole, "the page of the project", `class="level"`, `data-id="mvp"`, `class="gate-count">1/2<`, `class="cp-line" href="#id=tools"`, `class="cp-line" href="#id=composer"`,
 		`class="mod-drill-btn" href="#module=harness"`, `class="row module-row" href="#module=models"`, ">Milestones<")
 	// the road of a module is not on the page of the project
 	lacks(whole, "the page of the project", `data-id="sessions"`, `class="row module-row" href="#module=harness"`, "<p>This project has no checkpoint yet.</p>")

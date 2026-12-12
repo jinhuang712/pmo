@@ -58,7 +58,7 @@ function checkWaves() {
   eq(list(".line .held").length, 3, "stage rail draws the wave stops");
   eq(list(".line .pip").length, 0, "stage rail has no phase pips");
   eq(textOf(".leg-frac"), "1/6 | 0/1 | 1/1", "stage rail counts unique transitive checkpoints");
-  eq(textOf(".gate-count", wave("desktop-wave")), "1 of 6", "wave count includes checkpoints under nested releases");
+  eq(textOf(".gate-count", wave("desktop-wave")), "1/6", "wave count includes checkpoints under nested releases");
   check(find(".wave-summary", wave("desktop-wave")).textContent === "The first desktop release", "wave summary");
   eq(list(".wave-head .pip.is-on", wave("desktop-wave")).length, 2, "mixed wave phase");
   eq(list(".wave-head .pip.is-on", wave("done-wave")).length, 4, "closed wave phase");
@@ -134,7 +134,7 @@ async function checkFallback() {
 }
 async function checkEdges() {
   eq(ids(".wave-title-btn"), "outer-wave", "release nested only through a checkpoint rolls into top wave");
-  eq(textOf(".gate-count", wave("outer-wave")), "0 of 3", "nested checkpoint chain does not double count");
+  eq(textOf(".gate-count", wave("outer-wave")), "0/3", "nested checkpoint chain does not double count");
   eq(textOf(".wait-chip", rowFor("mid-cp")), "← Runtime 1", "wait chip resolves checkpoint through nested release");
   await click('.tab-view[href="#view=sequence"]');
   eq(list(".lane", wave("outer-wave")).map((lane) => ids(".cp-line", lane)).join(" | "),

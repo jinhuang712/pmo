@@ -15,7 +15,8 @@
   function isGate(it) { return it.kind === "milestone" || it.kind === "release"; }
   function waits(it) { return out(it, "waits-for"); }
   function moduleHref(module) { return hashFor({ panel: "", module, id: "", view: "" }); }
-  function fraction(done, total) { return t("road.fraction", "{done} of {total}", { done, total }); }
+  // A row says a count as the line does, "3/8": the numbers need no words, and an item in full says them in words.
+  function fraction(done, total) { return done + "/" + total; }
 
   // What was dropped or archived is not owed, so it does not count.
   function progress(cp) { const fs = out(cp, "delivers").filter((f) => !isAway(f)); return { fs, done: verified(fs) }; }

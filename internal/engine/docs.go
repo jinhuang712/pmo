@@ -86,7 +86,7 @@ func (e *Engine) syncAttributes(dir string, names []string, mode syncMode) (attr
 		return attrsState{}, nil
 	}
 	if err != nil {
-		return attrsState{}, fail("%v", err)
+		return attrsState{}, fail("%w", err)
 	}
 	st := attrsState{docs: render.BlockDocs(old)}
 	nu := render.ApplyBlock(old, names)
@@ -97,7 +97,7 @@ func (e *Engine) syncAttributes(dir string, names []string, mode syncMode) (attr
 		st.result = DocResult{".gitattributes", "out-of-date"}
 	default:
 		if err := store.WriteAtomic(path, nu); err != nil {
-			return st, fail("%v", err)
+			return st, fail("%w", err)
 		}
 		st.result = DocResult{".gitattributes", "wrote"}
 	}
@@ -133,7 +133,7 @@ func (e *Engine) removeStale(dir string, prev, named, names []string, mode syncM
 			continue
 		}
 		if err := os.Remove(file); err != nil {
-			return nil, fail("%v", err)
+			return nil, fail("%w", err)
 		}
 		removeEmptyDirs(dir, filepath.Dir(file))
 		out = append(out, DocResult{n, "removed"})
@@ -193,7 +193,7 @@ func stateOf(path string, data []byte) (docState, error) {
 func (e *Engine) settle(path string, f render.File, mode syncMode) (DocResult, error) {
 	st, err := stateOf(path, f.Data)
 	if err != nil {
-		return DocResult{}, fail("%v", err)
+		return DocResult{}, fail("%w", err)
 	}
 	switch {
 	case mode == syncCheck:
@@ -202,10 +202,10 @@ func (e *Engine) settle(path string, f render.File, mode syncMode) (DocResult, e
 		return DocResult{f.Name, "unchanged"}, nil
 	}
 	if err := os.MkdirAll(filepath.Dir(path), dirMode); err != nil {
-		return DocResult{}, fail("%v", err)
+		return DocResult{}, fail("%w", err)
 	}
 	if err := store.WriteAtomic(path, f.Data); err != nil {
-		return DocResult{}, fail("%v", err)
+		return DocResult{}, fail("%w", err)
 	}
 	return DocResult{f.Name, "wrote"}, nil
 }
@@ -242,7 +242,7 @@ func (e *Engine) Check() (Checked, error) {
 		return out, err
 	}
 	if err := store.Verify(path); err != nil {
-		return out, fail("%v", err)
+		return out, fail("%w", err)
 	}
 	err = e.read(func(path string, x *index.Index) error {
 		var err error

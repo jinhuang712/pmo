@@ -63,7 +63,7 @@ func (e *Engine) Show(ref string) (*Item, error) {
 	err := e.read(func(_ string, x *index.Index) error {
 		id, err := x.Resolve(ref)
 		if err != nil {
-			return fail("%v", err)
+			return fail("%w", err)
 		}
 		it, err = e.gatherShow(x, id)
 		return err

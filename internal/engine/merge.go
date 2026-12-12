@@ -18,7 +18,7 @@ func MergeStore(basePath, oursPath, theirsPath string) ([]Conflict, error) {
 	for i, p := range []string{basePath, oursPath, theirsPath} {
 		var err error
 		if data[i], err = os.ReadFile(filepath.Clean(p)); err != nil {
-			return nil, fail("%v", err)
+			return nil, fail("%w", err)
 		}
 	}
 	out, conflicts, err := merge.Merge(data[0], data[1], data[2])
@@ -26,7 +26,7 @@ func MergeStore(basePath, oursPath, theirsPath string) ([]Conflict, error) {
 		return nil, &MergeError{Err: err}
 	}
 	if err := store.WriteAtomic(oursPath, out); err != nil {
-		return nil, fail("%v", err)
+		return nil, fail("%w", err)
 	}
 	return conflicts, nil
 }

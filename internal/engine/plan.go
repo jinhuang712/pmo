@@ -46,7 +46,7 @@ func resolveAll(x *index.Index, refs []string) ([]string, error) {
 	for _, ref := range refs {
 		id, err := x.Resolve(ref)
 		if err != nil {
-			return nil, fail("%v", err)
+			return nil, fail("%w", err)
 		}
 		if !slices.Contains(ids, id) {
 			ids = append(ids, id)
@@ -74,7 +74,7 @@ func (e *Engine) putWork(m *store.Model, x *index.Index, ids []string, wp Plan) 
 	if ref := wp.Before + wp.After; ref != "" {
 		var err error
 		if beside, err = x.Resolve(ref); err != nil {
-			return "", fail("%v", err)
+			return "", fail("%w", err)
 		}
 		if slices.Contains(ids, beside) {
 			return "", fail("%s cannot stand next to itself", beside)

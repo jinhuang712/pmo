@@ -21,7 +21,7 @@ func (mv Move) guarded() bool { return true }
 func (mv Move) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
 	id, err := x.Resolve(mv.Ref)
 	if err != nil {
-		return nil, fail("%v", err)
+		return nil, fail("%w", err)
 	}
 	if err := s.e.moveAs(m, x, id, mv.Kind, mv.Place); err != nil {
 		return nil, err
@@ -100,7 +100,7 @@ func resolveOrderIDs(m *store.Model, x *index.Index, refs []string) ([]string, s
 	for i, ref := range refs {
 		id, err := x.Resolve(ref)
 		if err != nil {
-			return nil, "", fail("%v", err)
+			return nil, "", fail("%w", err)
 		}
 		if seen[id] {
 			return nil, "", fail("%s appears more than once", id)

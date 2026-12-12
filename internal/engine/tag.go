@@ -155,7 +155,7 @@ func hasAnyTag(have, remove []string) bool {
 func (s *session) clearTags(m *store.Model, x *index.Index, ref string) (outcome, error) {
 	id, err := x.Resolve(ref)
 	if err != nil {
-		return nil, fail("%v", err)
+		return nil, fail("%w", err)
 	}
 	m.Items[id].Tags = nil
 	return taggedOutcome(id), nil
@@ -164,7 +164,7 @@ func (s *session) clearTags(m *store.Model, x *index.Index, ref string) (outcome
 func (s *session) tags(m *store.Model, x *index.Index, ref string, tags []string, op tagOp) (outcome, error) {
 	id, err := x.Resolve(ref)
 	if err != nil {
-		return nil, fail("%v", err)
+		return nil, fail("%w", err)
 	}
 	if op == tagAdd {
 		s.noteNewTags(x, tags)

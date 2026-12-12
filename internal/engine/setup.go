@@ -37,7 +37,7 @@ func (e *Engine) Init() ([]string, error) {
 	path := filepath.Join(dir, store.FileName)
 	if _, err := os.Stat(path); os.IsNotExist(err) {
 		if err := store.WriteAtomic(path, store.New().Bytes()); err != nil {
-			return nil, fail("%v", err)
+			return nil, fail("%w", err)
 		}
 		done = append(done, "created "+store.FileName)
 	}
@@ -75,7 +75,7 @@ func (e *Engine) wireGit(dir string) ([]string, error) {
 func (e *Engine) wireFiles(dir string) ([]string, error) {
 	done, err := wireAttrLine(dir)
 	if err != nil {
-		return nil, fail("%v", err)
+		return nil, fail("%w", err)
 	}
 	lines := []fileLine{
 		{".gitattributes", attrsAttrLine, "added `" + attrsAttrLine + "` to .gitattributes"},
@@ -85,7 +85,7 @@ func (e *Engine) wireFiles(dir string) ([]string, error) {
 	for _, l := range lines {
 		added, err := ensureLine(filepath.Join(dir, l.file), l.line)
 		if err != nil {
-			return nil, fail("%v", err)
+			return nil, fail("%w", err)
 		}
 		if added {
 			done = append(done, l.said)
@@ -128,7 +128,7 @@ func wireDrivers(dir string) ([]string, error) {
 func driverProgram() (string, error) {
 	exe, err := os.Executable()
 	if err != nil {
-		return "", fail("cannot find the pmo program: %v", err)
+		return "", fail("cannot find the pmo program: %w", err)
 	}
 	if onPath, err := exec.LookPath("pmo"); err == nil && sameFile(onPath, exe) {
 		return "pmo", nil
@@ -167,7 +167,7 @@ func setGitConfig(dir, key, value string) (bool, error) {
 		return false, nil
 	}
 	if err := gitCmd(dir, "config", key, value).Run(); err != nil {
-		return false, fail("git config %s: %v", key, err)
+		return false, fail("git config %s: %w", key, err)
 	}
 	return true, nil
 }
@@ -181,7 +181,7 @@ func (e *Engine) wireBlock(dir string) ([]string, error) {
 	storePath := filepath.Join(dir, store.FileName)
 	m, err := store.Load(storePath)
 	if err != nil {
-		return nil, fail("%v", err)
+		return nil, fail("%w", err)
 	}
 	x, err := index.Build(m, e.p)
 	if err != nil {

@@ -267,7 +267,7 @@ func (s *session) mutate(mu mutation) (*index.Index, error) {
 	})
 	var pe *store.ParseError
 	if errors.As(err, &pe) || errors.Is(err, store.ErrVersion) || os.IsNotExist(err) {
-		return nil, fail("%v", err)
+		return nil, fail("%w", err)
 	}
 	if err != nil {
 		if after != nil {
@@ -388,7 +388,7 @@ func resolveRefs(x *index.Index, body string) (string, error) {
 		id, err := x.Resolve(ref)
 		if err != nil {
 			if firstErr == nil {
-				firstErr = fail("in the body, [[%s]]: %v", ref, err)
+				firstErr = fail("in the body, [[%s]]: %w", ref, err)
 			}
 			return "[[" + ref + "]]"
 		}

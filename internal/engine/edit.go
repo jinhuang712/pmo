@@ -20,7 +20,7 @@ func (ed Edit) guarded() bool { return true }
 func (ed Edit) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
 	id, err := x.Resolve(ed.Ref)
 	if err != nil {
-		return nil, fail("%v", err)
+		return nil, fail("%w", err)
 	}
 	it := m.Items[id]
 	title, kind := it.Title, it.Kind

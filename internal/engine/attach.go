@@ -78,7 +78,7 @@ type fileChange struct {
 func changeFiles(m *store.Model, x *index.Index, a Attach, ch fileChange) (outcome, error) {
 	id, err := x.Resolve(a.Ref)
 	if err != nil {
-		return nil, fail("%v", err)
+		return nil, fail("%w", err)
 	}
 	for _, arg := range a.Files {
 		file, err := ch.find(arg)

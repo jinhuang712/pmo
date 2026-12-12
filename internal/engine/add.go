@@ -34,7 +34,7 @@ func (pf *Place) resolve(x *index.Index, m *store.Model, current string) (string
 	if pf.In != "" {
 		id, err := x.Resolve(pf.In)
 		if err != nil {
-			return "", placement{}, fail("--in: %v", err)
+			return "", placement{}, fail("--in: %w", err)
 		}
 		parent = id
 	}
@@ -53,7 +53,7 @@ func (pf *Place) resolve(x *index.Index, m *store.Model, current string) (string
 func (pf *Place) nextTo(x *index.Index, m *store.Model, mode, ref, parent string) (string, placement, error) {
 	id, err := x.Resolve(ref)
 	if err != nil {
-		return "", placement{}, fail("--%s: %v", mode, err)
+		return "", placement{}, fail("--%s: %w", mode, err)
 	}
 	sibParent := effectiveParent(m, m.Items[id])
 	if pf.In != "" && sibParent != parent {
@@ -270,7 +270,7 @@ func fieldOf(it *store.Item, field string) (dst *string, required bool, ok bool)
 func assign(it *store.Item, field, value string) error {
 	value, err := store.CleanValue(field, value)
 	if err != nil {
-		return fail("%v", err)
+		return fail("%w", err)
 	}
 	if field == "path" && value != "" {
 		clean, ok := store.CleanPath(value)
@@ -316,7 +316,7 @@ func (e *Engine) chooseItemID(m *store.Model, x *index.Index, sp Add, title, par
 		return "", fail("no ID can be made from the title %q; pass --id <id> (%s)", title, store.IDRules)
 	}
 	if err := checkFree(x, id, ""); err != nil {
-		return "", fail("%v; pass --id <id> with another name", err)
+		return "", fail("%w; pass --id <id> with another name", err)
 	}
 	return id, nil
 }
@@ -349,7 +349,7 @@ func (e *Engine) choosePresetLeadID(m *store.Model, x *index.Index, sp Add, titl
 		return "", fail("no ID can be made from %q; pass --id <id> (%s)", sp.Path, store.IDRules)
 	}
 	if err := checkFree(x, id, ""); err != nil {
-		return "", fail("%v; pass --id <id> with another name", err)
+		return "", fail("%w; pass --id <id> with another name", err)
 	}
 	return id, nil
 }
@@ -406,7 +406,7 @@ func chooseID(x *index.Index, title, given string) (string, error) {
 		return "", fail("--id %q: %s", given, store.IDRules)
 	}
 	if err := checkFree(x, id, ""); err != nil {
-		return "", fail("%v; pass --id <id> with another name", err)
+		return "", fail("%w; pass --id <id> with another name", err)
 	}
 	return id, nil
 }

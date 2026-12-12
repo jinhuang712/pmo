@@ -18,7 +18,7 @@ func resolveIn(x *index.Index, in string) (string, error) {
 	}
 	id, err := x.Resolve(in)
 	if err != nil {
-		return "", fail("--in: %v", err)
+		return "", fail("--in: %w", err)
 	}
 	return id, nil
 }

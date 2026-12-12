@@ -38,7 +38,7 @@ func ignorePage(dir, out string) error {
 		return nil
 	}
 	if _, err := ensureLine(filepath.Join(dir, ".gitignore"), PageName); err != nil {
-		return fail("%v", err)
+		return fail("%w", err)
 	}
 	return nil
 }
@@ -54,10 +54,10 @@ func (e *Engine) writePage(path, out string) (string, error) {
 		return "", err
 	}
 	if err := os.MkdirAll(filepath.Dir(file), dirMode); err != nil {
-		return "", fail("%v", err)
+		return "", fail("%w", err)
 	}
 	if err := store.WriteAtomic(file, page); err != nil {
-		return "", fail("%v", err)
+		return "", fail("%w", err)
 	}
 	return file, nil
 }
@@ -70,7 +70,7 @@ func (e *Engine) makePage(path, outDir string) ([]byte, error) {
 	}
 	m, err := store.Load(path)
 	if err != nil {
-		return nil, fail("%v", err)
+		return nil, fail("%w", err)
 	}
 	x, err := index.Build(m, e.p)
 	if err != nil {
@@ -82,7 +82,7 @@ func (e *Engine) makePage(path, outDir string) ([]byte, error) {
 	if rel := x.I18n(); rel != "" {
 		i18n, err = views.LoadI18n(dir, rel)
 		if err != nil {
-			return nil, fail("i18n %s: %v", rel, err)
+			return nil, fail("i18n %s: %w", rel, err)
 		}
 	}
 	return views.Page(x, e.p, views.PageInput{Project: projectName(dir), Dir: dir, OutDir: outDir, Now: now, Stamp: stamp, Times: readTimes(path, m, now), I18n: i18n})
@@ -113,7 +113,7 @@ func (e *Engine) pagePath(dir, out string) (string, error) {
 	}
 	file, err := filepath.Abs(out)
 	if err != nil {
-		return "", fail("%v", err)
+		return "", fail("%w", err)
 	}
 	return file, nil
 }
@@ -148,7 +148,7 @@ func (e *Engine) KeepPage() {
 func storeStamp(path string) (string, error) {
 	data, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
-		return "", fail("%v", err)
+		return "", fail("%w", err)
 	}
 	return views.Stamp(data)
 }
@@ -182,7 +182,7 @@ func (e *Engine) SetI18n(file string) (string, error) {
 		return "", err
 	}
 	if _, err := views.LoadI18n(filepath.Dir(storePath), rel); err != nil {
-		return "", fail("i18n %s: %v", file, err)
+		return "", fail("i18n %s: %w", file, err)
 	}
 	return rel, e.mutateI18n(rel)
 }

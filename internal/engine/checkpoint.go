@@ -8,7 +8,7 @@ import (
 func (e *Engine) namedCheckpoint(x *index.Index, flag, ref string) (index.Row, error) {
 	id, err := x.Resolve(ref)
 	if err != nil {
-		return index.Row{}, fail("%s: %v", flag, err)
+		return index.Row{}, fail("%s: %w", flag, err)
 	}
 	r, _, err := x.Get(id)
 	if err == nil && r.Kind != e.p.CheckpointKind() {

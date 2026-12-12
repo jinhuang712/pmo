@@ -65,7 +65,7 @@ func (e *Engine) applyUIUX(m *store.Model, settings UIUXSettings) error {
 	}
 	root, err := os.OpenRoot(filepath.Dir(path))
 	if err != nil {
-		return fail("%v", err)
+		return fail("%w", err)
 	}
 	defer func() { _ = root.Close() }()
 	if err := e.changeDesignBases(m, root, settings); err != nil {

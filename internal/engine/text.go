@@ -27,14 +27,14 @@ func (e *Engine) Text(file string) ([]byte, error) {
 	}
 	data, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
-		return nil, fail("%v", err)
+		return nil, fail("%w", err)
 	}
 	if !store.IsPacked(data) {
 		return data, nil
 	}
 	m, err := store.Parse(data)
 	if err != nil {
-		return nil, fail("%s: %v", path, err)
+		return nil, fail("%s: %w", path, err)
 	}
 	return m.Bytes(), nil
 }
@@ -63,11 +63,11 @@ func (e *Engine) Replace(file string) (Replaced, error) {
 	}
 	data, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
-		return out, fail("%v", err)
+		return out, fail("%w", err)
 	}
 	in, err := store.Parse(data)
 	if err != nil {
-		return out, fail("%s: %v", file, err)
+		return out, fail("%s: %w", file, err)
 	}
 	s := &session{e: e}
 	after, err := s.mutate(mutation{fn: func(m *store.Model, _ *index.Index) error {

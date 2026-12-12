@@ -74,7 +74,7 @@ func (e *Engine) readDocFile(arg string) (rel, text string, err error) {
 	}
 	data, err := os.ReadFile(filepath.Clean(abs))
 	if err != nil {
-		return "", "", fail("%v", err)
+		return "", "", fail("%w", err)
 	}
 	if generated(abs) {
 		return "", "", fail("%s is already a generated doc; change its items with pmo", arg)
@@ -241,7 +241,7 @@ func (e *Engine) importID(x *index.Index, given, base string) (string, error) {
 		return "", fail("--id %q: %s", id, store.IDRules)
 	}
 	if err := checkFree(x, id, ""); err != nil {
-		return "", fail("%v; pass --id <id> with another name", err)
+		return "", fail("%w; pass --id <id> with another name", err)
 	}
 	if utf8.RuneCountInString(id) > maxDocIDForSections {
 		return "", fail("the ID %q is too long to make IDs for its sections; pass a shorter --id", id)
@@ -253,7 +253,7 @@ func (e *Engine) importID(x *index.Index, given, base string) (string, error) {
 func (e *Engine) importLead(m *store.Model, x *index.Index, d *store.Item, text string, used map[string]bool) error {
 	id := d.ID + "-lead"
 	if err := checkFree(x, id, ""); err != nil {
-		return fail("%v; the lead of the doc cannot get that ID, so nothing was imported", err)
+		return fail("%w; the lead of the doc cannot get that ID, so nothing was imported", err)
 	}
 	used[id] = true
 	lead := &store.Item{ID: id, Kind: e.p.KindOfRole(preset.RoleLead), Title: LeadTitle, Parent: d.ID, Body: text}
@@ -277,7 +277,7 @@ func (e *Engine) importParent(x *index.Index, module string) (string, error) {
 	}
 	id, err := x.Resolve(module)
 	if err != nil {
-		return "", fail("--in: %v", err)
+		return "", fail("--in: %w", err)
 	}
 	return id, nil
 }
@@ -360,7 +360,7 @@ func sectionID(x *index.Index, docID, title string, used map[string]bool) (strin
 		}
 		used[id] = true
 		if err := checkFree(x, id, ""); err != nil {
-			return "", false, fail("%v; the section %q cannot get that ID, so nothing was imported", err, title)
+			return "", false, fail("%w; the section %q cannot get that ID, so nothing was imported", err, title)
 		}
 		return id, fallback, nil
 	}

@@ -13,13 +13,17 @@ type ResolveError struct {
 	Close     []Row // up to 3 items that are close
 }
 
+// Message says what is wrong, without the list of items that are close.
+func (e *ResolveError) Message() string {
+	if e.Ambiguous {
+		return fmt.Sprintf("%q fits several items; give more of the ID", e.Ref)
+	}
+	return fmt.Sprintf("no item has the ID %q", e.Ref)
+}
+
 func (e *ResolveError) Error() string {
 	var b strings.Builder
-	if e.Ambiguous {
-		fmt.Fprintf(&b, "%q fits several items; give more of the ID", e.Ref)
-	} else {
-		fmt.Fprintf(&b, "no item has the ID %q", e.Ref)
-	}
+	b.WriteString(e.Message())
 	if len(e.Close) > 0 {
 		b.WriteString("; close:")
 	}

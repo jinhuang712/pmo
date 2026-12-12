@@ -21,14 +21,14 @@ func (r Rename) guarded() bool { return true }
 func (r Rename) apply(_ *session, m *store.Model, x *index.Index) (outcome, error) {
 	from, err := x.Resolve(r.Ref)
 	if err != nil {
-		return nil, fail("%v", err)
+		return nil, fail("%w", err)
 	}
 	title := m.Items[from].Title
 	if !store.ValidID(r.To) {
 		return nil, fail("%q: %s", r.To, store.IDRules)
 	}
 	if err := checkFree(x, r.To, from); err != nil {
-		return nil, fail("%v", err)
+		return nil, fail("%w", err)
 	}
 	policy := keepFormer
 	if r.Forget {

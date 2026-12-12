@@ -50,7 +50,7 @@ func wireHooks(dir string) ([]string, error) {
 	}
 	out, err := gitCmd(dir, "rev-parse", "--path-format=absolute", "--git-path", "hooks").Output()
 	if err != nil {
-		return nil, fail("cannot find the hooks of git: %v", err)
+		return nil, fail("cannot find the hooks of git: %w", err)
 	}
 	prog, err := driverProgram()
 	if err != nil {
@@ -60,7 +60,7 @@ func wireHooks(dir string) ([]string, error) {
 	for _, name := range hookFiles {
 		wrote, err := writeHook(filepath.Join(strings.TrimSpace(string(out)), name), strings.ReplaceAll(hookText, "{{PMO}}", prog))
 		if err != nil {
-			return nil, fail("%v", err)
+			return nil, fail("%w", err)
 		}
 		if wrote {
 			done = append(done, "wrote the git hook "+name)

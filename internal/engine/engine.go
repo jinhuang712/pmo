@@ -7,6 +7,7 @@
 package engine
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
@@ -41,12 +42,26 @@ func New(o Options) *Engine {
 type Error struct {
 	Usage bool
 	Msg   string
+	// Cause is the error that this one says in words, so that a caller can still tell what kind of failure it was.
+	Cause error
 }
 
 func (e *Error) Error() string { return e.Msg }
 
+func (e *Error) Unwrap() error { return e.Cause }
+
+// ErrUnmerged is what a failure wraps when git holds the store as unmerged and the command cannot work on it.
+var ErrUnmerged = errors.New("the store is unmerged")
+
+// fail makes a failure from a format. A %w in the format keeps the error that it wraps as the cause.
 func fail(format string, args ...any) error {
-	return &Error{Msg: fmt.Sprintf(format, args...)}
+	wrapped := fmt.Errorf(format, args...)
+	return &Error{Msg: wrapped.Error(), Cause: errors.Unwrap(wrapped)}
+}
+
+// failBecause is fail for a failure that has a cause the format does not show.
+func failBecause(cause error, format string, args ...any) error {
+	return &Error{Msg: fmt.Sprintf(format, args...), Cause: cause}
 }
 
 func usageErr(format string, args ...any) error {
@@ -77,7 +92,7 @@ func (e *Engine) startDir() string {
 func (e *Engine) storePath() (string, error) {
 	p, err := store.Find(e.startDir())
 	if err != nil {
-		return "", fail("%v", err)
+		return "", fail("%w", err)
 	}
 	return p, nil
 }
@@ -90,7 +105,7 @@ func (e *Engine) read(fn func(path string, x *index.Index) error) error {
 	}
 	m, err := store.LoadForReading(path)
 	if err != nil {
-		return fail("%v", err)
+		return fail("%w", err)
 	}
 	x, err := index.Build(m, e.p)
 	if err != nil {

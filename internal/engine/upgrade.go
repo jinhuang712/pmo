@@ -39,7 +39,7 @@ func (e *Engine) Upgrade() (Upgraded, error) {
 		return Upgraded{}, err
 	}
 	if unmerged(path) {
-		return Upgraded{}, fail("%s is unmerged; finish the merge or the rebase first, then upgrade", store.FileName)
+		return Upgraded{}, failBecause(ErrUnmerged, "%s is unmerged; finish the merge or the rebase first, then upgrade", store.FileName)
 	}
 	var out Upgraded
 	s := &session{e: e}

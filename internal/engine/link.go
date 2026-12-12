@@ -50,7 +50,7 @@ func (l Unlink) apply(s *session, m *store.Model, x *index.Index) (outcome, erro
 func (e *Engine) linkOrUnlink(m *store.Model, x *index.Index, l Link, op linkOp) (outcome, error) {
 	from, err := x.Resolve(l.From)
 	if err != nil {
-		return nil, fail("%v", err)
+		return nil, fail("%w", err)
 	}
 	to, err := resolveEnd(x, m.Items[from], l.Type, l.To, op)
 	if err != nil {
@@ -120,7 +120,7 @@ func resolveEnd(x *index.Index, src *store.Item, typ, ref string, op linkOp) (st
 	if op == opUnlink && src.HasLink(store.Link{Type: typ, Target: ref}) {
 		return ref, nil
 	}
-	return "", fail("%v", err)
+	return "", fail("%w", err)
 }
 
 // Remove deletes an item. Unless Force is set, nothing may hold it in place; Unlink removes incoming and outgoing
@@ -139,7 +139,7 @@ func (r Remove) guarded() bool { return !r.Force }
 func (r Remove) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
 	id, err := x.Resolve(r.Ref)
 	if err != nil {
-		return nil, fail("%v", err)
+		return nil, fail("%w", err)
 	}
 	if !r.Force {
 		mode := removeStrict

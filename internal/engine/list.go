@@ -117,7 +117,7 @@ func listFilter(x *index.Index, q ListRequest) (index.Filter, error) {
 	if q.In != "" {
 		id, err := x.Resolve(q.In)
 		if err != nil {
-			return f, fail("--in: %v", err)
+			return f, fail("--in: %w", err)
 		}
 		f.In = id
 	}
@@ -289,7 +289,7 @@ func treeRows(x *index.Index, f index.Filter, in string) ([]index.Row, error) {
 	}
 	id, err := x.Resolve(in)
 	if err != nil {
-		return nil, fail("--in: %v", err)
+		return nil, fail("--in: %w", err)
 	}
 	f.In = id
 	rows, err := x.List(f)

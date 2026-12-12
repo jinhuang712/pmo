@@ -90,12 +90,12 @@ func stageModels(dir string, stages map[int]string) ([3]*store.Model, error) {
 		if sha := stages[i+1]; sha != "" {
 			var err error
 			if data, err = gitCmd(dir, "cat-file", "blob", sha).Output(); err != nil {
-				return out, fail("reading the %s of the store from git: %v", label, err)
+				return out, fail("reading the %s of the store from git: %w", label, err)
 			}
 		}
 		m, err := store.ParseBase(data)
 		if err != nil {
-			return out, fail("the %s of the store: %v", label, err)
+			return out, fail("the %s of the store: %w", label, err)
 		}
 		out[i] = m
 	}

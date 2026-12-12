@@ -24,11 +24,11 @@ func (mi MergeItem) apply(_ *session, m *store.Model, x *index.Index) (outcome, 
 	}
 	fromID, err := x.Resolve(mi.From)
 	if err != nil {
-		return nil, fail("%v", err)
+		return nil, fail("%w", err)
 	}
 	intoID, err := x.Resolve(mi.Into)
 	if err != nil {
-		return nil, fail("%v", err)
+		return nil, fail("%w", err)
 	}
 	if fromID == intoID {
 		return nil, fail("cannot merge %s into itself", fromID)

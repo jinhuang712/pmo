@@ -35,7 +35,7 @@ func (s *session) applySet(m *store.Model, x *index.Index, sp Set) (string, erro
 	e := s.e
 	id, err := x.Resolve(sp.Ref)
 	if err != nil {
-		return "", fail("%v", err)
+		return "", fail("%w", err)
 	}
 	it := m.Items[id]
 	was := *it

@@ -1,13 +1,14 @@
 // The line that opens the roadmap, as a map of the road. A checkpoint is a square with its number, and a milestone is a small square held by brackets.
 // Green is reached, an active progress ring plus verified count marks the checkpoint the project is at, and muted outlines mark what lies ahead.
-// Each stop keeps even room; long roads scroll smoothly centered on the active stop with quiet edge cues for hidden stops.
+// Each stop keeps even room; long roads scroll centred on the active stop, and a cue at each end counts the stops out of sight.
 (function () {
   "use strict";
   const { h, hashFor, isClosed, t } = PMO;
   const RING_D = "M 14 1 H 20 A 7 7 0 0 1 27 8 V 20 A 7 7 0 0 1 20 27 H 8 A 7 7 0 0 1 1 20 V 8 A 7 7 0 0 1 8 1 Z";
   const RING_BOX = 28, RING_GAP = 5, RING_MIN = 2, RING_MAX = 88, RING_INSET = 1.5, RING_FILL = 25, RING_RX = 6.5, RING_PCT = 100;
   const RING_STROKE = 2, RING_EMPTY_STROKE = 1.75;
-  const OVERFLOW_PX = 4, LEG_MID_PX = 14, CUE_ZONE_PX = 24, STEP_MIN_PX = 220, STEP_RATIO = 0.6;
+  // EDGE_PX is the room a cue takes at an end of the line.
+  const OVERFLOW_PX = 4, EDGE_PX = 44, STEP_MIN_PX = 220, STEP_RATIO = 0.6;
 
   function look(it, at) {
     if (isClosed(it.status)) { return " is-past"; }
@@ -72,17 +73,24 @@
     const el = h("div", { class: "line", role: "group", "aria-label": said }, road.map((it) => leg(it, at)));
     const wrap = root.appendChild(h("div", { class: "line-wrap" }, leftBtn, el, rightBtn)), now = el.children[road.indexOf(at.here)];
     const center = () => { if (now && el.scrollWidth > el.clientWidth + OVERFLOW_PX) { el.scrollLeft = Math.max(0, now.offsetLeft - (el.clientWidth - now.offsetWidth) / 2); } };
+    // A stop that the edge or a cue would cut in half is hidden whole, and the cue counts it.
     function sync() {
-      const legs = Array.from(el.children), sl = el.scrollLeft, cw = el.clientWidth, sw = el.scrollWidth, wide = sw > cw + OVERFLOW_PX;
-      const leftHidden = wide ? legs.filter((g) => g.offsetLeft + LEG_MID_PX < sl + CUE_ZONE_PX).length : 0;
-      const rightHidden = wide ? legs.filter((g) => g.offsetLeft + LEG_MID_PX > sl + cw - CUE_ZONE_PX).length : 0;
-      const hasLeft = sl > OVERFLOW_PX && leftHidden > 0, hasRight = sl + cw < sw - OVERFLOW_PX && rightHidden > 0;
-      wrap.classList.toggle("has-left", hasLeft);
-      wrap.classList.toggle("has-right", hasRight);
-      leftBtn.hidden = !hasLeft;
-      rightBtn.hidden = !hasRight;
-      if (hasLeft) { leftBtn.textContent = "‹ " + leftHidden; }
-      if (hasRight) { rightBtn.textContent = rightHidden + " ›"; }
+      const sl = el.scrollLeft, cw = el.clientWidth, sw = el.scrollWidth, wide = sw > cw + OVERFLOW_PX;
+      const hasLeft = wide && sl > OVERFLOW_PX, hasRight = wide && sl + cw < sw - OVERFLOW_PX;
+      const from = sl + (hasLeft ? EDGE_PX : 0), to = sl + cw - (hasRight ? EDGE_PX : 0);
+      let leftHidden = 0, rightHidden = 0;
+      Array.from(el.children).forEach((g) => {
+        const start = g.offsetLeft, end = start + g.firstChild.firstChild.offsetWidth, before = start < from, after = end > to;
+        leftHidden += Number(before);
+        rightHidden += Number(after && !before);
+        g.classList.toggle("is-cut", before || after);
+      });
+      wrap.classList.toggle("has-left", hasLeft && leftHidden > 0);
+      wrap.classList.toggle("has-right", hasRight && rightHidden > 0);
+      leftBtn.hidden = !(hasLeft && leftHidden > 0);
+      rightBtn.hidden = !(hasRight && rightHidden > 0);
+      leftBtn.textContent = "‹ " + leftHidden;
+      rightBtn.textContent = rightHidden + " ›";
     }
     const stepBy = (dir) => { el.scrollBy({ left: dir * Math.max(STEP_MIN_PX, el.clientWidth * STEP_RATIO), behavior: "smooth" }); };
     leftBtn.addEventListener("click", () => stepBy(-1));

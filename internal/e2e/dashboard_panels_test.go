@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -480,8 +481,20 @@ func TestDashboardRoadmapLineScrollsAndSkipsArchived(t *testing.T) {
 			t.Errorf("top roadmap line lacks %q:\n%s", want, lineDOM)
 		}
 	}
-	if !regexp.MustCompile(`<button type="button" class="line-cue is-left" aria-label="Show earlier stops">‹ \d+</button>`).MatchString(lineDOM) {
-		t.Errorf("long roadmap line lacks visible left jump cue:\n%s", lineDOM)
+	cue := regexp.MustCompile(`<button type="button" class="line-cue is-left" aria-label="Show earlier stops">‹ (\d+)</button>`).FindStringSubmatch(lineDOM)
+	if cue == nil {
+		t.Fatalf("long roadmap line lacks visible left jump cue:\n%s", lineDOM)
+	}
+	// The cue counts the stops hidden before it, and every one of them is hidden whole, so none shows cut in half.
+	legs := regexp.MustCompile(`<div class="leg[ "][^"]*"?`).FindAllString(lineDOM, -1)
+	hidden, _ := strconv.Atoi(cue[1])
+	if len(legs) <= hidden {
+		t.Fatalf("line has %d stops and the cue hides %d:\n%s", len(legs), hidden, lineDOM)
+	}
+	for i, leg := range legs[:hidden+1] {
+		if cut := strings.Contains(leg, "is-cut"); cut != (i < hidden) {
+			t.Errorf("stop %d of the line: is-cut is %v, want %v, since the cue says %d are hidden", i+1, cut, i < hidden, hidden)
+		}
 	}
 	if strings.Contains(roadDOM, `data-id="legacy-gate"`) || !strings.Contains(roadDOM, `<span>1 archived</span>`) || !strings.Contains(roadDOM, `class="icon st-archived"`) {
 		t.Errorf("archived milestone did not move into folded archived block:\n%s", roadDOM)

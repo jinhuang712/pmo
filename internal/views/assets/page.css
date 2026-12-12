@@ -140,17 +140,16 @@ pre code { background: none; padding: 0; }
 a.key { margin: -3px -6px; padding: 3px 6px; border-radius: 6px; }
 a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .key-num { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-/* The line that opens the roadmap. --w is the weight of the rail. A checkpoint keeps even room, long roads scroll horizontally with edge fades and jump cues, and the active stop wears a segmented progress ring. */
+/* The line that opens the roadmap. --w is the weight of the rail. A checkpoint keeps even room, long roads scroll horizontally, a stop the edge would cut is hidden whole and counted by a cue, and the active stop wears a segmented progress ring. */
 .line-wrap { position: relative; margin: -12px -4px 36px; }
-.line { --w: 2px; --tall: 28px; position: relative; display: flex; padding: 4px; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(to right, var(--ml, #000) 0, var(--ml, #000) 44px, #000 84px, #000 calc(100% - 84px), var(--mr, #000) calc(100% - 44px), var(--mr, #000) 100%); }
+.line { --w: 2px; --tall: 28px; position: relative; display: flex; padding: 4px; overflow-x: auto; scrollbar-width: none; }
 .line::-webkit-scrollbar { display: none; }
-.line-wrap.has-left { --ml: transparent; }
-.line-wrap.has-right { --mr: transparent; }
-.line-cue:not([hidden]) { position: absolute; top: 6px; z-index: 3; display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; background: var(--wash); border: 1px solid var(--line); color: var(--ink-2); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: 0 2px 10px light-dark(rgb(0 0 0 / .08), rgb(0 0 0 / .45)); }
+.line-cue:not([hidden]) { position: absolute; top: 6px; z-index: 3; display: inline-flex; align-items: center; height: 24px; padding: 0 6px; border-radius: 6px; background: var(--bg); color: var(--ink-3); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .line-cue.is-left { left: 2px; }
 .line-cue.is-right { right: 2px; }
-.line-cue:hover { color: var(--ink); border-color: var(--rail); }
+.line-cue:hover { color: var(--ink); background: var(--wash); }
 .leg { --on: var(--rail); flex: 1 0 0; min-width: 52px; }
+.leg.is-cut > .run > :first-child, .leg.is-cut > .leg-name { visibility: hidden; }
 .leg.is-past { --on: var(--verified); }
 .leg.is-aim { --on: var(--ink); }
 .leg.is-end { flex: none; min-width: 0; }

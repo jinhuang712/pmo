@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"os"
-	"path/filepath"
 
 	"github.com/jinhuang712/pmo/internal/merge"
 	"github.com/jinhuang712/pmo/internal/render"
@@ -17,8 +16,8 @@ func MergeStore(basePath, oursPath, theirsPath string) ([]Conflict, error) {
 	var data [3][]byte
 	for i, p := range []string{basePath, oursPath, theirsPath} {
 		var err error
-		if data[i], err = os.ReadFile(filepath.Clean(p)); err != nil {
-			return nil, fail("%w", err)
+		if data[i], err = store.ReadCapped(p); err != nil {
+			return nil, readFailure(err)
 		}
 	}
 	out, conflicts, err := merge.Merge(data[0], data[1], data[2])
@@ -35,15 +34,15 @@ func MergeStore(basePath, oursPath, theirsPath string) ([]Conflict, error) {
 // result over ours. Where both sides changed the same lines it fails and leaves ours, since the doc can be written
 // again from the store.
 func MergeDoc(basePath, oursPath, theirsPath string) error {
-	base, err := os.ReadFile(filepath.Clean(basePath))
+	base, err := store.ReadCapped(basePath)
 	if err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	ours, err := os.ReadFile(filepath.Clean(oursPath))
+	ours, err := store.ReadCapped(oursPath)
 	if err != nil {
 		return err
 	}
-	theirs, err := os.ReadFile(filepath.Clean(theirsPath))
+	theirs, err := store.ReadCapped(theirsPath)
 	if err != nil {
 		return err
 	}
@@ -73,14 +72,14 @@ func MergeAttrs(basePath, oursPath, theirsPath string) (clean bool, err error) {
 }
 
 func readThree(basePath, oursPath, theirsPath string) (base, ours, theirs []byte, err error) {
-	base, err = os.ReadFile(filepath.Clean(basePath))
+	base, err = store.ReadCapped(basePath)
 	if err != nil && !os.IsNotExist(err) {
 		return nil, nil, nil, err
 	}
-	if ours, err = os.ReadFile(filepath.Clean(oursPath)); err != nil {
+	if ours, err = store.ReadCapped(oursPath); err != nil {
 		return nil, nil, nil, err
 	}
-	if theirs, err = os.ReadFile(filepath.Clean(theirsPath)); err != nil {
+	if theirs, err = store.ReadCapped(theirsPath); err != nil {
 		return nil, nil, nil, err
 	}
 	return base, ours, theirs, nil
@@ -103,3 +102,20 @@ type MergeError struct{ Err error }
 func (e *MergeError) Error() string { return e.Err.Error() }
 
 func (e *MergeError) Unwrap() error { return e.Err }
+
+// readFailure is the failure of reading a file for a merge: the file that is over its limit as it is, since that is a failure of
+// usage, and any other as a failure.
+func readFailure(err error) error {
+	if _, ok := errors.AsType[*store.TooLargeError](err); ok {
+		return err
+	}
+	return fail("%w", err)
+}
+
+// IsUsage reports whether a failure is a request that is wrong in itself: one that was made so, or a file over its limit.
+func IsUsage(err error) bool {
+	if e, ok := errors.AsType[*Error](err); ok && e.Usage {
+		return true
+	}
+	return isA[*store.TooLargeError](err)
+}

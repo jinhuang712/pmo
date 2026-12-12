@@ -59,7 +59,7 @@ func Describe(err error) Failure {
 	case errors.Is(err, store.ErrNoStore):
 		return Failure{Code: CodeNoStore}
 	}
-	if e, ok := errors.AsType[*Error](err); ok && e.Usage {
+	if IsUsage(err) {
 		return Failure{Code: CodeUsage}
 	}
 	return Failure{Code: CodeFailed}

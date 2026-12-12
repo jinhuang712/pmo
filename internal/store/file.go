@@ -46,7 +46,7 @@ func Find(dir string) (string, error) {
 
 // Load reads and parses the store at path.
 func Load(path string) (*Model, error) {
-	data, err := os.ReadFile(filepath.Clean(path))
+	data, err := ReadCapped(path)
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +61,7 @@ func Load(path string) (*Model, error) {
 // and the model unpacks them when Bodies is called; its items must not be read for their bodies, nor the model
 // written. A store in text form is read whole.
 func LoadForReading(path string) (*Model, error) {
-	data, err := os.ReadFile(filepath.Clean(path))
+	data, err := ReadCapped(path)
 	if err != nil {
 		return nil, err
 	}
@@ -94,7 +94,7 @@ func Update(path string, fn func(m *Model) error, saved func(m *Model) error) er
 		return err
 	}
 	defer unlock()
-	old, err := os.ReadFile(filepath.Clean(path))
+	old, err := ReadCapped(path)
 	if err != nil {
 		return err
 	}
@@ -123,7 +123,7 @@ func Update(path string, fn func(m *Model) error, saved func(m *Model) error) er
 // Trial does what Update does, and writes nothing: it takes no lock, does not write the store, and says whether the
 // bytes of the store would have changed. saved runs as in Update, and gets the model as it would have been written.
 func Trial(path string, fn func(m *Model) error, saved func(m *Model) error) (changed bool, err error) {
-	old, err := os.ReadFile(filepath.Clean(path))
+	old, err := ReadCapped(path)
 	if err != nil {
 		return false, err
 	}

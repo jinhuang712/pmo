@@ -6,6 +6,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
 // mebibyte is the unit that the limits are set in and said in.
@@ -32,9 +34,11 @@ var (
 	// BatchLimit is for the whole of stdin to `pmo batch`: every command of it is read before one runs, since a batch is
 	// all or nothing. It is room for hundreds of docs written as bodies in one step.
 	BatchLimit = Limit{64 * mebibyte, "the commands of a batch"}
-	// StoreFileLimit is for a store file that `pmo replace` and `pmo text <file>` read. The store of a project of 5,600
-	// items with 530 docs is under 10 MiB, so 256 MiB leaves room for projects many times larger, in text or packed.
-	StoreFileLimit = Limit{256 * mebibyte, "a store file"}
+	// StoreFileLimit is for a store file: the store itself, which every command reads, a file that the merge drivers of
+	// git read, and a file that `pmo replace` and `pmo text <file>` read. The store of a project of 5,600 items with 530
+	// docs is under 10 MiB, so 256 MiB leaves room for projects many times larger, in text or packed. The store reads
+	// its own file, so the number is the one of the store package.
+	StoreFileLimit = Limit{store.MaxFileBytes, "a store file"}
 	// AttachmentLimit is for a file that `pmo attach` hangs on an item. An attachment is a picture or a recording of a
 	// screen, which git has to carry in every clone, so a file over 64 MiB is one that nobody means to keep in the
 	// repository. pmo does not read an attachment when it attaches it, and checks the size alone.

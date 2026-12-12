@@ -36,10 +36,10 @@ Status: ✅ built · ⬜ planned.
   | the text of `--body`, `--old`, `--new`, and a field that takes `-` or `@<file>` | 16 MiB | a doc of a large project is a few hundred KiB |
   | the file of `pmo import` | 16 MiB | it is a doc, as a body is |
   | stdin of `pmo batch` or `pmo batch --jsonl`, in all | 64 MiB | every command is read before one runs, since a batch is all or nothing |
-  | the file of `pmo replace`, and of `pmo text <file>` | 256 MiB | a store of 5,600 items with 530 docs is under 10 MiB, in text or packed |
+  | the store file `project.pmo`, which every command reads, a file that the merge drivers `merge-file`, `merge-doc` and `merge-attrs` are handed, and the file of `pmo replace` and of `pmo text <file>` | 256 MiB | a store of 5,600 items with 530 docs is under 10 MiB, in text or packed |
   | a file of `pmo attach` | 64 MiB | git carries it in every clone. pmo reads the size only, and not the file |
 
-  A file may lie anywhere: pmo takes `@<file>`, `replace <file>` and `text <file>` from outside the repository too, since an agent passes a scratch file from a folder of its own, and it never refuses a path for lying outside. `import` and `attach` take only files under the folder of the store, since they record the path.
+  A store file over its limit makes every command fail this way, and a merge driver too, with the same message and exit code `2`, so that git sees the merge fail and leaves the files as they are. A file may lie anywhere: pmo takes `@<file>`, `replace <file>` and `text <file>` from outside the repository too, since an agent passes a scratch file from a folder of its own, and it never refuses a path for lying outside. `import` and `attach` take only files under the folder of the store, since they record the path.
 - A path that the store holds never makes pmo write, remove or read a file outside the folder of the store, nor write where git keeps its own files. The store comes with a clone, and so do the links beside it, so a path is trusted no more than that.
   - Before it writes or removes a doc, and before it reads a file that an item names, pmo looks at each part of the path: a part that is a symbolic link is followed, and where it leads must lie in the folder of the store, so `..`, an absolute path and a link that climbs out are all refused.
   - A write that this stops fails with exit code `1` and a message that starts `refused:` and names the path and the link, as in `refused: path docs/NOTES.md leaves the repository through the link docs`, and a change that would make such a path is refused before the store is saved.
@@ -735,12 +735,12 @@ Each of the three files may be in text form, of either version, or packed, since
 <a id="cli-pmo-merge-doc-base-ours-theirs-path"></a>
 ### ✅ `pmo merge-doc <base> <ours> <theirs> <path>`
 
-Called by git, never by a person. Merges a generated doc line by line and writes the result to `<ours>`. Where both sides changed the same lines it keeps ours and says on stderr that `<path>` is out of date until `pmo render` writes it again, which the hooks of `pmo init` do. It always exits with `0`: a doc can be written again from the store, so it is never a conflict a person has to settle.
+Called by git, never by a person. Merges a generated doc line by line and writes the result to `<ours>`. Where both sides changed the same lines it keeps ours and says on stderr that `<path>` is out of date until `pmo render` writes it again, which the hooks of `pmo init` do. It exits with `0`, except when a file it is handed is over the limit of a store file, which fails with `2`: a doc can be written again from the store, so it is never a conflict a person has to settle.
 
 <a id="cli-pmo-merge-attrs"></a>
 ### ✅ `pmo merge-attrs <base> <ours> <theirs>`
 
-Called by git, never by a person. Merges `.gitattributes` and writes the result to `<ours>`: lines outside the generated-docs block merge line by line as text, and the managed block of generated docs is set-merged across branches so adding or removing disjoint docs on both sides merges cleanly. Exits with `1` only when custom lines outside the block conflict.
+Called by git, never by a person. Merges `.gitattributes` and writes the result to `<ours>`: lines outside the generated-docs block merge line by line as text, and the managed block of generated docs is set-merged across branches so adding or removing disjoint docs on both sides merges cleanly. Exits with `1` only when custom lines outside the block conflict, and with `2` when a file it is handed is over the limit of a store file.
 
 <a id="cli-pmo-help"></a>
 ### ✅ `pmo help [<command>]`

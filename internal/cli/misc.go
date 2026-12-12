@@ -58,7 +58,7 @@ func (c *call) mergeFile() error {
 
 // mergeDoc is the merge driver git calls for a generated doc. A doc can be
 // written again from the store, so it never fails: where both sides changed the
-// same lines it keeps ours and says the doc is out of date.
+// same lines it keeps ours and says the doc is out of date. A file over its limit is the one thing that fails it.
 func (c *call) mergeDoc() error {
 	c.flags()
 	pos, err := c.parse()
@@ -69,6 +69,9 @@ func (c *call) mergeDoc() error {
 		return err
 	}
 	if err := engine.MergeDoc(pos[0], pos[1], pos[2]); err != nil {
+		if engine.IsUsage(err) {
+			return err
+		}
 		fmt.Fprintf(c.env.Stderr, "pmo: %s is out of date (%v) until `pmo render` writes it again, which the hooks of `pmo init` do\n", pos[3], err)
 	}
 	return nil
@@ -85,6 +88,9 @@ func (c *call) mergeAttrs() error {
 		return err
 	}
 	clean, err := engine.MergeAttrs(pos[0], pos[1], pos[2])
+	if engine.IsUsage(err) {
+		return err
+	}
 	if err != nil {
 		return fail("merge-attrs: %v", err)
 	}

@@ -253,7 +253,7 @@ func exitOf(err error) (int, string) {
 		return ee.code, ee.msg
 	}
 	code := ExitFail
-	if ee, ok := errors.AsType[*engine.Error](err); ok && ee.Usage {
+	if engine.IsUsage(err) {
 		code = ExitUsage
 	}
 	if r, ok := errors.AsType[*engine.Refusal](err); ok {

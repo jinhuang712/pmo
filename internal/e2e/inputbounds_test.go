@@ -131,3 +131,35 @@ func TestAnAttachmentOverItsLimitIsRefused(t *testing.T) {
 	p.sparse("fits.png", 64*mib)
 	p.pmoOK("attach", "rule", "fits.png")
 }
+
+// The store file, and the files that the merge drivers of git are handed, are read within the limit of a store file: a
+// file over it is refused with exit 2 and the code usage, and nothing is written.
+func TestTheStoreFileAndTheMergeDriversAreBoundedToo(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("add", "feature", "Keep")
+	p.write("ok.txt", "x\n")
+	ok := filepath.Join(p.dir, "ok.txt")
+	big := p.sparse("big.txt", 256*mib+1)
+	for _, args := range [][]string{
+		{"merge-file", ok, ok, big},
+		{"merge-file", big, ok, ok},
+		{"merge-doc", ok, big, ok, "DOC.md"},
+		{"merge-attrs", ok, ok, big},
+	} {
+		wantTooLarge(t, p.pmo(args...), "256 MiB")
+	}
+	r := p.pmo("--json", "merge-file", ok, ok, big)
+	if !strings.Contains(r.err, `"code":"usage"`) || !strings.Contains(r.err, `"exit":2`) {
+		t.Errorf("--json: %+v", r)
+	}
+
+	// the store itself, in a project of its own so that no other test reads it
+	q := newProject(t)
+	if err := os.Truncate(filepath.Join(q.dir, "project.pmo"), 256*mib+1); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"list"}, {"summary"}, {"add", "feature", "X"}, {"check"}, {"render"}} {
+		wantTooLarge(t, q.pmo(args...), "256 MiB")
+	}
+}

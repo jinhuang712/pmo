@@ -24,7 +24,7 @@ for target in darwin/arm64 darwin/amd64 linux/arm64 linux/amd64; do
 		rm -rf "$stage"
 		mkdir -p "$stage"
 		(cd "$root" && CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath \
-			-ldflags "-s -w -X github.com/jinhuang712/pmo/internal/cli.Version=$version" -o "$stage/pmo" ./cmd/pmo)
+			-ldflags "-s -w -X github.com/jinhuang712/pmo/internal/cli.Version=$version -X github.com/jinhuang712/pmo/internal/cli.build=release" -o "$stage/pmo" ./cmd/pmo)
 		cp "$root/LICENSE" "$stage/LICENSE"
 		cp "$library/LICENSE" "$stage/LICENSE-klauspost-compress"
 		tar -czf "$dist/pmo_${os}_${arch}.tar.gz" -C "$stage" pmo LICENSE LICENSE-klauspost-compress

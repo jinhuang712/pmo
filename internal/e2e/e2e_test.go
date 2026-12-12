@@ -4,9 +4,13 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
+
+// devVersion is what `pmo version` prints in a program built from a checkout and not by the release script.
+var devVersion = regexp.MustCompile(`^pmo [0-9]+\.[0-9]+\.[0-9]+\+[0-9a-f]{12}(\.modified)?  formats 1 2  packed 1\n$`)
 
 // fixture is a small project: a feature tree and two checkpoints.
 type fixture struct {
@@ -484,7 +488,8 @@ func TestUsageAndFailureCodes(t *testing.T) {
 	if r := run(sub, "", pmoBin, "list"); r.code != 0 {
 		t.Errorf("from a subdirectory: %d %q", r.code, r.err)
 	}
-	if r := p.pmo("version"); r.out != "pmo 0.1.10  formats 1 2  packed 1\n" {
+	// a build that is not a release names the commit it was built from
+	if r := p.pmo("version"); !devVersion.MatchString(r.out) {
 		t.Errorf("version: %q", r.out)
 	}
 }

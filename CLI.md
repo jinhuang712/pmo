@@ -785,7 +785,11 @@ The preset object is the preset that every change is checked with. Fields that a
 <a id="cli-pmo-version"></a>
 ### ✅ `pmo version`
 
-Prints the version of pmo, every version of the format that it reads and writes, and the version of the layout of the packed form, such as `pmo 0.1.0  formats 1 2  packed 1`. A store keeps the version and the form it has. With `--json`, `format` is the newest version, `formats` lists them all and `packed` is the layout of the packed form.
+Prints the version of pmo, every version of the format that it reads and writes, and the version of the layout of the packed form, such as `pmo 0.1.0  formats 1 2  packed 1`. A store keeps the version and the form it has.
+
+The version is the release alone only in a release: a program that the release built, or one that `go install` built from a tag. Any other build adds a plus and the first 12 characters of the commit it was built from, and `.modified` when the files had changed since that commit, such as `pmo 0.1.10+d0b2a4d1e2f3.modified  formats 1 2  packed 1`, since between two releases the version still names the last one, and two such builds can do different things. A build with no commit to name, such as one from a copy outside git, adds `+dev`.
+
+With `--json`, `format` is the newest version, `formats` lists them all and `packed` is the layout of the packed form.
 
 ---
 

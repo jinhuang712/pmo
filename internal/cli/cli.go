@@ -12,7 +12,7 @@ import (
 	"github.com/jinhuang712/pmo/internal/engine"
 )
 
-// Version is the version of pmo. The build may set it.
+// Version is the version of the last release of pmo. The release build sets it, and shownVersion adds the commit of any other build.
 var Version = "0.1.10"
 
 // Exit codes.

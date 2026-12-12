@@ -312,6 +312,9 @@ link done-wave waits-for known
 `
 
 // A doc that is also read on a code host carries a little HTML. The page draws the tags on its short list, and any other stays text.
+// ownFrame is the hidden frame in which the dashboard opens its own file to see whether it was written again.
+var ownFrame = regexp.MustCompile(`<iframe hidden="" src="file://[^"]*/pmo\.html\?look#stamp"></iframe>`)
+
 func TestDashboardDrawsTheHTMLOfADocAndNothingElse(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
@@ -337,8 +340,14 @@ func TestDashboardDrawsTheHTMLOfADocAndNothingElse(t *testing.T) {
 			t.Errorf("the page lacks the text %q", w)
 		}
 	}
-	if strings.Contains(dom, "&lt;!-- a note for the writer") || strings.Contains(dom, "<title>pwned") || strings.Contains(dom, "<iframe") || strings.Contains(dom, "<div onclick") {
-		t.Error("the page drew what it must not")
+	// The page draws one frame of its own: while it has no focus, as in a browser with no window, it opens itself in a
+	// hidden frame every few seconds to see whether its file was written again. That frame is no part of the doc, so it
+	// is taken out before the check, and any other frame still fails it.
+	drawn := ownFrame.ReplaceAllString(dom, "")
+	for _, w := range []string{"&lt;!-- a note for the writer", "<title>pwned", "<iframe", "<div onclick"} {
+		if at := strings.Index(drawn, w); at >= 0 {
+			t.Errorf("the page drew what it must not, %q: …%s…", w, drawn[max(0, at-300):min(len(drawn), at+300)])
+		}
 	}
 }
 

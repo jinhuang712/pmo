@@ -35,6 +35,8 @@ type ListRequest struct {
 	Open bool
 	// Uncovered keeps the must-have features that carry no evidence. A design rule never owes evidence.
 	Uncovered bool
+	// Missing keeps the items that lack any of these fields, as views.MissingSet says.
+	Missing []string
 	// For keeps items matching this relative path prefix (plus global unscoped items).
 	For string
 	// Full fills each returned row's Body.
@@ -55,6 +57,7 @@ func (q ListRequest) validate(e *Engine) error {
 		checkValues("priority", q.Priorities, p.Priorities),
 		checkValues("class", q.Classes, p.AllClasses()),
 		checkValues("effort", q.Efforts, p.Efforts),
+		checkValues("--missing: field", q.Missing, views.MissingFields),
 	} {
 		if chk != nil {
 			return chk
@@ -101,23 +104,33 @@ func (e *Engine) filterListRows(x *index.Index, rows []index.Row, q ListRequest,
 	if q.Open {
 		rows = slices.DeleteFunc(rows, func(r index.Row) bool { return r.Status == "" || e.p.IsClosed(r.Status) })
 	}
-	var err error
-	if q.Checkpoint != "" {
-		if rows, err = e.workAmong(x, rows, q.Checkpoint); err != nil {
-			return nil, err
+	// each filter that reads more of the store than a row, in turn, when it is asked for
+	for _, f := range []struct {
+		on   bool
+		keep func([]index.Row) ([]index.Row, error)
+	}{
+		{q.Checkpoint != "", func(rows []index.Row) ([]index.Row, error) { return e.workAmong(x, rows, q.Checkpoint) }},
+		{q.Unplanned, func(rows []index.Row) ([]index.Row, error) { return e.listUnplanned(x, rows) }},
+		{q.Uncovered, func(rows []index.Row) ([]index.Row, error) { return listUncovered(x, e.p, rows, dir) }},
+		{len(q.Missing) > 0, func(rows []index.Row) ([]index.Row, error) { return e.listMissing(x, rows, q.Missing) }},
+	} {
+		if !f.on {
+			continue
 		}
-	}
-	if q.Unplanned {
-		if rows, err = e.listUnplanned(x, rows); err != nil {
-			return nil, err
-		}
-	}
-	if q.Uncovered {
-		if rows, err = listUncovered(x, e.p, rows, dir); err != nil {
+		var err error
+		if rows, err = f.keep(rows); err != nil {
 			return nil, err
 		}
 	}
 	return e.filterByFor(x, rows, q.For)
+}
+
+func (e *Engine) listMissing(x *index.Index, rows []index.Row, fields []string) ([]index.Row, error) {
+	missing, err := views.MissingSet(x, e.p, fields)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(rows, func(r index.Row) bool { return !missing[r.ID] }), nil
 }
 
 func listUncovered(x *index.Index, p *preset.Preset, rows []index.Row, dir string) ([]index.Row, error) {

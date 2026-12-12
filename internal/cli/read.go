@@ -46,7 +46,7 @@ func pickGranularity(cmd string, opts []struct {
 
 func (c *call) list() error {
 	var q engine.ListRequest
-	var kinds, statuses, priorities, classes, efforts, tags, ins stringList
+	var kinds, statuses, priorities, classes, efforts, tags, ins, missing stringList
 	var countOnly, titlesOnly, showSummary bool
 	var limit string
 	c.flags()
@@ -64,6 +64,7 @@ func (c *call) list() error {
 	c.fs.BoolVar(&q.Unplanned, "unplanned", false, "keep work items that no checkpoint delivers")
 	c.fs.BoolVar(&q.Uncovered, "uncovered", false, "keep must-have features that carry no evidence")
 	c.fs.BoolVar(&q.Open, "open", false, "keep the items that are not done and not put away")
+	c.fs.Var(&missing, "missing", "keep items that lack this field: priority, class, effort, tags or proof")
 	c.fs.BoolVar(&countOnly, "count", false, "print only the count of matched items")
 	c.fs.BoolVar(&titlesOnly, "titles", false, "print only item IDs and titles")
 	c.fs.BoolVar(&showSummary, "summary", false, "print the summary under each item")
@@ -85,7 +86,7 @@ func (c *call) list() error {
 	if err != nil {
 		return err
 	}
-	q.Classes, q.Efforts, q.Tags = classes, efforts, tags
+	q.Classes, q.Efforts, q.Tags, q.Missing = classes, efforts, tags, missingFields(missing)
 	if err := c.readListWords(&q, pos, kinds, statuses, priorities); err != nil {
 		return err
 	}
@@ -289,4 +290,16 @@ func nonNil[T any](s []T) []T {
 		return []T{}
 	}
 	return s
+}
+
+// missingFields reads the fields of --missing, where tag is tags, as summary says them.
+func missingFields(words []string) []string {
+	out := make([]string, len(words))
+	for i, w := range words {
+		out[i] = strings.TrimSpace(strings.ToLower(w))
+		if out[i] == "tag" {
+			out[i] = "tags"
+		}
+	}
+	return out
 }

@@ -173,6 +173,16 @@ func checkListFilters(t *testing.T, fx *fixture) {
 	if r := fx.pmo("list", "--status", "bogus"); r.code != 1 {
 		t.Errorf("an unknown status in a filter: exit %d", r.code)
 	}
+	// the verified work that lacks a proof; the open work has priorities
+	if got := fx.pmoOK("list", "--missing", "priority,proof", "--titles"); got != fx.f11+"  Push back\n" {
+		t.Errorf("--missing priority,proof:\n%s", got)
+	}
+	if got := fx.pmoOK("list", "--missing", "tag", "--count"); got != "1\n" { // a feature group is never counted
+		t.Errorf("--missing tag:\n%s", got)
+	}
+	if r := fx.pmo("list", "--missing", "title"); r.code != 1 || !strings.Contains(r.err, "priority, class, effort, tags, proof") {
+		t.Errorf("--missing title: %+v", r)
+	}
 }
 
 func TestMoveChangesOnlyTheMovedItem(t *testing.T) {

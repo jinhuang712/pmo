@@ -117,6 +117,8 @@ Creates an item with the first status of the preset.
 | `--on <kind>` | declares a kind this `taskset` applies to by default. The flag may repeat |
 | `--body -` · `--body @<file>` | read the body from stdin or from a file |
 
+After the title, a word of the form `<field>=<value>`, for a field that `set` takes (`summary`, `status`, `proof`, `note`, `priority`, `class`, `effort`, `target`, `value`, `result`, `path`, `scope` and `on`), sets that field as `set` does, so `pmo add issue "X" summary="Y" priority=P2` works and the title is `X`. A flag and such a word for the same field contradict each other and fail with exit code 2, and so does `title=` or `kind=`, since the title and the kind are the words that stand in their place. A word that is not such an assignment, such as `a=b`, stays in the title.
+
 It fails when the ID is taken or when no ID can be made from the title, such as a title starting with a digit, under 2 characters, or with no letters. stderr then says to pass `--id`, and names the item that holds the ID.
 
 Prints `<id>  <status>  <title>`.

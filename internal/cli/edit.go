@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
@@ -70,11 +71,63 @@ func planAdd(c *call) (*step, error) {
 	if err := checkPlace(sp.Place, "add"); err != nil {
 		return nil, err
 	}
-	sp.Kind, sp.Title, sp.Tags, sp.Scopes, sp.On = pos[0], strings.Join(pos[1:], " "), tags, scopes, on
+	sp.Kind, sp.Tags, sp.Scopes, sp.On = pos[0], tags, scopes, on
+	if err := takeWords(&sp, pos[1:]); err != nil {
+		return nil, err
+	}
 	if bodyFlag != "" || c.inlineBody != nil {
 		if sp.Body, err = c.readItemBody(bodyFlag); err != nil {
 			return nil, err
 		}
 	}
 	return stepOf(sp, itemLine), nil
+}
+
+// takeWords reads the words after the kind. A word of the form <field>=<value>, for a field that set takes, sets that
+// field, as set does, so that no such word is absorbed into the title. The other words, joined by a space, are the title.
+func takeWords(sp *engine.Add, words []string) error {
+	var title []string
+	for _, w := range words {
+		name, value, ok := strings.Cut(w, "=")
+		if !ok || !addField(sp, name) {
+			title = append(title, w)
+			continue
+		}
+		if err := setAddField(sp, name, value); err != nil {
+			return err
+		}
+	}
+	sp.Title = strings.Join(title, " ")
+	return nil
+}
+
+// addField reports whether name is a field that set takes.
+func addField(sp *engine.Add, name string) bool {
+	return slices.Contains([]string{"title", "kind", "scope", "on"}, name) || addTarget(sp, name) != nil
+}
+
+func addTarget(sp *engine.Add, name string) *string {
+	return map[string]*string{
+		"summary": &sp.Summary, "status": &sp.Status, "priority": &sp.Priority, "class": &sp.Class,
+		"effort": &sp.Effort, "proof": &sp.Proof, "note": &sp.Note, "target": &sp.Target,
+		"value": &sp.Value, "result": &sp.Result, "path": &sp.Path,
+	}[name]
+}
+
+func setAddField(sp *engine.Add, name, value string) error {
+	switch name {
+	case "title", "kind":
+		return usageErr("add: give the %s as the words that stand in its place, not as %s=", name, name)
+	case "scope":
+		sp.Scopes = append(sp.Scopes, value)
+	case "on":
+		sp.On = append(sp.On, value)
+	default:
+		dst := addTarget(sp, name)
+		if *dst != "" {
+			return usageErr("add: %s is given twice, as a flag and as a word", name)
+		}
+		*dst = value
+	}
+	return nil
 }

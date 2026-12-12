@@ -44,3 +44,22 @@ func TestATitleReadsInTheDocsAsItWasTyped(t *testing.T) {
 		t.Errorf("NOTES.md:\n%s", got)
 	}
 }
+
+// A word of the form field=value after the title of add sets the field, as set does, and never joins the title.
+func TestAddTakesFieldWordsAfterTheTitle(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("add", "issue", "Two", "word title", "summary=Why it matters", "priority=P2", "a=b")
+	got := p.pmoOK("--quiet", "show", "two-word-title-a-b")
+	wantLines(t, got, "title:    Two word title a=b", "summary:  Why it matters", "priority: P2")
+	// a flag and a word for the same field contradict each other, and the kind and the title are not fields to set here
+	for _, args := range [][]string{
+		{"add", "issue", "X", "summary=a", "--summary", "b"},
+		{"add", "issue", "X", "kind=feature"},
+		{"add", "issue", "X", "title=Y"},
+	} {
+		if r := p.pmo(args...); r.code != 2 {
+			t.Errorf("pmo %v: exit %d, want 2\n%s", args, r.code, r.err)
+		}
+	}
+}

@@ -75,6 +75,7 @@ func (c *call) sayApplied(a engine.Applied) {
 	}
 	c.sayPlanDocsRemoved(a.RemovedPlanDocs)
 	c.sayDocsLeft(a.DocsLeft)
+	c.sayDocsForVersion(a.DocsForVersion, byChange)
 }
 
 // sayPlanDocsRemoved names the docs of the plan that an older pmo wrote and that a write has removed, so that

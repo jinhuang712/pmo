@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
 )
@@ -45,6 +46,7 @@ func (c *call) reportDocs(results []engine.DocResult, check bool) error {
 	default:
 		c.sayDocsLeft(results)
 		c.printWritten(results)
+		c.sayDocsForVersion(results, byRender)
 	}
 	if stale {
 		return reported()
@@ -101,6 +103,56 @@ func (c *call) sayDocsLeft(results []engine.DocResult) {
 		docs = "doc"
 	}
 	fmt.Fprintf(c.env.Stderr, "pmo: left %d %s as pmo %s wrote them; this is pmo %s, which is older and does not write over them: upgrade pmo\n", n, docs, by, Version)
+}
+
+// writer says what wrote the docs: render, or a change of the store.
+type writer int
+
+const (
+	byRender writer = iota
+	byChange
+)
+
+// sayDocsForVersion says, once, which docs were written again only because this pmo writes them otherwise than the
+// older one that wrote them, so that they go in a commit of their own and not inside unrelated work. A change of the
+// store that wrote them does not touch them.
+func (c *call) sayDocsForVersion(results []engine.DocResult, by writer) {
+	var files, older []string
+	for _, r := range results {
+		if r.ForVersion {
+			files = append(files, r.File)
+			older = append(older, r.By)
+		}
+	}
+	if len(files) == 0 || c.dry {
+		return
+	}
+	them, was, own := "them", "were", "their"
+	if len(files) == 1 {
+		them, was, own = "it", "was", "its"
+	}
+	what := plural(len(files), "doc", "docs") + " " + was + " written again"
+	apart := "apart from other work"
+	if by == byChange {
+		what = "this change also wrote " + plural(len(files), "doc", "docs") + " again that it does not touch,"
+		apart = "apart from this change"
+	}
+	fmt.Fprintf(c.env.Stderr, "pmo: note: %s only because %s wrote %s and this pmo %s writes %s otherwise; commit %s on %s own, %s: %s\n",
+		what, olderWriters(older), them, Version, them, them, own, apart, strings.Join(files, ", "))
+}
+
+// olderWriters names the older versions of pmo that wrote the docs: one, or the newest and those before it.
+func olderWriters(by []string) string {
+	newest := by[0]
+	for _, v := range by {
+		if engine.NewerRelease(v, newest) {
+			newest = v
+		}
+	}
+	if slices.ContainsFunc(by, func(v string) bool { return v != newest }) {
+		return "pmo " + newest + " and before"
+	}
+	return "pmo " + newest
 }
 
 func (c *call) check() error {

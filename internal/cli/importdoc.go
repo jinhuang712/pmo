@@ -22,6 +22,7 @@ func (c *call) importDoc() error {
 	done, err := c.engine().Import(q)
 	if done != nil {
 		c.sayPlanDocsRemoved(done.RemovedPlanDocs)
+		c.sayDocsForVersion(done.DocsForVersion, byChange)
 	}
 	if err != nil {
 		return err

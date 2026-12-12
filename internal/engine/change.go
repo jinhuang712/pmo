@@ -35,6 +35,9 @@ type Applied struct {
 	RemovedPlanDocs []string
 	// DocsLeft are the docs that this change would have written, left as a newer pmo wrote them.
 	DocsLeft []DocResult
+	// DocsForVersion are the docs that the run wrote again only because this pmo writes them otherwise than the older
+	// one that wrote them, and not for its changes.
+	DocsForVersion []DocResult
 	// HasOpenCheckpoint reports whether the resulting store has at least one open checkpoint.
 	HasOpenCheckpoint bool
 	// UnmetEvals maps item/checkpoint IDs transitioned to claimed/verified in this run to their unmet must-pass eval count.
@@ -256,7 +259,7 @@ func (s *session) mutate(mu mutation) (*index.Index, error) {
 		return nil, err
 	}
 	var after *index.Index
-	var prev []string
+	var prev []render.File
 	fn := func(m *store.Model) error {
 		var err error
 		after, prev, err = e.applyMutation(path, m, mu)
@@ -267,6 +270,7 @@ func (s *session) mutate(mu mutation) (*index.Index, error) {
 		results = e.preview.settled(results)
 		s.applied.RemovedPlanDocs = e.planDocsRemoved(after, results)
 		s.applied.DocsLeft = docsLeft(results)
+		s.applied.DocsForVersion = forVersion(s.applied.DocsForVersion, results)
 		s.applied.HasOpenCheckpoint = hasOpenCheckpoint(after, e.p)
 		return errors.Join(err, s.finishHintMeta(after))
 	}
@@ -295,6 +299,21 @@ func docsLeft(results []DocResult) []DocResult {
 	return out
 }
 
+// forVersion adds to the docs written for the version alone those of one more step of a run, each once. A doc that a
+// later step writes for its change is no longer one of them.
+func forVersion(have, results []DocResult) []DocResult {
+	for _, r := range results {
+		held := slices.IndexFunc(have, func(h DocResult) bool { return h.File == r.File })
+		switch {
+		case r.ForVersion && held < 0:
+			have = append(have, r)
+		case r.Action == "wrote" && !r.ForVersion && held >= 0:
+			have = slices.Delete(have, held, held+1)
+		}
+	}
+	return have
+}
+
 // planDocsRemoved names the docs of the plan that an older pmo wrote and that this write has removed, so that
 // a person who finds a file gone knows why.
 func (e *Engine) planDocsRemoved(x *index.Index, results []DocResult) []string {
@@ -312,8 +331,8 @@ func (e *Engine) planDocsRemoved(x *index.Index, results []DocResult) []string {
 }
 
 // applyMutation runs the change on the model and checks the result against the
-// preset. It also returns the names of the docs the store made before.
-func (e *Engine) applyMutation(storePath string, m *store.Model, mu mutation) (*index.Index, []string, error) {
+// preset. It also returns the docs the store made before.
+func (e *Engine) applyMutation(storePath string, m *store.Model, mu mutation) (*index.Index, []render.File, error) {
 	before, err := index.Build(m, e.p)
 	if err != nil {
 		return nil, nil, err
@@ -336,7 +355,10 @@ func (e *Engine) applyMutation(storePath string, m *store.Model, mu mutation) (*
 			err = fileGuard{p: e.p, dir: filepath.Dir(storePath)}.check(before, after, files, mu.allowFile)
 		}
 	}
-	return after, render.Names(files), err
+	if files == nil {
+		files = []render.File{} // a change, whose store made no doc before
+	}
+	return after, files, err
 }
 
 func presetProblems(x *index.Index) (map[string]bool, error) {

@@ -75,3 +75,33 @@ func pmoVersion(t *testing.T, p *project) string {
 	release, _, _ := strings.Cut(v.PMO, "+") // a build between releases adds its commit, and stamps its docs as its release
 	return release
 }
+
+// A doc that is written again only because this pmo writes it otherwise than an older one is named once, apart from
+// the docs that the change itself writes, so that it can go in a commit of its own and not inside unrelated work.
+func TestADocWrittenAgainForTheVersionAloneIsNamed(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.add("design", "Keep it calm", "--id", "calm")
+	p.add("doc", "Guide", "--id", "guide", "--path", "GUIDE.md")
+	v := pmoVersion(t, p)
+	older := func(f, stamp string) { p.write(f, withoutDocVersion(p.read(f))+"\nas an older pmo wrote it\n"+stamp) }
+	older("DESIGNS.md", "\n<!-- pmo-doc: 0.0.1 -->\n")
+	older("GUIDE.md", "\n<!-- pmo-doc: 0.0.1 -->\n")
+	if r := p.pmo("check"); !strings.Contains(r.err, "run `pmo render` alone and commit the docs on their own, apart from other work (2): DESIGNS.md, GUIDE.md") {
+		t.Errorf("check does not say to write the docs alone first: %q", r.err)
+	}
+	r := p.pmo("set", "guide", "title=The guide")
+	want := "pmo: note: this change also wrote 1 doc again that it does not touch, only because pmo 0.0.1 wrote it and this pmo " +
+		v + " writes it otherwise; commit it on its own, apart from this change: DESIGNS.md\n"
+	if r.code != 0 || !strings.HasPrefix(r.err, want) {
+		t.Errorf("set: exit %d %q; want %q", r.code, r.err, want)
+	}
+	if r := p.pmo("set", "calm", "title=Keep it quiet"); strings.Contains(r.err, "pmo: note:") {
+		t.Errorf("a doc this pmo wrote is named again: %q", r.err)
+	}
+	older("DESIGNS.md", "\n<!-- pmo-doc: 0.0.2 -->\n")
+	r = p.pmo("render")
+	if r.code != 0 || !strings.HasPrefix(r.out, "wrote  DESIGNS.md\nunchanged") || !strings.HasPrefix(r.err, "pmo: note: 1 doc was written again only because pmo 0.0.2 wrote it") {
+		t.Errorf("render: exit %d out %q err %q", r.code, r.out, r.err)
+	}
+}

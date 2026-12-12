@@ -22,8 +22,12 @@ const dirMode = 0o750
 type DocResult struct {
 	File   string `json:"file"`
 	Action string `json:"action"` // wrote, unchanged, removed, left, or, with --check, current, out-of-date, missing, stale, left
-	// By is the version of pmo that wrote a doc that is left: a newer one than this.
+	// By is the version of pmo that wrote a doc that is left: a newer one than this. For a doc written again for the
+	// version alone, it is the older one that wrote it.
 	By string `json:"by,omitempty"`
+	// ForVersion says that a doc was written again only because this pmo writes it otherwise than the older one that
+	// wrote it: the change of the store, if any, does not touch its text.
+	ForVersion bool `json:"for_version,omitempty"`
 }
 
 // syncMode says whether syncDocs writes the docs or only compares them.
@@ -37,10 +41,11 @@ const (
 // syncDocs brings the docs on disk to what the store says: it writes each doc
 // whose bytes would change, removes the docs that were written before and
 // that no item makes any more, and keeps the block of .gitattributes. A file
-// that pmo did not write is never removed. prev names the docs the change
-// has just left behind; the block of .gitattributes names the older ones.
+// that pmo did not write is never removed. before holds the docs as the store
+// made them before the change, and is nil when there is no change, as in render;
+// the block of .gitattributes names the older ones.
 // The docs of the plan are not written, and the ones an older pmo wrote are removed with the rest.
-func (e *Engine) syncDocs(storePath string, x *index.Index, prev []string, mode syncMode) ([]DocResult, error) {
+func (e *Engine) syncDocs(storePath string, x *index.Index, before []render.File, mode syncMode) ([]DocResult, error) {
 	dir := filepath.Dir(storePath)
 	files, err := render.Render(x, e.p)
 	if err != nil {
@@ -59,7 +64,7 @@ func (e *Engine) syncDocs(storePath string, x *index.Index, prev []string, mode 
 		if err != nil {
 			return nil, err
 		}
-		results = append(results, res)
+		results = append(results, e.markForVersion(res, f, on[f.Name], before))
 	}
 	attrs, err := e.syncAttributes(dir, render.Names(files), mode)
 	if err != nil {
@@ -69,7 +74,7 @@ func (e *Engine) syncDocs(storePath string, x *index.Index, prev []string, mode 
 	if err != nil {
 		return nil, err
 	}
-	gone, err := e.removeStale(dir, slices.Concat(prev, old), attrs.docs, render.Names(files), mode)
+	gone, err := e.removeStale(dir, slices.Concat(render.Names(before), old), attrs.docs, render.Names(files), mode)
 	if err != nil {
 		return nil, err
 	}
@@ -319,15 +324,24 @@ func (e *Engine) staleDocReminders(path string, x *index.Index) []Reminder {
 	if err != nil {
 		return nil
 	}
-	files := []string{}
+	var behind, forVersion []string
 	for _, r := range results {
-		if r.Action != "current" && r.Action != "left" { // a doc that a newer pmo wrote is not behind
-			files = append(files, r.File)
+		switch {
+		case r.Action == "current" || r.Action == "left": // a doc that a newer pmo wrote is not behind
+		case r.ForVersion:
+			forVersion = append(forVersion, r.File)
+		default:
+			behind = append(behind, r.File)
 		}
 	}
-	if len(files) == 0 {
-		return nil
+	var out []Reminder
+	if len(forVersion) > 0 {
+		// After an upgrade the first write would carry these into unrelated work, so they are best written alone.
+		text := "an older pmo wrote a doc that this one writes otherwise: run `pmo render` alone and commit the docs on their own, apart from other work"
+		out = append(out, Reminder{Text: text, IDs: forVersion, Files: true})
 	}
-	text := "a written doc is out of date until `pmo render` writes it again"
-	return []Reminder{{Text: text, IDs: files, Files: true}}
+	if len(behind) > 0 {
+		out = append(out, Reminder{Text: "a written doc is out of date until `pmo render` writes it again", IDs: behind, Files: true})
+	}
+	return out
 }

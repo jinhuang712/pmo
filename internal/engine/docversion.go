@@ -2,8 +2,11 @@ package engine
 
 import (
 	"bytes"
+	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/jinhuang712/pmo/internal/render"
 )
 
 // A doc ends with the version of pmo that wrote it, in a last line that is an HTML comment, as a skill does. Two
@@ -74,6 +77,9 @@ func release(version string) ([3]int, bool) {
 	return out, true
 }
 
+// NewerRelease reports whether version a is a later release than b. Either one that is no release number is not.
+func NewerRelease(a, b string) bool { return newerThan(a, b) }
+
 // newerThan reports whether version a is a later release than b. Either one that is no release number is not.
 func newerThan(a, b string) bool {
 	x, okA := release(a)
@@ -87,4 +93,27 @@ func newerThan(a, b string) bool {
 		}
 	}
 	return false
+}
+
+// markForVersion marks a doc that is written again only because this pmo writes it otherwise than the older one that
+// wrote it. Such a doc rides along with whatever is committed next, though nothing in it changed for that work, so
+// pmo says so and the doc can go in a commit of its own. Two things tell it: the version line names an older release,
+// and the change of the store, if any, does not touch the text of the doc, since the docs that the store made before
+// the change hold the same text for it. A doc with no version line is not marked: pmo 0.1.10 wrote none, but neither
+// does a hand edit below the line leave one, and that is no matter of versions.
+func (e *Engine) markForVersion(res DocResult, f render.File, d onDisk, before []render.File) DocResult {
+	if res.Action != "wrote" && res.Action != "out-of-date" || d.missing {
+		return res
+	}
+	if !newerThan(e.version, d.by) {
+		return res
+	}
+	if before != nil {
+		i := slices.IndexFunc(before, func(b render.File) bool { return b.Name == f.Name })
+		if i < 0 || !bytes.Equal(before[i].Data, f.Data) {
+			return res
+		}
+	}
+	res.ForVersion, res.By = true, d.by
+	return res
 }

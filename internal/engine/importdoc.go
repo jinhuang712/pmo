@@ -33,6 +33,8 @@ type Imported struct {
 	Notes []string
 	// RemovedPlanDocs are the docs of the plan that an older pmo wrote and that this write removed.
 	RemovedPlanDocs []string
+	// DocsForVersion are the docs written again only because this pmo writes them otherwise than an older one.
+	DocsForVersion []DocResult
 }
 
 // importSpec is what import was asked to make.
@@ -57,7 +59,7 @@ func (e *Engine) Import(q Import) (*Imported, error) {
 		out.ID, out.Sections, out.Notes, err = e.importInto(m, x, sp)
 		return err
 	}})
-	out.RemovedPlanDocs = s.applied.RemovedPlanDocs
+	out.RemovedPlanDocs, out.DocsForVersion = s.applied.RemovedPlanDocs, s.applied.DocsForVersion
 	if err != nil {
 		return out, err
 	}

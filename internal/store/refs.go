@@ -34,6 +34,27 @@ func MapRefs(body string, fn func(id string) string) string {
 	return b.String()
 }
 
+// RefSpan is where a reference [[id]] stands in a body: its first byte, the byte after it and the ID.
+type RefSpan struct {
+	Start, End int
+	ID         string
+}
+
+// RefSpans lists the references of a body in order, as MapRefs finds them: none inside code.
+func RefSpans(body string) []RefSpan {
+	var out []RefSpan
+	if !strings.Contains(body, "[[") {
+		return nil
+	}
+	code := codeMask(body)
+	for _, m := range refRe.FindAllStringSubmatchIndex(body, -1) {
+		if !code[m[0]] {
+			out = append(out, RefSpan{Start: m[0], End: m[1], ID: body[m[2]:m[3]]})
+		}
+	}
+	return out
+}
+
 // Mentions lists every ID that a body writes as a reference, also inside code, where it is no reference. It is a
 // quick look for a reader that would leave a body alone when nothing in it can be a reference it cares about.
 func Mentions(body string) []string {

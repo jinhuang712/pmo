@@ -646,3 +646,14 @@ func TestOnFieldAndLinkResultRoundTrip(t *testing.T) {
 		t.Error("expected invalid on ID to fail")
 	}
 }
+
+func TestRefSpansAreTheReferencesOutsideCode(t *testing.T) {
+	body := "See [[a]] and `[[b]]`, then [[c-d]]."
+	got := RefSpans(body)
+	if len(got) != 2 || body[got[0].Start:got[0].End] != "[[a]]" || got[0].ID != "a" || got[1].ID != "c-d" || body[got[1].Start:got[1].End] != "[[c-d]]" {
+		t.Errorf("RefSpans = %+v", got)
+	}
+	if RefSpans("no references") != nil {
+		t.Error("a body with no reference has no spans")
+	}
+}

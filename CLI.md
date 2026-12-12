@@ -140,6 +140,8 @@ Prints `<id>  <status>  <title>`. When transitioning an item or road stop to `cl
 
 Changes part of a body: it replaces the one place where `<text>` of `--old` stands with the text of `--new`. It fails when the old text is not in the body or is there more than once, so a change never lands in the wrong place. A caller sends only the part that changes, and not the whole body. `--old -` or `--new -` reads that text from stdin, and `@<file>` reads it from a file.
 
+The old text may be copied from a written doc, where a reference `[[id]]` stands as the title of the item: as a link, in italics, or as plain words, as an older pmo wrote it. When the old text is not in the body as it is, it is looked for with each reference in any of those forms, and the same rules hold: it must stand in one place, and that place starts and ends in the text of the body or at the edge of a reference, never inside one. In the new text, a form of a reference that the old text held goes back to `[[id]]`: a link or an italic title wherever it stands, and a title in plain words only when the new text keeps it as often as the old text did, since a title in plain words is also a word like any other. A link that a doc writes to an item, whose target ends in `#<id>` and whose name is the item's title, becomes `[[id]]` too, wherever it was copied from. When the old text stands nowhere, the error says how far it follows the body, and what the body has where it goes on.
+
 Prints `<id>  <title>`.
 
 <a id="cli-pmo-import-file"></a>

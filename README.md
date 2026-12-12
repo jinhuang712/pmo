@@ -15,7 +15,7 @@ The plan is one file in your repository, `project.pmo`, and git merges it item b
 
 [中文](README_CN.md) · [Why pmo](#readme-why-pmo) · [How it works](#readme-what-it-does) · [Quick start](#readme-how-to-use) · [Architecture](#readme-architecture) · [Docs](#readme-docs) · [Philosophy](PHILOSOPHY.md)
 
-![The dashboard of pmo's own project: a line of checkpoints and milestones on top, and under it the current checkpoint with the task sets that must pass and the work it delivers](assets/dashboard.png)
+![The dashboard of pmo's own project: a line of checkpoints and milestones on top, and under it the current checkpoint with the tasksets that must pass and the work it delivers](assets/dashboard.png)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | sh

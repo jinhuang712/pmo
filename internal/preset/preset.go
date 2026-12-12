@@ -215,7 +215,7 @@ var V1 = &Preset{
 	DoneStatus:   "verified",
 	AskClass:     "discussion",
 	Docs: []Doc{
-		{File: "GOALS.md", Title: "Goals", Parts: []Part{{Kind: "objective", With: "eval", Title: "Objectives"}, {Kind: "taskset", Title: "Task sets"}}, Plan: true},
+		{File: "GOALS.md", Title: "Goals", Parts: []Part{{Kind: "objective", With: "eval", Title: "Objectives"}, {Kind: "taskset", Title: "Tasksets"}}, Plan: true},
 		{File: "FEATURES.md", Title: "Features", Parts: []Part{{Kind: "feature"}}, Plan: true},
 		{File: "ROADMAP.md", Title: "Roadmap", Parts: []Part{{Kind: "checkpoint", With: "milestone"}}, Plan: true},
 		{File: "RELEASES.md", Title: "Releases", Parts: []Part{{Kind: "release"}}, Plan: true},

@@ -470,7 +470,7 @@ The page draws these, and a picture in an `img` is held in the page like any oth
 
 **Goals and gates.**
 
-- The goals have two views: each objective with its evals, and each task set with the evals that run on it.
+- The goals have two views: each objective with its evals, and each taskset with the evals that run on it.
 - A checkpoint names the evals and explicit or standing tasksets that must pass (with per-link pass marks) and those it only watches, and each item shows its standing `Applies to` kinds and per-link gate marks in references.
 
 **Features, tasks and issues.**
@@ -891,7 +891,7 @@ What the less common kinds are for:
 | `tag` | any label that follows the rules of an ID | every kind |
 | `on` | standing target kinds (`feature`, `issue`, `bug`, `task`, `screen`, `story`, `checkpoint`, `milestone`, `release`) | `taskset` |
 
-The class is the type of a feature: a `magical` one is why people choose the product, the product does not hold without a `must-have`, a `good-to-have` makes it better, and the rest is `normal`, which is also what a feature with no class counts as. The class of an issue says who it waits for: a `discussion` needs a word from a person, and a `todo` is work for an agent, which is also what an issue with no class counts as. A `bug` is a kind of its own. The class of an eval says who or what judges it: a person gives a `verdict`, a `benchmark` is a score on a task set, a `comparison` stands against another tool or model, a `threshold` is a limit on a number, a `constraint` holds always, and a `measure` is recorded with no target. None of the fields is required.
+The class is the type of a feature: a `magical` one is why people choose the product, the product does not hold without a `must-have`, a `good-to-have` makes it better, and the rest is `normal`, which is also what a feature with no class counts as. The class of an issue says who it waits for: a `discussion` needs a word from a person, and a `todo` is work for an agent, which is also what an issue with no class counts as. A `bug` is a kind of its own. The class of an eval says who or what judges it: a person gives a `verdict`, a `benchmark` is a score on a taskset, a `comparison` stands against another tool or model, a `threshold` is a limit on a number, a `constraint` holds always, and a `measure` is recorded with no target. None of the fields is required.
 
 <a id="cli-docs"></a>
 ### Docs

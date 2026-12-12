@@ -166,7 +166,7 @@ func TestGoalsDocShowsTheEvals(t *testing.T) {
 		item("size", "eval", "Diff size", []string{"class: measure", "value: 17 lines", "parent: cheap", "rank: b"}, "") +
 		item("brief", "taskset", "Public brief", []string{"rank: a"}, "")
 	doc := renderWith(t, text, withPlanDocs())["GOALS.md"]
-	for _, want := range []string{"Result: ✅ met", "├── ❌ Speed  [speed]", "└── 📊 Diff size  [size]", "| 50 ms | 98 ms | ❌ missed |", "## Task sets"} {
+	for _, want := range []string{"Result: ✅ met", "├── ❌ Speed  [speed]", "└── 📊 Diff size  [size]", "| 50 ms | 98 ms | ❌ missed |", "## Tasksets"} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("GOALS.md lacks %q:\n%s", want, doc)
 		}

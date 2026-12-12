@@ -42,7 +42,7 @@
     "t-good-to-have": [path("M5 7v6.7M10 3.9L9.4 6.8h3.8a1.3 1.3 0 0 1 1.3 1.7l-1.5 4.3a1.3 1.3 0 0 1-1.3.9H2.9a1.2 1.2 0 0 1-1.2-1.2V8.2A1.2 1.2 0 0 1 2.9 7h1.9a1.3 1.3 0 0 0 1.2-.7L8 1.9a2 2 0 0 1 2 2z")],
     clip: [path("M12.8 7.4l-5 5a3 3 0 0 1-4.2-4.2l5.4-5.4a2 2 0 0 1 2.8 2.8l-5.3 5.3a1 1 0 0 1-1.4-1.4l4.7-4.7")],
     note: [path("M3 2.5h10v8l-3 3H3z"), path("M10 13.5v-3h3")],
-    // A goal is a target, an eval is a gauge, and a task set is a stack of cards. A value that nothing judges is a short line.
+    // A goal is a target, an eval is a gauge, and a taskset is a stack of cards. A value that nothing judges is a short line.
     goals: [circle(RING), circle(2.6), circle(0.5, SOLID)],
     eval: [path("M2.6 11.6a5.9 5.9 0 1 1 10.8 0M8 10.2l2.6-3.6")],
     taskset: [rect(2.5, 6.5, 11, 7, { rx: 1.5 }), path("M4.2 4.3h7.6M5.8 2.2h4.4")],

@@ -174,10 +174,9 @@
     if (!rows.length) {
       return null;
     }
-    const base = k === "taskset" ? "task set" : k,
-      name = tk("kind", k, base),
-      manyName = tk("kind_many", k, base + "s");
-    const capMany = tk("kind_cap_many", k, base[0].toUpperCase() + base.slice(1) + "s");
+    const name = tk("kind", k, k),
+      manyName = tk("kind_many", k, k + "s");
+    const capMany = tk("kind_cap_many", k, k[0].toUpperCase() + k.slice(1) + "s");
     return [
       place(head(rows.length + " " + (rows.length === 1 ? name : manyName)), {
         name: capMany,

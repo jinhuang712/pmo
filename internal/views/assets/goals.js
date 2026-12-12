@@ -1,4 +1,4 @@
-// The goals: what the project wants, the evals that check it, and the task sets that the evals run on.
+// The goals: what the project wants, the evals that check it, and the tasksets that the evals run on.
 (function () {
   "use strict";
   const { h, add, byId, kids, hashFor, ofKind, out, outEdges, into, isClosed, isAway, ticks, icon, place, t, tp, tk } = PMO;
@@ -24,7 +24,7 @@
     return edges.toSorted((a, b) => rank(a) - rank(b) || a.item.pos - b.item.pos);
   }
   function evalsOf(o) { return worstFirst((kids[o.id] || []).filter((k) => k.kind === "eval")); }
-  function taskSetMark() { return icon("taskset", { title: tk("kind", "taskset", "task set"), cls: "is-quiet" }); }
+  function taskSetMark() { return icon("taskset", { title: tk("kind", "taskset", "taskset"), cls: "is-quiet" }); }
   // The square of an objective closes as its evals are met. One that only records a value judges nothing, so it does not count.
   function objectiveMark(o) {
     const judged = evalsOf(o).filter((e) => stateOf(e) !== "recorded");
@@ -64,7 +64,7 @@
     const onText = t("goal.standing_on", "on {kinds}", { kinds: it.on.map((k) => tk("kind", k, k)).join(t("list.sep", ", ")) });
     return h("span", { class: "row-note" }, onText, it.summary ? [" · ", ticks(it.summary)] : null);
   }
-  // A group is an objective with its evals, or a task set with the evals that run on it.
+  // A group is an objective with its evals, or a taskset with the evals that run on it.
   function group(it, mark, evals, row) {
     return place(h("section", { class: "tree" },
       h("div", { class: "row is-parent" }, mark(), PMO.titled(h("a", { class: "row-title", href: hashFor({ id: it.id }), "data-id": it.id }, ticks(it.title)), groupNote(it))),
@@ -77,8 +77,8 @@
   function list(evals) { return [ofKind("objective").map((o) => group(o, () => objectiveMark(o), evalsOf(o), withSets)), rest(t("goal.no_objective", "No objective"), evals.filter((e) => !wants(e).length), withSets)]; }
   function taskSets(evals) {
     const sets = ofKind("taskset");
-    return [sets.length ? sets.map((s) => group(s, taskSetMark, worstFirst(out(s, "serves")), withObjective)) : PMO.empty(t("empty.tasksets", "No task set is kept yet. A task set is the work that an eval is run on.")),
-      rest(t("goal.no_taskset", "No task set"), evals.filter((e) => !into(e, "serves").length), withObjective)];
+    return [sets.length ? sets.map((s) => group(s, taskSetMark, worstFirst(out(s, "serves")), withObjective)) : PMO.empty(t("empty.tasksets", "No taskset is kept yet. A taskset is the work that an eval is run on.")),
+      rest(t("goal.no_taskset", "No taskset"), evals.filter((e) => !into(e, "serves").length), withObjective)];
   }
 
   function view() { return PMO.state.view === "tasksets" ? "tasksets" : ""; }
@@ -94,7 +94,7 @@
     const evals = ofKind("eval");
     if (!evals.length && !ofKind("objective", "taskset").length) { root.appendChild(PMO.empty(t("empty.goals", "No goal is kept yet. A goal is an objective, with the evals that say whether it is reached."))); return; }
     if (evals.length) { PMO.meter(root, said(evals), ORDER.map((s) => ({ n: count(evals, s), cls: STATES[s].cls, mark: icon(STATES[s].mark, { title: tk("eval", s, s), cls: STATES[s].cls }), title: count(evals, s) + " " + tk("eval", s, s) }))); }
-    add(root, h("nav", { class: "tabs", "aria-label": t("aria.view", "View") }, tab(t("panel.goals", "Goals"), ""), tab(t("goal.tasksets", "Task sets"), "tasksets")));
+    add(root, h("nav", { class: "tabs", "aria-label": t("aria.view", "View") }, tab(t("panel.goals", "Goals"), ""), tab(t("goal.tasksets", "Tasksets"), "tasksets")));
     add(root, view() ? taskSets(evals) : list(evals));
   }
 
@@ -123,5 +123,5 @@
   }
 
   Object.assign(PMO, { evalMark, tasksetGateMark, standingTasksets, objectiveMark, goalBlocks, evalState: stateOf, taskSetMark });
-  PMO.panels.goals = { render: goals, get contents() { return view() ? t("goal.tasksets", "Task sets") : t("goal.objectives", "Objectives"); } };
+  PMO.panels.goals = { render: goals, get contents() { return view() ? t("goal.tasksets", "Tasksets") : t("goal.objectives", "Objectives"); } };
 })();

@@ -11,7 +11,7 @@
   // Such a text as a sentence: it starts with a capital, unless it starts with code, which keeps its letters.
   function sentence(tag, cls, text) { return h(tag, { class: cls + (text[0] === "`" ? " is-code" : "") }, ticks(text)); }
   // What an item is, in a word: outside its own panel a symbol alone does not tell an issue from a feature. A feature at the top that holds others is a group.
-  const KINDS = { taskset: "task set", story: "user story" };
+  const KINDS = { story: "user story" };
   function kindName(it) {
     const top = it.kind === "feature" && !(byId[it.parent] && byId[it.parent].kind === "feature");
     if (top && (kids[it.id] || []).some((k) => k.kind === "feature")) { return t("kind.feature-group", "feature group"); }

@@ -213,4 +213,14 @@ link ship-1 must-pass miss-gate result=missed
 	if !strings.Contains(setsDOM, `on checkpoint`) {
 		t.Errorf("tasksets view lacks standing cue 'on checkpoint':\n%s", setsDOM)
 	}
+	// The kind is taskset, so a person reads taskset in the goals, the legend and an item, and never "task set".
+	for name, dom := range map[string]string{"goals": setsDOM, "roadmap": roadDOM, "item": tsDOM, "checkpoint": cpDOM} {
+		if strings.Contains(strings.ToLower(dom), "task set") {
+			t.Errorf("the %s view says task set:\n%s", name, dom)
+		}
+	}
+	_, legend, _ := strings.Cut(setsDOM, `id="legend"`)
+	if !strings.Contains(legend, "taskset") {
+		t.Errorf("the legend does not name the taskset symbol:\n%s", legend)
+	}
 }

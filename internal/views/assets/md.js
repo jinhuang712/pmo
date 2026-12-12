@@ -18,7 +18,7 @@
   function rawKindName(it) {
     const top = it.kind === "feature" && !(byId[it.parent] && byId[it.parent].kind === "feature");
     if (top && (PMO.kids[it.id] || []).some((k) => k.kind === "feature")) { return "feature group"; }
-    return it.kind === "taskset" ? "task set" : it.kind;
+    return it.kind;
   }
   function kindBefore(it, said) {
     const name = PMO.kindName(it), raw = rawKindName(it);

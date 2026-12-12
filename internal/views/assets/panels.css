@@ -167,7 +167,7 @@
   color: var(--ink-3);
 }
 
-/* ---- Goals: the two ways to look are named, since a symbol would not tell a goal from a task set. An eval is a row in columns. ---- */
+/* ---- Goals: the two ways to look are named, since a symbol would not tell a goal from a taskset. An eval is a row in columns. ---- */
 .tabs {
   display: flex;
   gap: 22px;

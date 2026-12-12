@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// goalsProject has an objective with two evals, a task set that one of them runs on, and a checkpoint that names both.
+// goalsProject has an objective with two evals, a taskset that one of them runs on, and a checkpoint that names both.
 func goalsProject(t *testing.T) *project {
 	t.Helper()
 	p := roadProject(t)

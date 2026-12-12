@@ -157,7 +157,9 @@ func (c *call) tree() error {
 	var q engine.TreeRequest
 	var tags stringList
 	var countOnly, titlesOnly bool
+	var o cutOptions
 	c.flags()
+	c.cutFlags(&o.whole, &o.page)
 	c.fs.Var(&tags, "tag", "keep items with this tag; the flag may repeat")
 	c.fs.StringVar(&q.For, "for", "", "keep items matching this path prefix (plus global items)")
 	c.fs.StringVar(&q.In, "in", "", "print only this item and what is under it")
@@ -188,37 +190,39 @@ func (c *call) tree() error {
 	if err != nil {
 		return err
 	}
-	return c.writeTree(q, t, mode)
+	return c.writeTree(q, t, mode, o)
 }
 
-func (c *call) writeTree(q engine.TreeRequest, t *engine.Tree, mode granularity) error {
+func (c *call) writeTree(q engine.TreeRequest, t *engine.Tree, mode granularity, o cutOptions) error {
 	n := countTreeNodes(t.Roots)
-	if mode == granCount {
-		if c.json {
-			if err := c.printJSON(map[string]int{"count": n}); err != nil {
-				return err
+	var err error
+	switch {
+	case mode == granCount:
+		err = c.writeCount(n)
+	case c.json:
+		err = c.printJSON(t.Roots)
+	default:
+		err = c.printCut(o, func(k *cut) {
+			if len(q.Kinds) > 0 {
+				c.printByModule(k, t.Groups, mode)
+				return
 			}
-			c.emitReadHint(n)
-			return nil
-		}
-		c.printf("%d\n", n)
-		c.emitReadHint(n)
-		return nil
+			c.printTree(k, t.Roots, 0, mode)
+		})
 	}
-	if c.json {
-		if err := c.printJSON(t.Roots); err != nil {
-			return err
-		}
-		c.emitReadHint(n)
-		return nil
+	if err != nil {
+		return err
 	}
-	if len(q.Kinds) > 0 {
-		c.printByModule(t.Groups, mode)
-		c.emitReadHint(n)
-		return nil
-	}
-	c.printTree(t.Roots, 0, mode)
 	c.emitReadHint(n)
+	return nil
+}
+
+// writeCount prints a count, as a number or as JSON.
+func (c *call) writeCount(n int) error {
+	if c.json {
+		return c.printJSON(map[string]int{"count": n})
+	}
+	c.printf("%d\n", n)
 	return nil
 }
 
@@ -233,24 +237,26 @@ func countTreeNodes(ns []*engine.TreeNode) int {
 // printByModule prints the tree of one kind: the items under no module first,
 // and then the items of each module under a line that names it, since the
 // numbers start again in each module.
-func (c *call) printByModule(groups []engine.TreeGroup, mode granularity) {
+func (c *call) printByModule(k *cut, groups []engine.TreeGroup, mode granularity) {
 	for _, g := range groups {
 		level := 0
 		if g.Module != nil {
+			k.mark(g.Module.ID)
 			c.printf("%s\n", c.treeLine(g.Module, mode))
 			level = 1
 		}
-		c.printTree(g.Nodes, level, mode)
+		c.printTree(k, g.Nodes, level, mode)
 	}
 }
 
-func (c *call) printTree(ns []*engine.TreeNode, level int, mode granularity) {
+func (c *call) printTree(k *cut, ns []*engine.TreeNode, level int, mode granularity) {
 	for _, n := range ns {
+		k.mark(n.ID)
 		c.printf("%s%s\n", strings.Repeat("  ", level), c.treeLine(n, mode))
 		if n.Body != "" {
 			c.printf("\n%s\n\n", n.Body)
 		}
-		c.printTree(n.Children, level+1, mode)
+		c.printTree(k, n.Children, level+1, mode)
 	}
 }
 

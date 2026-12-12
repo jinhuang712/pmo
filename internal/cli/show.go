@@ -11,7 +11,9 @@ import (
 )
 
 func (c *call) show() error {
+	var o cutOptions
 	c.flags()
+	c.cutFlags(&o.whole, &o.page)
 	pos, err := c.parse()
 	if err != nil {
 		return err
@@ -23,25 +25,30 @@ func (c *call) show() error {
 	if err != nil {
 		return err
 	}
-	if c.json {
-		var v any = items
-		if len(items) == 1 {
-			v = items[0]
-		}
-		if err := c.printJSON(v); err != nil {
-			return err
-		}
-		c.emitReadHint(len(items))
-		return nil
-	}
-	for i, it := range items {
-		if i > 0 {
-			c.printf("\n")
-		}
-		c.printShow(it)
+	if err := c.writeShown(items, o); err != nil {
+		return err
 	}
 	c.emitReadHint(len(items))
 	return nil
+}
+
+// writeShown prints the items: one object or an array of them as JSON, or each in full as text.
+func (c *call) writeShown(items []*engine.Item, o cutOptions) error {
+	if c.json {
+		if len(items) == 1 {
+			return c.printJSON(items[0])
+		}
+		return c.printJSON(items)
+	}
+	return c.printCut(o, func(k *cut) {
+		for i, it := range items {
+			k.mark(it.ID)
+			if i > 0 {
+				c.printf("\n")
+			}
+			c.printShow(it)
+		}
+	})
 }
 
 // showAll reads every item before anything is printed, so that one ID that fails prints nothing.

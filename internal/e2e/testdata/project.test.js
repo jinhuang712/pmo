@@ -140,11 +140,15 @@ async function checkEdges() {
   eq(list(".lane", wave("outer-wave")).map((lane) => ids(".cp-line", lane)).join(" | "),
     "base-cp | mid-cp | top-cp", "sequence orders dependencies that pass through gates");
 }
-function checkClassicMenu() {
-  check(find(".road") && !find(".proj-road"), "root checkpoint keeps classic project road");
+async function checkClassicMenu() {
+  const project = document.title.split(" · ")[0];
+  check(find(".proj-road") && !find(".road"), "checkpoints of the project and of its modules read as one road");
+  check(find(checkpoint("root-cp")), "the project's own checkpoint outside every wave stays on the page");
   find(".level-open").click();
-  eq(textOf(".level-menu [role=menuitem]:first-child .ties-count"), "1", "classic road menu counts root milestones only");
+  eq(textOf(".level-menu [role=menuitem]:first-child .ties-count"), "2", "the menu counts the project's waves");
   find(".level-open").click();
+  await click('.tab-view[href="#view=sequence"]');
+  eq(textOf(".cp-mod-lead", rowFor("root-cp")), project, "the project's own checkpoint is named by the project");
 }
 async function checkProjectRoad(mode) {
   const output = document.body.appendChild(document.createElement("output"));
@@ -157,7 +161,7 @@ async function checkProjectRoad(mode) {
     } else if (mode === "edges") {
       await checkEdges();
     } else if (mode === "classic") {
-      checkClassicMenu();
+      await checkClassicMenu();
     } else {
       await checkFallback();
     }

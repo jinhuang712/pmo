@@ -78,6 +78,16 @@ done
 // pageOrdersTheRoadAs checks that the By sequence view of the page lists the checkpoints in this order, in six groups.
 func pageOrdersTheRoadAs(t *testing.T, p *project, want string) {
 	t.Helper()
+	dom := pageSequence(t, p, want)
+	steps := regexp.MustCompile(`class="step-label">([^<]+)<`).FindAllStringSubmatch(dom, -1)
+	if len(steps) != 6 || steps[3][1] != "Step 4" || steps[4][1] != "Unresolved waits" {
+		t.Errorf("the page has the steps %v", steps)
+	}
+}
+
+// pageSequence writes the page, checks that its By sequence view lists the checkpoints in this order, and returns it.
+func pageSequence(t *testing.T, p *project, want string) string {
+	t.Helper()
 	p.pmoOK("dashboard")
 	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "view=sequence")
 	var page []string
@@ -85,12 +95,9 @@ func pageOrdersTheRoadAs(t *testing.T, p *project, want string) {
 		page = append(page, m[1])
 	}
 	if got := strings.Join(page, " "); got != want {
-		t.Errorf("the page orders the road as %s", got)
+		t.Errorf("the page orders the road as %s, want %s", got, want)
 	}
-	steps := regexp.MustCompile(`class="step-label">([^<]+)<`).FindAllStringSubmatch(dom, -1)
-	if len(steps) != 6 || steps[3][1] != "Step 4" || steps[4][1] != "Unresolved waits" {
-		t.Errorf("the page has the steps %v", steps)
-	}
+	return dom
 }
 
 // The work of a checkpoint names the module of an item from another module, since each module numbers its items from
@@ -172,5 +179,29 @@ func TestTheOneRoadNamesTheProjectOfItsOwnCheckpoint(t *testing.T) {
 	}
 	if got := p.pmoOK("summary"); !strings.Contains(got, "  road: 1 building at once: "+name+" 1; ") {
 		t.Errorf("summary:\n%s", got)
+	}
+}
+
+// A project with checkpoints of its own and of its modules gets the one road on its page, in the order of the command
+// line, its own checkpoints named by the project.
+func TestThePageOfAProjectWithItsOwnCheckpointsReadsTheOneRoad(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(crossDeliveryPlan+"add checkpoint \"Recap\" --id recap --status building\nadd checkpoint \"Later\" --id later\nlink later waits-for events\n", "batch")
+	var stops []struct{ ID string }
+	if err := json.Unmarshal([]byte(p.pmoOK("tree", "checkpoint", "--by", "sequence", "--json")), &stops); err != nil {
+		t.Fatal(err)
+	}
+	var order []string
+	for _, s := range stops {
+		order = append(order, s.ID)
+	}
+	if strings.Join(order, " ") != "events recap later" {
+		t.Errorf("tree checkpoint --by sequence: %v", order)
+	}
+	dom := pageSequence(t, p, strings.Join(order, " "))
+	named := regexp.MustCompile(`class="cp-mod-lead" href="[^"]*">` + regexp.QuoteMeta(filepath.Base(p.dir)) + `</a><a class="cp-line" href="[^"]*id=recap"`)
+	if !named.MatchString(dom) {
+		t.Error("the project's own checkpoint is not named by the project")
 	}
 }

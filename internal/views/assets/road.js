@@ -75,9 +75,15 @@
     if (open.every((cp) => cp.phase === "testing" || cp.phase === "delivery")) { return "testing"; }
     return "implementation";
   }
+  // The page of a project with modules reads the checkpoints of all its levels as one road, the project's own among
+  // them: a project whose checkpoints are all its own keeps the road of the root.
   function isProjectRoad() {
-    return MODULES.length > 0 && !state.module && !DATA.items.some((it) =>
-      isCheckpoint(it) && !it.module && !isAway(it));
+    const live = DATA.items.filter((it) => isCheckpoint(it) && !isAway(it));
+    return MODULES.length > 0 && !state.module && (live.some((it) => it.module) || !live.length);
+  }
+  // The levels on the road: the project itself when it has checkpoints of its own, under its name, then its modules.
+  function roadLevels(cps) {
+    return (cps.some((cp) => !cp.module) ? [{ id: "", title: DATA.project }] : []).concat(MODULES);
   }
   function upstreamOpenCps(start) {
     const found = new Set(), seen = new Set(), queue = waits(start);
@@ -290,14 +296,14 @@
       h("a", { class: "tab-view", href: hashFor({ view }), "aria-current": (state.view === SEQUENCE ? SEQUENCE : "") === view ? "page" : null }, label)));
   }
   function waveLanes(cps, allModules) {
-    const rows = state.view === SEQUENCE ? sequenceLanes(cps) : MODULES.map((m) => {
+    const rows = state.view === SEQUENCE ? sequenceLanes(cps) : roadLevels(cps).map((m) => {
       const local = cps.filter((cp) => cp.module === m.id);
       return local.length || allModules ? moduleLane(m, local) : null;
     });
     return h("div", { class: "wave-lanes" }, rows);
   }
   function foldedWave(cps) {
-    return h("div", { class: "wave-folded-row" }, MODULES.map((m) => {
+    return h("div", { class: "wave-folded-row" }, roadLevels(cps).map((m) => {
       const local = cps.filter((cp) => cp.module === m.id), done = local.filter((c) => isClosed(c.status)).length;
       return local.length ? h("a", { class: "branch-summary", href: moduleHref(m.id) },
         ring(done, local.length, FOLDED_RING), PMO.ticks(m.title), h("span", { class: "ties-count", text: done + "/" + local.length })) : null;
@@ -323,7 +329,7 @@
     const project = root.appendChild(h("div", { class: "proj-road" })), road = projectGates(), gone = awayRoadOf("");
     const away = gone.length ? awayBlocks("road:root", gone, (it) => row(it, { kind: true }), { cls: "head-block" }) : null;
     if (!road.length) {
-      const cps = DATA.items.filter((it) => it.module && isCheckpoint(it) && !isAway(it));
+      const cps = DATA.items.filter((it) => isCheckpoint(it) && !isAway(it));
       add(project, [cps.length ? projectTabs() : null, waveLanes(cps, true), away]);
       return;
     }
@@ -331,7 +337,15 @@
     const counts = new Map(waves.map(({ gate: g, cps }) => [g, cps.filter((c) => isClosed(c.status)).length + "/" + cps.length]));
     PMO.line(project, t("road.project_stages", "Project stages"), { road, counts });
     add(project, [MODULES.length || waves.some(({ cps }) => cps.length) ? projectTabs() : null,
-      waves.map(({ gate: g, cps }) => waveSection(g, cps, first)), otherModules(waves), away]);
+      waves.map(({ gate: g, cps }) => waveSection(g, cps, first)), ownOutsideWaves(waves), otherModules(waves), away]);
+  }
+  // The project's own checkpoints that no wave holds stand after the waves, under the name of the project, so that none
+  // of them leaves the page.
+  function ownOutsideWaves(waves) {
+    const held = new Set(waves.flatMap(({ cps }) => cps));
+    const own = DATA.items.filter((it) => isCheckpoint(it) && !it.module && !isAway(it) && !held.has(it));
+    return own.length ? h("section", { class: "wave-sec" }, h("header", { class: "wave-head" },
+      h("span", { class: "wave-title", text: DATA.project })), waveLanes(own, false)) : null;
   }
 
   /* ---- panel entry, modules list & item symbols ---- */

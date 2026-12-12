@@ -22,8 +22,10 @@ func TestDashboardOfALargePlanShowsOneThingAtATime(t *testing.T) {
 	p.write("docs/flow.png", "\x89PNG\r\n\x1a\n")
 	p.write("docs/GUIDE.md", "# Guide\n\n![The flow](flow.png) and ![a badge](https://example.com/badge.png)\n\n## First part\n\nText.\n")
 	p.write("docs/OTHER.md", "# Other\n\n## Second part\n\nText.\n")
+	p.write("docs/OTHER_CN.md", "# Other\n\n## Second part in Chinese\n\nText.\n")
 	p.pmoOK("import", "docs/GUIDE.md")
 	p.pmoOK("import", "docs/OTHER.md")
+	p.pmoOK("import", "docs/OTHER_CN.md")
 	p.pmoInOK(`
 add checkpoint "Far ahead" --id far-ahead
 add task "A far task" --id far-task
@@ -53,7 +55,10 @@ link facts shapes edges
 		{"panel=decisions&id=facts", `<span class="tie-title"><span class="kind">feature: </span>Edges</span>`, ""},
 		{"panel=docs&id=guide", `<img class="figure" src="data:image/png;base64,iVBORw0KGgo=" alt="The flow">`, "Second part</"},
 		{"panel=docs&id=guide", "<em>a badge</em>", `src="https:`},
-		{"panel=docs", `<h2 class="folder-name">Docs<span class="ties-count">2</span></h2>`, ""},
+		{"panel=docs", `<h2 class="folder-name">Docs<span class="ties-count">3</span></h2>`, ""},
+		// two docs with one title are told apart by their files, and a doc whose title is its own needs no file
+		{"panel=docs", `<span class="toc-name">Other</span><span class="toc-file">OTHER.md</span>`, `<span class="toc-name">Guide</span><span class="toc-file">`},
+		{"panel=docs", `<span class="toc-name">Other</span><span class="toc-file">OTHER_CN.md</span>`, ""},
 	} {
 		t.Run(fmt.Sprintf("%d", i), func(t *testing.T) {
 			t.Parallel()

@@ -55,10 +55,11 @@
   /* ---- Docs: the docs of the project by folder, and the sections of the one that is read. They look like the contents of the other panels. ---- */
   // INDENT is where the name of a doc starts, and STEP how far each level under it goes in.
   const INDENT = 24, STEP = 16;
-  function tocLine(it, depth, cls) {
+  // file: the name of the file of a doc, shown only when another doc has the same title.
+  function tocLine(it, depth, cls, file) {
     const name = h("span", { class: "toc-name" }, ticks(it.title));
     return h("a", { class: "toc toc-item" + (cls || ""), href: hashFor({ id: it.id }), "data-id": it.id, title: name.textContent, style: depth ? "padding-left:" + (INDENT + STEP * depth) + "px" : null },
-      depth ? h("span", { class: "toc-num", text: PMO.sectionNumber(it) }) : null, name);
+      depth ? h("span", { class: "toc-num", text: PMO.sectionNumber(it) }) : null, name, file ? h("span", { class: "toc-file", text: file }) : null);
   }
   function sections(it, depth) { return (kids[it.id] || []).flatMap((k) => [tocLine(k, depth)].concat(sections(k, depth + 1))); }
   // The folder of a doc is the class that the project itself gave it. The docs next to the store come first.
@@ -71,9 +72,10 @@
     const list = ofKind("doc", "page");
     if (!list.length) { root.appendChild(empty(t("empty.docs", "This project keeps no doc here yet."))); return; }
     const folders = byFolder(list), now = docOf(PMO.byId[PMO.state.id]), read = list.indexOf(now) < 0 ? folders[0].docs[0] : now;
+    const twin = (d) => list.some((o) => o !== d && o.title === d.title), file = (d) => (twin(d) ? d.path.split("/").pop() : null);
     folders.forEach((f) => root.appendChild(h("section", { class: "folder" },
       h("h2", { class: "folder-name" }, f.name, h("span", { class: "ties-count", text: f.docs.length })),
-      f.docs.map((d) => (d === read ? [tocLine(d, 0, " is-read"), sections(d, 1)] : tocLine(d, 0))))));
+      f.docs.map((d) => (d === read ? [tocLine(d, 0, " is-read", file(d)), sections(d, 1)] : tocLine(d, 0, "", file(d)))))));
   }
 
   Object.assign(PMO, { board, matrix, docOf });

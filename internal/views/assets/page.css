@@ -267,6 +267,7 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .toc-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
 .is-long { mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
 .toc-name code { background: none; padding: 0; font-size: .92em; }
+.toc-file { flex: none; color: var(--ink-3); font: 11.5px var(--mono); }
 .toc-item[aria-current], .is-read { color: var(--ink); }
 .is-read { font-weight: 600; }
 /* The docs of one folder, under its name. */

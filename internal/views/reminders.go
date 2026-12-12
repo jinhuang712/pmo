@@ -244,6 +244,7 @@ func (r *road) rules(rows []index.Row, f files, was past) []rule {
 		{"the body links to a file that is missing", func(row index.Row) bool { return f.linkGone(row.ID) }},
 		{"the body links to a heading or anchor that is missing", func(row index.Row) bool { return f.anchorGone(row.ID) }},
 		{"tag duplicates the item's own field value", r.redundantTag},
+		{"an open checkpoint's text names items it delivers, which its delivers links already hold", func(row index.Row) bool { return r.restatesWork(row, f) }},
 	}
 }
 

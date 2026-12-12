@@ -144,3 +144,18 @@ func TestTheRoadOfAModuleShowsTheWorkThatOthersDeliver(t *testing.T) {
 		t.Errorf("the road of runtime has no block of what harness delivers to it:\n%v", block)
 	}
 }
+
+// check reminds of an open checkpoint whose text names an item it delivers, and of no other.
+func TestCheckRemindsOfACheckpointsTextThatRestatesItsWork(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(crossDeliveryPlan, "batch")
+	const reminder = "pmo: reminder: an open checkpoint's text names items it delivers, which its delivers links already hold (1): events\n"
+	if r := p.pmo("check"); strings.Contains(r.err, "names items it delivers") {
+		t.Errorf("a checkpoint with no text: %s", r.err)
+	}
+	p.pmoInOK("Delivers (1): [[cache]].\n", "set", "events", "--body", "-")
+	if r := p.pmo("check"); r.code != 0 || !strings.Contains(r.err, reminder) {
+		t.Errorf("check: exit %d\n%s", r.code, r.err)
+	}
+}

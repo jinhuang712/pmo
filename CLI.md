@@ -656,6 +656,7 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 - an `eval` has a `result` and no `proof`
 - a feature is agreed on and open, and no checkpoint delivers it or an item it sits under. A feature with features under it is a group, and its parts are looked at one by one
 - an item is delivered by more than one non-away checkpoint in the same module
+- the body of an open checkpoint names, as `[[id]]`, an item that the checkpoint delivers. What a checkpoint delivers lives in its `delivers` links, which every view reads, and a list of it in the text drifts from them. The test is plainly true or false: a reference names an item of the work or it does not, and the wording around it is not read. A closed checkpoint is left out, since its text tells what was
 - a feature is being built, and a screen that draws it has no picked option
 - a file that hangs on an item is missing
 - the `path` of an item, or a file that hangs on it, goes through a link that leaves the folder of the store. pmo writes and reads nothing there; the reminder is for a person to look at the link

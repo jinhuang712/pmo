@@ -246,7 +246,7 @@ Dates come from git (*Times come from git and are not stored*), numbers come fro
 
 a field that nothing filters, sorts, counts or validates is a tax on every item
 
-Models read prose well. Keep nuance, context and edge cases in the body, and add a field only when a command, a view or `pmo check` acts on it. Never duplicate a field as a prose line inside the body, such as writing a status or priority again in Markdown.
+Models read prose well. Keep nuance, context and edge cases in the body, and add a field only when a command, a view or `pmo check` acts on it. Never duplicate a field as a prose line inside the body, such as writing a status or priority again in Markdown, nor a link, such as a list in the text of a checkpoint of what it delivers: its `delivers` links hold that, and `pmo check` reminds of an open checkpoint whose text names an item it delivers.
 
 ---
 

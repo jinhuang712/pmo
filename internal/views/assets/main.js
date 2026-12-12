@@ -109,6 +109,7 @@
     PMO.moduleRows(body, state.panel);
     body.appendChild(foot());
     mid.appendChild(PMO.withContents(typeof panel.contents === "function" ? panel.contents() : panel.contents, body));
+    PMO.settleLines();
     const id = selected(panel);
     mid.querySelectorAll("[data-id]").forEach((a) => { if (a.dataset.id === id) { a.setAttribute("aria-current", "true"); } });
     PMO.clear(side);

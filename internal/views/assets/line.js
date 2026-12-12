@@ -97,10 +97,13 @@
     rightBtn.addEventListener("click", () => stepBy(1));
     el.addEventListener("scroll", sync, { passive: true });
     if (typeof ResizeObserver === "function") { new ResizeObserver(sync).observe(el); }
-    center();
-    sync();
+    // The line is drawn before the page holds it, so it has no width yet. It is placed as soon as the page holds it, and again at the next frame, once fonts have settled.
+    pending.push(() => { center(); sync(); });
     if (typeof requestAnimationFrame === "function") { requestAnimationFrame(() => { center(); sync(); }); }
   }
+  const pending = [];
+  function settleLines() { pending.splice(0).forEach((place) => place()); }
 
   PMO.line = line;
+  PMO.settleLines = settleLines;
 })();

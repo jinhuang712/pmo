@@ -475,7 +475,13 @@ func TestDashboardRoadmapLineScrollsAndSkipsArchived(t *testing.T) {
 	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
 	p := longRoadWithArchivedProject(t)
 	p.pmoOK("dashboard")
-	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "")
+	// The probe runs right after the first draw and before any frame, so the line must be placed by then and not one frame later.
+	probe := `<script>document.documentElement.dataset.cueAtDraw = String(!!document.querySelector(".line-cue.is-left:not([hidden])"))</script>`
+	p.write("line-check.html", strings.Replace(p.read("pmo.html"), "</body>", probe+"</body>", 1))
+	dom := dumpDOM(t, filepath.Join(p.dir, "line-check.html"), "")
+	if !strings.Contains(dom, `data-cue-at-draw="true"`) {
+		t.Error("the long line has no left cue when the page is first drawn")
+	}
 
 	lineStart := strings.Index(dom, `<div class="line-wrap`)
 	lineEnd := strings.Index(dom, `<div class="road">`)

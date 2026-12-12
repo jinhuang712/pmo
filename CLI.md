@@ -14,7 +14,7 @@ Status: ✅ built · ⬜ planned.
 - pmo looks for `project.pmo` in the current directory and then in each directory above it. `-C <dir>` starts the search in `<dir>`.
 - pmo takes the shapes of a command that agents reach for from other tools or from other commands of pmo when a shape has one meaning, and refuses the others with an error that names the form pmo takes: a kind as a word of `list` and `tree`, its plural, and `roadmap` or `road` for the kinds of the road (checkpoint, milestone and release); `--status open` for `--open`, and the words of other tools for a status that have one meaning in pmo (`in_progress`, `in-progress`, `doing` and `wip` are `building`), while one with several, such as `proposed`, `draft`, `todo` or `done`, is refused with the statuses it could mean; a priority in another case (`p1` is `P1`); a link type named from its other end, as `pmo show` prints it (`a shaped-by b` is `b shapes a`); and the forms of `set` and `tree` that their sections give.
 - An ID is an item's name, such as `push-back`: a short phrase in lowercase that people read and say. `specs/FORMAT.md` gives its rules.
-- Where a command takes an `<id>`, it takes the full ID, a former ID of the item, or any start of the ID that fits one item only. An ID that fits none or several is a failure, and stderr lists up to 3 items that are close.
+- Where a command takes an `<id>`, it takes the full ID, a former ID of the item, or any start of the ID that fits one item only. An ID that fits none or several is a failure. stderr lists up to 3 items that are close first, and says the cause on its last line. An ID is close when a third of the longer of the two IDs, and at least one character, is changed, added, dropped or swapped with its neighbour to make the one from the other, so an ID that resembles none is listed with none. A reference `[[<id>]]` in a body that fits no item says on that line how two items that name each other are added: in one `batch`, or one without the reference and an `edit` after.
 - stdout holds the result and nothing else. stderr holds errors, reminders, conflict reports and contextual `pmo: hint:` lines, at most one per command or two deduplicated in `pmo batch`, said when the command ends.
 - The hint to talk to people in plain language (`talk to the user in plain language — never expose internal IDs, numbers, CLI commands or project.pmo (just say "pmo")`) comes with every output that shows an internal reference, an item ID or a number of an item in the tree, on any command and with `--json` too, since that is when an agent can pass one on to a person. pmo knows it from what it printed: a writer counts each reference it prints, and a JSON result counts when it holds a value under `id`, `ids`, `number`, `parent`, `holds_up` or `cells`, and a reminder of `check` counts when it names items. When the command has a hint of its own, the two share one line, the plain-language hint first. An output that shows no reference carries no such hint and keeps its own.
 - Nothing turns hints or reminders off. `-q`, `--quiet` and `PMO_QUIET=1` are still accepted, so that scripts and the habits of agents keep working, and they silence nothing. Hints stay on stderr, so stdout and `--json` stay clean for scripts and CI.
@@ -69,7 +69,7 @@ Code `4` is a report and not an error: it is the same with `--json`, and what wa
 With `--json` among the arguments (before a lone `--`, and before or after the command name), a failure that exits `1` or `2` writes its error on stderr as one line of JSON, in place of the `pmo: <message>` lines:
 
 ```
-{"error":{"code":"not-found","exit":1,"message":"no item has the ID \"zzz\"","close":[{"id":"alpha","number":"1","title":"Alpha"}]}}
+{"error":{"code":"not-found","exit":1,"message":"no item has the ID \"alpah\"","close":[{"id":"alpha","number":"1","title":"Alpha"}]}}
 ```
 
 `message` is the text of the plain error without `pmo: ` and without the list of items that are close. Other stderr lines, such as `pmo: hint:` and `pmo: reminder:`, are as in text and come before the error. The exit code is the same. The `code` is stable, and a program may branch on it:
@@ -973,4 +973,4 @@ Any status may follow any other. Priorities are `P0` to `P3`.
 
 A number is an item's place in its tree, such as `1.4`. Each part counts the item among the siblings of its own kind, so the first feature and the first checkpoint are both `1`. It is shown and never taken as input, since it changes when items move.
 
-<!-- pmo-doc: 0.1.10 -->
+<!-- pmo-doc: 0.1.11 -->

@@ -129,12 +129,17 @@ func TestResolve(t *testing.T) {
 	}
 	_, err := x.Resolve("")
 	var re *ResolveError
-	if !errors.As(err, &re) || len(re.Close) != 3 {
+	if !errors.As(err, &re) || len(re.Close) != 0 {
 		t.Fatalf("empty ref: %v", err)
 	}
+	// only an ID a slip away is close: a third of the longer ID, and a swap of two neighbours is one slip
 	_, err = x.Resolve("zz")
-	if !errors.As(err, &re) || re.Ambiguous || len(re.Close) == 0 || len(re.Close) > 3 {
+	if !errors.As(err, &re) || re.Ambiguous || len(re.Close) != 0 {
 		t.Fatalf("unknown: %v", err)
+	}
+	_, err = x.Resolve("0a000")
+	if !errors.As(err, &re) || len(re.Close) != 1 || re.Close[0].ID != "a0000" || !strings.HasSuffix(err.Error(), `no item has the ID "0a000"`) {
+		t.Fatalf("close: %v", err)
 	}
 	// ambiguity: add a second item that starts alike
 	x2 := build(t, sample+"\n== a1111\nkind: task\n\ntitle: Twin\n\nstatus: idea\n\nrank: z\n")

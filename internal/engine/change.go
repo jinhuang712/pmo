@@ -405,13 +405,29 @@ func resolveRefs(x *index.Index, body string) (string, error) {
 		id, err := x.Resolve(ref)
 		if err != nil {
 			if firstErr == nil {
-				firstErr = fail("in the body, [[%s]]: %w", ref, err)
+				firstErr = bodyRefError(ref, err)
 			}
 			return "[[" + ref + "]]"
 		}
 		return "[[" + id + "]]"
 	})
 	return out, firstErr
+}
+
+// bodyRefError says that a reference in a body fits no single item, with the cause on its last line, and how two items
+// that name each other are added and how a body quotes a reference as text.
+func bodyRefError(ref string, err error) error {
+	re, ok := errors.AsType[*index.ResolveError](err)
+	if !ok {
+		return fail("in the body, [[%s]]: %w", ref, err)
+	}
+	in := *re
+	in.Where = "in the body, [[" + ref + "]]"
+	if !in.Ambiguous {
+		in.Then = "to name an item that is not added yet, add both in one batch, or add this one without the reference " +
+			"and edit it in after; to quote a reference as text, put it in a code span, such as `[[" + ref + "]]`"
+	}
+	return failBecause(&in, "%s", in.Error())
 }
 
 // vanished is the error of an item that a change made and that the state after it does not hold.

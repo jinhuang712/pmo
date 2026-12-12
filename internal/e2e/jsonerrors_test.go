@@ -62,8 +62,8 @@ func TestAFailureIsOneLineOfJSONWithTheFlag(t *testing.T) {
 	t.Parallel()
 	p := jsonProject(t)
 
-	f := wantFailure(t, p.pmo("show", "zzz", "--json"), 1, "not-found")
-	if f.Message != `no item has the ID "zzz"` || len(f.Close) != 2 || f.Close[0].ID != "alpha" || f.Close[0].Number != "1" || f.Close[0].Title != "Alpha" {
+	f := wantFailure(t, p.pmo("show", "alpah", "--json"), 1, "not-found")
+	if f.Message != `no item has the ID "alpah"` || len(f.Close) != 1 || f.Close[0].ID != "alpha" || f.Close[0].Number != "1" || f.Close[0].Title != "Alpha" {
 		t.Errorf("not-found: %+v", f)
 	}
 
@@ -118,8 +118,8 @@ func TestTheFlagIsReadOnlyWhereItIsAFlag(t *testing.T) {
 	wantFailure(t, p.pmo("show", "zzz", "--json=true"), 1, "not-found")
 }
 
-// Without --json the text of a failure is as it was, byte for byte.
-func TestTheTextOfAFailureIsUnchangedWithoutTheFlag(t *testing.T) {
+// Without --json the text of a failure lists the items that are close, and only those, and says the cause last.
+func TestTheTextOfAFailureWithoutTheFlag(t *testing.T) {
 	t.Parallel()
 	p := jsonProject(t)
 	for _, c := range []struct {
@@ -127,8 +127,9 @@ func TestTheTextOfAFailureIsUnchangedWithoutTheFlag(t *testing.T) {
 		code int
 		err  string
 	}{
-		{[]string{"show", "zzz"}, 1, "pmo: no item has the ID \"zzz\"; close:\n  alpha  1  Alpha\n  alpine  2  Alpine\n"},
-		{[]string{"show", "al"}, 1, "pmo: \"al\" fits several items; give more of the ID; close:\n  alpha  1  Alpha\n  alpine  2  Alpine\n"},
+		{[]string{"show", "zzz"}, 1, "pmo: no item has the ID \"zzz\"\n"},
+		{[]string{"show", "alpah"}, 1, "pmo: close to \"alpah\":\n  alpha  1  Alpha\nno item has the ID \"alpah\"\n"},
+		{[]string{"show", "al"}, 1, "pmo: close to \"al\":\n  alpha  1  Alpha\n  alpine  2  Alpine\n\"al\" fits several items; give more of the ID\n"},
 		{[]string{"link", "alpha", "delivers", "alpine"}, 1, "pmo: refused: alpha: link delivers alpine: delivers links may start only at: checkpoint\n"},
 		{[]string{"show", "--nosuchflag"}, 2, "pmo: show: unknown flag --nosuchflag\n"},
 		{[]string{"nosuchcommand"}, 2, "pmo: unknown command \"nosuchcommand\"; run `pmo help`\n"},
@@ -137,6 +138,7 @@ func TestTheTextOfAFailureIsUnchangedWithoutTheFlag(t *testing.T) {
 			t.Errorf("pmo %v: %+v, want exit %d and %q", c.args, r, c.code, c.err)
 		}
 	}
+	checkBodyRefFailure(t, p)
 	if r := p.pmo(); r.code != 2 || !strings.HasPrefix(r.err, "usage: pmo ") {
 		t.Errorf("pmo with no command: %+v", r)
 	}
@@ -183,7 +185,7 @@ func TestABatchLineSaysItsNumberInTheError(t *testing.T) {
 	before := p.storeText()
 
 	f := wantFailure(t, p.pmoIn("set alpha title=Fine\n\n# a comment\nset nope title=X\n", "batch", "--json"), 1, "not-found")
-	if f.Line != 4 || f.Message != `no item has the ID "nope"` || len(f.Close) == 0 {
+	if f.Line != 4 || f.Message != `no item has the ID "nope"` || len(f.Close) != 0 {
 		t.Errorf("a line that names no item: %+v", f)
 	}
 	f = wantFailure(t, p.pmoIn("set alpha bogus\n", "batch", "--json"), 2, "usage")
@@ -206,7 +208,7 @@ func TestABatchLineSaysItsNumberInTheError(t *testing.T) {
 		t.Error("a failed batch changed the store")
 	}
 	// no JSON, no field: the text keeps its line number in the message
-	if r := p.pmoIn("set nope title=X\n", "batch"); r.code != 1 || !strings.HasPrefix(r.err, "pmo: line 1: no item has the ID \"nope\"; close:") {
+	if r := p.pmoIn("set nope title=X\n", "batch"); r.code != 1 || r.err != "pmo: line 1: no item has the ID \"nope\"\n" {
 		t.Errorf("text mode: %+v", r)
 	}
 }
@@ -349,5 +351,25 @@ func TestAReportIsNotAnError(t *testing.T) {
 		if r := p.pmo(args...); r.code != 0 || r.err != "" || r.out == "" {
 			t.Errorf("pmo %v: %+v", args, r)
 		}
+	}
+}
+
+// A body that names an item not yet added says so on its last line, with how two items that name each other are added
+// and how a reference is quoted as text; both ways work.
+func checkBodyRefFailure(t *testing.T, p *project) {
+	t.Helper()
+	r := p.pmoIn("See [[alpah]].", "add", "task", "Gamma", "--body", "-")
+	lines := strings.Split(strings.TrimSuffix(r.err, "\n"), "\n")
+	last := lines[len(lines)-1]
+	if r.code != 1 || lines[0] != `pmo: close to "alpah":` || !strings.HasPrefix(last, `in the body, [[alpah]]: no item has the ID "alpah"; `) ||
+		!strings.Contains(last, "one batch") || !strings.Contains(last, "code span") {
+		t.Errorf("a body that names an item not yet added: %+v", r)
+	}
+	p.pmoIn("Quoted: `[[nope]]`.", "add", "task", "Quoted", "--id", "quoted", "--body", "-")
+	p.pmoIn(`{"cmd":"add","args":["task","Ping","--id","ping"],"body":"[[pong]]"}
+{"cmd":"add","args":["task","Pong","--id","pong"],"body":"[[ping]]"}
+`, "batch", "--jsonl")
+	if !strings.Contains(p.pmoOK("show", "quoted"), "`[[nope]]`") || !strings.Contains(p.pmoOK("show", "ping"), "pong") {
+		t.Errorf("a quoted reference and two items that name each other:\n%s", p.pmoOK("list"))
 	}
 }

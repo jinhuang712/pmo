@@ -125,7 +125,7 @@ The body is Markdown. It starts after the first line `---` of the item. Empty li
 
 A body line that starts with `== `, or with backslashes followed by `== `, is written with one more backslash in front, and a reader takes that backslash off. No body line can then be read as the start of an item.
 
-**References.** `[[<id>]]` in a body points at another item. It is stored with the item's current ID. A doc shows it as the title and link of the item, or as its title alone when no doc holds the item, such as a task: a doc is for people, who never see an ID. A title alone is set in italics in running text, so that a list such as `[[a]], [[b]] and [[c]]` keeps each title apart, whatever commas the titles hold.
+**References.** `[[<id>]]` in a body points at another item. It is stored with the item's current ID. A doc shows it as the title and link of the item, or as its title alone when no doc holds the item, such as a task: a doc is for people, who never see an ID. A title alone is set in italics in running text, so that a list such as `[[a]], [[b]] and [[c]]` keeps each title apart, whatever commas the titles hold. A `[[<id>]]` inside a code span or a fenced code block is no reference: it stays as it is written, names no item and is not checked, which is how a body quotes a reference as text.
 
 ---
 
@@ -344,3 +344,5 @@ git cannot read a packed store, so `pmo init` and `pmo upgrade` tell it how, in 
 The merge driver reads each of the three versions in the form it has, as [Merging version 2](#format-merging-version-2) says, and writes the result packed when one of them is packed.
 
 A clone that has no pmo, or whose pmo was never set up, sees a binary file: git refuses to merge two changes to it, and a hosted merge button refuses a change that touches the store on both sides. Such a branch is rebased where pmo is.
+
+<!-- pmo-doc: 0.1.11 -->

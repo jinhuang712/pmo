@@ -11,25 +11,36 @@ type ResolveError struct {
 	Ref       string
 	Ambiguous bool
 	Close     []Row // up to 3 items that are close
+	// Where and Then are set by a caller that knows more: where the reference stands, such as in a body, and what to
+	// do about it. The message says them before and after the cause.
+	Where, Then string
 }
 
 // Message says what is wrong, without the list of items that are close.
 func (e *ResolveError) Message() string {
+	msg := fmt.Sprintf("no item has the ID %q", e.Ref)
 	if e.Ambiguous {
-		return fmt.Sprintf("%q fits several items; give more of the ID", e.Ref)
+		msg = fmt.Sprintf("%q fits several items; give more of the ID", e.Ref)
 	}
-	return fmt.Sprintf("no item has the ID %q", e.Ref)
+	if e.Where != "" {
+		msg = e.Where + ": " + msg
+	}
+	if e.Then != "" {
+		msg += "; " + e.Then
+	}
+	return msg
 }
 
+// Error lists the items that are close first and says the cause last, so that a reader of the last line has it.
 func (e *ResolveError) Error() string {
 	var b strings.Builder
-	b.WriteString(e.Message())
 	if len(e.Close) > 0 {
-		b.WriteString("; close:")
+		fmt.Fprintf(&b, "close to %q:\n", e.Ref)
 	}
 	for _, r := range e.Close {
-		fmt.Fprintf(&b, "\n  %s  %s  %s", r.ID, r.NumberOrMark(), r.Title)
+		fmt.Fprintf(&b, "  %s  %s  %s\n", r.ID, r.NumberOrMark(), r.Title)
 	}
+	b.WriteString(e.Message())
 	return b.String()
 }
 

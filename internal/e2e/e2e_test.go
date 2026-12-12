@@ -348,9 +348,13 @@ func TestIDPrefixes(t *testing.T) {
 	if r.code != 1 || !strings.Contains(r.err, "fits several items") || strings.Count(r.err, "\n  ") != 3 {
 		t.Fatalf("ambiguous: exit %d %q", r.code, r.err)
 	}
+	// an ID that resembles none lists none, and a slip lists the one it slipped from
 	r = p.pmo("show", "zzzzzzz")
-	if r.code != 1 || !strings.Contains(r.err, "no item has the ID") || strings.Count(r.err, "\n  ") != 3 {
+	if r.code != 1 || r.err != "pmo: no item has the ID \"zzzzzzz\"\n" {
 		t.Fatalf("unknown: exit %d %q", r.code, r.err)
+	}
+	if r = p.pmo("show", "snyc"); r.code != 1 || r.err != "pmo: close to \"snyc\":\n  sync  1  Sync\nno item has the ID \"snyc\"\n" {
+		t.Fatalf("a slip: exit %d %q", r.code, r.err)
 	}
 }
 

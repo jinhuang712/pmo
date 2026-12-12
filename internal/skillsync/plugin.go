@@ -64,13 +64,29 @@ func installsForUser(raw json.RawMessage) bool {
 	return false
 }
 
-// antigravityPlugin says whether the pmo plugin of Antigravity is installed. `agy plugin install` stages a plugin in
-// ~/.gemini/config/plugins/<name>/ (https://antigravity.google/docs/plugins), and the folder holds the manifest
-// plugin.json or .antigravity-plugin/plugin.json. Antigravity documents no file that lists the installed plugins, so
-// the staging folder is the evidence; a "plugins.pmo.enabled: false" in ~/.gemini/config/config.json switches it off.
+// antigravityPlugin says whether the pmo plugin of Antigravity is installed and on. What was seen on a machine with the
+// CLI (agy 1.5.13): `agy plugin list --json` reports each plugin with its "path" ~/.gemini/config/plugins/<name> and an
+// "enabled" flag, and that folder holds a manifest, plugin.json or .antigravity-plugin/plugin.json. The documentation
+// (https://antigravity.google/docs/plugins) names the same folder and manifests, and the help text inside the agy
+// program says: "Most discovered plugins are enabled by default; a plugin can ship switched off by declaring
+// "disabled": true in its plugin.json. Whether a plugin is active is recorded in your config.json, under a plugins map
+// keyed by the plugin's directory name ... config.json wins wherever it has an entry." So the folder with a manifest is
+// the install, and the switch is the entry "plugins.pmo.enabled" of ~/.gemini/config/config.json, or else the
+// manifest's "disabled". The list of agy itself is not run: it costs a second and the files say the same.
 func antigravityPlugin(e Env) bool {
 	dir := e.home(".gemini", "config", "plugins", "pmo")
-	if !e.exists(filepath.Join(dir, "plugin.json")) && !e.exists(filepath.Join(dir, ".antigravity-plugin", "plugin.json")) {
+	var manifest struct {
+		Disabled bool `json:"disabled"`
+	}
+	found := false
+	for _, rel := range []string{"plugin.json", filepath.Join(".antigravity-plugin", "plugin.json")} {
+		if e.exists(filepath.Join(dir, rel)) {
+			found = true
+			readJSON(filepath.Join(dir, rel), &manifest)
+			break
+		}
+	}
+	if !found {
 		return false
 	}
 	var cfg struct {
@@ -79,8 +95,8 @@ func antigravityPlugin(e Env) bool {
 		} `json:"plugins"`
 	}
 	readJSON(e.home(".gemini", "config", "config.json"), &cfg)
-	if p, ok := cfg.Plugins["pmo"]; ok && p.Enabled != nil && !*p.Enabled {
-		return false
+	if p, ok := cfg.Plugins["pmo"]; ok && p.Enabled != nil {
+		return *p.Enabled
 	}
-	return true
+	return !manifest.Disabled
 }

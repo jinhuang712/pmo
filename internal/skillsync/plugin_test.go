@@ -1,6 +1,9 @@
 package skillsync
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+)
 
 func TestClaudeCodePluginServesOnlyAUserInstallThatIsOn(t *testing.T) {
 	for _, c := range []struct {
@@ -53,5 +56,22 @@ func TestAntigravityPluginIsTheStagedFolderUnlessSwitchedOff(t *testing.T) {
 	put(t, e.home(".gemini", "config", "config.json"), `{"plugins":{"other":{"enabled":false}}}`)
 	if !antigravityPlugin(e) {
 		t.Error("another plugin's switch turned pmo off")
+	}
+}
+
+func TestAntigravityPluginSwitchIsTheConfigEntryThenTheManifest(t *testing.T) {
+	e := machine(t)
+	dir := e.home(".gemini", "config", "plugins", "pmo")
+	put(t, filepath.Join(dir, "plugin.json"), `{"name":"pmo","disabled":true}`)
+	if antigravityPlugin(e) {
+		t.Error("a plugin that ships disabled serves with no entry in config.json")
+	}
+	put(t, e.home(".gemini", "config", "config.json"), `{"plugins":{"pmo":{"enabled":true}}}`)
+	if !antigravityPlugin(e) {
+		t.Error("config.json wins over the manifest")
+	}
+	put(t, e.home(".gemini", "config", "config.json"), `{"plugins":{"pmo":{}}}`)
+	if antigravityPlugin(e) {
+		t.Error("an entry without enabled falls back to the manifest")
 	}
 }

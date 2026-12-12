@@ -41,7 +41,7 @@ Keep user stories, interface structure, and visual prototypes connected inside `
 When a visual direction or layout is in doubt before production UI code is written (or when required by a project's `design` rules / `taskset`):
 
 1. Produce **3 distinct visual options (A / B / C)** side by side covering realistic domain data (never lorem ipsum), Light/Dark support matching the target platform tokens, key edge/empty/error states, and real screen flow transitions.
-2. Let the owner compare visually (open local HTML previews directly in a browser when reviewing) and pick or remix an option.
+2. Let the owner compare visually (give the paths of local HTML previews, and open them in a browser only when the owner asks) and pick or remix an option.
 3. Archive the outcome in `pmo`: attach the chosen prototype (`--role prototype`) and comparative options (`--role exploration`) to the `screen`, record the verdict table (what was tried + owner's verdict per option) in the `screen` body, capture key trade-offs as `decision` / `design` items, and advance status from `idea` -> `specced` once an option is chosen.
 
 ## 5. Communicate Simply

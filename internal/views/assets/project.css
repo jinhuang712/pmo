@@ -25,7 +25,7 @@
 .wave-lanes { display: grid; }
 .lane { display: grid; grid-template-columns: 172px minmax(0, 1fr); align-items: start; gap: 8px 18px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .lane-mod { display: grid; gap: 2px; min-width: 0; padding-top: 3px; }
-.mod-drill-btn { display: flex; align-items: center; gap: 8px; padding: 2px 6px; margin-inline: -6px; border-radius: 5px; font-weight: 600; }
+.mod-drill-btn { display: flex; align-items: center; gap: 8px; padding: 2px 6px; margin-inline: -6px; border-radius: 6px; font-weight: 600; }
 .mod-drill-btn:hover { background: var(--wash); }
 .mod-drill-arrow { margin-left: auto; opacity: 0; color: var(--ink-3); transform: rotate(-90deg); }
 .mod-drill-btn:hover .mod-drill-arrow, .mod-drill-btn:focus-visible .mod-drill-arrow { opacity: 1; }

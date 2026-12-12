@@ -48,4 +48,6 @@ pmo check
 pmo render --check
 ```
 
-All seven must pass before work lands. The third runs the end-to-end tests again with every store packed, and `PMO_BENCH_REPO`, the path of a repository with a large store, adds the measures of speed and size. `go install ./cmd/pmo` puts the program on the `PATH`, and `pmo init` once per clone lets git merge the store with pmo.
+All seven must pass before work lands. The third runs the end-to-end tests again with every store packed, and `PMO_BENCH_REPO`, the path of a repository with a large store, adds the measures of speed and size. `go install ./cmd/pmo` puts the program on the `PATH`, and `pmo init` once per clone lets git merge the store with pmo. A release is made with `scripts/release.sh <version>`, which commits and tags it here and runs the seven checks and the race run in a clone that stands on the tag, as CI does, before anything is pushed; `--dry-run` tries it in a scratch clone.
+
+<!-- pmo-doc: 0.1.11 -->

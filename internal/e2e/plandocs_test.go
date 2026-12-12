@@ -186,8 +186,8 @@ func TestAReferenceToAnItemOfThePlanHasNoLink(t *testing.T) {
 	p.pmoInOK("Plan: [[a-feature]], [[a-checkpoint]], [[an-issue]], [[a-bug]], [[a-decision]], [[v1]], [[cheap]], [[app-feature]]. Written: [[a-rule]], [[a-screen]].",
 		"add", "doc", "Notes", "--id", "notes", "--path", "docs/notes/NOTES.md", "--body", "-")
 	notes := p.read("docs/notes/NOTES.md")
-	want := "Plan: A feature, A checkpoint, An issue, A bug, A decision, v1, " +
-		"Cheap change, App feature. Written: [A rule](../../DESIGNS.md#a-rule), [A screen](../../UIUX.md#a-screen)."
+	want := "Plan: *A feature*, *A checkpoint*, *An issue*, *A bug*, *A decision*, *v1*, " +
+		"*Cheap change*, *App feature*. Written: [A rule](../../DESIGNS.md#a-rule), [A screen](../../UIUX.md#a-screen)."
 	if !strings.Contains(notes, want) {
 		t.Errorf("NOTES.md lacks %q:\n%s", want, notes)
 	}

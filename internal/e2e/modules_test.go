@@ -178,8 +178,8 @@ func TestReferencesAreRightAcrossRootAndModulesAndAfterAFolderMoves(t *testing.T
 		}
 	}
 	check("docs/app/NOTES.md",
-		"Back to [Root design](../../DESIGNS.md#root-design) and [Lib design](../lib/DESIGNS.md#lib-design) and [App design](DESIGNS.md#app-design), and the plan App feature.")
-	check("DESIGNS.md", "A root design body: [Intro](docs/app/NOTES.md#notes-intro), [Notes](docs/app/NOTES.md), App.")
+		"Back to [Root design](../../DESIGNS.md#root-design) and [Lib design](../lib/DESIGNS.md#lib-design) and [App design](DESIGNS.md#app-design), and the plan *App feature*.")
+	check("DESIGNS.md", "A root design body: [Intro](docs/app/NOTES.md#notes-intro), [Notes](docs/app/NOTES.md), *App*.")
 	check("docs/lib/DESIGNS.md", "Lib design body: [Intro](../app/NOTES.md#notes-intro).")
 	check("docs/app/DESIGNS.md", "App design body: [Intro](NOTES.md#notes-intro) and [Root design](../../DESIGNS.md#root-design).")
 

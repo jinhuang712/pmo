@@ -26,9 +26,12 @@ func planMove(c *call) (*step, error) {
 		return nil, usageErr("move: say where to: --in, --root, --before, --after, --first or --last")
 	}
 	mv.Ref = pos[0]
-	return stepOf(mv, func(r engine.Row) (string, any) {
-		return r.ID + "  " + r.NumberOrMark() + "  " + r.Title + "\n", r
-	}), nil
+	return stepOf(mv, showMoved), nil
+}
+
+// showMoved prints a moved item as move does: its ID, its number and its title.
+func showMoved(r engine.Row) (string, any) {
+	return r.ID + "  " + r.NumberOrMark() + "  " + r.Title + "\n", r
 }
 
 func planOrder(c *call) (*step, error) {

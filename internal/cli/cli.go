@@ -318,6 +318,9 @@ func splitCommand(args []string) (string, []string) {
 		if !strings.HasPrefix(a, "-") || a == "-h" || a == "--help" {
 			return a, append(lead, args[i+1:]...)
 		}
+		if a == "-v" || a == "--version" { // the flag of other tools, which has one meaning
+			return "version", append(lead, args[i+1:]...)
+		}
 		lead = append(lead, a)
 		if (a == "-C" || a == "--C") && i+1 < len(args) {
 			i++

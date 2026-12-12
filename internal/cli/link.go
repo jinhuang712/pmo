@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
@@ -18,6 +19,9 @@ func planLink(c *call) (*step, error) {
 		return nil, err
 	}
 	from, typ, to := c.linkEnds(pos)
+	if err := c.refersIsNoLink(typ, from, to); err != nil {
+		return nil, err
+	}
 	ch := engine.Link{From: from, Type: typ, To: to}
 	if len(pos) == 4 {
 		if err := parseLinkValue(&ch, pos[3]); err != nil {
@@ -98,4 +102,24 @@ func (c *call) linkEnds(pos []string) (from, typ, to string) {
 		return pos[2], typ, pos[0]
 	}
 	return pos[0], typ, pos[2]
+}
+
+// referWords are the words for a reference in a body, which `pmo show` prints as "referred by" and which is no link.
+var referWords = []string{"refers", "refers-to", "references", "referred-by", "refs", "mentions"}
+
+// refersIsNoLink refuses a link named for a reference in a body, which has no one meaning as a change: the reference
+// stands at a place in the body that the command does not say. It names the form that writes one.
+func (c *call) refersIsNoLink(typ, from, to string) error {
+	if !slices.Contains(referWords, typ) {
+		return nil
+	}
+	if _, ok := c.p.LinkType(typ); ok {
+		return nil
+	}
+	names := make([]string, len(c.p.LinkTypes))
+	for i, lt := range c.p.LinkTypes {
+		names[i] = lt.Name
+	}
+	return usageErr("link: %s is no link type: an item refers to another with [[%s]] in its body, which `pmo edit %s --old <text> --new <text>` "+
+		"writes at its place, and show prints the other end as referred by; the link types: %s", typ, to, from, strings.Join(names, ", "))
 }

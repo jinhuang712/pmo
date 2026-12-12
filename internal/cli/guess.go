@@ -103,7 +103,7 @@ func (c *call) linkTypeOf(name string) (string, bool) {
 // setFields are the fields that `pmo set` changes.
 var setFields = []string{
 	"title", "summary", "status", "proof", "note", "priority", "class", "effort", "target", "value", "result", "path",
-	"scope", "on", "kind",
+	"scope", "on", "kind", "parent",
 }
 
 // assignsOf reads the changes of `pmo set` in the forms an agent reaches for: field=value, --field value, --field=value,

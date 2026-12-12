@@ -23,10 +23,7 @@ func planSet(c *call) (*step, error) {
 		return nil, usageErr("set: nothing to change; give <field>=<value> or --body")
 	}
 	sp := engine.Set{Ref: pos[0]}
-	if sp.Fields, err = parseAssigns(pos[1:]); err != nil {
-		return nil, err
-	}
-	if err := c.readFieldWords(sp.Fields); err != nil {
+	if sp.Fields, err = c.readAssigns(pos[1:]); err != nil {
 		return nil, err
 	}
 	if bodyFlag != "" || c.inlineBody != nil {
@@ -36,7 +33,19 @@ func planSet(c *call) (*step, error) {
 		}
 		sp.Body = &body
 	}
+	if mv, err := parentMove(sp); mv != nil || err != nil {
+		return mv, err
+	}
 	return stepOf(sp, itemLine), nil
+}
+
+// readAssigns reads the changes of set, with the words of other tools for a status and a priority as pmo says them.
+func (c *call) readAssigns(words []string) ([]engine.Field, error) {
+	fields, err := parseAssigns(words)
+	if err != nil {
+		return nil, err
+	}
+	return fields, c.readFieldWords(fields)
 }
 
 func parseAssigns(words []string) ([]engine.Field, error) {
@@ -75,4 +84,24 @@ func (c *call) readFieldWords(fields []engine.Field) error {
 		}
 	}
 	return nil
+}
+
+// parentMove reads set <id> parent=<id>, which agents reach for: alone it has one meaning, the move of the item under
+// that parent (or to the top, when the value is empty), and it is made as move makes it. Beside other changes it is
+// refused with the move that makes it, since one step of set changes fields only.
+func parentMove(sp engine.Set) (*step, error) {
+	at := slices.IndexFunc(sp.Fields, func(f engine.Field) bool { return f.Name == "parent" })
+	if at < 0 {
+		return nil, nil
+	}
+	parent := sp.Fields[at].Value
+	if len(sp.Fields) > 1 || sp.Body != nil {
+		to := "--in " + parent
+		if parent == "" {
+			to = "--root"
+		}
+		return nil, usageErr("set: parent= is the place of the item, which move changes: run `pmo move %s %s`, and set for the other fields", sp.Ref, to)
+	}
+	mv := engine.Move{Ref: sp.Ref, Place: engine.Place{In: parent, Root: parent == ""}}
+	return stepOf(mv, showMoved), nil
 }

@@ -65,10 +65,14 @@ var takenGuesses = []struct {
 	{[]string{"set", "slow", "--status", "agreed", "--priority", "P2", "--class", "todo"}, "agreed"},        // 28
 	{[]string{"set", "slow", "title", "Slow at start"}, "Slow at start"},                                    // 29
 	{[]string{"link", "slow", "shaped-by", "use-go"}, "use-go shapes slow"},                                 // 30
+	{[]string{"set", "crash", "parent=models"}, "crash  1  Crash"},                                          // 31
+	{[]string{"--version"}, "pmo "},                                                                         // 32
+	{[]string{"-v"}, " formats "},                                                                           // 33
 }
 
-// The 32 guesses at the shape of a command that agents of three hosts made on gotato, which all failed in 0.1.10.
-// Each is taken when it has one meaning, and refused with the form that pmo takes when it has more.
+// The 32 guesses at the shape of a command that agents of three hosts made on gotato, which all failed in 0.1.10, and
+// the 5 of its second study, which failed in 0.1.11. Each is taken when it has one meaning, and refused with the form
+// that pmo takes when it has more.
 func TestGuessedCommandShapes(t *testing.T) {
 	t.Parallel()
 	p := guessProject(t)
@@ -84,16 +88,22 @@ func TestGuessedCommandShapes(t *testing.T) {
 	if !strings.Contains(p.pmoOK("show", "use-go"), "shapes  slow") {
 		t.Error("shaped-by did not link use-go shapes slow")
 	}
+	if !strings.Contains(p.pmoOK("tree", "models", "--titles"), "Crash") {
+		t.Error("parent= did not move crash under models")
+	}
 	refused := []struct {
 		args []string
+		code int
 		want string // a part of stderr that names the right form
 	}{
-		{[]string{"list", "--kind", "issue,bug", "--status", "agreed,proposed,in_progress,claimed"}, "pmo says idea (not agreed yet) or agreed"}, // 31
-		{[]string{"list", "--kind", "feature", "--status", "draft"}, "pmo says idea (not agreed yet) or specced"},                                // 32
+		{[]string{"list", "--kind", "issue,bug", "--status", "agreed,proposed,in_progress,claimed"}, 1, "pmo says idea (not agreed yet) or agreed"}, // 34
+		{[]string{"list", "--kind", "feature", "--status", "draft"}, 1, "pmo says idea (not agreed yet) or specced"},                                // 35
+		{[]string{"set", "slow", "parent=models", "title=Slower"}, 2, "run `pmo move slow --in models`"},                                            // 36
+		{[]string{"link", "slow", "refers", "use-go"}, 2, "[[use-go]] in its body, which `pmo edit slow"},                                           // 37
 	}
 	for i, tc := range refused {
 		r := p.pmo(tc.args...)
-		if r.code != 1 || !strings.Contains(r.err, tc.want) {
+		if r.code != tc.code || !strings.Contains(r.err, tc.want) {
 			t.Errorf("%d %v: exit %d %q", len(takenGuesses)+i+1, tc.args, r.code, r.err)
 		}
 	}

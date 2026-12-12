@@ -309,7 +309,8 @@ func TestHelpNeedsNoStoreAndTakesSelect(t *testing.T) {
 	if r.code != 2 || !strings.Contains(r.err, "--select works only with --json") {
 		t.Errorf("--select without --json: %+v", r)
 	}
-	if r := run(dir, "", pmoBin, "help", "fly", "--json"); r.code != 2 || !strings.Contains(r.err, `unknown command "fly"`) {
+	// under --json the failure is a JSON error, with the code usage
+	if r := run(dir, "", pmoBin, "help", "fly", "--json"); r.code != 2 || !strings.Contains(r.err, `"code":"usage"`) || !strings.Contains(r.err, `unknown command \"fly\"`) {
 		t.Errorf("help fly --json: %+v", r)
 	}
 }

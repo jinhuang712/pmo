@@ -168,10 +168,16 @@ func dumpDOM(t *testing.T, page, hash string) string {
 
 func runDashboardDOM(t *testing.T, page, hash string) string {
 	t.Helper()
+	return runDashboardDOMSized(t, page, hash, "1440,900")
+}
+
+// runDashboardDOMSized runs the page in a window of the given width and height, such as "390,844" for a phone.
+func runDashboardDOMSized(t *testing.T, page, hash, size string) string {
+	t.Helper()
 	chromeSlots <- struct{}{}
 	defer func() { <-chromeSlots }()
 	profile := t.TempDir()
-	r := run(t.TempDir(), "", chrome(t), "--headless", "--disable-gpu", "--window-size=1440,900", "--user-data-dir="+profile, "--dump-dom", "--virtual-time-budget=500", "file://"+page+"#"+hash)
+	r := run(t.TempDir(), "", chrome(t), "--headless", "--disable-gpu", "--window-size="+size, "--user-data-dir="+profile, "--dump-dom", "--virtual-time-budget=500", "file://"+page+"#"+hash)
 	if r.code != 0 || !strings.Contains(r.out, "<html") {
 		t.Fatalf("chrome: exit %d\n%s", r.code, r.err)
 	}
@@ -476,3 +482,51 @@ const b2DashboardChecks = `<script>
   document.body.appendChild(report);
 });
 </script>`
+
+// phoneChecks visits four panels and names every title that its row cuts.
+const phoneChecks = `<script>
+(async () => {
+  const hash = (value) => new Promise((resolve) => {
+    window.addEventListener("hashchange", () => setTimeout(resolve, 0), { once: true });
+    location.hash = value;
+  });
+  const cut = [];
+  for (const panel of ["roadmap", "issues", "goals", "features"]) {
+    await hash("panel=" + panel);
+    document.querySelectorAll(".row-title").forEach((el) => {
+      if (el.offsetParent && el.scrollWidth > el.clientWidth + 1) { cut.push(panel + ": " + el.textContent); }
+    });
+  }
+  return cut.length ? "cut " + cut.join(" | ") : "passed";
+})().catch((error) => "failed " + error.message).then((said) => {
+  const out = document.createElement("output");
+  out.id = "phone-result";
+  out.textContent = said;
+  document.body.appendChild(out);
+});
+</script>`
+
+func TestDashboardPhoneKeepsEveryTitleWhole(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint "A checkpoint whose title runs well past the width of a phone screen" --id cp --priority P1
+add issue "An issue whose title runs well past the width of a phone screen as well" --id iss --class todo --priority P1
+plan iss --in cp
+add objective "An objective whose title runs well past the width of a phone screen" --id obj
+add eval "An eval whose title runs well past the width of a phone screen too" --id ev --in obj --value "a measured value that is long enough to push the title aside" --target "short"
+add feature "A feature whose title runs well past the width of a phone screen" --id feat --priority P1
+`, "batch")
+	p.pmoOK("dashboard")
+	page := p.read("pmo.html")
+	p.write("check-phone.html", strings.Replace(page, "</body>", phoneChecks+"</body>", 1))
+	dom := runDashboardDOMSized(t, filepath.Join(p.dir, "check-phone.html"), "", "390,844")
+	mark := regexp.MustCompile(`<output id="phone-result">([^<]*)</output>`).FindStringSubmatch(dom)
+	if len(mark) != 2 {
+		t.Fatal("the browser did not finish the phone checks")
+	}
+	if mark[1] != "passed" {
+		t.Fatal(mark[1])
+	}
+}

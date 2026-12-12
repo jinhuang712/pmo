@@ -54,10 +54,10 @@ func buildAndRun(m *testing.M) int {
 		panic(err)
 	}
 	pmoBin = filepath.Join(dir, "pmo")
+	// The program is built without -race even when the tests run with it. pmo starts no goroutine, so -race has
+	// nothing to find in it, and a clash of two pmo processes on one store lies outside what -race sees. A program
+	// built with -race starts so slowly that the suite ran past ten minutes in CI.
 	build := exec.CommandContext(context.Background(), "go", "build", "-o", pmoBin, "./cmd/pmo")
-	if raceBuild {
-		build.Env = append(os.Environ(), "GOFLAGS=-race")
-	}
 	build.Dir = root
 	if out, err := build.CombinedOutput(); err != nil {
 		panic("go build failed: " + err.Error() + "\n" + string(out))

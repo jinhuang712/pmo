@@ -34,8 +34,17 @@ func (c *call) reportDocs(results []engine.DocResult, check bool) error {
 	for _, r := range results {
 		stale = stale || r.Action == "out-of-date" || r.Action == "missing" || r.Action == "stale"
 	}
-	if err := c.printDocs(results, check); err != nil {
-		return err
+	switch {
+	case c.json:
+		if err := c.printJSON(results); err != nil {
+			return err
+		}
+	case check:
+		c.sayDocsLeft(results)
+		c.printStale(results)
+	default:
+		c.sayDocsLeft(results)
+		c.printWritten(results)
 	}
 	if stale {
 		return reported()
@@ -43,22 +52,37 @@ func (c *call) reportDocs(results []engine.DocResult, check bool) error {
 	return nil
 }
 
-func (c *call) printDocs(results []engine.DocResult, check bool) error {
-	if c.json {
-		return c.printJSON(results)
-	}
-	c.sayDocsLeft(results)
+// printStale prints each doc that is not as the store would write it. A doc left as a newer pmo wrote it is said on
+// stderr, once.
+func (c *call) printStale(results []engine.DocResult) {
 	for _, r := range results {
-		switch {
-		case r.Action == "left":
-			// said on stderr: a hook reads these lines, and tells a person to commit each doc that is not unchanged
-		case !check:
-			c.printf("%s  %s\n", r.Action, r.File)
-		case r.Action != "current":
+		if r.Action != "current" && r.Action != "left" {
 			c.printf("%s  %s\n", r.File, r.Action)
 		}
 	}
-	return nil
+}
+
+// printWritten prints a line for each file that render wrote or removed, and then one line that counts the files
+// it left as they were. A project has dozens of docs and a run changes few, so a line for each would bury the change.
+func (c *call) printWritten(results []engine.DocResult) {
+	same := 0
+	for _, r := range results {
+		switch r.Action {
+		case "left":
+			continue // said on stderr: a hook reads these lines, and tells a person to commit each doc that is not unchanged
+		case "unchanged":
+			same++
+			continue
+		}
+		c.printf("%s  %s\n", r.Action, r.File)
+	}
+	switch same {
+	case 0:
+	case 1:
+		c.printf("unchanged  1 file\n")
+	default:
+		c.printf("unchanged  %d files\n", same)
+	}
 }
 
 // sayDocsLeft says, once, that the docs were left as a newer pmo wrote them, and which versions the two are.

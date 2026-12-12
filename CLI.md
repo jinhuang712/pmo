@@ -544,7 +544,7 @@ The docs of the plan (goals, features, roadmap, releases, issues, decisions and 
 - Each doc starts with a comment that says it is generated and must not be edited, and ends with one that names the version of pmo that wrote it, `<!-- pmo-doc: 0.1.11 -->`, after an empty line.
 - A reference in a body becomes the title and link of the item, or its title alone in italics, with no link and no ID, when the item is in the plan, since no file holds it. The italics keep the titles of a list apart when a title holds a comma of its own. It has no number, so an item added before that one leaves the doc as it is.
 
-Prints one line for each file it wrote, left unchanged or removed.
+Prints one line for each file it wrote or removed, `wrote  <file>` or `removed  <file>`, and then one line that counts the files it left as they were, such as `unchanged  12 files`, which it leaves out when there are none. A project has dozens of docs and a run changes few, so a line for each unchanged file would bury the ones that changed. `--json` lists every file with its action, the unchanged ones included.
 
 `--check` writes nothing, prints each doc that is out of date and exits with `4` when there is one.
 

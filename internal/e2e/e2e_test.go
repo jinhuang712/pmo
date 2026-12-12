@@ -362,10 +362,10 @@ func TestRenderAndCheck(t *testing.T) {
 		}
 	}
 	out := fx.pmoOK("render")
-	if out != "wrote  NOTES.md\nwrote  PLAIN.md\nunchanged  .gitattributes\n" {
+	if out != "wrote  NOTES.md\nwrote  PLAIN.md\nunchanged  1 file\n" {
 		t.Fatalf("render printed %q", out)
 	}
-	if again := fx.pmoOK("render"); again != "unchanged  NOTES.md\nunchanged  PLAIN.md\nunchanged  .gitattributes\n" {
+	if again := fx.pmoOK("render"); again != "unchanged  3 files\n" {
 		t.Fatalf("second render printed %q", again)
 	}
 	if got := fx.pmoOK("render", "--check"); got != "" {

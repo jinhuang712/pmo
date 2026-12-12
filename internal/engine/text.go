@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"os"
 	"path/filepath"
 
 	"github.com/jinhuang712/pmo/internal/index"
@@ -25,9 +24,9 @@ func (e *Engine) Text(file string) ([]byte, error) {
 	} else if !filepath.IsAbs(path) {
 		path = filepath.Join(e.workDir(), path)
 	}
-	data, err := os.ReadFile(filepath.Clean(path))
+	data, err := StoreFileLimit.ReadFile(path, path)
 	if err != nil {
-		return nil, fail("%w", err)
+		return nil, err
 	}
 	if !store.IsPacked(data) {
 		return data, nil
@@ -61,9 +60,9 @@ func (e *Engine) Replace(file string) (Replaced, error) {
 	if !filepath.IsAbs(path) {
 		path = filepath.Join(e.workDir(), path)
 	}
-	data, err := os.ReadFile(filepath.Clean(path))
+	data, err := StoreFileLimit.ReadFile(path, file)
 	if err != nil {
-		return out, fail("%w", err)
+		return out, err
 	}
 	in, err := store.Parse(data)
 	if err != nil {

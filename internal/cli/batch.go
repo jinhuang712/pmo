@@ -141,7 +141,7 @@ type jsonBatchCmd struct {
 
 func (c *call) readBatchJSONL() ([]batchLine, error) {
 	var lines []batchLine
-	sc := bufio.NewScanner(c.env.Stdin)
+	sc := bufio.NewScanner(engine.BatchLimit.Capped(c.env.Stdin, "the commands on stdin"))
 	sc.Buffer(make([]byte, 0, scanStart), scanMax)
 	for no := 1; sc.Scan(); no++ {
 		ln, skip, err := parseBatchJSONLine(no, sc.Text())
@@ -153,7 +153,7 @@ func (c *call) readBatchJSONL() ([]batchLine, error) {
 		}
 	}
 	if err := sc.Err(); err != nil {
-		return nil, fail("reading stdin: %v", err)
+		return nil, engine.BatchLimit.Settle(err, "the commands on stdin", bufio.ErrTooLong)
 	}
 	return lines, nil
 }
@@ -185,7 +185,7 @@ func parseBatchJSONLine(no int, raw string) (batchLine, bool, error) {
 // a command a batch does not run, is a usage error.
 func (c *call) readBatch() ([]batchLine, error) {
 	var lines []batchLine
-	sc := bufio.NewScanner(c.env.Stdin)
+	sc := bufio.NewScanner(engine.BatchLimit.Capped(c.env.Stdin, "the commands on stdin"))
 	sc.Buffer(make([]byte, 0, scanStart), scanMax)
 	for no := 1; sc.Scan(); no++ {
 		text := strings.TrimSpace(sc.Text())
@@ -203,7 +203,7 @@ func (c *call) readBatch() ([]batchLine, error) {
 		lines = append(lines, batchLine{no: no, name: words[0], args: words[1:], plan: plan})
 	}
 	if err := sc.Err(); err != nil {
-		return nil, fail("reading stdin: %v", err)
+		return nil, engine.BatchLimit.Settle(err, "the commands on stdin", bufio.ErrTooLong)
 	}
 	return lines, nil
 }

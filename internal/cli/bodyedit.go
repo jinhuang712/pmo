@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"io"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -86,9 +84,9 @@ func (c *call) resolveTextFlag(tf *textFlag) error {
 // readText reads stdin as a piece of text. One line end at its end is dropped,
 // since a shell adds it and a body does not end with one.
 func (c *call) readText() (string, error) {
-	data, err := io.ReadAll(c.env.Stdin)
+	data, err := engine.TextLimit.ReadAll(c.env.Stdin, "stdin")
 	if err != nil {
-		return "", fail("reading stdin: %v", err)
+		return "", err
 	}
 	return trimText(data), nil
 }
@@ -99,9 +97,9 @@ func (c *call) readTextFile(name string) (string, error) {
 	if !filepath.IsAbs(p) && c.env.Dir != "" {
 		p = filepath.Join(c.env.Dir, p)
 	}
-	data, err := os.ReadFile(p)
+	data, err := engine.TextLimit.ReadFile(p, name)
 	if err != nil {
-		return "", fail("reading %s: %v", name, err)
+		return "", err
 	}
 	return trimText(data), nil
 }

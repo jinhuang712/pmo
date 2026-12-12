@@ -104,8 +104,12 @@ func (e *Engine) existingFile(arg string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if st, err := os.Stat(abs); err != nil || !st.Mode().IsRegular() {
+	st, err := os.Stat(abs)
+	if err != nil || !st.Mode().IsRegular() {
 		return "", fail("%s is not a file", arg)
+	}
+	if err := AttachmentLimit.CheckSize(st.Size(), arg); err != nil {
+		return "", err
 	}
 	return rel, nil
 }

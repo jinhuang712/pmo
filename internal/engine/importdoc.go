@@ -3,7 +3,6 @@ package engine
 import (
 	"fmt"
 	"net/url"
-	"os"
 	"path"
 	"path/filepath"
 	"strings"
@@ -72,9 +71,9 @@ func (e *Engine) readDocFile(arg string) (rel, text string, err error) {
 	if err != nil {
 		return "", "", err
 	}
-	data, err := os.ReadFile(filepath.Clean(abs))
+	data, err := ImportLimit.ReadFile(abs, arg)
 	if err != nil {
-		return "", "", fail("%w", err)
+		return "", "", err
 	}
 	if generated(abs) {
 		return "", "", fail("%s is already a generated doc; change its items with pmo", arg)

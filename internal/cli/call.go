@@ -4,7 +4,6 @@ import (
 	"flag"
 	"io"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
@@ -150,14 +149,14 @@ func (c *call) readBody(spec string) (string, error) {
 	case spec == "-" && c.inBatch:
 		return "", usageErr("--body - reads stdin, which a batch uses; write the body to a file and use --body @<file>")
 	case spec == "-":
-		data, err = io.ReadAll(c.env.Stdin)
+		data, err = engine.TextLimit.ReadAll(c.env.Stdin, "the body")
 	case strings.HasPrefix(spec, "@") && len(spec) > 1:
-		data, err = os.ReadFile(filepath.Clean(spec[1:]))
+		data, err = engine.TextLimit.ReadFile(spec[1:], "the body")
 	default:
 		return "", usageErr("--body takes - (stdin) or @<file>")
 	}
 	if err != nil {
-		return "", fail("reading the body: %v", err)
+		return "", err
 	}
 	return string(data), nil
 }

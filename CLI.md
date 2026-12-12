@@ -24,6 +24,17 @@ Status: ✅ built · ⬜ planned.
 - `--dry-run` previews a change. Every command that changes the store through one step takes it (`add`, `set`, `edit`, `rename`, `move`, `order`, `plan`, `link`, `unlink`, `merge`, `tag`, `untag`, `attach`, `detach`, `rm`), and so do `batch`, `import` and `replace`. The command makes every check that the real run makes, the rules of the preset included, in memory, and then writes nothing: not the store, not a doc, not `.gitattributes`, not the page, and it takes no lock. stdout is what the real run would print, in text and with `--json` (and `--select` works as usual). A failure or a refusal is reported as the real run reports it, with the same exit code and, under `--json`, the same error. When the run would succeed, stderr ends with one line, which `--quiet` does not hide: `pmo: dry run: nothing written; would write <file>, <file>`, naming `project.pmo` when its bytes would change and every doc and `.gitattributes` that the real run would write or remove, as paths from the folder of the store, or `pmo: dry run: nothing written; no file would change`. `pmo init`, `pmo upgrade`, `pmo docs` and `pmo uiux` do not take the flag, and a line of a batch does not either, since `batch --dry-run` takes it for all its lines. `pmo skills install` takes it too, but it writes skill files in the home folder and no store: see its section.
 - With `--json` among the arguments (before a lone `--`), a failure that exits 1 or 2 writes its error on stderr as one line of JSON in place of the `pmo: <message>` lines; see "Exit codes". Without `--json`, stderr is plain text, as it always was.
 - pmo never writes over a file that it did not write. A change that would put a doc in the place of one is refused, and stderr names the file.
+- pmo reads no input without a bound. An input that a caller names and that pmo would read to its end has a limit, and one over its limit is refused whole, as a request that is wrong in itself: exit code `2`, the code `usage`, a message `<what> is larger than <size>, the most that pmo reads of <what the limit is for>`, and nothing is written. A file or a stream that tells no size, such as `/dev/zero`, is stopped at the limit the same way. A limit is set far above any real input, so that only a wrong file meets it:
+
+  | Input | Limit | Why |
+  |---|---|---|
+  | the text of `--body`, `--old`, `--new`, and a field that takes `-` or `@<file>` | 16 MiB | a doc of a large project is a few hundred KiB |
+  | the file of `pmo import` | 16 MiB | it is a doc, as a body is |
+  | stdin of `pmo batch` or `pmo batch --jsonl`, in all | 64 MiB | every command is read before one runs, since a batch is all or nothing |
+  | the file of `pmo replace`, and of `pmo text <file>` | 256 MiB | a store of 5,600 items with 530 docs is under 10 MiB, in text or packed |
+  | a file of `pmo attach` | 64 MiB | git carries it in every clone. pmo reads the size only, and not the file |
+
+  A file may lie anywhere: pmo takes `@<file>`, `replace <file>` and `text <file>` from outside the repository too, since an agent passes a scratch file from a folder of its own, and it never refuses a path for lying outside. `import` and `attach` take only files under the folder of the store, since they record the path.
 
 <a id="cli-exit-codes"></a>
 ## Exit codes
@@ -32,7 +43,7 @@ Status: ✅ built · ⬜ planned.
 |---|---|
 | `0` | done |
 | `1` | failed: an item not found, a value the preset rules out, a merge conflict, no store |
-| `2` | called wrongly: an unknown command or flag, a missing argument |
+| `2` | called wrongly: an unknown command or flag, a missing argument, an input over its limit |
 | `4` | `check` found a problem, or `render --check` found a doc out of date |
 
 Code `4` is a report and not an error: it is the same with `--json`, and what was found is on stdout. `--help` is not an error either.
@@ -47,7 +58,7 @@ With `--json` among the arguments (before a lone `--`, and before or after the c
 
 | code | exit | when | more fields |
 |---|---|---|---|
-| `usage` | 2 | an unknown command or flag, a missing argument, a bad value | |
+| `usage` | 2 | an unknown command or flag, a missing argument, a bad value, an input over its limit | |
 | `not-found` | 1 | an ID fits no item | `close`: up to 3 items `{"id","number","title"}`, as the text lists them; `number` is the string the text prints, such as `1.2` |
 | `ambiguous` | 1 | an ID fits several items | `close`, as above |
 | `refused` | 1 | the rules of the preset refuse a change | `refused`: `[{"id","message"}]`, one for each broken rule |

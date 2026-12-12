@@ -62,7 +62,7 @@ func writeInboxSection(out *strings.Builder, sec inboxSection, r *Refs, f *Few) 
 		return
 	}
 	writeInboxHeading(out, sec)
-	for _, it := range newest(f, sec.heading, sec.items) {
+	for _, it := range leading(f, sec.heading, sec.items) {
 		since := ""
 		if sec.showSince {
 			since = sinceText(it)

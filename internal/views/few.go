@@ -1,9 +1,7 @@
 package views
 
 import (
-	"cmp"
 	"fmt"
-	"slices"
 	"strings"
 )
 
@@ -30,24 +28,11 @@ func (f *Few) take(group string, total int) int {
 	return f.N
 }
 
-// newest keeps the items of a group with the latest changes, in the order the group has them.
-func newest(f *Few, group string, items []InboxItem) []InboxItem {
-	n := f.take(group, len(items))
-	if n == len(items) {
-		return items
-	}
-	order := make([]int, len(items))
-	for i := range order {
-		order[i] = i
-	}
-	slices.SortStableFunc(order, func(a, b int) int { return cmp.Compare(items[b].ChangedAt, items[a].ChangedAt) })
-	keep := order[:n]
-	slices.Sort(keep)
-	out := make([]InboxItem, n)
-	for i, at := range keep {
-		out[i] = items[at]
-	}
-	return out
+// leading keeps the first items of a group, in the order the group has them, since a group puts first what matters
+// most there: the work stuck longest in halted, building and claimed, which list the oldest first, and the newest
+// change in recent.
+func leading(f *Few, group string, items []InboxItem) []InboxItem {
+	return items[:f.take(group, len(items))]
 }
 
 // String says what was left out, such as "49 of 59 building and 5 of 15 recent".

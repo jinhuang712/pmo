@@ -432,7 +432,7 @@ A time is the time of a commit that changed the store, and the first commit of t
 
 `--in <id>` filters to one module. Prints `nothing needs attention` when all sections are empty.
 
-The text shows the newest 10 items of each section, by the time they last changed, in the order of the section, and the heading of a section still counts all of them. When it leaves any out, its last line says so: ``pmo: left out: 49 of 59 building and 224 of 234 recent; `pmo inbox --whole` prints them all``, with the command as it was run. `--whole` prints every item, and `--json` always holds them all. The text is cut at 8 KB besides, and `--page <n>` prints past it; see *Global rules*.
+The text shows the first 10 items of each section in its order, which puts first what matters most there: the work stuck longest in `halted`, `building` and `claimed`, which list the oldest first, and the newest change in `recent`. The heading of a section still counts all of them. When it leaves any out, its last line says so: ``pmo: left out: 49 of 59 building and 224 of 234 recent; `pmo inbox --whole` prints them all``, with the command as it was run. `--whole` prints every item, and `--json` always holds them all. The text is cut at 8 KB besides, and `--page <n>` prints past it; see *Global rules*.
 
 After the same steps, before any commit:
 

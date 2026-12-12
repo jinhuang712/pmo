@@ -13,7 +13,7 @@ import (
 )
 
 // Version is the version of pmo. The build may set it.
-var Version = "0.1.9"
+var Version = "0.1.10"
 
 // Exit codes.
 const (

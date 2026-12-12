@@ -46,75 +46,77 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 
 ![人与 Agent 围绕同一个存储协同工作的流程](assets/workflow.svg)
 
-- 任何能调用 shell 的 Agent（**Claude Code**、**Antigravity**、**Cursor**、**Codex** 等）都能直接使用 CLI 并通过 git hooks 自动保持同步。
-- 装好 **Claude Code** 或 **Antigravity** 插件后，人只需自然语言沟通并查看离线面板（涵盖路线图、看板、目标验收与 B2 分层用户故事/UI 界面/角色原型视图），`project.pmo` 维护由 Agent 全权完成。
-- 模型批注（`note`）只在 Agent 间流转，需要人拍板的事项走对话处理；跨语言代码与作用域审计、`must-pass` 验收及可复用常驻 `taskset` 清单共同卡住 `verified` 与发版前门禁，阻塞项（`halted`）与未过验收优先置顶提醒。
+- 任何能跑 shell 命令的编程 Agent 都能用 pmo：**Claude Code**、**Antigravity**、**Cursor**、**Codex**、**Gemini CLI** 等。
+- 你用平常的话说，Agent 负责维护 `project.pmo`。计划在面板上看：路线图、看板、目标、用户故事和界面。
+- Agent 的批注留给下一个 Agent 看，要拍板的事在和你的对话里定。只有点得出名字的测试或评审证明过，工作才算已验证。必须通过的检查没过，检查点就不能完成；停下来的工作和没过的检查排在最前面。
 
 ![条目生命周期与证明门禁](assets/lifecycle.svg)
 
 <a id="readme-cn-quick-start"></a>
 ## 快速上手
 
-**1. 初始化存储并跟踪工作**
+### 通过 Agent 使用
 
+你只管说话，命令由 Agent 来跑。
+
+1. 用文首那一行命令安装程序。
+2. 把 pmo 的技能交给你的 Agent：
+   - **Claude Code**：`claude plugin marketplace add jinhuang712/pmo`，再 `claude plugin install pmo@pmo`
+   - **Antigravity**：`agy plugin install https://github.com/jinhuang712/pmo`
+   - **Cursor、Codex 或 Gemini CLI**：`pmo skills install`
+3. 在你的仓库里运行一次 `pmo init`。
+4. 用平常的话告诉 Agent 你要什么。比如：
+   - “把潮汐表的计划记进 pmo，告诉我先做哪件。”
+   - “离第一个版本还差什么？”
+   - “读取数据的部分做好了，测试也过了。在 pmo 里把它标成完成。”
+5. 让 Agent 打开面板。也可以自己运行 `pmo dashboard`，它会在 `project.pmo` 旁边写出 `pmo.html`，用浏览器打开这个文件即可。
+
+### 在命令行里使用
+
+Agent 跑的就是下面这些命令，你也可以自己跑。在一个 git 仓库里：
+
+<!-- readme-smoke-test: TestReadmeQuickStartRuns runs each command of this block and checks the lines it shows -->
 ```console
-# 创建存储并配置 git 三方合并驱动
 $ pmo init
 created project.pmo
-
-# 添加一个特性，并在其下挂载任务
 $ pmo add feature "Show the tide for a harbour" --id tide-table
 tide-table  idea  Show the tide for a harbour
 $ pmo add task "Read the heights from the public feed" --in tide-table --id read-feed
 read-feed  idea  Read the heights from the public feed
-
-# 将任务推进到 building 并查看目录树
 $ pmo set read-feed status=building
 read-feed  building  Read the heights from the public feed
 $ pmo tree
 💭 1 Show the tide for a harbour  [tide-table]
   🟨 1.1 Read the heights from the public feed  [read-feed]
-```
-
-**2. 在文档中引用条目——改名时标题与链接自动同步**
-
-```console
-# 撰写引用该条目 ID 的文档
+$ pmo add checkpoint "A first tide table" --id first-table
+first-table  idea  A first tide table
+$ pmo link first-table delivers tide-table
+first-table delivers tide-table
+$ pmo summary
+  checkpoint: 💭 1 A first tide table [first-table] — planning, 0 of 1 delivered items verified
 $ echo 'Tide tables for small harbours. First comes [[tide-table]].' > lead.md
-$ pmo add doc "Tide" --id readme --path README.md --body @lead.md
-readme  -  Tide
-
-# 改名一次特性，所有引用的文档在同一个命令里同步更新
+$ pmo add doc "Tide" --id tide-doc --path TIDE.md --body @lead.md
+tide-doc  -  Tide
 $ pmo set tide-table title="Show today's tides for a harbour"
 tide-table  idea  Show today's tides for a harbour
-$ tail -1 README.md
+$ tail -1 TIDE.md
 Tide tables for small harbours. First comes Show today's tides for a harbour (`tide-table`).
+$ pmo dashboard
 ```
 
-**3. 用可复用任务清单守住阶段门禁**
+这里有些输出没有印全。`pmo init` 还会列出它在 git 里设好的东西，`pmo summary` 会多说几行，`pmo dashboard` 会印出 `pmo.html` 的路径。
 
-```console
-# 声明面向所有检查点的常驻语义复核清单
-$ pmo add taskset "Review README & docs" --id doc-check --on checkpoint
-doc-check  -  Review README & docs
-
-# 跑完清单后，为当前检查点记录通过结果
-$ pmo link ship must-pass doc-check result=met
-ship must-pass doc-check  result=met
-```
-
-- 运行 `pmo dashboard` 生成只读离线 `pmo.html`（用 `--i18n <file>` 可注入中文等任意语言翻译，`--i18n-keys` 导出翻译键）。
-- 运行 `pmo help` 查看全部命令。
-
-> [!TIP]
-> 在 Claude Code 或 Antigravity 中装好插件后，所有命令都由 Agent 自动执行——你只需要用自然语言提需求并查看面板。
+- 文档里用 `[[id]]` 提到一个条目，pmo 会在那里写上它的标题。改了标题，所有文档在同一条命令里一起更新。
+- `pmo help` 列出全部命令，[CLI.md](CLI.md) 写明每条命令会印出什么。
 
 <a id="readme-cn-install"></a>
 ## 安装
 
-- **macOS & Linux**：直接运行文首的一键脚本，将单二进制 `pmo` 安装到 `~/.local/bin`。
-- **Go 安装**：`go install github.com/jinhuang712/pmo/cmd/pmo@latest`
-- **更多方式**：Claude Code / Antigravity 插件配置、源码编译、升级与卸载见 [INSTALL.md](INSTALL.md)。
+- **macOS 和 Linux**：文首那一行命令会把 `pmo` 装到 `~/.local/bin`。
+- **用 Go 安装**：`go install github.com/jinhuang712/pmo/cmd/pmo@latest`
+- **给 Agent 装技能**：Claude Code 或 Antigravity 装插件，Cursor、Codex 和 Gemini CLI 运行 `pmo skills install`。
+- **更多**：[INSTALL.md](INSTALL.md) 写了全部安装方式、各个 Agent 的技能、源码编译、升级与卸载。
+- **每个版本改了什么**：见 [Releases](https://github.com/jinhuang712/pmo/releases)。
 
 <a id="readme-cn-architecture"></a>
 ## 架构与技术亮点
@@ -136,6 +138,7 @@ ship must-pass doc-check  result=met
 |---|---|
 | [README.md](README.md) | 英文主说明页 |
 | [INSTALL.md](INSTALL.md) | 全平台安装、插件配置、升级与卸载 |
+| [Releases](https://github.com/jinhuang712/pmo/releases) | 每个版本改了什么 |
 | [PHILOSOPHY.md](PHILOSOPHY.md) | 复杂 AI 工程 8 大失效模式、人机分工边界与自治循环 |
 | [PROPOSAL.md](PROPOSAL.md) | 起源故事、问题根源与产品取舍 |
 | [CLI.md](CLI.md) | 全部 CLI 命令契约与输出格式 |

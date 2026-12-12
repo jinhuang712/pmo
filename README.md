@@ -46,75 +46,77 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 
 ![How a person and agents work around one store](assets/workflow.svg)
 
-- Works with **Claude Code**, **Antigravity**, **Cursor**, **Codex** or any shell coding agent via CLI and git hooks.
-- With the **Claude Code** or **Antigravity** plugin, you talk in plain words and scan the offline dashboard (roadmap, work boards, goals, and Option B2 user stories, layered UI/UX screens and role-tagged prototypes) while agents maintain `project.pmo`.
-- Model `note`s stay agent-to-agent while human decisions stay in conversation; mechanical proof/scope audits plus reusable `must-pass` evals and standing `taskset` checklists gate `verified` and releases, while `halted` items and `missed` evals surface first.
+- Any coding agent that runs shell commands can use pmo: **Claude Code**, **Antigravity**, **Cursor**, **Codex**, **Gemini CLI** and others.
+- You talk in plain words, and the agent keeps `project.pmo`. You read the plan on the dashboard: the roadmap, the boards, the goals, the user stories and the screens.
+- An agent's notes are for the next agent, and decisions are made in talk with you. Work counts as verified only when a named test or review proves it. Checks that must pass hold back a checkpoint until they pass, and halted work and failed checks show first.
 
 ![Item lifecycle and proof gate](assets/lifecycle.svg)
 
 <a id="readme-how-to-use"></a>
 ## Quick start
 
-**1. Create the store and track work**
+### Through an agent
 
+You talk, and the agent runs pmo.
+
+1. Install the program with the line at the top.
+2. Give your agent the skills of pmo:
+   - **Claude Code**: `claude plugin marketplace add jinhuang712/pmo`, then `claude plugin install pmo@pmo`
+   - **Antigravity**: `agy plugin install https://github.com/jinhuang712/pmo`
+   - **Cursor, Codex or Gemini CLI**: `pmo skills install`
+3. Run `pmo init` once in your repository.
+4. Tell the agent what you want, in plain words. For example:
+   - "Put the plan for the tide table in pmo, and tell me what comes first."
+   - "What is left before the first release?"
+   - "The feed reader works and its tests pass. Mark it done in pmo."
+5. Ask the agent to open the dashboard. Or run `pmo dashboard`, which writes `pmo.html` next to `project.pmo`, and open that file in a browser.
+
+### At the command line
+
+An agent runs these commands, and you can too. In a git repository:
+
+<!-- readme-smoke-test: TestReadmeQuickStartRuns runs each command of this block and checks the lines it shows -->
 ```console
-# Start a store and wire git to merge it
 $ pmo init
 created project.pmo
-
-# Add a feature and a task under it
 $ pmo add feature "Show the tide for a harbour" --id tide-table
 tide-table  idea  Show the tide for a harbour
 $ pmo add task "Read the heights from the public feed" --in tide-table --id read-feed
 read-feed  idea  Read the heights from the public feed
-
-# Move the task to building and inspect the tree
 $ pmo set read-feed status=building
 read-feed  building  Read the heights from the public feed
 $ pmo tree
 💭 1 Show the tide for a harbour  [tide-table]
   🟨 1.1 Read the heights from the public feed  [read-feed]
-```
-
-**2. Cite items in a doc — titles stay synced on rename**
-
-```console
-# Write a doc that cites the feature by ID
+$ pmo add checkpoint "A first tide table" --id first-table
+first-table  idea  A first tide table
+$ pmo link first-table delivers tide-table
+first-table delivers tide-table
+$ pmo summary
+  checkpoint: 💭 1 A first tide table [first-table] — planning, 0 of 1 delivered items verified
 $ echo 'Tide tables for small harbours. First comes [[tide-table]].' > lead.md
-$ pmo add doc "Tide" --id readme --path README.md --body @lead.md
-readme  -  Tide
-
-# Rename the feature once — the doc updates on the same command
+$ pmo add doc "Tide" --id tide-doc --path TIDE.md --body @lead.md
+tide-doc  -  Tide
 $ pmo set tide-table title="Show today's tides for a harbour"
 tide-table  idea  Show today's tides for a harbour
-$ tail -1 README.md
+$ tail -1 TIDE.md
 Tide tables for small harbours. First comes Show today's tides for a harbour (`tide-table`).
+$ pmo dashboard
 ```
 
-**3. Gate work and checkpoints with reusable tasksets**
+Some output is cut short here. `pmo init` also says what it set up in git, `pmo summary` says more, and `pmo dashboard` prints the path of `pmo.html`.
 
-```console
-# Declare a standing semantic checklist for every checkpoint
-$ pmo add taskset "Review README & docs" --id doc-check --on checkpoint
-doc-check  -  Review README & docs
-
-# After running the checklist, record pass state for this checkpoint
-$ pmo link ship must-pass doc-check result=met
-ship must-pass doc-check  result=met
-```
-
-- Open the read-only offline page with `pmo dashboard` (`--i18n <file>` injects translations; `--i18n-keys` exports keys).
-- Run `pmo help` for every command.
-
-> [!TIP]
-> With the plugin for Claude Code or Antigravity, the agent runs all commands for you — you speak in plain words and read the dashboard.
+- A doc names an item as `[[id]]`, and pmo writes its title there. A new title reaches every doc in the same command.
+- `pmo help` lists every command, and [CLI.md](CLI.md) says what each one prints.
 
 <a id="readme-install"></a>
 ## Install
 
-- **macOS & Linux**: run the one-line installer at the top to install `pmo` into `~/.local/bin`.
+- **macOS and Linux**: the line at the top puts `pmo` in `~/.local/bin`.
 - **With Go**: `go install github.com/jinhuang712/pmo/cmd/pmo@latest`
-- **More options**: plugins for Claude Code and Antigravity, building from source, updating and uninstalling live in [INSTALL.md](INSTALL.md).
+- **Skills for your agent**: the plugin for Claude Code or Antigravity, or `pmo skills install` for Cursor, Codex and Gemini CLI.
+- **More**: [INSTALL.md](INSTALL.md) has every way to install, the skills for each agent, building from source, updating and removing.
+- **What changed in each version**: [the releases](https://github.com/jinhuang712/pmo/releases).
 
 <a id="readme-architecture"></a>
 ## Architecture
@@ -135,6 +137,7 @@ ship must-pass doc-check  result=met
 | Doc | What it holds |
 |---|---|
 | [INSTALL.md](INSTALL.md) | Every way to install, update and remove `pmo` |
+| [Releases](https://github.com/jinhuang712/pmo/releases) | What changed in each version |
 | [PHILOSOPHY.md](PHILOSOPHY.md) | The 8 failures, human–agent roles and bounded autonomous loops |
 | [PROPOSAL.md](PROPOSAL.md) | Why `pmo` exists, what we want and what we do not want |
 | [CLI.md](CLI.md) | Every command and what it prints |

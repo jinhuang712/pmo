@@ -11,8 +11,11 @@ import (
 // checkpoint's text, does not count.
 func TestACheckpointsTextThatNamesItsWorkRestatesItsLinks(t *testing.T) {
 	rows := []index.Row{
-		{ID: "open", Kind: "checkpoint", Status: "building"}, {ID: "other", Kind: "checkpoint", Status: "agreed"},
-		{ID: "done", Kind: "checkpoint", Status: "verified"}, {ID: "a", Kind: "feature"}, {ID: "b", Kind: "feature"},
+		{ID: "open", Kind: "checkpoint", Status: "building"},
+		{ID: "other", Kind: "checkpoint", Status: "agreed"},
+		{ID: "done", Kind: "checkpoint", Status: "verified"},
+		{ID: "a", Kind: "feature"},
+		{ID: "b", Kind: "feature"},
 	}
 	links := []index.LinkRow{{Src: "open", Type: "delivers", Dst: "a"}, {Src: "other", Type: "delivers", Dst: "b"}, {Src: "done", Type: "delivers", Dst: "a"}}
 	r := newRoad(preset.V1, rows, links)

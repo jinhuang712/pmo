@@ -25,9 +25,12 @@ func TestTheOneRoadFollowsTheWaitsAndEachModulesRoad(t *testing.T) {
 		{ID: "gate", Kind: "milestone", Module: "runtime", Status: "agreed"},
 	}
 	links := []index.LinkRow{
-		{Src: "d1", Type: "waits-for", Dst: "gate"}, {Src: "gate", Type: "waits-for", Dst: "r2"},
-		{Src: "r2", Type: "waits-for", Dst: "m1"}, {Src: "r2", Type: "waits-for", Dst: "r3"},
-		{Src: "c1", Type: "waits-for", Dst: "c2"}, {Src: "c2", Type: "waits-for", Dst: "c1"},
+		{Src: "d1", Type: "waits-for", Dst: "gate"},
+		{Src: "gate", Type: "waits-for", Dst: "r2"},
+		{Src: "r2", Type: "waits-for", Dst: "m1"},
+		{Src: "r2", Type: "waits-for", Dst: "r3"},
+		{Src: "c1", Type: "waits-for", Dst: "c2"},
+		{Src: "c2", Type: "waits-for", Dst: "c1"},
 	}
 	var got []string
 	for _, s := range newRoad(p, rows, links).sequence(rows) {

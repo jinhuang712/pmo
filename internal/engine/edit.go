@@ -47,9 +47,9 @@ func (s *session) replaceOnce(it *store.Item, m *store.Model, x *index.Index, ol
 	var refs map[string]string
 	switch n := strings.Count(it.Body, old); {
 	case n == 0:
-		c, err := findCopied(it, old, titleOf)
+		c, err := findCopied(it, m, old, titleOf)
 		if err != nil {
-			return missed(err, it, m, old, titleOf)
+			return err
 		}
 		start, end, refs = c.Start, c.End, c.Refs
 	case n > 1:
@@ -67,7 +67,7 @@ func (s *session) replaceOnce(it *store.Item, m *store.Model, x *index.Index, ol
 }
 
 // findCopied finds the one place in the body that old stands for as a doc writes it, or says where old leaves the body.
-func findCopied(it *store.Item, old string, titleOf render.TitleOf) (render.Copied, error) {
+func findCopied(it *store.Item, m *store.Model, old string, titleOf render.TitleOf) (render.Copied, error) {
 	found, miss := render.FindCopied(it.Body, old, titleOf)
 	switch {
 	case len(found) > 1:
@@ -75,10 +75,10 @@ func findCopied(it *store.Item, old string, titleOf render.TitleOf) (render.Copi
 	case len(found) == 1:
 		return found[0], nil
 	case miss.Matched == 0:
-		return render.Copied{}, fail("the old text is not in the body of %s", it.ID)
+		return render.Copied{}, missed(fail("the old text is not in the body of %s", it.ID), it, m, old, titleOf)
 	}
-	return render.Copied{}, fail("the old text is not in the body of %s: it follows the body up to %q, and then the body has %q where the old text has %q",
-		it.ID, tail(old[:miss.Matched]), head(it.Body[miss.At:]), head(old[miss.Matched:]))
+	return render.Copied{}, missed(fail("the old text is not in the body of %s: it follows the body up to %q, and then the body has %q where the old text has %q",
+		it.ID, tail(old[:miss.Matched]), head(it.Body[miss.At:]), head(old[miss.Matched:])), it, m, old, titleOf)
 }
 
 // missed says where an old text that the body does not hold does stand, in place of where it leaves the body: after a

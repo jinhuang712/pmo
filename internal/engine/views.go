@@ -91,9 +91,9 @@ func (e *Engine) Board(q BoardRequest) (*Board, error) {
 // Sequence lists every checkpoint of the project in one order, as views.Sequence says.
 func (e *Engine) Sequence() ([]Stop, error) {
 	var out []Stop
-	err := e.read(func(_ string, x *index.Index) error {
+	err := e.read(func(path string, x *index.Index) error {
 		var err error
-		out, err = views.Sequence(x, e.p)
+		out, err = views.Sequence(x, e.p, projectName(filepath.Dir(path)))
 		return err
 	})
 	return out, err

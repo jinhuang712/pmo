@@ -159,3 +159,18 @@ func TestCheckRemindsOfACheckpointsTextThatRestatesItsWork(t *testing.T) {
 		t.Errorf("check: exit %d\n%s", r.code, r.err)
 	}
 }
+
+// A checkpoint of the project itself, beside those of its modules, is named by the project on the one road, since
+// its number is one that the modules have too, and the summary counts it among what is building at once.
+func TestTheOneRoadNamesTheProjectOfItsOwnCheckpoint(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(crossDeliveryPlan+"add checkpoint \"Recap\" --id recap --status building\n", "batch")
+	name := filepath.Base(p.dir)
+	if got := p.pmoOK("tree", "checkpoint", "--by", "sequence", "--titles"); !strings.Contains(got, "  now   🟨 "+name+" 1 Recap  [recap]\n") {
+		t.Errorf("tree checkpoint --by sequence:\n%s", got)
+	}
+	if got := p.pmoOK("summary"); !strings.Contains(got, "  road: 1 building at once: "+name+" 1; ") {
+		t.Errorf("summary:\n%s", got)
+	}
+}

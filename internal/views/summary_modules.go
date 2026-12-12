@@ -26,12 +26,16 @@ type ModuleCount struct {
 	Count  int    `json:"count"`
 }
 
-// moduleCheckpoints counts the checkpoints that stand in a module, or nil when none does.
-func moduleCheckpoints(p *preset.Preset, all []index.Row) *ModuleCheckpoints {
+// moduleCheckpoints counts the checkpoints that stand in a module, or nil when none does. What is building at once
+// counts the checkpoints of the project itself too, under its name, since they are on the same road.
+func moduleCheckpoints(p *preset.Preset, project string, all []index.Row) *ModuleCheckpoints {
 	var m ModuleCheckpoints
-	modules, titles := map[string]bool{}, map[string]string{}
+	modules, titles := map[string]bool{}, map[string]string{"": project}
 	for _, r := range all {
 		titles[r.ID] = r.Title
+		if r.Kind == p.CheckpointKind() && r.Status == stageStarted {
+			m.addBuilding(r.Module, titles[r.Module])
+		}
 		if r.Kind != p.CheckpointKind() || r.Module == "" {
 			continue
 		}
@@ -39,9 +43,6 @@ func moduleCheckpoints(p *preset.Preset, all []index.Row) *ModuleCheckpoints {
 		modules[r.Module] = true
 		if !p.IsClosed(r.Status) {
 			m.Open++
-		}
-		if r.Status == stageStarted {
-			m.addBuilding(r.Module, titles[r.Module])
 		}
 	}
 	if m.Checkpoints == 0 {

@@ -37,7 +37,9 @@ type Stop struct {
 // form a cycle, then the closed ones. A checkpoint waits for what its waits-for links name, through milestones and
 // releases, and for the open checkpoint before it on the road of its own module. Within a step, and among the closed,
 // the order is the order of the tree.
-func Sequence(x *index.Index, p *preset.Preset) ([]Stop, error) {
+// A checkpoint of the project itself, in a project with modules, has the name of the project for its module's title,
+// since its number is one that the modules have too.
+func Sequence(x *index.Index, p *preset.Preset, project string) ([]Stop, error) {
 	rows, err := x.List(index.Filter{})
 	if err != nil {
 		return nil, err
@@ -46,7 +48,15 @@ func Sequence(x *index.Index, p *preset.Preset) ([]Stop, error) {
 	if err != nil {
 		return nil, err
 	}
-	return newRoad(p, rows, links).sequence(rows), nil
+	stops := newRoad(p, rows, links).sequence(rows)
+	if slices.ContainsFunc(stops, func(s Stop) bool { return s.Module != "" }) {
+		for i := range stops {
+			if stops[i].Module == "" {
+				stops[i].ModuleTitle = project
+			}
+		}
+	}
+	return stops, nil
 }
 
 // sequence orders the checkpoints of the rows, which are in the order of the tree.

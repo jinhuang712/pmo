@@ -173,7 +173,7 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 	sc := &Scope{Name: name, Module: module, Kinds: s.kindCounts(rows), Open: s.openItems(rows)}
 	sc.State, sc.Checkpoint = s.checkpoint(rows)
 	if module == "" {
-		sc.InModules = moduleCheckpoints(s.p, all)
+		sc.InModules = moduleCheckpoints(s.p, name, all)
 	} else {
 		sc.Incoming = s.incoming(module, rows)
 	}

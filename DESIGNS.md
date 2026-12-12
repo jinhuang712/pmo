@@ -285,10 +285,10 @@ an agent pays for every line it reads, and a task that takes several commands in
 
 Only agents, git and CI run `pmo` (Only agents run the pmo command (`agents-run-pmo`)).
 
-- Return only the lines the caller needs to act on, and suppress false-positive warnings such as similarity noise on numbered tags.
-- Provide atomic primitives for common graph mutations (inline batch input, clean unlink-and-remove, sibling reordering, merging items) instead of forcing fragile multi-command scripts.
-- Never silently break existing links or identifiers on import, and produce readable IDs even for non-Latin headings (An ID is a name that people can read (`readable-ids`)).
-- Keep `stdout` and `--json` terse and uncluttered; deliver at most one context-matched `pmo: hint:` line on `stderr` (deduplicated in `batch`, silenceable via `--quiet` / `PMO_QUIET=1`) to refresh agent attention across compactions ([pmo guides agents with one-line hints, not with skills or hooks](#cli-hints-not-hooks)).
+- Print only the lines the caller needs to act on. Leave out warnings that are mostly wrong, such as similar-name warnings on numbered tags.
+- Give one command for each common change to items and their links, such as input given inline to `batch`, removing an item together with its links, reordering siblings and merging items. A caller should not need a fragile script of several commands.
+- An import never breaks an existing link or ID silently, and it makes readable IDs even from headings that are not in Latin letters (An ID is a name that people can read (`readable-ids`)).
+- Keep `stdout` and `--json` short and clean. Give at most one `pmo: hint:` line on `stderr`, matched to the command, to renew the agent's attention after compaction ([pmo guides agents with one-line hints, not with skills or hooks](#cli-hints-not-hooks)). `batch` gives a hint once, not once a step, and `--quiet` or `PMO_QUIET=1` turns hints off.
 
 **Shaped by** (3):
 
@@ -305,7 +305,7 @@ Only agents, git and CI run `pmo` (Only agents run the pmo command (`agents-run-
 
 pmo refuses only what corrupts the store, and leaves how people and agents work to them
 
-Broken structure, invalid kinds or bad references fail loudly. Missing proofs, unscheduled agreed features or stale docs surface as reminders (pmo reminds and does not block (`remind-not-block`), pmo informs, and how an agent works with the user is theirs (`informs-only`)), never as workflow locks or instructions telling an agent how to talk to a person.
+A broken structure, a kind that does not exist or a bad reference fails loudly. A missing proof, an agreed feature that no checkpoint delivers, or a stale doc comes up as a reminder (pmo reminds and does not block (`remind-not-block`), pmo informs, and how an agent works with the user is theirs (`informs-only`)). pmo never locks a step of the work, and never tells an agent how to talk to a person.
 
 **Shaped by** (3):
 
@@ -322,13 +322,17 @@ Broken structure, invalid kinds or bad references fail loudly. Missing proofs, u
 
 a skill is read once and forgotten, and a hook breaks easily; a hint is one line on stderr, so the output stays clean
 
-Because `SKILL.md` is discarded on compaction and attention decays mid-session, `pmo` calibrates agents through its continuous window — the CLI (pmo keeps reminding agents, and a skill only starts them (`cli-is-the-continuous-window`)):
+`SKILL.md` is dropped when a session is compacted, and attention fades in the middle of a long session. So `pmo` keeps agents on course through the window that lasts, the CLI (pmo keeps reminding agents, and a skill only starts them (`cli-is-the-continuous-window`)):
 
-- **Pure `stdout` and `--json`**: command output and JSON never carry prose instructions.
-- **Read commands** (`summary`, `list`, `tree`, `board`, `show`, `find`, `inbox`): emit at most one `stderr` hint reminding the agent to talk in plain human language — never exposing internal IDs, numbers, CLI commands or `project.pmo` (just say "pmo") — plus any open unplanned count when relevant.
-- **Key transitions**: `add` of schedulable work reminds to run `pmo plan`; `add` of a rule or `edit` of a rule/doc/section reminds to record rejected options (`decision`) and ad-hoc code work (`issue`); `set ... status=claimed` reminds what closing needs (`verified` + `proof`); `set ... status=verified` reminds to attach `proof=` or capture follow-up work and decisions.
-- **No spam**: emit at most one context-matched `pmo: hint:` line per command; `pmo batch` deduplicates across steps to at most 1–2 lines at the end; `--quiet` or `PMO_QUIET=1` suppresses hints in CI/scripts.
-- **No new hooks**: never add `pre-commit` or IDE hooks to nudge or block agents; laziness checks belong inside CLI reads (`pmo check`, `pmo summary`).
+- **Clean `stdout` and `--json`**: the output of a command and its JSON never carry instructions in prose.
+- **Read commands** (`summary`, `list`, `tree`, `board`, `show`, `find`, `inbox`): print at most one hint on `stderr`. It reminds the agent to talk to people in plain language, without internal IDs, numbers, CLI commands or `project.pmo` (just say "pmo"). When it matters, it also gives the count of open unplanned work.
+- **Key changes**:
+  - `add` of work that can be scheduled reminds the agent to run `pmo plan`.
+  - `add` of a rule, or `edit` of a rule, a doc or a section, reminds it to record the options it rejected (`decision`) and code work that came up on the way (`issue`).
+  - `set ... status=claimed` reminds it what closing needs (`verified` and `proof`).
+  - `set ... status=verified` reminds it to attach `proof=`, or to record follow-up work and decisions.
+- **No spam**: at most one `pmo: hint:` line for each command, matched to it. `pmo batch` gathers the hints of its steps into one or two lines at the end. `--quiet` or `PMO_QUIET=1` turns hints off for CI and scripts.
+- **No new hooks**: never add `pre-commit` or IDE hooks to nudge or block agents. Checks against laziness belong in the commands that read (`pmo check`, `pmo summary`).
 
 **Shaped by** (2):
 
@@ -344,11 +348,11 @@ Because `SKILL.md` is discarded on compaction and attention decays mid-session, 
 
 pmo gives raw counts, times and ages, so an agent judges the pace itself instead of trusting a number someone made up
 
-`pmo check` verifies objective binary facts: a corrupt store, broken `[[id]]` or `#anchor` links, missing `proof`, a `proof` naming a test symbol or relative file that does not exist, or an unmet `eval`.
+`pmo check` checks facts that are plainly true or false: a corrupt store, a broken `[[id]]` or `#anchor` link, a missing `proof`, a `proof` that names a test symbol or a relative file that does not exist, or an unmet `eval`.
 
-Continuous tempo metrics — commits since the store was last updated, how long `building` or `claimed` work has stayed open, or how active the repository is — depend on a team's own cadence and must never be gated by hardcoded numbers such as `14 days` or `5 commits`.
+Measures of pace depend on a team's own rhythm: the commits since the store was last changed, how long `building` or `claimed` work has stayed open, or how busy the repository is. They must never be judged against numbers fixed in the code, such as `14 days` or `5 commits`.
 
-Expose raw counts, timestamps and fixed disjoint age gradients (`≤3d`, `4–7d`, `8–14d`, `15–30d`, `>30d`) in `pmo summary` and `pmo inbox` without filtering or lecturing so the runtime agent judges what is unusual in context.
+`pmo summary` and `pmo inbox` show raw counts, times, and ages in five fixed buckets that do not overlap (`≤3d`, `4–7d`, `8–14d`, `15–30d`, `>30d`). They neither filter nor lecture, so the agent at work judges in context what is unusual.
 
 **Shaped by** (2):
 
@@ -364,11 +368,11 @@ Expose raw counts, timestamps and fixed disjoint age gradients (`≤3d`, `4–7d
 
 work is handled in talk with an agent, so the page has no inbox; it marks an item that has notes and lets a person read them
 
-Follows Notes are for agents, and people handle work in conversation (`notes-for-model-conversation-for-human`), A note that needs attention stays on its item, not in a dashboard panel (`attention-is-node-attached`) and The dashboard has no mark for what waits for the owner (`no-waiting-mark`):
+It follows Notes are for agents, and people handle work in conversation (`notes-for-model-conversation-for-human`), A note that needs attention stays on its item, not in a dashboard panel (`attention-is-node-attached`) and The dashboard has no mark for what waits for the owner (`no-waiting-mark`):
 
-- Model `note`s remain cross-session scratchpads digested by agents via `pmo inbox`, never human action queues in `pmo.html`.
-- Show only a quiet monochrome note icon on rows carrying a `note`, plus read-only `Note` and `Scope` facts in the item inspector and searchable text in the dashboard search bar.
-- Never add dashboard action buttons, clear-note controls or an attention tab.
+- A model's `note`s stay scratchpads that last across sessions, and agents read them through `pmo inbox`. They are never a queue of tasks for people in `pmo.html`.
+- A row that carries a `note` shows only a quiet note icon in one colour. The opened item shows `Note` and `Scope` as facts that can only be read, and the search bar of the dashboard finds their text.
+- Never add buttons that act, a control that clears a note, or a tab for what needs attention.
 
 **Shaped by** (1):
 
@@ -383,9 +387,9 @@ Follows Notes are for agents, and people handle work in conversation (`notes-for
 
 the hints that ship with pmo fit every project, and a taskset linked to an item or a kind runs what one project needs
 
-- Mechanical invariants belong in tests, scripts and `pmo check`; semantic checks that only a model can judge (such as README alignment or doc consistency) belong in `taskset` items attached via `must-pass` or declared as standing for a kind (and optional `scope`).
-- Pass state is tracked per target (`(item, taskset)`), never globally, so reusing a `taskset` across features or checkpoints always starts fresh.
-- Never hardcode project-specific checklists into `pmo`; surface unpassed `taskset`s via contextual hints on closing transitions and report skipped ones calmly in `pmo check`.
+- Rules that a machine can check belong in tests, scripts and `pmo check`. Checks that only a model can judge, such as whether the README still matches or the docs agree, belong in `taskset` items. A taskset is attached through `must-pass`, or declared standing for a kind (and, if wanted, a `scope`).
+- Whether a taskset passed is kept for each target, the pair `(item, taskset)`, and never once for all. A `taskset` reused across features or checkpoints therefore always starts fresh.
+- Never build one project's checklists into `pmo`. Name the tasksets not yet passed in a hint when work closes, and report the skipped ones calmly in `pmo check`.
 
 **Shaped by** (2):
 

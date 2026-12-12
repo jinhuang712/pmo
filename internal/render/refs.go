@@ -22,7 +22,8 @@ func (g *gen) expandRefs(body string) string {
 }
 
 // itemRef writes a reference to an item as a link from the file being written to the file that holds
-// the item: a module as plain text, and an item whose kind has no doc, such as a task, without a link.
+// the item: a module as plain text, and an item whose kind has no doc, such as a task, as its title alone. A doc is for people,
+// who never see an ID, so no ID is shown for it.
 // It has no number: a number moves when an item is added before it, and every doc that refers to it would change.
 func (g *gen) itemRef(r index.Row) string {
 	k, _ := g.p.Kind(r.Kind)
@@ -36,7 +37,7 @@ func (g *gen) itemRef(r index.Row) string {
 		// a title in a doc is Markdown already
 		label = escapeLabel(r.Title)
 	case file == "":
-		return label + " (`" + r.ID + "`)"
+		return label
 	}
 	if file == "" {
 		return label

@@ -60,7 +60,7 @@ func TestGitMergeRenameOnOneBranchEditsAndNewPointersOnTheOther(t *testing.T) {
 	}
 	m.pmoOK("render")
 	m.pmoOK("render", "--check")
-	if doc := m.read("NOTES.md"); !strings.Contains(doc, "Read Alpha edited (`first-feature`).") || strings.Contains(doc, "`alpha`") {
+	if doc := m.read("NOTES.md"); !strings.Contains(doc, "Read Alpha edited.") || strings.Contains(doc, "`alpha`") {
 		t.Errorf("NOTES.md:\n%s", doc)
 	}
 }

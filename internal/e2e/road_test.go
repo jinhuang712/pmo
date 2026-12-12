@@ -76,8 +76,8 @@ func TestDecisionsDesignsAndScreens(t *testing.T) {
 	if got := p.docFiles(); !slices.Equal(got, []string{"DESIGNS.md", "UIUX.md"}) {
 		t.Errorf("a decision and a feature are in the plan, and the plan is written nowhere: %v", got)
 	}
-	wantLines(t, p.read("DESIGNS.md"), "**Shaped by** (1):", "- No second level (`no-second-level`)")
-	wantLines(t, p.read("UIUX.md"), "**Draws** (1):", "- 💭 The dashboard (`the-dashboard`)")
+	wantLines(t, p.read("DESIGNS.md"), "**Shaped by** (1):", "- No second level")
+	wantLines(t, p.read("UIUX.md"), "**Draws** (1):", "- 💭 The dashboard")
 	for _, c := range []struct {
 		args []string
 		want string

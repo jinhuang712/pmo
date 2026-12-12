@@ -159,7 +159,7 @@ the agent says what does not fit and why
 
 The agent names the part of the idea that does not fit.
 See [Keeping the context](#k7f3q) for how a rejected point is dropped, and [First \[beta\]](ROADMAP.md#c1111) for the date.
-Also Write it (` + "`m2222`" + `), a task, and ` + "`zzzzz` (missing)" + `, which is gone.
+Also Write it, a task, and ` + "`zzzzz` (missing)" + `, which is gone.
 
 **Delivered by** (1):
 

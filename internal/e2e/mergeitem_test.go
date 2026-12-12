@@ -40,7 +40,7 @@ func TestMergeItems(t *testing.T) {
 	if showOld := p.pmoOK("show", "drop"); !strings.Contains(showOld, "keep  1  feature") {
 		t.Errorf("show drop should resolve to keep:\n%s", showOld)
 	}
-	if notes := p.read("NOTES.md"); !strings.Contains(notes, "[Keep](FEATURES.md#keep)") && !strings.Contains(notes, "Keep (`keep`)") {
+	if notes := p.read("NOTES.md"); !strings.Contains(notes, "[Keep](FEATURES.md#keep)") && !strings.Contains(notes, "Keep") {
 		t.Errorf("NOTES.md did not rewrite ref:\n%s", notes)
 	}
 	if chk := p.pmoOK("check"); chk != "" {

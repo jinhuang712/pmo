@@ -151,7 +151,7 @@ func TestRenameChangesOnlyTheLinesThatNameTheItem(t *testing.T) {
 	// every doc follows in the same step
 	fx.pmoOK("render", "--check")
 	notes := fx.read("NOTES.md")
-	if strings.Contains(notes, "(`push-back`)") || !strings.Contains(notes, "Needs Push back (`pushing-back`) first") {
+	if strings.Contains(notes, "`push-back`") || !strings.Contains(notes, "Needs Push back first") {
 		t.Errorf("NOTES.md did not follow:\n%s", notes)
 	}
 	if !strings.Contains(notes, "`[[push-back]]` in code stays") {

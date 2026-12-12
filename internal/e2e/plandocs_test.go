@@ -186,14 +186,14 @@ func TestAReferenceToAnItemOfThePlanHasNoLink(t *testing.T) {
 	p.pmoInOK("Plan: [[a-feature]], [[a-checkpoint]], [[an-issue]], [[a-bug]], [[a-decision]], [[v1]], [[cheap]], [[app-feature]]. Written: [[a-rule]], [[a-screen]].",
 		"add", "doc", "Notes", "--id", "notes", "--path", "docs/notes/NOTES.md", "--body", "-")
 	notes := p.read("docs/notes/NOTES.md")
-	want := "Plan: A feature (`a-feature`), A checkpoint (`a-checkpoint`), An issue (`an-issue`), A bug (`a-bug`), A decision (`a-decision`), v1 (`v1`), " +
-		"Cheap change (`cheap`), App feature (`app-feature`). Written: [A rule](../../DESIGNS.md#a-rule), [A screen](../../UIUX.md#a-screen)."
+	want := "Plan: A feature, A checkpoint, An issue, A bug, A decision, v1, " +
+		"Cheap change, App feature. Written: [A rule](../../DESIGNS.md#a-rule), [A screen](../../UIUX.md#a-screen)."
 	if !strings.Contains(notes, want) {
 		t.Errorf("NOTES.md lacks %q:\n%s", want, notes)
 	}
 	// the bullets of the links too
-	wantLines(t, p.read("UIUX.md"), "**Draws** (1):", "- 💭 A feature (`a-feature`)")
-	wantLines(t, p.read("DESIGNS.md"), "**Shaped by** (1):", "- A decision (`a-decision`)")
+	wantLines(t, p.read("UIUX.md"), "**Draws** (1):", "- 💭 A feature")
+	wantLines(t, p.read("DESIGNS.md"), "**Shaped by** (1):", "- A decision")
 	for _, name := range p.docFiles() {
 		for _, doc := range planDocs {
 			if strings.Contains(p.read(name), doc) {

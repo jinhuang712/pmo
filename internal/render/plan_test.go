@@ -56,14 +56,14 @@ func TestReferenceToAnItemOfThePlanHasNoLink(t *testing.T) {
 	docs := renderAll(t, modulesStore())
 	notes := docs["docs/app/NOTES.md"]
 	for _, w := range []string{
-		"App feature \\[x\\] (`f-app`), Root feature (`f-root`), Lib feature (`f-lib`)",
+		"App feature \\[x\\], Root feature, Lib feature",
 		"[Intro `code` here](#notes-intro)",
 	} {
 		if !strings.Contains(notes, w) {
 			t.Errorf("NOTES.md lacks %q:\n%s", w, notes)
 		}
 	}
-	if got := docs["README.md"]; !strings.Contains(got, "Back to Lib feature (`f-lib`).") {
+	if got := docs["README.md"]; !strings.Contains(got, "Back to Lib feature.") {
 		t.Errorf("README.md:\n%s", got)
 	}
 	for file, text := range docs {
@@ -78,18 +78,18 @@ func TestReferenceToAnItemOfThePlanHasNoLink(t *testing.T) {
 func TestDesignsAndUIUXStillCarryTheirKinds(t *testing.T) {
 	docs := renderAll(t, kindsStore())
 	designs := docs["DESIGNS.md"]
-	for _, w := range []string{"# Designs", "Applies to One (`f-one`) and [Home](UIUX.md#s-home).", "Keep it calm"} {
+	for _, w := range []string{"# Designs", "Applies to One and [Home](UIUX.md#s-home).", "Keep it calm"} {
 		if !strings.Contains(designs, w) {
 			t.Errorf("DESIGNS.md lacks %q:\n%s", w, designs)
 		}
 	}
 	uiux := docs["UIUX.md"]
-	for _, w := range []string{"# UI and UX", "Shows One (`f-one`).", "<a id=\"s-home\"></a>", "**Draws** (1):\n\n- 🟨 One (`f-one`)"} {
+	for _, w := range []string{"# UI and UX", "Shows One.", "<a id=\"s-home\"></a>", "**Draws** (1):\n\n- 🟨 One"} {
 		if !strings.Contains(uiux, w) {
 			t.Errorf("UIUX.md lacks %q:\n%s", w, uiux)
 		}
 	}
-	if !strings.Contains(docs["NOTES.md"], "Read One (`f-one`) and [Keep it calm](DESIGNS.md#d-calm).") {
+	if !strings.Contains(docs["NOTES.md"], "Read One and [Keep it calm](DESIGNS.md#d-calm).") {
 		t.Errorf("NOTES.md:\n%s", docs["NOTES.md"])
 	}
 }

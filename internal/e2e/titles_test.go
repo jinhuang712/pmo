@@ -40,7 +40,7 @@ func TestATitleReadsInTheDocsAsItWasTyped(t *testing.T) {
 	p.pmoOK("add", "feature", "Set <id> and 2 * 3 * 4", "--id", "odd-feature")
 	p.pmoInOK("A design [[odd]] and a feature [[odd-feature]].", "add", "doc", "Notes", "--path", "NOTES.md", "--body", "-")
 	wantLines(t, p.read("DESIGNS.md"), `## 1 Set \<id> and 2 \* 3 \* 4`, "takes \\_\\_all\\_\\_ of `<b>`")
-	if got := p.read("NOTES.md"); !strings.Contains(got, `A design [Set \<id> and 2 \* 3 \* 4](DESIGNS.md#odd) and a feature Set \<id> and 2 \* 3 \* 4 (`+"`odd-feature`"+`).`) {
+	if got := p.read("NOTES.md"); !strings.Contains(got, `A design [Set \<id> and 2 \* 3 \* 4](DESIGNS.md#odd) and a feature Set \<id> and 2 \* 3 \* 4.`) {
 		t.Errorf("NOTES.md:\n%s", got)
 	}
 }

@@ -100,7 +100,7 @@ tide-doc  -  Tide
 $ pmo set tide-table title="Show today's tides for a harbour"
 tide-table  idea  Show today's tides for a harbour
 $ tail -1 TIDE.md
-Tide tables for small harbours. First comes Show today's tides for a harbour (`tide-table`).
+Tide tables for small harbours. First comes Show today's tides for a harbour.
 $ pmo dashboard
 ```
 

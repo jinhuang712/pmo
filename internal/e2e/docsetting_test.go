@@ -43,7 +43,7 @@ func TestADocOfThePlanIsWrittenWhileTheProjectAsksForIt(t *testing.T) {
 	p.pmoOK("upgrade")
 	p.pmoOK("link", "a-checkpoint", "delivers", "a-feature")
 	p.pmoInOK("See [[a-checkpoint]] and [[app-checkpoint]].", "add", "doc", "Notes", "--id", "notes", "--path", "NOTES.md", "--body", "-")
-	if got := p.read("NOTES.md"); !strings.Contains(got, "See A checkpoint (`a-checkpoint`)") {
+	if got := p.read("NOTES.md"); !strings.Contains(got, "See A checkpoint") {
 		t.Fatalf("NOTES.md links a doc that is not written:\n%s", got)
 	}
 	if got := p.pmoOK("docs", "--write", "ROADMAP.md"); got != "ROADMAP.md  written      the project asked for it\n" {
@@ -108,7 +108,7 @@ func stopsBeingWritten(t *testing.T, p *project) {
 	if strings.Contains(p.read(".gitattributes"), "ROADMAP") || strings.Contains(p.storeText(), "write:") {
 		t.Errorf("the roadmap is still named:\n%s\n%s", p.read(".gitattributes"), p.storeText())
 	}
-	if got := p.read("NOTES.md"); !strings.Contains(got, "See A checkpoint (`a-checkpoint`)") {
+	if got := p.read("NOTES.md"); !strings.Contains(got, "See A checkpoint") {
 		t.Errorf("NOTES.md still links the roadmap:\n%s", got)
 	}
 	p.pmoOK("render", "--check")

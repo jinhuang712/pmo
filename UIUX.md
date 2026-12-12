@@ -51,7 +51,7 @@ On 2026-12-10 the owner called the line of a road with 19 checkpoints ugly. Each
 
 **Draws** (1):
 
-- ✅ Milestones (`milestones`)
+- ✅ Milestones
 
 ---
 
@@ -92,7 +92,7 @@ The owner then asked whether what blocks a checkpoint and what is on hold should
 
 **Draws** (1):
 
-- ✅ The pmo dashboard (`html-page`)
+- ✅ The pmo dashboard
 
 ---
 
@@ -114,7 +114,7 @@ Open work comes first in every group. The bar on top is cut by stage, the larges
 
 **Draws** (1):
 
-- ✅ The pmo dashboard (`html-page`)
+- ✅ The pmo dashboard
 
 ---
 
@@ -135,7 +135,7 @@ The life of an item is drawn as one line. The full state machine was drawn first
 
 **Draws** (1):
 
-- ✅ The pmo dashboard (`html-page`)
+- ✅ The pmo dashboard
 
 ---
 
@@ -161,7 +161,7 @@ On 2026-12-08 the owner found the first version plain beside the features and th
 
 **Draws** (1):
 
-- ✅ Decisions (`decisions`)
+- ✅ Decisions
 
 ---
 
@@ -182,11 +182,11 @@ Looked at in a narrow Chrome window only, and not on a phone.
 
 **Delivered by** (1):
 
-- ✅ Others can use it (`others-can-use`)
+- ✅ Others can use it
 
 **Draws** (1):
 
-- ✅ The pmo dashboard (`html-page`)
+- ✅ The pmo dashboard
 
 ---
 
@@ -214,15 +214,15 @@ What is built (`design/uiux-panel/gotato-trial.html` archived as `prototype`, `o
 
 **Shaped by** (1):
 
-- Screens are light nested items, and no design workflow is forced (`uiux-stories-screens-prototypes-b2`)
+- Screens are light nested items, and no design workflow is forced
 
 **Draws** (1):
 
-- ✅ UI and UX (`uiux`)
+- ✅ UI and UX
 
 **Relates** (1):
 
-- ✅ The screens panel is laid out wrong and shows no HTML prototype (`uiux-panel-b2-layout-and-html-preview`)
+- ✅ The screens panel is laid out wrong and shows no HTML prototype
 
 ---
 
@@ -243,7 +243,7 @@ Three options were drawn on 2026-12-08 with the goals of a real project: a list 
 
 **Draws** (1):
 
-- ✅ Goals (`goals`)
+- ✅ Goals
 
 ---
 
@@ -254,7 +254,7 @@ Three options were drawn on 2026-12-08 with the goals of a real project: a list 
 
 a stage rail and foldable waves, with checkpoints shown by module or dependency step
 
-What a person sees of a project with modules, as The project has milestones and releases, which name the checkpoints of its modules (`project-line`) decided it. The pictures show the trial store of gotato with three milestones that were made up for the drawing: gotato keeps none of its own yet.
+What a person sees of a project with modules, as The project has milestones and releases, which name the checkpoints of its modules decided it. The pictures show the trial store of gotato with three milestones that were made up for the drawing: gotato keeps none of its own yet.
 
 The level is chosen on the top left. The first sheet drew that switch with three pages for the project:
 
@@ -282,7 +282,7 @@ As built:
 
 ## Cross-module B+ (2026-12-11)
 
-Tested on the five-module gotato store (`design/project-tree/cross-module-options.html`) and settled as B+ (`design/project-tree/cross-module-b-plus.html`), recorded in Checkpoints can wait for each other across modules (`cross-module-roadmap-b-plus-decision`):
+Tested on the five-module gotato store (`design/project-tree/cross-module-options.html`) and settled as B+ (`design/project-tree/cross-module-b-plus.html`), recorded in Checkpoints can wait for each other across modules:
 
 - **Option A** (stage line + foldable cross-module wave + module groups): kept as the structural backbone.
 - **Option B** (stage rail + cross-module sequence & dependency chips): folded into the `By sequence` toggle view and inline wait chips.
@@ -306,16 +306,16 @@ As built (B+):
 
 **Delivered by** (1):
 
-- ✅ A stranger can install pmo and read its dashboard (`real-world-adoption-v0-1-4`)
+- ✅ A stranger can install pmo and read its dashboard
 
 **Shaped by** (1):
 
-- Checkpoints can wait for each other across modules (`cross-module-roadmap-b-plus-decision`)
+- Checkpoints can wait for each other across modules
 
 **Draws** (1):
 
-- ✅ The dashboard reads a project with modules one level at a time (`level-page`)
+- ✅ The dashboard reads a project with modules one level at a time
 
 **Relates** (1):
 
-- ✅ The project roadmap hides the order of work across modules (`cross-module-roadmap-b-plus`)
+- ✅ The project roadmap hides the order of work across modules

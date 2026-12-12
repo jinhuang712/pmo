@@ -188,7 +188,7 @@ func TestReferencesInsideCodeAreNotReferences(t *testing.T) {
 	// the same text in a doc that is written
 	fx.pmoInOK(body, "add", "doc", "Notes", "--id", "notes", "--path", "NOTES.md", "--body", "-")
 	doc := fx.read("NOTES.md")
-	for _, want := range []string{"```\n[[zzzzz]]\n```", "list [[yyyyy]] here", "`[[zzzzz]]`", "``[[xxxxx]]``", "Real reference: Keeping the context (`" + fx.f2 + "`)."} {
+	for _, want := range []string{"```\n[[zzzzz]]\n```", "list [[yyyyy]] here", "`[[zzzzz]]`", "``[[xxxxx]]``", "Real reference: Keeping the context."} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("NOTES.md lacks %q:\n%s", want, doc)
 		}

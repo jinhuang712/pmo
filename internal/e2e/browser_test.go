@@ -150,20 +150,37 @@ func (d *devtools) end() {
 // with no cache, storage or cookie of an earlier page.
 var idleBrowsers = make(chan *devtools, cap(chromeSlots))
 
-// takeBrowser gives a browser that no other page uses: an idle one, or a new one.
+// takeBrowser gives a browser that no other page uses: an idle one that still answers, or a new one.
 func takeBrowser(t *testing.T) *devtools {
 	t.Helper()
 	path := chrome(t)
-	select {
-	case d := <-idleBrowsers:
-		return d
-	default:
+	for {
+		select {
+		case d := <-idleBrowsers:
+			if d.alive() {
+				return d
+			}
+			d.end()
+			continue
+		default:
+		}
+		break
 	}
 	d, err := startBrowser(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return d
+}
+
+// alive reports whether the browser still answers. A browser that died while it was idle is replaced, so that a page
+// never fails for what became of the browser after the page before it.
+func (d *devtools) alive() bool {
+	wait := d.wait
+	d.wait = 5 * time.Second
+	defer func() { d.wait = wait }()
+	_, err := d.send("", "Browser.getVersion", nil)
+	return err == nil
 }
 
 // endBrowsers closes every idle browser, all at once, when the tests are over.

@@ -206,7 +206,8 @@ func TestTheVoiceHintFollowsTheIDsAnOutputShows(t *testing.T) {
 	if r := p.pmo("diff"); r.code != 0 || !strings.HasPrefix(r.err, voiceHint) {
 		t.Errorf("diff: exit %d %q", r.code, r.err)
 	}
-	if r := p.pmo("history", "loose"); r.code != 0 || strings.Contains(r.err, "plain language") {
+	// the checkpoint says its delivery link on the item it delivers, so its history names no other item
+	if r := p.pmo("history", "ship-1"); r.code != 0 || strings.Contains(r.err, "plain language") {
 		t.Errorf("history with no other item: exit %d %q", r.code, r.err)
 	}
 	p.pmoOK("link", "loose", "relates", "ship-1")

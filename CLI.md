@@ -113,7 +113,7 @@ Creates an item with the first status of the preset.
 
 | Flag | Does |
 |---|---|
-| `--id <id>` | gives it that ID. Without it, the ID is made from the title: lowercase words without their accents, joined by hyphens, cut at a word to at most 40 characters. A `section` or a `lead` gets the ID of its doc in front, as `import` gives it; a preset-doc `lead` (`--path <FILE>`) gets `<doc>-lead` or `<module>-<doc>-lead` |
+| `--id <id>` | gives it that ID. Without it, the ID is made from the title: lowercase words without their accents, joined by hyphens, cut at a word to at most 40 characters. A cut ID ends on a word that carries meaning: a function word (such as `the`, `of`, `and` or `its`) or a lone letter (such as the `s` of `closing's`) left at its end is dropped, and so is a phrase that an article opens and the cut breaks off, such as `the-whole` of `while the whole conversation`, as long as the ID keeps at least 20 characters. An ID that exists never changes. A `section` or a `lead` gets the ID of its doc in front, as `import` gives it; a preset-doc `lead` (`--path <FILE>`) gets `<doc>-lead` or `<module>-<doc>-lead` |
 | `--in <id>` | puts it under that item. Without it, the item sits at the root |
 | `--before <id>` · `--after <id>` | puts it next to that sibling. Without either, it goes last |
 | `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--proof <text>` · `--note <text>` · `--summary <text>` · `--path <p>` | set the field |
@@ -168,7 +168,7 @@ A file is taken as it is written, so that what comes back differs only by the ge
 
 Any Markdown `#heading` links pointing into the imported doc or already-imported docs are rewritten automatically to `[[section-id]]` (when the link text matches the heading title) or `#section-id`.
 
-A section's ID is the doc's ID, a hyphen and the ID made from its title, cut to 40 characters. Headings with no letters or digits fall back to `<doc>-section` (and emit a note on stderr). When two sections of one doc would get the same ID, the later ones get `-2`, `-3` and so on, since an import cannot ask. It fails when the file is already a generated doc, or when the doc's ID is taken.
+A section's ID is the doc's ID, a hyphen and the ID made from its title, cut to 40 characters at a word that carries meaning, as `add` cuts it. Headings with no letters or digits fall back to `<doc>-section` (and emit a note on stderr). When two sections of one doc would get the same ID, the later ones get `-2`, `-3` and so on, since an import cannot ask. It fails when the file is already a generated doc, or when the doc's ID is taken.
 
 Prints `<id>  <n> sections  <path>`. With `--dry-run` the doc is made in memory, the file stays as it is, and stderr says that a real run would write the file, now generated, with `project.pmo`.
 

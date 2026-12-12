@@ -145,7 +145,7 @@ func TestSlug(t *testing.T) {
 		{"  Writing the docs, with you!  ", "writing-the-docs-with-you", true},
 		{"What's this -- really? (v2)", "what-s-this-really-v2", true},
 		{"UPPER Case", "upper-case", true},
-		{"a very long title that goes on and on and on forever", "a-very-long-title-that-goes-on-and-on", true},
+		{"a very long title that goes on and on and on forever", "a-very-long-title-that-goes", true},
 		{strings.Repeat("x", 50), strings.Repeat("x", 40), true},
 		{"exactly forty characters long title okay", "exactly-forty-characters-long-title-okay", true},
 		{"文档", "文档", true},

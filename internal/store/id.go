@@ -79,23 +79,3 @@ func Words(title string) string {
 	}
 	return b.String()
 }
-
-// CutAtWord cuts an ID-like string to at most limit characters, at a hyphen when it can.
-func CutAtWord(s string, limit int) string {
-	if limit <= 0 {
-		return ""
-	}
-	rs := []rune(s)
-	if len(rs) <= limit {
-		return s
-	}
-	if rs[limit] == '-' {
-		return string(rs[:limit])
-	}
-	for i := limit - 1; i > 0; i-- {
-		if rs[i] == '-' {
-			return string(rs[:i])
-		}
-	}
-	return string(rs[:limit])
-}

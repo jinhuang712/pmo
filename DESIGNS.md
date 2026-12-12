@@ -395,3 +395,5 @@ the hints that ship with pmo fit every project, and a taskset linked to an item 
 
 - A taskset can be required to pass before an item closes
 - pmo counts missing fields and requires none
+
+<!-- pmo-doc: 0.1.10 -->

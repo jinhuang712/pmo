@@ -255,3 +255,5 @@ These principles anchor every other document in the repository:
 - [DESIGNS.md](DESIGNS.md) turns these principles into concrete rules for the dashboard, the data model, the CLI and the logo.
 - [CLI.md](CLI.md) defines the command contract for agents, git hooks and CI.
 - [specs/FORMAT.md](specs/FORMAT.md) defines the single-file format and item-by-item merge rules that outlive every version.
+
+<!-- pmo-doc: 0.1.10 -->

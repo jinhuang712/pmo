@@ -245,3 +245,5 @@ Six things the numbers showed, written down on 2026-12-09 so that the next chang
 - **A check that reads its switch too early checks nothing.** The run of the tests on packed stores was served from the test cache and passed in half a second (*The run of the tests on packed stores was served from the cache*). The time a step takes is worth reading.
 
 The price of all this is about ten thousand more lines of Go, and a store that no editor opens: `pmo text` prints it.
+
+<!-- pmo-doc: 0.1.10 -->

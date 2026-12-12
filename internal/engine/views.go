@@ -35,19 +35,26 @@ type FindRequest struct {
 
 // Find searches titles, summaries and bodies.
 func (e *Engine) Find(q FindRequest) ([]Hit, error) {
+	hits, _, err := e.FindTotal(q)
+	return hits, err
+}
+
+// FindTotal is Find, and also says how many items match in all, which is more than the hits when the limit cut them.
+func (e *Engine) FindTotal(q FindRequest) ([]Hit, int, error) {
 	if err := checkValues("kind", q.Kinds, e.p.KindNames()); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	var hits []Hit
+	var total int
 	err := e.read(func(_ string, x *index.Index) error {
 		id, err := resolveIn(x, q.In)
 		if err != nil {
 			return err
 		}
-		hits, err = views.Find(x, views.FindOpts{Text: q.Text, Kinds: q.Kinds, In: id, Limit: q.Limit})
+		hits, total, err = views.Find(x, views.FindOpts{Text: q.Text, Kinds: q.Kinds, In: id, Limit: q.Limit})
 		return err
 	})
-	return nonNil(hits), err
+	return nonNil(hits), total, err
 }
 
 // BoardRequest says what a board shows.

@@ -16,6 +16,7 @@ Status: ✅ built · ⬜ planned.
 - Where a command takes an `<id>`, it takes the full ID, a former ID of the item, or any start of the ID that fits one item only. An ID that fits none or several is a failure, and stderr lists up to 3 items that are close.
 - stdout holds the result and nothing else. stderr holds errors, reminders, conflict reports and contextual `pmo: hint:` lines (at most one per command or two deduplicated in `pmo batch`, suppressed with `--quiet`, `-q`, or `PMO_QUIET=1`).
 - `--json` prints the result as one JSON value. Without it, the output is plain text made to be short.
+- `--select <field>,<field>...` takes every command, and works only with `--json` (without it, a usage error). It keeps only the named top-level keys of the JSON result: of the object when the result is an object, of each object when it is an array of objects. The keys come out in the order they are named, and a named key that an object lacks is left out of that object. When the result holds an object and a named key is a key of none of them, it is a usage error that lists the keys there are. A result with no object, such as `[]`, prints as it is. The flag may repeat. `pmo dashboard --i18n-keys` prints its own JSON and ignores `--select`.
 - A command that changes the store takes a lock on it, reads it, changes it and writes it back whole in one step. Two commands at once never lose each other's change.
 - The store is in text form or packed, and every command reads either: the first bytes of the file say which. A store is written in the form it has, and only `pmo upgrade` packs it. A packed store is written on the file it was read from, so the bytes of its base stay. A packed file that is damaged is refused, and the error names the part, such as `pmo: /work/project.pmo: pack: segment 0: checksum does not match`.
 - A command that changes the store writes the docs again in the same step, as `pmo render` does. The docs in the working tree then always match the store, and nobody has to remember to render. Only git can make them differ, by a merge or a checkout. A doc of the plan that an older pmo wrote, or that the project no longer asks for, is removed in the same step, and stderr names it.
@@ -210,7 +211,7 @@ Prints `removed <id>  <title>`.
 <a id="cli-pmo-show-id"></a>
 ### ✅ `pmo show <id>`
 
-Prints the item in full: its ID, its former IDs, number, kind, title, summary, status and priority, its parent and children, its links in both directions with the title of the other item, the items that refer to it, and its body.
+Takes one or more IDs and prints each item in full, in the order given, with one empty line between two items. Every ID is read before anything is printed, so one that fails (the error is the same as for one ID, exit 1) prints nothing. An item that two of the IDs name is printed once, where it first stands. With `--json`, one ID prints one object, and two or more IDs print one array of those objects. Each item has: its ID, its former IDs, number, kind, title, summary, status and priority, its parent and children, its links in both directions with the title of the other item, the items that refer to it, and its body.
 
 Attached files print their role in parentheses when set (`file (role)`), and `--json` includes `file_roles` when present. A link that holds values prints them after the title, as the store writes them. In a store of version 2 that is the `step` on a `delivers` or `covers` link, the `trigger` on a `leads-to` link, or the `result` of a `must-pass` link, and both ends of the link print it:
 
@@ -234,12 +235,13 @@ Prints one line for each item, `<id>  <number>  <status>  <priority>  <kind>  <t
 | `--unplanned` | schedulable work items that no checkpoint delivers |
 | `--open` | items with a status that are not done and not put away |
 | `--for <path>` | items scoped to `<path>` (matching `scope` or module `path`), plus global unscoped items |
+| `--limit <n>` | prints at most the first `n` results, after every filter and in the usual order; `n` is a whole number of 1 or more, else a usage error. When results were cut, stderr gets one line `pmo: showing <n> of <total>` (it is no hint, so `--quiet` does not hide it). With `--count` the limit is ignored and the total is printed. With `--json` the array is cut to `n` |
 | `--count` · `--titles` · `--summary` · `--full` | choose output granularity: count only, IDs and titles, 1-line row plus summary, or full body (mutually exclusive) |
 
 <a id="cli-pmo-find"></a>
 ### ✅ `pmo find <text>`
 
-Searches titles, summaries, bodies and notes (across spaced words, CJK runs, and mixed CJK/ASCII tokens) for `<text>`. Prints two lines for each item found, best first: `<id>  <kind>  <title>`, and the place where the words stand, with a few words around it. `--kind <k>` and `--in <id>` narrow it as in `list`. Finding nothing is not a failure.
+Searches titles, summaries, bodies and notes (across spaced words, CJK runs, and mixed CJK/ASCII tokens) for `<text>`. Prints two lines for each item found, best first: `<id>  <kind>  <title>`, and the place where the words stand, with a few words around it. `--kind <k>` and `--in <id>` narrow it as in `list`. `--limit <n>` prints at most `n` items (20 when it is not given), as in `list`; when items were cut, stderr gets one line `pmo: showing <n> of <total>`, and with `--json` the array is cut to `n`. Finding nothing is not a failure.
 
 <a id="cli-pmo-tree-kind"></a>
 ### ✅ `pmo tree [<kind>]`

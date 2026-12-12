@@ -16,23 +16,50 @@ func (c *call) show() error {
 	if err != nil {
 		return err
 	}
-	if err := c.need(pos, 1, 1, "<id>"); err != nil {
+	if err := c.need(pos, 1, -1, "<id>..."); err != nil {
 		return err
 	}
-	it, err := c.engine().Show(pos[0])
+	items, err := c.showAll(pos)
 	if err != nil {
 		return err
 	}
 	if c.json {
-		if err := c.printJSON(it); err != nil {
+		var v any = items
+		if len(items) == 1 {
+			v = items[0]
+		}
+		if err := c.printJSON(v); err != nil {
 			return err
 		}
-		c.emitReadHint(1)
+		c.emitReadHint(len(items))
 		return nil
 	}
-	c.printShow(it)
-	c.emitReadHint(1)
+	for i, it := range items {
+		if i > 0 {
+			c.printf("\n")
+		}
+		c.printShow(it)
+	}
+	c.emitReadHint(len(items))
 	return nil
+}
+
+// showAll reads every item before anything is printed, so that one ID that fails prints nothing.
+// An item that two of the IDs name is read once, where it first stands.
+func (c *call) showAll(ids []string) ([]*engine.Item, error) {
+	var items []*engine.Item
+	seen := map[string]bool{}
+	for _, id := range ids {
+		it, err := c.engine().Show(id)
+		if err != nil {
+			return nil, err
+		}
+		if !seen[it.ID] {
+			seen[it.ID] = true
+			items = append(items, it)
+		}
+	}
+	return items, nil
 }
 
 func (c *call) printShow(it *engine.Item) {

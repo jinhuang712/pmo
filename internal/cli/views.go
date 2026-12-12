@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -37,10 +38,11 @@ func (c *call) find() error {
 	if err != nil {
 		return err
 	}
-	hits, err := c.engine().Find(q)
+	hits, total, err := c.engine().FindTotal(q)
 	if err != nil {
 		return err
 	}
+	c.noteCut(len(hits), total)
 	if c.json {
 		if err := c.printJSON(hits); err != nil {
 			return err
@@ -53,6 +55,13 @@ func (c *call) find() error {
 	}
 	c.emitReadHint(len(hits))
 	return nil
+}
+
+// noteCut tells on stderr that a limit cut the results. It is not a hint, so --quiet does not hide it.
+func (c *call) noteCut(shown, total int) {
+	if shown < total {
+		_, _ = fmt.Fprintf(c.env.Stderr, "pmo: showing %d of %d\n", shown, total)
+	}
 }
 
 func parseLimit(s string) (int, error) {

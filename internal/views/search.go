@@ -84,19 +84,19 @@ func isUnspaced(r rune) bool {
 
 func (q query) empty() bool { return len(q.words) == 0 && len(q.runs) == 0 }
 
-// Find searches the titles, the summaries and the bodies.
-func Find(x *index.Index, o FindOpts) ([]Hit, error) {
+// Find searches the titles, the summaries and the bodies. It gives the first hits up to the limit, and how many items match in all.
+func Find(x *index.Index, o FindOpts) ([]Hit, int, error) {
 	q := parseQuery(o.Text)
 	if q.empty() {
-		return nil, nil
+		return nil, 0, nil
 	}
 	rows, err := x.List(index.Filter{Kinds: o.Kinds, In: o.In})
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	bodies, err := x.Bodies()
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	ids := search(rows, bodies, q)
 	byID := map[string]index.Row{}
@@ -108,10 +108,14 @@ func Find(x *index.Index, o FindOpts) ([]Hit, error) {
 		limit = DefaultLimit
 	}
 	var hits []Hit
+	total := 0
 	for _, id := range ids {
-		if r, ok := byID[id]; ok && len(hits) < limit {
-			hits = append(hits, Hit{ID: r.ID, Kind: r.Kind, Title: r.Title, Snippet: snippet(q, r, bodies[r.ID])})
+		if r, ok := byID[id]; ok {
+			total++
+			if len(hits) < limit {
+				hits = append(hits, Hit{ID: r.ID, Kind: r.Kind, Title: r.Title, Snippet: snippet(q, r, bodies[r.ID])})
+			}
 		}
 	}
-	return hits, nil
+	return hits, total, nil
 }

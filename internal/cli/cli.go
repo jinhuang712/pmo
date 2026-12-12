@@ -118,7 +118,7 @@ func mutationCommands() []command {
 
 func queryCommands() []command {
 	return []command{
-		plain("show", "<id>", "print an item in full", (*call).show),
+		plain("show", "<id>...", "print items in full", (*call).show),
 		plain("list", "", "print one line for each item", (*call).list),
 		plain("tree", "[<kind>]", "print the items as an outline", (*call).tree),
 		plain("find", "<text>", "search titles, summaries and bodies", (*call).find),

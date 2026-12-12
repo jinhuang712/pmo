@@ -48,7 +48,9 @@ func (c *call) list() error {
 	var q engine.ListRequest
 	var kinds, statuses, priorities, classes, efforts, tags stringList
 	var countOnly, titlesOnly, showSummary bool
+	var limit string
 	c.flags()
+	c.fs.StringVar(&limit, "limit", "", "print at most this many items; --count ignores it")
 	c.fs.Var(&kinds, "kind", "keep items of this kind")
 	c.fs.Var(&statuses, "status", "keep items with this status")
 	c.fs.Var(&priorities, "priority", "keep items with this priority")
@@ -81,11 +83,32 @@ func (c *call) list() error {
 		return err
 	}
 	q.Kinds, q.Statuses, q.Priorities, q.Classes, q.Efforts, q.Tags = kinds, statuses, priorities, classes, efforts, tags
+	return c.runList(q, mode, limit)
+}
+
+// runList reads the rows that q keeps, cuts them to the limit that the flag gave, and prints them.
+func (c *call) runList(q engine.ListRequest, mode granularity, limit string) error {
+	n, err := parseLimit(limit)
+	if err != nil {
+		return err
+	}
 	rows, err := c.engine().List(q)
 	if err != nil {
 		return err
 	}
+	if mode != granCount {
+		rows = c.cut(rows, n)
+	}
 	return c.writeList(rows, mode)
+}
+
+// cut keeps the first n rows, where n is 0 for no limit, and says on stderr that it cut some.
+func (c *call) cut(rows []engine.Row, n int) []engine.Row {
+	if n <= 0 || len(rows) <= n {
+		return rows
+	}
+	c.noteCut(n, len(rows))
+	return rows[:n]
 }
 
 func (c *call) writeList(rows []engine.Row, mode granularity) error {

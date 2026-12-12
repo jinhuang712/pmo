@@ -18,7 +18,10 @@ type call struct {
 	fs    *flag.FlagSet
 	json  bool
 	quiet bool
-	dir   string
+	// selected holds the keys that --select keeps; selectSet says the flag was given.
+	selected  stringList
+	selectSet bool
+	dir       string
 	// inBatch is set for a command that a batch runs: stdin is the batch's, so a body cannot come from it.
 	inBatch    bool
 	inlineBody *string
@@ -51,6 +54,7 @@ func (c *call) flags() {
 	c.quiet = envQuiet()
 	c.fs.BoolVar(&c.quiet, "quiet", c.quiet, "suppress contextual pmo: hint lines on stderr")
 	c.fs.BoolVar(&c.quiet, "q", c.quiet, "short for --quiet")
+	c.fs.Var(&c.selected, "select", "keep only these top-level keys of the JSON result (with --json)")
 	c.fs.StringVar(&c.dir, "C", c.dir, "start the search for project.pmo in this directory")
 }
 
@@ -78,7 +82,7 @@ func (c *call) parse() ([]string, error) {
 		}
 		args = rest
 	}
-	return pos, nil
+	return pos, c.checkSelect()
 }
 
 // setFlag sets the flag that arg names and returns the arguments left.

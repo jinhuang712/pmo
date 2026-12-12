@@ -146,7 +146,7 @@ Install again in the way you installed:
 - **The plugin**: `claude plugin update pmo@pmo` for Claude Code, or `agy plugin install https://github.com/jinhuang712/pmo` for Antigravity.
 - **The skills in Cursor, Codex and Gemini CLI**: run `pmo skills install` again after the update. `pmo skills` says which agent holds an older copy.
 
-[The releases page](https://github.com/jinhuang712/pmo/releases) says what changed in each version. A newer pmo reads the store of an older one. `pmo upgrade` changes a store to the newest format.
+[The releases page](https://github.com/jinhuang712/pmo/releases) says what changed in each version. A newer pmo reads the store of an older one. `pmo upgrade` changes a store to the newest format. A newer pmo may write the docs otherwise: after an update, run `pmo render` alone and commit the docs it rewrites in a commit of their own, before other work. `pmo check` reminds of such docs, and a write that rewrites them names them.
 
 <a id="install-remove"></a>
 ## Remove
@@ -177,3 +177,5 @@ Then delete the line `*.pmo merge=pmo` from `.gitattributes`. The store and the 
 | `pmo: command not found`, in a merge | The clone is set up for pmo, and this machine has no `pmo` | Install pmo, then merge again |
 
 Anything else is a bug: [open an issue](https://github.com/jinhuang712/pmo/issues) with the command and what it printed.
+
+<!-- pmo-doc: 0.1.11 -->

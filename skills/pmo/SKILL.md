@@ -32,7 +32,7 @@ pmo show <id>                   # read relevant rule bodies in full before editi
 
 ## Read, Write & Verify
 
-- Read with `pmo list [--unplanned --open]`, `pmo tree [<kind>]`, `pmo find <text>`, `pmo show <id>`, and `pmo help`.
+- Read with `pmo list [--unplanned --open]`, `pmo tree [<kind>]`, `pmo find <text>`, `pmo show <id>`, and `pmo help`. `pmo list --missing priority,class,tags,proof` lists the items that lack a field, so no script over `--json` is needed. `pmo inbox` and `pmo summary` show a few items of each group, and `--whole` prints them all.
 - `pmo add` derives IDs automatically for both Latin and non-Latin titles (pass `--id <id>` when a title starts with a digit/symbol, is under 2 characters, or needs a custom slug).
 - Move status in the commit that earns it: `claimed` -> `verified --proof "<test/run>"`; record `eval` results (`value=`, `result=`, `proof=`) in one command, and run applicable explicit or standing `taskset` gates (`pmo link <target> must-pass <taskset> result=met`) before closing work or checkpoints.
 - A checkpoint's deliveries live in its `delivers` links (`pmo plan <id> --in <checkpoint>`), never in its text, which says why and how it is judged: a list in the text drifts from the links. Read its work with `pmo list --checkpoint <id>`, and every checkpoint of a project in one order, with what is now and next, with `pmo tree checkpoint --by sequence`.

@@ -399,6 +399,30 @@ func TestRenderAndCheck(t *testing.T) {
 	}
 }
 
+// check reminds of written docs that are behind the store and says how they get written, and it does not fail for
+// them, since the store is sound; render --check is the gate that fails.
+func TestCheckRemindsOfDocsBehindTheStore(t *testing.T) {
+	t.Parallel()
+	fx := newFixture(t)
+	fx.writtenDocs()
+	if r := fx.pmo("check"); r.code != 0 || strings.Contains(r.err, "out of date") {
+		t.Fatalf("check with current docs: exit %d %q", r.code, r.err)
+	}
+	fx.write("NOTES.md", fx.read("NOTES.md")+"\nhand edit\n")
+	if err := os.Remove(filepath.Join(fx.dir, "PLAIN.md")); err != nil {
+		t.Fatal(err)
+	}
+	r := fx.pmo("check")
+	want := "pmo: reminder: a written doc is out of date until `pmo render` writes it again (2): NOTES.md, PLAIN.md\n"
+	if r.code != 0 || r.out != "" || !strings.Contains(r.err, want) {
+		t.Fatalf("check with docs behind: exit %d %q %q", r.code, r.out, r.err)
+	}
+	fx.pmoOK("render")
+	if r := fx.pmo("check"); strings.Contains(r.err, "out of date") {
+		t.Fatalf("check after render: %q", r.err)
+	}
+}
+
 func TestRenameTouchesOneLineOfTheStoreAndEveryDoc(t *testing.T) {
 	t.Parallel()
 	fx := newFixture(t)

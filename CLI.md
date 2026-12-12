@@ -630,6 +630,7 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 - a `scope` prefix on an item names a path that does not exist in the repository
 - a `proof` on a verified item or measured eval names a missing test symbol (Go `TestXxx`, Python `test_...`/`Test...`, Rust `#[test]` fn or `cargo test <name>`, JS/TS `test...`) or missing explicit relative source/doc file path
 - an item carries a tag identical to one of its own field values (`kind`, `status`, `class`, `priority`, `effort`, or `result`)
+- a written doc, or the block of `.gitattributes`, is not as the store would write it, which a merge, a checkout or a newer pmo leaves behind: ``pmo: reminder: a written doc is out of date until `pmo render` writes it again (<n>): <file>, <file>``. It is a reminder and not a problem, since the store is sound and the next command that changes the store writes the docs too; `render --check` is the gate that fails on it. A doc that cannot be compared, such as one whose path leaves the folder of the store, is left to the problem of its item
 
 The first two leave alone what has been `verified` since the store was first committed: a project that moves to pmo brings it along. Git tells them, so before that commit, and outside git, they know no past and remind of all of it.
 

@@ -298,9 +298,36 @@ func (e *Engine) Check() (Checked, error) {
 			return err
 		}
 		out.Reminders, err = views.Reminders(x, e.p, filepath.Dir(path), func() map[string]*history.Times { return timesOf(path) })
+		if err != nil {
+			return err
+		}
 		out.Reminders = append(out.Reminders, e.conflictReminders()...)
-		return err
+		out.Reminders = append(out.Reminders, e.staleDocReminders(path, x)...)
+		return nil
 	})
 	out.Problems = nonNil(out.Problems)
 	return out, err
+}
+
+// staleDocReminders reminds of the written docs that are not as the store would write them, which a merge, a
+// checkout or a new pmo leaves behind. It is a reminder and no problem, as `render --check` is the gate that fails on
+// it: the store itself is sound, and the next command that writes the docs makes them current again.
+// A doc that cannot be compared, such as one whose path leaves the repository, is a problem of its item, which
+// the check lists already, so it is not said twice.
+func (e *Engine) staleDocReminders(path string, x *index.Index) []Reminder {
+	results, err := e.syncDocs(path, x, nil, syncCheck)
+	if err != nil {
+		return nil
+	}
+	files := []string{}
+	for _, r := range results {
+		if r.Action != "current" {
+			files = append(files, r.File)
+		}
+	}
+	if len(files) == 0 {
+		return nil
+	}
+	text := "a written doc is out of date until `pmo render` writes it again"
+	return []Reminder{{Text: text, IDs: files}}
 }

@@ -12,9 +12,9 @@ import (
 	"testing"
 )
 
-func TestDashboardOfALargePlanShowsOneThingAtATime(t *testing.T) {
-	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+// largePlanPage writes the dashboard of a road with three docs, two of them under one title, and returns its path.
+func largePlanPage(t *testing.T) string {
+	t.Helper()
 	p := roadProject(t)
 	if err := os.Mkdir(filepath.Join(p.dir, "docs"), 0o750); err != nil {
 		t.Fatal(err)
@@ -38,7 +38,13 @@ add decision "Facts over places" --id facts
 link facts shapes edges
 `, "batch")
 	p.pmoOK("dashboard")
-	page := filepath.Join(p.dir, "pmo.html")
+	return filepath.Join(p.dir, "pmo.html")
+}
+
+func TestDashboardOfALargePlanShowsOneThingAtATime(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	page := largePlanPage(t)
 	for i, c := range []struct{ hash, want, not string }{
 		// every open checkpoint shows its work without a press, and a reached one is folded until something of it is opened
 		{"", `data-id="far-task"`, `data-id="old-task"`},

@@ -9,6 +9,9 @@ import (
 	"github.com/jinhuang712/pmo/internal/views"
 )
 
+// ValueResult is the key of the value that a link of a type may carry to say what a check came to.
+const ValueResult = preset.ValueResult
+
 // The values that the engine gives back are those of the packages below it. They are named here, so that a
 // caller needs no package but this one.
 type (

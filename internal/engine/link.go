@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
@@ -77,12 +78,13 @@ func (e *Engine) checkLinkValues(l Link, version int) error {
 	if version < store.FormatVersion && (l.Result != "" || l.ClearResult || trigger || step) {
 		return fail("link values require format %d; run pmo upgrade", store.FormatVersion)
 	}
+	lt, _ := e.p.LinkType(l.Type)
 	switch {
-	case trigger && l.Type != "leads-to":
+	case trigger && !lt.Takes(preset.ValueTrigger):
 		return usageErr("link: %s takes no trigger", l.Type)
 	case l.Trigger != "" && !store.ValidTrigger(l.Trigger):
 		return usageErr("link: trigger must be one word")
-	case step && l.Type != "covers" && l.Type != e.p.DeliveryLink:
+	case step && !lt.Takes(preset.ValueStep):
 		return usageErr("link: %s takes no step", l.Type)
 	case l.Step != "" && !store.ValidRank(l.Step):
 		return usageErr("link: step %q must use digits and lowercase letters", l.Step)

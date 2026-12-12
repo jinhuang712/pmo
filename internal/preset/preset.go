@@ -82,7 +82,19 @@ type LinkType struct {
 	From    []string
 	To      []string // empty means any kind
 	ToNot   []string // kinds it may not end at
+	// Values are the keys of the values that a link of this type may carry.
+	Values []string
 }
+
+// The keys of the values that a link may carry.
+const (
+	ValueResult  = "result"
+	ValueTrigger = "trigger"
+	ValueStep    = "step"
+)
+
+// Takes reports whether a link of the type may carry the value.
+func (l LinkType) Takes(key string) bool { return slices.Contains(l.Values, key) }
 
 // Part is one kind of item that a doc shows. A doc with one part has no heading for it.
 type Part struct {
@@ -178,20 +190,20 @@ var V1 = &Preset{
 	Results:      []string{"met", "missed"},
 	FileRoles:    []string{"prototype", "built", "exploration"},
 	LinkTypes: []LinkType{
-		{Name: "delivers", Inverse: "delivered-by", From: []string{"checkpoint"}, ToNot: []string{"module", "doc", "section"}},
+		{Name: "delivers", Inverse: "delivered-by", From: []string{"checkpoint"}, ToNot: []string{"module", "doc", "section"}, Values: []string{ValueStep}},
 		{Name: "ships", Inverse: "shipped-by", From: []string{"release"}, ToNot: []string{"module", "doc", "section"}},
 		{Name: "blocks", Inverse: "blocked-by"},
 		{Name: "shapes", Inverse: "shaped-by", From: []string{"decision"}},
 		{Name: "replaces", Inverse: "replaced-by", From: []string{"decision", "design"}, To: []string{"decision", "design"}},
 		{Name: "draws", Inverse: "drawn-by", From: []string{"screen"}, To: []string{"feature", "story"}},
-		{Name: "must-pass", Inverse: "must-pass-for", From: []string{"feature", "issue", "bug", "task", "screen", "story", "checkpoint", "milestone", "release"}, To: []string{"eval", "taskset"}},
+		{Name: "must-pass", Inverse: "must-pass-for", From: []string{"feature", "issue", "bug", "task", "screen", "story", "checkpoint", "milestone", "release"}, To: []string{"eval", "taskset"}, Values: []string{ValueResult}},
 		{Name: "watches", Inverse: "watched-by", From: []string{"feature", "issue", "bug", "task", "screen", "story", "checkpoint", "milestone", "release"}, To: []string{"eval", "taskset"}},
 		{Name: "waits-for", Inverse: "awaited-by", From: []string{"checkpoint", "milestone", "release"}, To: []string{"checkpoint", "milestone", "release"}},
 		{Name: "checks", Inverse: "checked-by", From: []string{"eval"}},
 		{Name: "serves", Inverse: "runs-on", From: []string{"taskset"}, To: []string{"eval"}},
 		{Name: "relates", Inverse: "relates"},
-		{Name: "covers", Inverse: "covered-by", From: []string{"story"}, To: []string{"feature", "screen", "objective"}},
-		{Name: "leads-to", Inverse: "reached-from", From: []string{"screen"}, To: []string{"screen"}},
+		{Name: "covers", Inverse: "covered-by", From: []string{"story"}, To: []string{"feature", "screen", "objective"}, Values: []string{ValueStep}},
+		{Name: "leads-to", Inverse: "reached-from", From: []string{"screen"}, To: []string{"screen"}, Values: []string{ValueTrigger}},
 		{Name: "used-in", Inverse: "uses", From: []string{"screen"}, To: []string{"screen"}},
 	},
 	DeliveryLink: "delivers",

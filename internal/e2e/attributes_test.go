@@ -115,7 +115,7 @@ func TestValuesOfTheAttributesAreChecked(t *testing.T) {
 		{[]string{"list", "--class", "great"}, "class"},
 		{[]string{"list", "--effort", "huge"}, "effort"},
 	} {
-		if r := p.pmo(c.args...); r.code != 1 || !strings.Contains(r.err, c.want) || r.out != "" {
+		if r := p.pmo(c.args...); r.code != 1 || !strings.Contains(r.err, c.want) || !failedOnly(r.out, c.want) {
 			t.Errorf("%v: exit %d %q, want a failure mentioning %q", c.args, r.code, r.err, c.want)
 		}
 	}

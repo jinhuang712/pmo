@@ -270,8 +270,8 @@ func TestPresetRefusals(t *testing.T) {
 		if r.code != 1 || !strings.Contains(r.err, c.want) {
 			t.Errorf("%s: exit %d, stderr %q, want exit 1 mentioning %q", c.what, r.code, r.err, c.want)
 		}
-		if r.out != "" {
-			t.Errorf("%s: stdout must stay empty, got %q", c.what, r.out)
+		if !failedOnly(r.out, c.want) {
+			t.Errorf("%s: stdout must hold only the failure, got %q", c.what, r.out)
 		}
 	}
 	// depth: a feature may reach 3 levels, not 4

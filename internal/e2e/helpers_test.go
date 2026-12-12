@@ -83,6 +83,13 @@ func moduleRoot() (string, error) {
 	}
 }
 
+// failedOnly reports whether stdout is the one line that says a command failed, and nothing else, and whether the line
+// gives the cause.
+func failedOnly(out, cause string) bool {
+	return strings.HasPrefix(out, "pmo: failed: ") && strings.Count(out, "\n") == 1 && strings.HasSuffix(out, "\n") &&
+		strings.Contains(out, cause)
+}
+
 // result is what one run of a program gave.
 type result struct {
 	out, err string

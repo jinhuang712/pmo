@@ -127,7 +127,8 @@ func TestBatchThatFailsWritesNothingAndNamesTheLine(t *testing.T) {
 	}
 	lines[16] = "set no-such-item title=x" // line 17 of the batch
 	r := p.pmoIn(strings.Join(lines, "\n")+"\n", "batch")
-	if r.code != 1 || !strings.Contains(r.err, "line 17:") || !strings.Contains(r.err, "no item has the ID") || r.out != "" {
+	if r.code != 1 || !strings.Contains(r.err, "line 17:") || !strings.Contains(r.err, "no item has the ID") ||
+		r.out != "pmo: failed: line 17: no item has the ID \"no-such-item\"\n" {
 		t.Fatalf("exit %d, stdout %q, stderr %q", r.code, r.out, r.err)
 	}
 	if p.storeText() != stored || p.read("UIUX.md") != screens {

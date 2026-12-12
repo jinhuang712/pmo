@@ -34,7 +34,7 @@ func TestIDThatCannotBeMadeOrIsTakenFailsAndNamesTheHolder(t *testing.T) {
 	count := func() int { return strings.Count(p.pmoOK("list"), "\n") }
 	for _, title := range []string{"文", "2nd pass", "A", "!!!"} {
 		r := p.pmo("add", "task", title)
-		if r.code != 1 || !strings.Contains(r.err, "--id") || r.out != "" {
+		if r.code != 1 || !strings.Contains(r.err, "--id") || !failedOnly(r.out, "pass --id <id>") {
 			t.Errorf("title %q: exit %d, stdout %q, stderr %q", title, r.code, r.out, r.err)
 		}
 	}
@@ -228,7 +228,7 @@ func TestRenameForgetBackAndRefusals(t *testing.T) {
 		{[]string{"rename", "nothing-here", "fine-name"}, "no item has the ID"},
 	} {
 		r := fx.pmo(c.args...)
-		if r.code != 1 || !strings.Contains(r.err, c.want) || r.out != "" {
+		if r.code != 1 || !strings.Contains(r.err, c.want) || !failedOnly(r.out, c.want) {
 			t.Errorf("%v: exit %d %q, want a failure mentioning %q", c.args, r.code, r.err, c.want)
 		}
 	}

@@ -109,14 +109,14 @@ func TestCheckWithIDsOrderDuplicatesAndErrors(t *testing.T) {
 	if r.code != 4 || r.out != "ready-one  ready\nheld-up  blocked-by  stopper  Stopper\n" {
 		t.Errorf("order and duplicates: %+v", r)
 	}
-	if r := p.pmo("check", "no-such-item"); r.code != 1 || r.out != "" {
+	if r := p.pmo("check", "no-such-item"); r.code != 1 || !failedOnly(r.out, `no item has the ID "no-such-item"`) {
 		t.Errorf("unknown ID (exit 1 as everywhere): %+v", r)
 	}
-	if r := p.pmo("check", "ready-one", "no-such-item"); r.code != 1 || r.out != "" {
+	if r := p.pmo("check", "ready-one", "no-such-item"); r.code != 1 || !failedOnly(r.out, `no item has the ID "no-such-item"`) {
 		t.Errorf("unknown ID among others must print nothing: %+v", r)
 	}
 	p.pmoOK("add", "design", "A rule", "--id", "a-rule")
-	if r := p.pmo("check", "a-rule"); r.code != 2 || r.out != "" || !strings.Contains(r.err, "no status") {
+	if r := p.pmo("check", "a-rule"); r.code != 2 || !failedOnly(r.out, "no status") || !strings.Contains(r.err, "no status") {
 		t.Errorf("kind without status: %+v", r)
 	}
 	// With no ID the command is the audit it was.

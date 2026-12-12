@@ -293,7 +293,7 @@ func TestSkillsRefusesWhatItDoesNotKnow(t *testing.T) {
 		{"skills", "--dry-run"},
 		{"skills", "--force"},
 	} {
-		if r := m.pmo(c...); r.code != 2 || r.out != "" {
+		if r := m.pmo(c...); r.code != 2 || !failedOnly(r.out, "skills: ") {
 			t.Errorf("%v: exit %d %q %q", c, r.code, r.out, r.err)
 		}
 	}

@@ -118,7 +118,8 @@ func TestTheFlagIsReadOnlyWhereItIsAFlag(t *testing.T) {
 	wantFailure(t, p.pmo("show", "zzz", "--json=true"), 1, "not-found")
 }
 
-// Without --json the text of a failure lists the items that are close, and only those, and says the cause last.
+// Without --json the text of a failure lists the items that are close, and only those, and says the cause last. stdout
+// says in one line that the command failed and why.
 func TestTheTextOfAFailureWithoutTheFlag(t *testing.T) {
 	t.Parallel()
 	p := jsonProject(t)
@@ -126,24 +127,85 @@ func TestTheTextOfAFailureWithoutTheFlag(t *testing.T) {
 		args []string
 		code int
 		err  string
+		out  string
 	}{
-		{[]string{"show", "zzz"}, 1, "pmo: no item has the ID \"zzz\"\n"},
-		{[]string{"show", "alpah"}, 1, "pmo: close to \"alpah\":\n  alpha  1  Alpha\nno item has the ID \"alpah\"\n"},
-		{[]string{"show", "al"}, 1, "pmo: close to \"al\":\n  alpha  1  Alpha\n  alpine  2  Alpine\n\"al\" fits several items; give more of the ID\n"},
-		{[]string{"link", "alpha", "delivers", "alpine"}, 1, "pmo: refused: alpha: link delivers alpine: delivers links may start only at: checkpoint\n"},
-		{[]string{"show", "--nosuchflag"}, 2, "pmo: show: unknown flag --nosuchflag\n"},
-		{[]string{"nosuchcommand"}, 2, "pmo: unknown command \"nosuchcommand\"; run `pmo help`\n"},
+		{[]string{"show", "zzz"}, 1, "pmo: no item has the ID \"zzz\"\n", "pmo: failed: no item has the ID \"zzz\"\n"},
+		{
+			[]string{"show", "alpah"},
+			1, "pmo: close to \"alpah\":\n  alpha  1  Alpha\nno item has the ID \"alpah\"\n",
+			"pmo: failed: no item has the ID \"alpah\"\n",
+		},
+		{
+			[]string{"show", "al"},
+			1, "pmo: close to \"al\":\n  alpha  1  Alpha\n  alpine  2  Alpine\n\"al\" fits several items; give more of the ID\n",
+			"pmo: failed: \"al\" fits several items; give more of the ID\n",
+		},
+		{
+			[]string{"link", "alpha", "delivers", "alpine"},
+			1, "pmo: refused: alpha: link delivers alpine: delivers links may start only at: checkpoint\n",
+			"pmo: failed: refused: alpha: link delivers alpine: delivers links may start only at: checkpoint\n",
+		},
+		{[]string{"show", "--nosuchflag"}, 2, "pmo: show: unknown flag --nosuchflag\n", "pmo: failed: show: unknown flag --nosuchflag\n"},
+		{
+			[]string{"nosuchcommand"},
+			2, "pmo: unknown command \"nosuchcommand\"; run `pmo help`\n",
+			"pmo: failed: unknown command \"nosuchcommand\"; run `pmo help`\n",
+		},
 	} {
-		if r := p.pmo(c.args...); r.code != c.code || r.err != c.err || r.out != "" {
-			t.Errorf("pmo %v: %+v, want exit %d and %q", c.args, r, c.code, c.err)
+		if r := p.pmo(c.args...); r.code != c.code || r.err != c.err || r.out != c.out {
+			t.Errorf("pmo %v: %+v, want exit %d, stderr %q and stdout %q", c.args, r, c.code, c.err, c.out)
 		}
 	}
 	checkBodyRefFailure(t, p)
-	if r := p.pmo(); r.code != 2 || !strings.HasPrefix(r.err, "usage: pmo ") {
+	if r := p.pmo(); r.code != 2 || !strings.HasPrefix(r.err, "usage: pmo ") || r.out != "pmo: failed: no command given; run `pmo help`\n" {
 		t.Errorf("pmo with no command: %+v", r)
 	}
-	if r := p.pmoIn("set alpha bogus\n", "batch"); r.code != 2 || r.err != "pmo: line 1: set: expected <field>=<value>, found \"bogus\"\n" {
+	if r := p.pmoIn("set alpha bogus\n", "batch"); r.code != 2 || r.err != "pmo: line 1: set: expected <field>=<value>, found \"bogus\"\n" ||
+		r.out != "pmo: failed: line 1: set: expected <field>=<value>, found \"bogus\"\n" {
 		t.Errorf("batch: %+v", r)
+	}
+}
+
+// A failure says why on stdout too, for an agent that throws stderr away: one line, however many lines stderr has. With
+// --json stdout stays empty, since a script reads it, and stderr is the one line of JSON.
+func TestAFailureSaysWhyOnStdout(t *testing.T) {
+	t.Parallel()
+	p := jsonProject(t)
+	p.add("doc", "First", "--path", "docs/first.md")
+	before := p.storeText()
+	for _, c := range []struct {
+		what  string
+		args  []string
+		code  int
+		out   string
+		jcode string
+	}{
+		{"a usage error", []string{"set", "alpha"}, 2, "pmo: failed: set: nothing to change; give <field>=<value> or --body\n", "usage"},
+		{
+			"a refused write of two rules",
+			[]string{"add", "doc", "Second", "--path", "docs/first.md"},
+			1,
+			"pmo: failed: refused: first: path docs/first.md is held by first, second; refused: second: path docs/first.md is held by first, second\n", "refused",
+		},
+		{
+			"a value ruled out, in a dry run",
+			[]string{"set", "alpha", "status=bogus", "--dry-run"},
+			1,
+			"pmo: failed: status \"bogus\" is not one of: idea, agreed, specced, building, claimed, on-hold, halted, verified, not-planned, archived\n", "failed",
+		},
+	} {
+		if r := p.pmo(c.args...); r.code != c.code || r.out != c.out {
+			t.Errorf("%s: exit %d, stdout %q, want exit %d and %q", c.what, r.code, r.out, c.code, c.out)
+		}
+		wantFailure(t, p.pmo(append(c.args, "--json")...), c.code, c.jcode)
+	}
+	r := p.pmoIn("add task One --id one\nset alpha status=bogus\n", "batch")
+	if r.code != 1 || r.out != "pmo: failed: line 2: status \"bogus\" is not one of: idea, agreed, specced, building, claimed, on-hold, halted, verified, not-planned, archived\n" {
+		t.Errorf("a batch whose second line fails: exit %d, stdout %q, stderr %q", r.code, r.out, r.err)
+	}
+	wantFailure(t, p.pmoIn("add task One --id one\nset alpha status=bogus\n", "batch", "--json"), 1, "failed")
+	if p.storeText() != before {
+		t.Error("a failure wrote the store")
 	}
 }
 

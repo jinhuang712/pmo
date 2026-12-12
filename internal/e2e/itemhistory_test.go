@@ -118,7 +118,7 @@ func TestHistoryFollowsRenamesAndTheWorkingTree(t *testing.T) {
 	if !strings.HasPrefix(got, "1970-01-04  #  removed\n") {
 		t.Errorf("a removed item:\n%s", got)
 	}
-	if r := p.pmo("history", "never-was"); r.code != 1 || r.out != "" {
+	if r := p.pmo("history", "never-was"); r.code != 1 || !failedOnly(r.out, "never-was") {
 		t.Errorf("an ID no item had: exit %d\n%s%s", r.code, r.out, r.err)
 	}
 }
@@ -174,7 +174,7 @@ func TestHistoryWithoutCommitsAndOutsideGit(t *testing.T) {
 	run(dir, "", pmoBin, "add", "feature", "One")
 	for _, args := range [][]string{{"history", "one"}, {"diff"}} {
 		r := run(dir, "", pmoBin, args...)
-		if r.code != 1 || r.out != "" || !strings.Contains(r.err, "not in a git repository") {
+		if r.code != 1 || !failedOnly(r.out, "not in a git repository") || !strings.Contains(r.err, "not in a git repository") {
 			t.Errorf("%v outside git: exit %d\n%s%s", args, r.code, r.out, r.err)
 		}
 	}
@@ -212,7 +212,7 @@ func TestDiffBetweenCommitsAndTheWorkingTree(t *testing.T) {
 	if len(lines) != 2 || lines[1]["id"] != "three" || lines[1]["kind"] != "issue" || lines[1]["field"] != "item" || lines[1]["from"] != "three" {
 		t.Errorf("--json: %v", lines)
 	}
-	if r := p.pmo("diff", "no-such-ref"); r.code != 1 || r.out != "" || !strings.Contains(r.err, "no-such-ref") {
+	if r := p.pmo("diff", "no-such-ref"); r.code != 1 || !failedOnly(r.out, "no-such-ref") || !strings.Contains(r.err, "no-such-ref") {
 		t.Errorf("an unknown ref: exit %d\n%s%s", r.code, r.out, r.err)
 	}
 }

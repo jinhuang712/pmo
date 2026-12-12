@@ -30,9 +30,9 @@ func TestShowSeveral(t *testing.T) {
 	if got := p.pmoOK("--quiet", "show", "alpha-thing", "alpha", "alpha-thing"); got != one("alpha-thing") {
 		t.Errorf("duplicates:\n%s", got)
 	}
-	// a failing ID prints nothing
+	// a failing ID prints none of the items, only the failure
 	r := p.pmo("--quiet", "show", "alpha-thing", "no-such-item", "gamma-thing")
-	if r.code != 1 || r.out != "" || !strings.Contains(r.err, "no-such-item") {
+	if r.code != 1 || !failedOnly(r.out, "no-such-item") || !strings.Contains(r.err, "no-such-item") {
 		t.Errorf("failing ID: exit %d out %q err %q", r.code, r.out, r.err)
 	}
 	if r := p.pmo("--quiet", "show"); r.code != 2 {
@@ -99,7 +99,7 @@ func TestListLimit(t *testing.T) {
 		t.Errorf("count json: out %q", r.out)
 	}
 	for _, n := range []string{"0", "-1", "x", "1.5", ""} {
-		if r := p.pmo("list", "--limit", n); n != "" && (r.code != 2 || r.out != "") {
+		if r := p.pmo("list", "--limit", n); n != "" && (r.code != 2 || !failedOnly(r.out, "--limit takes a number")) {
 			t.Errorf("list --limit %q: exit %d out %q", n, r.code, r.out)
 		}
 	}
@@ -153,7 +153,7 @@ func TestSelect(t *testing.T) {
 		t.Errorf("unknown key: exit %d out %q err %q", r.code, r.out, r.err)
 	}
 	// without --json it is a usage error
-	if r := p.pmo("--quiet", "list", "--select", "id"); r.code != 2 || r.out != "" || !strings.Contains(r.err, "--json") {
+	if r := p.pmo("--quiet", "list", "--select", "id"); r.code != 2 || !failedOnly(r.out, "--json") || !strings.Contains(r.err, "--json") {
 		t.Errorf("no --json: exit %d out %q err %q", r.code, r.out, r.err)
 	}
 	// an empty result prints as it is, even with a key that nothing has

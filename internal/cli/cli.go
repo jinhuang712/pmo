@@ -32,7 +32,8 @@ type Env struct {
 	Dir string
 }
 
-// exitError ends a command with a code. A quiet one has printed its own report.
+// exitError ends a command with a code. A quiet one has printed its own report on stderr, and one with a message
+// still says it on stdout as a failure does.
 type exitError struct {
 	code  int
 	msg   string
@@ -227,11 +228,16 @@ const stdoutBuffer = 64 * 1024
 
 // Run runs pmo with the arguments after the program name and returns the exit code.
 func Run(args []string, env Env) int {
-	out := bufio.NewWriterSize(env.Stdout, stdoutBuffer)
+	out := &stdoutTail{w: bufio.NewWriterSize(env.Stdout, stdoutBuffer), last: '\n'}
 	env.Stdout = out
-	defer func() { _ = out.Flush() }()
+	defer func() { _ = out.w.Flush() }()
 	a := &app{env: env, p: engine.New(engine.Options{}).Preset(), json: wantsJSON(args), refs: &engine.Refs{Hidden: hasFlag(args, noIDsFlag)}}
-	err := a.dispatch(args)
+	return a.end(a.dispatch(args), out)
+}
+
+// end says how a command ended and gives its exit code. A failure is said on stderr and, without --json, on one
+// last line of stdout too, so that an agent that throws stderr away still sees that the command failed and why.
+func (a *app) end(err error, out *stdoutTail) int {
 	var ee *exitError
 	var asked *helpAsked
 	switch {
@@ -241,12 +247,16 @@ func Run(args []string, env Env) int {
 		a.printf("%s", asked.text)
 		return ExitOK
 	case errors.As(err, &ee) && ee.quiet:
+		if ee.msg != "" && !a.json {
+			sayFailed(out, err)
+		}
 		return ee.code
 	}
 	if a.json {
-		return printJSONFailure(env.Stderr, err)
+		return printJSONFailure(a.env.Stderr, err)
 	}
-	return printTextFailure(env.Stderr, err)
+	sayFailed(out, err)
+	return printTextFailure(a.env.Stderr, err)
 }
 
 // exitOf is the exit code of an error and the message that says it. A change that the rules of the preset refuse
@@ -279,7 +289,7 @@ func (a *app) noCommand() error {
 		return usageErr("no command given; run `pmo help`")
 	}
 	a.usage(a.env.Stderr)
-	return &exitError{code: ExitUsage, quiet: true}
+	return &exitError{code: ExitUsage, msg: "no command given; run `pmo help`", quiet: true}
 }
 
 func (a *app) dispatch(args []string) error {

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bufio"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -93,6 +94,43 @@ func describe(err error) jsonError {
 		out.Refused = append(out.Refused, refusedRule(r))
 	}
 	return out
+}
+
+// failedPrefix starts the line on stdout that says a command failed.
+const failedPrefix = "pmo: failed: "
+
+// stdoutTail is stdout, which keeps the last byte written, so that the line of a failure starts on a line of its own
+// after a result that a command printed in part.
+type stdoutTail struct {
+	w    *bufio.Writer
+	last byte
+}
+
+func (t *stdoutTail) Write(p []byte) (int, error) {
+	if len(p) > 0 {
+		t.last = p[len(p)-1]
+	}
+	return t.w.Write(p)
+}
+
+// sayFailed writes the line on stdout that says a command failed and why: the cause as the error says it last, with
+// the line of a batch that failed, on one line however long it is. It comes after anything the command printed.
+func sayFailed(out *stdoutTail, err error) {
+	d := describe(err)
+	cause := lastLine(d.Message)
+	if d.Line > 0 {
+		cause = fmt.Sprintf("line %d: %s", d.Line, cause)
+	}
+	if out.last != '\n' {
+		fmt.Fprintln(out)
+	}
+	fmt.Fprintf(out, "%s%s\n", failedPrefix, cause)
+}
+
+// lastLine is the last line of a message that is not blank, without the "pmo: " that starts a line on stderr.
+func lastLine(msg string) string {
+	lines := strings.Split(strings.TrimRight(msg, "\n "), "\n")
+	return strings.TrimPrefix(strings.TrimSpace(lines[len(lines)-1]), "pmo: ")
 }
 
 // printTextFailure says a failure on stderr as the lines "pmo: <message>", and returns the exit code.

@@ -279,7 +279,7 @@ func TestPathsAreRefusedWhenTheyCollideOrAreNotPaths(t *testing.T) {
 		{"set path to a preset doc", []string{"set", "app", "path=ROADMAP.md"}, "where a doc of the preset is written"},
 	} {
 		r := p.pmo(c.args...)
-		if r.code != 1 || !strings.Contains(r.err, c.want) || r.out != "" {
+		if r.code != 1 || !strings.Contains(r.err, c.want) || !failedOnly(r.out, c.want) {
 			t.Errorf("%s: exit %d, stdout %q, stderr %q, want a refusal mentioning %q", c.what, r.code, r.out, r.err, c.want)
 		}
 	}

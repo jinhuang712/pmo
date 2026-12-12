@@ -54,11 +54,11 @@ func (c *call) runPlan(plan planner) error {
 		if err := c.printJSON(v); err != nil {
 			return err
 		}
-		c.emitStepHint(s.change, applied.Results[0], applied)
-		return nil
+	} else {
+		c.printf("%s", text)
 	}
-	c.printf("%s", text)
 	c.emitStepHint(s.change, applied.Results[0], applied)
+	c.sayDryRun()
 	return nil
 }
 
@@ -78,6 +78,9 @@ func (c *call) sayApplied(a engine.Applied) {
 // sayPlanDocsRemoved names the docs of the plan that an older pmo wrote and that a write has removed, so that
 // a person who finds a file gone knows why.
 func (c *call) sayPlanDocsRemoved(files []string) {
+	if c.dry {
+		return // nothing was removed
+	}
 	for _, f := range files {
 		fmt.Fprintf(c.env.Stderr, "pmo: removed %s, a doc of the plan, which pmo no longer writes\n", f)
 	}

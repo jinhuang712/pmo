@@ -255,16 +255,19 @@ func (s *session) mutate(mu mutation) (*index.Index, error) {
 	}
 	var after *index.Index
 	var prev []string
-	err = store.Update(path, func(m *store.Model) error {
+	fn := func(m *store.Model) error {
 		var err error
 		after, prev, err = e.applyMutation(path, m, mu)
 		return err
-	}, func(*store.Model) error {
-		results, err := e.syncDocs(path, after, prev, syncWrite) // the docs follow the store, under the same lock
+	}
+	saved := func(*store.Model) error {
+		results, err := e.syncDocs(path, after, prev, e.syncModeOf()) // the docs follow the store, under the same lock
+		results = e.preview.settled(results)
 		s.applied.RemovedPlanDocs = e.planDocsRemoved(after, results)
 		s.applied.HasOpenCheckpoint = hasOpenCheckpoint(after, e.p)
 		return errors.Join(err, s.finishHintMeta(after))
-	})
+	}
+	err = e.updateStore(path, fn, saved)
 	var pe *store.ParseError
 	if errors.As(err, &pe) || errors.Is(err, store.ErrVersion) || os.IsNotExist(err) {
 		return nil, fail("%w", err)

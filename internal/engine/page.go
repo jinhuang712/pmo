@@ -125,6 +125,9 @@ const freshTries = 3
 // page and never runs pmo, so every run looks after it. It writes only a page that WritePage has made before.
 // It says nothing and fails never: the next run tries again.
 func (e *Engine) KeepPage() {
+	if e.preview != nil {
+		return // a preview writes nothing, and the page is a file
+	}
 	path, err := e.storePath()
 	if err != nil {
 		return

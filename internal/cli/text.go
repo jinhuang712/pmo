@@ -37,7 +37,9 @@ func (c *call) replace() error {
 		return err
 	}
 	if c.json {
-		return c.printJSON(done)
+		err = c.printJSON(done)
+		c.sayDryRun()
+		return err
 	}
 	settings := "the settings are the same"
 	if done.Settings {
@@ -45,5 +47,6 @@ func (c *call) replace() error {
 	}
 	c.printf("replaced the content of project.pmo with %s: %d added, %d changed, %d removed; %s\n",
 		done.File, done.Added, done.Changed, done.Removed, settings)
+	c.sayDryRun()
 	return nil
 }

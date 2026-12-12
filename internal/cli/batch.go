@@ -59,6 +59,7 @@ func (c *call) batch() error {
 		return err
 	}
 	c.emitBatchHints(steps, applied)
+	c.sayDryRun()
 	return nil
 }
 

@@ -21,6 +21,7 @@ Status: ✅ built · ⬜ planned.
 - The store is in text form or packed, and every command reads either: the first bytes of the file say which. A store is written in the form it has, and only `pmo upgrade` packs it. A packed store is written on the file it was read from, so the bytes of its base stay. A packed file that is damaged is refused, and the error names the part, such as `pmo: /work/project.pmo: pack: segment 0: checksum does not match`.
 - A command that changes the store writes the docs again in the same step, as `pmo render` does. The docs in the working tree then always match the store, and nobody has to remember to render. Only git can make them differ, by a merge or a checkout. A doc of the plan that an older pmo wrote, or that the project no longer asks for, is removed in the same step, and stderr names it.
 - A change that the preset rules out is refused, and stderr says which rule.
+- `--dry-run` previews a change. Every command that changes the store through one step takes it (`add`, `set`, `edit`, `rename`, `move`, `order`, `plan`, `link`, `unlink`, `merge`, `tag`, `untag`, `attach`, `detach`, `rm`), and so do `batch`, `import` and `replace`. The command makes every check that the real run makes, the rules of the preset included, in memory, and then writes nothing: not the store, not a doc, not `.gitattributes`, not the page, and it takes no lock. stdout is what the real run would print, in text and with `--json` (and `--select` works as usual). A failure or a refusal is reported as the real run reports it, with the same exit code and, under `--json`, the same error. When the run would succeed, stderr ends with one line, which `--quiet` does not hide: `pmo: dry run: nothing written; would write <file>, <file>`, naming `project.pmo` when its bytes would change and every doc and `.gitattributes` that the real run would write or remove, as paths from the folder of the store, or `pmo: dry run: nothing written; no file would change`. `pmo init`, `pmo upgrade`, `pmo docs` and `pmo uiux` do not take the flag, and a line of a batch does not either, since `batch --dry-run` takes it for all its lines.
 - With `--json` among the arguments (before a lone `--`), a failure that exits 1 or 2 writes its error on stderr as one line of JSON in place of the `pmo: <message>` lines; see "Exit codes". Without `--json`, stderr is plain text, as it always was.
 - pmo never writes over a file that it did not write. A change that would put a doc in the place of one is refused, and stderr names the file.
 
@@ -136,7 +137,7 @@ Any Markdown `#heading` links pointing into the imported doc or already-imported
 
 A section's ID is the doc's ID, a hyphen and the ID made from its title, cut to 40 characters. Headings with no letters or digits fall back to `<doc>-section` (and emit a note on stderr). When two sections of one doc would get the same ID, the later ones get `-2`, `-3` and so on, since an import cannot ask. It fails when the file is already a generated doc, or when the doc's ID is taken.
 
-Prints `<id>  <n> sections  <path>`.
+Prints `<id>  <n> sections  <path>`. With `--dry-run` the doc is made in memory, the file stays as it is, and stderr says that a real run would write the file, now generated, with `project.pmo`.
 
 <a id="cli-pmo-rename-id-new-id"></a>
 ### ✅ `pmo rename <id> <new-id>`
@@ -223,7 +224,7 @@ Runs several commands in one step. It reads stdin, one command a line, written a
 
 The store is locked, read and written once, and the docs are written once. When one command fails, nothing is written, and stderr gives the line number and the reason.
 
-Prints the line each command would print, in order, and deduplicates transition hints across steps to at most two `pmo: hint:` lines on stderr.
+With `--dry-run` the whole batch is made in memory and nothing is written; a line of the batch takes no `--dry-run` of its own. Prints the line each command would print, in order, and deduplicates transition hints across steps to at most two `pmo: hint:` lines on stderr.
 
 <a id="cli-pmo-rm-id"></a>
 ### ✅ `pmo rm <id>`
@@ -499,6 +500,8 @@ The line about the steps is printed only for a store of version 1, and a line `d
 
 It refuses, with exit code `1`, a store that git holds unmerged, and a store that does not read. A merge is finished first, so the upgrade is a change of its own, and a person who settles conflicts by hand never reads a file that changed under them. A store that reads but holds problems, such as a link that names no item, is upgraded: the upgrade moves the steps and makes no problem better or worse.
 
+It takes no `--dry-run`: its step in git writes the attribute lines, the merge drivers and the hooks, and a preview of those would need every one of them to be made twice.
+
 A store is upgraded only when someone runs this command, since every clone needs a pmo that reads version 2 and the packed form from then on. Every other command keeps the version and the form a store has.
 
 <a id="cli-pmo-text"></a>
@@ -527,7 +530,7 @@ replaced the content of project.pmo with store.txt: 0 added, 1 changed, 0 remove
 - The file is in text form, of version 1 or 2, or packed. A file that does not read is refused with exit code `1`, and the error names its line.
 - The store keeps its form: a packed store stays packed, and is written on the file it was read from, so a text that differs in a few items changes only those and the bytes of the base stay. The same text put back gives the same file, byte for byte.
 - The store keeps its version unless the file is newer. A text of version 1 put into a store of version 2 is upgraded on the way, as `pmo upgrade` does.
-- The change is checked against the rules of the preset like any other, and the docs are written again in the same step.
+- The change is checked against the rules of the preset like any other, and the docs are written again in the same step. With `--dry-run`, the counts are printed as for a real run, and nothing is written.
 
 `--json` prints `{"file":"store.txt","added":0,"changed":1,"removed":0,"settings":false,"form":"packed"}`.
 

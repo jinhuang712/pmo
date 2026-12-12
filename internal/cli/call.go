@@ -25,6 +25,10 @@ type call struct {
 	// inBatch is set for a command that a batch runs: stdin is the batch's, so a body cannot come from it.
 	inBatch    bool
 	inlineBody *string
+	// dry is set by --dry-run: the command makes every check of a real run and writes nothing. preview then
+	// collects the files that a real run would write or remove.
+	dry     bool
+	preview *engine.Preview
 }
 
 func envQuiet() bool {
@@ -56,6 +60,9 @@ func (c *call) flags() {
 	c.fs.BoolVar(&c.quiet, "q", c.quiet, "short for --quiet")
 	c.fs.Var(&c.selected, "select", "keep only these top-level keys of the JSON result (with --json)")
 	c.fs.StringVar(&c.dir, "C", c.dir, "start the search for project.pmo in this directory")
+	if c.takesDryRun() {
+		c.fs.BoolVar(&c.dry, "dry-run", false, "make every check of a real run, print what it would print, and write nothing")
+	}
 }
 
 // parse reads the arguments with flags and positional words in any order.
@@ -127,7 +134,10 @@ func (c *call) parseNoArgs() error {
 
 // engine is the engine that works where the command was pointed.
 func (c *call) engine() *engine.Engine {
-	return engine.New(engine.Options{Dir: c.dir, WorkDir: c.env.Dir})
+	if c.dry && c.preview == nil {
+		c.preview = &engine.Preview{}
+	}
+	return engine.New(engine.Options{Dir: c.dir, WorkDir: c.env.Dir, Preview: c.preview})
 }
 
 // readBody reads the text that --body points at: "-" is stdin and "@file" is a file.

@@ -22,6 +22,9 @@ type Options struct {
 	Dir string
 	// WorkDir is the folder that a relative file name is taken from. It is the current folder when empty.
 	WorkDir string
+	// Preview, when it is not nil, makes the engine a previewing one: every change is made in memory, checked as
+	// a real change is, and written nowhere. Preview then holds the files that a real run would write or remove.
+	Preview *Preview
 }
 
 // Engine works on the project whose store is found from Options.Dir. It finds the store again for each
@@ -30,11 +33,13 @@ type Engine struct {
 	p    *preset.Preset
 	dir  string
 	work string
+	// preview is not nil for an engine that writes nothing.
+	preview *Preview
 }
 
 // New makes an engine. It touches no file.
 func New(o Options) *Engine {
-	return &Engine{p: preset.V1, dir: o.Dir, work: o.WorkDir}
+	return &Engine{p: preset.V1, dir: o.Dir, work: o.WorkDir, preview: o.Preview}
 }
 
 // Error is a failure that the engine explains in words. A Usage error says that the request itself is wrong,

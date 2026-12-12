@@ -120,6 +120,31 @@ func Update(path string, fn func(m *Model) error, saved func(m *Model) error) er
 	return saved(m)
 }
 
+// Trial does what Update does, and writes nothing: it takes no lock, does not write the store, and says whether the
+// bytes of the store would have changed. saved runs as in Update, and gets the model as it would have been written.
+func Trial(path string, fn func(m *Model) error, saved func(m *Model) error) (changed bool, err error) {
+	old, err := os.ReadFile(filepath.Clean(path))
+	if err != nil {
+		return false, err
+	}
+	m, err := Parse(old)
+	if err != nil {
+		return false, fmt.Errorf("%s: %w", path, err)
+	}
+	if err := fn(m); err != nil {
+		return false, err
+	}
+	nu, err := m.File()
+	if err != nil {
+		return false, err
+	}
+	changed = !bytes.Equal(old, nu)
+	if saved == nil {
+		return changed, nil
+	}
+	return changed, saved(m)
+}
+
 // Lock takes an exclusive advisory lock on the sibling lock file of path.
 func Lock(path string) (unlock func(), err error) {
 	f, err := os.OpenFile(filepath.Join(filepath.Dir(path), LockName), os.O_CREATE|os.O_RDWR, lockMode)

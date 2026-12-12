@@ -30,8 +30,10 @@ func (c *call) importDoc() error {
 		fmt.Fprintf(c.env.Stderr, "pmo: note: %s: %s\n", done.Path, n)
 	}
 	if c.json {
-		return c.printJSON(map[string]any{"id": done.ID, "sections": done.Sections, "path": done.Path})
+		err = c.printJSON(map[string]any{"id": done.ID, "sections": done.Sections, "path": done.Path})
+	} else {
+		c.printf("%s  %d sections  %s\n", done.ID, done.Sections, done.Path)
 	}
-	c.printf("%s  %d sections  %s\n", done.ID, done.Sections, done.Path)
-	return nil
+	c.sayDryRun()
+	return err
 }

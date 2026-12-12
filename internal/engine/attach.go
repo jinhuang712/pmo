@@ -66,7 +66,7 @@ func (e *Engine) filesFrom(dir string) *Engine {
 	if dir == "" {
 		return e
 	}
-	return &Engine{p: e.p, dir: dir, work: e.work}
+	return &Engine{p: e.p, dir: dir, work: e.work, preview: e.preview}
 }
 
 // fileChange is what to do with each file that a change names.

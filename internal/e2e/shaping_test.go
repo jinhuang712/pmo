@@ -147,9 +147,9 @@ func TestSelect(t *testing.T) {
 	if got := p.pmoOK("--quiet", "show", "delta-thing", "alpha-thing", "--json", "--select", "summary,id"); got != `[{"id":"delta-thing"},{"summary":"first","id":"alpha-thing"}]`+"\n" {
 		t.Errorf("key that one object lacks: %s", got)
 	}
-	// an unknown key is a usage error that lists the keys there are
+	// an unknown key is a usage error that lists the keys there are; under --json the error is JSON too
 	r := p.pmo("--quiet", "list", "--json", "--select", "id,nope")
-	if r.code != 2 || r.out != "" || !strings.Contains(r.err, `"nope"`) || !strings.Contains(r.err, "title") {
+	if r.code != 2 || r.out != "" || !strings.Contains(r.err, `"code":"usage"`) || !strings.Contains(r.err, `nope`) || !strings.Contains(r.err, "title") {
 		t.Errorf("unknown key: exit %d out %q err %q", r.code, r.out, r.err)
 	}
 	// without --json it is a usage error

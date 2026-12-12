@@ -1,4 +1,4 @@
-# The seven checks of AGENTS.md. A push runs them on Linux. macOS runs only when someone starts the workflow by
+# The seven checks of AGENTS.md, and the run of the tests with -race and a random order. A push runs them on Linux. macOS runs only when someone starts the workflow by
 # hand: GitHub often has no macOS machine to give, and cancels the job after 15 minutes, which marked a good
 # commit as failed. Every change passes the seven checks on a Mac before it lands.
 name: check
@@ -29,4 +29,6 @@ jobs:
       - run: bin/pmo check
       - run: bin/pmo render --check
       - run: go test ./...
+      # -race finds a data race, and -shuffle=on runs the tests in a random order, so a test that needs another to run first fails.
+      - run: go test -race -shuffle=on ./...
       - run: PMO_E2E_PACKED=1 go test ./internal/e2e/

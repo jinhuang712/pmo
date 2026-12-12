@@ -55,6 +55,9 @@ func buildAndRun(m *testing.M) int {
 	}
 	pmoBin = filepath.Join(dir, "pmo")
 	build := exec.CommandContext(context.Background(), "go", "build", "-o", pmoBin, "./cmd/pmo")
+	if raceBuild {
+		build.Env = append(os.Environ(), "GOFLAGS=-race")
+	}
 	build.Dir = root
 	if out, err := build.CombinedOutput(); err != nil {
 		panic("go build failed: " + err.Error() + "\n" + string(out))

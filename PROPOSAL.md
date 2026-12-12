@@ -2,9 +2,9 @@
 
 # pmo — Proposal
 
-> The AI-native way of managing complex projects and builds — a project's context kept as data, with every doc generated from it.
+> The AI-native way of managing complex projects and builds. A project's context is kept as data, and every doc is written from it.
 
-For the broader thesis — why traditional agile development and scrum-master-style management break in the AI era and how humans and agents complement each other — see [PHILOSOPHY.md](PHILOSOPHY.md).
+[PHILOSOPHY.md](PHILOSOPHY.md) makes the wider case: why traditional agile development and scrum-master-style management break in the AI era, and how people and agents complement each other.
 
 ---
 
@@ -13,23 +13,23 @@ For the broader thesis — why traditional agile development and scrum-master-st
 
 You rename one feature. Its title sits in a file name, in the feature tree, in the roadmap and in every link that points at it. You or your agent spend the next ten minutes finding them all, and one is still missed.
 
-pmo keeps each fact once, as an item in one file of the repository, and writes the docs from it. For simple one-off builds, plain Markdown and chat are lighter; on complex long-running projects, structured single-source state stops **rot, misinformation, bloat, laziness, drift, hallucination, collision and opacity**.
+pmo keeps each fact once, as an item in one file of the repository, and writes the docs from it. For a simple build that is done in one go, plain Markdown and chat are lighter. On a complex project that runs for a long time, keeping each fact in one structured place stops eight ways such a project fails: **rot, misinformation, bloat, laziness, drift, hallucination, collision and opacity**.
 
 ---
 
 <a id="proposal-the-story"></a>
-## How it starts — and how it quietly breaks
+## How it starts, and how it breaks
 
 ![How informal notes and hand-kept Markdown quietly break at scale](assets/markdown-decay.svg)
 
-- **Day 1 — chat and rough notes feel enough.** Most teams start an AI-assisted build with chat windows, a `README`, and a few scratch notes — no formal roadmap, zero setup. Just like spreadsheets before structured trackers existed, it works effortlessly at small scale.
-- **Week 3 — hot-context laziness leaves silent gaps.** The build moves fast. While a session's context is hot, the agent has no immediate incentive to pause and record trade-offs, rejected paths or half-finished follow-ups. Because AI writes ten times more code and prose than a human can audit by hand, missing context goes unnoticed.
-- **Month 2 — staying informal or writing disciplined Markdown both break.** If you stay informal in chat and scratch notes, fresh sessions forget rules, repeat rejected work and claim half-tested tasks are done. If you discipline yourself with hand-kept Markdown checklists, design docs or roadmaps, renames leave broken links, copies go stale and parallel branches clash on shared files.
-- **Month 3 — the real-project breaking point.** Pushing prose tracking to scale turns documentation into a maintenance treadmill.
+- **Day 1: chat and rough notes are enough.** Most teams start an AI-assisted build with chat windows, a `README` and a few scratch notes. There is no formal roadmap and nothing to set up. Like spreadsheets before trackers existed, it works well while the project is small.
+- **Week 3: gaps open while the context is hot.** The build moves fast. While a session still holds its context, the agent has no reason to stop and write down trade-offs, rejected paths or follow-ups it left half done. AI writes ten times more code and prose than a person can check by hand, so nobody notices what is missing.
+- **Month 2: loose notes and careful Markdown both break.** If you stay with chat and scratch notes, a fresh session forgets the rules, repeats rejected work and calls half-tested tasks done. If you keep Markdown checklists, design docs or roadmaps by hand, a rename leaves broken links, copies go stale and parallel branches clash on the same files.
+- **Month 3: the breaking point of a real project.** Keeping the plan in prose at that size turns the docs into upkeep that never ends.
 
-> **Observed numbers (real repositories):** One project grew to **76 Markdown files** citing 37 IDs **219 times** with **191 cross-links**; one monorepo reached **526 Markdown files (7.3 MB)** where the feature index changed **371 times** and the roadmap **320 times** in three months copying status from file to file.
+> **Measured in real repositories:** one project grew to **76 Markdown files**, which cite 37 IDs **219 times** and link to each other **191 times**. One monorepo reached **526 Markdown files (7.3 MB)**. In three months its feature index changed **371 times** and its roadmap **320 times**, copying status from file to file.
 
-`pmo` was built for that inflection point — when chat and ad-hoc notes stop scaling, yet hand-maintaining dozens of Markdown docs turns into a full-time tax.
+pmo was built for that turning point. Chat and notes no longer scale, and keeping dozens of Markdown docs by hand has become a full-time tax.
 
 ---
 
@@ -90,9 +90,9 @@ A feature list is ordered as a tree. To see the same items by stage, by priority
 <a id="proposal-why-now"></a>
 ## Why now
 
-- **Agents now write most code and docs**: a command is as easy as an edit, so the old reason to avoid structure — people will not fill in forms — is gone.
-- **Agents forget between sessions and can call untested work done**: a project needs shared living memory (decisions, design rules, screens, proofs) in git, not a web tracker built for human hours.
-- **Models read prose well**: only what is filtered, sorted, counted or linked needs a field; everything else stays plain prose.
+- **Agents now write most code and docs**: for an agent a command is as easy as an edit. The old reason to avoid structure, that people will not fill in forms, is gone.
+- **Agents forget between sessions and can call untested work done**: a project needs a shared memory in git that stays current, with its decisions, design rules, screens and proofs. A web tracker built around human working hours does not give it.
+- **Models read prose well**: only what is filtered, sorted, counted or linked needs a field. Everything else stays plain prose.
 
 See [PHILOSOPHY.md](PHILOSOPHY.md) for the full thesis.
 
@@ -117,7 +117,7 @@ An item has an ID that never changes. Other items point at the ID. The title, th
 - **Change a thing in one place**: a rename, a reorder or a move is one command, and nothing else has to be found and fixed.
 - **Written by agents, read by both**: only agents run pmo, and a person and an agent both read, so every item has to serve an eye on the dashboard and a command that answers in a few lines.
 - **Ask and not read**: what is open, what a checkpoint delivers and what points at an item each come back from one call.
-- **One item from sudden idea to proof**: a passing thought can be caught at once for an agent to pick up later without derailing current work; the item keeps its identity across every stage, and no doc has to hand it to another.
+- **One item from sudden idea to proof**: a passing thought is caught at once, and an agent picks it up later without breaking off the work at hand. The item keeps its identity through every stage, and no doc has to hand it to another.
 - **Docs for readers outside the work**: the repo keeps readable Markdown for a visitor, a contributor and another model, so they need no tool. The plan is read on the dashboard and through pmo.
 - **Work that travels with git**: the store is one file in the repository that pmo compares and merges item by item, and anyone who clones the repo and installs pmo gets the same store.
 - **Several views of the same items**: a tree, a board by stage and a summary by product line come from the same data.
@@ -137,8 +137,8 @@ An item has an ID that never changes. Other items point at the ID. The title, th
 - **Generated docs that are edited by hand**: two places to change a fact are two sources of truth, and they drift apart.
 - **A store that callers read raw**: once scripts read the file, its format can never change, so the commands are the contract.
 - **A tool that needs looking after**: a daemon, a sync service or a cache that can break takes back the time the tool saved.
-- **A one-off migration parser**: pmo provides sharp general primitives so an agent can move any legacy layout, rather than maintaining parsers for specific hand-kept Markdown conventions.
-- **A premature abstraction layer**: pmo builds for real callers today, not for an imagined server or external SDK.
+- **A parser for one old layout**: pmo gives general commands that an agent can use to move in any old layout, and keeps no parser for one way of writing Markdown by hand.
+- **A layer for callers that do not exist**: pmo is built for the callers it has today, not for an imagined server or an outside SDK.
 
 ---
 

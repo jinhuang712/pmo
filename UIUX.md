@@ -78,7 +78,7 @@ As built:
 - What stops the work or stands still keeps its block with an edge, as [An item that stands still has a block of its own](DESIGNS.md#side-states-apart) asks: what blocks the checkpoint, the evals, what is halted or on hold, and what is put away.
 - The head of a checkpoint says how many of its items are verified, before the marks of its phase.
 
-![A long road as built: the harness of the gotato trial](design/road-tree/2-built-long-road.jpg)
+![A long road as built: a module of a trial store](design/road-tree/2-built-long-road.jpg)
 
 The owner then asked whether what blocks a checkpoint and what is on hold should not have a faint colour. Three were drawn on the built page: a wash under the block, a bar on its edge, and the line of the block alone. The owner picked C on 2026-12-10: the line that names what blocks the checkpoint, and the one that names what is halted, are red, the colour of a halt. What is on hold stays as it was, since [Colour says a stage or a priority, and nothing else](DESIGNS.md#colour-has-meaning) gives a colour only to what asks someone to act.
 
@@ -200,17 +200,17 @@ each screen as its picture, with the options that were tried behind it
 | Tried | The owner's verdict on 2026-12-11 |
 |---|---|
 | Flat card grid (`design/screens/uiux.jpg`) on 2026-12-08 | worked for simple flat screens, broke down once nested surfaces, screen flows and user stories existed |
-| Four structural options (`design/uiux-panel/options.html`) & 30-surface / 6-story Gotato Desktop trial (`design/uiux-panel/gotato-trial.html`): A collapsible cards, B1 dark high-chrome rail, B2 sticky borderless monochrome rail + gallery, C dense table | excluded Option C immediately; chose **Option B2** as cleaner, calmer and easier to scan across stories, screen layers and gaps |
+| Four structural options (`design/uiux-panel/options.html`) & 30-surface / 6-story trial of a project that uses pmo (`design/uiux-panel/screens-trial.html`): A collapsible cards, B1 dark high-chrome rail, B2 sticky borderless monochrome rail + gallery, C dense table | excluded Option C immediately; chose **Option B2** as cleaner, calmer and easier to scan across stories, screen layers and gaps |
 
-What is built (`design/uiux-panel/gotato-trial.html` archived as `prototype`, `options.html` as `exploration`, `design/screens/uiux.jpg` as `built`): simple projects keep the clean card grid, while repositories with user stories, screen layers (`screen` / `part` / `menu` / `state`), `leads-to` flows or `design-base` references switch to the sticky borderless **Option B2** left rail (`Stories`, `Layers`, `Gaps`, `Design base`) beside a layered gallery that folds child sub-screens inline. Inspecting a screen opens a 3-column Upstream / Context / Downstream navigation strip and 3-slot role-grouped files (`Built`, `Prototype`, `Exploration`) with relative new-tab links for attached HTML prototypes; inspecting a story renders a step-ordered covered-screens strip.
+What is built (`design/uiux-panel/screens-trial.html` archived as `prototype`, `options.html` as `exploration`, `design/screens/uiux.jpg` as `built`): simple projects keep the clean card grid, while repositories with user stories, screen layers (`screen` / `part` / `menu` / `state`), `leads-to` flows or `design-base` references switch to the sticky borderless **Option B2** left rail (`Stories`, `Layers`, `Gaps`, `Design base`) beside a layered gallery that folds child sub-screens inline. Inspecting a screen opens a 3-column Upstream / Context / Downstream navigation strip and 3-slot role-grouped files (`Built`, `Prototype`, `Exploration`) with relative new-tab links for attached HTML prototypes; inspecting a story renders a step-ordered covered-screens strip.
 
-**Proof**: TestDashboardOptionB2 and owner reviewed gotato-trial.html and pmo.html on 2026-12-11
+**Proof**: TestDashboardOptionB2 and owner reviewed screens-trial.html and pmo.html on 2026-12-11
 
 **Files** (3):
 
 - ![uiux.jpg](<design/screens/uiux.jpg>) (built)
-- [gotato-trial.html](<design/uiux-panel/gotato-trial.html>) (prototype)
 - [options.html](<design/uiux-panel/options.html>) (exploration)
+- [screens-trial.html](<design/uiux-panel/screens-trial.html>) (prototype)
 
 **Shaped by** (1):
 
@@ -254,7 +254,7 @@ Three options were drawn on 2026-12-08 with the goals of a real project: a list 
 
 a stage rail and foldable waves, with checkpoints shown by module or dependency step
 
-What a person sees of a project with modules, as *The project has milestones and releases, which name the checkpoints of its modules* decided it. The pictures show the trial store of gotato with three milestones that were made up for the drawing: gotato keeps none of its own yet.
+What a person sees of a project with modules, as *The project has milestones and releases, which name the checkpoints of its modules* decided it. The pictures show the trial store of a project that uses pmo, with three milestones that were made up for the drawing: that project keeps none of its own yet.
 
 The level is chosen on the top left. The first sheet drew that switch with three pages for the project:
 
@@ -282,7 +282,7 @@ As built:
 
 ## Cross-module B+ (2026-12-11)
 
-Tested on the five-module gotato store (`design/project-tree/cross-module-options.html`) and settled as B+ (`design/project-tree/cross-module-b-plus.html`), recorded in *Checkpoints can wait for each other across modules*:
+Tested on the five-module store of a project that uses pmo, drawn here with made-up names (`design/project-tree/cross-module-options.html`) and settled as B+ (`design/project-tree/cross-module-b-plus.html`), recorded in *Checkpoints can wait for each other across modules*:
 
 - **Option A** (stage line + foldable cross-module wave + module groups): kept as the structural backbone.
 - **Option B** (stage rail + cross-module sequence & dependency chips): folded into the `By sequence` toggle view and inline wait chips.
@@ -328,4 +328,4 @@ As built (B+):
 
 - ✅ The project roadmap hides the order of work across modules
 
-<!-- pmo-doc: 0.1.11 -->
+<!-- pmo-doc: 0.1.13 -->

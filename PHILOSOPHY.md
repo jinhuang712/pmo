@@ -235,7 +235,7 @@ A reliable autonomous loop does not run forever. When it reaches one of four lin
 <a id="philosophy-boundaries"></a>
 ## Hard boundaries
 
-Every refusal in [What we don't want](PROPOSAL.md#proposal-what-we-don-t-want) follows from these premises. Real projects (`gotato`, `grafical`, `broom`) sharpened them:
+Every refusal in [What we don't want](PROPOSAL.md#proposal-what-we-don-t-want) follows from these premises. Real projects that use pmo sharpened them:
 
 - **One file in git, never a server**: no accounts, no daemon, no sync cache, no SQLite blob, and no dashboard that gathers branches together. Comparing branches is git's job.
 - **A ledger of the project, never a harness**: pmo does not drive model loops, manage sandboxes or replace your coding harness. It keeps the project's state in git, with guardrails against decay, and any harness can drive it safely.
@@ -256,4 +256,4 @@ These principles anchor every other document in the repository:
 - [CLI.md](CLI.md) defines the command contract for agents, git hooks and CI.
 - [specs/FORMAT.md](specs/FORMAT.md) defines the single-file format and item-by-item merge rules that outlive every version.
 
-<!-- pmo-doc: 0.1.12 -->
+<!-- pmo-doc: 0.1.13 -->

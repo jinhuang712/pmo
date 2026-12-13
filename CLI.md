@@ -313,7 +313,7 @@ Prints one line for each item, `<id>  <number>  <status>  <priority>  <kind>  <t
 | `--kind <k>` · `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--tag <t>` | items with that value. A flag may repeat, and a comma separates several values |
 | `--in <id>` | that item's descendants. A comma separates several, and each item's are listed in the order given, an item once. `--module <id>` is the same |
 | `<kind>...` | a kind given as a word is the same as `--kind`, such as `pmo list decision`; a word that is no kind is a usage error |
-| `--checkpoint <id>` | what that checkpoint delivers, in the order of its work. An item of another module than the checkpoint has the ID of its module before its number, in the same column, such as `laid-out-for-the-cache  runtime 4.2  verified  -  feature  Laid out for the cache`, since every module numbers its items from 1; with `--no-ids` the module is named by its title |
+| `--checkpoint <id>` | what that checkpoint delivers, in the order of its work. An item of another module than the checkpoint has the ID of its module before its number, in the same column, such as `offline-drafts  sync 4.2  verified  -  feature  Offline drafts`, since every module numbers its items from 1; with `--no-ids` the module is named by its title |
 | `--unplanned` | schedulable work items that no checkpoint delivers |
 | `--open` | items with a status that are not done and not put away |
 | `--uncovered` | the `must-have` features that carry no evidence, leaving out those that are put away (`not-planned`, `archived`). Evidence is any one of: an `eval` that `checks` the item; a `must-pass` or `watches` link from the item to an `eval` or a `taskset`; a standing `taskset` that applies to the item by its `on` kind and its `scope`; a `proof` that names a test symbol or a file that exists (a proof that names none, or one that names a test or file that is missing, is none). Evidence is the item's own: a parent's evidence does not cover its children, nor the reverse. A design rule is never listed: it binds every later change and is never proven once, so it owes no evidence |
@@ -371,13 +371,13 @@ Prints the items as an outline, each line with the status mark, the number, the 
 
 ```
 step 1
-  now   🟨 models 1 Four wires live verification  1 of 5 verified  [live-wire-verification]
-  now   🟨 runtime 6 Core runtime polish  6 of 8 verified  [the-record]
+  now   🟨 sync 1 Offline edits merge cleanly  1 of 5 verified  [offline-edits-merge]
+  now   🟨 editor 6 Editor polish  6 of 8 verified  [editor-polish]
 step 2
-  next  ⬜ models 2 Multimodal and model switching  0 of 2 verified  [models-multimodal-switching]
-        ⬜ runtime 7 Live benchmarks, examples, and v0.4.0 release  1 of 2 verified  [the-0-4-0-release]
+  next  ⬜ sync 2 Attachments and the conflict view  0 of 2 verified  [attachments-and-conflicts]
+        ⬜ editor 7 Benchmarks, examples, and the 2.0 release  1 of 2 verified  [the-2-0-release]
 done
-        ✅ runtime 1 The first release, 0.2.0  13 of 13 verified  [the-first-release-0-2-0]
+        ✅ editor 1 The first release, 1.0  13 of 13 verified  [the-first-release-1-0]
 ```
 
 `--open` leaves out what is done, `--titles` and `--count` work as for the outline, and `--in`, `--for`, `--tag` and `--full` are refused, since the order is that of the whole project. With `--json` it prints an array of `{"id", "number", "module", "title", "summary", "status", "work", "step", "place"}`, where `step` is left out for a checkpoint in no step, `module` for a checkpoint of the project itself, and `work` for one that delivers nothing, and `place` is `now`, `next`, `later` or `done`.
@@ -401,10 +401,10 @@ Prints where the project stands, in a few lines for each module and for the item
 The lines come in this order:
 
 - **The current checkpoint**, which is the first open one in order with active work (`building` or `claimed`), or else the first open one in order. It shows its phase and how many of the items it delivers are verified, plus `must-pass` eval and explicit/standing taskset progress when present. When there is none, it says `no checkpoints` or `none open`. For the items under no module it then counts the checkpoints of the modules, since a project with modules keeps its road there: `no checkpoints of its own; 36 in 5 modules, 19 open`.
-- **For the items under no module of a project with modules, the road** across the modules: how many checkpoints are `building` at once, and how many of them in each module, the project's own under its name, as a fact that pmo judges against no number, and the command that lists them in one order: `road: 8 building at once: models 1, runtime 1, harness 2, desktop 3, eval 1; in one order: pmo tree checkpoint --by sequence`, or `road: none building at once; …`. With `--json` the scope has `in_modules.building`, an array of `{"module", "count"}`.
+- **For the items under no module of a project with modules, the road** across the modules: how many checkpoints are `building` at once, and how many of them in each module, the project's own under its name, as a fact that pmo judges against no number, and the command that lists them in one order: `road: 8 building at once: sync 1, editor 1, server 2, mobile 3, bench 1; in one order: pmo tree checkpoint --by sequence`, or `road: none building at once; …`. With `--json` the scope has `in_modules.building`, an array of `{"module", "count"}`.
 - **The item that comes next** in it.
 - **The next milestone** that is not cleared.
-- **For a module, its incoming work**: its items that a checkpoint of another module delivers, `incoming: 1 open · 6 done, delivered by checkpoints of other modules`, and under it each open one with the checkpoint that delivers it, named by its module, number and title: `three-layers  agreed  Three layers from the top down  by harness 10 Multi-agent orchestration [many-agents]`. An item that is put away is left out. The text shows the first 5, as for the open `P0` and `P1` items, and `--json` has `incoming` with `open`, an array of `{"id", "status", "title", "by": {"id", "module", "number", "title"}}`, and `done`, the count.
+- **For a module, its incoming work**: its items that a checkpoint of another module delivers, `incoming: 1 open · 6 done, delivered by checkpoints of other modules`, and under it each open one with the checkpoint that delivers it, named by its module, number and title: `shared-notebooks  agreed  Notebooks shared with a team  by server 10 Teams and sharing [teams-and-sharing]`. An item that is put away is left out. The text shows the first 5, as for the open `P0` and `P1` items, and `--json` has `incoming` with `open`, an array of `{"id", "status", "title", "by": {"id", "module", "number", "title"}}`, and `done`, the count.
 - **How many design rules there are**, plus available tags, scoped rule count, and `--titles` / `--tag` / `--for <path>` cues when a rule set is tagged, scoped, or larger than 12.
 - **The questions that hold up work.**
 - **A terse `attention:` count**: `halted` items and `missed` evals first, then active `building` items (excluding pure container feature groups), and `claimed` or `noted` items awaiting review (`pmo inbox`).
@@ -415,7 +415,7 @@ The lines come in this order:
 - **The open items of priority `P0` and `P1`**, one line each, the nearest on the road first.
 - **A calm `store:` line** reporting commits behind `HEAD` (`N commits behind HEAD (last updated YYYY-MM-DD)`) and/or code commits since the last tracked work-item update (`N code commits since last work-item update (last work update YYYY-MM-DD)`) whenever non-work edits (`design`, `decision`, docs) touched the store without advancing work items.
 
-The text shows the first 5 of the questions and of the open `P0` and `P1` items of each module, in their order. When it leaves any out, its last line says so: ``pmo: left out: 39 of 44 open P0/P1 of Gotato Desktop; `pmo summary --whole` prints them all``, with the command as it was run. `--whole` prints every item, and `--json` always holds them all. The text is cut at 8 KB besides, and `--page <n>` prints past it; see *Global rules*.
+The text shows the first 5 of the questions and of the open `P0` and `P1` items of each module, in their order. When it leaves any out, its last line says so: ``pmo: left out: 39 of 44 open P0/P1 of Mobile app; `pmo summary --whole` prints them all``, with the command as it was run. `--whole` prints every item, and `--json` always holds them all. The text is cut at 8 KB besides, and `--page <n>` prints past it; see *Global rules*.
 
 After the steps of the quick start in the README up to `pmo summary`, in a folder called `tides`:
 
@@ -1019,4 +1019,4 @@ Any status may follow any other. Priorities are `P0` to `P3`.
 
 A number is an item's place in its tree, such as `1.4`. Each part counts the item among the siblings of its own kind, so the first feature and the first checkpoint are both `1`. It is shown and never taken as input, since it changes when items move.
 
-<!-- pmo-doc: 0.1.12 -->
+<!-- pmo-doc: 0.1.13 -->

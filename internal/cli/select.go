@@ -32,12 +32,18 @@ func (c *call) checkSelect() error {
 
 // printJSON writes one JSON value, cut down to the keys that --select names.
 func (c *call) printJSON(v any) error {
+	return c.printJSONKnown(v, jsonKeys(reflect.TypeOf(v)))
+}
+
+// printJSONKnown writes one JSON value, cut down to the keys that --select names; known lists the keys that a value
+// of its kind can have, which --select may name though this value lacks them.
+func (c *call) printJSONKnown(v any, known []string) error {
 	out, err := json.Marshal(v)
 	if err != nil {
 		return err
 	}
 	if c.selectSet {
-		if out, err = selectKeys(out, c.selected, jsonKeys(reflect.TypeOf(v))); err != nil {
+		if out, err = selectKeys(out, c.selected, known); err != nil {
 			return err
 		}
 	}

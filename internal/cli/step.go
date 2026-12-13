@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"encoding/json"
 	"fmt"
+	"reflect"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
@@ -41,6 +43,9 @@ func (c *call) runPlan(plan planner) error {
 	if err != nil {
 		return err
 	}
+	if err := c.checkSelectFirst(s); err != nil {
+		return err
+	}
 	applied, err := c.engine().Do(s.change)
 	c.sayApplied(applied)
 	if err != nil {
@@ -58,14 +63,53 @@ func (c *call) runPlan(plan planner) error {
 	return nil
 }
 
+// checkSelectFirst refuses a --select that names no key of the result before the write is made, so that a usage
+// error leaves the store as it was and a caller who tries again does not make the change twice. It makes the change
+// once in a preview, which writes nothing, to learn the result. Where the preview fails, the real run says why.
+func (c *call) checkSelectFirst(s *step) error {
+	if !c.json || !c.selectSet || c.dry {
+		return nil
+	}
+	raw, known, ok := c.previewResult(s)
+	if !ok {
+		return nil
+	}
+	_, err := selectKeys(raw, c.selected, known)
+	return err
+}
+
+// previewResult makes the change of a step in a preview, which writes nothing, and gives its JSON result and the keys
+// that such a result can have. It says false when the preview fails.
+func (c *call) previewResult(s *step) (raw []byte, known []string, ok bool) {
+	var links engine.Links
+	pre := engine.New(engine.Options{Dir: c.dir, WorkDir: c.env.Dir, Preview: &engine.Preview{}, Version: Version, Links: &links})
+	applied, err := pre.Do(s.change)
+	if err != nil || len(applied.Results) == 0 {
+		return nil, nil, false
+	}
+	_, v, err := s.show(applied.Results[0])
+	if err != nil {
+		return nil, nil, false
+	}
+	raw, err = json.Marshal(v)
+	return raw, writeKeys(v), err == nil
+}
+
+// writeKeys gives the keys that the JSON result of a write can have: those of its value, and those of the links in
+// bodies that a write keeps and breaks, which are there only when it kept or broke one.
+func writeKeys(v any) []string {
+	return append(jsonKeys(reflect.TypeOf(v)), "kept_links", "broken_links")
+}
+
 // printResult prints what a write made, and after it the links in bodies that the write kept and broke.
 func (c *call) printResult(text string, v any, links engine.Links) error {
 	if c.json {
+		known := writeKeys(v)
 		v, err := withLinks(v, links)
 		if err != nil {
 			return err
 		}
-		return c.printJSON(v)
+		return c.printJSONKnown(v, known)
 	}
 	for _, line := range linkLines(links) {
 		text += line + "\n"

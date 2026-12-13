@@ -169,9 +169,18 @@ func mutationCommands() []command {
 		changing(changeWrite, "attach", "<id> <file>...", "hang pictures or other files on an item", planAttach),
 		changing(changeWrite, "detach", "<id> <file>...", "take files off an item", planDetach),
 		changing(changeDestroy, "rm", "<id>", "remove an item", planRm),
-		plain(changeDestroy, "batch", "", "run the commands on stdin in one step", (*call).batch),
+		plain(changeDestroy, "batch", "", "run the commands on stdin in one step", (*call).batch).withDetail(batchDetail),
 	}
 }
+
+// batchDetail shows a batch of JSON lines in a quoted here-document, where the shell changes nothing: a long text
+// with quotes, apostrophes and new lines goes in as it stands. A test runs the lines of the example.
+const batchDetail = "A line is a command without the word pmo, quoted as for a shell. With --jsonl a line is one JSON object,\n" +
+	"{\"cmd\", \"args\", \"body\"}, and in a quoted here-document it needs no shell quoting at all:\n" +
+	"  pmo batch --jsonl <<'EOF'\n" +
+	"  {\"cmd\":\"add\",\"args\":[\"issue\",\"The parser's \\\"edge\\\" case\",\"--id\",\"parser-edge\"],\"body\":\"Line one.\\n\\nIt's line two.\"}\n" +
+	"  {\"cmd\":\"set\",\"args\":[\"parser-edge\",\"summary=it's \\\"quoted\\\" and long\"]}\n" +
+	"  EOF"
 
 func queryCommands() []command {
 	return []command{

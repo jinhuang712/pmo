@@ -271,7 +271,14 @@ Runs several commands in one step. It reads stdin, one command a line, written a
 - An empty line and a line that starts with `#` are skipped.
 - The commands are those that change the store: `add`, `set`, `edit`, `move`, `order`, `plan`, `link`, `unlink`, `merge`, `tag`, `untag`, `attach`, `detach`, `rename` and `rm`.
 - A body comes from `--body @<file>`, since stdin is taken.
-- With `--jsonl`, stdin holds one JSON object per line (`{"cmd": "add", "args": [...], "body": "..."}`), letting `add` and `set` pass multiline bodies inline (and `edit` pass multiline `--old`/`--new` values in `args`) without writing temporary files.
+- With `--jsonl`, stdin holds one JSON object per line (`{"cmd": "add", "args": [...], "body": "..."}`), letting `add` and `set` pass multiline bodies inline (and `edit` pass multiline `--old`/`--new` values in `args`) without writing temporary files. In a quoted here-document a line needs no shell quoting at all, so a long text with quotes and apostrophes goes in as it stands; `pmo help batch` shows this example, and a test runs it:
+
+  ```
+  pmo batch --jsonl <<'EOF'
+  {"cmd":"add","args":["issue","The parser's \"edge\" case","--id","parser-edge"],"body":"Line one.\n\nIt's line two."}
+  {"cmd":"set","args":["parser-edge","summary=it's \"quoted\" and long"]}
+  EOF
+  ```
 - A body may name an item that a later line makes: its references are checked when the batch ends, and one that still fits no item fails the line that gave the body.
 
 The store is locked, read and written once, and the docs are written once. When one command fails, nothing is written, and stderr gives the line number and the reason.

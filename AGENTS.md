@@ -32,6 +32,7 @@ Every file in this table is written by pmo from `project.pmo`. The plan is writt
 - **Give an eval its value, its result and its proof in one command, after the run.** The proof names the run, so a reader can tell how old a result is.
 - **Check linked evals and tasksets before closing work or checkpoints.** Review every `must-pass` eval and explicit or standing `taskset` before marking an item, checkpoint or milestone `verified` — recording per-link pass results (`result=met`) after running each taskset, and keeping inherently qualitative `verdict` evals unquantified until the human signs off.
 - **Record a finding when it is found.** A bug, a gap or an idea becomes an item with `pmo add` at once, since a finding kept in a conversation is lost with it.
+- **Name no other project here.** pmo is public, and the projects that use it may not be. In the store, the docs, the tests and the designs, call one "a project that uses pmo", and tell what happened there without its name, its people, or the names of its items and modules.
 - **Change a contract in the same commit as the code.** `CLI.md` and `specs/FORMAT.md` are what users and other tools rely on, so the program must never be ahead of them. Change them with `pmo edit`, which sends only the text that changes.
 - **After a merge or a rebase, commit the docs that pmo wrote again.** git can leave a doc one step behind the store. The hooks of `pmo init` write it again and name it. Where there are no hooks, run `pmo render`, and `pmo render --check` says whether a doc is behind.
 
@@ -50,4 +51,4 @@ pmo render --check
 
 All seven must pass before work lands. The third runs the end-to-end tests again with every store packed, and `PMO_BENCH_REPO`, the path of a repository with a large store, adds the measures of speed and size. `go install ./cmd/pmo` puts the program on the `PATH`, and `pmo init` once per clone lets git merge the store with pmo. A release is made with `scripts/release.sh <version>`, which commits and tags it here and runs the seven checks and the race run in a clone that stands on the tag, as CI does, before anything is pushed; `--dry-run` tries it in a scratch clone. The release must be in the store as `v<x>` with dots as dashes, and the review of the docs linked to it as met, since a person or an agent does that review.
 
-<!-- pmo-doc: 0.1.11 -->
+<!-- pmo-doc: 0.1.13 -->

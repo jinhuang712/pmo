@@ -111,6 +111,19 @@ func (s *session) refs(x *index.Index, id, body string) (string, error) {
 	return out, nil
 }
 
+// follow keeps a body that owes its check with the item that holds it, when a change of the batch gives the item
+// another ID or merges it into another item: the body is checked where it is at the end, under the ID it has there.
+func (s *session) follow(from, to string) {
+	if s.late == nil {
+		return
+	}
+	for i := range s.late.owing {
+		if s.late.owing[i].id == from {
+			s.late.owing[i].id = to
+		}
+	}
+}
+
 // settleRefs checks the bodies that a batch took as they were, now that every change is made. A reference that
 // still fits no item fails the change that gave the body. An item that a later change removed owes nothing.
 func (s *session) settleRefs(m *store.Model, x *index.Index) error {

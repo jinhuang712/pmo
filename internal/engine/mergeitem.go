@@ -18,7 +18,7 @@ type Merged struct{ From, Into, Title string }
 
 func (mi MergeItem) guarded() bool { return true }
 
-func (mi MergeItem) apply(_ *session, m *store.Model, x *index.Index) (outcome, error) {
+func (mi MergeItem) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
 	if mi.Into == "" {
 		return nil, fail("merge requires --into <id>")
 	}
@@ -39,6 +39,7 @@ func (mi MergeItem) apply(_ *session, m *store.Model, x *index.Index) (outcome, 
 	if err := mergeItems(m, fromID, intoID); err != nil {
 		return nil, err
 	}
+	s.follow(fromID, intoID)
 	return func(after *index.Index) (any, error) {
 		r, err := rowOf(after, intoID)
 		if err != nil {

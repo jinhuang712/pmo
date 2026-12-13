@@ -18,7 +18,7 @@ type Renamed struct{ From, To, Title string }
 
 func (r Rename) guarded() bool { return true }
 
-func (r Rename) apply(_ *session, m *store.Model, x *index.Index) (outcome, error) {
+func (r Rename) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
 	from, err := x.Resolve(r.Ref)
 	if err != nil {
 		return nil, fail("%w", err)
@@ -35,6 +35,7 @@ func (r Rename) apply(_ *session, m *store.Model, x *index.Index) (outcome, erro
 		policy = forgetFormer
 	}
 	renameItem(m, from, r.To, policy)
+	s.follow(from, r.To)
 	return func(*index.Index) (any, error) { return Renamed{From: from, To: r.To, Title: title}, nil }, nil
 }
 

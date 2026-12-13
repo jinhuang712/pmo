@@ -230,6 +230,36 @@ func TestBatchBodyMayNameAnItemOfALaterLine(t *testing.T) {
 	}
 }
 
+// A body that names an item no line makes is refused at its line even when a later line renames or merges the item
+// that holds it, and nothing is written. A body whose item is renamed and whose target a later line makes is taken.
+func TestBatchFollowsABodyThroughARenameOrAMerge(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("add", "feature", "Keeper")
+	stored := p.storeText()
+	add := `{"cmd":"add","args":["feature","One","--id","one"],"body":"See [[missing-target]]."}`
+	for name, next := range map[string]string{
+		"rename":          `{"cmd":"rename","args":["one","two"]}`,
+		"rename --forget": `{"cmd":"rename","args":["--forget","one","two"]}`,
+		"merge":           `{"cmd":"merge","args":["one","--into","keeper"]}`,
+	} {
+		r := p.pmoIn(add+"\n"+next+"\n", "batch", "--jsonl")
+		if r.code != 1 || !strings.Contains(r.err, "line 1:") || !strings.Contains(r.err, "[[missing-target]]") {
+			t.Errorf("%s: exit %d, stderr %q", name, r.code, r.err)
+		}
+		if p.storeText() != stored {
+			t.Fatalf("%s: a refused batch changed the store", name)
+		}
+	}
+	ok := add + "\n" + `{"cmd":"rename","args":["one","two"]}` + "\n" + `{"cmd":"add","args":["feature","Later","--id","missing-target"]}` + "\n"
+	if r := p.pmoIn(ok, "batch", "--jsonl"); r.code != 0 {
+		t.Fatalf("exit %d\n%s", r.code, r.err)
+	}
+	if out := p.pmoOK("check"); out != "" {
+		t.Errorf("check: %s", out)
+	}
+}
+
 func TestBatchJSONLInlineBody(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)

@@ -282,7 +282,7 @@ Runs several commands in one step. It reads stdin, one command a line, written a
   {"cmd":"set","args":["parser-edge","summary=it's \"quoted\" and long"]}
   EOF
   ```
-- A body may name an item that a later line makes: its references are checked when the batch ends, and one that still fits no item fails the line that gave the body.
+- A body may name an item that a later line makes: its references are checked when the batch ends, and one that still fits no item fails the line that gave the body. The body is checked where it is then: a later line that renames its item, even with `--forget`, or merges it into another item, does not take the check away.
 
 The store is locked, read and written once, and the docs are written once. When one command fails, nothing is written, and stderr gives the line number and the reason.
 

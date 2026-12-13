@@ -90,9 +90,18 @@ The owner then asked whether what blocks a checkpoint and what is on hold should
 
 - ![roadmap.jpg](<design/screens/roadmap.jpg>)
 
-**Draws** (1):
+**Draws** (2):
 
 - ✅ The pmo dashboard
+- ⬜ See parallel checkpoints in the Project view
+
+**Relates** (1):
+
+- ⬜ Polish the desktop roadmap and details where they obscure the plan
+
+**Covered by** (1):
+
+- ⬜ Follow a wait from the project to its reason and back
 
 ---
 
@@ -137,6 +146,14 @@ The life of an item is drawn as one line. The full state machine was drawn first
 
 - ✅ The pmo dashboard
 
+**Relates** (1):
+
+- 💭 A release can show full progress and delivery with failed acceptance and unfinished work
+
+**Covered by** (1):
+
+- ⬜ Follow a wait from the project to its reason and back
+
 ---
 
 <a id="why-panels"></a>
@@ -159,9 +176,14 @@ On 2026-12-08 the owner found the first version plain beside the features and th
 
 - ![decisions.jpg](<design/screens/decisions.jpg>)
 
-**Draws** (1):
+**Draws** (2):
 
 - ✅ Decisions
+- ⬜ Find assumptions, design rules and decisions at project level
+
+**Covered by** (1):
+
+- ⬜ Follow a wait from the project to its reason and back
 
 ---
 
@@ -320,12 +342,18 @@ As built (B+):
 
 - Checkpoints can wait for each other across modules
 
-**Draws** (1):
+**Draws** (3):
 
 - ✅ The dashboard reads a project with modules one level at a time
+- ⬜ See parallel checkpoints in the Project view
+- ⬜ Find assumptions, design rules and decisions at project level
 
 **Relates** (1):
 
 - ✅ The project roadmap hides the order of work across modules
 
-<!-- pmo-doc: 0.1.13 -->
+**Covered by** (1):
+
+- ⬜ Follow a wait from the project to its reason and back
+
+<!-- pmo-doc: 0.1.16 -->

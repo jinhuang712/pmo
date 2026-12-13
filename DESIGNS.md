@@ -26,7 +26,8 @@ Designs
 │   ├── 14 What can be worked out is never stored — a stored copy of a derived fact drifts as soon as the truth moves  [derive-dont-store]
 │   ├── 15 Every field must be used by a view or a check — a field that nothing filters, sorts, counts or validates is a tax on every item  [fields-earn-their-keep]
 │   ├── 16 One item belongs to one delivering checkpoint — with one owner it is always clear where the item stands and who plans it again  [one-item-one-checkpoint]
-│   └── 17 Claimed work is not verified without proof — an agent saying work is done is a claim; a named run or review is what proves it  [claimed-is-not-verified]
+│   ├── 17 Claimed work is not verified without proof — an agent saying work is done is a claim; a named run or review is what proves it  [claimed-is-not-verified]
+│   └── 24 Derive answers from shared project facts — a new question can reuse the same definitions, scope and relations across help, queries and views  [shared-meaning-across-views]
 └── #cli
     ├── 18 A command does one whole thing and prints little — an agent pays for every line it reads, and a task that takes several commands invites mistakes  [quiet-atomic-cli]
     ├── 19 pmo reminds and never polices how people work — pmo refuses only what corrupts the store, and leaves how people and agents work to them  [remind-never-police]
@@ -248,6 +249,10 @@ a field that nothing filters, sorts, counts or validates is a tax on every item
 
 Models read prose well. Keep nuance, context and edge cases in the body, and add a field only when a command, a view or `pmo check` acts on it. Never duplicate a field as a prose line inside the body, such as writing a status or priority again in Markdown, nor a link, such as a list in the text of a checkpoint of what it delivers: its `delivers` links hold that, and `pmo check` reminds of an open checkpoint whose text names an item it delivers.
 
+**Relates** (1):
+
+- 💭 Would a project assumption benefit from an item kind of its own?
+
 ---
 
 <a id="one-item-one-checkpoint"></a>
@@ -264,9 +269,10 @@ Checkpoints stay one level (*Checkpoints have one level*), and an item is delive
 - Checkpoints have one level
 - An item is delivered by one checkpoint of the whole project
 
-**Relates** (1):
+**Relates** (2):
 
 - ✅ plan moves an item out of the other checkpoints of its module only
+- ⬜ Account for work once in a chosen scope
 
 ---
 
@@ -405,4 +411,26 @@ the hints that ship with pmo fit every project, and a taskset linked to an item 
 - A taskset can be required to pass before an item closes
 - pmo counts missing fields and requires none
 
-<!-- pmo-doc: 0.1.12 -->
+---
+
+<a id="shared-meaning-across-views"></a>
+
+## 24 Derive answers from shared project facts
+
+`shared-meaning-across-views` · #model
+
+a new question can reuse the same definitions, scope and relations across help, queries and views
+
+Give each project term one meaning. Distinguish item kind from grouping, ownership from applicability, plan order from current blockers, and recorded priority from a comparison. Keep each fact once and expose how a derived answer follows from it.
+
+Use real questions as tests. Combine the underlying rules in the engine and keep the wording of a question out of production logic. Check a different question using the same facts and the same question after one fact changes. See _Agent questions test the shared model_ and _One engine does the work, and the command only calls it_.
+
+**Shaped by** (5):
+
+- An item keeps its meaning across views
+- Project knowledge can apply to just one part of the project
+- Keep the reason for a dependency after the wait ends
+- Priority records a choice and ranking explains a comparison
+- Agent questions test the shared model
+
+<!-- pmo-doc: 0.1.16 -->

@@ -302,16 +302,22 @@ func (e *Engine) Check() (Checked, error) {
 		if out.Problems, err = x.Problems(); err != nil {
 			return err
 		}
-		out.Reminders, err = views.Reminders(x, e.p, filepath.Dir(path), func() map[string]*history.Times { return timesOf(path) })
-		if err != nil {
-			return err
-		}
-		out.Reminders = append(out.Reminders, e.conflictReminders()...)
-		out.Reminders = append(out.Reminders, e.staleDocReminders(path, x)...)
-		return nil
+		out.Reminders, err = e.reminders(path, x)
+		return err
 	})
 	out.Problems = nonNil(out.Problems)
 	return out, err
+}
+
+// reminders lists everything that check reminds of: what the items hold, the conflicts git left, and the docs that
+// are behind.
+func (e *Engine) reminders(path string, x *index.Index) ([]Reminder, error) {
+	out, err := views.Reminders(x, e.p, filepath.Dir(path), func() map[string]*history.Times { return timesOf(path) })
+	if err != nil {
+		return nil, err
+	}
+	out = append(out, e.conflictReminders()...)
+	return append(out, e.staleDocReminders(path, x)...), nil
 }
 
 // staleDocReminders reminds of the written docs that are not as the store would write them, which a merge, a

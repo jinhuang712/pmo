@@ -28,6 +28,8 @@ type Readiness struct {
 	ID    string `json:"id"`
 	Ready bool   `json:"ready"`
 	Gaps  []Gap  `json:"gaps"`
+	// Reminders are what check reminds of about the item. They take nothing from its being ready.
+	Reminders []string `json:"reminders,omitempty"`
 }
 
 // ReadinessOf says for each item what stands between it and its done status. It asks the same gates as the hints of

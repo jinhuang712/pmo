@@ -156,10 +156,15 @@ func olderWriters(by []string) string {
 }
 
 func (c *call) check() error {
+	var whole bool
 	c.flags()
+	c.fs.BoolVar(&whole, "reminders", false, "print every reminder whole on stdout, in place of the problems")
 	pos, err := c.parse()
 	if err != nil {
 		return err
+	}
+	if len(pos) > 0 && whole {
+		return usageErr("check: --reminders lists the reminders of the whole store; check <id> gives those of an item")
 	}
 	if len(pos) > 0 {
 		return c.checkReady(pos)
@@ -167,6 +172,9 @@ func (c *call) check() error {
 	found, err := c.engine().Check()
 	if err != nil {
 		return err
+	}
+	if whole {
+		return c.printReminders(found.Reminders)
 	}
 	for _, r := range found.Reminders {
 		if len(r.IDs) > 0 && !r.Files {
@@ -230,7 +238,6 @@ func (c *call) printReady(r engine.Readiness) {
 	c.refs.Mark()
 	if r.Ready {
 		c.printf("%s  ready\n", r.ID)
-		return
 	}
 	for _, g := range r.Gaps {
 		if g.Gap == engine.GapProof {
@@ -238,5 +245,8 @@ func (c *call) printReady(r engine.Readiness) {
 			continue
 		}
 		c.printf("%s  %s  %s  %s\n", r.ID, g.Gap, g.ID, g.Title)
+	}
+	for _, m := range r.Reminders {
+		c.printf("%s  reminder  -  %s\n", r.ID, m)
 	}
 }

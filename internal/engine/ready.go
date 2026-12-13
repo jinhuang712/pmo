@@ -1,6 +1,9 @@
 package engine
 
 import (
+	"slices"
+	"strings"
+
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/views"
 )
@@ -14,20 +17,42 @@ type (
 // GapProof is the gap of an item that has no proof yet.
 const GapProof = views.GapProof
 
-// Ready says for each item what stands between it and its done status, in the order given and an item once. An item
-// of a kind that has no status has no done status, and asking about it is a usage error. Nothing is read of the
-// rest of the store, so it audits nothing.
+// Ready says for each item what stands between it and its done status, in the order given and an item once, and
+// what check reminds of about it. An item of a kind that has no status has no done status, and asking about it is a
+// usage error.
 func (e *Engine) Ready(refs []string) ([]Readiness, error) {
 	var out []Readiness
-	err := e.read(func(_ string, x *index.Index) error {
+	err := e.read(func(path string, x *index.Index) error {
 		ids, err := e.readyIDs(x, refs)
 		if err != nil {
 			return err
 		}
-		out, err = views.ReadinessOf(x, e.p, ids)
+		if out, err = views.ReadinessOf(x, e.p, ids); err != nil {
+			return err
+		}
+		all, err := e.reminders(path, x)
+		for i := range out {
+			out[i].Reminders = remindersAbout(all, out[i].ID)
+		}
 		return err
 	})
 	return out, err
+}
+
+// remindersAbout gives the reminders that name an item, each in words with the other items it is about.
+func remindersAbout(all []Reminder, id string) []string {
+	var out []string
+	for _, r := range all {
+		if r.Files || !slices.Contains(r.IDs, id) {
+			continue
+		}
+		if others := r.Others[id]; len(others) > 0 {
+			out = append(out, r.Text+" ("+strings.Join(others, ", ")+")")
+			continue
+		}
+		out = append(out, r.Text)
+	}
+	return out
 }
 
 // readyIDs resolves every reference before anything is asked, so that one that fails ends the run with no answer.

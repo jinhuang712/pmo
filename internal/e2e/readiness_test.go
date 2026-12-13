@@ -2,6 +2,8 @@ package e2e
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -34,11 +36,21 @@ link cp-two waits-for cp-one
 add release "Rel" --id rel
 link rel ships cp-one
 link rel ships cp-two
+add checkpoint "Cp three" --id cp-three
+link cp-three delivers needs-eval
+link cp-three delivers needs-ts
+link cp-three delivers needs-both
+link cp-three delivers standing-feat
+link cp-three delivers held-up
 `
 
 func readyProject(t *testing.T) *project {
 	t.Helper()
 	p := newProject(t)
+	if err := os.MkdirAll(filepath.Join(p.dir, "internal", "cli"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	p.write("internal/cli/cli.go", "package cli\n") // the scope of the standing taskset, so that check reminds of nothing
 	p.pmoInOK(readinessSetup, "batch")
 	return p
 }

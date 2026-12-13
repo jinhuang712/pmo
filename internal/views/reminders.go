@@ -33,7 +33,7 @@ func (r Reminder) String() string {
 	}
 	ids, more := r.IDs, ""
 	if len(ids) > remindedIDs {
-		more = fmt.Sprintf(" and %d more", len(ids)-remindedIDs)
+		more = fmt.Sprintf(" and %d more; `pmo check --reminders` lists them all", len(ids)-remindedIDs)
 		ids = ids[:remindedIDs]
 	}
 	named := make([]string, len(ids))

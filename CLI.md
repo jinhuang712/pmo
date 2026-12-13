@@ -690,7 +690,11 @@ With no ID, lists the problems the store holds, one per line, and exits with `4`
 
 On a packed store it first reads the whole file: the checksum of every part and the fingerprint of every item. A damaged file is a failure with exit code `1`, as every command makes it, and the error names the part, such as `pmo: /work/project.pmo: pack: heads: checksum does not match`.
 
-It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:`. It breaks no rule, so it changes neither stdout nor the exit code. pmo reminds of these:
+It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:`. It breaks no rule, so it changes neither stdout nor the exit code. A reminder names its first 10 items and counts the rest, as ``pmo: reminder: verified with no proof (12): f1, f2, …, f10 and 2 more; `pmo check --reminders` lists them all``.
+
+`--reminders` prints every reminder whole on stdout, in place of the problems: a line `<text> (<n>)`, and under it each item it names, `  <id>  <title>`, with the other items it is about after it in brackets, or each file it names. It exits with `0` whatever the store holds, since a reminder breaks no rule, and `pmo check` alone gives the problems. With `--json` it prints an array of `{"text","ids","others","files"}`: `ids` holds the items named, `others` the other items that each is about, such as the checkpoints that deliver it, and `files` the files that a reminder of files names in place of `ids`. The reminders have a flag of their own and stay out of `check --json`, since a script may read a non-empty array there as a failure, and a store that only reminds is sound. It takes no ID, since `check <id>` gives the reminders of an item.
+
+pmo reminds of these:
 
 - a `feature`, `issue`, `bug`, `task` or `screen` is `verified` and has no `proof`
 - a checkpoint is `verified` and something it delivers was not at that moment. A feature that was opened again later takes nothing from it
@@ -719,7 +723,7 @@ It also reminds. A reminder is a line on stderr that starts with `pmo: reminder:
 
 The first two leave alone what has been `verified` since the first commit of the store brought it in: a project that moves to pmo brings it along. An item that a later commit added is not so, even when the store was committed empty first. Git tells them, so before that commit, and outside git, they know no past and remind of all of it.
 
-With one or more IDs it audits nothing: for each item it lists what stands between the item and its done status, `verified`. Preparing to close an item then takes one call, where it took a trial and an error. A gap is one of:
+With one or more IDs it lists no problem of the store: for each item it lists what stands between the item and its done status, `verified`, and what `pmo check` reminds of about it. Preparing to close an item then takes one call, where it took a trial and an error. A gap is one of:
 
 - `eval`: an eval that must pass for it (`must-pass`) and is not met
 - `taskset`: a taskset that must pass for it, named by a `must-pass` link or standing for its kind and scope, whose result for the item is not `met`. `eval` and `taskset` use the same test of "passed" as the hints of `pmo set`
@@ -729,9 +733,9 @@ With one or more IDs it audits nothing: for each item it lists what stands betwe
 - `waits-for`: a stop it waits for that is not `verified`
 - `proof`: it has no `proof`, and it is of a kind that `pmo check` wants a proof for once it is `verified`
 
-Each gap is a line `<id>  <gap>  <other-id>  <title of the other item>`, and the line of a missing proof is `<id>  proof  -  no proof yet`. An item with no gap prints `<id>  ready`. The items come in the order given, and one that is named twice comes once. The exit code is `0` when every item is ready and `4` when any has a gap. An ID that fits no item fails with the usual codes, and an item of a kind that has no status fails with exit code `2`. Nothing is printed when one ID fails.
+Each gap is a line `<id>  <gap>  <other-id>  <title of the other item>`, and the line of a missing proof is `<id>  proof  -  no proof yet`. An item with no gap prints `<id>  ready`. Then comes a line `<id>  reminder  -  <text>` for each reminder that names the item, with the other items it is about in brackets, such as `shared  reminder  -  delivered by more than one checkpoint (one, two)`. A reminder takes nothing from being ready. The items come in the order given, and one that is named twice comes once. The exit code is `0` when every item is ready and `4` when any has a gap. An ID that fits no item fails with the usual codes, and an item of a kind that has no status fails with exit code `2`. Nothing is printed when one ID fails.
 
-With `--json` each item is `{"id","ready","gaps":[{"gap","id","title"}]}`, the `id` and `title` of a gap being those of the other item (empty for `proof`). One ID prints one object and several print an array, as `pmo show` does.
+With `--json` each item is `{"id","ready","gaps":[{"gap","id","title"}],"reminders":["<text>"]}`, the `id` and `title` of a gap being those of the other item (empty for `proof`), and `reminders` left out when there is none. One ID prints one object and several print an array, as `pmo show` does.
 
 <a id="cli-pmo-conflicts"></a>
 ### ✅ `pmo conflicts`

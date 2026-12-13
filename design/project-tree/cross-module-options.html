@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>gotato — 跨模块 Roadmap 方案对比（A / B / C）</title>
+<title>acme-notes — 跨模块 Roadmap 方案对比（A / B / C）</title>
 <style>
 /* ---- exact pmo theme tokens ---- */
 :root {
@@ -812,7 +812,7 @@ code, kbd { font: 12px/18px var(--mono); }
     <button class="proto-btn" type="button" data-opt="C" aria-pressed="false">Option C · 阶段泳道 + 链路聚焦</button>
   </div>
   <div class="proto-seg" role="group" aria-label="数据状态切换">
-    <button class="proto-btn" type="button" data-dataset="connected" aria-pressed="true">GoTato 真实发布链 + CP 依赖</button>
+    <button class="proto-btn" type="button" data-dataset="connected" aria-pressed="true">acme-notes 示例发布链 + CP 依赖</button>
     <button class="proto-btn" type="button" data-dataset="fallback" aria-pressed="false">无跨模块里程碑兜底态</button>
   </div>
   <div class="proto-right">
@@ -889,136 +889,136 @@ code, kbd { font: 12px/18px var(--mono); }
     verified: "Verified 已验证"
   };
 
-  /* ---- Real GoTato 5-module dataset ---- */
+  /* ---- Sample 5-module dataset (Acme Notes) ---- */
   const MODULES = [
-    { id: "models", number: 1, title: "The model layer" },
-    { id: "runtime", number: 2, title: "Gotato Runtime" },
-    { id: "harness", number: 3, title: "The harness" },
-    { id: "desktop", number: 4, title: "Gotato Desktop" },
-    { id: "eval", number: 5, title: "Eval" }
+    { id: "sync", number: 1, title: "The sync engine" },
+    { id: "editor", number: 2, title: "Acme Editor" },
+    { id: "server", number: 3, title: "The server" },
+    { id: "app", number: 4, title: "Acme Notes App" },
+    { id: "bench", number: 5, title: "Bench" }
   ];
 
   const RAW_ITEMS = [
-    /* Models */
-    { id: "live-wire-verification", kind: "checkpoint", module: "models", number: 1, status: "building", phase: "implementation", done: 0, total: 4, title: "Four wires live verification", summary: "Verify Gemini, Chat Completions, commentary phase labels, and large plan requests against real providers." },
-    { id: "models-multimodal-switching", kind: "checkpoint", module: "models", number: 2, status: "agreed", phase: "planning", done: 0, total: 2, title: "Multimodal and model switching", summary: "Define image handling across model switches and detail inspection at the model layer boundary." },
+    /* Sync */
+    { id: "sync-paths-verification", kind: "checkpoint", module: "sync", number: 1, status: "building", phase: "implementation", done: 0, total: 4, title: "Four sync paths live verification", summary: "Verify offline drafts, merge on reconnect, edit-history labels, and large note imports against real accounts." },
+    { id: "attachments-and-device-switching", kind: "checkpoint", module: "sync", number: 2, status: "agreed", phase: "planning", done: 0, total: 2, title: "Attachments and device switching", summary: "Define how images and files travel when a user switches devices, and how previews load at the sync boundary." },
 
-    /* Runtime */
-    { id: "the-first-release-0-2-0", kind: "checkpoint", module: "runtime", number: 1, status: "verified", phase: "delivered", shippedBy: "v0.2.0", done: 13, total: 13, title: "The first release, 0.2.0", summary: "A library that runs on many instances, tagged 2026-10-29." },
-    { id: "what-a-compaction-takes-out-stays", kind: "checkpoint", module: "runtime", number: 2, status: "verified", phase: "delivered", shippedBy: "v0.2.0", done: 3, total: 3, title: "What a compaction takes out stays readable", summary: "Fixes from real use and a reference for everything a compaction removes." },
-    { id: "layers-a-team-can-replace", kind: "checkpoint", module: "runtime", number: 3, status: "verified", phase: "delivered", shippedBy: "v0.3.0", done: 8, total: 8, title: "Layers a team can replace", summary: "Profiles, one model description, parts and one package per layer." },
-    { id: "the-0-3-0-release", kind: "checkpoint", module: "runtime", number: 4, status: "verified", phase: "delivered", shippedBy: "v0.3.0", done: 2, total: 2, title: "The 0.3.0 release", summary: "Goals checked again, tagged 2026-11-29." },
-    { id: "light-measures", kind: "checkpoint", module: "runtime", number: 5, status: "verified", phase: "delivery", done: 1, total: 1, title: "Light measures", summary: "The model layer's three checks, a Turn as fast as in 0.2.0." },
-    { id: "the-record", kind: "checkpoint", module: "runtime", number: 6, status: "building", phase: "testing", done: 3, total: 4, note: "3 of 4 must-pass evals met", title: "Core runtime polish", summary: "Record mid-run custom events, fallback token estimation fix, soft-ceiling compaction tuning, and storage deduplication." },
-    { id: "the-0-4-0-release", kind: "checkpoint", module: "runtime", number: 7, status: "agreed", phase: "planning", done: 0, total: 2, title: "Live benchmarks, examples, and v0.4.0 release", summary: "Play remaining live goals, update guides for 0.4.0, and cut the five-library v0.4.0 release train." },
-    { id: "what-an-operator-sees", kind: "checkpoint", module: "runtime", number: 8, status: "agreed", phase: "planning", done: 1, total: 4, title: "Operator observability", summary: "External observability for multi-instance server deployments (aligned with Cloud Sessions)." },
-    { id: "runtime-post-0-4-enhancements", kind: "checkpoint", module: "runtime", number: 9, status: "agreed", phase: "planning", done: 0, total: 11, title: "Post-v0.4.0 runtime enhancements", summary: "On-demand server APIs, onboarding ergonomics, prompt-cache optimizations, and compaction evolution." },
+    /* Editor */
+    { id: "editor-first-release", kind: "checkpoint", module: "editor", number: 1, status: "verified", phase: "delivered", shippedBy: "v0.2.0", done: 13, total: 13, title: "First editor release, 0.2.0", summary: "An editor that runs in many windows, tagged 2026-10-29." },
+    { id: "what-a-merge-takes-out-stays", kind: "checkpoint", module: "editor", number: 2, status: "verified", phase: "delivered", shippedBy: "v0.2.0", done: 3, total: 3, title: "What a merge takes out stays readable", summary: "Fixes from real use and a reference for everything a conflict merge removes." },
+    { id: "blocks-a-team-can-replace", kind: "checkpoint", module: "editor", number: 3, status: "verified", phase: "delivered", shippedBy: "v0.3.0", done: 8, total: 8, title: "Blocks a team can replace", summary: "Templates, one note schema, blocks and one package per layer." },
+    { id: "shipping-0-3", kind: "checkpoint", module: "editor", number: 4, status: "verified", phase: "delivered", shippedBy: "v0.3.0", done: 2, total: 2, title: "Shipping 0.3.0", summary: "Checklist run again, tagged 2026-11-29." },
+    { id: "quick-timings", kind: "checkpoint", module: "editor", number: 5, status: "verified", phase: "delivery", done: 1, total: 1, title: "Quick timings", summary: "The sync layer's three checks, a keystroke as fast as in 0.2.0." },
+    { id: "autosave-polish", kind: "checkpoint", module: "editor", number: 6, status: "building", phase: "testing", done: 3, total: 4, note: "3 of 4 must-pass evals met", title: "Core editor polish", summary: "Record mid-edit custom events, fallback word-count fix, autosave tuning, and storage deduplication." },
+    { id: "shipping-0-4", kind: "checkpoint", module: "editor", number: 7, status: "agreed", phase: "planning", done: 0, total: 2, title: "Live trials, samples, and v0.4.0 launch", summary: "Run remaining live checks, update guides for 0.4.0, and cut the five-package v0.4.0 train." },
+    { id: "admin-dashboards", kind: "checkpoint", module: "editor", number: 8, status: "agreed", phase: "planning", done: 1, total: 4, title: "Admin observability", summary: "External observability for multi-region server deployments (aligned with Cloud Notebooks)." },
+    { id: "editor-post-0-4-enhancements", kind: "checkpoint", module: "editor", number: 9, status: "agreed", phase: "planning", done: 0, total: 11, title: "Post-v0.4.0 editor enhancements", summary: "On-demand server APIs, onboarding ergonomics, faster cold start, and table editing." },
 
-    /* Harness */
-    { id: "models-and-configuration", kind: "checkpoint", module: "harness", number: 1, status: "verified", phase: "delivery", done: 1, total: 1, title: "Models and configuration", summary: "Every wire against a real model, a first reading across models." },
-    { id: "events-and-notices", kind: "checkpoint", module: "harness", number: 2, status: "verified", phase: "delivery", done: 5, total: 5, title: "Events and notices", summary: "What happens outside the model's view, recorded and told to it." },
-    { id: "sessions-and-the-daemon", kind: "checkpoint", module: "harness", number: 3, status: "verified", phase: "delivery", done: 3, total: 3, title: "Sessions and the Daemon", summary: "A closed window and a crash; a title kept, a way back to an earlier message, a search." },
-    { id: "the-headless-command", kind: "checkpoint", module: "harness", number: 4, status: "verified", phase: "delivery", done: 1, total: 1, title: "The headless command", summary: "A Client of the Daemon, with its flags and a contract for its output." },
-    { id: "tools-checkpoint", kind: "checkpoint", module: "harness", number: 5, status: "building", phase: "implementation", done: 2, total: 14, title: "MVP polish: core tools and local loop", summary: "Finish core tool gaps (shell, scratchpad, view), compaction suggestions, model self-awareness, and context growth." },
-    { id: "upgrades-and-idle-sessions", kind: "checkpoint", module: "harness", number: 6, status: "verified", phase: "delivery", done: 2, total: 2, title: "Upgrades and idle Sessions", summary: "An upgrade in the middle of a Run; an idle Session leaves memory." },
-    { id: "named-workspaces-checkpoint", kind: "checkpoint", module: "harness", number: 7, status: "verified", phase: "delivery", done: 0, total: 0, title: "Named Workspaces", summary: "Several folders bound together, with rules, skills and plugins." },
-    { id: "the-web", kind: "checkpoint", module: "harness", number: 8, status: "verified", phase: "delivery", done: 1, total: 1, title: "The web", summary: "A search and a page read, with no setup, and a search service of one's own." },
-    { id: "mcp-servers-checkpoint", kind: "checkpoint", module: "harness", number: 9, status: "building", phase: "implementation", done: 0, total: 3, title: "Shared MCP pool and hot reload", summary: "Shared on-demand MCP pool, live MCP verification, non-blocking tool listing, and zero-restart RCU hot reload." },
-    { id: "many-agents", kind: "checkpoint", module: "harness", number: 10, status: "agreed", phase: "planning", done: 0, total: 10, title: "Multi-agent orchestration and extensions", summary: "Sub-agents, inter-session messaging, and Go hook/extension host with hot reload." },
-    { id: "servers-and-remote-sessions", kind: "checkpoint", module: "harness", number: 11, status: "agreed", phase: "planning", done: 0, total: 9, title: "Cloud Sessions and remote harness", summary: "HTTPS harness, remote Sessions for Desktop, SQLite storage, and bounded shell execution." },
-    { id: "platforms", kind: "checkpoint", module: "harness", number: 12, status: "agreed", phase: "planning", done: 0, total: 8, title: "Cross-platform, undo, and office files", summary: "Linux and Windows support, undo for agent file changes, and PDF/Word/Excel/PowerPoint tools." },
-    { id: "harness-mvp", kind: "milestone", module: "harness", status: "building", title: "Harness MVP", summary: "A harness matching the core capabilities of comparable CLI agents.", waits: [
-      { id: "models-and-configuration" }, { id: "events-and-notices" }, { id: "sessions-and-the-daemon" }, { id: "the-headless-command" }, { id: "tools-checkpoint" }
+    /* Server */
+    { id: "accounts-and-configuration", kind: "checkpoint", module: "server", number: 1, status: "verified", phase: "delivery", done: 1, total: 1, title: "Accounts and configuration", summary: "Every sign-in method against a real account, a first reading across devices." },
+    { id: "activity-and-alerts", kind: "checkpoint", module: "server", number: 2, status: "verified", phase: "delivery", done: 5, total: 5, title: "Activity and alerts", summary: "What happens while a note is closed, recorded and shown on next open." },
+    { id: "notebooks-and-sharing", kind: "checkpoint", module: "server", number: 3, status: "verified", phase: "delivery", done: 3, total: 3, title: "Notebooks and sharing", summary: "A closed laptop and a crash; a title kept, a way back to an earlier version, a search." },
+    { id: "the-export-command", kind: "checkpoint", module: "server", number: 4, status: "verified", phase: "delivery", done: 1, total: 1, title: "The export command", summary: "A client of the server, with its flags and a contract for its output." },
+    { id: "search-checkpoint", kind: "checkpoint", module: "server", number: 5, status: "building", phase: "implementation", done: 2, total: 14, title: "MVP polish: search and local loop", summary: "Finish core search gaps (tags, filters, snippets), dedupe suggestions, quota awareness, and storage growth." },
+    { id: "upgrades-and-idle-notebooks", kind: "checkpoint", module: "server", number: 6, status: "verified", phase: "delivery", done: 2, total: 2, title: "Upgrades and idle Notebooks", summary: "An upgrade in the middle of a sync; an idle notebook leaves memory." },
+    { id: "named-notebooks-checkpoint", kind: "checkpoint", module: "server", number: 7, status: "verified", phase: "delivery", done: 0, total: 0, title: "Named Notebooks", summary: "Several folders bound together, with rules, tags and templates." },
+    { id: "web-clipper", kind: "checkpoint", module: "server", number: 8, status: "verified", phase: "delivery", done: 1, total: 1, title: "Web clipper", summary: "A web clip and a page read, with no setup, and a clipper service of one's own." },
+    { id: "shared-links-checkpoint", kind: "checkpoint", module: "server", number: 9, status: "building", phase: "implementation", done: 0, total: 3, title: "Shared links and hot reload", summary: "Shared on-demand link pool, live link verification, non-blocking listing, and zero-restart hot reload." },
+    { id: "sharing-and-extensions", kind: "checkpoint", module: "server", number: 10, status: "agreed", phase: "planning", done: 0, total: 10, title: "Team sharing and extensions", summary: "Comments, cross-notebook mentions, and Go hook/extension host with hot reload." },
+    { id: "cloud-notebooks", kind: "checkpoint", module: "server", number: 11, status: "agreed", phase: "planning", done: 0, total: 9, title: "Cloud Notebooks and remote server", summary: "HTTPS server, remote Notebooks for the App, SQLite storage, and bounded export jobs." },
+    { id: "cross-platform-support", kind: "checkpoint", module: "server", number: 12, status: "agreed", phase: "planning", done: 0, total: 8, title: "Cross-platform, undo, and office export", summary: "Linux and Windows support, undo for synced changes, and PDF/Word/Excel/PowerPoint export." },
+    { id: "server-mvp", kind: "milestone", module: "server", status: "building", title: "Server MVP", summary: "A server matching the core capabilities of comparable note apps.", waits: [
+      { id: "accounts-and-configuration" }, { id: "activity-and-alerts" }, { id: "notebooks-and-sharing" }, { id: "the-export-command" }, { id: "search-checkpoint" }
     ]},
 
-    /* Desktop */
-    { id: "a-proof-of-concept", kind: "checkpoint", module: "desktop", number: 1, status: "verified", phase: "delivery", done: 1, total: 1, title: "A proof of concept", summary: "One window on one Session with a real model." },
-    { id: "checks-and-measures-of-the-window", kind: "checkpoint", module: "desktop", number: 2, status: "verified", phase: "delivery", done: 0, total: 0, title: "Checks and measures of the window", summary: "Offscreen tests, live smoke test, probes, check of the binary." },
-    { id: "conversation-checkpoint", kind: "checkpoint", module: "desktop", number: 3, status: "verified", phase: "delivery", done: 0, total: 0, title: "Conversation", summary: "Streaming, selection, long conversations, links that open, a way back to an earlier message." },
-    { id: "composer-checkpoint", kind: "checkpoint", module: "desktop", number: 4, status: "building", phase: "implementation", done: 2, total: 21, title: "Onboarding, composer, and run control", summary: "macOS install and sign-in, smooth composer with Chinese IME and image paste, tool call cards, and run control." },
-    { id: "sessions-and-folders", kind: "checkpoint", module: "desktop", number: 5, status: "building", phase: "implementation", done: 4, total: 18, title: "Sessions, workspaces, and inspection", summary: "Left sidebar for Sessions/folders/search; right sidebar for request inspection, compactions, usage, overview." },
-    { id: "settings", kind: "checkpoint", module: "desktop", number: 6, status: "building", phase: "implementation", done: 0, total: 7, title: "Settings and window polish", summary: "Settings (Models, MCP, Appearance, Keymap, About), zoom, provider marks, notice icons, and app logo." },
-    { id: "judgement-and-release-of-0-1", kind: "checkpoint", module: "desktop", number: 7, status: "agreed", phase: "planning", done: 0, total: 4, title: "Lit-screen verification and macOS v0.1.0 release", summary: "Real-model live run on lit Mac screen, scrolling feel, everyday work judgement alongside Eval baselines." },
-    { id: "references-and-quotes-checkpoint", kind: "checkpoint", module: "desktop", number: 8, status: "agreed", phase: "planning", done: 0, total: 10, title: "Post-v0.1.0 UX: references, quotes, quick session, and rich views", summary: "Clickable file paths, quoted replies, annotations, quick Session, spilled output viewer, inline rich views." },
-    { id: "install-on-windows-and-linux", kind: "checkpoint", module: "desktop", number: 9, status: "agreed", phase: "planning", done: 0, total: 0, title: "Install on Windows and Linux", summary: "Build, test, and package Gotato Desktop for Windows and Linux." },
+    /* App */
+    { id: "first-prototype", kind: "checkpoint", module: "app", number: 1, status: "verified", phase: "delivery", done: 1, total: 1, title: "A first prototype", summary: "One window on one notebook with a real account." },
+    { id: "ui-test-rigs", kind: "checkpoint", module: "app", number: 2, status: "verified", phase: "delivery", done: 0, total: 0, title: "UI test rigs", summary: "Offscreen UI tests, nightly smoke run, probes, packaged-build check." },
+    { id: "reading-checkpoint", kind: "checkpoint", module: "app", number: 3, status: "verified", phase: "delivery", done: 0, total: 0, title: "Reading", summary: "Scrolling, selection, long notes, links that open, a way back to an earlier version." },
+    { id: "capture-checkpoint", kind: "checkpoint", module: "app", number: 4, status: "building", phase: "implementation", done: 2, total: 21, title: "Onboarding, capture, and quick notes", summary: "macOS install and sign-in, smooth editor with Chinese IME and image paste, checklist cards, and quick capture." },
+    { id: "notebooks-and-folders", kind: "checkpoint", module: "app", number: 5, status: "building", phase: "implementation", done: 4, total: 18, title: "Notebooks, folders, and inspection", summary: "Left sidebar for notebooks/folders/search; right sidebar for version history, conflicts, usage, overview." },
+    { id: "themes-and-settings", kind: "checkpoint", module: "app", number: 6, status: "building", phase: "implementation", done: 0, total: 7, title: "Themes and settings polish", summary: "Settings (Accounts, Sync, Appearance, Keymap, About), zoom, theme previews, notice icons, and app logo." },
+    { id: "launch-readiness-0-1", kind: "checkpoint", module: "app", number: 7, status: "agreed", phase: "planning", done: 0, total: 4, title: "Lit-screen verification and macOS launch", summary: "Real-account live run on lit Mac screen, scrolling feel, everyday use judgement alongside Bench baselines." },
+    { id: "linking-and-clipping-checkpoint", kind: "checkpoint", module: "app", number: 8, status: "agreed", phase: "planning", done: 0, total: 10, title: "Post-launch UX: links, clips, quick capture, and rich views", summary: "Clickable file paths, quoted notes, annotations, quick note, attachment viewer, inline rich views." },
+    { id: "other-desktop-platforms", kind: "checkpoint", module: "app", number: 9, status: "agreed", phase: "planning", done: 0, total: 0, title: "Install on other desktops", summary: "Build, test, and package Acme Notes App for the other desktop platforms." },
 
-    /* Eval */
-    { id: "light-evaluation", kind: "checkpoint", module: "eval", number: 1, status: "verified", phase: "delivery", done: 0, total: 0, title: "Light evaluation", summary: "Tier 0-1 on every change: tasks it moves against its base, everyday tasks, every run kept." },
-    { id: "heavy-evaluation", kind: "checkpoint", module: "eval", number: 2, status: "verified", phase: "delivery", done: 1, total: 1, title: "Heavy evaluation", summary: "Tier 2 at a checkpoint's end: current main measured; judge and variants at first use." },
-    { id: "eval-v0-1-baseline", kind: "checkpoint", module: "eval", number: 3, status: "building", phase: "testing", done: 0, total: 2, title: "Desktop v0.1.0 & Harness v0.4.0 competitor baseline", summary: "Competitor baseline against 4 desktop agent apps, daily scenario scripts, and real-screen frame/memory readings." },
-    { id: "full-evaluation", kind: "checkpoint", module: "eval", number: 4, status: "agreed", phase: "planning", done: 0, total: 0, title: "Full multi-model evaluation", summary: "Run the full task set across providers and models alongside agent CLI baselines." },
+    /* Bench */
+    { id: "quick-benchmarks", kind: "checkpoint", module: "bench", number: 1, status: "verified", phase: "delivery", done: 0, total: 0, title: "Quick benchmarks", summary: "Small suite on every change: tasks it moves against its base, everyday tasks, every run kept." },
+    { id: "deep-benchmarks", kind: "checkpoint", module: "bench", number: 2, status: "verified", phase: "delivery", done: 1, total: 1, title: "Deep benchmarks", summary: "Full suite at a checkpoint's end: current main measured; judge and variants at first use." },
+    { id: "bench-v0-1-baseline", kind: "checkpoint", module: "bench", number: 3, status: "building", phase: "testing", done: 0, total: 2, title: "App v0.1.0 & Server v0.4.0 rival-app baseline", summary: "Rival-app baseline against 4 desktop note apps, daily scenario scripts, and real-screen frame/memory readings." },
+    { id: "cross-device-benchmarks", kind: "checkpoint", module: "bench", number: 4, status: "agreed", phase: "planning", done: 0, total: 0, title: "Cross-device benchmarks", summary: "Run the full task set across platforms and devices alongside rival-app baselines." },
 
     /* Cross-module Releases / Waves */
-    { id: "runtime-v0-4-0", kind: "release", module: "runtime", status: "agreed", title: "Runtime v0.4.0", summary: "Five-library release train (models, runtime, adapters/http, adapters/mcp, harness) on Go 1.27.4+.", waits: [
-      { id: "live-wire-verification" },
-      { id: "light-measures" },
-      { id: "the-record" },
-      { id: "the-0-4-0-release" },
-      { id: "tools-checkpoint" },
-      { id: "mcp-servers-checkpoint" }
+    { id: "editor-v0-4-0", kind: "release", module: "editor", status: "agreed", title: "Editor v0.4.0", summary: "Five-package train (sync, editor, adapters/http, adapters/webdav, server) on Go 1.27.4+.", waits: [
+      { id: "sync-paths-verification" },
+      { id: "quick-timings" },
+      { id: "autosave-polish" },
+      { id: "shipping-0-4" },
+      { id: "search-checkpoint" },
+      { id: "shared-links-checkpoint" }
     ]},
-    { id: "desktop-v0-1-0", kind: "release", module: "desktop", status: "agreed", isPrimary: true, title: "Desktop v0.1.0", summary: "First Gotato Desktop macOS release, built on the five-library v0.4.0 train and verified against Eval baselines.", waits: [
-      { id: "runtime-v0-4-0" },
-      { id: "a-proof-of-concept" },
-      { id: "checks-and-measures-of-the-window" },
-      { id: "conversation-checkpoint" },
-      { id: "composer-checkpoint" },
-      { id: "sessions-and-folders" },
-      { id: "settings" },
-      { id: "judgement-and-release-of-0-1" },
-      { id: "eval-v0-1-baseline" }
+    { id: "app-v0-1-0", kind: "release", module: "app", status: "agreed", isPrimary: true, title: "App v0.1.0", summary: "First Acme Notes App macOS launch, built on the five-package v0.4.0 train and verified against Bench baselines.", waits: [
+      { id: "editor-v0-4-0" },
+      { id: "first-prototype" },
+      { id: "ui-test-rigs" },
+      { id: "reading-checkpoint" },
+      { id: "capture-checkpoint" },
+      { id: "notebooks-and-folders" },
+      { id: "themes-and-settings" },
+      { id: "launch-readiness-0-1" },
+      { id: "bench-v0-1-baseline" }
     ]},
-    { id: "runtime-v0-4-plus", kind: "release", module: "runtime", status: "agreed", title: "Runtime v0.4.+", summary: "Post-v0.4.0 five-library roadmap: multi-agent orchestration, cloud harness, cross-platform, observability.", waits: [
-      { id: "models-multimodal-switching" },
-      { id: "what-an-operator-sees" },
-      { id: "runtime-post-0-4-enhancements" },
-      { id: "many-agents" },
-      { id: "servers-and-remote-sessions" },
-      { id: "platforms" },
-      { id: "full-evaluation" }
+    { id: "editor-v0-4-plus", kind: "release", module: "editor", status: "agreed", title: "Editor v0.4.+", summary: "Post-v0.4.0 five-package roadmap: team sharing, cloud server, cross-platform, observability.", waits: [
+      { id: "attachments-and-device-switching" },
+      { id: "admin-dashboards" },
+      { id: "editor-post-0-4-enhancements" },
+      { id: "sharing-and-extensions" },
+      { id: "cloud-notebooks" },
+      { id: "cross-platform-support" },
+      { id: "cross-device-benchmarks" }
     ]},
-    { id: "desktop-v0-1-plus", kind: "release", module: "desktop", status: "agreed", isPrimary: true, title: "Desktop v0.1.+", summary: "Post-v0.1.0 Gotato Desktop roadmap: references, quotes, quick session, inline rich views, Windows/Linux.", waits: [
-      { id: "runtime-v0-4-plus" },
-      { id: "references-and-quotes-checkpoint" },
-      { id: "install-on-windows-and-linux" }
+    { id: "app-v0-1-plus", kind: "release", module: "app", status: "agreed", isPrimary: true, title: "App v0.1.+", summary: "Post-v0.1.0 Acme Notes App roadmap: references, quotes, quick capture, inline rich views, Windows/Linux.", waits: [
+      { id: "editor-v0-4-plus" },
+      { id: "linking-and-clipping-checkpoint" },
+      { id: "other-desktop-platforms" }
     ]}
   ];
 
   /* Realistic Cross-Module Checkpoint waits-for edges */
   const CP_WAITS = {
-    "the-0-4-0-release": [
-      { id: "live-wire-verification", reason: "Four wires live verified" },
-      { id: "the-record", reason: "Core runtime polish done" },
-      { id: "tools-checkpoint", reason: "Harness MVP tools done" },
-      { id: "mcp-servers-checkpoint", reason: "Shared MCP pool ready" }
+    "shipping-0-4": [
+      { id: "sync-paths-verification", reason: "Four sync paths live verified" },
+      { id: "autosave-polish", reason: "Core editor polish done" },
+      { id: "search-checkpoint", reason: "Server MVP search done" },
+      { id: "shared-links-checkpoint", reason: "Shared link pool ready" }
     ],
-    "composer-checkpoint": [
-      { id: "tools-checkpoint", reason: "Image viewing via Harness view tool" }
+    "capture-checkpoint": [
+      { id: "search-checkpoint", reason: "Image preview via Server thumbnail API" }
     ],
-    "settings": [
-      { id: "mcp-servers-checkpoint", reason: "MCP settings & hot reload" }
+    "themes-and-settings": [
+      { id: "shared-links-checkpoint", reason: "Link settings & hot reload" }
     ],
-    "eval-v0-1-baseline": [
-      { id: "composer-checkpoint", reason: "Composer & run control ready for scenarios" },
-      { id: "tools-checkpoint", reason: "Harness local loop stable" }
+    "bench-v0-1-baseline": [
+      { id: "capture-checkpoint", reason: "Capture & quick notes ready for scenarios" },
+      { id: "search-checkpoint", reason: "Server local loop stable" }
     ],
-    "judgement-and-release-of-0-1": [
-      { id: "the-0-4-0-release", reason: "Five-library v0.4.0 release train" },
-      { id: "eval-v0-1-baseline", reason: "Desktop v0.1.0 Eval baselines" }
+    "launch-readiness-0-1": [
+      { id: "shipping-0-4", reason: "Five-package v0.4.0 train" },
+      { id: "bench-v0-1-baseline", reason: "App v0.1.0 Bench baselines" }
     ],
-    "install-on-windows-and-linux": [
-      { id: "platforms", reason: "Cross-platform harness packaging" }
+    "other-desktop-platforms": [
+      { id: "cross-platform-support", reason: "Cross-platform server packaging" }
     ],
-    "full-evaluation": [
-      { id: "models-multimodal-switching", reason: "Model-layer switching boundary" },
-      { id: "many-agents", reason: "Agent CLI baselines & sub-agents" }
+    "cross-device-benchmarks": [
+      { id: "attachments-and-device-switching", reason: "Sync-layer switching boundary" },
+      { id: "sharing-and-extensions", reason: "Rival-app baselines & team sharing" }
     ]
   };
 
   /* ---- Index structures ---- */
   const byId = Object.fromEntries(RAW_ITEMS.map((it) => [it.id, Object.assign({}, it)]));
   const modById = Object.fromEntries(MODULES.map((m) => [m.id, m]));
-  const modShort = { models: "Models", runtime: "Runtime", harness: "Harness", desktop: "Desktop", eval: "Eval" };
+  const modShort = { sync: "Sync", editor: "Editor", server: "Server", app: "App", bench: "Bench" };
 
   RAW_ITEMS.forEach((raw) => {
     const it = byId[raw.id];
@@ -1100,7 +1100,7 @@ code, kbd { font: 12px/18px var(--mono); }
     selectedId: "",
     query: "",
     /* Option A state */
-    foldedGates: new Set(["desktop-v0-1-plus"]),
+    foldedGates: new Set(["app-v0-1-plus"]),
     expandedMods: new Set(),
     /* Option B state */
     waveFilter: "all",
@@ -1110,7 +1110,7 @@ code, kbd { font: 12px/18px var(--mono); }
     hoverId: "",
     focusChainId: "",
     /* Option C state */
-    cWaveFilter: "desktop-v0-1-0",
+    cWaveFilter: "app-v0-1-0",
     cModuleFilter: "all",
     cIncludeDone: true,
     cTraceId: ""
@@ -1262,7 +1262,7 @@ code, kbd { font: 12px/18px var(--mono); }
         type: "button",
         class: "top-name",
         onClick: () => { state.menuOpen = !state.menuOpen; renderTop(); }
-      }, "gotato"),
+      }, "acme-notes"),
       h("button", {
         type: "button",
         class: "level-open",
@@ -1276,7 +1276,7 @@ code, kbd { font: 12px/18px var(--mono); }
           class: "menu-item",
           "aria-current": "true",
           onClick: () => { state.menuOpen = false; renderTop(); }
-        }, ring(state.dataset === "connected" ? 0 : 0, 2, 16), h("span", { text: "gotato (全项目跨模块)" }), h("span", { class: "ties-count", text: state.dataset === "connected" ? "2 发布" : "5 模块" })),
+        }, ring(state.dataset === "connected" ? 0 : 0, 2, 16), h("span", { text: acme-notes (全项目跨模块) }), h("span", { class: "ties-count", text: state.dataset === "connected" ? "2 发布" : "5 模块" })),
         MODULES.map((m) => {
           const cps = cpOf(m.id);
           const done = cps.filter(isDone).length;
@@ -1398,7 +1398,7 @@ code, kbd { font: 12px/18px var(--mono); }
 
   /* ---- Option A: Stage Tree + Aligned Module Overview ---- */
   function renderOptionA(mid) {
-    const primaryGates = state.dataset === "connected" ? [byId["desktop-v0-1-0"], byId["desktop-v0-1-plus"]] : [];
+    const primaryGates = state.dataset === "connected" ? [byId["app-v0-1-0"], byId["app-v0-1-plus"]] : [];
     const body = h("div", { class: primaryGates.length ? "" : "body-bounded" });
 
     if (!primaryGates.length) {
@@ -1554,7 +1554,7 @@ code, kbd { font: 12px/18px var(--mono); }
   /* ---- Option B: Cross-Module Waves + Hover/Click Dependency Highlight ---- */
   function renderOptionB(mid) {
     const isConnected = state.dataset === "connected";
-    const waves = isConnected ? [byId["desktop-v0-1-0"], byId["desktop-v0-1-plus"]] : [];
+    const waves = isConnected ? [byId["app-v0-1-0"], byId["app-v0-1-plus"]] : [];
     const activeChain = state.highlightChains ? transitiveChain(state.focusChainId || state.hoverId) : null;
 
     const shell = h("div", { class: "b2-shell" + (activeChain ? " has-focus" : "") });
@@ -1767,7 +1767,7 @@ code, kbd { font: 12px/18px var(--mono); }
     const controls = h("div", { class: "c-controls" });
     if (isConnected) {
       add(controls, h("div", { class: "pill-group" },
-        [["desktop-v0-1-0", "Desktop v0.1.0"], ["desktop-v0-1-plus", "Desktop v0.1.+"], ["all", "全部波次"]].map(([val, lbl]) =>
+        [["app-v0-1-0", "App v0.1.0"], ["app-v0-1-plus", "App v0.1.+"], ["all", "全部波次"]].map(([val, lbl]) =>
           h("button", {
             type: "button",
             class: "pill-choice",
@@ -1958,7 +1958,7 @@ code, kbd { font: 12px/18px var(--mono); }
 
   function renderFoot() {
     return h("p", { class: "foot" },
-      h("span", { text: "数据取材自 gotato 真实 5 模块结构 · 仅用于跨模块布局与依赖交互对比" }),
+      h("span", { text: "示例数据取材自 acme-notes 的 5 模块结构 · 仅用于跨模块布局与依赖交互对比" }),
       h("span", { text: "点击任意检查点、版本或前置标签可联动查看上下游依赖链" })
     );
   }
@@ -1972,7 +1972,7 @@ code, kbd { font: 12px/18px var(--mono); }
       h("li", { class: "means" }, h("span", { class: "twig-node is-mini", text: "7" }), "待开启检查点"),
       h("li", { class: "means" }, icon("tag"), "跨模块发布 / 里程碑"),
       h("li", { class: "means" }, phaseMark("implementation", null, false), "4 格推进阶段 (规划 · 实现 · 测试 · 交付)"),
-      state.dataset === "connected" ? h("li", { class: "means" }, h("span", { class: "b2-chip is-open-wait", text: "← Harness 5" }), "跨模块前置依赖") : null
+      state.dataset === "connected" ? h("li", { class: "means" }, h("span", { class: "b2-chip is-open-wait", text: "← Server 5" }), "跨模块前置依赖") : null
     ]);
   }
 

@@ -148,13 +148,57 @@ func scanRustTestFile(path, name string, dst *langTests) {
 	}
 }
 
-func missingTestSymbol(proof string, ps *proofScanner) bool {
+type missingRefCollector struct {
+	refs []string
+	seen map[string]bool
+}
+
+func (c *missingRefCollector) add(ref string) {
+	if c.seen == nil {
+		c.seen = map[string]bool{}
+	}
+	if !c.seen[ref] {
+		c.seen[ref] = true
+		c.refs = append(c.refs, ref)
+	}
+}
+
+func (c *missingRefCollector) addMatches(s string, re *regexp.Regexp, has func(string) bool) {
+	for _, sym := range re.FindAllString(s, -1) {
+		if !has(sym) {
+			c.add(sym)
+		}
+	}
+}
+
+func (c *missingRefCollector) addMissingCargo(s string, syms map[string]bool) {
+	for _, m := range cargoTestCmdRe.FindAllStringSubmatch(s, -1) {
+		if tok := cargoMissingSym(m[1], syms); tok != "" {
+			c.add(tok)
+		}
+	}
+}
+
+func missingTestSymbols(proof string, ps *proofScanner) []string {
 	cleaned := codeFileRefRe.ReplaceAllString(proof, " ")
 	if !hasAnyTestCandidate(cleaned) {
-		return false
+		return nil
 	}
 	cat := ps.tests()
-	return missingPascalSym(cleaned, cat) || missingSnakeSym(cleaned, cat) || missingCamelSym(cleaned, cat) || missingCargoTarget(cleaned, cat)
+	var c missingRefCollector
+	if cat.goT.has || cat.pyT.has {
+		c.addMatches(cleaned, pascalTestSymRe, func(s string) bool { return cat.goT.syms[s] || cat.pyT.syms[s] })
+	}
+	if cat.pyT.has || cat.rustT.has {
+		c.addMatches(cleaned, snakeTestSymRe, func(s string) bool { return cat.pyT.syms[s] || cat.rustT.syms[s] })
+	}
+	if cat.jsT.has {
+		c.addMatches(cleaned, camelTestSymRe, func(s string) bool { return cat.jsT.syms[s] })
+	}
+	if cat.rustT.has {
+		c.addMissingCargo(cleaned, cat.rustT.syms)
+	}
+	return c.refs
 }
 
 func hasAnyTestCandidate(proof string) bool {
@@ -162,60 +206,12 @@ func hasAnyTestCandidate(proof string) bool {
 		camelTestSymRe.MatchString(proof) || cargoTestCmdRe.MatchString(proof)
 }
 
-func missingPascalSym(proof string, cat proofCatalog) bool {
-	if !cat.goT.has && !cat.pyT.has {
-		return false
-	}
-	for _, sym := range pascalTestSymRe.FindAllString(proof, -1) {
-		if !cat.goT.syms[sym] && !cat.pyT.syms[sym] {
-			return true
-		}
-	}
-	return false
-}
-
-func missingSnakeSym(proof string, cat proofCatalog) bool {
-	if !cat.pyT.has && !cat.rustT.has {
-		return false
-	}
-	for _, sym := range snakeTestSymRe.FindAllString(proof, -1) {
-		if !cat.pyT.syms[sym] && !cat.rustT.syms[sym] {
-			return true
-		}
-	}
-	return false
-}
-
-func missingCamelSym(proof string, cat proofCatalog) bool {
-	if !cat.jsT.has {
-		return false
-	}
-	for _, sym := range camelTestSymRe.FindAllString(proof, -1) {
-		if !cat.jsT.syms[sym] {
-			return true
-		}
-	}
-	return false
-}
-
-func missingCargoTarget(proof string, cat proofCatalog) bool {
-	if !cat.rustT.has {
-		return false
-	}
-	for _, m := range cargoTestCmdRe.FindAllStringSubmatch(proof, -1) {
-		if cargoArgsMissingSym(m[1], cat.rustT.syms) {
-			return true
-		}
-	}
-	return false
-}
-
-func cargoArgsMissingSym(tail string, syms map[string]bool) bool {
+func cargoMissingSym(tail string, syms map[string]bool) string {
 	fields := strings.Fields(tail)
 	for i := 0; i < len(fields); i++ {
 		tok := strings.Trim(fields[i], "'\"`")
 		if tok == "--" {
-			return false
+			return ""
 		}
 		if strings.HasPrefix(tok, "-") {
 			if rustFilterFlag[tok] {
@@ -223,9 +219,12 @@ func cargoArgsMissingSym(tail string, syms map[string]bool) bool {
 			}
 			continue
 		}
-		return isRustTestTarget(tok) && !matchesRustSym(tok, syms)
+		if isRustTestTarget(tok) && !matchesRustSym(tok, syms) {
+			return tok
+		}
+		return ""
 	}
-	return false
+	return ""
 }
 
 func isRustTestTarget(tok string) bool {

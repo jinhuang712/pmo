@@ -150,12 +150,28 @@ add objective "Quality" --id qual
 add eval "Latency" --id perf-eval --in qual --target "10 ms" --value "8 ms" --result met --proof "TestMissingEvalProof"
 `, "batch")
 
+	p.pmoOK("add", "feature", "Rejected path input", "--id", "rejected-input", "--status", "verified", "--proof", `refused Guides.md/index.md and "never/created.md" and 'draft/nope.txt'`)
+
 	out := p.reminders()
-	wantAll(t, out, "proof names a test or file that was not found (3): bad-test, bad-file, perf-eval")
-	for _, okID := range []string{"ok-test", "ok-file", "ok-prose", "ok-home", "ok-outside"} {
+	wantAll(t, out, "proof names a test or file that was not found (3): bad-test (TestRenamedAway), bad-file (scripts/deleted.sh), perf-eval (TestMissingEvalProof)")
+	for _, okID := range []string{"ok-test", "ok-file", "ok-prose", "ok-home", "ok-outside", "rejected-input"} {
 		if strings.Contains(out, okID) {
 			t.Errorf("valid proof item %q false-positived:\n%s", okID, out)
 		}
+	}
+	var rems []struct {
+		Text   string              `json:"text"`
+		IDs    []string            `json:"ids"`
+		Others map[string][]string `json:"others"`
+	}
+	if err := json.Unmarshal([]byte(p.pmoOK("check", "--reminders", "--json")), &rems); err != nil {
+		t.Fatalf("check --reminders --json: %v", err)
+	}
+	if len(rems) != 1 || len(rems[0].Others) != 3 ||
+		strings.Join(rems[0].Others["bad-test"], ",") != "TestRenamedAway" ||
+		strings.Join(rems[0].Others["bad-file"], ",") != "scripts/deleted.sh" ||
+		strings.Join(rems[0].Others["perf-eval"], ",") != "TestMissingEvalProof" {
+		t.Fatalf("reminders json = %+v", rems)
 	}
 }
 

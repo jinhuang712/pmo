@@ -414,7 +414,6 @@ the hints that ship with pmo fit every project, and a taskset linked to an item 
 ---
 
 <a id="shared-meaning-across-views"></a>
-
 ## 24 Derive answers from shared project facts
 
 `shared-meaning-across-views` · #model
@@ -423,7 +422,7 @@ a new question can reuse the same definitions, scope and relations across help, 
 
 Give each project term one meaning. Distinguish item kind from grouping, ownership from applicability, plan order from current blockers, and recorded priority from a comparison. Keep each fact once and expose how a derived answer follows from it.
 
-Use real questions as tests. Combine the underlying rules in the engine and keep the wording of a question out of production logic. Check a different question using the same facts and the same question after one fact changes. See _Agent questions test the shared model_ and _One engine does the work, and the command only calls it_.
+Use real questions as tests. Combine the underlying rules in the engine and keep the wording of a question out of production logic. Check a different question using the same facts and the same question after one fact changes. See *Agent questions test the shared model* and *One engine does the work, and the command only calls it*.
 
 **Shaped by** (5):
 

@@ -163,6 +163,7 @@ pmo merges two versions of the file against their common ancestor, item by item 
 | a `link`, a `was`, a `tag`, a `scope`, an `on` or a `file` is added or removed on either side | each addition and removal is applied |
 | an item is renamed on one side | the item has its new ID, and what the other side pointed at the old ID points at the item |
 | an item is renamed to different IDs on both sides | ours, as one item, and reported as a conflict on the field `id` |
+| an item is renamed to an ID that another item holds on either side, or two items are renamed to one ID | the rename is not followed, and is reported as a conflict on the field `id`. Each item is merged under its own ID by the rows above, so an item that both sides added under that ID is reported with both titles, and no item is lost without a word |
 | the body is changed on both sides | merged line by line, with merge markers and a conflict where both changed the same lines |
 
 The result is written in the format above. When there is a conflict, pmo names the item, the field and both values on stderr and ends with exit code 1, so git marks the file as unmerged.
@@ -348,4 +349,4 @@ The merge driver reads each of the three versions in the form it has, as [Mergin
 
 A clone that has no pmo, or whose pmo was never set up, sees a binary file: git refuses to merge two changes to it, and a hosted merge button refuses a change that touches the store on both sides. Such a branch is rebased where pmo is.
 
-<!-- pmo-doc: 0.1.15 -->
+<!-- pmo-doc: 0.1.16 -->

@@ -103,6 +103,37 @@ func TestGitMergeSameIDAddedOnBothBranches(t *testing.T) {
 	}
 }
 
+// One branch renames an item to an ID that the other branch gives to a new item. Neither item may be lost without a
+// word, whichever branch is merged into the other.
+func TestGitMergeRenameOntoAnIDAddedOnTheOtherBranch(t *testing.T) {
+	t.Parallel()
+	for _, into := range []string{"renamer", "adder"} {
+		m, main := newRenameMerge(t)
+		m.git("checkout", "-q", "-b", "renamer")
+		m.pmoOK("rename", "alpha", "another")
+		m.commit("rename")
+		m.git("checkout", "-q", main)
+		m.git("checkout", "-q", "-b", "adder")
+		m.pmoIn("Body of the new one", "add", "feature", "Independent", "--id", "another", "--body", "-")
+		m.commit("add")
+		m.git("checkout", "-q", into)
+		other := map[string]string{"renamer": "adder", "adder": "renamer"}[into]
+
+		r := run(m.dir, "", "git", "merge", "--no-edit", other)
+		if r.code == 0 {
+			t.Fatalf("into %s: git merge must stop:\n%s%s", into, r.out, r.err)
+		}
+		for _, want := range []string{"renames alpha to another, an ID that another item holds", `"Alpha"`, `"Independent"`} {
+			if !strings.Contains(r.err, want) {
+				t.Errorf("into %s: stderr lacks %q:\n%s", into, want, r.err)
+			}
+		}
+		if got := m.pmoOK("conflicts"); !strings.Contains(got, "title: Alpha") || !strings.Contains(got, "Body of the new one") {
+			t.Errorf("into %s: conflicts must show both items:\n%s", into, got)
+		}
+	}
+}
+
 func TestGitMergeRenamedDifferentlyOnBothBranches(t *testing.T) {
 	t.Parallel()
 	m, main := newRenameMerge(t)

@@ -28,6 +28,12 @@ var (
 	}
 )
 
+// takesNoIDs says whether a command takes --no-ids. Help lists the flag by the same rule, so it offers it only where a
+// run accepts it.
+func takesNoIDs(name string) bool {
+	return slices.Contains(noIDsReads, name) || slices.Contains(noIDsAnyway, name)
+}
+
 // checkNoIDs refuses --no-ids where a command cannot drop the references it prints, and with --json, which is read
 // by scripts that need them.
 func (a *app) checkNoIDs(name string) error {
@@ -37,7 +43,7 @@ func (a *app) checkNoIDs(name string) error {
 	switch {
 	case a.json:
 		return usageErr("--%s and --json cannot go together: a script reads the IDs of the JSON", noIDsFlag)
-	case slices.Contains(noIDsReads, name), slices.Contains(noIDsAnyway, name):
+	case takesNoIDs(name):
 		return nil
 	case noIDsRefused[name] != "":
 		return usageErr("%s does not take --%s: %s", name, noIDsFlag, noIDsRefused[name])

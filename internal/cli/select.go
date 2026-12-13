@@ -119,10 +119,17 @@ func readSelection(raw []byte) (*selection, bool) {
 
 // selectKeys keeps the named keys of a JSON object, or of each object in a JSON array, in the order they are named.
 // A value that holds no object is given back as it is. A key is known when an object of the result has it, or when
-// known names it: the keys that an object of the result's type can have, such as a proof that this item lacks.
+// known names it: the keys that an object of the result's type can have, such as a proof that this item lacks. An
+// empty result of a type whose keys are known is checked against them too, so that a key that fails on a full list
+// fails on an empty one.
 func selectKeys(raw []byte, fields, known []string) ([]byte, error) {
 	s, ok := readSelection(raw)
 	if !ok || len(s.have) == 0 {
+		if ok && len(known) > 0 {
+			if err := checkKnown(fields, nil, known); err != nil {
+				return nil, err
+			}
+		}
 		return raw, nil
 	}
 	if err := checkKnown(fields, s.have, known); err != nil {

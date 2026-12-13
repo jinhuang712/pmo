@@ -44,7 +44,7 @@ func (c *call) helpText() string {
 	if cmd.detail != "" {
 		fmt.Fprintf(&out, "%s\n\n", cmd.detail)
 	}
-	c.fs.VisitAll(func(f *flag.Flag) {
+	c.visitOffered(func(f *flag.Flag) {
 		dash := "--"
 		if len(f.Name) == 1 {
 			dash = "-"
@@ -52,6 +52,17 @@ func (c *call) helpText() string {
 		fmt.Fprintf(&out, "  %-18s %s\n", dash+f.Name+valueOf(f), f.Usage)
 	})
 	return out.String()
+}
+
+// visitOffered visits the flags that help offers for the command: those it registers, less --no-ids where a run
+// refuses it. The flag stays registered there, so that a run that is given it says why it is refused.
+func (c *call) visitOffered(fn func(*flag.Flag)) {
+	c.fs.VisitAll(func(f *flag.Flag) {
+		if f.Name == noIDsFlag && !takesNoIDs(c.name) {
+			return
+		}
+		fn(f)
+	})
 }
 
 // takesValue reports whether a flag is followed by a value.
@@ -97,7 +108,7 @@ func (a *app) describe(cmd command) (commandInfo, string, error) {
 		Name: cmd.name, Args: cmd.args, Help: cmd.help, Detail: cmd.detail,
 		Group: cmd.group.key, Risk: string(cmd.risk), Flags: []flagInfo{},
 	}
-	asked.c.fs.VisitAll(func(f *flag.Flag) {
+	asked.c.visitOffered(func(f *flag.Flag) {
 		dash := "--"
 		if len(f.Name) == 1 {
 			dash = "-"

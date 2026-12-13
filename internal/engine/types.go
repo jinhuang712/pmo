@@ -27,6 +27,8 @@ type (
 	TagInventory = views.TagInventory
 	// Reminder is something the project should do soon.
 	Reminder = views.Reminder
+	// BrokenLink is a link in a body to a file, a heading or an anchor that is not there.
+	BrokenLink = views.BrokenLink
 	// Refs is how a text shows the IDs and numbers of items, and counts those it shows.
 	Refs = views.Refs
 	// Hit is an item that holds the words searched for.

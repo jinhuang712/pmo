@@ -50,16 +50,28 @@ func (c *call) runPlan(plan planner) error {
 	if err != nil {
 		return err
 	}
-	if c.json {
-		if err := c.printJSON(v); err != nil {
-			return err
-		}
-	} else {
-		c.markText(text)
-		c.printf("%s", text)
+	if err := c.printResult(text, v, applied.BrokenLinks); err != nil {
+		return err
 	}
 	c.emitStepHint(s.change, applied.Results[0], applied)
 	c.sayDryRun()
+	return nil
+}
+
+// printResult prints what a write made, and after it the links in bodies that the write broke.
+func (c *call) printResult(text string, v any, broken []engine.BrokenLink) error {
+	if c.json {
+		v, err := withBroken(v, broken)
+		if err != nil {
+			return err
+		}
+		return c.printJSON(v)
+	}
+	for _, line := range brokenLines(broken) {
+		text += line + "\n"
+	}
+	c.markText(text)
+	c.printf("%s", text)
 	return nil
 }
 

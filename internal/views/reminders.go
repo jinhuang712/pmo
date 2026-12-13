@@ -362,21 +362,34 @@ func (r *road) unpicked(row index.Row) bool {
 }
 
 // linkGone reports whether the body of an item links to a file, or shows one, that is not there.
-func (f files) linkGone(id string) bool {
-	return slices.ContainsFunc(store.FileLinks(f.bodies[id]), func(link string) bool {
+func (f files) linkGone(id string) bool { return len(f.goneLinks(id)) > 0 }
+
+// goneLinks lists the files that the body of an item links to, or shows, and that are not there, as the body writes them.
+func (f files) goneLinks(id string) []string {
+	var out []string
+	for _, link := range store.FileLinks(f.bodies[id]) {
 		p := path.Join(f.folders[id], link)
 		if !filepath.IsLocal(p) {
-			return false
+			continue
 		}
-		_, err := os.Stat(filepath.Join(f.dir, filepath.FromSlash(p)))
-		return err != nil
-	})
+		if _, err := os.Stat(filepath.Join(f.dir, filepath.FromSlash(p))); err != nil {
+			out = append(out, link)
+		}
+	}
+	return out
 }
 
-func (f files) anchorGone(id string) bool {
-	return slices.ContainsFunc(store.FileLinkTargets(f.bodies[id]), func(t store.LinkTarget) bool {
-		return f.missingTargetAnchor(id, t)
-	})
+func (f files) anchorGone(id string) bool { return len(f.goneAnchors(id)) > 0 }
+
+// goneAnchors lists the links of the body of an item to a heading or an anchor that is not there, as "path#anchor".
+func (f files) goneAnchors(id string) []string {
+	var out []string
+	for _, t := range store.FileLinkTargets(f.bodies[id]) {
+		if f.missingTargetAnchor(id, t) {
+			out = append(out, t.Path+"#"+t.Fragment)
+		}
+	}
+	return out
 }
 
 func (f files) missingTargetAnchor(id string, t store.LinkTarget) bool {

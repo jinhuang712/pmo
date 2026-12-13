@@ -655,10 +655,19 @@ The docs of the preset come first, in its order, and then each `doc` and `page`,
 | `--no-write <file>` | no longer writes it, and removes its files that pmo wrote (repeatable or comma-separated) |
 | `--dir <folder>` | writes root generated preset docs under this subfolder relative to the store |
 | `--no-dir` | resets root generated preset docs to live directly next to the store |
+| `--unmanaged` | lists the Markdown files that pmo does not write, and changes nothing |
 
 Each flag changes the setting `write` of the store and writes the docs in the same step, so the file, the block of `.gitattributes`, `render --check` and the links to its items from other docs all follow. It prints one line per changed doc (for `--json`, one object for a single doc and a list for multiple), and stderr names each file it removed. Asking for what is asked already changes nothing and is not a failure.
 
-It refuses a name that is not a doc of the plan with exit code `2`, and both flags at once. One such name is taken: `--no-write` with a name that the setting holds, which a merge can bring in and `pmo check` names. It takes the name out of the setting and prints `<file>  not written  no doc of the plan`. It refuses a store of version 1, which has no settings, with exit code `1` and a message that names `pmo upgrade`. It refuses to write a doc where a file lies that pmo did not write.
+`--unmanaged` answers what is still to be brought into pmo. It prints, one a line and in order, the path from the folder of the store of each file under it that ends in `.md` or `.markdown`, in any case, that lies on disk, that git tracks or does not ignore, and that pmo does not write. So `.gitignore` keeps out what it ignores, such as `node_modules`, and a README, a changelog or a licence is listed until it is imported or ignored, since pmo cannot tell one meant to stay outside from one not yet brought in. When it lists a file, stderr has a hint that names `pmo import <file>`. `--json` prints a list of `{"file"}`. Outside a git repository it fails with exit code `1`, since git says what `.gitignore` leaves out.
+
+```
+$ pmo docs --unmanaged
+CHANGELOG.md
+guide/deep/intro.md
+```
+
+It refuses a name that is not a doc of the plan with exit code `2`, and two of its flags at once. One such name is taken: `--no-write` with a name that the setting holds, which a merge can bring in and `pmo check` names. It takes the name out of the setting and prints `<file>  not written  no doc of the plan`. It refuses a store of version 1, which has no settings, with exit code `1` and a message that names `pmo upgrade`. It refuses to write a doc where a file lies that pmo did not write.
 
 <a id="cli-pmo-uiux"></a>
 ### ✅ `pmo uiux`

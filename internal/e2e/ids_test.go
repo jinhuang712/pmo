@@ -14,7 +14,7 @@ func TestIDsAreMadeFromTitles(t *testing.T) {
 		{"  Writing the docs, with you!  ", "writing-the-docs-with-you"},
 		{"What's this -- really? (v2)", "what-s-this-really-v2"},
 		{"UPPER Case", "upper-case"},
-		{"Jump to latest shows while the whole conversation is in view", "jump-to-latest-shows"},
+		{"Jump to newest shows while the whole calendar is in view", "jump-to-newest-shows"},
 		{strings.Repeat("y", 50), strings.Repeat("y", 40)},
 	}
 	for _, c := range cases {

@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
@@ -43,7 +44,7 @@ func (c *call) listSkills(home string) error {
 		return c.printJSON(map[string]any{"pmo": Version, "agents": rep})
 	}
 	for _, s := range rep {
-		c.printf("%-12s %s  %s\n", s.Agent, tilde(home, s.Dir), strings.ReplaceAll(s.Text(), home, "~"))
+		c.printf("%-12s %s  %s\n", s.Agent, tilde(home, s.Dir), replaceHome(home, s.Text()))
 	}
 	if slicesHas(rep, engine.SkillStale) {
 		fmt.Fprintln(c.env.Stderr, "pmo: reminder: a stale copy is older than this pmo; `pmo skills install` writes the current one")
@@ -53,10 +54,16 @@ func (c *call) listSkills(home string) error {
 
 // tilde writes the home folder of a path as ~, since a line of output is read by a person.
 func tilde(home, path string) string {
+	home = filepath.Clean(home)
+	path = filepath.Clean(path)
 	if rest, ok := strings.CutPrefix(path, home+string(os.PathSeparator)); ok {
 		return "~" + string(os.PathSeparator) + rest
 	}
 	return path
+}
+
+func replaceHome(home, s string) string {
+	return strings.ReplaceAll(s, filepath.Clean(home), "~")
 }
 
 func slicesHas(rep []engine.SkillStatus, state string) bool {
@@ -101,7 +108,7 @@ func (c *call) printInstall(home string, res engine.SkillInstall) {
 		if s.Path != "" {
 			where = tilde(home, s.Path) + " (" + where + ")"
 		}
-		c.printf("skipped %s: %s\n", where, strings.ReplaceAll(s.Reason, home, "~"))
+		c.printf("skipped %s: %s\n", where, replaceHome(home, s.Reason))
 	}
 	if len(res.Written)+len(res.Skipped) == 0 {
 		c.printf("nothing to write: every agent found holds the current skills, or none is found; name one with `pmo skills install <agent>`\n")

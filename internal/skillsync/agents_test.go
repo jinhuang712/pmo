@@ -80,13 +80,18 @@ func TestClaudeConfigDirMovesTheClaudeFolder(t *testing.T) {
 	moved := t.TempDir()
 	e.Getenv = func(k string) string {
 		if k == "CLAUDE_CONFIG_DIR" {
-			return moved
+			return moved + string(os.PathSeparator)
 		}
 		return ""
 	}
 	s := stateOf(t, e, "claude-code")
-	if s.Dir != moved+"/skills" || s.State != StateMissing {
+	wantDir := filepath.Join(moved, "skills")
+	if s.Dir != wantDir || s.State != StateMissing {
 		t.Errorf("claude-code = %+v", s)
+	}
+	other := t.TempDir()
+	if s.Dir == filepath.Join(other, "skills") {
+		t.Errorf("different directory matched %s", s.Dir)
 	}
 }
 

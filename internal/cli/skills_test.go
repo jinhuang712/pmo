@@ -12,13 +12,16 @@ import (
 
 func TestTildeWritesTheHomeFolderAsATilde(t *testing.T) {
 	home := filepath.Join(string(os.PathSeparator), "home", "me")
-	for _, c := range []struct{ path, want string }{
-		{filepath.Join(home, ".agents", "skills"), filepath.Join("~", ".agents", "skills")},
-		{filepath.Join(home+"x", "skills"), filepath.Join(home+"x", "skills")},
-		{home, home},
+	sep := string(os.PathSeparator)
+	for _, c := range []struct{ home, path, want string }{
+		{home, filepath.Join(home, ".agents", "skills"), filepath.Join("~", ".agents", "skills")},
+		{home + sep, filepath.Join(home, ".agents", "skills"), filepath.Join("~", ".agents", "skills")},
+		{home, home + sep + sep + filepath.Join(".agents", "skills"), filepath.Join("~", ".agents", "skills")},
+		{home, filepath.Join(home+"x", "skills"), filepath.Join(home+"x", "skills")},
+		{home, home, home},
 	} {
-		if got := tilde(home, c.path); got != c.want {
-			t.Errorf("tilde(%q) = %q, want %q", c.path, got, c.want)
+		if got := tilde(c.home, c.path); got != c.want {
+			t.Errorf("tilde(%q, %q) = %q, want %q", c.home, c.path, got, c.want)
 		}
 	}
 }

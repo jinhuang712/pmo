@@ -79,9 +79,9 @@ func verifyInboxAgeText(t *testing.T, p *project, ts [5]int) {
 	txt := p.pmoOK("inbox")
 	d := make([]string, len(ts))
 	for i, unix := range ts {
-		d[i] = time.Unix(int64(unix), 0).UTC().Format("2006-01-02")
+		d[i] = time.Unix(int64(unix), 0).Local().Format(time.DateOnly)
 	}
-	began := time.Unix(int64(ts[0]-bucket7Days*secondsPerDay), 0).UTC().Format("2006-01-02")
+	began := time.Unix(int64(ts[0]-bucket7Days*secondsPerDay), 0).Local().Format(time.DateOnly)
 	wantAll(t, txt,
 		"activity: 1 ≤3d · 1 4–7d · 1 8–14d · 1 15–30d · 3 >30d · 1 since the first commit ("+began+")",
 		"building (4: 1 ≤3d · 1 8–14d · 1 >30d · 1 since the first commit ("+began+")):",
@@ -155,6 +155,50 @@ add eval "Latency" --id perf-eval --in qual --target "10 ms" --value "8 ms" --re
 	for _, okID := range []string{"ok-test", "ok-file", "ok-prose", "ok-home", "ok-outside"} {
 		if strings.Contains(out, okID) {
 			t.Errorf("valid proof item %q false-positived:\n%s", okID, out)
+		}
+	}
+}
+
+func TestInboxAgeDatesFollowLocalZone(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	firstAt := int(time.Date(2026, 10, 29, 18, 30, 0, 0, time.UTC).Unix())
+	laterAt := int(time.Date(2026, 10, 30, 18, 30, 0, 0, time.UTC).Unix())
+	p.add("feature", "First day work", "--id", "first-day", "--status", "building")
+	p.commitAt(firstAt)
+	p.add("task", "Next day work", "--id", "next-day", "--status", "claimed")
+	p.commitAt(laterAt)
+
+	for _, zone := range []struct {
+		tz, began, later string
+	}{
+		{"UTC", "2026-10-29", "2026-10-30"},
+		{"Asia/Singapore", "2026-10-30", "2026-10-31"},
+	} {
+		env := []string{"TZ=" + zone.tz}
+		txt := runEnv(p.dir, env, pmoBin, "inbox")
+		if txt.code != 0 {
+			t.Fatalf("TZ=%s inbox: exit %d: %s", zone.tz, txt.code, txt.err)
+		}
+		wantAll(t, txt.out,
+			"since the first commit ("+zone.began+")",
+			"next-day  -  claimed  task  Next day work  (since "+zone.later+")",
+		)
+		raw := runEnv(p.dir, env, pmoBin, "inbox", "--json")
+		if raw.code != 0 {
+			t.Fatalf("TZ=%s inbox --json: exit %d: %s", zone.tz, raw.code, raw.err)
+		}
+		var ib struct {
+			Claimed []struct {
+				ID        string
+				ChangedAt int64 `json:"changed_at"`
+			}
+		}
+		if err := json.Unmarshal([]byte(raw.out), &ib); err != nil {
+			t.Fatalf("TZ=%s inbox --json unmarshal: %v\n%s", zone.tz, err, raw.out)
+		}
+		if len(ib.Claimed) != 1 || ib.Claimed[0].ID != "next-day" || ib.Claimed[0].ChangedAt != int64(laterAt) {
+			t.Errorf("TZ=%s claimed = %+v, want next-day at %d", zone.tz, ib.Claimed, laterAt)
 		}
 	}
 }

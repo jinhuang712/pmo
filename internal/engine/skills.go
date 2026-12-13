@@ -33,6 +33,7 @@ func skillsMachine(version string) (skillsync.Env, error) {
 	if err != nil {
 		return skillsync.Env{}, fmt.Errorf("cannot find the home folder: %w", err)
 	}
+	home = filepath.Clean(home)
 	return skillsync.Env{Home: home, Version: version, Skills: pmo.Skills(), LookPath: exec.LookPath, Getenv: os.Getenv, Apps: macApps(home)}, nil
 }
 
@@ -43,7 +44,7 @@ func macApps(home string) []string {
 		return nil
 	}
 	apps := []string{filepath.Join(home, "Applications")}
-	if u, err := user.Current(); err == nil && u.HomeDir == home {
+	if u, err := user.Current(); err == nil && filepath.Clean(u.HomeDir) == home {
 		apps = append(apps, "/Applications")
 	}
 	return apps

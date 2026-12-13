@@ -18,6 +18,8 @@ import (
 type Reminder struct {
 	Text string   `json:"text"`
 	IDs  []string `json:"ids"`
+	// Others names, for an ID, the other items the reminder is about, such as the checkpoints that deliver it.
+	Others map[string][]string `json:"others,omitempty"`
 	// Files is set when IDs holds the names of files and not the IDs of items.
 	Files bool `json:"-"`
 }
@@ -34,7 +36,19 @@ func (r Reminder) String() string {
 		more = fmt.Sprintf(" and %d more", len(ids)-remindedIDs)
 		ids = ids[:remindedIDs]
 	}
-	return fmt.Sprintf("%s (%d): %s%s", r.Text, len(r.IDs), strings.Join(ids, ", "), more)
+	named := make([]string, len(ids))
+	for i, id := range ids {
+		named[i] = r.Named(id)
+	}
+	return fmt.Sprintf("%s (%d): %s%s", r.Text, len(r.IDs), strings.Join(named, ", "), more)
+}
+
+// Named is an ID of the reminder with the other items it is about, as "a (cp-1, cp-2)".
+func (r Reminder) Named(id string) string {
+	if others := r.Others[id]; len(others) > 0 {
+		return id + " (" + strings.Join(others, ", ") + ")"
+	}
+	return id
 }
 
 // Reminders lists what is worth a look. dir is the folder of the store, where the files of the items are.
@@ -55,9 +69,10 @@ func Reminders(x *index.Index, p *preset.Preset, dir string, read Past) ([]Remin
 	f := newFiles(p, x, rows, dir, bodies)
 	was := newPast(read)
 	var out []Reminder
+	others := r.others()
 	for _, rule := range append(r.rules(rows, f, was), r.orphanScreenRule(links)) {
 		if ids := matchingIDs(rows, rule.test); len(ids) > 0 {
-			out = append(out, Reminder{Text: rule.text, IDs: ids})
+			out = append(out, Reminder{Text: rule.text, IDs: ids, Others: othersOf(others[rule.text], ids, r.byID)})
 		}
 	}
 	out = append(out, auditReminders(p, rows, dir)...)
@@ -72,6 +87,18 @@ func matchingIDs(rows []index.Row, test func(index.Row) bool) []string {
 		}
 	}
 	return ids
+}
+
+// othersOf names, for each ID, the other items that the reminder is about, when the reminder names any.
+func othersOf(others func(index.Row) []string, ids []string, byID map[string]index.Row) map[string][]string {
+	if others == nil {
+		return nil
+	}
+	out := map[string][]string{}
+	for _, id := range ids {
+		out[id] = others(byID[id])
+	}
+	return out
 }
 
 func settingReminders(x *index.Index, rows []index.Row, dir string) []Reminder {
@@ -105,6 +132,15 @@ func pathReminders(rows []index.Row, dir string) []Reminder {
 type rule struct {
 	text string
 	test func(index.Row) bool
+}
+
+// remindMultiDelivered is the reminder of an item that two checkpoints deliver.
+const remindMultiDelivered = "delivered by more than one checkpoint"
+
+// others names, for a reminder, the other items that the reminder of an item is about, so that a reader can settle
+// it without asking for each: the checkpoints that deliver an item twice.
+func (r *road) others() map[string]func(index.Row) []string {
+	return map[string]func(index.Row) []string{remindMultiDelivered: r.deliverers}
 }
 
 // files is what the reminders about files look at: the folder of the store, the bodies, and the folder of the doc
@@ -236,7 +272,7 @@ func (r *road) rules(rows []index.Row, f files, was past) []rule {
 		{"waits-for forms a cycle", r.waitCycle},
 		{"an eval has a result and no proof", func(row index.Row) bool { return row.Result != "" && row.Proof == "" }},
 		{"a feature is agreed and no checkpoint delivers it", r.offRoad(rows)},
-		{"delivered by more than one checkpoint", r.multiDelivered},
+		{remindMultiDelivered, r.multiDelivered},
 		{"a feature is being built and its screen has no picked option", r.unpicked},
 		{"halted with no open blocker", func(row index.Row) bool { return row.Status == stageHalted && !r.blocked(row.ID) }},
 		{"scope names a path that was not found", func(row index.Row) bool { return len(row.Scopes) > 0 && fileGone(f.dir, row.Scopes) }},

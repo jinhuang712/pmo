@@ -26,12 +26,12 @@ link app-3 delivers cross
 `, "batch")
 
 	rem := p.reminders()
-	if !strings.Contains(rem, "delivered by more than one checkpoint (2): widget, cross") {
+	if !strings.Contains(rem, "delivered by more than one checkpoint (2): widget (app-1, app-2), cross (app-1, web-1)") {
 		t.Fatalf("expected the reminder for widget in one module and cross in two, got:\n%s", rem)
 	}
 	// a checkpoint that was put away delivers nothing
 	p.pmoOK("unlink", "web-1", "delivers", "cross")
-	if rem := p.reminders(); !strings.Contains(rem, "delivered by more than one checkpoint (1): widget") {
+	if rem := p.reminders(); !strings.Contains(rem, "delivered by more than one checkpoint (1): widget (app-1, app-2)") {
 		t.Fatalf("a not-planned checkpoint must not count, got:\n%s", rem)
 	}
 	// it reminds and never refuses: a link made by hand stays

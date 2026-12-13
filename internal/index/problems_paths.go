@@ -3,6 +3,7 @@ package index
 import (
 	"cmp"
 	"fmt"
+	"path"
 	"slices"
 	"strings"
 
@@ -160,7 +161,7 @@ func (x pathChecker) pathProblemsOf(items []heldPath) []Problem {
 	for p := range x.presetPaths(items) {
 		taken[strings.ToLower(p)] = true
 	}
-	var out []Problem
+	out := x.folderProblems(items, taken)
 	dir := x.DocsDir()
 	for _, h := range items {
 		out = append(out, reservedProblem(h)...)
@@ -181,6 +182,35 @@ func (x pathChecker) pathProblemsOf(items []heldPath) []Problem {
 				ID: h.id, Code: CodePathTaken, Preset: true,
 				Message: fmt.Sprintf("path %s is held by %s", h.path, strings.Join(ids, ", ")),
 			})
+		}
+	}
+	return out
+}
+
+// folderProblems finds an item whose path lies under a path where a file is written, by a doc item or as a doc of
+// the preset: that file would have to be a folder too, and writing the docs would fail after the store is saved.
+// presetFiles holds the paths of the docs of the preset, in lower case, as paths are compared everywhere here.
+func (x pathChecker) folderProblems(items []heldPath, presetFiles map[string]bool) []Problem {
+	files := map[string]string{}
+	for p := range presetFiles {
+		files[p] = "a doc of the preset is written"
+	}
+	module := x.p.KindOfRole(preset.RoleModule)
+	for _, h := range items {
+		if h.kind != module {
+			files[strings.ToLower(h.path)] = h.id + " is written"
+		}
+	}
+	var out []Problem
+	for _, h := range items {
+		for dir := path.Dir(h.path); dir != "." && dir != "/"; dir = path.Dir(dir) {
+			if what, ok := files[strings.ToLower(dir)]; ok {
+				out = append(out, Problem{
+					ID: h.id, Code: CodePathCollides, Preset: true,
+					Message: fmt.Sprintf("path %s needs %s to be a folder, where %s as a file", h.path, dir, what),
+				})
+				break
+			}
 		}
 	}
 	return out

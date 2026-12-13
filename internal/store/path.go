@@ -81,17 +81,21 @@ func Contained(dir, rel string) error {
 }
 
 // step goes one part down a path of the store from at, which lies in root: a part that is a link is followed, and one
-// that is not there ends the walk, since what is made under it lies in root. link is the path as far as this part.
+// that is not there ends the walk, since what is made under it lies in root. A part before the last must be a folder.
+// link is the path as far as this part.
 func step(root, at, part, rel, link string) (next string, more bool, err error) {
 	next = filepath.Join(at, part)
 	st, err := os.Lstat(next)
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
+	if errors.Is(err, fs.ErrNotExist) {
 		return "", false, nil
-	case err != nil:
-		return "", false, err
-	case st.Mode()&fs.ModeSymlink != 0:
-		next, err = followedInside(root, next, rel, link)
+	}
+	if err == nil && st.Mode()&fs.ModeSymlink != 0 {
+		if next, err = followedInside(root, next, rel, link); err == nil {
+			st, err = os.Stat(next)
+		}
+	}
+	if err == nil && link != rel && !st.IsDir() {
+		err = fmt.Errorf("path %s needs %s to be a folder, and it is a file", rel, link)
 	}
 	return next, err == nil, err
 }

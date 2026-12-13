@@ -479,3 +479,36 @@ func TestProblemsOfStatusAndPath(t *testing.T) {
 		}
 	}
 }
+
+// A path that lies under the file of another doc, of a doc of the preset or of a doc of its own folder needs that file
+// to be a folder; a doc in the folder of a module does not.
+func TestAPathUnderTheFileOfADocCollides(t *testing.T) {
+	text := modulesSample +
+		"\n== guides\nkind: doc\n\ntitle: Guides\n\nrank: d\n\npath: Guides.md\n" +
+		"\n== guides-index\nkind: doc\n\ntitle: Index\n\nrank: e\n\npath: guides.MD/index.md\n" +
+		"\n== under-preset\nkind: doc\n\ntitle: Under\n\nrank: f\n\npath: docs/lib/ROADMAP.md/x.md\n" +
+		"\n== deep\nkind: module\n\ntitle: Deep\n\nrank: g\n\npath: Guides.md/deep/more\n"
+	ps, err := build(t, text).Problems()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, p := range ps {
+		if p.Code == CodePathCollides {
+			got[p.ID] = p.Message
+		}
+	}
+	want := map[string]string{
+		"guides-index": "path guides.MD/index.md needs guides.MD to be a folder, where guides is written as a file",
+		"under-preset": "path docs/lib/ROADMAP.md/x.md needs docs/lib/ROADMAP.md to be a folder, where a doc of the preset is written as a file",
+		"deep":         "path Guides.md/deep/more needs Guides.md to be a folder, where guides is written as a file",
+	}
+	if len(got) != len(want) {
+		t.Errorf("collisions: %v", got)
+	}
+	for id, msg := range want {
+		if got[id] != msg {
+			t.Errorf("%s: %q, want %q", id, got[id], msg)
+		}
+	}
+}

@@ -85,3 +85,20 @@ func TestContainedTakesAFolderThatIsItselfBehindALink(t *testing.T) {
 		t.Errorf("a store reached through a link: %v", err)
 	}
 }
+
+func TestContainedSaysWhichPartMustBeAFolder(t *testing.T) {
+	repo, _ := outside(t)
+	if err := os.WriteFile(filepath.Join(repo, "Guides.md"), []byte("# mine\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	err := store.Contained(repo, "Guides.md/index.md")
+	if err == nil || err.Error() != "path Guides.md/index.md needs Guides.md to be a folder, and it is a file" {
+		t.Fatalf("got %v", err)
+	}
+	if err := store.Contained(repo, "Guides.md"); err != nil {
+		t.Fatalf("the file itself: %v", err)
+	}
+	if err := store.Contained(repo, "inner/new/x.md"); err != nil {
+		t.Fatalf("a folder: %v", err)
+	}
+}

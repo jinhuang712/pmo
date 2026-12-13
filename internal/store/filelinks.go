@@ -62,7 +62,7 @@ func FileLinkTargets(body string) []LinkTarget {
 		if code[m[0]] {
 			continue
 		}
-		if t, ok := parseLinkTarget(body[m[2]:m[3]]); ok && !seen[t] {
+		if t, ok := ParseLinkTarget(body[m[2]:m[3]]); ok && !seen[t] {
 			seen[t] = true
 			out = append(out, t)
 		}
@@ -70,7 +70,9 @@ func FileLinkTargets(body string) []LinkTarget {
 	return out
 }
 
-func parseLinkTarget(addr string) (LinkTarget, bool) {
+// ParseLinkTarget reads the address of a link as a local file and a #fragment. It is false for an address on the web,
+// a path from the root of a disk and an empty one.
+func ParseLinkTarget(addr string) (LinkTarget, bool) {
 	if strings.HasPrefix(addr, "/") || schemeRe.MatchString(addr) {
 		return LinkTarget{}, false
 	}
@@ -98,6 +100,34 @@ func unescape(s string) string {
 		return u
 	}
 	return s
+}
+
+// MapLinkAddrs gives the body with the address of each Markdown link and picture outside code put through fn, which
+// says whether it changes the address. Nothing else of the body changes.
+func MapLinkAddrs(body string, fn func(addr string) (string, bool)) string {
+	if !strings.Contains(body, "](") {
+		return body
+	}
+	code := codeMask(body)
+	var b strings.Builder
+	last := 0
+	for _, m := range linkRe.FindAllStringSubmatchIndex(body, -1) {
+		if code[m[0]] {
+			continue
+		}
+		addr, changed := fn(body[m[2]:m[3]])
+		if !changed {
+			continue
+		}
+		b.WriteString(body[last:m[2]])
+		b.WriteString(addr)
+		last = m[3]
+	}
+	if last == 0 {
+		return body
+	}
+	b.WriteString(body[last:])
+	return b.String()
 }
 
 // MapMarkdownLinks transforms non-image Markdown links outside code blocks and inline code spans.

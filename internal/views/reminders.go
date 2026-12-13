@@ -11,6 +11,7 @@ import (
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
+	"github.com/jinhuang712/pmo/internal/render"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
@@ -143,24 +144,51 @@ func (r *road) others() map[string]func(index.Row) []string {
 	return map[string]func(index.Row) []string{remindMultiDelivered: r.deliverers}
 }
 
-// files is what the reminders about files look at: the folder of the store, the bodies, and the folder of the doc
-// that each item is written in.
+// files is what the reminders about files look at: the folder of the store, the bodies, the file that each item is
+// written in and its folder, and the docs that pmo writes.
 type files struct {
 	dir        string
+	x          *index.Index
+	rows       []index.Row
 	bodies     map[string]string
+	places     map[string]string
 	folders    map[string]string
 	docIDs     map[string]string
 	pathToDoc  map[string]string
 	docAnchors map[string]map[string]bool
 	presetDocs map[string]map[string]bool
+	// keys says which doc pmo writes at a path.
+	keys map[string]docKey
+	// inWrite is set for the states of a write. Then gone holds the docs that pmo wrote before the write and writes no
+	// longer, whose files are still on disk until the docs are written again, and a path that leaves the folder of the
+	// store leads to no file.
+	inWrite bool
+	gone    map[string]bool
 }
 
+// docKey says which doc pmo writes at a path: a doc item, or a doc of the method for a module ("" for none).
+type docKey struct{ item, file, module string }
+
+// newFiles reads what the reminders about files look at.
 func newFiles(p *preset.Preset, x *index.Index, rows []index.Row, dir string, bodies map[string]string) files {
+	places := render.Places(x, p, rows)
 	f := files{
-		dir: dir, bodies: bodies, folders: foldersOf(rows), docIDs: map[string]string{},
+		dir: dir, x: x, rows: rows, bodies: bodies, places: places, folders: foldersOf(rows, places), docIDs: map[string]string{},
 		pathToDoc: map[string]string{}, docAnchors: map[string]map[string]bool{}, presetDocs: map[string]map[string]bool{},
+		keys: map[string]docKey{}, gone: map[string]bool{},
 	}
 	f.indexDocs(p, x, rows)
+	return f
+}
+
+// forWrite gives the files as a state of a write sees them. wrote are the docs that pmo wrote before the write.
+func (f files) forWrite(wrote []string) files {
+	f.inWrite = true
+	for _, w := range wrote {
+		if _, ok := f.keys[w]; !ok {
+			f.gone[w] = true
+		}
+	}
 	return f
 }
 
@@ -173,6 +201,7 @@ func (f files) indexDocs(p *preset.Preset, x *index.Index, rows []index.Row) {
 			modPaths[r.ID] = r.Path
 		} else if ok && k.IsDocFile() && r.Path != "" {
 			f.pathToDoc[r.Path] = r.ID
+			f.keys[r.Path] = docKey{item: r.ID}
 			f.docAnchors[r.ID] = store.ExtractAnchors("# " + r.Title + "\n" + f.bodies[r.ID])
 		}
 	}
@@ -215,6 +244,7 @@ func (f files) indexPresetDocRow(p *preset.Preset, x *index.Index, r index.Row, 
 		return
 	}
 	pPath := x.DocPath(d.File, modPaths[r.Module])
+	f.keys[pPath] = docKey{file: d.File, module: r.Module}
 	f.ensurePresetDocAnchors(pPath)[r.ID] = true
 }
 
@@ -228,6 +258,7 @@ func (f files) indexPresetLeadRow(p *preset.Preset, x *index.Index, r index.Row,
 	if d.Plan && !slices.Contains(x.Writes(), d.File) {
 		return
 	}
+	f.keys[pPath] = docKey{file: d.File, module: r.Module}
 	anchors := f.ensurePresetDocAnchors(pPath)
 	for a := range store.ExtractAnchors(f.bodies[r.ID]) {
 		anchors[a] = true
@@ -359,86 +390,6 @@ func (r *road) unpicked(row index.Row) bool {
 		return !r.p.IsAway(screen.Status) && !r.reached(screen, stagePicked)
 	}
 	return r.openFeature(row) && r.reached(row, stageStarted) && slices.ContainsFunc(r.drew[row.ID], undecided)
-}
-
-// linkGone reports whether the body of an item links to a file, or shows one, that is not there.
-func (f files) linkGone(id string) bool { return len(f.goneLinks(id)) > 0 }
-
-// goneLinks lists the files that the body of an item links to, or shows, and that are not there, as the body writes them.
-func (f files) goneLinks(id string) []string {
-	var out []string
-	for _, link := range store.FileLinks(f.bodies[id]) {
-		p := path.Join(f.folders[id], link)
-		if !filepath.IsLocal(p) {
-			continue
-		}
-		if _, err := os.Stat(filepath.Join(f.dir, filepath.FromSlash(p))); err != nil {
-			out = append(out, link)
-		}
-	}
-	return out
-}
-
-func (f files) anchorGone(id string) bool { return len(f.goneAnchors(id)) > 0 }
-
-// goneAnchors lists the links of the body of an item to a heading or an anchor that is not there, as "path#anchor".
-func (f files) goneAnchors(id string) []string {
-	var out []string
-	for _, t := range store.FileLinkTargets(f.bodies[id]) {
-		if f.missingTargetAnchor(id, t) {
-			out = append(out, t.Path+"#"+t.Fragment)
-		}
-	}
-	return out
-}
-
-func (f files) missingTargetAnchor(id string, t store.LinkTarget) bool {
-	if t.Fragment == "" {
-		return false
-	}
-	var anchors map[string]bool
-	if t.Path == "" {
-		anchors = f.sameDocAnchors(id)
-	} else {
-		ext := strings.ToLower(path.Ext(t.Path))
-		if ext != ".md" && ext != ".markdown" {
-			return false
-		}
-		p := path.Join(f.folders[id], t.Path)
-		if !filepath.IsLocal(filepath.FromSlash(p)) {
-			return false
-		}
-		var known bool
-		anchors, known = f.anchorsForPath(p)
-		if !known {
-			return false
-		}
-	}
-	return !anchors[t.Fragment] && !anchors[strings.ToLower(t.Fragment)]
-}
-
-func (f files) sameDocAnchors(id string) map[string]bool {
-	if docID := f.docIDs[id]; docID != "" {
-		return f.docAnchors[docID]
-	}
-	return store.ExtractAnchors(f.bodies[id])
-}
-
-func (f files) anchorsForPath(p string) (map[string]bool, bool) {
-	if docID := f.pathToDoc[p]; docID != "" {
-		return f.docAnchors[docID], true
-	}
-	if anchors := f.presetDocs[p]; anchors != nil {
-		return anchors, true
-	}
-	if store.Contained(f.dir, p) != nil {
-		return nil, false
-	}
-	data, err := os.ReadFile(filepath.Clean(filepath.Join(f.dir, filepath.FromSlash(p))))
-	if err != nil {
-		return nil, false
-	}
-	return store.ExtractAnchors(string(data)), true
 }
 
 func fileGone(dir string, files []string) bool {

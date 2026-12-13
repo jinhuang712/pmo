@@ -17,23 +17,33 @@ type BrokenLink struct {
 }
 
 // BrokenLinks lists every link in a body that check reminds of as broken, in tree order. dir is the folder of the
-// store. It reads the files on disk as they are, so a write asks it before and after, and tells what it broke.
+// store. It reads the files on disk as they are.
 func BrokenLinks(x *index.Index, p *preset.Preset, dir string) ([]BrokenLink, error) {
-	rows, err := x.List(index.Filter{})
+	f, err := filesOf(x, p, dir)
 	if err != nil {
 		return nil, err
 	}
-	bodies, err := x.Bodies()
+	return f.brokenLinks()
+}
+
+// BrokenLinksIn lists the links in bodies that are broken in a state of a write, which asks it before and after, and
+// tells what it broke. wrote are the docs that pmo wrote before the write: one that it writes no longer is gone, though
+// its file is still on disk, and a path that leaves the folder of the store leads to no file.
+func BrokenLinksIn(x *index.Index, p *preset.Preset, dir string, wrote []string) ([]BrokenLink, error) {
+	f, err := filesOf(x, p, dir)
 	if err != nil {
 		return nil, err
 	}
-	f := newFiles(p, x, rows, dir, bodies)
+	return f.forWrite(wrote).brokenLinks()
+}
+
+func (f files) brokenLinks() ([]BrokenLink, error) {
 	var out []BrokenLink
-	for _, r := range rows {
-		if bodies[r.ID] == "" {
+	for _, r := range f.rows {
+		if f.bodies[r.ID] == "" {
 			continue
 		}
-		was, err := x.Was(r.ID)
+		was, err := f.x.Was(r.ID)
 		if err != nil {
 			return nil, err
 		}

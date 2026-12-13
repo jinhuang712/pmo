@@ -30,11 +30,8 @@ func (c *call) importDoc() error {
 	for _, n := range done.Notes {
 		fmt.Fprintf(c.env.Stderr, "pmo: note: %s: %s\n", done.Path, n)
 	}
-	if c.json {
-		err = c.printJSON(map[string]any{"id": done.ID, "sections": done.Sections, "path": done.Path})
-	} else {
-		c.printf("%s  %d sections  %s\n", c.ref(done.ID), done.Sections, done.Path)
-	}
+	text := fmt.Sprintf("%s  %d sections  %s\n", c.ref(done.ID), done.Sections, done.Path)
+	err = c.printWrite(text, map[string]any{"id": done.ID, "sections": done.Sections, "path": done.Path})
 	c.sayDryRun()
 	return err
 }

@@ -1,5 +1,7 @@
 package cli
 
+import "fmt"
+
 // text prints the text form of the store, or of a store file. git calls it to show a diff of a packed store.
 func (c *call) text() error {
 	c.flags()
@@ -36,17 +38,13 @@ func (c *call) replace() error {
 	if err != nil {
 		return err
 	}
-	if c.json {
-		err = c.printJSON(done)
-		c.sayDryRun()
-		return err
-	}
 	settings := "the settings are the same"
 	if done.Settings {
 		settings = "the settings changed"
 	}
-	c.printf("replaced the content of project.pmo with %s: %d added, %d changed, %d removed; %s\n",
+	text := fmt.Sprintf("replaced the content of project.pmo with %s: %d added, %d changed, %d removed; %s\n",
 		done.File, done.Added, done.Changed, done.Removed, settings)
+	err = c.printWrite(text, done)
 	c.sayDryRun()
-	return nil
+	return err
 }

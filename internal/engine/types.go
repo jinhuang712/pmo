@@ -29,6 +29,8 @@ type (
 	Reminder = views.Reminder
 	// BrokenLink is a link in a body to a file, a heading or an anchor that is not there.
 	BrokenLink = views.BrokenLink
+	// KeptLink is a link in a body that a write wrote again, so that it reaches what it reached before.
+	KeptLink = views.KeptLink
 	// Refs is how a text shows the IDs and numbers of items, and counts those it shows.
 	Refs = views.Refs
 	// Hit is an item that holds the words searched for.

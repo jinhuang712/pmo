@@ -127,6 +127,8 @@ A body line that starts with `== `, or with backslashes followed by `== `, is wr
 
 **References.** `[[<id>]]` in a body points at another item. It is stored with the item's current ID. A doc shows it as the title and link of the item, or as its title alone when no doc holds the item, such as a task: a doc is for people, who never see an ID. A title alone is set in italics in running text, so that a list such as `[[a]], [[b]] and [[c]]` keeps each title apart, whatever commas the titles hold. A `[[<id>]]` inside a code span or a fenced code block is no reference: it stays as it is written, names no item and is not checked, which is how a body quotes a reference as text.
 
+**Paths.** The address of a Markdown link or picture in a body that is a path, outside code, is read from the folder of the doc that the item is written in, as the doc reads it. A write that changes that folder, or the place of the file or the heading that the address reaches, writes the address again, so that the body holds the path from where the item is written now. Nothing else of the body changes.
+
 ---
 
 <a id="format-problems-a-file-may-hold"></a>
@@ -346,4 +348,4 @@ The merge driver reads each of the three versions in the form it has, as [Mergin
 
 A clone that has no pmo, or whose pmo was never set up, sees a binary file: git refuses to merge two changes to it, and a hosted merge button refuses a change that touches the store on both sides. Such a branch is rebased where pmo is.
 
-<!-- pmo-doc: 0.1.14 -->
+<!-- pmo-doc: 0.1.15 -->

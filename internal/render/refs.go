@@ -131,3 +131,22 @@ func escapeLabel(s string) string {
 	s = strings.ReplaceAll(s, `[`, `\[`)
 	return strings.ReplaceAll(s, `]`, `\]`)
 }
+
+// Places gives the file that each item is written in, by its ID, as the docs link to it. An item that no written doc
+// holds, such as a task or an item of a doc of the plan that is not written, has none.
+func Places(x *index.Index, p *preset.Preset, all []index.Row) map[string]string {
+	g := &gen{x: x, p: p, byID: map[string]index.Row{}, modulePath: map[string]string{}}
+	for _, r := range all {
+		g.byID[r.ID] = r
+		if k, _ := p.Kind(r.Kind); k.Role == preset.RoleModule {
+			g.modulePath[r.ID] = r.Path
+		}
+	}
+	out := map[string]string{}
+	for _, r := range all {
+		if f := g.fileOf(r); f != "" {
+			out[r.ID] = f
+		}
+	}
+	return out
+}

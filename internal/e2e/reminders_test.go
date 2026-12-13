@@ -92,9 +92,9 @@ link second delivers swim
 	}
 }
 
-// A path in a body is read from the folder of the doc that its item is written in, so a link breaks when the item
-// moves to a doc in another folder. pmo check names the item until the body gives the path from the new place.
-func TestCheckRemindsOfALinkThatBrokeWhenItsItemMoved(t *testing.T) {
+// A path in a body is read from the folder of the doc that its item is written in. A move writes the path again, and
+// pmo check names the item when the file it links to is gone, until the body gives a path to a file that is there.
+func TestCheckRemindsOfALinkToAFileThatIsMissing(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
 	if err := os.MkdirAll(filepath.Join(p.dir, "plan", "evidence"), 0o750); err != nil {
@@ -112,15 +112,21 @@ func TestCheckRemindsOfALinkThatBrokeWhenItsItemMoved(t *testing.T) {
 		t.Errorf("the link holds while the section is in the doc of its folder: %+v", r)
 	}
 	p.pmoOK("move", "looks", "--in", "top")
+	if r := p.pmo("check"); r.code != 0 || r.err != "" {
+		t.Errorf("the move wrote the paths again: %+v", r)
+	}
+	if err := os.Rename(filepath.Join(p.dir, "plan", "evidence"), filepath.Join(p.dir, "evidence")); err != nil {
+		t.Fatal(err)
+	}
 	want := "pmo: reminder: the body links to a file that is missing (1): looks\n"
 	if r := p.pmo("check"); r.code != 0 || r.out != "" || noHints(r.err) != want {
-		t.Errorf("check after the move: exit %d %q\n%s\nwant:\n%s", r.code, r.out, r.err, want)
+		t.Errorf("check after the file moved: exit %d %q\n%s\nwant:\n%s", r.code, r.out, r.err, want)
 	}
-	if r := p.pmoIn(strings.ReplaceAll(body, "(evidence/", "(plan/evidence/"), "set", "looks", "--body", "-"); r.code != 0 {
+	if r := p.pmoIn(body, "set", "looks", "--body", "-"); r.code != 0 {
 		t.Fatalf("set: %+v", r)
 	}
 	if r := p.pmo("check"); r.code != 0 || r.err != "" {
-		t.Errorf("the body gives the path from the new place: %+v", r)
+		t.Errorf("the body gives the path from its place: %+v", r)
 	}
 }
 

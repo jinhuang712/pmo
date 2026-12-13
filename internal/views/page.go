@@ -14,6 +14,7 @@ import (
 	"github.com/jinhuang712/pmo/internal/history"
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
+	"github.com/jinhuang712/pmo/internal/render"
 )
 
 // pageFiles are the page: index.html, and the styles and the code that it names.
@@ -195,7 +196,7 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 	}
 	road := newRoad(p, rows, links)
 	edges, seq := road.pageEdges(links), road.stepsOf(rows)
-	album, folders := &album{dir: in.Dir, shown: map[string]string{}}, foldersOf(rows)
+	album, folders := &album{dir: in.Dir, shown: map[string]string{}}, foldersOf(rows, render.Places(x, p, rows))
 	d.Pictures = album.shown
 	for _, r := range rows {
 		it := pageItem{
@@ -251,12 +252,15 @@ func (r *road) pageEdges(links []index.LinkRow) map[string][]pageEdge {
 	return edges
 }
 
-// foldersOf gives the folder of the doc that each item is written in. An item comes after the one it sits under.
-func foldersOf(rows []index.Row) map[string]string {
+// foldersOf gives the folder of the doc that each item is written in, from the file that holds it. An item that no
+// written doc holds takes the folder of the one it sits under, which comes before it.
+func foldersOf(rows []index.Row, places map[string]string) map[string]string {
 	out := map[string]string{}
 	for _, r := range rows {
 		out[r.ID] = out[r.EParent]
 		switch {
+		case places[r.ID] != "":
+			out[r.ID] = path.Dir(places[r.ID])
 		case r.Path == "":
 		case r.Kind == "module":
 			out[r.ID] = r.Path

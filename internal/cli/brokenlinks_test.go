@@ -7,18 +7,21 @@ import (
 	"github.com/jinhuang712/pmo/internal/engine"
 )
 
-func TestWithBrokenAddsTheLinksAfterTheKeysOfTheResult(t *testing.T) {
-	broken := []engine.BrokenLink{{ID: "a", Link: "x.png"}}
+func TestWithLinksAddsTheLinksAfterTheKeysOfTheResult(t *testing.T) {
+	broken := engine.Links{Broken: []engine.BrokenLink{{ID: "a", Link: "x.png"}}}
+	both := engine.Links{Kept: []engine.KeptLink{{ID: "b", Was: "y.png", Now: "../y.png"}}, Broken: broken.Broken}
 	cases := []struct {
-		v    any
-		want string
+		v     any
+		links engine.Links
+		want  string
 	}{
-		{map[string]string{"id": "a"}, `{"id":"a","broken_links":[{"id":"a","link":"x.png"}]}`},
-		{struct{}{}, `{"broken_links":[{"id":"a","link":"x.png"}]}`},
-		{[]string{"a", "b"}, `{"broken_links":[{"id":"a","link":"x.png"}],"result":["a","b"]}`},
+		{map[string]string{"id": "a"}, broken, `{"id":"a","broken_links":[{"id":"a","link":"x.png"}]}`},
+		{struct{}{}, broken, `{"broken_links":[{"id":"a","link":"x.png"}]}`},
+		{[]string{"a", "b"}, broken, `{"result":["a","b"],"broken_links":[{"id":"a","link":"x.png"}]}`},
+		{map[string]string{"id": "a"}, both, `{"id":"a","kept_links":[{"id":"b","was":"y.png","now":"../y.png"}],"broken_links":[{"id":"a","link":"x.png"}]}`},
 	}
 	for _, tc := range cases {
-		v, err := withBroken(tc.v, broken)
+		v, err := withLinks(tc.v, tc.links)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -27,15 +30,16 @@ func TestWithBrokenAddsTheLinksAfterTheKeysOfTheResult(t *testing.T) {
 			t.Fatal(err)
 		}
 		if string(got) != tc.want {
-			t.Errorf("withBroken(%v) = %s, want %s", tc.v, got, tc.want)
+			t.Errorf("withLinks(%v) = %s, want %s", tc.v, got, tc.want)
 		}
 	}
-	if v, err := withBroken([]int{1}, nil); err != nil {
+	if v, err := withLinks([]int{1}, engine.Links{}); err != nil {
 		t.Fatal(err)
 	} else if ints, ok := v.([]int); !ok || len(ints) != 1 {
-		t.Errorf("no break leaves the value as it is: %v %v", v, err)
+		t.Errorf("no link kept or broken leaves the value as it is: %v %v", v, err)
 	}
-	if lines := brokenLines(broken); len(lines) != 1 || lines[0] != "broken link in a: x.png is not found" {
-		t.Errorf("brokenLines = %q", lines)
+	want := []string{"kept link in b: y.png is now ../y.png", "broken link in a: x.png is not found"}
+	if lines := linkLines(both); len(lines) != 2 || lines[0] != want[0] || lines[1] != want[1] {
+		t.Errorf("linkLines = %q", lines)
 	}
 }

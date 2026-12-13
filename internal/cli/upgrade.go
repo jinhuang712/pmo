@@ -1,6 +1,11 @@
 package cli
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+
+	"github.com/jinhuang712/pmo/internal/engine"
+)
 
 // upgrade changes the store to the newest version of the format.
 func (c *call) upgrade() error {
@@ -16,26 +21,31 @@ func (c *call) upgrade() error {
 	if err != nil {
 		return err
 	}
-	if c.json {
-		return c.printJSON(done)
-	}
 	if done.From == done.To && done.FromForm == done.ToForm {
-		c.printf("project.pmo is already format %d, %s; nothing changed\n", done.To, done.ToForm)
-		return nil
+		return c.printWrite(fmt.Sprintf("project.pmo is already format %d, %s; nothing changed\n", done.To, done.ToForm), done)
 	}
-	c.printf("upgraded project.pmo from format %d, %s, to format %d, %s\n", done.From, done.FromForm, done.To, done.ToForm)
-	if done.From != done.To {
-		c.printf("moved the step of %s to the %s that %s\n", count(done.Steps, "item"), count(done.Links, "link"), oneOrMany(done.Links, "delivers it", "deliver them"))
-	}
-	if done.Dropped > 0 {
-		c.printf("dropped the step of %s that nothing delivers\n", count(done.Dropped, "item"))
-	}
-	c.printf("%d bytes before, %d bytes after, %d%%\n", done.Before, done.After, percent(done.After, done.Before))
-	for _, line := range done.Git {
-		c.printf("%s\n", line)
+	if err := c.printWrite(upgradedText(done), done); err != nil {
+		return err
 	}
 	fmt.Fprintf(c.env.Stderr, "pmo: reminder: every clone of this project needs a pmo that reads format %d, %s, from now on; `pmo version` names the formats a pmo reads\n", done.To, done.ToForm)
 	return nil
+}
+
+// upgradedText says what an upgrade changed.
+func upgradedText(done engine.Upgraded) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "upgraded project.pmo from format %d, %s, to format %d, %s\n", done.From, done.FromForm, done.To, done.ToForm)
+	if done.From != done.To {
+		fmt.Fprintf(&b, "moved the step of %s to the %s that %s\n", count(done.Steps, "item"), count(done.Links, "link"), oneOrMany(done.Links, "delivers it", "deliver them"))
+	}
+	if done.Dropped > 0 {
+		fmt.Fprintf(&b, "dropped the step of %s that nothing delivers\n", count(done.Dropped, "item"))
+	}
+	fmt.Fprintf(&b, "%d bytes before, %d bytes after, %d%%\n", done.Before, done.After, percent(done.After, done.Before))
+	for _, line := range done.Git {
+		b.WriteString(line + "\n")
+	}
+	return b.String()
 }
 
 // percent is a of b in whole percent, rounded.

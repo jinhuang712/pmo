@@ -26,6 +26,8 @@ type call struct {
 	// collects the files that a real run would write or remove.
 	dry     bool
 	preview *engine.Preview
+	// links is what the last write did to the links of the bodies, for a command whose engine result has no room for it.
+	links engine.Links
 }
 
 // stringList is a flag that may repeat and may hold several values with commas.
@@ -129,7 +131,7 @@ func (c *call) engine() *engine.Engine {
 	if c.dry && c.preview == nil {
 		c.preview = &engine.Preview{}
 	}
-	return engine.New(engine.Options{Dir: c.dir, WorkDir: c.env.Dir, Preview: c.preview, Version: Version})
+	return engine.New(engine.Options{Dir: c.dir, WorkDir: c.env.Dir, Preview: c.preview, Version: Version, Links: &c.links})
 }
 
 // readBody reads the text that --body points at: "-" is stdin and "@file" is a file.

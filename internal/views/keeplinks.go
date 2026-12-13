@@ -1,0 +1,254 @@
+package views
+
+import (
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/preset"
+	"github.com/jinhuang712/pmo/internal/store"
+)
+
+// KeptLink is a link in a body that a write wrote again, so that it reaches the file and the heading it reached
+// before: Was is its address before, and Now the one it has.
+type KeptLink struct {
+	ID  string `json:"id"`
+	Was string `json:"was"`
+	Now string `json:"now"`
+}
+
+// KeepLinks writes again the links of the bodies that a write broke and that still have somewhere to go: a file that is
+// still there, a doc that pmo writes at another path, a heading whose item is written in another doc. It gives the
+// bodies it changed, by ID, and the links it kept. A link to what is gone is left as it is written. wrote are the
+// docs that pmo wrote before the write.
+func KeepLinks(w Write, broken []BrokenLink) (map[string]string, []KeptLink, error) {
+	k, err := newKeeper(w)
+	if err != nil {
+		return nil, nil, err
+	}
+	bodies := map[string]string{}
+	var kept []KeptLink
+	for _, b := range broken {
+		if _, done := bodies[b.ID]; done {
+			continue
+		}
+		body, links := k.keepBody(b.ID, append([]string{b.ID}, b.Was...))
+		if len(links) > 0 {
+			bodies[b.ID] = body
+			kept = append(kept, links...)
+		}
+	}
+	return bodies, kept, nil
+}
+
+// Write is a write to the store as the links of the bodies see it: the states before and after it, and the docs that
+// pmo wrote before it. Dir is the folder of the store.
+type Write struct {
+	Before, After *index.Index
+	Preset        *preset.Preset
+	Dir           string
+	Wrote         []string
+}
+
+// keeper finds where what a link reached before a write is after it.
+type keeper struct {
+	after  *index.Index
+	bf, af files
+	// paths is the path of each doc that pmo writes after the write.
+	paths map[docKey]string
+}
+
+func newKeeper(w Write) (*keeper, error) {
+	bf, err := filesOf(w.Before, w.Preset, w.Dir)
+	if err != nil {
+		return nil, err
+	}
+	af, err := filesOf(w.After, w.Preset, w.Dir)
+	if err != nil {
+		return nil, err
+	}
+	k := &keeper{after: w.After, bf: bf.forWrite(nil), af: af.forWrite(w.Wrote), paths: map[docKey]string{}}
+	for file, key := range af.keys {
+		k.paths[key] = file
+	}
+	return k, nil
+}
+
+func filesOf(x *index.Index, p *preset.Preset, dir string) (files, error) {
+	rows, err := x.List(index.Filter{})
+	if err != nil {
+		return files{}, err
+	}
+	bodies, err := x.Bodies()
+	if err != nil {
+		return files{}, err
+	}
+	return newFiles(p, x, rows, dir, bodies), nil
+}
+
+// keepBody writes again each broken link of the body of an item that can be kept. formers are the IDs the item had
+// before the write, its own first, since a body may come from an item it was renamed from or merged with.
+func (k *keeper) keepBody(id string, formers []string) (string, []KeptLink) {
+	var kept []KeptLink
+	body := store.MapLinkAddrs(k.af.bodies[id], func(addr string) (string, bool) {
+		now, ok := k.keep(id, formers, addr)
+		if ok && !slices.ContainsFunc(kept, func(l KeptLink) bool { return l.Was == addr }) {
+			kept = append(kept, KeptLink{ID: id, Was: addr, Now: now})
+		}
+		return now, ok
+	})
+	return body, kept
+}
+
+// keep gives the address that a broken link of a body takes to reach what it reached before the write, if it can.
+func (k *keeper) keep(id string, formers []string, addr string) (string, bool) {
+	t, ok := store.ParseLinkTarget(addr)
+	if !ok || !k.af.broken(id, t) {
+		return "", false
+	}
+	for _, from := range formers {
+		r, ok := k.reach(from, t)
+		if !ok {
+			continue
+		}
+		file, frag, ok := k.whereNow(r)
+		if !ok {
+			return "", false
+		}
+		now := k.address(id, file, frag, queryOf(addr))
+		nt, _ := store.ParseLinkTarget(now)
+		return now, now != addr && !k.af.broken(id, nt)
+	}
+	return "", false
+}
+
+// reached is what a link reached before a write: a file, the doc that pmo writes there if it does, and the item whose
+// heading or anchor its fragment names, if one does.
+type reached struct {
+	file, frag, owner string
+	doc               docKey
+	isDoc             bool
+}
+
+// reach finds what a link of the body of the item from reached before the write.
+func (k *keeper) reach(from string, t store.LinkTarget) (reached, bool) {
+	folder, had := k.bf.folders[from]
+	file := k.bf.places[from]
+	if t.Path != "" {
+		file = path.Join(folder, t.Path)
+		if !filepath.IsLocal(file) || !k.bf.exists(file) {
+			return reached{}, false
+		}
+	}
+	if !had || file == "" {
+		return reached{}, false
+	}
+	r := reached{file: file, frag: t.Fragment}
+	r.doc, r.isDoc = k.bf.keys[file]
+	if t.Fragment == "" || (t.Path != "" && !isMarkdown(file)) {
+		return r, true
+	}
+	if k.bf.missingTargetAnchor(from, t) {
+		return reached{}, false
+	}
+	r.owner = k.bf.ownerOf(file, t.Fragment)
+	return r, true
+}
+
+// whereNow finds the file, and the fragment in it, of what a link reached before the write. It is false when that is gone.
+func (k *keeper) whereNow(r reached) (string, string, bool) {
+	if r.owner != "" {
+		owner := k.current(r.owner)
+		file, frag := k.af.places[owner], r.frag
+		if strings.EqualFold(frag, r.owner) {
+			frag = owner
+		}
+		return file, frag, owner != "" && file != "" && k.af.hasAnchor(file, frag)
+	}
+	file := r.file
+	if r.isDoc {
+		file = k.paths[docKey{item: k.current(r.doc.item), file: r.doc.file, module: k.current(r.doc.module)}]
+		if file == "" {
+			return "", "", false
+		}
+	} else if !k.af.exists(file) {
+		return "", "", false
+	}
+	return file, r.frag, r.frag == "" || !isMarkdown(file) || k.af.hasAnchor(file, r.frag)
+}
+
+// current gives the ID that an item of the state before has after the write, or "" when it is gone. "" stays "".
+func (k *keeper) current(id string) string {
+	if id == "" {
+		return ""
+	}
+	holders, err := k.after.Holders(id)
+	if err != nil || len(holders) == 0 {
+		return ""
+	}
+	return holders[0].Row.ID
+}
+
+// address writes the path of a file, with the query it had and a fragment in it, as the body of an item reads it: from
+// the folder of its doc, or as the fragment alone when it is in the doc of the item.
+func (k *keeper) address(id, file, frag, q string) string {
+	if frag != "" && file == k.af.places[id] && k.af.docIDs[id] != "" {
+		return "#" + escapeAddr(frag)
+	}
+	rel, err := filepath.Rel(filepath.FromSlash(path.Clean("./"+k.af.folders[id])), filepath.FromSlash(file))
+	if err != nil {
+		rel = file
+	}
+	out := escapeAddr(filepath.ToSlash(rel)) + q
+	if frag != "" {
+		out += "#" + escapeAddr(frag)
+	}
+	return out
+}
+
+// ownerOf finds the item whose heading or anchor a fragment names in a file: the item with that ID, or else the
+// first one whose title or body makes that anchor.
+func (f files) ownerOf(file, frag string) string {
+	var in []index.Row
+	for _, r := range f.rows {
+		if f.places[r.ID] == file {
+			if strings.EqualFold(r.ID, frag) {
+				return r.ID
+			}
+			in = append(in, r)
+		}
+	}
+	for _, r := range in {
+		anchors := store.ExtractAnchors("# " + r.Title + "\n" + f.bodies[r.ID])
+		if anchors[frag] || anchors[strings.ToLower(frag)] {
+			return r.ID
+		}
+	}
+	return ""
+}
+
+// hasAnchor reports whether a file has a heading or an anchor. A file whose anchors cannot be read is taken to have it,
+// as check takes it.
+func (f files) hasAnchor(file, frag string) bool {
+	anchors, known := f.anchorsForPath(file)
+	return !known || anchors[frag] || anchors[strings.ToLower(frag)]
+}
+
+func isMarkdown(file string) bool {
+	ext := strings.ToLower(path.Ext(file))
+	return ext == ".md" || ext == ".markdown"
+}
+
+// queryOf is what follows a ? in the path of an address, which a kept link keeps.
+func queryOf(addr string) string {
+	p, _, _ := strings.Cut(addr, "#")
+	if i := strings.IndexByte(p, '?'); i >= 0 {
+		return p[i:]
+	}
+	return ""
+}
+
+// escapeAddr writes the characters that would end the address of a Markdown link as escapes.
+var escapeAddr = strings.NewReplacer(" ", "%20", "(", "%28", ")", "%29", "<", "%3C", ">", "%3E").Replace

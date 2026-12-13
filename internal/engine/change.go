@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/index"
-	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/render"
 	"github.com/jinhuang712/pmo/internal/store"
 	"github.com/jinhuang712/pmo/internal/views"
@@ -52,6 +51,9 @@ type Applied struct {
 	ReadyCheckpointGates []string
 	// BrokenLinks are the links in bodies that the run broke: each to a file, a heading or an anchor that is not there.
 	BrokenLinks []BrokenLink
+	// KeptLinks are the links in bodies that the run wrote again, so that each reaches the file and the heading it
+	// reached before.
+	KeptLinks []KeptLink
 	// Reopened maps the items sent back from claimed or verified into an active open stage during this run to the status they left.
 	Reopened map[string]string
 }
@@ -82,6 +84,8 @@ type session struct {
 	checkGates map[string]bool
 	// verifiedWork tracks board items transitioned to DoneStatus during this run to detect checkpoints ready for gate review.
 	verifiedWork []string
+	// wrote are the docs that the store made before the run.
+	wrote []string
 }
 
 // lateRefs are the items whose body names an item that no change of the batch has made yet, each with the
@@ -276,7 +280,8 @@ func (s *session) mutate(mu mutation) (*index.Index, error) {
 		s.applied.DocsLeft = docsLeft(results)
 		s.applied.DocsForVersion = forVersion(s.applied.DocsForVersion, results)
 		s.applied.HasOpenCheckpoint = hasOpenCheckpoint(after, e.p)
-		s.applied.BrokenLinks = stillBroken(after, e.p, filepath.Dir(path), s.applied.BrokenLinks)
+		s.applied.BrokenLinks = stillBroken(after, e.p, filepath.Dir(path), s.applied.BrokenLinks, s.wrote)
+		e.tellLinks(s.applied)
 		return errors.Join(err, s.finishHintMeta(after))
 	}
 	err = e.updateStore(path, fn, saved)
@@ -365,37 +370,10 @@ func (s *session) applyMutation(storePath string, m *store.Model, mu mutation) (
 		files = []render.File{} // a change, whose store made no doc before
 	}
 	if err == nil {
-		s.applied.BrokenLinks, err = brokenBy(before, after, e.p, filepath.Dir(storePath))
+		s.wrote = render.Names(files)
+		after, err = s.keepLinks(m, views.Write{Before: before, After: after, Preset: e.p, Dir: filepath.Dir(storePath), Wrote: s.wrote})
 	}
 	return after, files, err
-}
-
-// brokenBy gives the links in bodies that are broken after a change and were not before. Most stores have none
-// broken, so the state before is read only when the state after has some.
-func brokenBy(before, after *index.Index, p *preset.Preset, dir string) ([]BrokenLink, error) {
-	now, err := views.BrokenLinks(after, p, dir)
-	if err != nil || len(now) == 0 {
-		return nil, err
-	}
-	was, err := views.BrokenLinks(before, p, dir)
-	if err != nil {
-		return nil, err
-	}
-	return views.NewlyBroken(was, now), nil
-}
-
-// stillBroken keeps the links that the docs just written did not mend: a body may link to a doc that the change made.
-func stillBroken(after *index.Index, p *preset.Preset, dir string, broken []BrokenLink) []BrokenLink {
-	if len(broken) == 0 {
-		return nil
-	}
-	now, err := views.BrokenLinks(after, p, dir)
-	if err != nil {
-		return broken
-	}
-	return slices.DeleteFunc(broken, func(b BrokenLink) bool {
-		return !slices.ContainsFunc(now, func(n BrokenLink) bool { return n.ID == b.ID && n.Link == b.Link })
-	})
 }
 
 func presetProblems(x *index.Index) (map[string]bool, error) {

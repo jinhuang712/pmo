@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"strings"
+
 	"github.com/jinhuang712/pmo/internal/engine"
 )
 
@@ -38,14 +40,12 @@ func appendUIUXPath(paths *[]string) func(string) error {
 }
 
 func (c *call) printUIUX(info engine.UIUXInfo) error {
-	if c.json {
-		return c.printJSON(info)
-	}
+	var text strings.Builder
 	for _, f := range info.Base {
-		c.printf("design-base: %s\n", f)
+		text.WriteString("design-base: " + f + "\n")
 	}
 	if info.PrototypeDir != "" {
-		c.printf("prototype-dir: %s\n", info.PrototypeDir)
+		text.WriteString("prototype-dir: " + info.PrototypeDir + "\n")
 	}
-	return nil
+	return c.printWrite(text.String(), info)
 }

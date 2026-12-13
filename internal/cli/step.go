@@ -50,7 +50,7 @@ func (c *call) runPlan(plan planner) error {
 	if err != nil {
 		return err
 	}
-	if err := c.printResult(text, v, applied.BrokenLinks); err != nil {
+	if err := c.printResult(text, v, linksOf(applied)); err != nil {
 		return err
 	}
 	c.emitStepHint(s.change, applied.Results[0], applied)
@@ -58,16 +58,16 @@ func (c *call) runPlan(plan planner) error {
 	return nil
 }
 
-// printResult prints what a write made, and after it the links in bodies that the write broke.
-func (c *call) printResult(text string, v any, broken []engine.BrokenLink) error {
+// printResult prints what a write made, and after it the links in bodies that the write kept and broke.
+func (c *call) printResult(text string, v any, links engine.Links) error {
 	if c.json {
-		v, err := withBroken(v, broken)
+		v, err := withLinks(v, links)
 		if err != nil {
 			return err
 		}
 		return c.printJSON(v)
 	}
-	for _, line := range brokenLines(broken) {
+	for _, line := range linkLines(links) {
 		text += line + "\n"
 	}
 	c.markText(text)

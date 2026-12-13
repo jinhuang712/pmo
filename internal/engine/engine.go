@@ -28,6 +28,16 @@ type Options struct {
 	// Version is the version of pmo that runs. It is written at the end of each doc it writes, and a pmo finds by it
 	// that a newer one wrote the docs.
 	Version string
+	// Links, when it is not nil, is told what each write did to the links of the bodies, for a command whose result
+	// has no room of its own for it.
+	Links *Links
+}
+
+// Links is what a write did to the links of the bodies: the links it wrote again so that they reach what they
+// reached before, and the links it broke.
+type Links struct {
+	Kept   []KeptLink
+	Broken []BrokenLink
 }
 
 // Engine works on the project whose store is found from Options.Dir. It finds the store again for each
@@ -39,11 +49,12 @@ type Engine struct {
 	// preview is not nil for an engine that writes nothing.
 	preview *Preview
 	version string
+	links   *Links
 }
 
 // New makes an engine. It touches no file.
 func New(o Options) *Engine {
-	return &Engine{p: preset.V1, dir: o.Dir, work: o.WorkDir, preview: o.Preview, version: o.Version}
+	return &Engine{p: preset.V1, dir: o.Dir, work: o.WorkDir, preview: o.Preview, version: o.Version, links: o.Links}
 }
 
 // Error is a failure that the engine explains in words. A Usage error says that the request itself is wrong,

@@ -48,3 +48,22 @@ func TestAnchorHelpersAndLinkMapping(t *testing.T) {
 		t.Errorf("MapMarkdownLinks = %q", out)
 	}
 }
+
+func TestMapLinkAddrsChangesOnlyTheAddressesOutsideCode(t *testing.T) {
+	body := "See ![a](a.png \"A\") and [b](<b.md#x>), [web](https://e.com/a.png).\n\n" +
+		"In code: `[c](a.png)`\n\n```\n[d](a.png)\n```\n"
+	got := MapLinkAddrs(body, func(addr string) (string, bool) {
+		if addr == "a.png" || addr == "b.md#x" {
+			return "../" + addr, true
+		}
+		return "", false
+	})
+	want := "See ![a](../a.png \"A\") and [b](<../b.md#x>), [web](https://e.com/a.png).\n\n" +
+		"In code: `[c](a.png)`\n\n```\n[d](a.png)\n```\n"
+	if got != want {
+		t.Errorf("MapLinkAddrs:\n%s\nwant:\n%s", got, want)
+	}
+	if same := MapLinkAddrs(body, func(string) (string, bool) { return "", false }); same != body {
+		t.Errorf("a body with no change is the same:\n%s", same)
+	}
+}

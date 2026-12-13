@@ -180,11 +180,13 @@ func (c *call) changeWrite(write, noWrite []string) error {
 	return c.printDocInfos(list, js)
 }
 
-// printDocInfos prints a line for each doc: <file>  <written|-> <why>, and the item of a doc that someone wrote.
+// printDocInfos prints a line for each doc: <file>  <written|-> <why>, and the item of a doc that someone wrote. A
+// write of the settings prints after them the links of the bodies that it kept and broke.
 func (c *call) printDocInfos(list []engine.DocInfo, js any) error {
 	if c.json {
-		return c.printJSON(js)
+		return c.printWrite("", js)
 	}
+	var text strings.Builder
 	width := 0
 	for _, d := range list {
 		width = max(width, len(d.File))
@@ -201,9 +203,9 @@ func (c *call) printDocInfos(list []engine.DocInfo, js any) error {
 		if d.Item != "" {
 			line += "  [" + d.Item + "]"
 		}
-		c.printf("%s\n", line)
+		text.WriteString(line + "\n")
 	}
-	return nil
+	return c.printWrite(text.String(), nil)
 }
 
 func spaces(n int) string {

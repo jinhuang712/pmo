@@ -25,6 +25,8 @@ pmo tree design --titles        # list design/coding/doc rules; filter with --ta
 pmo show <id>                   # read relevant rule bodies in full before editing
 ```
 
+To move a project's existing docs into pmo, `pmo docs --unmanaged` lists the Markdown files that pmo does not manage yet. Bring each doc in with `pmo import <file>`. Say once, with `pmo docs --leave <pattern>`, which files stay outside: agent files, the skills a repository ships, test fixtures.
+
 ## Capture & Attention
 
 - **Log side findings immediately**: whenever you spot a bug, edge case, or follow-up debt, capture it in one line without touching code or markdown files: `pmo add issue "<title>"` (or `pmo add bug "<title>" --summary "..."`). Schedule later with `pmo plan <id> --in <checkpoint>`.

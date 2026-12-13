@@ -202,7 +202,7 @@ func adminCommands() []command {
 	return []command{
 		plain(pagesWrite, "dashboard", "", "write one page that shows the project", (*call).dashboard),
 		plain(pagesWrite, "render", "", "write every doc of the project", (*call).render),
-		plain(pagesWrite, "docs", "", "list the docs, and choose which docs of the plan are written", (*call).docs),
+		plain(pagesWrite, "docs", "", "list the docs and the Markdown files outside pmo, and choose which are written", (*call).docs),
 		plain(pagesWrite, "uiux", "", "show or change design bases and the prototype directory", (*call).uiux),
 		plain(storeRead, "check", "[<id>...]", "list the problems in the store, and remind; with IDs, list what stands between each item and done", (*call).check),
 		plain(storeRead, "conflicts", "", "list what both sides changed in an unmerged store", (*call).conflicts),

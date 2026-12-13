@@ -938,7 +938,7 @@
     gap: 5px;
   }
   .nav-orphan { font-size: 12px; color: var(--halted); padding: 4px 0; }
-  .gt-link-btn {
+  .an-link-btn {
     text-decoration: underline;
     text-decoration-color: var(--p-rail);
     text-underline-offset: 2px;
@@ -946,7 +946,7 @@
     text-align: left;
     color: var(--p-ink);
   }
-  .gt-link-btn:hover { text-decoration-color: var(--p-ink); }
+  .an-link-btn:hover { text-decoration-color: var(--p-ink); }
 
   /* ---- Wide Right Inspector (56%) ---- */
   .d-top {
@@ -1263,8 +1263,8 @@
   .swatch-name { font-weight: 550; font-family: var(--mono); font-size: 11.5px; }
   .swatch-use { color: var(--ink-3); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  /* ---- Live Prototype Mockups inside .proto-canvas (Gotato Desktop UI Craft) ---- */
-  .gt-win {
+  /* ---- Live Prototype Mockups inside .proto-canvas (Acme Notes UI Craft) ---- */
+  .an-win {
     border: 1px solid var(--p-line);
     border-radius: 8px;
     background: var(--p-bg);
@@ -1273,8 +1273,8 @@
     font-size: 12.5px;
     line-height: 18px;
   }
-  .gt-win.is-compact { max-width: 390px; margin: 0 auto; }
-  .gt-bar {
+  .an-win.is-compact { max-width: 390px; margin: 0 auto; }
+  .an-bar {
     height: 32px;
     padding: 0 12px;
     border-bottom: 1px solid var(--p-line);
@@ -1285,28 +1285,28 @@
     font-size: 12px;
     color: var(--p-ink-2);
   }
-  .gt-dots { display: inline-flex; gap: 5px; margin-right: 4px; }
-  .gt-dots i { display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--p-rail); }
-  .gt-split {
+  .an-dots { display: inline-flex; gap: 5px; margin-right: 4px; }
+  .an-dots i { display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--p-rail); }
+  .an-split {
     display: grid;
     grid-template-columns: 1fr 1.15fr;
     min-height: 220px;
   }
-  .gt-pane { padding: 12px; }
-  .gt-pane + .gt-pane { border-left: 1px solid var(--p-line); }
-  .gt-kicker { font-size: 11px; color: var(--p-ink-3); margin-bottom: 8px; }
-  .gt-excerpt {
+  .an-pane { padding: 12px; }
+  .an-pane + .an-pane { border-left: 1px solid var(--p-line); }
+  .an-kicker { font-size: 11px; color: var(--p-ink-3); margin-bottom: 8px; }
+  .an-excerpt {
     font-size: 12px;
     line-height: 19px;
     color: var(--p-ink-2);
   }
-  .gt-hl {
+  .an-hl {
     background: color-mix(in srgb, var(--building) 18%, transparent);
     color: var(--p-ink);
     padding: 0 3px;
     border-radius: 3px;
   }
-  .gt-task-row {
+  .an-task-row {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1317,8 +1317,8 @@
     cursor: pointer;
     user-select: none;
   }
-  .gt-task-row:hover { background: var(--p-wash); }
-  .gt-check {
+  .an-task-row:hover { background: var(--p-wash); }
+  .an-check {
     width: 14px;
     height: 14px;
     border-radius: 3px;
@@ -1328,16 +1328,16 @@
     flex: none;
     font-size: 10px;
   }
-  .gt-task-row.is-on .gt-check {
+  .an-task-row.is-on .an-check {
     background: var(--p-ink);
     border-color: var(--p-ink);
     color: var(--p-bg);
   }
-  .gt-task-row:not(.is-on) .gt-task-text {
+  .an-task-row:not(.is-on) .an-task-text {
     color: var(--p-ink-3);
     text-decoration: line-through;
   }
-  .gt-prio-btn {
+  .an-prio-btn {
     margin-left: auto;
     font-family: var(--mono);
     font-size: 11px;
@@ -1346,7 +1346,7 @@
     border: 1px solid var(--p-line);
     color: var(--p-ink-2);
   }
-  .gt-foot {
+  .an-foot {
     padding: 8px 12px;
     border-top: 1px solid var(--p-line);
     background: var(--p-wash);
@@ -1356,7 +1356,7 @@
     font-size: 12px;
     color: var(--p-ink-2);
   }
-  .gt-btn {
+  .an-btn {
     padding: 3px 10px;
     border-radius: 5px;
     border: 1px solid var(--p-line);
@@ -1364,13 +1364,13 @@
     color: var(--p-ink);
     font-weight: 550;
   }
-  .gt-btn-main {
+  .an-btn-main {
     background: var(--p-ink);
     border-color: var(--p-ink);
     color: var(--p-bg);
   }
 
-  /* Miniature UI thumbnails (crisp wireframes matching pmo & Gotato palette) */
+  /* Miniature UI thumbnails (crisp wireframes matching pmo & Acme Notes palette) */
   .mini-app {
     width: 100%;
     height: 100%;
@@ -1457,7 +1457,7 @@
   </header>
 
   <div class="dash-top">
-    <span class="dash-brand">Gotato Desktop</span>
+    <span class="dash-brand">Acme Notes</span>
     <div class="dash-nav" aria-label="模拟看板导航">
       <span class="dash-tab"><svg class="icon" viewBox="0 0 16 16"><circle cx="3.6" cy="12.4" r="1.6"/><circle cx="12.4" cy="3.6" r="1.6"/><path d="M5.2 12.4H10a2.2 2.2 0 0 0 0-4.4H6a2.2 2.2 0 0 1 0-4.4h4.8"/></svg>路线图</span>
       <span class="dash-tab"><svg class="icon" viewBox="0 0 16 16"><path d="M8 2.5l5.5 3-5.5 3-5.5-3zM2.5 9.5l5.5 3 5.5-3"/></svg>功能</span>
@@ -1499,7 +1499,7 @@
 
   const DESIGN_BASE = {
     id: "base",
-    title: "Gotato Desktop 设计底座",
+    title: "Acme Notes 设计底座",
     summary: "桌面端全部界面与交互原型共享的唯一视觉与壳子基础，避免每个原型各自造轮子成为信息孤岛。",
     files: [
       { path: "design/base/tokens.css", role: "色彩变量、字阶、36px 行高与间距标尺" },
@@ -2801,36 +2801,36 @@
     if (proto.kind === "split-desktop" || proto.kind === "split-compact") {
       const compact = proto.kind === "split-compact";
       const onCount = state.modalTasks.filter((t) => t.on).length;
-      const win = h("div", { class: "gt-win" + (compact ? " is-compact" : "") },
-        h("div", { class: "gt-bar" },
-          h("span", { class: "gt-dots" }, h("i"), h("i"), h("i")),
+      const win = h("div", { class: "an-win" + (compact ? " is-compact" : "") },
+        h("div", { class: "an-bar" },
+          h("span", { class: "an-dots" }, h("i"), h("i"), h("i")),
           h("span", { style: "font-weight:600;color:var(--p-ink)", text: "从笔记拆解待办" }),
           h("span", { style: "margin-left:auto", text: compact ? "窄窗态 · 390px" : "宽屏两栏 · 860px" })
         ),
         compact
-          ? h("div", { class: "gt-pane", style: "border-bottom:1px solid var(--p-line);background:var(--p-wash);font-size:11.5px;color:var(--p-ink-2)" },
+          ? h("div", { class: "an-pane", style: "border-bottom:1px solid var(--p-line);background:var(--p-wash);font-size:11.5px;color:var(--p-ink-2)" },
               h("span", { text: "来源笔记：Q4 架构重构纪要（已折叠 · 命中 3 段待办）" })
             )
           : null,
-        h("div", { class: compact ? "" : "gt-split" },
-          compact ? null : h("div", { class: "gt-pane" },
-            h("div", { class: "gt-kicker", text: "原文锚点 · Q4 架构重构纪要" }),
-            h("div", { class: "gt-excerpt" },
-              h("p", { style: "margin-bottom:8px" }, "本次评审确认存储层继续维持单文件语义，", h("span", { class: "gt-hl" }, "需要补齐新版索引器的内存基准测试"), "，确保万级条目的冷启动表现。"),
-              h("p", null, "此外需 ", h("span", { class: "gt-hl" }, "对齐 Markdown 标题锚点编码规则"), "，避免中文小节名跳转失败。")
+        h("div", { class: compact ? "" : "an-split" },
+          compact ? null : h("div", { class: "an-pane" },
+            h("div", { class: "an-kicker", text: "原文锚点 · Q4 架构重构纪要" }),
+            h("div", { class: "an-excerpt" },
+              h("p", { style: "margin-bottom:8px" }, "本次评审确认存储层继续维持单文件语义，", h("span", { class: "an-hl" }, "需要补齐新版索引器的内存基准测试"), "，确保万级条目的冷启动表现。"),
+              h("p", null, "此外需 ", h("span", { class: "an-hl" }, "对齐 Markdown 标题锚点编码规则"), "，避免中文小节名跳转失败。")
             )
           ),
-          h("div", { class: "gt-pane" },
-            h("div", { class: "gt-kicker", text: "交互预览（点击勾选或切换优先级）" }),
+          h("div", { class: "an-pane" },
+            h("div", { class: "an-kicker", text: "交互预览（点击勾选或切换优先级）" }),
             state.modalTasks.map((t) => h("div", {
-              class: "gt-task-row" + (t.on ? " is-on" : ""),
+              class: "an-task-row" + (t.on ? " is-on" : ""),
               onclick: () => { t.on = !t.on; renderInspector(); }
             },
-              h("span", { class: "gt-check", text: t.on ? "✓" : "" }),
-              h("span", { class: "gt-task-text", text: t.text }),
+              h("span", { class: "an-check", text: t.on ? "✓" : "" }),
+              h("span", { class: "an-task-text", text: t.text }),
               h("button", {
                 type: "button",
-                class: "gt-prio-btn",
+                class: "an-prio-btn",
                 onclick: (e) => {
                   e.stopPropagation();
                   const order = ["P0", "P1", "P2"];
@@ -2841,11 +2841,11 @@
             ))
           )
         ),
-        h("div", { class: "gt-foot" },
+        h("div", { class: "an-foot" },
           h("span", { text: "已选中 " + onCount + " / " + state.modalTasks.length + " 项 → 落入本周计划" }),
           h("div", { style: "display:flex;gap:6px" },
-            h("button", { type: "button", class: "gt-btn", onclick: () => openItem("screen", "split-note-editor") }, "取消"),
-            h("button", { type: "button", class: "gt-btn gt-btn-main", onclick: () => openItem("screen", "week-board") }, "确认写入 " + onCount + " 项 →")
+            h("button", { type: "button", class: "an-btn", onclick: () => openItem("screen", "split-note-editor") }, "取消"),
+            h("button", { type: "button", class: "an-btn an-btn-main", onclick: () => openItem("screen", "week-board") }, "确认写入 " + onCount + " 项 →")
           )
         )
       );
@@ -2860,7 +2860,7 @@
         { kind: "决策", name: "拆解前必须经过轻量确认", meta: "产品决策", target: "split-modal" },
         { kind: "笔记", name: "Markdown 增量导入校验说明", meta: "docs/import", target: "split-note-editor" }
       ];
-      const resultsPane = h("div", { class: "gt-pane" });
+      const resultsPane = h("div", { class: "an-pane" });
       const drawCmdkRows = () => {
         resultsPane.innerHTML = "";
         const q = state.cmdkQuery.trim().toLowerCase();
@@ -2871,7 +2871,7 @@
         }
         shown.forEach((x) => resultsPane.appendChild(h("button", {
           type: "button",
-          class: "gt-task-row is-on",
+          class: "an-task-row is-on",
           style: "width:100%;text-align:left",
           onclick: () => openItem("screen", x.target)
         },
@@ -2881,8 +2881,8 @@
         )));
       };
       drawCmdkRows();
-      const win = h("div", { class: "gt-win", style: "max-width:460px;margin:0 auto" },
-        h("div", { class: "gt-bar", style: "background:var(--p-bg)" },
+      const win = h("div", { class: "an-win", style: "max-width:460px;margin:0 auto" },
+        h("div", { class: "an-bar", style: "background:var(--p-bg)" },
           h("span", { style: "color:var(--p-ink-3)", text: "⌘K" }),
           h("input", {
             type: "text",
@@ -2899,38 +2899,38 @@
     }
 
     if (proto.kind === "editor") {
-      canvas.appendChild(h("div", { class: "gt-win" },
-        h("div", { class: "gt-bar" },
-          h("span", { class: "gt-dots" }, h("i"), h("i"), h("i")),
+      canvas.appendChild(h("div", { class: "an-win" },
+        h("div", { class: "an-bar" },
+          h("span", { class: "an-dots" }, h("i"), h("i"), h("i")),
           h("span", { text: "Q4 架构重构纪要.md" }),
           h("button", {
             type: "button",
-            class: "gt-btn",
+            class: "an-btn",
             style: "margin-left:auto",
             onclick: () => openItem("screen", "cmdk-palette")
           }, "⌘K 命令"),
           h("button", {
             type: "button",
-            class: "gt-btn gt-btn-main",
+            class: "an-btn an-btn-main",
             onclick: () => openItem("screen", "split-modal")
           }, "提取待办 (3) →")
         ),
         h("div", { style: "display:grid;grid-template-columns:120px 1fr 148px;min-height:170px" },
-          h("div", { class: "gt-pane", style: "background:var(--p-wash);font-size:12px;color:var(--p-ink-2)" },
+          h("div", { class: "an-pane", style: "background:var(--p-wash);font-size:12px;color:var(--p-ink-2)" },
             h("div", { style: "font-weight:600;color:var(--p-ink);margin-bottom:6px", text: "笔记目录" }),
             h("div", { text: "Q4 架构重构纪要" }),
             h("div", { text: "周会复盘记录" }),
             h("div", { text: "快捷键设计备忘" })
           ),
-          h("div", { class: "gt-pane", style: "border-left:1px solid var(--p-line)" },
+          h("div", { class: "an-pane", style: "border-left:1px solid var(--p-line)" },
             h("div", { style: "font-weight:600;font-size:14px;margin-bottom:6px", text: "Q4 架构重构纪要" }),
-            h("div", { class: "gt-excerpt" }, "单文件格式版本继续向前兼容；长笔记里的行动项通过底部确认框提取，不直接污染周计划。")
+            h("div", { class: "an-excerpt" }, "单文件格式版本继续向前兼容；长笔记里的行动项通过底部确认框提取，不直接污染周计划。")
           ),
-          h("div", { class: "gt-pane", style: "border-left:1px solid var(--p-line);font-size:11.5px;color:var(--p-ink-2);display:flex;flex-direction:column;gap:5px" },
-            h("div", { class: "gt-kicker", style: "margin-bottom:2px", text: "内嵌侧栏与跳转" }),
-            h("button", { type: "button", class: "gt-link-btn", onclick: () => openItem("screen", "backlinks-panel") }, "反链与待办侧栏"),
-            h("button", { type: "button", class: "gt-link-btn", onclick: () => openItem("screen", "split-modal") }, "→ 拆解确认弹窗"),
-            h("button", { type: "button", class: "gt-link-btn", onclick: () => openItem("screen", "week-board") }, "→ 本周计划板")
+          h("div", { class: "an-pane", style: "border-left:1px solid var(--p-line);font-size:11.5px;color:var(--p-ink-2);display:flex;flex-direction:column;gap:5px" },
+            h("div", { class: "an-kicker", style: "margin-bottom:2px", text: "内嵌侧栏与跳转" }),
+            h("button", { type: "button", class: "an-link-btn", onclick: () => openItem("screen", "backlinks-panel") }, "反链与待办侧栏"),
+            h("button", { type: "button", class: "an-link-btn", onclick: () => openItem("screen", "split-modal") }, "→ 拆解确认弹窗"),
+            h("button", { type: "button", class: "an-link-btn", onclick: () => openItem("screen", "week-board") }, "→ 本周计划板")
           )
         )
       ));
@@ -2938,28 +2938,28 @@
     }
 
     if (proto.kind === "backlinks") {
-      canvas.appendChild(h("div", { class: "gt-win", style: "max-width:340px;margin:0 auto" },
-        h("div", { class: "gt-bar" },
+      canvas.appendChild(h("div", { class: "an-win", style: "max-width:340px;margin:0 auto" },
+        h("div", { class: "an-bar" },
           h("span", { style: "font-weight:600;color:var(--p-ink)", text: "反链与待办侧栏" }),
           h("button", {
             type: "button",
-            class: "gt-link-btn",
+            class: "an-link-btn",
             style: "margin-left:auto;font-size:11px",
             onclick: () => openItem("screen", "split-note-editor")
           }, "← 返回笔记编辑页")
         ),
-        h("div", { class: "gt-pane", style: "display:flex;flex-direction:column;gap:7px" },
-          h("div", { class: "gt-kicker", style: "margin-bottom:0", text: "已排期待办（点任务直达计划板）" }),
+        h("div", { class: "an-pane", style: "display:flex;flex-direction:column;gap:7px" },
+          h("div", { class: "an-kicker", style: "margin-bottom:0", text: "已排期待办（点任务直达计划板）" }),
           h("button", {
             type: "button",
-            class: "gt-task-row is-on",
+            class: "an-task-row is-on",
             style: "width:100%;text-align:left",
             onclick: () => openItem("screen", "week-board")
-          }, h("span", { class: "gt-check", text: "✓" }), h("span", { text: "本周三 · 内存基准测试 →" })),
-          h("div", { class: "gt-kicker", style: "margin:4px 0 0", text: "反链引用" }),
+          }, h("span", { class: "an-check", text: "✓" }), h("span", { text: "本周三 · 内存基准测试 →" })),
+          h("div", { class: "an-kicker", style: "margin:4px 0 0", text: "反链引用" }),
           h("button", {
             type: "button",
-            class: "gt-link-btn",
+            class: "an-link-btn",
             onclick: () => openItem("screen", "split-note-editor")
           }, "Q4 架构重构纪要.md（2 处提及）")
         )
@@ -2969,12 +2969,12 @@
 
     if (proto.kind === "week-board") {
       const days = ["周一", "周二", "周三", "周四", "周五"];
-      canvas.appendChild(h("div", { class: "gt-win" },
-        h("div", { class: "gt-bar" },
+      canvas.appendChild(h("div", { class: "an-win" },
+        h("div", { class: "an-bar" },
           h("span", { style: "font-weight:600;color:var(--p-ink)", text: "第 50 周计划" }),
           h("button", {
             type: "button",
-            class: "gt-btn",
+            class: "an-btn",
             style: "margin-left:auto",
             onclick: () => openItem("screen", "cmdk-palette")
           }, "⌘K")
@@ -2989,11 +2989,11 @@
             h("div", { style: "font-size:11px;color:var(--p-ink-3)", text: d === "周三" ? "内存基准测试" : "常规迭代" })
           ))
         ),
-        h("div", { class: "gt-foot" },
+        h("div", { class: "an-foot" },
           h("span", { text: "聚焦：" + state.weekDay }),
           h("button", {
             type: "button",
-            class: "gt-link-btn",
+            class: "an-link-btn",
             onclick: () => openItem("screen", "split-note-editor")
           }, "溯源原文：Q4 架构重构纪要 →")
         )
@@ -3001,18 +3001,18 @@
       return canvas;
     }
 
-    canvas.appendChild(h("div", { class: "gt-win", style: "max-width:440px;margin:0 auto" },
-      h("div", { class: "gt-bar" }, h("span", { style: "font-weight:600;color:var(--p-ink)", text: "欢迎使用 Gotato Desktop" })),
-      h("div", { class: "gt-pane" },
+    canvas.appendChild(h("div", { class: "an-win", style: "max-width:440px;margin:0 auto" },
+      h("div", { class: "an-bar" }, h("span", { style: "font-weight:600;color:var(--p-ink)", text: "欢迎使用 Acme Notes" })),
+      h("div", { class: "an-pane" },
         h("div", { style: "font-weight:600;margin-bottom:6px", text: "选择本地 Markdown 笔记库" }),
         h("div", { style: "padding:7px 9px;border:1px solid var(--p-line);border-radius:5px;font-family:var(--mono);font-size:11.5px;margin-bottom:8px", text: "~/Documents/notes-vault" }),
         h("div", { style: "font-size:12px;color:var(--p-ink-2)", text: "已扫描 142 篇 Markdown · 识别 18 条待办标签 · 耗时 1.8s" })
       ),
-      h("div", { class: "gt-foot" },
+      h("div", { class: "an-foot" },
         h("span", { text: "不改动原始笔记文件" }),
         h("button", {
           type: "button",
-          class: "gt-btn gt-btn-main",
+          class: "an-btn an-btn-main",
           onclick: () => openItem("screen", "week-board")
         }, "进入工作区 →")
       )
@@ -3156,10 +3156,10 @@
         h("div", { class: "nav-current" },
           h("strong", { text: sc.title }),
           parentSc
-            ? h("button", { type: "button", class: "gt-link-btn", style: "font-size:12px", onclick: () => openItem("screen", parentSc.id) }, "属于：" + parentSc.title + "（" + sc.childKind + "）")
+            ? h("button", { type: "button", class: "an-link-btn", style: "font-size:12px", onclick: () => openItem("screen", parentSc.id) }, "属于：" + parentSc.title + "（" + sc.childKind + "）")
             : null,
           kidsSc.length
-            ? kidsSc.map((k) => h("button", { type: "button", class: "gt-link-btn", style: "font-size:12px", onclick: () => openItem("screen", k.id) }, "包含 " + k.childKind + "：" + k.title))
+            ? kidsSc.map((k) => h("button", { type: "button", class: "an-link-btn", style: "font-size:12px", onclick: () => openItem("screen", k.id) }, "包含 " + k.childKind + "：" + k.title))
             : (!parentSc ? h("span", { class: "muted-cue", text: "顶层独立界面" }) : null)
         )
       ),

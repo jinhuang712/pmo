@@ -104,7 +104,7 @@ func othersOf(others func(index.Row) []string, ids []string, byID map[string]ind
 func settingReminders(x *index.Index, rows []index.Row, dir string) []Reminder {
 	var out []Reminder
 	if i18n := x.I18n(); i18n != "" && fileGone(dir, []string{i18n}) {
-		out = append(out, Reminder{Text: "the dashboard translation file is missing", IDs: []string{i18n}})
+		out = append(out, Reminder{Text: "the dashboard translation file is missing", IDs: []string{i18n}, Files: true})
 	}
 	out = append(out, pathReminders(rows, dir)...)
 	return append(out, uiuxReminders(x, rows, dir)...)

@@ -21,7 +21,7 @@ func uiuxReminders(x *index.Index, rows []index.Row, dir string) []Reminder {
 	}
 	var out []Reminder
 	if missing := missingDesignBases(root, bases); len(missing) > 0 {
-		out = append(out, Reminder{Text: "design-base file is missing", IDs: missing})
+		out = append(out, Reminder{Text: "design-base file is missing", IDs: missing, Files: true})
 	}
 	if proto != "" {
 		out = append(out, prototypeReminders(root, proto, bases, rows)...)
@@ -43,7 +43,7 @@ func missingDesignBases(root *os.Root, bases []string) []string {
 }
 
 func prototypeReminders(root *os.Root, dir string, bases []string, rows []index.Row) []Reminder {
-	missing := []Reminder{{Text: "prototype-dir directory is missing", IDs: []string{dir}}}
+	missing := []Reminder{{Text: "prototype-dir directory is missing", IDs: []string{dir}, Files: true}}
 	if root == nil {
 		return missing
 	}
@@ -62,7 +62,7 @@ func prototypeReminders(root *os.Root, dir string, bases []string, rows []index.
 		}
 	}
 	if unattached := unattachedPrototypes(proto.FS(), dir, held); len(unattached) > 0 {
-		return []Reminder{{Text: "unattached prototype file in prototype-dir", IDs: unattached}}
+		return []Reminder{{Text: "unattached prototype file in prototype-dir", IDs: unattached, Files: true}}
 	}
 	return nil
 }

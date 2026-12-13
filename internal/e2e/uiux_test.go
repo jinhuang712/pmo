@@ -97,6 +97,8 @@ func TestUIUXSettingsAndReminders(t *testing.T) {
 	wantLines(t, check.err, "pmo: reminder: design-base file is missing (1): base.md",
 		"pmo: reminder: unattached prototype file in prototype-dir (1): shots/login page.html",
 		"pmo: reminder: screen has no incoming leads-to link (tag entry if it is an entry screen) (1): orphan")
+	whole := p.pmoOK("check", "--reminders", "--json") // a file is named under files, and an item under ids
+	wantAll(t, whole, `{"text":"design-base file is missing","files":["base.md"]}`, `"files":["shots/login page.html"]`, `"ids":["orphan"]`)
 	if err := os.Rename(filepath.Join(p.dir, "shots"), filepath.Join(p.dir, "moved")); err != nil {
 		t.Fatal(err)
 	}

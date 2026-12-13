@@ -25,8 +25,14 @@ var whyWords = map[string]string{
 	engine.WhyAsked:   "the project asked for it",
 	engine.WhyPlan:    "a doc of the plan",
 	engine.WhyStray:   "no doc of the plan",
-	engine.WhyLeave:   "pmo leaves the files it matches alone",
-	engine.WhyNoLeave: "no longer left alone",
+	engine.WhyLeave:   "docs --unmanaged skips the files it matches",
+	engine.WhyNoLeave: "docs --unmanaged lists the files it matches again",
+}
+
+// patternStates names the state of a pattern of --leave, which is no doc and so neither written nor not written.
+var patternStates = map[string]string{
+	engine.WhyLeave:   "left alone",
+	engine.WhyNoLeave: "listed",
 }
 
 type docsOpts struct {
@@ -187,6 +193,9 @@ func (c *call) printDocInfos(list []engine.DocInfo, js any) error {
 		state := "not written"
 		if d.Written {
 			state = "written"
+		}
+		if s, ok := patternStates[d.Why]; ok {
+			state = s
 		}
 		line := d.File + spaces(width-len(d.File)) + "  " + state + spaces(len("not written")-len(state)) + "  " + whyWords[d.Why]
 		if d.Item != "" {

@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-const leftAlone = "not written  pmo leaves the files it matches alone"
+const leftAlone = "left alone   docs --unmanaged skips the files it matches"
 
 // leaveProject is a repository of version 2 with Markdown files of every sort that a project leaves out of pmo.
 func leaveProject(t *testing.T) *project {
@@ -58,7 +58,7 @@ func TestDocsLeaveAddsListsAndTakesOutPatterns(t *testing.T) {
 	if got := p.pmoOK("docs", "--json"); !strings.HasSuffix(got, `{"file":"skills/*/SKILL.md","written":false,"why":"leave"}]`+"\n") {
 		t.Errorf("docs --json: %s", got)
 	}
-	if got := p.pmoOK("docs", "--no-leave", "/NOTES.md"); got != "/NOTES.md  not written  no longer left alone\n" {
+	if got := p.pmoOK("docs", "--no-leave", "/NOTES.md"); got != "/NOTES.md  listed       docs --unmanaged lists the files it matches again\n" {
 		t.Errorf("--no-leave: %q", got)
 	}
 	if got := p.pmoOK("docs", "--no-leave", "CLAUDE.md", "--json"); got != `{"file":"CLAUDE.md","written":false,"why":"no-leave"}`+"\n" {

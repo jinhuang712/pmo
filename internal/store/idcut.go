@@ -7,7 +7,7 @@ import (
 
 // weakWords are the English words that carry no meaning of their own at the end of an ID: articles, determiners,
 // pronouns, prepositions, conjunctions and helping verbs. An ID that a cut leaves ending on one reads as a phrase
-// broken off, such as harness-changelog-sessions-and-the.
+// broken off, such as editor-changelog-releases-and-the.
 var weakWords = setOf(`a an the this that these those its it his her their our your my some any every each no all both
 either neither of in on at to for from with by into onto over under as than about after before between through
 without within upon off out up via per against during and or but nor so yet if when while because until unless
@@ -15,7 +15,7 @@ whether where which who whom whose what how is are was were be been being has ha
 could will would shall should may might must not only just also very i we you he she they them us me him`)
 
 // openers are the weak words that open a noun phrase. One of them followed by a single word, where the title goes
-// on, leaves the phrase open, as jump-to-latest-shows-while-the-whole does.
+// on, leaves the phrase open, as jump-to-newest-shows-while-the-whole does.
 var openers = setOf(`a an the this these those its his her their our your my some any every each no`)
 
 func setOf(words string) map[string]bool {

@@ -70,9 +70,9 @@ var takenGuesses = []struct {
 	{[]string{"-v"}, " formats "},                                                                           // 33
 }
 
-// The 32 guesses at the shape of a command that agents of three hosts made on gotato, which all failed in 0.1.10, and
-// the 5 of its second study, which failed in 0.1.11. Each is taken when it has one meaning, and refused with the form
-// that pmo takes when it has more.
+// The 32 guesses at the shape of a command that agents of three hosts made on a project that uses pmo, which all
+// failed in 0.1.10, and the 5 of its second study, which failed in 0.1.11. Each is taken when it has one meaning, and
+// refused with the form that pmo takes when it has more.
 func TestGuessedCommandShapes(t *testing.T) {
 	t.Parallel()
 	p := guessProject(t)

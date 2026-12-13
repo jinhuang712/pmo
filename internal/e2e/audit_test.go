@@ -142,6 +142,8 @@ func checkProofAudit(t *testing.T) {
 add feature "Good test" --id ok-test --status verified --proof "TestRealOne/subtest"
 add feature "Good file" --id ok-file --status verified --proof "checked via scripts/run.sh"
 add feature "Good prose" --id ok-prose --status verified --proof "owner checked pmo.html and ./internal/pkg/ on 2026-12-10"
+add feature "Home file" --id ok-home --status verified --proof "set in ~/.claude/settings.json and read by scripts/run.sh"
+add feature "Outside file" --id ok-outside --status verified --proof "ran ../other/tools/check.sh and /etc/hosts.txt"
 add feature "Bad test" --id bad-test --status verified --proof "TestRenamedAway"
 add feature "Bad file" --id bad-file --status verified --proof "ran scripts/deleted.sh"
 add objective "Quality" --id qual
@@ -150,7 +152,7 @@ add eval "Latency" --id perf-eval --in qual --target "10 ms" --value "8 ms" --re
 
 	out := p.reminders()
 	wantAll(t, out, "proof names a test or file that was not found (3): bad-test, bad-file, perf-eval")
-	for _, okID := range []string{"ok-test", "ok-file", "ok-prose"} {
+	for _, okID := range []string{"ok-test", "ok-file", "ok-prose", "ok-home", "ok-outside"} {
 		if strings.Contains(out, okID) {
 			t.Errorf("valid proof item %q false-positived:\n%s", okID, out)
 		}

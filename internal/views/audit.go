@@ -86,11 +86,17 @@ func proofFilePaths(proof string) []string {
 	return out
 }
 
+// leavesRepo reports whether a path in a proof lies outside the repository, where no file can be checked from it, as a
+// web address cannot: one under the home folder (~/), one from the root, or one that climbs out with "..".
+func leavesRepo(tok string) bool {
+	return strings.HasPrefix(tok, "~") || strings.HasPrefix(tok, "/") || strings.Contains(tok, "..")
+}
+
 func relPathCandidate(tok string) bool {
 	if !strings.Contains(tok, "/") || strings.Contains(tok, "://") {
 		return false
 	}
-	if strings.HasPrefix(tok, "-") || strings.HasPrefix(tok, "/") || strings.Contains(tok, "..") {
+	if strings.HasPrefix(tok, "-") || leavesRepo(tok) {
 		return false
 	}
 	if strings.ContainsAny(tok, "*?<>[]{}$") {

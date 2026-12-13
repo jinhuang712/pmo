@@ -17,9 +17,10 @@ func TestSelectKeys(t *testing.T) {
 		{"empty array", `[]`, []string{"z"}, `[]`, false},
 		{"no object", `["x","y"]`, []string{"z"}, `["x","y"]`, false},
 		{"number", `3`, []string{"z"}, `3`, false},
+		{"key that only the type has", `{"a":1}`, []string{"b"}, `{}`, false},
 	}
 	for _, tt := range tests {
-		got, err := selectKeys([]byte(tt.in), tt.fields)
+		got, err := selectKeys([]byte(tt.in), tt.fields, []string{"a", "b"})
 		if (err != nil) != tt.wantErr || string(got) != tt.want {
 			t.Errorf("%s: got %q, %v; want %q (error %v)", tt.name, got, err, tt.want, tt.wantErr)
 		}

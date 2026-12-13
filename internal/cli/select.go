@@ -2,14 +2,16 @@ package cli
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"flag"
 	"io"
+	"reflect"
 	"slices"
 	"strings"
 )
 
-// checkSelect refuses --select where it cannot work: without --json, or with no field.
+// checkSelect refuses --select where it cannot work: without --json on a command other than show, or with no field.
 func (c *call) checkSelect() error {
 	c.fs.Visit(func(f *flag.Flag) {
 		if f.Name == "select" {
@@ -19,8 +21,8 @@ func (c *call) checkSelect() error {
 	if !c.selectSet {
 		return nil
 	}
-	if !c.json {
-		return usageErr("%s: --select works only with --json", c.name)
+	if !c.json && c.name != "show" {
+		return usageErr("%s: --select works only with --json, or with show", c.name)
 	}
 	if len(c.selected) == 0 {
 		return usageErr("%s: --select needs at least one field", c.name)
@@ -35,7 +37,7 @@ func (c *call) printJSON(v any) error {
 		return err
 	}
 	if c.selectSet {
-		if out, err = selectKeys(out, c.selected); err != nil {
+		if out, err = selectKeys(out, c.selected, jsonKeys(reflect.TypeOf(v))); err != nil {
 			return err
 		}
 	}
@@ -110,19 +112,69 @@ func readSelection(raw []byte) (*selection, bool) {
 }
 
 // selectKeys keeps the named keys of a JSON object, or of each object in a JSON array, in the order they are named.
-// A value that holds no object is given back as it is.
-func selectKeys(raw []byte, fields []string) ([]byte, error) {
+// A value that holds no object is given back as it is. A key is known when an object of the result has it, or when
+// known names it: the keys that an object of the result's type can have, such as a proof that this item lacks.
+func selectKeys(raw []byte, fields, known []string) ([]byte, error) {
 	s, ok := readSelection(raw)
 	if !ok || len(s.have) == 0 {
 		return raw, nil
 	}
-	for _, f := range fields {
-		if !slices.Contains(s.have, f) {
-			return nil, usageErr("--select: no result has the key %q; the keys are %s", f, strings.Join(s.have, ", "))
-		}
+	if err := checkKnown(fields, s.have, known); err != nil {
+		return nil, err
 	}
 	return s.write(fields), nil
 }
+
+// checkKnown refuses a named key that no object of the result has and that its type cannot have either: a typo.
+func checkKnown(fields, have, known []string) error {
+	for _, f := range fields {
+		if !slices.Contains(have, f) && !slices.Contains(known, f) {
+			keys := slices.Clone(have)
+			for _, k := range known {
+				if !slices.Contains(keys, k) {
+					keys = append(keys, k)
+				}
+			}
+			return usageErr("--select: no result has the key %q; the keys are %s", f, strings.Join(keys, ", "))
+		}
+	}
+	return nil
+}
+
+// jsonKeys gives the keys that encoding/json writes for a struct, or for the elements of a slice of structs, through
+// pointers and embedded structs. A type that writes itself, or that is no struct, gives none.
+func jsonKeys(t reflect.Type) []string {
+	t = structOf(t)
+	if t == nil {
+		return nil
+	}
+	var keys []string
+	for f := range t.Fields() {
+		name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+		switch {
+		case name == "-" || !f.IsExported() && !f.Anonymous:
+		case f.Anonymous && name == "":
+			keys = append(keys, jsonKeys(f.Type)...)
+		default:
+			keys = append(keys, cmp.Or(name, f.Name))
+		}
+	}
+	return keys
+}
+
+// structOf gives the struct that a type holds through pointers, slices and arrays, or nil when it holds none or
+// the struct writes its JSON itself.
+func structOf(t reflect.Type) reflect.Type {
+	for t != nil && (t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice || t.Kind() == reflect.Array) {
+		t = t.Elem()
+	}
+	if t == nil || t.Kind() != reflect.Struct || t.Implements(marshalerType) || reflect.PointerTo(t).Implements(marshalerType) {
+		return nil
+	}
+	return t
+}
+
+var marshalerType = reflect.TypeFor[json.Marshaler]()
 
 func (s *selection) write(fields []string) []byte {
 	var out bytes.Buffer

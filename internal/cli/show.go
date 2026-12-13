@@ -3,6 +3,7 @@ package cli
 import (
 	"cmp"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -44,7 +45,8 @@ func (c *call) emitDeliversHint(items []*engine.Item) {
 	}
 }
 
-// writeShown prints the items: one object or an array of them as JSON, or each in full as text.
+// writeShown prints the items: one object or an array of them as JSON, or each in full as text. With --select the
+// text keeps the first line of each item, which names it, and the lines of the keys named.
 func (c *call) writeShown(items []*engine.Item, o cutOptions) error {
 	if c.json {
 		if len(items) == 1 {
@@ -52,15 +54,30 @@ func (c *call) writeShown(items []*engine.Item, o cutOptions) error {
 		}
 		return c.printJSON(items)
 	}
+	var keep keySet
+	if c.selectSet {
+		if err := checkKnown(c.selected, nil, jsonKeys(reflect.TypeFor[engine.Item]())); err != nil {
+			return err
+		}
+		keep = keySet(c.selected)
+	}
 	return c.printCut(o, func(k *cut) {
 		for i, it := range items {
 			k.mark(it.ID, it.Title, c.refs)
 			if i > 0 {
 				c.printf("\n")
 			}
-			c.printShow(it)
+			c.printShow(it, keep)
 		}
 	})
+}
+
+// keySet is the JSON keys that --select names, and nil when show prints items in full.
+type keySet []string
+
+// has says whether one of the keys is kept.
+func (s keySet) has(keys ...string) bool {
+	return s == nil || slices.ContainsFunc(keys, func(k string) bool { return slices.Contains(s, k) })
 }
 
 // showAll reads every item before anything is printed, so that one ID that fails prints nothing.
@@ -81,29 +98,41 @@ func (c *call) showAll(ids []string) ([]*engine.Item, error) {
 	return items, nil
 }
 
-func (c *call) printShow(it *engine.Item) {
+func (c *call) printShow(it *engine.Item, keep keySet) {
 	c.printf("%s\n", engine.Cols(c.ref(it.ID), c.num(it.Number), it.Kind))
-	c.printFields(it)
+	c.printFields(it, keep)
 	switch {
+	case !keep.has("parent", "parent_item"):
 	case it.ParentItem != nil:
 		c.printf("parent:   %s\n", engine.Cols(c.ref(it.ParentItem.ID), c.num(it.ParentItem.Number), it.ParentItem.Title))
 	case it.Parent != "":
 		c.printf("parent:   %s\n", engine.Cols(c.ref(it.Parent), "(missing)"))
 	}
-	printSection(c, "children:", it.Children, func(r engine.Ref) string {
-		return engine.Cols(c.ref(r.ID), c.num(r.Number), orDash(r.Status), r.Title)
-	})
-	printSection(c, "links:", it.Links, func(l engine.ItemLink) string {
-		if l.Missing {
-			return engine.Cols(l.Type, c.ref(l.ID), "(missing)")
-		}
-		return engine.Cols(l.Type, c.ref(l.ID), c.num(l.Number), l.Title) + linkValues(l)
-	})
-	printSection(c, "referred by:", it.ReferredBy, func(r engine.Ref) string {
-		return engine.Cols(c.ref(r.ID), c.num(r.Number), r.Title)
-	})
-	if it.Body != "" {
+	c.printRelations(it, keep)
+	if it.Body != "" && keep.has("body") {
 		c.printf("\n%s\n", c.body(it.Body))
+	}
+}
+
+// printRelations prints the children, the links and the items that refer to the item, each when it is kept.
+func (c *call) printRelations(it *engine.Item, keep keySet) {
+	if keep.has("children") {
+		printSection(c, "children:", it.Children, func(r engine.Ref) string {
+			return engine.Cols(c.ref(r.ID), c.num(r.Number), orDash(r.Status), r.Title)
+		})
+	}
+	if keep.has("links") {
+		printSection(c, "links:", it.Links, func(l engine.ItemLink) string {
+			if l.Missing {
+				return engine.Cols(l.Type, c.ref(l.ID), "(missing)")
+			}
+			return engine.Cols(l.Type, c.ref(l.ID), c.num(l.Number), l.Title) + linkValues(l)
+		})
+	}
+	if keep.has("referred_by") {
+		printSection(c, "referred by:", it.ReferredBy, func(r engine.Ref) string {
+			return engine.Cols(c.ref(r.ID), c.num(r.Number), r.Title)
+		})
 	}
 }
 
@@ -127,8 +156,35 @@ func printSection[T any](c *call, head string, rows []T, line func(T) string) {
 	}
 }
 
-// printFields prints the plain fields of an item, each when it has a value.
-func (c *call) printFields(it *engine.Item) {
+// shownField is a line of show: its label, its value, and the JSON keys that --select keeps it by.
+type shownField struct {
+	label, value string
+	keys         []string
+}
+
+// printFields prints the plain fields of an item, each when it has a value and is kept. The rank, the step and the
+// module are printed only when --select names them.
+func (c *call) printFields(it *engine.Item, keep keySet) {
+	for _, f := range c.shownFields(it) {
+		if f.value != "" && keep.has(f.keys...) {
+			c.printf("%s%s\n", f.label, f.value)
+		}
+	}
+	if keep == nil {
+		return
+	}
+	for _, f := range []shownField{
+		{"rank:     ", it.Rank, []string{"rank"}},
+		{"step:     ", it.Step, []string{"step"}},
+		{"module:   ", it.Module, []string{"module"}},
+	} {
+		if f.value != "" && keep.has(f.keys...) {
+			c.printf("%s%s\n", f.label, f.value)
+		}
+	}
+}
+
+func (c *call) shownFields(it *engine.Item) []shownField {
 	status := ""
 	if it.Status != "" {
 		status = c.p.Mark(it.Status) + " " + it.Status
@@ -140,27 +196,23 @@ func (c *call) printFields(it *engine.Item) {
 	if k, ok := c.p.Kind(it.Kind); ok && k.Eval {
 		result = it.Mark(c.p) + " " + cmp.Or(it.Result, "none")
 	}
-	for _, f := range []struct{ label, value string }{
-		{"title:    ", it.Title},
-		{"was:      ", strings.Join(it.Was, ", ")},
-		{"summary:  ", it.Summary},
-		{"status:   ", status},
-		{"target:   ", it.Target},
-		{"value:    ", it.Value},
-		{"result:   ", result},
-		{"proof:    ", it.Proof},
-		{"note:     ", it.Note},
-		{"path:     ", it.Path},
-		{"priority: ", it.Priority},
-		{"class:    ", it.Class},
-		{"effort:   ", it.Effort},
-		{"tags:     ", strings.Join(it.Tags, " ")},
-		{"scopes:   ", strings.Join(it.Scopes, ", ")},
-		{"on:       ", strings.Join(it.On, ", ")},
-		{"files:    ", filesWithRoles(it.Files, it.FileRoles)},
-	} {
-		if f.value != "" {
-			c.printf("%s%s\n", f.label, f.value)
-		}
+	return []shownField{
+		{"title:    ", it.Title, []string{"title"}},
+		{"was:      ", strings.Join(it.Was, ", "), []string{"was"}},
+		{"summary:  ", it.Summary, []string{"summary"}},
+		{"status:   ", status, []string{"status", "from"}},
+		{"target:   ", it.Target, []string{"target"}},
+		{"value:    ", it.Value, []string{"value"}},
+		{"result:   ", result, []string{"result"}},
+		{"proof:    ", it.Proof, []string{"proof"}},
+		{"note:     ", it.Note, []string{"note"}},
+		{"path:     ", it.Path, []string{"path"}},
+		{"priority: ", it.Priority, []string{"priority"}},
+		{"class:    ", it.Class, []string{"class"}},
+		{"effort:   ", it.Effort, []string{"effort"}},
+		{"tags:     ", strings.Join(it.Tags, " "), []string{"tags"}},
+		{"scopes:   ", strings.Join(it.Scopes, ", "), []string{"scopes"}},
+		{"on:       ", strings.Join(it.On, ", "), []string{"on"}},
+		{"files:    ", filesWithRoles(it.Files, it.FileRoles), []string{"files", "file_roles"}},
 	}
 }

@@ -50,7 +50,7 @@ func (c *call) flags() {
 	c.fs.Bool("quiet", false, "accepted and ignored: nothing turns hints or reminders off")
 	c.fs.Bool("q", false, "short for --quiet")
 	c.fs.Bool(noIDsFlag, false, "print titles and words, and no ID or number of an item; no plain-language hint comes with it")
-	c.fs.Var(&c.selected, "select", "keep only these top-level keys of the JSON result (with --json)")
+	c.fs.Var(&c.selected, "select", "keep only these top-level keys of the JSON result (with --json), or these fields of show")
 	c.fs.StringVar(&c.dir, "C", c.dir, "start the search for project.pmo in this directory")
 	if c.takesDryRun() {
 		c.fs.BoolVar(&c.dry, "dry-run", false, "make every check of a real run, print what it would print, and write nothing")

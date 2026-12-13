@@ -87,7 +87,7 @@ func (b AgeBuckets) String() string {
 		}
 	}
 	if b.FirstCommit > 0 {
-		parts = append(parts, fmt.Sprintf("%d since the first commit (%s)", b.FirstCommit, utcDate(b.FirstCommitAt)))
+		parts = append(parts, fmt.Sprintf("%d since the first commit (%s)", b.FirstCommit, Day(b.FirstCommitAt)))
 	}
 	return strings.Join(parts, " · ")
 }

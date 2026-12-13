@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"fmt"
 	"strings"
-	"time"
 )
 
 // Text formats the inbox for human/agent review, omitting empty sections.
@@ -80,7 +79,7 @@ func sinceText(it InboxItem) string {
 	case it.SinceFirstCommit:
 		return "  (since the first commit)"
 	case it.ChangedAt > 0:
-		return fmt.Sprintf("  (since %s)", time.Unix(it.ChangedAt, 0).UTC().Format("2006-01-02"))
+		return fmt.Sprintf("  (since %s)", Day(it.ChangedAt))
 	}
 	return ""
 }
@@ -105,7 +104,7 @@ func writeInboxRecent(out *strings.Builder, since string, recent []RecentItem, r
 		fmt.Fprintf(out, "recent (%d):\n", len(recent))
 	}
 	for _, it := range recent[:f.take("recent", len(recent))] { // the newest first
-		when := time.Unix(it.At, 0).UTC().Format("2006-01-02")
+		when := Day(it.At)
 		fmt.Fprintf(out, "  %s (%s %s)\n", Cols(r.ID(it.ID), cmp.Or(it.Status, "-"), it.Kind, it.Title), it.Event, when)
 	}
 }

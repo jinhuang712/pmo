@@ -48,7 +48,7 @@ func behindPhrase(n int, at int64) string {
 		unit = "commit"
 	}
 	if at > 0 {
-		return fmt.Sprintf("%d %s behind HEAD (last updated %s)", n, unit, utcDate(at))
+		return fmt.Sprintf("%d %s behind HEAD (last updated %s)", n, unit, Day(at))
 	}
 	return fmt.Sprintf("%d %s behind HEAD", n, unit)
 }
@@ -59,13 +59,16 @@ func workLagPhrase(n int, at int64) string {
 		unit = "code commit"
 	}
 	if at > 0 {
-		return fmt.Sprintf("%d %s since last work-item update (last work update %s)", n, unit, utcDate(at))
+		return fmt.Sprintf("%d %s since last work-item update (last work update %s)", n, unit, Day(at))
 	}
 	return fmt.Sprintf("%d %s since last work-item update", n, unit)
 }
 
-func utcDate(unix int64) string {
-	return time.Unix(unix, 0).UTC().Format("2006-01-02")
+// Day is the day of a moment as pmo prints every date: in the local time zone of the machine that runs pmo, which TZ
+// sets as it does for git. A date is read by a person where pmo runs, and a commit made just after their midnight
+// belongs to their new day; the dashboard does the same in the browser.
+func Day(unix int64) string {
+	return time.Unix(unix, 0).Local().Format(time.DateOnly)
 }
 
 // writeCheckpoint says where on the road the project is, and what comes next there.

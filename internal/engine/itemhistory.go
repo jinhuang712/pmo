@@ -5,11 +5,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
-	"time"
 
 	"github.com/jinhuang712/pmo/internal/history"
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/store"
+	"github.com/jinhuang712/pmo/internal/views"
 )
 
 // FieldItem is the field of a change that adds or removes an item: To is its ID when it was added, From when removed.
@@ -73,7 +73,7 @@ func (e *Engine) History(ref string) ([]HistoryLine, error) {
 func historyLine(ev history.Event) HistoryLine {
 	l := HistoryLine{Date: "now", Change: ev.Words(), Field: ev.Field, From: ev.From, To: ev.To}
 	if ev.Commit != "" {
-		l.Date = time.Unix(ev.At, 0).Format(time.DateOnly)
+		l.Date = views.Day(ev.At)
 		l.Commit = shortCommit(ev.Commit)
 	}
 	return l

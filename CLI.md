@@ -648,7 +648,7 @@ UIUX.md       written      the method writes it
 NOTES.md      written      written as a doc  [notes]
 ```
 
-The docs of the preset come first, in its order, and then each `doc` and `page`, in tree order, with its ID. A doc of the preset is made next to the store and in the folder of each module that has items for it, and the line names it once. `--json` prints a list of `{"file", "written", "why", "item"}`, where `why` is `plan`, `asked`, `method` or `item`, and `stray` for a name that `--no-write` took out of the settings and that is no doc of the plan.
+The docs of the preset come first, in its order, and then each `doc` and `page`, in tree order, with its ID, and last each pattern of `--leave`, in order, as `<pattern>  not written  pmo leaves the files it matches alone`. A doc of the preset is made next to the store and in the folder of each module that has items for it, and the line names it once. `--json` prints a list of `{"file", "written", "why", "item"}`, where `why` is `plan`, `asked`, `method` or `item`, `stray` for a name that `--no-write` took out of the settings and that is no doc of the plan, and `leave` for a pattern, which is in `file`.
 
 | Flag | Does |
 |---|---|
@@ -656,16 +656,26 @@ The docs of the preset come first, in its order, and then each `doc` and `page`,
 | `--no-write <file>` | no longer writes it, and removes its files that pmo wrote (repeatable or comma-separated) |
 | `--dir <folder>` | writes root generated preset docs under this subfolder relative to the store |
 | `--no-dir` | resets root generated preset docs to live directly next to the store |
-| `--unmanaged` | lists the Markdown files that pmo does not write, and changes nothing |
+| `--leave <pattern>` | leaves the Markdown files that the pattern matches out of `--unmanaged` from now on (repeatable or comma-separated) |
+| `--no-leave <pattern>` | takes the pattern out, so that `--unmanaged` lists its files again (repeatable or comma-separated) |
+| `--unmanaged` | lists the Markdown files that pmo does not write and leaves alone by no pattern, and changes nothing |
 
-Each flag changes the setting `write` of the store and writes the docs in the same step, so the file, the block of `.gitattributes`, `render --check` and the links to its items from other docs all follow. It prints one line per changed doc (for `--json`, one object for a single doc and a list for multiple), and stderr names each file it removed. Asking for what is asked already changes nothing and is not a failure.
+Each flag but `--leave`, `--no-leave` and `--unmanaged` changes the setting `write` of the store and writes the docs in the same step, so the file, the block of `.gitattributes`, `render --check` and the links to its items from other docs all follow. It prints one line per changed doc (for `--json`, one object for a single doc and a list for multiple), and stderr names each file it removed. Asking for what is asked already changes nothing and is not a failure.
 
-`--unmanaged` answers what is still to be brought into pmo. It prints, one a line and in order, the path from the folder of the store of each file under it that ends in `.md` or `.markdown`, in any case, that lies on disk, that git tracks or does not ignore, and that pmo does not write. So `.gitignore` keeps out what it ignores, such as `node_modules`, and a README, a changelog or a licence is listed until it is imported or ignored, since pmo cannot tell one meant to stay outside from one not yet brought in. When it lists a file, stderr has a hint that names `pmo import <file>`. `--json` prints a list of `{"file"}`. Outside a git repository it fails with exit code `1`, since git says what `.gitignore` leaves out.
+`--unmanaged` answers what is still to be brought into pmo. It prints, one a line and in order, the path from the folder of the store of each file under it that ends in `.md` or `.markdown`, in any case, that lies on disk, that git tracks or does not ignore, and that pmo does not write. So `.gitignore` keeps out what it ignores, such as `node_modules`, and a README, a changelog or a licence is listed until it is imported, ignored or left alone, since pmo cannot tell one meant to stay outside from one not yet brought in until the project says so. When it lists a file, stderr has a hint that names `pmo import <file>`. `--json` prints a list of `{"file"}`. When nothing is left to bring in it prints nothing, and `[]` with `--json`, and exits `0`. Outside a git repository it fails with exit code `1`, since git says what `.gitignore` leaves out.
 
 ```
 $ pmo docs --unmanaged
 CHANGELOG.md
 guide/deep/intro.md
+```
+
+`--leave <pattern>` says once, in the setting `leave` of the store and with no doc written, that pmo leaves alone the files a pattern matches, such as a CLAUDE.md that points at AGENTS.md, the skills that ship with the repository or the fixtures of tests. The pattern is written as a line of `.gitignore`, from the folder of the store: one with no slash but at its end matches a name at any depth (`CLAUDE.md`), one with a slash elsewhere matches from the folder of the store (`skills/*/SKILL.md`, and `/NOTES.md` there only), one that ends with a slash matches a folder only, and one that matches a folder matches every file under it (`eval/tasks/**`, or `eval/tasks/`). `*` and `?` never match a slash, `[…]` matches one of its characters, and a part `**` matches any number of folders. A `!` that takes a file back is refused, since the settings are sorted and so have no order for it to follow, and so are a pattern that starts with `#`, a `\`, a space at either end and a part that is empty, `.` or `..`, with exit code `2`. `--leave` and `--no-leave` print `<pattern>  not written  pmo leaves the files it matches alone`, or `<pattern>  not written  no longer left alone` for `--no-leave` (`why` `no-leave` in JSON), one object for a single pattern and a list for several. Adding a pattern held already is no failure; `--no-leave` with a pattern the store does not hold fails with exit code `2` and names those it holds. When `--unmanaged` leaves files out, stderr says how many, in one line: `pmo: note: left out 5 files that a pattern of docs --leave matches; pmo docs lists the patterns`. A pattern changes only what `--unmanaged` lists: no doc that pmo writes, no `render` and no `check`.
+
+```
+$ pmo docs --leave CLAUDE.md,'skills/*/SKILL.md'
+CLAUDE.md          not written  pmo leaves the files it matches alone
+skills/*/SKILL.md  not written  pmo leaves the files it matches alone
 ```
 
 It refuses a name that is not a doc of the plan with exit code `2`, and two of its flags at once. One such name is taken: `--no-write` with a name that the setting holds, which a merge can bring in and `pmo check` names. It takes the name out of the setting and prints `<file>  not written  no doc of the plan`. It refuses a store of version 1, which has no settings, with exit code `1` and a message that names `pmo upgrade`. It refuses to write a doc where a file lies that pmo did not write.
@@ -1055,4 +1065,4 @@ Any status may follow any other. Priorities are `P0` to `P3`.
 
 A number is an item's place in its tree, such as `1.4`. Each part counts the item among the siblings of its own kind, so the first feature and the first checkpoint are both `1`. It is shown and never taken as input, since it changes when items move.
 
-<!-- pmo-doc: 0.1.13 -->
+<!-- pmo-doc: 0.1.14 -->

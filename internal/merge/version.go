@@ -97,7 +97,7 @@ func mergeSettings(b, o, t []store.KV) ([]store.KV, []Conflict) {
 func splitSettings(list []store.KV) (repeated, single []store.KV) {
 	for _, kv := range list {
 		switch kv.Key {
-		case store.WriteSetting, store.DesignBaseSetting:
+		case store.WriteSetting, store.DesignBaseSetting, store.LeaveSetting:
 			repeated = append(repeated, kv)
 		default:
 			single = append(single, kv)

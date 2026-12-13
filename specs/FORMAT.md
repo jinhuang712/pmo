@@ -211,9 +211,10 @@ link: delivers writing-the-docs
 - `docs-dir: <folder>` places root generated preset docs under `<folder>` instead of next to the store, such as `docs`. At most one `docs-dir` setting may be present.
 - `design-base: <file>` names a design reference relative to the store. The key may repeat.
 - `prototype-dir: <folder>` names a prototype folder relative to the store. At most one `prototype-dir` setting may be present.
+- `leave: <pattern>` names, in the syntax of `.gitignore` and from the folder of the store, Markdown files that pmo leaves alone, such as `CLAUDE.md`, `skills/*/SKILL.md` or `eval/tasks/**`: `pmo docs --unmanaged` does not list them. The key may repeat.
 - Settings are written with every `write` sorted by value first. All other settings are sorted by key and value.
 - A setting the reader does not know is kept and written back unchanged.
-- A setting stands before the first item. In version 2 an item may not hold `write`, `translations`, `docs-dir`, `design-base` or `prototype-dir`.
+- A setting stands before the first item. In version 2 an item may not hold `write`, `translations`, `docs-dir`, `design-base`, `prototype-dir` or `leave`.
 
 <a id="format-upgrading"></a>
 ## Upgrading to version 2 and the packed form
@@ -240,7 +241,7 @@ Version 2 merges by the rules of [Merging](#format-merging), with these rows add
 | a link is removed on one side | its values go with it |
 | an attachment role changes on one side | the changed role for the retained attachment |
 | an attachment role changes to different values on both sides | ours, with a conflict naming the attachment path and role |
-| a `write` or `design-base` setting is added or removed on either side | each addition and removal is applied |
+| a `write`, `design-base` or `leave` setting is added or removed on either side | each addition and removal is applied |
 | any other setting is changed | all its values count as one field, and follow the rows for a field. A conflict is named `settings` and the field `setting <key>` |
 | one of the three versions is of version 1 and another of version 2 | the ones of version 1 are upgraded in memory as `pmo upgrade` does, and the result is of version 2 |
 | one of the three versions is packed | the result is packed, written on the file of ours when ours is packed and on the file of theirs otherwise, so the bytes of that base stay |
@@ -345,4 +346,4 @@ The merge driver reads each of the three versions in the form it has, as [Mergin
 
 A clone that has no pmo, or whose pmo was never set up, sees a binary file: git refuses to merge two changes to it, and a hosted merge button refuses a change that touches the store on both sides. Such a branch is rebased where pmo is.
 
-<!-- pmo-doc: 0.1.11 -->
+<!-- pmo-doc: 0.1.14 -->

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
@@ -19,11 +20,13 @@ func (s *repeatStrings) Set(v string) error {
 
 // whyWords says in words why a doc is written or not.
 var whyWords = map[string]string{
-	engine.WhyItem:   "written as a doc",
-	engine.WhyMethod: "the method writes it",
-	engine.WhyAsked:  "the project asked for it",
-	engine.WhyPlan:   "a doc of the plan",
-	engine.WhyStray:  "no doc of the plan",
+	engine.WhyItem:    "written as a doc",
+	engine.WhyMethod:  "the method writes it",
+	engine.WhyAsked:   "the project asked for it",
+	engine.WhyPlan:    "a doc of the plan",
+	engine.WhyStray:   "no doc of the plan",
+	engine.WhyLeave:   "pmo leaves the files it matches alone",
+	engine.WhyNoLeave: "no longer left alone",
 }
 
 type docsOpts struct {
@@ -31,6 +34,8 @@ type docsOpts struct {
 	noWrite repeatStrings
 	dir     string
 	noDir   bool
+	leave   repeatStrings
+	noLeave repeatStrings
 	// unmanaged lists the Markdown files on disk that pmo does not write.
 	unmanaged bool
 }
@@ -43,6 +48,8 @@ func (c *call) docs() error {
 	c.fs.Var(&opts.noWrite, "no-write", "no longer write this doc of the plan, and remove its files (repeatable)")
 	c.fs.StringVar(&opts.dir, "dir", "", "write root generated preset docs under this subfolder relative to the store")
 	c.fs.BoolVar(&opts.noDir, "no-dir", false, "write root generated preset docs directly next to the store")
+	c.fs.Var(&opts.leave, "leave", "leave the Markdown files that this pattern of .gitignore matches out of --unmanaged (repeatable)")
+	c.fs.Var(&opts.noLeave, "no-leave", "take this pattern out of those of --leave, so that --unmanaged lists its files again (repeatable)")
 	c.fs.BoolVar(&opts.unmanaged, "unmanaged", false, "list the Markdown files that git does not ignore and that pmo does not write")
 	if err := c.parseNoArgs(); err != nil {
 		return err
@@ -55,6 +62,8 @@ func (c *call) docs() error {
 		return c.changeWrite(opts.write, opts.noWrite)
 	case opts.dir != "" || opts.noDir:
 		return c.changeDocsDir(opts.dir)
+	case len(opts.leave) > 0 || len(opts.noLeave) > 0:
+		return c.changeLeave(opts.leave, opts.noLeave)
 	case opts.unmanaged:
 		return c.unmanagedDocs()
 	}
@@ -67,13 +76,15 @@ func (c *call) docs() error {
 
 func (o docsOpts) validate() error {
 	n := 0
-	for _, set := range []bool{len(o.write) > 0, len(o.noWrite) > 0, o.dir != "", o.noDir, o.unmanaged} {
+	for _, set := range []bool{
+		len(o.write) > 0, len(o.noWrite) > 0, o.dir != "", o.noDir, len(o.leave) > 0, len(o.noLeave) > 0, o.unmanaged,
+	} {
 		if set {
 			n++
 		}
 	}
 	if n > 1 {
-		return usageErr("docs: give only one of --write, --no-write, --dir, --no-dir and --unmanaged")
+		return usageErr("docs: give only one of --write, --no-write, --dir, --no-dir, --leave, --no-leave and --unmanaged")
 	}
 	return nil
 }
@@ -83,11 +94,15 @@ type unmanagedFile struct {
 	File string `json:"file"`
 }
 
-// unmanagedDocs prints the Markdown files on disk that pmo does not write, one a line, and how to bring one in.
+// unmanagedDocs prints the Markdown files on disk that pmo does not write, one a line, and how to bring one in. How
+// many files a pattern of --leave left out is said on stderr, since it is no part of the result.
 func (c *call) unmanagedDocs() error {
-	files, err := c.engine().UnmanagedDocs()
+	files, left, err := c.engine().UnmanagedDocs()
 	if err != nil {
 		return err
+	}
+	if left > 0 {
+		fmt.Fprintf(c.env.Stderr, "pmo: note: left out %s that a pattern of docs --leave matches; pmo docs lists the patterns\n", plural(left, "file", "files"))
 	}
 	if len(files) > 0 {
 		c.emitHint("bring a file into pmo as a doc with its sections: pmo import <file>")
@@ -117,6 +132,25 @@ func (c *call) changeDocsDir(dir string) error {
 		return err
 	}
 	return c.printDocInfos(list, list)
+}
+
+// changeLeave adds patterns of files that pmo leaves alone, or takes them out, and prints a line for each.
+func (c *call) changeLeave(leave, noLeave []string) error {
+	var list []engine.DocInfo
+	var err error
+	if len(leave) > 0 {
+		list, err = c.engine().Leave(leave)
+	} else {
+		list, err = c.engine().NoLeave(noLeave)
+	}
+	if err != nil {
+		return err
+	}
+	var js any = list
+	if len(list) == 1 {
+		js = list[0]
+	}
+	return c.printDocInfos(list, js)
 }
 
 // changeWrite asks for one or more docs of the plan to be written, or no longer written, and prints their lines.

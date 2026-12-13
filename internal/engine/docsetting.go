@@ -29,7 +29,7 @@ type DocInfo struct {
 }
 
 // Docs lists every doc that pmo knows for the project: the docs of the preset in its order, then every doc that
-// someone wrote, in tree order. Each says whether it is written as a file, and why.
+// someone wrote, in tree order, and last the patterns of the files that pmo leaves alone. Each says whether it is written as a file, and why.
 func (e *Engine) Docs() ([]DocInfo, error) {
 	var out []DocInfo
 	err := e.read(func(_ string, x *index.Index) error {
@@ -59,6 +59,9 @@ func (e *Engine) docsOf(x *index.Index) ([]DocInfo, error) {
 		if r.Path != "" {
 			out = append(out, DocInfo{File: r.Path, Written: true, Why: WhyItem, Item: r.ID})
 		}
+	}
+	for _, p := range x.Leaves() {
+		out = append(out, DocInfo{File: p, Why: WhyLeave})
 	}
 	return out, nil
 }

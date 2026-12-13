@@ -32,6 +32,7 @@ type Index struct {
 	docsDir      []string // optional subfolder for root generated preset docs
 	designBases  []string
 	prototypeDir []string
+	leaves       []string // the patterns of the files that pmo leaves alone
 
 	fetch      func() (map[string]string, error) // reads the bodies of the model
 	rewrite    func(ptr string) string           // puts a current ID for a former one in a body, or nil

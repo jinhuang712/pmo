@@ -161,3 +161,15 @@ func TestUIUXSettingsMergeByCardinality(t *testing.T) {
 		t.Errorf("merged settings:\n%s\nconflicts: %+v", got, cs)
 	}
 }
+
+// Each pattern of leave that a side adds or removes is applied, as a link is.
+func TestLeavePatternsMergeAsASet(t *testing.T) {
+	b := file2([]string{"leave: CLAUDE.md", "leave: old/**"})
+	o := file2([]string{"leave: CLAUDE.md", "leave: ours.md", "leave: old/**"})
+	th := file2([]string{"leave: CLAUDE.md", "leave: skills/*/SKILL.md"})
+	got, cs := run(t, b, o, th)
+	want := file2([]string{"leave: CLAUDE.md", "leave: ours.md", "leave: skills/*/SKILL.md"})
+	if got != want || len(cs) != 0 {
+		t.Errorf("merged settings:\n%s\nconflicts: %+v", got, cs)
+	}
+}

@@ -146,6 +146,7 @@ func TestVersion2BadFilesRefused(t *testing.T) {
 		"link with no target":        "pmo 2\n" + item + "\nlink: delivers\n",
 		"step on an item":            "pmo 2\n" + item + "\nstep: a3\n",
 		"a setting after an item":    "pmo 2\n" + item + "\nwrite: ROADMAP.md\n",
+		"leave on an item":           "pmo 2\n" + item + "\nleave: CLAUDE.md\n",
 		"setting with no colon":      "pmo 2\n\nwrite ROADMAP.md\n",
 		"setting with a bad key":     "pmo 2\n\nWrite: ROADMAP.md\n",
 		"setting with an empty one":  "pmo 2\n\nwrite: \n",

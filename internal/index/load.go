@@ -36,6 +36,7 @@ func (x *Index) loadSettings() {
 	x.docsDir = x.m.Setting(store.DocsDirSetting)
 	x.designBases = x.m.Setting(store.DesignBaseSetting)
 	x.prototypeDir = x.m.Setting(store.PrototypeDirSetting)
+	x.leaves = x.m.Setting(store.LeaveSetting)
 }
 
 // Version is the version of the format of the store.
@@ -73,6 +74,9 @@ func (x *Index) DocPath(file, modulePath string) string {
 
 // DesignBases lists the files configured as design references, in order.
 func (x *Index) DesignBases() []string { return slices.Clone(x.designBases) }
+
+// Leaves lists the patterns of the Markdown files that pmo leaves alone, in order.
+func (x *Index) Leaves() []string { return slices.Clone(x.leaves) }
 
 // PrototypeDir gives the configured prototype folder, or "" when none is set.
 func (x *Index) PrototypeDir() string {

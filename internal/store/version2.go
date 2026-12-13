@@ -42,6 +42,10 @@ const DesignBaseSetting = "design-base"
 // PrototypeDirSetting names the folder of prototypes relative to the store.
 const PrototypeDirSetting = "prototype-dir"
 
+// LeaveSetting holds a pattern, in the syntax of .gitignore and relative to the folder of the store, of Markdown files
+// that pmo leaves alone: docs --unmanaged does not list them. It may repeat.
+const LeaveSetting = "leave"
+
 // ValidTrigger reports whether a navigation trigger fits in one link value.
 func ValidTrigger(s string) bool { return s != "" && strings.IndexFunc(s, unicode.IsSpace) < 0 }
 
@@ -182,7 +186,7 @@ func checkItemKey(key string, version int) error {
 		return nil
 	case key == "step":
 		return errors.New("an item has no field step in version 2; its place in the work of a checkpoint is the value step on the link that delivers it")
-	case pathSetting(key):
+	case pathSetting(key) || key == LeaveSetting:
 		return fmt.Errorf("%s is a setting of the project, and the settings stand before the first item", key)
 	}
 	return nil

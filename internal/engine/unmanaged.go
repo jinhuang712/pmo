@@ -13,9 +13,9 @@ import (
 // UnmanagedDocs lists the Markdown files under the folder of the store that pmo does not write: what is still to be
 // brought into pmo, or meant to stay outside it. A file counts when git tracks it or would track it, so what
 // .gitignore leaves out, such as node_modules, is no doc. The names are relative to the folder of the store, in order.
-func (e *Engine) UnmanagedDocs() ([]string, error) {
-	var out []string
-	err := e.read(func(path string, x *index.Index) error {
+// A file that a pattern of the setting leave matches is left out, and counted in left.
+func (e *Engine) UnmanagedDocs() (out []string, left int, err error) {
+	err = e.read(func(path string, x *index.Index) error {
 		files, err := render.Render(x, e.p)
 		if err != nil {
 			return err
@@ -33,9 +33,10 @@ func (e *Engine) UnmanagedDocs() ([]string, error) {
 				out = append(out, f)
 			}
 		}
+		out, left = leftAlone(out, x.Leaves())
 		return nil
 	})
-	return out, err
+	return out, left, err
 }
 
 // markdownOnDisk lists the Markdown files under dir that git tracks or does not ignore and that lie on disk, each once.

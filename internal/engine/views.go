@@ -51,7 +51,15 @@ func (e *Engine) FindTotal(q FindRequest) ([]Hit, int, error) {
 		if err != nil {
 			return err
 		}
-		hits, total, err = views.Find(x, views.FindOpts{Text: q.Text, Kinds: q.Kinds, In: id, Limit: q.Limit})
+		if hits, total, err = views.Find(x, views.FindOpts{Text: q.Text, Kinds: q.Kinds, In: id, Limit: q.Limit}); err != nil {
+			return err
+		}
+		rp, err := e.replacements(x)
+		for i := range hits {
+			if r, ok := rp[hits[i].ID]; ok {
+				hits[i].Replaced = &r
+			}
+		}
 		return err
 	})
 	return nonNil(hits), total, err

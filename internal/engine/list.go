@@ -102,7 +102,7 @@ func (e *Engine) list(x *index.Index, q ListRequest, dir string) ([]Row, error) 
 			return nil, err
 		}
 	}
-	return nonNil(rows), nil
+	return nonNil(rows), e.markReplaced(x, rows)
 }
 
 func (e *Engine) filterListRows(x *index.Index, rows []index.Row, q ListRequest, dir string) ([]index.Row, error) {
@@ -225,6 +225,9 @@ func (e *Engine) gatherTree(x *index.Index, q TreeRequest) ([]*TreeNode, error) 
 		return nil, err
 	}
 	if rows, err = e.filterTreeRows(x, rows, q); err != nil {
+		return nil, err
+	}
+	if err := e.markReplaced(x, rows); err != nil {
 		return nil, err
 	}
 	roots := buildTree(rows)

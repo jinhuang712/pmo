@@ -126,7 +126,7 @@ func (c *call) printRelations(it *engine.Item, keep keySet) {
 			if l.Missing {
 				return engine.Cols(l.Type, c.ref(l.ID), "(missing)")
 			}
-			return engine.Cols(l.Type, c.ref(l.ID), c.num(l.Number), l.Title) + linkValues(l)
+			return engine.Cols(l.Type, c.ref(l.ID), c.num(l.Number), l.Title, c.replacedNote(l.Replaced)) + linkValues(l)
 		})
 	}
 	if keep.has("referred_by") {
@@ -206,6 +206,7 @@ func (c *call) shownFields(it *engine.Item) []shownField {
 		{"result:   ", result, []string{"result"}},
 		{"proof:    ", it.Proof, []string{"proof"}},
 		{"note:     ", it.Note, []string{"note"}},
+		{"replaced: ", strings.TrimPrefix(c.replacedNote(it.Replaced), "replaced "), []string{"replaced"}},
 		{"path:     ", it.Path, []string{"path"}},
 		{"priority: ", it.Priority, []string{"priority"}},
 		{"class:    ", it.Class, []string{"class"}},

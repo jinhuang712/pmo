@@ -139,8 +139,9 @@ type Preset struct {
 	// DeliveryLink is the link type by which a checkpoint delivers an item, ShipLink the one by which a release ships one,
 	// BlockLink the one by which an item stops another, DrawLink the one by which a screen draws a feature, and PassLink the one
 	// by which a point on the road names an eval that must pass. WaitLink is the one by which a checkpoint, milestone or
-	// release names the points on the roads that it waits for, which may be of any module.
-	DeliveryLink, ShipLink, BlockLink, DrawLink, PassLink, WaitLink string
+	// release names the points on the roads that it waits for, which may be of any module. ReplaceLink is the one by
+	// which a decision or a design rule replaces an earlier one, which stays as a record and is no longer to follow.
+	DeliveryLink, ShipLink, BlockLink, DrawLink, PassLink, WaitLink, ReplaceLink string
 	// DoneStatus is the status of an item that has been proven, and AskClass the class of one that needs a word from the owner.
 	DoneStatus, AskClass string
 	// Terms are the words of the vocabulary that help explains.
@@ -214,6 +215,7 @@ var V1 = &Preset{
 	DrawLink:     "draws",
 	PassLink:     "must-pass",
 	WaitLink:     "waits-for",
+	ReplaceLink:  "replaces",
 	DoneStatus:   "verified",
 	AskClass:     "discussion",
 	Terms:        termsV1,

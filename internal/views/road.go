@@ -44,23 +44,25 @@ const (
 type road struct {
 	p        *preset.Preset
 	byID     map[string]index.Row
-	out      map[string][]string  // what a checkpoint delivers
-	stop     map[string][]string  // what blocks an item
-	hold     map[string][]string  // what an item blocks
-	ship     map[string][]string  // the releases that ship an item
-	in       map[string][]string  // the checkpoints that deliver an item
-	at       map[[2]string]string // the place of an item in the work of a checkpoint, by checkpoint and item
-	drew     map[string][]string  // the screens that draw a feature
-	pass     map[string][]string  // the evals or tasksets that must pass for an item or road stop
-	passRes  map[[2]string]string // per-link result value on must-pass links, by [src, dst]
-	wait     map[string][]string  // the points on the roads that a checkpoint, milestone or release waits for
-	tasksets []index.Row          // standing tasksets declaring default applicability via On
+	replaced map[string]Replacement // what replaced each decision or design rule that another replaces
+	out      map[string][]string    // what a checkpoint delivers
+	stop     map[string][]string    // what blocks an item
+	hold     map[string][]string    // what an item blocks
+	ship     map[string][]string    // the releases that ship an item
+	in       map[string][]string    // the checkpoints that deliver an item
+	at       map[[2]string]string   // the place of an item in the work of a checkpoint, by checkpoint and item
+	drew     map[string][]string    // the screens that draw a feature
+	pass     map[string][]string    // the evals or tasksets that must pass for an item or road stop
+	passRes  map[[2]string]string   // per-link result value on must-pass links, by [src, dst]
+	wait     map[string][]string    // the points on the roads that a checkpoint, milestone or release waits for
+	tasksets []index.Row            // standing tasksets declaring default applicability via On
 }
 
 func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 	r := &road{
 		p: p, byID: map[string]index.Row{}, out: map[string][]string{}, stop: map[string][]string{}, hold: map[string][]string{}, ship: map[string][]string{},
 		in: map[string][]string{}, drew: map[string][]string{}, pass: map[string][]string{}, passRes: map[[2]string]string{}, wait: map[string][]string{}, at: map[[2]string]string{},
+		replaced: Replacements(p, links),
 	}
 	tsKind := p.TasksetKind()
 	for _, row := range rows {

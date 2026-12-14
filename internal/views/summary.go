@@ -102,6 +102,8 @@ type RuleCount struct {
 	Count  int      `json:"count"`
 	Tags   []string `json:"tags,omitempty"`
 	Scoped int      `json:"scoped,omitempty"`
+	// Replaced counts the rules that another replaces, which Count leaves out: they are records, no longer to follow.
+	Replaced int `json:"replaced,omitempty"`
 }
 
 // StatusCount is a status and how many items are at it.
@@ -149,7 +151,7 @@ func newSummarizer(x *index.Index, p *preset.Preset, rows []index.Row) (*summari
 	if err != nil {
 		return nil, err
 	}
-	s := &summarizer{p: p, byID: map[string]index.Row{}, road: newRoad(p, rows, links)}
+	s := &summarizer{p: p, byID: map[string]index.Row{}, road: newRoad(p, rows, links), replaced: Replacements(p, links)}
 	s.unplanned = s.road.unplannedSet(rows)
 	s.groups = s.road.featureGroupIDs(rows)
 	for _, r := range rows {
@@ -171,6 +173,8 @@ type summarizer struct {
 	unplanned map[string]bool
 	groups    map[string]bool
 	uncovered map[string]bool
+	// replaced are the decisions and design rules that another replaces, which are records and no longer to follow.
+	replaced map[string]Replacement
 }
 
 // scope summarizes the items of one module, or the items under none; it is nil when there are none.
@@ -348,37 +352,6 @@ func (s *summarizer) progress(r index.Row) *CheckpointState {
 		Phase: s.road.phase(r), Delivered: len(owed), Done: s.road.proven(owed), Evals: evals, EvalsMet: evalsMet,
 		Tasksets: tasksets, TasksetsMet: tasksetsMet, Next: s.road.next(r.ID), Unordered: s.road.unordered(r.ID), Blocked: s.road.allBlocked(r.ID), Unmet: s.road.evalsLeft(r.ID), Paused: s.road.paused(r.ID),
 	}
-}
-
-// rules counts the rules, by kind.
-func (s *summarizer) rules(rows []index.Row) []RuleCount {
-	var out []RuleCount
-	for _, k := range s.p.Kinds {
-		if !k.Rule {
-			continue
-		}
-		if rc := s.ruleStats(k.Name, rows); rc.Count > 0 {
-			out = append(out, rc)
-		}
-	}
-	return out
-}
-
-func (s *summarizer) ruleStats(kind string, rows []index.Row) RuleCount {
-	rc := RuleCount{Kind: kind}
-	for _, r := range rows {
-		if r.Kind != kind {
-			continue
-		}
-		rc.Count++
-		if len(r.Scopes) > 0 || r.Module != "" {
-			rc.Scoped++
-		}
-		rc.Tags = append(rc.Tags, r.Tags...)
-	}
-	slices.Sort(rc.Tags)
-	rc.Tags = slices.Compact(rc.Tags)
-	return rc
 }
 
 // evalCounts says how many checks are met, missed, recorded and not measured.

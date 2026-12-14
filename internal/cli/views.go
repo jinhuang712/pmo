@@ -50,7 +50,7 @@ func (c *call) find() error {
 		return nil
 	}
 	for _, h := range hits {
-		c.printf("%s\n  %s\n", engine.Cols(c.ref(h.ID), h.Kind, h.Title), c.body(h.Snippet))
+		c.printf("%s\n  %s\n", engine.Cols(c.ref(h.ID), h.Kind, h.Title, c.replacedNote(h.Replaced)), c.body(h.Snippet))
 	}
 	return nil
 }

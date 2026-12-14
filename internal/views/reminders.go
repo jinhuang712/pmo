@@ -139,10 +139,22 @@ type rule struct {
 // remindMultiDelivered is the reminder of an item that two checkpoints deliver.
 const remindMultiDelivered = "delivered by more than one checkpoint"
 
+// remindReplacement is the reminder of a decision or a design rule whose replacement leaves the current guidance unclear.
+const remindReplacement = "replaced in a chain that loops or that ends in two items that both stand, so which guidance is current is unclear"
+
+// unclearReplacement reports whether what replaced an item loops or ends in two items.
+func (r *road) unclearReplacement(row index.Row) bool {
+	rp, ok := r.replaced[row.ID]
+	return ok && (rp.Loop || len(rp.Current) > 1)
+}
+
+// replacers names the items that replace an item.
+func (r *road) replacers(row index.Row) []string { return r.replaced[row.ID].By }
+
 // others names, for a reminder, the other items that the reminder of an item is about, so that a reader can settle
 // it without asking for each: the checkpoints that deliver an item twice.
 func (r *road) others() map[string]func(index.Row) []string {
-	return map[string]func(index.Row) []string{remindMultiDelivered: r.deliverers, remindReference: r.references}
+	return map[string]func(index.Row) []string{remindMultiDelivered: r.deliverers, remindReference: r.references, remindReplacement: r.replacers}
 }
 
 // files is what the reminders about files look at: the folder of the store, the bodies, the file that each item is
@@ -344,6 +356,7 @@ func (r *road) rules(rows []index.Row, f files, was past) []rule {
 		{"a feature is agreed and no checkpoint delivers it", r.offRoad(rows)},
 		{remindMultiDelivered, r.multiDelivered},
 		{remindReference, func(row index.Row) bool { return len(r.references(row)) > 0 }},
+		{remindReplacement, r.unclearReplacement},
 		{"a feature is being built and its screen has no picked option", r.unpicked},
 		{"halted with no open blocker", func(row index.Row) bool { return row.Status == stageHalted && !r.blocked(row.ID) }},
 		{"scope names a path that was not found", func(row index.Row) bool { return len(row.Scopes) > 0 && fileGone(f.dir, row.Scopes) }},

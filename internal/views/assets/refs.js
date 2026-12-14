@@ -39,7 +39,9 @@
   }
   function refRow(it, r) {
     const e = r.edges && r.edges.get(it.id), quote = r.quote && r.quote(it);
-    return h("a", { class: "tie" + (isOpen(it) || !it.status ? "" : " is-done"), href: hashFor({ id: it.id }), "data-peek": it.id },
+    // a decision or a rule that another replaces is a record, quiet as what is done, and its title says what replaced it
+    const replaced = into(it, "replaces"), done = (!isOpen(it) && it.status) || replaced.length > 0;
+    return h("a", { class: "tie" + (done ? " is-done" : ""), href: hashFor({ id: it.id }), "data-peek": it.id, title: replaced.length ? t("tie.replaced", "replaced by {items}", { items: replaced.map((x) => x.title).join(", ") }) : null },
       tieLead(it, e && e.result, r.name), h("span", { class: "tie-title" }, PMO.moduleWord(it), PMO.kindWord(it), ticks(it.title), edgeBadges(e)),
       quote ? h("span", { class: "tie-quote", text: quote }) : null);
   }

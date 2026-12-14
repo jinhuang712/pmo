@@ -89,6 +89,9 @@ type Row struct {
 	// SubworkOf is, in the work of a checkpoint, the item it delivers that this item is subwork of: the item above
 	// this one that the checkpoint covers it through. It is empty everywhere else.
 	SubworkOf string `json:"subwork_of,omitempty"`
+	// Replaced says, of a decision or a design rule that another replaces, what replaced it, as Replaced gives it. A
+	// read fills it, and it is empty for any other item.
+	Replaced *Replaced `json:"replaced,omitempty"`
 	// EParent is the parent as laid out: empty for the root and for a parent that names no item.
 	EParent string `json:"-"`
 	Depth   int    `json:"-"`
@@ -396,4 +399,16 @@ func (x *Index) RemovalBlockers(id string) (Blockers, error) {
 	}
 	b.LinkedBy, b.ReferBy = x.rowsOf(others(linkers)), x.rowsOf(others(x.refsTo[id]))
 	return b, nil
+}
+
+// Replaced says, of a decision or a design rule that another replaces, what replaced it and which guidance is current
+// now: the items at the ends of the chains of replaces links that start from it. A loop leaves no current guidance on
+// its way, and two items at the ends leave two, which a reader must settle. It is derived from the links.
+type Replaced struct {
+	// By are the items that name it in a replaces link.
+	By []string `json:"by"`
+	// Current are the items at the ends of its chains, which nothing replaces.
+	Current []string `json:"current"`
+	// Loop says that a chain comes back to an item it passed.
+	Loop bool `json:"loop,omitempty"`
 }

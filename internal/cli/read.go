@@ -157,10 +157,10 @@ func (c *call) writeList(rows []engine.Row, mode granularity, num func(engine.Ro
 
 func (c *call) writeListRow(r engine.Row, mode granularity, num func(engine.Row) string, subwork string) {
 	if mode == granTitles {
-		c.printf("%s\n", engine.Cols(c.ref(r.ID), r.Title, subwork))
+		c.printf("%s\n", engine.Cols(c.ref(r.ID), r.Title, subwork, c.replacedNote(r.Replaced)))
 		return
 	}
-	c.printf("%s\n", engine.Cols(c.ref(r.ID), num(r), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title, subwork))
+	c.printf("%s\n", engine.Cols(c.ref(r.ID), num(r), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title, subwork, c.replacedNote(r.Replaced)))
 	if (mode == granSummary || mode == granFull) && r.Summary != "" {
 		c.printf("  %s\n", r.Summary)
 	}
@@ -284,7 +284,7 @@ func (c *call) printTree(k *cut, ns []*engine.TreeNode, level int, mode granular
 	for _, n := range ns {
 		k.mark(n.ID, n.Title, c.refs)
 		c.printf("%s%s\n", strings.Repeat("  ", level), c.treeLine(n, mode))
-		if n.Body != "" {
+		if n.Body != "" && n.Replaced == nil { // the text of a replaced rule is a record, and no longer to follow
 			c.printf("\n%s\n\n", c.body(n.Body))
 		}
 		c.printTree(k, n.Children, level+1, mode)
@@ -304,6 +304,9 @@ func (c *call) treeLine(r *engine.TreeNode, mode granularity) string {
 	}
 	if r.Work != nil {
 		s += fmt.Sprintf("  %d of %d verified", r.Work.Done, r.Work.Of)
+	}
+	if note := c.replacedNote(r.Replaced); note != "" {
+		s += "  " + note
 	}
 	if id := c.ref(r.ID); id != "" {
 		s += "  [" + id + "]"

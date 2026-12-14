@@ -21,6 +21,8 @@ type Hit struct {
 	Kind    string `json:"kind"`
 	Title   string `json:"title"`
 	Snippet string `json:"snippet"`
+	// Replaced says what replaced it, when it is a decision or a design rule that another replaces.
+	Replaced *index.Replaced `json:"replaced,omitempty"`
 }
 
 // DefaultLimit is how many hits a search returns when it is not told.

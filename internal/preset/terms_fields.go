@@ -223,6 +223,13 @@ var derivedTerms = []Term{
 		Stored:   "nothing: pmo reads it from the delivers links",
 	},
 	{
+		Name: "replaced", Group: "derived", Fact: Derived, Source: "the replaces links",
+		Means:    "a decision or a design rule that a later one replaces: a record of why, kept with its text, and no longer to follow; the guidance current now is at the end of its chain of replaces links",
+		Not:      "dropped, a status of work put away; a replaced rule has no status, and reads say what replaced it in place of hiding it",
+		Commands: []string{"pmo link <new> replaces <old>", "pmo show <old>", "pmo tree design"},
+		Stored:   "nothing: pmo reads it from the replaces links",
+	},
+	{
 		Name: "subwork", Group: "derived", Fact: Derived, Source: "the parents, and the delivers links of every checkpoint",
 		Means:    "an item under another, such as a task under a feature: it belongs to the checkpoint that delivers the item above it, unless a checkpoint delivers it itself",
 		Not:      "a gate: open subwork holds back neither the verification of the item above it nor the readiness of either; not unplanned; not counted in the work of the checkpoint, which pmo list --checkpoint gives, with --subwork added after the item each comes through; a screen or a group of features under that work, which is no work of its own, and which a note counts as left out",

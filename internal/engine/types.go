@@ -27,6 +27,8 @@ type (
 	Term = preset.Term
 	// Row is one item as the index holds it.
 	Row = index.Row
+	// Replacement says what replaced a decision or a design rule, and which guidance is current now.
+	Replacement = index.Replaced
 	// Problem is one rule that the store breaks.
 	Problem = index.Problem
 	// TagCount is a tag and how many items have it.

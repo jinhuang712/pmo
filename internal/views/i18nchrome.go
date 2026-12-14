@@ -40,6 +40,7 @@ var defaultChromeCatalog = []i18nEntry{
 	{"block.halted", "halted"},
 	{"block.on_hold", "on hold"},
 	{"block.replaced", "replaced"},
+	{"tie.replaced", "replaced by {items}"},
 	{"block.taskset_must_pass", "taskset must pass"},
 	{"block.tasksets_must_pass", "tasksets must pass"},
 	{"colon", ": "},

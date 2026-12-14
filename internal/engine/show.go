@@ -22,6 +22,8 @@ type Ref struct {
 	Number string `json:"number"`
 	Status string `json:"status,omitempty"`
 	Title  string `json:"title"`
+	// Replaced says what replaced it, when it is a decision or a design rule that another replaces.
+	Replaced *index.Replaced `json:"replaced,omitempty"`
 }
 
 // ItemLink is a relation of an item, out of it or into it.
@@ -106,7 +108,7 @@ func (e *Engine) gatherShow(x *index.Index, id string) (*Item, error) {
 	for _, rr := range refs {
 		it.ReferredBy = append(it.ReferredBy, refOf(rr))
 	}
-	return it, nil
+	return it, e.markShownReplaced(x, it)
 }
 
 func (e *Engine) gatherLinks(x *index.Index, id string, it *Item) error {

@@ -148,13 +148,14 @@ plan sd fb --in cpa
 		return note
 	}
 	for args, want := range map[string]string{
-		"list --unplanned --open":                         "left out of the unplanned, as no work of their own: 2 open screens, which a checkpoint plans by delivering it; 1 open group of features, whose parts are the work",
+		"list --unplanned --open":                         "left out of the unplanned, as no work of their own: 2 open screens, which a checkpoint plans by delivering them; 1 open group of features, whose parts are the work",
 		"list --unplanned --open --module mb":             "left out of the unplanned, as no work of their own: 1 open screen, which a checkpoint plans by delivering it",
-		"list --unplanned --open --module ma --module mb": "left out of the unplanned, as no work of their own: 2 open screens, which a checkpoint plans by delivering it; 1 open group of features, whose parts are the work",
+		"list --unplanned --open --module ma --module mb": "left out of the unplanned, as no work of their own: 2 open screens, which a checkpoint plans by delivering them; 1 open group of features, whose parts are the work",
 		"list --unplanned --status verified":              "",
 		"list --unplanned --tag none":                     "",
 		"list --checkpoint cpa --subwork":                 "left out of the subwork of cpa, as no work of their own: 1 open screen, which a checkpoint plans by delivering it",
 		"list --checkpoint cpa --subwork --module mb":     "",
+		"list --checkpoint cp --subwork":                  "left out of the subwork of cpa, as no work of their own: 1 open screen, which a checkpoint plans by delivering it",
 	} {
 		if got := noteOf(strings.Fields(args)...); got != want {
 			t.Errorf("pmo %s: %q, want %q", args, got, want)

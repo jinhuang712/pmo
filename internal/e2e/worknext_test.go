@@ -52,8 +52,12 @@ link format blocks import
 	}
 	p.pmoOK("set", "import", "status=on-hold")
 	p.pmoOK("set", "export", "status=on-hold")
-	if got := nextOf(); got != "" {
+	paused := "  no next: 2 open items are on hold or halted; pmo set <id> status=<status> takes one up again"
+	if got := nextOf(); got != paused {
 		t.Errorf("on hold: %q", got)
+	}
+	if got := p.pmoOK("summary", "--json", "--select", "scopes"); !strings.Contains(got, `"paused":2}`) {
+		t.Errorf("on hold, JSON: %s", got)
 	}
 	p.pmoInOK(`
 add eval Speed --id speed --target fast
@@ -66,7 +70,7 @@ plan speed --in prepare
 		t.Errorf("an eval left, JSON: %s", got)
 	}
 	p.pmoOK("set", "speed", "value=fast", "result=met", "proof=run1")
-	if got := nextOf(); got != "" {
+	if got := nextOf(); got != paused {
 		t.Errorf("a met eval and work on hold: %q", got)
 	}
 }

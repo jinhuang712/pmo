@@ -322,6 +322,10 @@ func TestAnItemPutUnderACheckpointIsToldHowToScheduleIt(t *testing.T) {
 	if r := p.pmo("add", "bug", "Crash", "--in", "mm"); r.code != 1 || strings.Contains(r.err, "pmo plan") {
 		t.Errorf("add under a milestone: %+v", r)
 	}
+	// a decision is never done, so a checkpoint that delivers it would only refer to it: the refusal says the rule alone
+	if r := p.pmo("add", "decision", "Pick one", "--in", "cc"); r.code != 1 || strings.Contains(r.err, "pmo plan") {
+		t.Errorf("a decision under a checkpoint: %+v", r)
+	}
 	p.pmoOK("add", "bug", "Crash", "--id", "crash")
 	if r := p.pmo("move", "crash", "--in", "cc"); r.code != 1 || !strings.Contains(r.err, tell) {
 		t.Errorf("move under a checkpoint: %+v", r)

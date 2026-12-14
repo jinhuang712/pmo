@@ -1,6 +1,8 @@
 package e2e
 
 import (
+	"encoding/json"
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -147,7 +149,16 @@ add feature "Part planned first" --id gp --in gu --status agreed
 plan lp gp --in c1
 plan pt --in c2
 `, "batch")
+	p.pmoInOK(`
+add screen "Export screen" --id sc --class screen
+add screen "Export menu" --id scm --class menu --in sc
+plan sc --in c1
+`, "batch")
 	p.pmoOK("dashboard")
+	// a part of a delivered screen is no work of its own, as list --subwork leaves it out, and stands under no checkpoint
+	if cps := pageCheckpoints(t, filepath.Join(p.dir, "pmo.html")); !slices.Equal(cps["sc"], []string{"c1"}) || len(cps["scm"]) > 0 {
+		t.Errorf("the page puts the screen under %v and its part under %v", cps["sc"], cps["scm"])
+	}
 	groups := checkpointGroups(t, filepath.Join(p.dir, "pmo.html"), "panel=features&group=checkpoint")
 	for title, want := range map[string][]string{"First": {"lp", "gp"}, "Second": {"pt"}, "No checkpoint": {"lg", "gu"}} {
 		for _, id := range []string{"lp", "gp", "pt", "lg", "gu"} {
@@ -187,4 +198,31 @@ link bo blocks c1
 	if got := said("First", "pb"); !strings.Contains(got, "Second") || strings.Contains(got, "First") {
 		t.Errorf("the planned blocker should name the second checkpoint alone: %s", got)
 	}
+}
+
+// pageCheckpoints reads, from the data of the page, the checkpoints that each item stands under.
+func pageCheckpoints(t *testing.T, page string) map[string][]string {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Clean(page))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := regexp.MustCompile(`(?s)<script id="pmo-data" type="application/json">(.*?)</script>`).FindSubmatch(raw)
+	if m == nil {
+		t.Fatal("the page has no data")
+	}
+	var data struct {
+		Items []struct {
+			ID          string   `json:"id"`
+			Checkpoints []string `json:"checkpoints"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(m[1], &data); err != nil {
+		t.Fatal(err)
+	}
+	out := map[string][]string{}
+	for _, it := range data.Items {
+		out[it.ID] = it.Checkpoints
+	}
+	return out
 }

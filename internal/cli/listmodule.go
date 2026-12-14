@@ -47,9 +47,13 @@ func (c *call) titleOnce(titles map[string]string, id string) string {
 	return titles[id]
 }
 
-// named names an item in a note: by its ID, or by its title under --no-ids.
-func (c *call) named(id string) string {
-	return cmp.Or(c.ref(id), c.titleOnce(map[string]string{}, id))
+// named names an item in a note by its ID, whatever form of reference named it, or by its title under --no-ids.
+func (c *call) named(ref string) string {
+	m, err := c.engine().Show(ref)
+	if err != nil {
+		return c.ref(ref)
+	}
+	return cmp.Or(c.ref(m.ID), m.Title)
 }
 
 // moduleBeforeNumber puts the name of a module before a number, in one column, or gives the name alone when the
@@ -90,7 +94,7 @@ func (c *call) noteNoWork(q engine.ListRequest, ins []string) error {
 	}
 	var parts []string
 	for _, kind := range slices.Sorted(maps.Keys(drawn)) {
-		parts = append(parts, plural(drawn[kind], "open "+kind, "open "+kind+"s")+", which a checkpoint plans by delivering it")
+		parts = append(parts, plural(drawn[kind], "open "+kind+", which a checkpoint plans by delivering it", "open "+kind+"s, which a checkpoint plans by delivering them"))
 	}
 	for _, kind := range slices.Sorted(maps.Keys(groups)) {
 		parts = append(parts, plural(groups[kind], "open group of "+kind+"s", "open groups of "+kind+"s")+", whose parts are the work")

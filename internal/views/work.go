@@ -120,6 +120,22 @@ func (r *road) evalsLeft(checkpoint string) int {
 	return n
 }
 
+// paused counts the open items of the work of a checkpoint that are on hold or halted, when nothing else of its work
+// is open, which is then why nothing comes next.
+func (r *road) paused(checkpoint string) int {
+	n := 0
+	for _, row := range r.owed(checkpoint) {
+		switch {
+		case r.p.IsClosed(row.Status) || r.isDone(row):
+		case !r.p.IsSide(row.Status):
+			return 0
+		default:
+			n++
+		}
+	}
+	return n
+}
+
 // checkpointsOf lists the open checkpoints that an item is work for: itself, those that deliver it, or those of the
 // item it sits under.
 func (r *road) checkpointsOf(id string) []index.Row {

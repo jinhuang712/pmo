@@ -78,6 +78,8 @@ type CheckpointState struct {
 	Blocked int `json:"blocked,omitempty"`
 	// Unmet counts, when nothing is next since nothing open can be taken up while evals have not passed, those evals.
 	Unmet int `json:"unmet,omitempty"`
+	// Paused counts, when nothing is next since all the open work is on hold or halted, those items.
+	Paused int `json:"paused,omitempty"`
 }
 
 // MilestoneState is a milestone and how many checkpoints still stand before it.
@@ -344,7 +346,7 @@ func (s *summarizer) progress(r index.Row) *CheckpointState {
 	return &CheckpointState{
 		ID: r.ID, Number: r.NumberOrMark(), Mark: s.p.Mark(r.Status), Title: r.Title,
 		Phase: s.road.phase(r), Delivered: len(owed), Done: s.road.proven(owed), Evals: evals, EvalsMet: evalsMet,
-		Tasksets: tasksets, TasksetsMet: tasksetsMet, Next: s.road.next(r.ID), Unordered: s.road.unordered(r.ID), Blocked: s.road.allBlocked(r.ID), Unmet: s.road.evalsLeft(r.ID),
+		Tasksets: tasksets, TasksetsMet: tasksetsMet, Next: s.road.next(r.ID), Unordered: s.road.unordered(r.ID), Blocked: s.road.allBlocked(r.ID), Unmet: s.road.evalsLeft(r.ID), Paused: s.road.paused(r.ID),
 	}
 }
 

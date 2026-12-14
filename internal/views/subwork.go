@@ -34,10 +34,10 @@ func (r *road) schedulable(row index.Row, groups map[string]bool) bool {
 }
 
 // standsUnder gives the checkpoints that an item stands under: those that own it by the rule of SubworkOf and of the
-// unplanned. A group of features is no work on its own, and list --unplanned and --subwork leave it out, so it stands
-// only under the checkpoints that deliver it.
+// unplanned. What is no work of its own, such as a group of features or a screen, list --unplanned and --subwork
+// leave out, so it stands only under the checkpoints that deliver it.
 func (r *road) standsUnder(row index.Row, groups map[string]bool) []string {
-	if groups[row.ID] {
+	if !r.schedulable(row, groups) {
 		return r.in[row.ID]
 	}
 	_, cps := r.owner(row.ID)

@@ -96,6 +96,8 @@ func (sc Scope) writeCheckpoint(out *strings.Builder, r *Refs) {
 		} else if c.Unmet > 0 {
 			fmt.Fprintf(out, "  no next: nothing open can be taken up, and %s not passed, which a run measures; pmo set <id> value=<value> result=<result> proof=<run> records one\n",
 				plural(c.Unmet, "eval has", "evals have"))
+		} else if c.Paused > 0 {
+			fmt.Fprintf(out, "  no next: %s on hold or halted; pmo set <id> status=<status> takes one up again\n", plural(c.Paused, "open item is", "open items are"))
 		}
 	case sc.State == "none open":
 		fmt.Fprintf(out, "  checkpoint: none open%s\n", sc.InModules.text())

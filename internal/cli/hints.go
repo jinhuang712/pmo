@@ -92,6 +92,8 @@ type hintContext struct {
 	// the run named it, the tasksets the run made it pass whose result cannot be recorded until then.
 	upgrade            bool
 	resultNeedsUpgrade map[string][]string
+	// unplanned are the added items that no checkpoint delivers, directly or through an item above them.
+	unplanned map[string]bool
 }
 
 // contextOf is what the hints of a run read from what it did.
@@ -105,6 +107,7 @@ func contextOf(applied engine.Applied) hintContext {
 		reopened:           applied.Reopened,
 		upgrade:            applied.Format > 0 && applied.Format < engine.FormatVersion,
 		resultNeedsUpgrade: applied.ResultNeedsUpgrade,
+		unplanned:          applied.Unplanned,
 	}
 }
 
@@ -221,7 +224,7 @@ func addPlanHint(p *engine.Preset, r engine.Row, ctx hintContext) (hintEntry, bo
 		}
 		return hintEntry{kind: hintPlan, text: text}, true
 	}
-	if !ctx.openCheckpoint || ctx.planned[r.ID] || r.Status == "" || p.IsClosed(r.Status) {
+	if !ctx.openCheckpoint || !ctx.unplanned[r.ID] || r.Status == "" || p.IsClosed(r.Status) {
 		return hintEntry{}, false
 	}
 	return hintEntry{

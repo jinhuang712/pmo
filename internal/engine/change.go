@@ -54,6 +54,8 @@ type session struct {
 	verifiedWork []string
 	// wrote are the docs that the store made before the run.
 	wrote []string
+	// added are the items that the run added, whose plan the hints read once it ends.
+	added []string
 }
 
 // lateRefs are the items whose body names an item that no change of the batch has made yet, each with the

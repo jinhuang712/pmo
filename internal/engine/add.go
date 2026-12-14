@@ -85,6 +85,7 @@ func (a Add) apply(s *session, m *store.Model, x *index.Index) (outcome, error) 
 	if err != nil {
 		return nil, err
 	}
+	s.added = append(s.added, id)
 	return func(after *index.Index) (any, error) { return rowOf(after, id) }, nil
 }
 

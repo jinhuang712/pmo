@@ -87,6 +87,9 @@ func (s *session) finishHintMeta(after *index.Index) error {
 		return nil
 	}
 	s.pruneReopened(after)
+	if err := s.collectUnplanned(after); err != nil {
+		return err
+	}
 	if len(s.checkGates) == 0 && len(s.verifiedWork) == 0 {
 		return nil
 	}
@@ -98,6 +101,27 @@ func (s *session) finishHintMeta(after *index.Index) error {
 		return err
 	}
 	s.collectReadyCheckpointGates(gf)
+	return nil
+}
+
+// collectUnplanned records which of the items the run added no checkpoint delivers, directly or through an item above
+// them, so that the hint to plan one reads the store as the run left it, as pmo list --unplanned does.
+func (s *session) collectUnplanned(after *index.Index) error {
+	if len(s.added) == 0 || !s.applied.HasOpenCheckpoint {
+		return nil
+	}
+	set, err := views.UnplannedSet(after, s.e.p)
+	if err != nil {
+		return err
+	}
+	for _, id := range s.added {
+		if set[id] {
+			if s.applied.Unplanned == nil {
+				s.applied.Unplanned = map[string]bool{}
+			}
+			s.applied.Unplanned[id] = true
+		}
+	}
 	return nil
 }
 

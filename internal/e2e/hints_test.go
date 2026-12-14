@@ -281,3 +281,26 @@ func TestNoIDsIsRefusedWhereIDsCannotGo(t *testing.T) {
 		t.Error("a refused set changed the store")
 	}
 }
+
+// A task added under a planned feature is covered by the feature's checkpoint, so the hint does not call it unplanned,
+// alone or in a batch that plans its parent, as pmo list --unplanned does not list it; a task under nothing still
+// gets the hint.
+func TestAnAddedChildOfPlannedWorkIsNotCalledUnplanned(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("add", "feature", "F", "--id", "ff")
+	p.pmoOK("add", "checkpoint", "C", "--id", "cc")
+	p.pmoOK("plan", "ff", "--in", "cc")
+	if r := p.pmo("add", "task", "T", "--id", "tt", "--in", "ff"); r.code != 0 || strings.Contains(r.err, "unplanned") {
+		t.Errorf("a task under a planned feature: %+v", r)
+	}
+	if r := p.pmoIn("add feature G --id gg\nplan gg --in cc\nadd task U --id uu --in gg\n", "batch"); r.code != 0 || strings.Contains(r.err, "unplanned") {
+		t.Errorf("a batch that plans the parent: %+v", r)
+	}
+	if got := p.pmoOK("list", "--unplanned", "--open"); strings.Contains(got, "tt") || strings.Contains(got, "uu") {
+		t.Errorf("list --unplanned:\n%s", got)
+	}
+	if r := p.pmo("add", "task", "Loose", "--id", "loose"); !strings.Contains(r.err, "unplanned item — schedule with pmo plan loose --in <checkpoint>") {
+		t.Errorf("a task under nothing: %+v", r)
+	}
+}

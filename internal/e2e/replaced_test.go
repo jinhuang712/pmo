@@ -92,7 +92,12 @@ func TestThePageQuietsALinkToAReplacedDecision(t *testing.T) {
 	t.Parallel()
 	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
 	p := replacedProject(t)
-	p.pmoOK("link", "export", "relates", "naming-1")
+	p.pmoInOK(`
+link export relates naming-1
+add decision "Way out" --id loop-out
+link loop-out replaces loop-a
+link export relates loop-b
+`, "batch")
 	p.pmoOK("dashboard")
 	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "panel=roadmap&id=export")
 	if !regexp.MustCompile(`<a class="tie is-done"[^>]*title="replaced by Keep data in memory"[^>]*data-peek="keep-files"|<a class="tie is-done"[^>]*data-peek="keep-files"[^>]*title="replaced by Keep data in memory"`).MatchString(dom) {
@@ -102,6 +107,10 @@ func TestThePageQuietsALinkToAReplacedDecision(t *testing.T) {
 	if !strings.Contains(dom, `title="replaced by Newer naming, now Newest naming"`) {
 		i := strings.Index(dom, `data-peek="naming-1"`)
 		t.Errorf("the link to a replaced rule does not name the current one: %s", dom[max(0, i-300):max(0, i)+100])
+	}
+	if !strings.Contains(dom, `title="replaced by Loop one, now Way out, and a chain of it loops"`) {
+		i := strings.Index(dom, `data-peek="loop-b"`)
+		t.Errorf("the link to a decision in a loop with a way out does not say both: %s", dom[max(0, i-300):max(0, i)+100])
 	}
 }
 

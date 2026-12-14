@@ -44,6 +44,7 @@ var defaultChromeCatalog = []i18nEntry{
 	{"tie.replaced_now", "replaced by {items}, now {current}"},
 	{"tie.replaced_loop", "replaced by {items}, in a loop that leaves no current guidance"},
 	{"tie.replaced_fork", ", which all stand until one replaces the others"},
+	{"tie.replaced_loops", ", and a chain of it loops"},
 	{"block.taskset_must_pass", "taskset must pass"},
 	{"block.tasksets_must_pass", "tasksets must pass"},
 	{"colon", ": "},

@@ -43,7 +43,8 @@
       by = names(rp.by), now = names(rp.current);
     if (!rp.current.length) { return t("tie.replaced_loop", "replaced by {items}, in a loop that leaves no current guidance", { items: by }); }
     const base = now === by ? t("tie.replaced", "replaced by {items}", { items: by }) : t("tie.replaced_now", "replaced by {items}, now {current}", { items: by, current: now });
-    return rp.current.length > 1 ? base + t("tie.replaced_fork", ", which all stand until one replaces the others") : base;
+    const fork = rp.current.length > 1 ? t("tie.replaced_fork", ", which all stand until one replaces the others") : "";
+    return base + fork + (rp.loop ? t("tie.replaced_loops", ", and a chain of it loops") : "");
   }
   function refRow(it, r) {
     const e = r.edges && r.edges.get(it.id), quote = r.quote && r.quote(it);

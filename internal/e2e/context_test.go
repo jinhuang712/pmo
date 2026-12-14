@@ -201,6 +201,9 @@ func TestShowReadsATitleWhenNoIDFits(t *testing.T) {
 	if r.code != 0 || !strings.HasPrefix(r.out, "keep-files  1  decision\n") || !strings.Contains(r.err, `pmo: note: "keep files on disk" is the title of keep-files; its ID names it for certain`) {
 		t.Errorf("one item with the title: %+v", r)
 	}
+	if r := p.pmo("--no-ids", "show", "keep files on disk"); r.code != 0 || strings.Contains(r.err, "is the title of") {
+		t.Errorf("under --no-ids the note names the item by the title it was given: %+v", r)
+	}
 	r = p.pmo("show", "Write the file")
 	if r.code != 1 || !strings.Contains(r.err, "pmo: titled \"Write the file\":\n  write  1.1  task  building  under export\n  write-2  1  task  idea\n\"Write the file\" is the title of 2 items; name one by its ID") {
 		t.Errorf("two items with the title: %+v", r)

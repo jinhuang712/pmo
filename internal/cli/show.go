@@ -97,7 +97,7 @@ func (c *call) showAll(ids []string) ([]*engine.Item, error) {
 		if err != nil {
 			return nil, err
 		}
-		if it.ByTitle != "" {
+		if it.ByTitle != "" && !c.refs.Hides() {
 			_, _ = fmt.Fprintf(c.env.Stderr, "pmo: note: %q is the title of %s; its ID names it for certain\n", it.ByTitle, c.named(it.ID))
 		}
 		if !seen[it.ID] {

@@ -286,3 +286,29 @@ plan ff --in c1
 		t.Errorf("the output without --changes is no longer the rows of the items: %s", got)
 	}
 }
+
+// A plan that puts items where they stand already changes no step, whichever of --after, --before and --first names
+// the place, so the store is as it was and --changes says unchanged.
+func TestAPlanToWhereItemsStandChangesNothing(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint C1 --id c1
+add feature Aa --id aa
+add feature Bb --id bb
+add feature Cc --id cc
+plan aa bb cc --in c1 --first
+plan cc --in c1 --first
+`, "batch")
+	before := p.pmoOK("text")
+	for _, args := range [][]string{{"aa", "--after", "cc"}, {"aa", "--before", "bb"}, {"cc", "--first"}, {"bb", "--after", "aa"}, {"aa", "bb", "--after", "cc"}} {
+		out := p.pmoOK(append(append([]string{"plan"}, args...), "--in", "c1", "--changes")...)
+		if strings.Contains(out, " changed ") {
+			t.Errorf("plan %v: %s", args, out)
+		}
+		if p.pmoOK("text") != before {
+			t.Fatalf("plan %v changed the store", args)
+		}
+	}
+	wantLines(t, p.pmoOK("plan", "bb", "--in", "c1", "--after", "cc", "--changes"), "bb  c1 -> c1  changed  Bb")
+}

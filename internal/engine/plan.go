@@ -247,16 +247,33 @@ func (e *Engine) orderWork(m *store.Model, x *index.Index, w workOrder) error {
 	}
 	placed := make([]workPlace, 0, len(w.ids))
 	for _, id := range w.ids {
-		p := e.placeOf(m, x, w.checkpoint, id)
-		p.setStep("")
-		placed = append(placed, p)
+		placed = append(placed, e.placeOf(m, x, w.checkpoint, id))
 	}
 	work, end := slices.Concat(rest[:at], placed, rest[at:]), at+len(placed)
 	for end < len(work) && work[end].step() != "" {
 		end++
 	}
+	if inOrder(work[:end]) {
+		return nil // the items stand there already, so no step changes
+	}
+	for _, p := range placed {
+		p.setStep("")
+	}
 	giveSteps(work[:end])
 	return nil
+}
+
+// inOrder reports whether every item of the work has a step, each above the one before it.
+func inOrder(work []workPlace) bool {
+	low := ""
+	for _, p := range work {
+		s := p.step()
+		if s == "" || s <= low {
+			return false
+		}
+		low = s
+	}
+	return true
 }
 
 // otherWork lists what the checkpoint delivers besides the items to place, in order.

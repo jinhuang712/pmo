@@ -160,10 +160,10 @@ func (e *Engine) buildImportAnchorTargets(m *store.Model) map[string]anchorTarge
 	return out
 }
 
+// collectDocAnchors gives the anchors of the sections of a doc, each to be written as the ID of its section, which the
+// rendered doc gives each section. The heading of the title of the doc is left out: the rendered doc keeps that heading
+// and gives it no anchor of the doc's ID, so a link to it stays as it is written.
 func (e *Engine) collectDocAnchors(m *store.Model, doc *store.Item, out map[string]anchorTarget) {
-	if a := store.GitHubAnchor(doc.Title); a != "" {
-		out[doc.Path+"#"+a] = anchorTarget{doc.ID, doc.Title}
-	}
 	var secs []*store.Item
 	e.walkDocSections(m, doc.ID, &secs)
 	titles := make([]string, len(secs))

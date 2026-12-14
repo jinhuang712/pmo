@@ -182,7 +182,7 @@ A file is taken as it is written, so that what comes back differs only by the ge
 | `--id <id>` | gives the doc that ID. Without it, the ID is made from the file name, such as `proposal` from `PROPOSAL.md` |
 | `--in <id>` | puts the doc under that module |
 
-Any Markdown `#heading` links pointing into the imported doc or already-imported docs are rewritten automatically to `[[section-id]]` (when the link text matches the heading title) or `#section-id`.
+Any Markdown `#heading` links pointing into the imported doc or already-imported docs are rewritten automatically to `[[section-id]]` (when the link text matches the heading title) or `#section-id`. A link to the title of a doc, such as `[Back to top](#getting-started)` in `Guide.md` titled `Getting Started`, stays as it is written: the doc keeps that heading, and no anchor of the doc's ID.
 
 A section's ID is the doc's ID, a hyphen and the ID made from its title, cut to 40 characters at a word that carries meaning, as `add` cuts it. Headings with no letters or digits fall back to `<doc>-section` (and emit a note on stderr). When two sections of one doc would get the same ID, the later ones get `-2`, `-3` and so on, since an import cannot ask. It fails when the file is already a generated doc, or when the doc's ID is taken.
 
@@ -725,7 +725,7 @@ pmo reminds of these:
 - an HTML file in the prototype folder is unattached. The check skips `assets` directories, `index.html` files and configured design references
 - an open top-level screen has no incoming `leads-to` link and no `entry` tag. This applies only in modules or at the root where a screen already has an outgoing `leads-to` link
 - a body links to a file, or shows one, that is missing. A path in a body is read from the folder of the doc that the item is written in, as the doc and the dashboard read it: for an item of a doc of the method, the folder that `docs --dir` or its module puts the doc in. A write that moves the item writes the path again, so a link breaks when its file is taken away or the body is edited. Addresses on the web, places in the same doc, paths that leave the folder of the store and links inside code are not looked at. The write that breaks such a link, or keeps it, says so at once on stdout, as the global rules say
-- a body links to a `#fragment` anchor in the same doc or a relative Markdown file that matches no heading or anchor there
+- a body links to a `#fragment` anchor in the same doc or a relative Markdown file that matches no heading or anchor there. The anchors of a doc that pmo writes are those it renders: the heading of the title of a doc, the anchor and the heading of each section, and the headings and anchors written in the bodies. A page and a lead have no heading, and no doc, page or lead has an anchor of its ID
 - git holds the store as unmerged. The reminder gives how many conflicts are left and the items they are in, and says that `pmo conflicts` lists them. A store that is unmerged can still be read and changed, so this is a reminder and not a problem
 - a `halted` item has no open `blocks` link explaining what stopped it
 - a `scope` prefix on an item names a path that does not exist in the repository

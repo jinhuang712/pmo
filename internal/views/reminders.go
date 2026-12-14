@@ -203,7 +203,7 @@ func (f files) indexDocs(p *preset.Preset, x *index.Index, rows []index.Row) {
 		} else if ok && k.IsDocFile() && r.Path != "" {
 			f.pathToDoc[r.Path] = r.ID
 			f.keys[r.Path] = docKey{item: r.ID}
-			f.docAnchors[r.ID] = store.ExtractAnchors("# " + r.Title + "\n" + f.bodies[r.ID])
+			f.docAnchors[r.ID] = f.anchorsOf(k, r)
 		}
 	}
 	f.indexSectionsAndPresetDocs(p, x, rows, byID, modPaths)
@@ -226,10 +226,24 @@ func (f files) indexDocMember(p *preset.Preset, byID map[string]index.Row, r ind
 	if doc == "" || f.docAnchors[doc] == nil {
 		return
 	}
-	f.docAnchors[doc][r.ID] = true
-	for a := range store.ExtractAnchors("# " + r.Title + "\n" + f.bodies[r.ID]) {
+	for a := range f.anchorsOf(k, r) {
 		f.docAnchors[doc][a] = true
 	}
+}
+
+// anchorsOf are the anchors that an item gives the doc it is written in, as the doc is rendered: the heading of its
+// title, which a doc and a section have and a page and a lead have not; the anchor of its ID, which only a section is
+// given; and those of its body.
+func (f files) anchorsOf(k preset.Kind, r index.Row) map[string]bool {
+	text := f.bodies[r.ID]
+	if k.Role == preset.RoleSection || k.Role == preset.RoleDoc {
+		text = "# " + r.Title + "\n" + text
+	}
+	out := store.ExtractAnchors(text)
+	if k.Role == preset.RoleSection {
+		out[r.ID] = true
+	}
+	return out
 }
 
 func (f files) indexPresetDocRow(p *preset.Preset, x *index.Index, r index.Row, modPaths map[string]string) {

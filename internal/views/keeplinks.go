@@ -205,8 +205,11 @@ func (k *keeper) whereNow(r reached) (string, string, bool) {
 	if r.owner != "" {
 		owner := k.current(r.owner)
 		file, frag := k.af.places[owner], r.frag
-		if strings.EqualFold(frag, r.owner) {
+		switch {
+		case strings.EqualFold(frag, r.owner):
 			frag = owner
+		case strings.EqualFold(frag, k.bf.titleAnchors[r.owner]) && k.af.titleAnchors[owner] != "":
+			frag = k.af.titleAnchors[owner] // its heading, numbered as it is in the doc it is written in now
 		}
 		return file, frag, owner != "" && file != "" && k.af.hasAnchor(file, frag)
 	}
@@ -251,18 +254,36 @@ func (k *keeper) address(id, file, frag, q string) string {
 	return out
 }
 
-// ownerOf finds the item whose heading or anchor a fragment names in a file: the item with that ID, or else the
-// first one whose title or body makes that anchor.
+// ownerOf finds the item whose heading or anchor a fragment names in a file: in a doc that items write, the one its
+// numbered anchors say; elsewhere the item with that ID, or else the first one whose title or body makes that anchor.
 func (f files) ownerOf(file, frag string) string {
+	if id := f.numberedOwner(file, frag); id != "" {
+		return id
+	}
 	var in []index.Row
 	for _, r := range f.rows {
-		if f.places[r.ID] == file {
-			if strings.EqualFold(r.ID, frag) {
-				return r.ID
-			}
-			in = append(in, r)
+		if f.places[r.ID] != file {
+			continue
 		}
+		if strings.EqualFold(r.ID, frag) {
+			return r.ID
+		}
+		in = append(in, r)
 	}
+	return f.firstMaking(in, frag)
+}
+
+// numberedOwner is the item that an anchor of a doc written by items belongs to, as the doc numbers its headings.
+func (f files) numberedOwner(file, frag string) string {
+	owners := f.owners[f.pathToDoc[file]]
+	if id := owners[frag]; id != "" {
+		return id
+	}
+	return owners[strings.ToLower(frag)]
+}
+
+// firstMaking is the first of the items whose title or body makes an anchor.
+func (f files) firstMaking(in []index.Row, frag string) string {
 	for _, r := range in {
 		anchors := store.ExtractAnchors("# " + r.Title + "\n" + f.bodies[r.ID])
 		if anchors[frag] || anchors[strings.ToLower(frag)] {

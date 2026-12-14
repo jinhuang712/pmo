@@ -19,8 +19,16 @@ func (s *session) keepLinks(m *store.Model, w views.Write) (*index.Index, error)
 		return w.After, err
 	}
 	moved, err := views.MovedBodies(w)
-	if err != nil || len(broken)+len(moved) == 0 {
+	if err != nil {
 		return w.After, err
+	}
+	retargeted, err := views.RetargetedBodies(w)
+	if err != nil {
+		return w.After, err
+	}
+	moved = append(moved, retargeted...)
+	if len(broken)+len(moved) == 0 {
+		return w.After, nil
 	}
 	bodies, kept, err := views.KeepLinks(w, broken, moved)
 	if err != nil || len(kept) == 0 {

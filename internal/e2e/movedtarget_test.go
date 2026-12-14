@@ -102,3 +102,53 @@ func TestADeliberateRetargetStays(t *testing.T) {
 		t.Errorf("after the move back the link opens %q", got)
 	}
 }
+
+// A reference link moves with its doc as an inline one does: its definition keeps reaching the file of the old folder,
+// with its title, and a definition whose file is gone is called broken.
+func TestAMovedDocKeepsItsReferenceLinks(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	for _, f := range []string{"old/notes.md", "new/notes.md", "old/gone.md"} {
+		p.writeEvidence(f)
+	}
+	p.pmoOK("add", "doc", "Manual", "--id", "manual", "--path", "old/Manual.md")
+	p.pmoIn("See [the notes][r] and [gone][g].[^1]\n\n[r]: notes.md\n[g]: gone.md \"a title\"\n[^1]: Note.\n", "add", "section", "Intro", "--id", "intro", "--in", "manual", "--body", "-")
+	p.pmoOK("set", "manual", "path=new/Manual.md")
+	doc := p.read("new/Manual.md")
+	for _, want := range []string{"[r]: ../old/notes.md\n", "[g]: ../old/gone.md \"a title\"\n", "[^1]: Note.\n"} {
+		if !strings.Contains(doc, want) {
+			t.Errorf("the moved doc lacks %q:\n%s", want, doc)
+		}
+	}
+	p.remove("old/gone.md")
+	if out := p.reminders(); !strings.Contains(out, "the body links to a file that is missing (1): intro") {
+		t.Errorf("check:\n%s", out)
+	}
+}
+
+// A link to one of two equal headings follows its section to another doc, and the heading left behind, which takes
+// the other's number, keeps its own link: neither link reaches the other section afterwards.
+func TestLinksToEqualHeadingsFollowTheirSections(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add doc "Changelog" --id changelog --path CHANGELOG.md
+add section "0.2.0" --id v020 --in changelog
+add section "Added" --id v020-added --in v020
+add section "0.1.0" --id v010 --in changelog
+add section "Added" --id v010-added --in v010
+add doc "Other" --id other --path sub/Other.md
+add doc "Notes" --id notes --path NOTES.md
+`, "batch")
+	p.pmoIn("See [first](CHANGELOG.md#added) and [second](CHANGELOG.md#added-1).\n", "add", "section", "Links", "--id", "links", "--in", "notes", "--body", "-")
+	p.pmoOK("move", "v020-added", "--in", "other")
+	notes := p.read("NOTES.md")
+	for _, want := range []string{"[first](sub/Other.md#added)", "[second](CHANGELOG.md#added)"} {
+		if !strings.Contains(notes, want) {
+			t.Errorf("NOTES.md lacks %s:\n%s", want, notes)
+		}
+	}
+	if r := p.pmo("check"); r.code != 0 || r.err != "" {
+		t.Errorf("check: %+v", r)
+	}
+}

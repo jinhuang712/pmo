@@ -3,6 +3,7 @@ package store
 import (
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -11,6 +12,10 @@ import (
 // linkRe matches the address of a Markdown link or picture, [text](address) and ![text](address), with or without
 // angle brackets around it and a title after it.
 var linkRe = regexp.MustCompile(`\]\(\s*<?([^)\s<>]+)>?(?:\s+"[^"\n]*")?\s*\)`)
+
+// refDefRe matches the definition of a reference link, [label]: address, alone on its line, with or without angle
+// brackets around the address and a title after it. A label that starts with ^ defines a footnote, which is no link.
+var refDefRe = regexp.MustCompile(`(?m)^ {0,3}\[[^\]^\n][^\]\n]*\]:[ \t]*<?([^\s<>]+)>?(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$`)
 
 // mdTextLinkRe matches a Markdown link [text](address) with optional angle brackets and title.
 var mdTextLinkRe = regexp.MustCompile(`\[([^\]\n]+)\]\(\s*<?([^)\s<>]+)>?(?:\s+"[^"\n]*")?\s*\)`)
@@ -48,25 +53,40 @@ func FileLinks(body string) []string {
 
 // FileLinkTargets lists distinct local file and/or #fragment targets referenced outside code spans and blocks.
 func FileLinkTargets(body string) []LinkTarget {
-	if !strings.Contains(body, "](") {
-		return nil
-	}
-	spans := linkRe.FindAllStringSubmatchIndex(body, -1)
-	if len(spans) == 0 {
-		return nil
-	}
-	code := codeMask(body)
 	var out []LinkTarget
 	seen := map[LinkTarget]bool{}
-	for _, m := range spans {
-		if code[m[0]] {
-			continue
-		}
-		if t, ok := ParseLinkTarget(body[m[2]:m[3]]); ok && !seen[t] {
+	for _, a := range addrSpans(body) {
+		if t, ok := ParseLinkTarget(body[a[0]:a[1]]); ok && !seen[t] {
 			seen[t] = true
 			out = append(out, t)
 		}
 	}
+	return out
+}
+
+// addrSpans are the places of the addresses of the links and pictures of a body outside code, in order: those written
+// inline, [text](address), and those of the definitions of reference links, [label]: address.
+func addrSpans(body string) [][2]int {
+	inline := strings.Contains(body, "](")
+	if !inline && !strings.Contains(body, "]:") {
+		return nil
+	}
+	var found [][]int
+	if inline {
+		found = linkRe.FindAllStringSubmatchIndex(body, -1)
+	}
+	found = append(found, refDefRe.FindAllStringSubmatchIndex(body, -1)...)
+	if len(found) == 0 {
+		return nil
+	}
+	code := codeMask(body)
+	var out [][2]int
+	for _, m := range found {
+		if !code[m[2]] {
+			out = append(out, [2]int{m[2], m[3]})
+		}
+	}
+	slices.SortFunc(out, func(a, b [2]int) int { return a[0] - b[0] })
 	return out
 }
 
@@ -102,26 +122,19 @@ func unescape(s string) string {
 	return s
 }
 
-// MapLinkAddrs gives the body with the address of each Markdown link and picture outside code put through fn, which
+// MapLinkAddrs gives the body with the address of each Markdown link, picture and reference definition outside code put through fn, which
 // says whether it changes the address. Nothing else of the body changes.
 func MapLinkAddrs(body string, fn func(addr string) (string, bool)) string {
-	if !strings.Contains(body, "](") {
-		return body
-	}
-	code := codeMask(body)
 	var b strings.Builder
 	last := 0
-	for _, m := range linkRe.FindAllStringSubmatchIndex(body, -1) {
-		if code[m[0]] {
-			continue
-		}
-		addr, changed := fn(body[m[2]:m[3]])
+	for _, a := range addrSpans(body) {
+		addr, changed := fn(body[a[0]:a[1]])
 		if !changed {
 			continue
 		}
-		b.WriteString(body[last:m[2]])
+		b.WriteString(body[last:a[0]])
 		b.WriteString(addr)
-		last = m[3]
+		last = a[1]
 	}
 	if last == 0 {
 		return body
@@ -181,19 +194,45 @@ func UniqueGitHubAnchors(headings []string) []string {
 	counts := map[string]int{}
 	out := make([]string, len(headings))
 	for i, h := range headings {
-		base := GitHubAnchor(h)
-		if base == "" {
-			continue
-		}
-		n := counts[base]
-		counts[base] = n + 1
-		if n > 0 {
-			out[i] = base + "-" + strconv.Itoa(n)
-			continue
-		}
-		out[i] = base
+		out[i] = NumberedAnchor(h, counts)
 	}
 	return out
+}
+
+// NumberedAnchor is the anchor GitHub gives a heading: its slug, with -1, -2 and so on after it when the same slug came
+// before in the doc. counts holds how often each slug came before, and it is updated. A heading with no slug has "".
+func NumberedAnchor(heading string, counts map[string]int) string {
+	base := GitHubAnchor(heading)
+	if base == "" {
+		return ""
+	}
+	n := counts[base]
+	counts[base] = n + 1
+	if n > 0 {
+		return base + "-" + strconv.Itoa(n)
+	}
+	return base
+}
+
+// PieceAnchors are the anchors that one piece of a doc gives it, in order: the anchors written as HTML, and the
+// headings, numbered counting on from counts, which holds the slugs of the headings before the piece in the doc.
+func PieceAnchors(markdown string, counts map[string]int) (html, headings []string) {
+	seen := map[string]bool{}
+	var titles []string
+	var fence FenceState
+	for line := range strings.SplitSeq(strings.ReplaceAll(markdown, "\r\n", "\n"), "\n") {
+		scanAnchorLine(line, &fence, seen, &titles)
+	}
+	for a := range seen {
+		html = append(html, a)
+	}
+	slices.Sort(html)
+	for _, t := range titles {
+		if a := NumberedAnchor(t, counts); a != "" {
+			headings = append(headings, a)
+		}
+	}
+	return html, headings
 }
 
 // ExtractAnchors collects explicit HTML anchor IDs/names and GitHub heading slugs from Markdown outside code fences.

@@ -2,6 +2,7 @@ package store
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -65,5 +66,32 @@ func TestMapLinkAddrsChangesOnlyTheAddressesOutsideCode(t *testing.T) {
 	}
 	if same := MapLinkAddrs(body, func(string) (string, bool) { return "", false }); same != body {
 		t.Errorf("a body with no change is the same:\n%s", same)
+	}
+}
+
+// The definition of a reference link is a link like any other: it is listed and its address is rewritten, with its
+// title kept. A footnote, whose label starts with ^, and a definition in code are no links.
+func TestAReferenceDefinitionIsALink(t *testing.T) {
+	body := "See [the notes][r] and [gone][g].[^1]\n\n[r]: notes.md\n   [g]: <docs/gone.md#top> \"a title\"\n[^1]: Note.md\n\n```\n[c]: code.md\n```\n"
+	if got := FileLinks(body); !slices.Equal(got, []string{"notes.md", "docs/gone.md"}) {
+		t.Errorf("FileLinks = %v", got)
+	}
+	got := MapLinkAddrs(body, func(addr string) (string, bool) { return "../old/" + addr, true })
+	for _, want := range []string{"[r]: ../old/notes.md\n", "[g]: <../old/docs/gone.md#top> \"a title\"\n", "[^1]: Note.md\n", "[c]: code.md\n"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("MapLinkAddrs lacks %q:\n%s", want, got)
+		}
+	}
+}
+
+// A heading that repeats is numbered across the pieces of a doc, as GitHub numbers it in the whole doc.
+func TestPieceAnchorsCountOnAcrossADoc(t *testing.T) {
+	counts := map[string]int{}
+	if a := NumberedAnchor("Added", counts); a != "added" {
+		t.Errorf("first: %q", a)
+	}
+	html, headings := PieceAnchors("<a id=\"here\"></a>\n## Added\n```\n## Added\n```\n### Fixed\n", counts)
+	if !slices.Equal(html, []string{"here"}) || !slices.Equal(headings, []string{"added-1", "fixed"}) {
+		t.Errorf("html %v, headings %v", html, headings)
 	}
 }

@@ -110,8 +110,8 @@ type OpenItem struct {
 }
 
 // MakeSummary collects the summary. project names the part for the items under no module; in, when it is
-// not empty, is the ID of the one module to show. dir is where the project lies, for the tests that a proof names.
-func MakeSummary(x *index.Index, p *preset.Preset, project, dir, in string) (*Summary, error) {
+// not empty, is the ID of the one module to show. at is where the project lies, for the tests that a proof names.
+func MakeSummary(x *index.Index, p *preset.Preset, project string, at Folder, in string) (*Summary, error) {
 	rows, err := x.List(index.Filter{})
 	if err != nil {
 		return nil, err
@@ -120,7 +120,7 @@ func MakeSummary(x *index.Index, p *preset.Preset, project, dir, in string) (*Su
 	if err != nil {
 		return nil, err
 	}
-	if s.uncovered, err = UncoveredSet(x, p, dir); err != nil {
+	if s.uncovered, err = UncoveredSet(x, p, at); err != nil {
 		return nil, err
 	}
 	out := &Summary{}

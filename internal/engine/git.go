@@ -6,12 +6,37 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/jinhuang712/pmo/internal/views"
 )
 
 func gitCmd(dir string, args ...string) *exec.Cmd {
 	cmd := exec.CommandContext(context.Background(), "git", args...)
 	cmd.Dir = dir
 	return cmd
+}
+
+// folderOf is the folder of a project with its history, for the views that check the files a proof names.
+func folderOf(dir string) views.Folder { return views.Folder{Dir: dir, Held: heldBy(dir)} }
+
+// heldBy answers which of the paths, relative to dir, git has held in any commit of any branch, with one call of git. A
+// file a proof names that git once held and that is gone is evidence that went missing; one that git never held is an
+// input the proof speaks of. Outside git, and before the first commit, there is no history to ask.
+func heldBy(dir string) views.Held {
+	return func(paths []string) (map[string]bool, bool) {
+		args := append([]string{"--literal-pathspecs", "log", "--all", "--format=", "--name-only", "--relative", "--"}, paths...)
+		out, err := gitCmd(dir, args...).Output()
+		if err != nil {
+			return nil, false
+		}
+		held := map[string]bool{}
+		for line := range strings.Lines(string(out)) {
+			if name := strings.TrimSpace(line); name != "" {
+				held[name] = true
+			}
+		}
+		return held, true
+	}
 }
 
 // projectName is the name of the folder of the store. At the top of a git worktree it is the name of the repository,

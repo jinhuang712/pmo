@@ -107,7 +107,8 @@ func (e *Engine) Summary(in string) (*Summary, error) {
 		if err != nil {
 			return err
 		}
-		s, err = views.MakeSummary(x, e.p, projectName(filepath.Dir(path)), filepath.Dir(path), id)
+		dir := filepath.Dir(path)
+		s, err = views.MakeSummary(x, e.p, projectName(dir), folderOf(dir), id)
 		if err != nil {
 			return err
 		}

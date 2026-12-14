@@ -138,6 +138,7 @@ func checkProofAudit(t *testing.T) {
 		t.Fatal(err)
 	}
 	p.write("scripts/run.sh", "#!/bin/sh\necho ok\n")
+	p.deleteCommitted("scripts/deleted.sh") // evidence the history held, and that is gone now
 	p.pmoInOK(`
 add feature "Good test" --id ok-test --status verified --proof "TestRealOne/subtest"
 add feature "Good file" --id ok-file --status verified --proof "checked via scripts/run.sh"

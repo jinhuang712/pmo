@@ -17,7 +17,7 @@ const (
 // away, with no eval that checks them, no must-pass or watches link to an eval or a taskset, no standing
 // taskset that applies to them, and no proof that names a test or a file that exists. Evidence is per item. dir is where the
 // project lies, which is where the tests that a proof names are looked for.
-func UncoveredSet(x *index.Index, p *preset.Preset, dir string) (map[string]bool, error) {
+func UncoveredSet(x *index.Index, p *preset.Preset, at Folder) (map[string]bool, error) {
 	rows, err := x.List(index.Filter{})
 	if err != nil {
 		return nil, err
@@ -26,10 +26,10 @@ func UncoveredSet(x *index.Index, p *preset.Preset, dir string) (map[string]bool
 	if err != nil {
 		return nil, err
 	}
-	return uncoveredSet(p, rows, links, newRoad(p, rows, links), dir), nil
+	return uncoveredSet(p, rows, links, newRoad(p, rows, links), newProofScanner(at.Dir, at.Held)), nil
 }
 
-func uncoveredSet(p *preset.Preset, rows []index.Row, links []index.LinkRow, r *road, dir string) map[string]bool {
+func uncoveredSet(p *preset.Preset, rows []index.Row, links []index.LinkRow, r *road, ps *proofScanner) map[string]bool {
 	linked := map[string]bool{}
 	for _, l := range links {
 		switch l.Type {
@@ -39,13 +39,13 @@ func uncoveredSet(p *preset.Preset, rows []index.Row, links []index.LinkRow, r *
 			linked[l.Src] = true
 		}
 	}
-	ps := &proofScanner{dir: dir}
+	ps.prefetch(rows)
 	out := map[string]bool{}
 	for _, row := range rows {
 		if !owesEvidence(p, row) || linked[row.ID] {
 			continue
 		}
-		if len(r.gates(row.ID, AllGates)) > 0 || proofCovers(row.Proof, dir, ps) {
+		if len(r.gates(row.ID, AllGates)) > 0 || proofCovers(row.Proof, ps) {
 			continue
 		}
 		out[row.ID] = true
@@ -64,7 +64,7 @@ func owesEvidence(p *preset.Preset, row index.Row) bool {
 }
 
 // proofCovers reports whether a proof names a test symbol or a file and every one of them exists. A proof that names none covers nothing.
-func proofCovers(proof, dir string, ps *proofScanner) bool {
+func proofCovers(proof string, ps *proofScanner) bool {
 	symbols := hasAnyTestCandidate(codeFileRefRe.ReplaceAllString(proof, " "))
 	if !symbols && len(proofFilePaths(proof)) == 0 {
 		return false
@@ -72,7 +72,7 @@ func proofCovers(proof, dir string, ps *proofScanner) bool {
 	if symbols && !ps.tests().any() {
 		return false
 	}
-	return !proofMissingRef(proof, dir, ps)
+	return !proofMissingRef(proof, ps)
 }
 
 func (c proofCatalog) any() bool { return c.goT.has || c.pyT.has || c.rustT.has || c.jsT.has }

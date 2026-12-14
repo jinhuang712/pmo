@@ -16,6 +16,7 @@ func coverageProject(t *testing.T) *project {
 		t.Fatal(err)
 	}
 	p.write("docs/run.md", "the run\n")
+	p.deleteCommitted("docs/gone.md")
 	p.write("real_test.go", "package x\n\nfunc TestReal(t *testing.T) {}\n")
 	p.pmoInOK(`
 add objective "Quality" --id obj

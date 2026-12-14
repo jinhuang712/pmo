@@ -134,7 +134,7 @@ func (e *Engine) listMissing(x *index.Index, rows []index.Row, fields []string) 
 }
 
 func listUncovered(x *index.Index, p *preset.Preset, rows []index.Row, dir string) ([]index.Row, error) {
-	uncovered, err := views.UncoveredSet(x, p, dir)
+	uncovered, err := views.UncoveredSet(x, p, folderOf(dir))
 	if err != nil {
 		return nil, err
 	}

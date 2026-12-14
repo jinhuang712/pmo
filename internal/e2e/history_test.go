@@ -16,6 +16,18 @@ func (p *project) commitAt(at int, more ...string) {
 	p.git(append([]string{"commit", "-q", "--allow-empty", "-m", "x", fmt.Sprintf("--date=@%d +0000", at)}, more...)...)
 }
 
+// deleteCommitted commits a file and then deletes it, as evidence that a proof names and that later went missing: a
+// path the history never held is an input of the proof and not evidence.
+func (p *project) deleteCommitted(name string) {
+	p.t.Helper()
+	p.writeEvidence(name)
+	p.git("add", "--", name)
+	p.git("commit", "-q", "-m", "add "+name)
+	if err := os.Remove(filepath.Join(p.dir, name)); err != nil {
+		p.t.Fatal(err)
+	}
+}
+
 // times reads from the dashboard when an item was added, changed and moved. A time of today is written as "now".
 func (p *project) times(id string) string {
 	p.t.Helper()

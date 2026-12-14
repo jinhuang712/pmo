@@ -1,0 +1,117 @@
+package e2e
+
+import (
+	"encoding/json"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// The evidence files of the proofs below. widget.js is a real folder whose name ends in a file extension, and the
+// quoted path is how older proofs named the files they rest on.
+var evidenceFiles = []string{"docs/result.md", "docs/quoted-result.md", "widget.js/results.md"}
+
+// Proof reminders follow real files through deletion and restoration: each deleted file is named under each proof that
+// names it, in text and in JSON alike, a present or restored file is quiet, and a rejected input that never existed
+// stays quiet throughout, alone in a proof or beside real evidence.
+func TestProofRemindersFollowDeletionAndRestoration(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	for _, f := range evidenceFiles {
+		p.writeEvidence(f)
+	}
+	p.pmoInOK(`
+add task "Plain" --id plain --status verified --proof "reviewed docs/result.md"
+add task "Quoted" --id quoted --status verified --proof "reviewed \"docs/quoted-result.md\""
+add task "Suffixed folder" --id suffixed --status verified --proof "reviewed widget.js/results.md"
+add task "Rejected input" --id rejected --status verified --proof "refused Guides.md/index.md"
+add task "Mixed" --id mixed --status verified --proof "refused Guides.md/index.md; reviewed docs/result.md"
+`, "batch")
+	p.commitAt(1_765_000_000)
+	byProof := map[string][]string{
+		"docs/result.md":        {"mixed", "plain"},
+		"docs/quoted-result.md": {"quoted"},
+		"widget.js/results.md":  {"suffixed"},
+	}
+	p.expectMissing(nil)
+	for _, f := range evidenceFiles {
+		p.remove(f)
+		p.expectMissing(missingUnder(byProof, f))
+		p.writeEvidence(f)
+	}
+	for _, f := range evidenceFiles {
+		p.remove(f)
+	}
+	p.expectMissing(missingUnder(byProof, evidenceFiles...))
+	for _, f := range evidenceFiles {
+		p.writeEvidence(f)
+	}
+	p.expectMissing(nil)
+	if _, err := os.Stat(filepath.Join(p.dir, "widget.js")); err != nil {
+		t.Fatalf("the folder with a suffix is kept on disk: %v", err)
+	}
+}
+
+// missingUnder says which files each proof should name as missing when the files are gone.
+func missingUnder(byProof map[string][]string, gone ...string) map[string][]string {
+	out := map[string][]string{}
+	for _, f := range gone {
+		for _, id := range byProof[f] {
+			out[id] = append(out[id], f)
+		}
+	}
+	return out
+}
+
+// writeEvidence writes a file of evidence, with the folders it needs.
+func (p *project) writeEvidence(name string) {
+	p.t.Helper()
+	if err := os.MkdirAll(filepath.Dir(filepath.Join(p.dir, name)), 0o750); err != nil {
+		p.t.Fatal(err)
+	}
+	p.write(name, "evidence\n")
+}
+
+func (p *project) remove(name string) {
+	p.t.Helper()
+	if err := os.Remove(filepath.Join(p.dir, name)); err != nil {
+		p.t.Fatal(err)
+	}
+}
+
+// expectMissing checks that the reminders of check name the missing files under each proof, and nothing else, in
+// JSON and in text alike.
+func (p *project) expectMissing(want map[string][]string) {
+	p.t.Helper()
+	var rems []struct {
+		Text   string              `json:"text"`
+		Others map[string][]string `json:"others"`
+	}
+	if err := json.Unmarshal([]byte(p.pmoOK("check", "--reminders", "--json")), &rems); err != nil {
+		p.t.Fatal(err)
+	}
+	got := map[string][]string{}
+	for _, r := range rems {
+		if strings.HasPrefix(r.Text, "proof names a test or file") {
+			got = r.Others
+		}
+	}
+	if !maps.EqualFunc(got, want, slices.Equal) {
+		p.t.Errorf("JSON names %v, want %v", got, want)
+	}
+	text := p.reminders()
+	for id, files := range want {
+		if line := id + " (" + strings.Join(files, ", ") + ")"; !strings.Contains(text, line) {
+			p.t.Errorf("text lacks %q:\n%s", line, text)
+		}
+	}
+	if len(want) == 0 && strings.Contains(text, "proof names a test or file") {
+		p.t.Errorf("text names a file while none is missing:\n%s", text)
+	}
+	if strings.Contains(text, "Guides.md") {
+		p.t.Errorf("the rejected input was named:\n%s", text)
+	}
+}

@@ -312,7 +312,8 @@ func (e *Engine) Check() (Checked, error) {
 // reminders lists everything that check reminds of: what the items hold, the conflicts git left, and the docs that
 // are behind.
 func (e *Engine) reminders(path string, x *index.Index) ([]Reminder, error) {
-	out, err := views.Reminders(x, e.p, filepath.Dir(path), func() map[string]*history.Times { return timesOf(path) })
+	dir := filepath.Dir(path)
+	out, err := views.Reminders(x, e.p, folderOf(dir), func() map[string]*history.Times { return timesOf(path) })
 	if err != nil {
 		return nil, err
 	}

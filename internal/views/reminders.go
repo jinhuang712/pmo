@@ -52,8 +52,9 @@ func (r Reminder) Named(id string) string {
 	return id
 }
 
-// Reminders lists what is worth a look. dir is the folder of the store, where the files of the items are.
-func Reminders(x *index.Index, p *preset.Preset, dir string, read Past) ([]Reminder, error) {
+// Reminders lists what is worth a look. at is the folder of the store, where the files of the items are.
+func Reminders(x *index.Index, p *preset.Preset, at Folder, read Past) ([]Reminder, error) {
+	dir := at.Dir
 	rows, err := x.List(index.Filter{})
 	if err != nil {
 		return nil, err
@@ -76,7 +77,7 @@ func Reminders(x *index.Index, p *preset.Preset, dir string, read Past) ([]Remin
 			out = append(out, Reminder{Text: rule.text, IDs: ids, Others: othersOf(others[rule.text], ids, r.byID)})
 		}
 	}
-	out = append(out, auditReminders(p, rows, dir)...)
+	out = append(out, auditReminders(p, rows, dir, at.Held)...)
 	return append(out, settingReminders(x, rows, dir)...), nil
 }
 

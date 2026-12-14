@@ -15,10 +15,8 @@ func TestHelpOffersNoIDsExactlyWhereARunTakesIt(t *testing.T) {
 	p.add("feature", "One")
 	var help struct {
 		Commands []struct {
-			Name  string `json:"name"`
-			Flags []struct {
-				Name string `json:"name"`
-			} `json:"flags"`
+			Name  string     `json:"name"`
+			Flags []helpFlag `json:"flags"`
 		} `json:"commands"`
 	}
 	if err := json.Unmarshal([]byte(p.pmoOK("help", "--json")), &help); err != nil {
@@ -26,11 +24,7 @@ func TestHelpOffersNoIDsExactlyWhereARunTakesIt(t *testing.T) {
 	}
 	offered := 0
 	for _, c := range help.Commands {
-		inJSON := slices.ContainsFunc(c.Flags, func(f struct {
-			Name string `json:"name"`
-		}) bool {
-			return f.Name == "--no-ids"
-		})
+		inJSON := slices.ContainsFunc(c.Flags, func(f helpFlag) bool { return f.Name == "--no-ids" })
 		inText := strings.Contains(p.pmoOK("help", c.Name), "--no-ids")
 		r := p.pmo(c.Name, "--no-ids")
 		refused := strings.Contains(r.err, "does not take --no-ids")

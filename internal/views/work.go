@@ -73,6 +73,38 @@ func (r *road) next(checkpoint string) *OpenItem {
 	return nil
 }
 
+// unordered counts the open items of the work of a checkpoint that nothing stops and that have no place in its order,
+// when that is why nothing comes next. Work in an order comes before work with none, so when the first such item has
+// no place, none of them has.
+func (r *road) unordered(checkpoint string) int {
+	if r.next(checkpoint) != nil {
+		return 0
+	}
+	n := 0
+	for _, row := range r.owed(checkpoint) {
+		if !r.p.IsClosed(row.Status) && !r.p.IsSide(row.Status) && !r.blocked(row.ID) && row.Step == "" {
+			n++
+		}
+	}
+	return n
+}
+
+// allBlocked counts the open items of the work of a checkpoint when every one of them is blocked, which is then why
+// nothing comes next. It gives 0 when one is not.
+func (r *road) allBlocked(checkpoint string) int {
+	n := 0
+	for _, row := range r.owed(checkpoint) {
+		if r.p.IsClosed(row.Status) || r.p.IsSide(row.Status) {
+			continue
+		}
+		if !r.blocked(row.ID) {
+			return 0
+		}
+		n++
+	}
+	return n
+}
+
 // checkpointsOf lists the open checkpoints that an item is work for: itself, those that deliver it, or those of the
 // item it sits under.
 func (r *road) checkpointsOf(id string) []index.Row {

@@ -428,7 +428,7 @@ The lines come in this order:
 
 - **The current checkpoint**, which is the first open one in order with active work (`building` or `claimed`), or else the first open one in order. It shows its phase and how many of the items it delivers are verified, plus `must-pass` eval and explicit/standing taskset progress when present. When there is none, it says `no checkpoints` or `none open`. For the items under no module it then counts the checkpoints of the modules, since a project with modules keeps its road there: `no checkpoints of its own; 36 in 5 modules, 19 open`.
 - **For the items under no module of a project with modules, the road** across the modules: how many checkpoints are `building` at once, and how many of them in each module, the project's own under its name, as a fact that pmo judges against no number, and the command that lists them in one order: `road: 8 building at once: sync 1, editor 1, server 2, mobile 3, bench 1; in one order: pmo tree checkpoint --by sequence`, or `road: none building at once; …`. With `--json` the scope has `in_modules.building`, an array of `{"module", "count"}`.
-- **The item that comes next** in it.
+- **The item that comes next** in it: `next: <id>  <priority>  <status>  <title>`, the first open item of its work, in its order, that nothing blocks and that is not `on-hold` or `halted`. When none comes next, the line says why, so that no next is not read as nothing left: `no next: 2 open items have no place in the order of its work; pmo plan <id> --in <checkpoint> --first puts one first`, when the work that is left has no order, or `no next: 1 open item is blocked; pmo show <id> names what blocks it`, when every open item of its work is blocked. A line that starts with `next:` always names an item. `--json` gives the checkpoint `next`, or `unordered` or `blocked` with the count, each left out when it does not apply. When nothing of its work is open but what is `on-hold` or `halted`, no line comes.
 - **The next milestone** that is not cleared.
 - **For a module, its incoming work**: its items that a checkpoint of another module delivers, `incoming: 1 open · 6 done, delivered by checkpoints of other modules`, and under it each open one with the checkpoint that delivers it, named by its module, number and title: `shared-notebooks  agreed  Notebooks shared with a team  by server 10 Teams and sharing [teams-and-sharing]`. An item that is put away is left out. The text shows the first 5, as for the open `P0` and `P1` items, and `--json` has `incoming` with `open`, an array of `{"id", "status", "title", "by": {"id", "module", "number", "title"}}`, and `done`, the count.
 - **How many design rules there are**, plus available tags, scoped rule count, and `--titles` / `--tag` / `--for <path>` cues when a rule set is tagged, scoped, or larger than 12.
@@ -450,13 +450,14 @@ After the steps of the quick start in the README up to `pmo summary`, in a folde
 $ pmo summary
 tides
   checkpoint: 💭 1 A first tide table [first-table] — planning, 0 of 1 delivered items verified
+  no next: 1 open item has no place in the order of its work; pmo plan <id> --in <checkpoint> --first puts one first
   attention: 1 building (run pmo inbox)
   feature: 1 idea
   checkpoint: 1 idea
   task: 1 building
   missing: 1 feature without effort · 2 without priority · 2 untagged
 $ pmo summary --json
-{"scopes":[{"name":"tides","checkpoint":{"id":"first-table","number":"1","mark":"💭","title":"A first tide table","phase":"planning","delivered":1,"done":0},"state":"open","attention":{"building":1},"kinds":[{"kind":"feature","counts":[{"status":"idea","count":1}]},{"kind":"checkpoint","counts":[{"status":"idea","count":1}]},{"kind":"task","counts":[{"status":"building","count":1}]}],"missing":{"effort":1,"priority":2,"tags":2},"open":[]}]}
+{"scopes":[{"name":"tides","checkpoint":{"id":"first-table","number":"1","mark":"💭","title":"A first tide table","phase":"planning","delivered":1,"done":0,"unordered":1},"state":"open","attention":{"building":1},"kinds":[{"kind":"feature","counts":[{"status":"idea","count":1}]},{"kind":"checkpoint","counts":[{"status":"idea","count":1}]},{"kind":"task","counts":[{"status":"building","count":1}]}],"missing":{"effort":1,"priority":2,"tags":2},"open":[]}]}
 ```
 
 A question holds up work when it is an open `issue` of the class `discussion` that blocks an open item. Left out are one that is `on-hold` or `halted`, one that an open item blocks, since it cannot be answered yet, and one where all that it blocks belongs to a checkpoint that is still an `idea` and has an open one before it. The question about the nearest checkpoint comes first, then the one with the higher priority. `pmo list --class discussion` prints all of them.

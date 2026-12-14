@@ -1,0 +1,49 @@
+package e2e
+
+import (
+	"strings"
+	"testing"
+)
+
+// When nothing comes next in the current checkpoint, the summary says why: the work that is left has no order, or
+// every open item of it is blocked, even by an item that no checkpoint plans. Once the order is said, the item is
+// next, and work that stands still gives no line.
+func TestTheSummarySaysWhyNothingComesNext(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint Prepare --id prepare
+add feature Export --id export --status agreed
+plan export --in prepare
+add issue Format --id format
+`, "batch")
+	nextOf := func() string {
+		for line := range strings.SplitSeq(p.pmoOK("summary"), "\n") {
+			if strings.HasPrefix(line, "  next: ") || strings.HasPrefix(line, "  no next: ") {
+				return line
+			}
+		}
+		return ""
+	}
+	if got := nextOf(); got != "  no next: 1 open item has no place in the order of its work; pmo plan <id> --in <checkpoint> --first puts one first" {
+		t.Errorf("no order: %q", got)
+	}
+	if got := p.pmoOK("summary", "--json", "--select", "scopes"); !strings.Contains(got, `"done":0,"unordered":1}`) {
+		t.Errorf("no order, JSON: %s", got)
+	}
+	p.pmoOK("plan", "export", "--in", "prepare", "--first")
+	if got := nextOf(); got != "  next: export  -  agreed  Export" {
+		t.Errorf("an order: %q", got)
+	}
+	p.pmoOK("link", "format", "blocks", "export")
+	if got := nextOf(); got != "  no next: 1 open item is blocked; pmo show <id> names what blocks it" {
+		t.Errorf("blocked: %q", got)
+	}
+	if got := p.pmoOK("summary", "--json", "--select", "scopes"); !strings.Contains(got, `"done":0,"blocked":1}`) {
+		t.Errorf("blocked, JSON: %s", got)
+	}
+	p.pmoOK("set", "export", "status=on-hold")
+	if got := nextOf(); got != "" {
+		t.Errorf("on hold: %q", got)
+	}
+}

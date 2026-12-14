@@ -88,6 +88,11 @@ func (sc Scope) writeCheckpoint(out *strings.Builder, r *Refs) {
 		fmt.Fprintf(out, "  checkpoint: %s%s — %s, %d of %d delivered items verified%s%s\n", head, r.Bracket(c.ID), c.Phase, c.Done, c.Delivered, evalInfo, tsInfo)
 		if n := c.Next; n != nil {
 			fmt.Fprintf(out, "  next: %s\n", Cols(r.ID(n.ID), cmp.Or(n.Priority, "-"), n.Status, n.Title))
+		} else if c.Unordered > 0 {
+			fmt.Fprintf(out, "  no next: %s no place in the order of its work; pmo plan <id> --in <checkpoint> --first puts one first\n",
+				plural(c.Unordered, "open item has", "open items have"))
+		} else if c.Blocked > 0 {
+			fmt.Fprintf(out, "  no next: %s blocked; pmo show <id> names what blocks it\n", plural(c.Blocked, "open item is", "open items are, every one"))
 		}
 	case sc.State == "none open":
 		fmt.Fprintf(out, "  checkpoint: none open%s\n", sc.InModules.text())

@@ -103,17 +103,26 @@ func heldOnly(paths ...string) Held {
 	}
 }
 
-// Where there is no history to ask, nothing tells an input from a deletion, and every absent file is named.
-func TestWithNoHistoryEveryAbsentFileIsNamed(t *testing.T) {
+// Where the history is not whole, or there is none, nothing tells an input from a deletion: a file it held is gone, and
+// every other absent file is named as one it cannot place.
+func TestAPartialHistoryCannotPlaceTheFilesItDidNotHold(t *testing.T) {
 	dir := t.TempDir()
 	rows := []index.Row{{ID: "rejected", Status: "verified", Proof: `refused Guides.md/index.md and "tmp/refused.md"`}}
-	none := func([]string) (map[string]bool, bool) { return nil, false }
-	_, others := staleProofRefs(preset.V1, rows, dir, none)
-	if want := []string{"Guides.md/index.md", "tmp/refused.md"}; !slices.Equal(others["rejected"], want) {
-		t.Errorf("no history: %v, want %v", others["rejected"], want)
+	shallow := func([]string) (map[string]bool, bool) { return map[string]bool{"tmp/refused.md": true}, false }
+	refs := staleProofRefs(preset.V1, rows, dir, shallow)
+	if !slices.Equal(refs.goneRefs["rejected"], []string{"tmp/refused.md"}) || !slices.Equal(refs.unsureRefs["rejected"], []string{"Guides.md/index.md"}) {
+		t.Errorf("shallow: gone %v, unsure %v", refs.goneRefs, refs.unsureRefs)
 	}
-	if _, others := staleProofRefs(preset.V1, rows, dir, nil); len(others["rejected"]) != 2 {
-		t.Errorf("no history asked: %v", others["rejected"])
+	none := func([]string) (map[string]bool, bool) { return nil, false }
+	for name, held := range map[string]Held{"no history": none, "none asked": nil} {
+		refs := staleProofRefs(preset.V1, rows, dir, held)
+		if len(refs.gone) > 0 || !slices.Equal(refs.unsureRefs["rejected"], []string{"Guides.md/index.md", "tmp/refused.md"}) {
+			t.Errorf("%s: gone %v, unsure %v", name, refs.goneRefs, refs.unsureRefs)
+		}
+	}
+	whole := func([]string) (map[string]bool, bool) { return map[string]bool{}, true }
+	if refs := staleProofRefs(preset.V1, rows, dir, whole); len(refs.gone)+len(refs.unsure) > 0 {
+		t.Errorf("a whole history that held neither: %+v", refs)
 	}
 }
 
@@ -130,7 +139,7 @@ func TestTheHistoryIsAskedOnceForAllProofs(t *testing.T) {
 		calls = append(calls, paths)
 		return heldOnly("docs/gone.md", "docs/quoted.md", "widget.js/results.md")(paths)
 	}
-	_, others := staleProofRefs(preset.V1, rows, dir, held)
+	others := staleProofRefs(preset.V1, rows, dir, held).goneRefs
 	if len(calls) != 1 || slices.Contains(calls[0], "docs/here.md") {
 		t.Errorf("calls: %v", calls)
 	}

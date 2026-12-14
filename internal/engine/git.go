@@ -19,15 +19,19 @@ func gitCmd(dir string, args ...string) *exec.Cmd {
 // folderOf is the folder of a project with its history, for the views that check the files a proof names.
 func folderOf(dir string) views.Folder { return views.Folder{Dir: dir, Held: heldBy(dir)} }
 
-// heldBy answers which of the paths, relative to dir, git has held in any commit of any branch, with one call of git. A
-// file a proof names that git once held and that is gone is evidence that went missing; one that git never held is an
-// input the proof speaks of. Outside git, before the first commit, and in a shallow clone, there is no whole history to
-// ask: a shallow clone stops at its cut, and a file deleted before it would look like one git never held.
+// heldBy answers which of the paths, relative to dir, git has held in any commit of any branch, and whether that history
+// is whole, with two calls of git: one that asks whether the clone is shallow and lists its branches, and one about all
+// the paths. A file a proof names that git once held and that is gone is evidence that went missing; one that a whole
+// history never held is an input the proof speaks of. Outside git and before the first commit there is no history, and a
+// shallow clone stops at its cut, where a file deleted before it would look like one git never held.
 func heldBy(dir string) views.Held {
 	return func(paths []string) (map[string]bool, bool) {
-		if shallow, err := gitCmd(dir, "rev-parse", "--is-shallow-repository").Output(); err != nil || strings.TrimSpace(string(shallow)) != "false" {
+		probe, err := gitCmd(dir, "rev-parse", "--is-shallow-repository", "--all").Output()
+		lines := strings.Fields(string(probe))
+		if err != nil || len(lines) < 2 {
 			return nil, false
 		}
+		whole := lines[0] == "false"
 		args := append([]string{"--literal-pathspecs", "log", "--all", "--format=", "--name-only", "--relative", "--"}, paths...)
 		out, err := gitCmd(dir, args...).Output()
 		if err != nil {
@@ -39,7 +43,7 @@ func heldBy(dir string) views.Held {
 				held[name] = true
 			}
 		}
-		return held, true
+		return held, whole
 	}
 }
 

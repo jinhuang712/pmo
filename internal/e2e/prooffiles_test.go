@@ -86,18 +86,9 @@ func (p *project) remove(name string) {
 // JSON and in text alike.
 func (p *project) expectMissing(want map[string][]string) {
 	p.t.Helper()
-	var rems []struct {
-		Text   string              `json:"text"`
-		Others map[string][]string `json:"others"`
-	}
-	if err := json.Unmarshal([]byte(p.pmoOK("check", "--reminders", "--json")), &rems); err != nil {
-		p.t.Fatal(err)
-	}
-	got := map[string][]string{}
-	for _, r := range rems {
-		if strings.HasPrefix(r.Text, "proof names a test or file") {
-			got = r.Others
-		}
+	got := p.proofReminder(goneText)
+	if got == nil {
+		got = map[string][]string{}
 	}
 	if !maps.EqualFunc(got, want, slices.Equal) {
 		p.t.Errorf("JSON names %v, want %v", got, want)
@@ -111,14 +102,14 @@ func (p *project) expectMissing(want map[string][]string) {
 	if len(want) == 0 && strings.Contains(text, "proof names a test or file") {
 		p.t.Errorf("text names a file while none is missing:\n%s", text)
 	}
-	if _, named := want["rejected"]; !named && strings.Contains(text, "Guides.md") {
+	if strings.Contains(text, "Guides.md") {
 		p.t.Errorf("the rejected input was named:\n%s", text)
 	}
 }
 
 // The history of a shallow clone stops at its cut, so the audit cannot tell evidence deleted before the cut from an
-// input that git never held. It names every absent path there, as outside git, and the deleted evidence is among them;
-// a full clone of the same project names the deleted evidence alone.
+// input that git never held. It names both there as absent files that git cannot place, apart from the files it knows
+// are gone; a full clone of the same project names the deleted evidence alone, as gone.
 func TestAShallowCloneStillNamesADeletedProofFile(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
@@ -130,7 +121,50 @@ add task "Rejected input" --id rejected --status verified --proof "refused Guide
 	p.deleteCommitted("docs/result.md")
 	p.git("commit", "-q", "-a", "-m", "drop the evidence")
 	p.cloneOf(false).expectMissing(map[string][]string{"plain": {"docs/result.md"}})
-	p.cloneOf(true).expectMissing(map[string][]string{"plain": {"docs/result.md"}, "rejected": {"Guides.md/index.md"}})
+	shallow := p.cloneOf(true)
+	if got := shallow.proofReminder(unplacedText); !maps.EqualFunc(got, map[string][]string{"plain": {"docs/result.md"}, "rejected": {"Guides.md/index.md"}}, slices.Equal) {
+		t.Errorf("shallow clone: %v", got)
+	}
+	if got := shallow.proofReminder(goneText); len(got) > 0 {
+		t.Errorf("a shallow clone named as gone: %v", got)
+	}
+}
+
+// Before the first commit there is no history, and an absent file a proof names is one that git cannot place.
+func TestBeforeTheFirstCommitAnAbsentProofFileIsNamed(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.git("init", "-q", "--initial-branch=fresh", "fresh")
+	fresh := &project{t: t, dir: filepath.Join(p.dir, "fresh")}
+	fresh.pmoOK("init")
+	fresh.pmoOK("add", "task", "Plain", "--id", "plain", "--status", "verified", "--proof", "reviewed docs/result.md")
+	if got := fresh.proofReminder(unplacedText); !slices.Equal(got["plain"], []string{"docs/result.md"}) {
+		t.Errorf("before the first commit: %v", got)
+	}
+}
+
+// The texts of the two reminders about the files of a proof.
+const (
+	goneText     = "proof names a test or file that was not found"
+	unplacedText = "proof names an absent file, and git here cannot tell whether it was ever committed"
+)
+
+// proofReminder reads from the JSON of check the files that one reminder names under each item.
+func (p *project) proofReminder(text string) map[string][]string {
+	p.t.Helper()
+	var rems []struct {
+		Text   string              `json:"text"`
+		Others map[string][]string `json:"others"`
+	}
+	if err := json.Unmarshal([]byte(p.pmoOK("check", "--reminders", "--json")), &rems); err != nil {
+		p.t.Fatal(err)
+	}
+	for _, r := range rems {
+		if r.Text == text {
+			return r.Others
+		}
+	}
+	return nil
 }
 
 // cloneOf clones the project into a folder of its own, whole or with a depth of one commit, as CI often checks out.

@@ -23,11 +23,12 @@ var proofFileExts = map[string]bool{
 	".html": true, ".css": true, ".sql": true,
 }
 
-// Held tells which of the paths, relative to the folder of the project, its history has ever held, and whether there is
-// a history to ask. A proof may name a path that was never meant to exist, such as the rejected input of a failed
-// write: only a file that existed once is evidence that can go missing. Its spelling cannot tell the two apart, since
-// a real folder may be called widget.js and an older proof quotes the files it names.
-type Held func(paths []string) (held map[string]bool, ok bool)
+// Held tells which of the paths, relative to the folder of the project, its history has ever held, and whether that
+// history is whole, so that a path it does not hold was never committed. A proof may name a path that was never meant to
+// exist, such as the rejected input of a failed write: only a file that existed once is evidence that can go missing.
+// Its spelling cannot tell the two apart, since a real folder may be called widget.js and an older proof quotes the
+// files it names.
+type Held func(paths []string) (held map[string]bool, whole bool)
 
 // Folder is the folder of the project, where the files of the items and the tests and files that a proof names lie,
 // with what its history held.
@@ -37,10 +38,22 @@ type Folder struct {
 }
 
 func auditReminders(p *preset.Preset, rows []index.Row, dir string, held Held) []Reminder {
-	if ids, others := staleProofRefs(p, rows, dir, held); len(ids) > 0 {
-		return []Reminder{{Text: "proof names a test or file that was not found", IDs: ids, Others: others}}
+	refs := staleProofRefs(p, rows, dir, held)
+	var out []Reminder
+	if len(refs.gone) > 0 {
+		out = append(out, Reminder{Text: "proof names a test or file that was not found", IDs: refs.gone, Others: refs.goneRefs})
 	}
-	return nil
+	if len(refs.unsure) > 0 {
+		out = append(out, Reminder{Text: "proof names an absent file, and git here cannot tell whether it was ever committed", IDs: refs.unsure, Others: refs.unsureRefs})
+	}
+	return out
+}
+
+// proofRefs are the items whose proof names a test or a file that is gone, and those whose proof names an absent file
+// that the history here cannot tell from an input, as in a shallow clone; each with the references it names.
+type proofRefs struct {
+	gone, unsure         []string
+	goneRefs, unsureRefs map[string][]string
 }
 
 type proofScanner struct {
@@ -48,9 +61,10 @@ type proofScanner struct {
 	once    sync.Once
 	catalog proofCatalog
 	held    Held
-	// known says for each path asked of the history whether it held it; noHistory is set once the history cannot answer.
-	known     map[string]bool
-	noHistory bool
+	// known says for each path asked of the history whether it held it; partial is set once the history that answered is
+	// not whole, or there is none, so that a path it does not hold may still have been committed.
+	known   map[string]bool
+	partial bool
 }
 
 func newProofScanner(dir string, held Held) *proofScanner {
@@ -59,9 +73,6 @@ func newProofScanner(dir string, held Held) *proofScanner {
 
 // ask asks the history in one call about the paths it was not asked about yet.
 func (ps *proofScanner) ask(paths []string) {
-	if ps.held == nil || ps.noHistory {
-		return
-	}
 	var fresh []string
 	for _, p := range paths {
 		if _, asked := ps.known[p]; !asked && !slices.Contains(fresh, p) {
@@ -71,11 +82,12 @@ func (ps *proofScanner) ask(paths []string) {
 	if len(fresh) == 0 {
 		return
 	}
-	held, ok := ps.held(fresh)
-	if !ok {
-		ps.noHistory = true
+	if ps.held == nil {
+		ps.partial = true
 		return
 	}
+	held, whole := ps.held(fresh)
+	ps.partial = ps.partial || !whole
 	for _, p := range fresh {
 		ps.known[p] = held[p]
 	}
@@ -92,15 +104,20 @@ func (ps *proofScanner) prefetch(rows []index.Row) {
 	ps.ask(missing)
 }
 
-// missingFiles are the files a proof names that are gone: absent from the folder and held by its history once. Outside
-// a history every absent file counts, as nothing tells an input from a deletion there.
-func (ps *proofScanner) missingFiles(proof string) []string {
+// missingFiles are the files a proof names that are gone, absent from the folder and held by its history once, and the
+// absent ones that a history which is not whole cannot place: an input and a deletion look alike there.
+func (ps *proofScanner) missingFiles(proof string) (gone, unsure []string) {
 	absent := absentFiles(proof, ps.dir)
 	ps.ask(absent)
-	if ps.held == nil || ps.noHistory {
-		return absent
+	for _, p := range absent {
+		switch {
+		case ps.known[p]:
+			gone = append(gone, p)
+		case ps.partial:
+			unsure = append(unsure, p)
+		}
 	}
-	return slices.DeleteFunc(absent, func(p string) bool { return !ps.known[p] })
+	return gone, unsure
 }
 
 func (ps *proofScanner) tests() proofCatalog {
@@ -111,34 +128,41 @@ func (ps *proofScanner) tests() proofCatalog {
 }
 
 func staleProofIDs(p *preset.Preset, rows []index.Row, dir string, held Held) []string {
-	ids, _ := staleProofRefs(p, rows, dir, held)
-	return ids
+	return staleProofRefs(p, rows, dir, held).gone
 }
 
-func staleProofRefs(p *preset.Preset, rows []index.Row, dir string, held Held) ([]string, map[string][]string) {
+func staleProofRefs(p *preset.Preset, rows []index.Row, dir string, held Held) proofRefs {
 	ps := newProofScanner(dir, held)
 	ps.prefetch(rows)
-	var bad []string
-	others := map[string][]string{}
+	out := proofRefs{goneRefs: map[string][]string{}, unsureRefs: map[string][]string{}}
 	for _, r := range rows {
 		if r.Proof == "" || (r.Status != p.DoneStatus && r.Result == "") {
 			continue
 		}
-		if refs := proofMissingRefs(r.Proof, ps); len(refs) > 0 {
-			bad = append(bad, r.ID)
-			others[r.ID] = refs
+		gone, unsure := proofMissingRefs(r.Proof, ps)
+		if len(gone) > 0 {
+			out.gone = append(out.gone, r.ID)
+			out.goneRefs[r.ID] = gone
+		}
+		if len(unsure) > 0 {
+			out.unsure = append(out.unsure, r.ID)
+			out.unsureRefs[r.ID] = unsure
 		}
 	}
-	return bad, others
+	return out
 }
 
-func proofMissingRefs(proof string, ps *proofScanner) []string {
-	refs := missingTestSymbols(proof, ps)
-	return append(refs, ps.missingFiles(proof)...)
+// proofMissingRefs are the tests and files a proof names that are gone, and the absent files the history cannot place.
+func proofMissingRefs(proof string, ps *proofScanner) (gone, unsure []string) {
+	files, unsure := ps.missingFiles(proof)
+	return append(missingTestSymbols(proof, ps), files...), unsure
 }
 
+// proofMissingRef reports whether a proof names anything that is not here, a file the history cannot place included:
+// such a proof does not show that the evidence stands.
 func proofMissingRef(proof string, ps *proofScanner) bool {
-	return len(proofMissingRefs(proof, ps)) > 0
+	gone, unsure := proofMissingRefs(proof, ps)
+	return len(gone)+len(unsure) > 0
 }
 
 // absentFiles are the files a proof names that are not in the folder, whether or not they ever were.

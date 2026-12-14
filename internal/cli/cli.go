@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
@@ -268,8 +269,7 @@ func (a *app) end(err error, out *stdoutTail) int {
 	case err == nil:
 		return ExitOK
 	case errors.As(err, &asked):
-		a.printf("%s", asked.text)
-		return ExitOK
+		return a.printAsked(asked)
 	case errors.As(err, &ee) && ee.quiet:
 		if ee.msg != "" && !a.json {
 			sayFailed(out, err)
@@ -337,6 +337,19 @@ func (a *app) dispatch(args []string) error {
 			}
 			return err
 		}
+	}
+	return a.unknownCommand(name, rest)
+}
+
+// unknownCommand answers a first word that names no command. A term of the project asked for help prints the term,
+// as `pmo help <term>` does, so that the usual form works for a word of a project too; a term alone is refused with
+// the way to ask for it, and any other word with the way to the commands.
+func (a *app) unknownCommand(name string, rest []string) error {
+	if _, _, ok := a.p.TermOf(name); ok {
+		if slices.ContainsFunc(rest, isHelpArg) {
+			return a.help(append([]string{name}, slices.DeleteFunc(slices.Clone(rest), isHelpArg)...))
+		}
+		return usageErr("unknown command %q; %s is a term of the project, and `pmo %s --help` says what it means", name, name, name)
 	}
 	return usageErr("unknown command %q; run `pmo help`", name)
 }

@@ -78,8 +78,8 @@ func (c *call) parse() ([]string, error) {
 			pos = append(pos, a)
 			continue
 		}
-		if c.asksHelp(a) {
-			return nil, &helpAsked{c.helpText(), c}
+		if err := c.askedHelp(a); err != nil {
+			return nil, err
 		}
 		rest, err := c.setFlag(a, args)
 		if err != nil {
@@ -107,15 +107,26 @@ func (c *call) setFlag(arg string, args []string) ([]string, error) {
 			value = "true"
 		}
 	} else if !hasValue {
-		if len(args) == 0 {
-			return nil, usageErr("%s: flag %s needs a value", c.name, arg)
+		var err error
+		if value, args, err = c.valueOf(arg, args); err != nil {
+			return nil, err
 		}
-		value, args = args[0], args[1:]
 	}
 	if err := c.fs.Set(name, value); err != nil {
 		return nil, usageErr("%s: bad value for %s: %v", c.name, arg, err)
 	}
 	return args, nil
+}
+
+// valueOf takes the value of a flag from the arguments that follow it, unless the next one asks for help.
+func (c *call) valueOf(arg string, args []string) (string, []string, error) {
+	if len(args) == 0 {
+		return "", nil, usageErr("%s: flag %s needs a value", c.name, arg)
+	}
+	if err := c.askedHelp(args[0]); err != nil {
+		return "", nil, err
+	}
+	return args[0], args[1:], nil
 }
 
 // need checks the number of positional arguments.

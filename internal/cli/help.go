@@ -17,9 +17,24 @@ type helpAsked struct {
 
 func (h *helpAsked) Error() string { return h.text }
 
-// asksHelp reports whether an argument asks what the command takes. A line of a batch has nobody to tell.
-func (c *call) asksHelp(arg string) bool {
-	return !c.inBatch && (arg == "--help" || arg == "-h" || arg == "-help")
+// askedHelp answers an argument that asks what the command takes: with the help of the command, or, in a line of a
+// batch, which has nobody to tell, with a refusal that says where help is given. It gives nil for any other argument.
+func (c *call) askedHelp(arg string) error {
+	switch {
+	case !isHelpArg(arg):
+		return nil
+	case c.inBatch:
+		return c.helpInBatch(arg)
+	}
+	return &helpAsked{c.helpText(), c}
+}
+
+// isHelpArg reports whether an argument asks for help.
+func isHelpArg(arg string) bool { return arg == "--help" || arg == "-h" || arg == "-help" }
+
+// helpInBatch refuses a line of a batch that asks for help, and says where help is given.
+func (c *call) helpInBatch(arg string) error {
+	return usageErr("%s: %s: a line of a batch asks for no help; run `pmo %s --help`", c.name, arg, c.name)
 }
 
 // lookup finds a command by its name.
@@ -36,6 +51,11 @@ func (c *call) helpText() string {
 	cmd, ok := lookup(c.name)
 	if !ok {
 		var out strings.Builder
+		if c.name == "help" {
+			out.WriteString(helpOfHelp)
+			c.visitOffered(func(f *flag.Flag) { fmt.Fprintf(&out, "  %-18s %s\n", "--"+f.Name+valueOf(f), f.Usage) })
+			return out.String()
+		}
 		c.usage(&out)
 		return out.String()
 	}
@@ -124,6 +144,21 @@ func (a *app) describe(cmd command) (commandInfo, string, error) {
 	return info, asked.text, nil
 }
 
+// helpOfHelp is what `pmo help --help` says.
+const helpOfHelp = `usage: pmo help [<command> | <term>]
+       pmo help terms [<term>...]
+
+say what pmo takes: the commands, one command, or the words of a project
+risk: read
+
+  pmo help                  the commands by group; with --json every command, the preset and the terms
+  pmo help <command>        what a command takes, as pmo <command> --help says it
+  pmo help <term>           what a word of the project means, as pmo <term> --help says it
+  pmo help terms            the words of a project, by group
+  pmo help terms <term>...  each term in full: what it means, what it is not, how pmo knows it, where it is stored
+
+`
+
 // help answers `pmo help [<command>] [--json]`. It needs no store.
 func (a *app) help(args []string) error {
 	if a.json && a.refs.Hides() {
@@ -203,4 +238,22 @@ func (a *app) helpAll() (any, error) {
 		Preset   presetInfo    `json:"preset"`
 		Terms    []termInfo    `json:"terms"`
 	}{list, describePreset(a.p), a.termInfos()}, nil
+}
+
+// printAsked prints the help that a command was asked for: its text, or with --json what `pmo help <command> --json`
+// prints, so that the two forms agree.
+func (a *app) printAsked(asked *helpAsked) int {
+	cmd, ok := lookup(asked.c.name)
+	if !a.json || !ok {
+		a.printf("%s", asked.text)
+		return ExitOK
+	}
+	info, _, err := a.describe(cmd)
+	if err == nil {
+		err = asked.c.printJSON(info)
+	}
+	if err != nil {
+		return printJSONFailure(a.env.Stderr, err)
+	}
+	return ExitOK
 }

@@ -1,0 +1,92 @@
+package e2e
+
+import (
+	"encoding/json"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// helpWords reads the commands, the terms and the values of the preset that help knows.
+func helpWords(t *testing.T, p *project) (commands, words []string) {
+	t.Helper()
+	var all struct {
+		Commands []struct{ Name string }
+		Preset   struct {
+			Statuses []struct{ Name string }
+			Links    []struct{ Name string }
+		}
+		Terms []struct{ Name string }
+	}
+	if err := json.Unmarshal([]byte(p.pmoOK("help", "--json")), &all); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range all.Commands {
+		commands = append(commands, c.Name)
+	}
+	for _, s := range all.Preset.Statuses {
+		words = append(words, s.Name)
+	}
+	for _, l := range all.Preset.Links {
+		words = append(words, l.Name)
+	}
+	for _, term := range all.Terms {
+		words = append(words, term.Name)
+	}
+	return commands, slices.DeleteFunc(words, func(w string) bool { return slices.Contains(commands, w) })
+}
+
+// Every level answers --help, and -h, with exit code 0: each command, in text and as JSON the same as help gives it,
+// with the flag anywhere on the line, also where a flag waits for its value; each word of a project that is no
+// command, a term, a status or a link type, as pmo help <word> prints it; and help itself.
+func TestEveryLevelAnswersHelp(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	commands, words := helpWords(t, p)
+	for _, name := range commands {
+		for _, ask := range []string{"--help", "-h"} {
+			if r := p.pmo(name, ask); r.code != 0 || !strings.HasPrefix(r.out, "usage: pmo "+name) {
+				t.Errorf("pmo %s %s: %+v", name, ask, r)
+			}
+		}
+		if got, want := p.pmoOK(name, "--help", "--json"), p.pmoOK("help", name, "--json"); got != want {
+			t.Errorf("pmo %s --help --json:\n%s\nwant:\n%s", name, got, want)
+		}
+	}
+	if len(words) < 30 {
+		t.Fatalf("too few words: %v", words)
+	}
+	for _, w := range words {
+		if got, want := p.pmo(w, "--help"), p.pmoOK("help", w); got.code != 0 || got.out != want {
+			t.Errorf("pmo %s --help: %+v\nwant:\n%s", w, got, want)
+		}
+	}
+	for _, args := range [][]string{{"help", "--help"}, {"help", "terms", "--help"}, {"help", "plan", "-h"}} {
+		if r := p.pmo(args...); r.code != 0 || !strings.HasPrefix(r.out, "usage: pmo help [<command> | <term>]\n") {
+			t.Errorf("pmo %v: %+v", args, r)
+		}
+	}
+	for _, args := range [][]string{{"list", "--status", "--help"}, {"plan", "ff", "--in", "--help"}, {"tree", "checkpoint", "--by", "-h"}} {
+		if r := p.pmo(args...); r.code != 0 || !strings.HasPrefix(r.out, "usage: pmo "+args[0]) {
+			t.Errorf("pmo %v: %+v", args, r)
+		}
+	}
+}
+
+// A word that is no command is refused, and a term among them with the way to ask for it; a line of a batch that
+// asks for help is refused with the command that gives it.
+func TestAWordThatAsksNoHelpSaysWhereHelpIs(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	if r := p.pmo("feature"); r.code != 2 || !strings.Contains(r.err, "feature is a term of the project, and `pmo feature --help` says what it means") {
+		t.Errorf("pmo feature: %+v", r)
+	}
+	if r := p.pmo("bogus", "--help"); r.code != 2 || !strings.Contains(r.err, "unknown command \"bogus\"; run `pmo help`") {
+		t.Errorf("pmo bogus --help: %+v", r)
+	}
+	for _, line := range []string{"add task T --help\n", "add task T --class -h\n"} {
+		if r := p.pmoIn(line, "batch"); r.code != 2 || !strings.Contains(r.err, "a line of a batch asks for no help; run `pmo add --help`") {
+			t.Errorf("batch %q: %+v", line, r)
+		}
+	}
+}

@@ -152,3 +152,22 @@ add doc "Notes" --id notes --path NOTES.md
 		t.Errorf("check: %+v", r)
 	}
 }
+
+// A link to one of two equal headings in the body of a section follows that heading when a section with the same
+// title is put before it and the headings of the body are numbered anew: a heading is known by its item and its place.
+func TestLinksToEqualHeadingsInABodyFollowThemOnAReorder(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("add", "doc", "Guide", "--id", "guide", "--path", "Guide.md")
+	p.pmoIn("### Added\n\nBODY-ONE\n\n### Added\n\nBODY-TWO\n", "add", "section", "Log", "--id", "log", "--in", "guide", "--body", "-")
+	p.pmoIn("ITEM-ADDED\n", "add", "section", "Added", "--id", "item-added", "--in", "guide", "--body", "-")
+	p.pmoOK("add", "doc", "Home", "--id", "home", "--path", "Home.md")
+	p.pmoIn("[one](Guide.md#added) [two](Guide.md#added-1) [three](Guide.md#added-2)\n", "add", "section", "Links", "--id", "links", "--in", "home", "--body", "-")
+	p.pmoOK("order", "item-added", "log")
+	if home := p.read("Home.md"); !strings.Contains(home, "[one](Guide.md#added-1) [two](Guide.md#added-2) [three](Guide.md#added)") {
+		t.Errorf("Home.md after the reorder:\n%s", home)
+	}
+	if r := p.pmo("check"); r.code != 0 || r.err != "" {
+		t.Errorf("check: %+v", r)
+	}
+}

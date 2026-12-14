@@ -37,7 +37,8 @@ func RetargetedBodies(w Write) ([]string, error) {
 }
 
 // retargeted reports whether a link of the body of an item reaches the same file before and after a write, and its
-// fragment names a heading there that belonged to an item which is still in the store and is not its owner now.
+// fragment names a heading there that is another one now: one of another item, which is still in the store, or
+// another heading of the same item, as when equal headings in a body are numbered anew.
 func retargeted(bf, af files, w Write, id string, t store.LinkTarget) bool {
 	was, now := linkFile(bf, id, t), linkFile(af, id, t)
 	if was == "" || was != now || bf.owners[bf.pathToDoc[was]] == nil {
@@ -51,7 +52,8 @@ func retargeted(bf, af files, w Write, id string, t store.LinkTarget) bool {
 	if err != nil || len(holders) == 0 {
 		return false
 	}
-	return af.ownerOf(now, t.Fragment) != holders[0].Row.ID
+	after := af.ownerOf(now, t.Fragment)
+	return after != holders[0].Row.ID || headingIndex(bf.headings[before], t.Fragment) != headingIndex(af.headings[after], t.Fragment)
 }
 
 // linkFile is the file a link of the body of an item reaches: its own doc for a fragment alone.

@@ -95,3 +95,12 @@ func TestPieceAnchorsCountOnAcrossADoc(t *testing.T) {
 		t.Errorf("html %v, headings %v", html, headings)
 	}
 }
+
+// A definition is read in a quote and in a list item, with an escaped bracket in its label, and with its address on
+// the next line, as CommonMark reads it.
+func TestAReferenceDefinitionIsReadInEveryForm(t *testing.T) {
+	body := "[a b\\]c]: one.md\n[multi]:\n  two.md\n\n> [bq]: three.md\n\n- item\n\n    [li]: four.md\n- [lm]: five.md\n"
+	if got := FileLinks(body); !slices.Equal(got, []string{"one.md", "two.md", "three.md", "four.md", "five.md"}) {
+		t.Errorf("FileLinks = %v", got)
+	}
+}

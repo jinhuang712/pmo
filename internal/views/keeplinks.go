@@ -205,11 +205,10 @@ func (k *keeper) whereNow(r reached) (string, string, bool) {
 	if r.owner != "" {
 		owner := k.current(r.owner)
 		file, frag := k.af.places[owner], r.frag
-		switch {
-		case strings.EqualFold(frag, r.owner):
+		if strings.EqualFold(frag, r.owner) {
 			frag = owner
-		case strings.EqualFold(frag, k.bf.titleAnchors[r.owner]) && k.af.titleAnchors[owner] != "":
-			frag = k.af.titleAnchors[owner] // its heading, numbered as it is in the doc it is written in now
+		} else if i := headingIndex(k.bf.headings[r.owner], frag); i >= 0 && i < len(k.af.headings[owner]) {
+			frag = k.af.headings[owner][i] // the same heading of the item, numbered as it is in its doc now
 		}
 		return file, frag, owner != "" && file != "" && k.af.hasAnchor(file, frag)
 	}
@@ -291,6 +290,11 @@ func (f files) firstMaking(in []index.Row, frag string) string {
 		}
 	}
 	return ""
+}
+
+// headingIndex is the place of a fragment among the anchors of the headings of an item, or -1.
+func headingIndex(headings []string, frag string) int {
+	return slices.IndexFunc(headings, func(a string) bool { return strings.EqualFold(a, frag) })
 }
 
 // hasAnchor reports whether a file has a heading or an anchor. A file whose anchors cannot be read is taken to have it,

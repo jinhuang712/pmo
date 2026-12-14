@@ -13,9 +13,10 @@ import (
 // angle brackets around it and a title after it.
 var linkRe = regexp.MustCompile(`\]\(\s*<?([^)\s<>]+)>?(?:\s+"[^"\n]*")?\s*\)`)
 
-// refDefRe matches the definition of a reference link, [label]: address, alone on its line, with or without angle
-// brackets around the address and a title after it. A label that starts with ^ defines a footnote, which is no link.
-var refDefRe = regexp.MustCompile(`(?m)^ {0,3}\[[^\]^\n][^\]\n]*\]:[ \t]*<?([^\s<>]+)>?(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$`)
+// refDefRe matches the definition of a reference link, [label]: address, at the start of a line, in a quote or a list
+// item as well, with the address on that line or the next, with or without angle brackets around it and a title after
+// it. A label may hold an escaped bracket. A label that starts with ^ defines a footnote, which is no link.
+var refDefRe = regexp.MustCompile(`(?m)^(?:[ \t]*>)*[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?\[(?:[^\]\\\n^]|\\.)(?:[^\]\\\n]|\\.)*\]:[ \t]*(?:\n(?:[ \t]*>)*[ \t]*)?<?([^\s<>]+)>?(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$`)
 
 // mdTextLinkRe matches a Markdown link [text](address) with optional angle brackets and title.
 var mdTextLinkRe = regexp.MustCompile(`\[([^\]\n]+)\]\(\s*<?([^)\s<>]+)>?(?:\s+"[^"\n]*")?\s*\)`)

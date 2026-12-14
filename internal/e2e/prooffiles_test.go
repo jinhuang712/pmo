@@ -121,6 +121,7 @@ add task "Rejected input" --id rejected --status verified --proof "refused Guide
 	p.deleteCommitted("docs/result.md")
 	p.git("commit", "-q", "-a", "-m", "drop the evidence")
 	p.cloneOf(false).expectMissing(map[string][]string{"plain": {"docs/result.md"}})
+	p.cloneOf(false).withNoBranch().expectMissing(map[string][]string{"plain": {"docs/result.md"}})
 	shallow := p.cloneOf(true)
 	if got := shallow.proofReminder(unplacedText); !maps.EqualFunc(got, map[string][]string{"plain": {"docs/result.md"}, "rejected": {"Guides.md/index.md"}}, slices.Equal) {
 		t.Errorf("shallow clone: %v", got)
@@ -165,6 +166,20 @@ func (p *project) proofReminder(text string) map[string][]string {
 		}
 	}
 	return nil
+}
+
+// withNoBranch leaves the clone on its commit with no branch, tag or remote, as a CI job that fetches one commit by
+// its hash into an empty repository is: its history is whole, though no ref names it.
+func (p *project) withNoBranch() *project {
+	p.t.Helper()
+	p.git("checkout", "-q", "--detach")
+	for ref := range strings.FieldsSeq(p.git("for-each-ref", "--format=%(refname)")) {
+		p.git("update-ref", "-d", ref)
+	}
+	if refs := p.git("for-each-ref"); refs != "" {
+		p.t.Fatalf("refs left: %s", refs)
+	}
+	return p
 }
 
 // cloneOf clones the project into a folder of its own, whole or with a depth of one commit, as CI often checks out.

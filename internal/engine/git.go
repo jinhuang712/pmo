@@ -20,13 +20,13 @@ func gitCmd(dir string, args ...string) *exec.Cmd {
 func folderOf(dir string) views.Folder { return views.Folder{Dir: dir, Held: heldBy(dir)} }
 
 // heldBy answers which of the paths, relative to dir, git has held in any commit of any branch, and whether that history
-// is whole, with two calls of git: one that asks whether the clone is shallow and lists its branches, and one about all
-// the paths. A file a proof names that git once held and that is gone is evidence that went missing; one that a whole
+// is whole, with two calls of git: one that asks whether the clone is shallow and whether HEAD is a commit, which a
+// clone of a commit with no branch has, and one about all the paths. A file a proof names that git once held and that is gone is evidence that went missing; one that a whole
 // history never held is an input the proof speaks of. Outside git and before the first commit there is no history, and a
 // shallow clone stops at its cut, where a file deleted before it would look like one git never held.
 func heldBy(dir string) views.Held {
 	return func(paths []string) (map[string]bool, bool) {
-		probe, err := gitCmd(dir, "rev-parse", "--is-shallow-repository", "--all").Output()
+		probe, err := gitCmd(dir, "rev-parse", "--is-shallow-repository", "--verify", "-q", "HEAD").Output()
 		lines := strings.Fields(string(probe))
 		if err != nil || len(lines) < 2 {
 			return nil, false

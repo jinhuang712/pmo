@@ -65,6 +65,9 @@ var dryRunScope = map[string]string{"skills": "with install, "}
 
 // parse reads the arguments with flags and positional words in any order.
 func (c *call) parse() ([]string, error) {
+	if err := c.helpOnLine(); err != nil {
+		return nil, err
+	}
 	var pos []string
 	args := c.args
 	for len(args) > 0 {

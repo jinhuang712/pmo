@@ -71,6 +71,31 @@ func TestEveryLevelAnswersHelp(t *testing.T) {
 			t.Errorf("pmo %v: %+v", args, r)
 		}
 	}
+	for _, args := range [][]string{{"-C", "--help"}, {"--select", "-h"}, {"--help"}} {
+		if r := p.pmo(args...); r.code != 0 || !strings.HasPrefix(r.out, "usage: pmo [-C <dir>]") {
+			t.Errorf("pmo %v: %+v", args, r)
+		}
+	}
+	if r := p.pmo("--json", "-C", "--help"); r.code != 0 || !strings.HasPrefix(r.out, `{"commands":[`) {
+		t.Errorf("pmo --json -C --help: %+v", r)
+	}
+}
+
+// Help is answered before any word of the line is read, so no word takes it as its value and nothing is changed: a
+// field of set followed by --help gives the help of set and leaves the store as it was.
+func TestHelpChangesNothingWhereAWordWaitsForAValue(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("add", "feature", "F", "--id", "ff")
+	before := p.pmoOK("text")
+	for _, args := range [][]string{{"set", "ff", "--title", "--help"}, {"set", "ff", "title", "--help"}, {"set", "ff", "--status", "--help"}, {"set", "ff", "--priority", "-h"}, {"add", "task", "--title", "--help"}} {
+		if r := p.pmo(args...); r.code != 0 || !strings.HasPrefix(r.out, "usage: pmo "+args[0]) {
+			t.Errorf("pmo %v: %+v", args, r)
+		}
+	}
+	if p.pmoOK("text") != before {
+		t.Error("asking for help changed the store")
+	}
 }
 
 // A word that is no command is refused, and a term among them with the way to ask for it; a line of a batch that

@@ -29,6 +29,20 @@ func (c *call) askedHelp(arg string) error {
 	return &helpAsked{c.helpText(), c}
 }
 
+// helpOnLine answers a line that asks for help anywhere before --, before any word of it is read, so that no word
+// takes it as its value, as a field of set would, and nothing is changed.
+func (c *call) helpOnLine() error {
+	for _, a := range c.args {
+		if a == "--" {
+			break
+		}
+		if err := c.askedHelp(a); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // isHelpArg reports whether an argument asks for help.
 func isHelpArg(arg string) bool { return arg == "--help" || arg == "-h" || arg == "-help" }
 

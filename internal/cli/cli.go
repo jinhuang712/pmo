@@ -364,15 +364,33 @@ func (a *app) unknownCommand(name string, rest []string) error {
 func keepsPage(name string) bool { return !strings.HasPrefix(name, "merge-") }
 
 // splitCommand finds the command name. The global flags may stand before it; they move behind it.
+// leadValueFlags are the flags before a command that take a value.
+var leadValueFlags = []string{"-C", "--C", "--select", "-select"}
+
+// leadCommand reports whether the word at i, before a command, names the command on its own: a request for help, or
+// the version flag of other tools, which has one meaning. It gives the command and the words it reads then. A flag
+// that waits for a value and is followed by --help has none, so it is left out.
+func leadCommand(args []string, i int, lead []string) (string, []string, bool) {
+	switch a := args[i]; {
+	case isHelpArg(a):
+		return "help", append(lead, args[i+1:]...), true
+	case slices.Contains(leadValueFlags, a) && i+1 < len(args) && isHelpArg(args[i+1]):
+		return "help", append(lead, args[i+2:]...), true
+	case a == "-v" || a == "--version":
+		return "version", append(lead, args[i+1:]...), true
+	}
+	return "", nil, false
+}
+
 func splitCommand(args []string) (string, []string) {
 	var lead []string
 	for i := 0; i < len(args); i++ {
 		a := args[i]
-		if !strings.HasPrefix(a, "-") || a == "-h" || a == "--help" {
-			return a, append(lead, args[i+1:]...)
+		if name, rest, ok := leadCommand(args, i, lead); ok {
+			return name, rest
 		}
-		if a == "-v" || a == "--version" { // the flag of other tools, which has one meaning
-			return "version", append(lead, args[i+1:]...)
+		if !strings.HasPrefix(a, "-") {
+			return a, append(lead, args[i+1:]...)
 		}
 		lead = append(lead, a)
 		if (a == "-C" || a == "--C") && i+1 < len(args) {

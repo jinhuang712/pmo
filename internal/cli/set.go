@@ -11,8 +11,7 @@ func planSet(c *call) (*step, error) {
 	var bodyFlag string
 	c.flags()
 	c.fs.StringVar(&bodyFlag, "body", "", "replace the body: - for stdin or @<file>")
-	c.args = setArgs(c.args)
-	pos, err := c.parse()
+	pos, err := c.parseSet()
 	if err != nil {
 		return nil, err
 	}
@@ -61,6 +60,16 @@ func parseAssigns(words []string) ([]engine.Field, error) {
 }
 
 // setArgs reads the changes of `pmo set` in every form that assignsOf takes, leaving its first word, the ID, as it is.
+// parseSet reads the words of set: help first, before a field could take --help as its value, and then the forms of
+// the fields that agents reach for.
+func (c *call) parseSet() ([]string, error) {
+	if err := c.helpOnLine(); err != nil {
+		return nil, err
+	}
+	c.args = setArgs(c.args)
+	return c.parse()
+}
+
 func setArgs(args []string) []string {
 	at := slices.IndexFunc(args, func(a string) bool { return !strings.HasPrefix(a, "-") })
 	if at < 0 {

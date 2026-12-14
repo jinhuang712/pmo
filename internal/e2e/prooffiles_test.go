@@ -122,6 +122,9 @@ add task "Rejected input" --id rejected --status verified --proof "refused Guide
 	p.git("commit", "-q", "-a", "-m", "drop the evidence")
 	p.cloneOf(false).expectMissing(map[string][]string{"plain": {"docs/result.md"}})
 	p.cloneOf(false).withNoBranch().expectMissing(map[string][]string{"plain": {"docs/result.md"}})
+	orphan := p.cloneOf(false)
+	orphan.git("checkout", "-q", "--orphan", "fresh")
+	orphan.expectMissing(map[string][]string{"plain": {"docs/result.md"}})
 	shallow := p.cloneOf(true)
 	if got := shallow.proofReminder(unplacedText); !maps.EqualFunc(got, map[string][]string{"plain": {"docs/result.md"}, "rejected": {"Guides.md/index.md"}}, slices.Equal) {
 		t.Errorf("shallow clone: %v", got)

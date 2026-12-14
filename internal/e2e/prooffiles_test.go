@@ -111,7 +111,36 @@ func (p *project) expectMissing(want map[string][]string) {
 	if len(want) == 0 && strings.Contains(text, "proof names a test or file") {
 		p.t.Errorf("text names a file while none is missing:\n%s", text)
 	}
-	if strings.Contains(text, "Guides.md") {
+	if _, named := want["rejected"]; !named && strings.Contains(text, "Guides.md") {
 		p.t.Errorf("the rejected input was named:\n%s", text)
 	}
+}
+
+// The history of a shallow clone stops at its cut, so the audit cannot tell evidence deleted before the cut from an
+// input that git never held. It names every absent path there, as outside git, and the deleted evidence is among them;
+// a full clone of the same project names the deleted evidence alone.
+func TestAShallowCloneStillNamesADeletedProofFile(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add task "Plain" --id plain --status verified --proof "reviewed docs/result.md"
+add task "Rejected input" --id rejected --status verified --proof "refused Guides.md/index.md"
+`, "batch")
+	p.commitAt(1_765_000_000)
+	p.deleteCommitted("docs/result.md")
+	p.git("commit", "-q", "-a", "-m", "drop the evidence")
+	p.cloneOf(false).expectMissing(map[string][]string{"plain": {"docs/result.md"}})
+	p.cloneOf(true).expectMissing(map[string][]string{"plain": {"docs/result.md"}, "rejected": {"Guides.md/index.md"}})
+}
+
+// cloneOf clones the project into a folder of its own, whole or with a depth of one commit, as CI often checks out.
+func (p *project) cloneOf(shallow bool) *project {
+	p.t.Helper()
+	dir := filepath.Join(p.t.TempDir(), "clone")
+	args := []string{"clone", "-q", "file://" + p.dir, dir}
+	if shallow {
+		args = append(args, "--depth", "1")
+	}
+	p.git(args...)
+	return &project{t: p.t, dir: dir}
 }

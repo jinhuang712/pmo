@@ -75,23 +75,26 @@ func TestAnAgentIsFoundByItsMacApp(t *testing.T) {
 	}
 }
 
+// The folder is read from CLAUDE_CONFIG_DIR however it is spelled, and a folder whose name only starts with it is
+// another folder: it is not taken for the first.
 func TestClaudeConfigDirMovesTheClaudeFolder(t *testing.T) {
 	e := machine(t)
 	moved := t.TempDir()
-	e.Getenv = func(k string) string {
-		if k == "CLAUDE_CONFIG_DIR" {
-			return moved + string(os.PathSeparator)
+	for i, c := range []struct{ env, want string }{
+		{moved + string(os.PathSeparator), filepath.Join(moved, "skills")},
+		{filepath.Join(moved, "sub", ".."), filepath.Join(moved, "skills")},
+		{moved + "x", filepath.Join(moved+"x", "skills")},
+	} {
+		e.Getenv = func(k string) string {
+			if k == "CLAUDE_CONFIG_DIR" {
+				return c.env
+			}
+			return ""
 		}
-		return ""
-	}
-	s := stateOf(t, e, "claude-code")
-	wantDir := filepath.Join(moved, "skills")
-	if s.Dir != wantDir || s.State != StateMissing {
-		t.Errorf("claude-code = %+v", s)
-	}
-	other := t.TempDir()
-	if s.Dir == filepath.Join(other, "skills") {
-		t.Errorf("different directory matched %s", s.Dir)
+		s := stateOf(t, e, "claude-code")
+		if s.Dir != c.want || (i == 0 && s.State != StateMissing) {
+			t.Errorf("CLAUDE_CONFIG_DIR=%s: claude-code = %+v, want the folder %s", c.env, s, c.want)
+		}
 	}
 }
 

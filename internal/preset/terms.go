@@ -35,7 +35,7 @@ type Term struct {
 }
 
 // TermGroups are the parts of the vocabulary, in the order help lists them: from the project down to one field.
-var TermGroups = []string{"project", "work", "road", "goals", "knowledge", "docs", "relations", "fields", "derived"}
+var TermGroups = []string{"project", "work", "road", "goals", "knowledge", "docs", "relations", "fields", "derived", "judgement"}
 
 // Term finds a term by its name.
 func (p *Preset) Term(name string) (Term, bool) {

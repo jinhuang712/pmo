@@ -223,13 +223,13 @@ var derivedTerms = []Term{
 		Stored:   "nothing: pmo reads it from the delivers links",
 	},
 	{
-		Name: "urgency", Group: "derived", Fact: Judgement, Source: "no field",
+		Name: "urgency", Group: "judgement", Fact: Judgement, Source: "no field",
 		Means:  "what waiting costs: what is lost for each day the work is not done",
 		Not:    "priority, the order someone chose; a P3 bug turns urgent when it holds up a release",
 		Stored: "nothing: a priority may record the choice it led to",
 	},
 	{
-		Name: "benefit", Group: "derived", Fact: Judgement, Source: "no field",
+		Name: "benefit", Group: "judgement", Fact: Judgement, Source: "no field",
 		Means:  "what completing a piece of work brings",
 		Not:    "the value of an eval, what a check came to; the class of a feature, what it is worth to its users whenever it comes",
 		Stored: "nothing: a priority may record the choice it led to",

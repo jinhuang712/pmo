@@ -107,7 +107,7 @@ $ pmo dashboard
 这里有些输出没有印全。`pmo init` 还会列出它在 git 里设好的东西，`pmo summary` 会多说几行，`pmo dashboard` 会印出 `pmo.html` 的路径。
 
 - 文档里用 `[[id]]` 提到一个条目，pmo 会在那里写上它的标题。改了标题，所有文档在同一条命令里一起更新。
-- `pmo help` 列出全部命令，[CLI.md](CLI.md) 写明每条命令会印出什么。
+- `pmo help` 列出全部命令，[CLI.md](CLI.md) 写明每条命令会印出什么。`pmo help terms` 列出项目里的词，比如 feature、issue、note 和 blocker；`pmo help <词>` 说明一个词指什么、不指什么。
 
 <a id="readme-cn-install"></a>
 ## 安装
@@ -158,4 +158,4 @@ $ pmo dashboard
 
 本项目采用 MIT 协议，见 [LICENSE](LICENSE)。随二进制一同分发的压缩包还包含编译进程序的唯一第三方依赖库的许可证。
 
-<!-- pmo-doc: 0.1.12 -->
+<!-- pmo-doc: 0.1.17 -->

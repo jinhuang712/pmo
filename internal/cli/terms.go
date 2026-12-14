@@ -105,7 +105,7 @@ func termList(p *engine.Preset) string {
 			fmt.Fprintf(&out, "  %-*s  %s\n", width, t.Name, t.Means)
 		}
 	}
-	out.WriteString("\n`pmo help terms <term>...` adds what a term is not, how pmo knows it, its commands and how the store keeps it\n")
+	out.WriteString("\n`pmo help terms <term>...` adds what a term is not, how pmo knows it, its commands, the rules on it and how the store keeps it\n")
 	return out.String()
 }
 

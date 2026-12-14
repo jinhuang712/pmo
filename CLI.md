@@ -359,6 +359,15 @@ A decision or a design rule that another replaces is a record, no longer to foll
 
 Prints one line for each item, `<id>  <number>  <status>  <priority>  <kind>  <title>`, in tree order. A decision or a design rule that another replaces ends its line with what replaced it, as `pmo show` says it (`replaced by keep-memory`), with `--titles` too, and `--json` gives the row `replaced`.
 
+Besides its fields, an item has facts that pmo derives on each read, each a term of `pmo help terms` in the group *derived*: `open_waits`, `road_depth`, `wait_cycle`, `open_blockers`, `owner` and `phase`. Each has a flag of its name with dashes, `--open-waits`, `--road-depth`, `--wait-cycle`, `--open-blockers`, `--owner` and `--phase`, which keeps the items whose fact has one of the values given, as the flag of a field does: a count, `true` or `false`, a word, or an ID; `:none` keeps a count of 0, no ID, or an item the fact does not apply to, and `:any` a count above 0 or any ID. Flags of several facts keep what passes them all. `--select` naming facts adds each to every line as `name=value`, `-` where it does not apply, and in JSON adds it to each row under its name, as a filter does; a fact that nothing names is not worked out. So the checkpoints that wait for nothing open are `pmo list --kind checkpoint --open --open-waits 0`, and open work that no checkpoint owns is `pmo list --kind task --open --owner :none`:
+
+```
+$ pmo list --kind checkpoint --open --select open_waits,road_depth --titles
+prepare  Prepare  open_waits=0  road_depth=1
+review  Review  open_waits=0  road_depth=1
+publish  Publish  open_waits=1  road_depth=2
+```
+
 | Flag | Keeps |
 |---|---|
 | `--kind <k>` · `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--tag <t>` | items with that value. A flag may repeat, and a comma separates several values |

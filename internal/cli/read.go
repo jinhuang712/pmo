@@ -52,6 +52,7 @@ func (c *call) list() error {
 	c.flags()
 	c.fs.Var(&ins, "module", "the same as --in")
 	c.fs.StringVar(&limit, "limit", "", "print at most this many items; --count ignores it")
+	facts := c.factFlags()
 	c.fs.Var(&kinds, "kind", "keep items of this kind")
 	c.fs.Var(&statuses, "status", "keep items with this status")
 	c.fs.Var(&priorities, "priority", "keep items with this priority")
@@ -87,7 +88,7 @@ func (c *call) list() error {
 	if err != nil {
 		return err
 	}
-	q.Classes, q.Efforts, q.Tags, q.Missing = classes, efforts, tags, missingFields(missing)
+	q.Classes, q.Efforts, q.Tags, q.Missing, q.Facts, q.Derive = classes, efforts, tags, missingFields(missing), facts(), c.selectedFacts()
 	if err := c.readListWords(&q, pos, kinds, statuses, priorities); err != nil {
 		return err
 	}
@@ -157,10 +158,10 @@ func (c *call) writeList(rows []engine.Row, mode granularity, num func(engine.Ro
 
 func (c *call) writeListRow(r engine.Row, mode granularity, num func(engine.Row) string, subwork string) {
 	if mode == granTitles {
-		c.printf("%s\n", engine.Cols(c.ref(r.ID), r.Title, subwork, c.replacedNote(r.Replaced)))
+		c.printf("%s\n", engine.Cols(c.ref(r.ID), r.Title, subwork, c.replacedNote(r.Replaced), c.factCols(r)))
 		return
 	}
-	c.printf("%s\n", engine.Cols(c.ref(r.ID), num(r), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title, subwork, c.replacedNote(r.Replaced)))
+	c.printf("%s\n", engine.Cols(c.ref(r.ID), num(r), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title, subwork, c.replacedNote(r.Replaced), c.factCols(r)))
 	if (mode == granSummary || mode == granFull) && r.Summary != "" {
 		c.printf("  %s\n", r.Summary)
 	}

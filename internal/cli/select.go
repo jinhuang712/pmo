@@ -21,8 +21,8 @@ func (c *call) checkSelect() error {
 	if !c.selectSet {
 		return nil
 	}
-	if !c.json && c.name != "show" {
-		return usageErr("%s: --select works only with --json, or with show", c.name)
+	if !c.json && c.name != "show" && !c.textFacts() {
+		return usageErr("%s: --select works only with --json, or with show, or in text to add derived facts", c.name)
 	}
 	if len(c.selected) == 0 {
 		return usageErr("%s: --select needs at least one field", c.name)

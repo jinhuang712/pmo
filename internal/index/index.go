@@ -92,6 +92,8 @@ type Row struct {
 	// Replaced says, of a decision or a design rule that another replaces, what replaced it, as Replaced gives it. A
 	// read fills it, and it is empty for any other item.
 	Replaced *Replaced `json:"replaced,omitempty"`
+	// Facts are the facts that pmo derives for the item and that a read was asked for, under their own names.
+	*Facts
 	// EParent is the parent as laid out: empty for the root and for a parent that names no item.
 	EParent string `json:"-"`
 	Depth   int    `json:"-"`
@@ -411,4 +413,24 @@ type Replaced struct {
 	Current []string `json:"current"`
 	// Loop says that a chain comes back to an item it passed.
 	Loop bool `json:"loop,omitempty"`
+}
+
+// Facts are the facts that pmo derives for an item, each set only when a read asks for it and it applies to the
+// item. A count that applies is set even when it is 0.
+type Facts struct {
+	// OpenWaits counts the open items that an open checkpoint, milestone or release waits for: through waits-for, and
+	// on through an open milestone or release, which counts too, to the checkpoints it waits for.
+	OpenWaits *int `json:"open_waits,omitempty"`
+	// RoadDepth is the layer of an open checkpoint, milestone or release among the open ones: 1 when it waits for
+	// none of them, else one more than the deepest it waits for. It is unset in and behind a cycle of waits.
+	RoadDepth *int `json:"road_depth,omitempty"`
+	// WaitCycle says that an open checkpoint, milestone or release waits for itself through open ones.
+	WaitCycle *bool `json:"wait_cycle,omitempty"`
+	// OpenBlockers counts the items that block an open item and hold it back now.
+	OpenBlockers *int `json:"open_blockers,omitempty"`
+	// Owner are the checkpoints that own an item by the rule of the subwork: those that deliver it, or deliver the
+	// nearest item above it that one delivers.
+	Owner *[]string `json:"owner,omitempty"`
+	// Phase is the phase of a checkpoint, read from its work.
+	Phase string `json:"phase,omitempty"`
 }

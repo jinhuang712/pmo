@@ -43,9 +43,25 @@ type ListRequest struct {
 	For string
 	// Full fills each returned row's Body.
 	Full bool
+	// Facts keeps the items whose derived facts pass every one of these filters.
+	Facts []views.FactFilter
+	// Derive names more derived facts to give each row, beside those that the filters name.
+	Derive []string
+}
+
+// factNames are the derived facts that a request reads: those its filters name, then those it asks to give.
+func (q ListRequest) factNames() []string {
+	var names []string
+	for _, f := range q.Facts {
+		names = append(names, f.Name)
+	}
+	return slices.Compact(append(names, q.Derive...))
 }
 
 func (q ListRequest) validate(e *Engine) error {
+	if err := checkFacts(q.Facts, q.Derive); err != nil {
+		return err
+	}
 	if q.Unplanned && q.Checkpoint != "" {
 		return usageErr("--unplanned and --checkpoint cannot go together")
 	}
@@ -95,6 +111,9 @@ func (e *Engine) list(x *index.Index, q ListRequest, dir string) ([]Row, error) 
 		return nil, err
 	}
 	if rows, err = e.filterListRows(x, rows, q, dir); err != nil {
+		return nil, err
+	}
+	if rows, err = e.filterFacts(x, rows, q.Facts, q.factNames()); err != nil {
 		return nil, err
 	}
 	if q.Full {

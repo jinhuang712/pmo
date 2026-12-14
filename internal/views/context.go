@@ -1,6 +1,7 @@
 package views
 
 import (
+	"cmp"
 	"slices"
 
 	"github.com/jinhuang712/pmo/internal/index"
@@ -179,7 +180,23 @@ func (b contextBuilder) decisions() []ContextGuide {
 			out = append(out, ContextGuide{ContextItem: b.item(d), Via: at})
 		}
 	}
-	return out
+	return currentFirst(out)
+}
+
+// replacedRank orders a guide that another replaces after one that no other does.
+func replacedRank(g ContextGuide) int {
+	if g.Replaced != nil {
+		return 1
+	}
+	return 0
+}
+
+// currentFirst puts the guides that no other replaces before those that another does, each in its order.
+func currentFirst(gs []ContextGuide) []ContextGuide {
+	slices.SortStableFunc(gs, func(a, b ContextGuide) int {
+		return cmp.Compare(replacedRank(a), replacedRank(b))
+	})
+	return gs
 }
 
 // scopes gives the scopes of the item, or of the nearest item above it that names any.
@@ -196,7 +213,7 @@ func (b contextBuilder) scopes() []string {
 // ones first; it counts the rules for all work, and the scoped ones it could not match for want of a scope.
 func (b contextBuilder) rules() ([]ContextGuide, int, int) {
 	scopes, module := b.scopes(), b.r.byID[b.id].Module
-	var out, replaced []ContextGuide
+	out := []ContextGuide{}
 	forAll, unread := 0, 0
 	for _, row := range b.rows {
 		if k, ok := b.r.p.Kind(row.Kind); !ok || !k.Rule {
@@ -209,13 +226,11 @@ func (b contextBuilder) rules() ([]ContextGuide, int, int) {
 			unread++
 		case via == "" && len(row.Scopes) == 0 && row.Module == "" && !gone:
 			forAll++
-		case via != "" && gone:
-			replaced = append(replaced, ContextGuide{ContextItem: b.item(row.ID), Via: via})
 		case via != "":
 			out = append(out, ContextGuide{ContextItem: b.item(row.ID), Via: via})
 		}
 	}
-	return append(nonNil(out), replaced...), forAll, unread
+	return currentFirst(out), forAll, unread
 }
 
 // ruleVia says how a rule covers an item: the first of its scopes that overlaps the item's, or its module, or "".

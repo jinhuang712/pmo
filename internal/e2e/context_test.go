@@ -21,6 +21,11 @@ plan export --in c1
 add task "Write the file" --id write --in export --status building --note "the old writer must keep working until c1 closes"
 add task "Write the file" --id write-2
 add decision "Keep files on disk" --id keep-files
+add decision "Old records" --id old-records
+link old-records shapes write
+add decision "Write whole records" --id whole-records
+link whole-records shapes write
+link whole-records replaces old-records
 add decision "Keep data in memory" --id keep-memory
 link keep-memory replaces keep-files
 link keep-files shapes export
@@ -67,6 +72,8 @@ func TestTheFirstReadOfAnItemSaysWhatBindsIt(t *testing.T) {
   work:
     c1  checkpoint  ⬜ agreed  First stop  phase planning  through export
   decisions:
+    whole-records  decision  Write whole records  shapes write
+    old-records  decision  Old records  replaced by whole-records  shapes write
     keep-files  decision  Keep files on disk  replaced by keep-memory  shapes export
   rules:
     memory-only  design  Use memory only  scope internal/export

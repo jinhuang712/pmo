@@ -127,6 +127,9 @@ type command struct {
 	// keys are the top-level keys that the JSON result of the command can have, which --select accepts: the union of
 	// those of each shape the result takes. A command whose result is no object, nor an array of objects, has none.
 	keys []string
+	// guide is what help says besides the flags: what the command prints, its examples, its own exit codes and what to
+	// read next.
+	guide guide
 }
 
 func (c command) withDetail(d string) command {
@@ -146,6 +149,9 @@ func init() {
 	commands = append(commands, mutationCommands()...)
 	commands = append(commands, queryCommands()...)
 	commands = append(commands, adminCommands()...)
+	for i := range commands {
+		commands[i].guide = guides[commands[i].name]
+	}
 }
 
 func mutationCommands() []command {

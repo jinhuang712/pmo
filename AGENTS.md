@@ -23,7 +23,7 @@ Every file in this table is written by pmo from `project.pmo`. The plan is writt
 ## Rules
 
 - **Read every design rule in full before you start, with `pmo tree design --full`, page by page as its last line says.** A rule holds for all work, and one that was not read is broken without anyone knowing. `pmo tree design` gives the titles alone, and `pmo show <id>` the text of one when you need it again.
-- **Ask pmo, and do not read the store.** `pmo tree`, `pmo list` and `pmo show <id>` answer in a few lines. `project.pmo` grows with the project, and reading it costs what the old docs cost. Start with `pmo help`.
+- **Ask pmo, and do not read the store.** `pmo tree`, `pmo list` and `pmo show <id>` answer in a few lines. `project.pmo` grows with the project, and reading it costs what the old docs cost. Start with `pmo help`, and at any command or word you are unsure of, ask `pmo <command> --help` or `pmo <word> --help` before you guess.
 - **Run `pmo` yourself, and never hand a command to a person.** A person reads the dashboard and talks to an agent, so tell them what came of the command.
 - **Change items and docs with the `pmo` command only.** An edit to `project.pmo` by hand can break the order that makes merges clean, and an edit to a generated doc is lost at the next write.
 - **Speak to people in plain language — hide internal IDs, numbers, CLI commands and `project.pmo`.** Refer to items by plain titles and refer to the store simply as "pmo" (e.g. "want me to add this to pmo?"). Use stable IDs (never transient tree numbers) only inside your own commands, commit messages and store links.
@@ -51,4 +51,4 @@ pmo render --check
 
 All seven must pass before work lands. The third runs the end-to-end tests again with every store packed, and `PMO_BENCH_REPO`, the path of a repository with a large store, adds the measures of speed and size. `go install ./cmd/pmo` puts the program on the `PATH`, and `pmo init` once per clone lets git merge the store with pmo. A release is made with `scripts/release.sh <version>`, which commits and tags it here and runs the seven checks and the race run in a clone that stands on the tag, as CI does, before anything is pushed; `--dry-run` tries it in a scratch clone. The release must be in the store as `v<x>` with dots as dashes, and the review of the docs linked to it as met, since a person or an agent does that review.
 
-<!-- pmo-doc: 0.1.14 -->
+<!-- pmo-doc: 0.1.17 -->

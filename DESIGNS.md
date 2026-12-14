@@ -272,7 +272,7 @@ Checkpoints stay one level (*Checkpoints have one level*), and an item is delive
 **Relates** (2):
 
 - ✅ plan moves an item out of the other checkpoints of its module only
-- ⬜ Account for work once in a chosen scope
+- ✅ Account for work once in a chosen scope
 
 ---
 
@@ -432,4 +432,4 @@ Use real questions as tests. Combine the underlying rules in the engine and keep
 - Priority records a choice and ranking explains a comparison
 - Agent questions test the shared model
 
-<!-- pmo-doc: 0.1.16 -->
+<!-- pmo-doc: 0.1.17 -->

@@ -61,6 +61,9 @@ func (c *call) helpText() string {
 	}
 	var out strings.Builder
 	fmt.Fprintf(&out, "%s\n\n%s\nrisk: %s\n\n", strings.TrimSpace("usage: pmo "+c.name+" "+cmd.args), cmd.help, cmd.risk)
+	if cmd.guide.args != "" {
+		fmt.Fprintf(&out, "arguments: %s\n\n", cmd.guide.args)
+	}
 	if cmd.detail != "" {
 		fmt.Fprintf(&out, "%s\n\n", cmd.detail)
 	}
@@ -74,6 +77,7 @@ func (c *call) helpText() string {
 	if len(cmd.keys) > 0 {
 		fmt.Fprintf(&out, "result keys, of all its shapes: %s\n", strings.Join(cmd.keys, ", "))
 	}
+	cmd.guide.write(&out)
 	return out.String()
 }
 
@@ -121,6 +125,14 @@ type commandInfo struct {
 	// Keys are the top-level keys that the JSON result can have, which --select accepts. A command whose result is no
 	// object, nor an array of objects, has none.
 	Keys []string `json:"keys"`
+	// Arguments says what the words after the command are, Prints what it prints as text, and Exits its exit codes
+	// beyond 0, 1 and 2.
+	Arguments string `json:"arguments,omitempty"`
+	Prints    string `json:"prints,omitempty"`
+	Exits     string `json:"exits,omitempty"`
+	// Examples run as written on a project once their placeholders are filled, and See names what to read next.
+	Examples []exampleInfo `json:"examples"`
+	See      []string      `json:"see"`
 }
 
 // describe asks the command what it takes, as a person does with --help, and so reads the flags that it really has.
@@ -133,7 +145,9 @@ func (a *app) describe(cmd command) (commandInfo, string, error) {
 	info := commandInfo{
 		Name: cmd.name, Args: cmd.args, Help: cmd.help, Detail: cmd.detail,
 		Group: cmd.group.key, Risk: string(cmd.risk), Flags: []flagInfo{}, Keys: nonNil(cmd.keys),
+		Arguments: cmd.guide.args, Prints: cmd.guide.prints, Exits: cmd.guide.exits,
 	}
+	info.Examples, info.See = cmd.guide.info()
 	asked.c.visitOffered(func(f *flag.Flag) {
 		dash := "--"
 		if len(f.Name) == 1 {

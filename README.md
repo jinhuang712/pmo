@@ -107,7 +107,7 @@ $ pmo dashboard
 Some output is cut short here. `pmo init` also says what it set up in git, `pmo summary` says more, and `pmo dashboard` prints the path of `pmo.html`.
 
 - A doc names an item as `[[id]]`, and pmo writes its title there. A new title reaches every doc in the same command.
-- `pmo help` lists every command, and [CLI.md](CLI.md) says what each one prints. `pmo help terms` lists the words of a project, such as feature, issue, note and blocker, and `pmo help <word>` says what one means and what it is not.
+- `pmo help` lists every command, and `pmo <command> --help` says what one takes and prints, with examples that run as written; [CLI.md](CLI.md) holds the whole contract. `pmo help terms` lists the words of a project, such as feature, issue, note and blocker, and `pmo help <word>` says what one means and what it is not.
 
 <a id="readme-install"></a>
 ## Install

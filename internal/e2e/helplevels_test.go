@@ -93,6 +93,19 @@ func TestHelpChangesNothingWhereAWordWaitsForAValue(t *testing.T) {
 			t.Errorf("pmo %v: %+v", args, r)
 		}
 	}
+	// help before a command reads the word asked about and leaves out the rest of the line, which it never runs
+	for _, args := range [][]string{{"--help", "set", "ff", "title=x"}, {"-C", "--help", "set", "ff", "title=x"}, {"-h", "plan", "ff", "--in", "cc"}} {
+		want := "usage: pmo " + args[slices.IndexFunc(args, func(a string) bool { return a == "set" || a == "plan" })]
+		if r := p.pmo(args...); r.code != 0 || !strings.HasPrefix(r.out, want) {
+			t.Errorf("pmo %v: %+v", args, r)
+		}
+	}
+	if r := p.pmo("feature", "x", "--help"); r.code != 0 || !strings.HasPrefix(r.out, "feature  (") {
+		t.Errorf("pmo feature x --help: %+v", r)
+	}
+	if r := p.pmo("--help", "--json", "plan", "ff"); r.code != 0 || !strings.HasPrefix(r.out, `{"name":"plan"`) {
+		t.Errorf("pmo --help --json plan ff: %+v", r)
+	}
 	if p.pmoOK("text") != before {
 		t.Error("asking for help changed the store")
 	}

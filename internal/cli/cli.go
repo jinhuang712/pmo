@@ -353,7 +353,7 @@ func (a *app) dispatch(args []string) error {
 func (a *app) unknownCommand(name string, rest []string) error {
 	if _, _, ok := a.p.TermOf(name); ok {
 		if slices.ContainsFunc(rest, isHelpArg) {
-			return a.help(append([]string{name}, slices.DeleteFunc(slices.Clone(rest), isHelpArg)...))
+			return a.help(append([]string{name}, helpFlags(rest)...))
 		}
 		return usageErr("unknown command %q; %s is a term of the project, and `pmo %s --help` says what it means", name, name, name)
 	}
@@ -367,15 +367,34 @@ func keepsPage(name string) bool { return !strings.HasPrefix(name, "merge-") }
 // leadValueFlags are the flags before a command that take a value.
 var leadValueFlags = []string{"-C", "--C", "--select", "-select"}
 
+// helpWords keeps, of the words after a request for help, what help reads: the first word that is no flag, which names
+// the command or the word asked about, and the flags of the output. A request for help is never an error, so the rest
+// of the line, such as the arguments of the command, is left out.
+func helpWords(words []string) []string {
+	out := helpFlags(words)
+	if at := slices.IndexFunc(words, func(w string) bool { return !strings.HasPrefix(w, "-") }); at >= 0 {
+		out = append([]string{words[at]}, out...)
+	}
+	return out
+}
+
+// helpFlags keeps the flags of the output among the words of a line that asks for help.
+func helpFlags(words []string) []string {
+	return slices.DeleteFunc(slices.Clone(words), func(w string) bool { return !slices.Contains(outputFlags, w) })
+}
+
+// outputFlags are the flags that say how help prints.
+var outputFlags = []string{"--json", "-json", "--no-ids", "-no-ids"}
+
 // leadCommand reports whether the word at i, before a command, names the command on its own: a request for help, or
 // the version flag of other tools, which has one meaning. It gives the command and the words it reads then. A flag
 // that waits for a value and is followed by --help has none, so it is left out.
 func leadCommand(args []string, i int, lead []string) (string, []string, bool) {
 	switch a := args[i]; {
 	case isHelpArg(a):
-		return "help", append(lead, args[i+1:]...), true
+		return "help", append(lead, helpWords(args[i+1:])...), true
 	case slices.Contains(leadValueFlags, a) && i+1 < len(args) && isHelpArg(args[i+1]):
-		return "help", append(lead, args[i+2:]...), true
+		return "help", append(lead, helpWords(args[i+2:])...), true
 	case a == "-v" || a == "--version":
 		return "version", append(lead, args[i+1:]...), true
 	}

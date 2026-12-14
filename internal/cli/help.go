@@ -165,12 +165,16 @@ func (c *call) helpOverview() error {
 
 // helpWord answers `pmo help <word>` for a word that names no command: the term of that name, or a usage error.
 func (c *call) helpWord(word string) error {
-	t, ok := c.p.Term(word)
+	_, _, ok := c.p.TermOf(word)
 	switch {
 	case !ok:
 		return usageErr("unknown command %q; run `pmo help`, or `pmo help terms` for the words of a project", word)
 	case c.json:
-		return c.printJSON(infoOfTerm(c.p, t))
+		found, err := c.findTerms([]string{word})
+		if err != nil {
+			return err
+		}
+		return c.printJSON(found[0])
 	}
 	return c.helpTerms([]string{word})
 }

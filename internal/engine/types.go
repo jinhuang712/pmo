@@ -15,6 +15,9 @@ const ValueResult = preset.ValueResult
 // TermGroups are the parts of the vocabulary, in the order help lists them.
 var TermGroups = preset.TermGroups
 
+// Recorded is the fact of a term that someone wrote, as against one that pmo works out or a person weighs.
+const Recorded = preset.Recorded
+
 // The values that the engine gives back are those of the packages below it. They are named here, so that a
 // caller needs no package but this one.
 type (

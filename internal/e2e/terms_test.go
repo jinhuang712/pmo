@@ -65,12 +65,32 @@ func TestHelpTermsReadsFromTheProjectDown(t *testing.T) {
 		t.Errorf("list:\n%s", list)
 	}
 	card := p.pmoOK("help", "note")
-	for _, want := range []string{"note  (recorded: the field note of one item)", "  not: ", "  cli: pmo set <id> note=<text>", "  stored: note: "} {
+	for _, want := range []string{"note  (recorded: the field note of one item)", "  not: ", "  cli: pmo set <id> note=<text>", "  stored, e.g.: note: "} {
 		if !strings.Contains(card, want) {
 			t.Errorf("card lacks %q:\n%s", want, card)
 		}
 	}
+	if value := p.pmoOK("help", "verified"); !strings.HasPrefix(value, "verified is a value of status:\nstatus  (") || !strings.Contains(value, "verified: proven (closed)") {
+		t.Errorf("a value shows the card of its field with the rules:\n%s", value)
+	}
+	if blocks := p.pmoOK("help", "blocked-by", "--json"); !strings.Contains(blocks, `"value_of":"link","word":"blocked-by"`) {
+		t.Errorf("the inverse of a link type leads to the link: %s", blocks)
+	}
 	if r := p.pmo("help", "terms", "nothing-such"); r.code != 2 || !strings.Contains(r.err, `no term "nothing-such"`) {
 		t.Errorf("exit %d\n%s", r.code, r.err)
+	}
+}
+
+// Help says what the exit codes mean, since an agent that meets a 4 takes it for an error otherwise.
+func TestHelpSaysTheExitCodes(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	if over := p.pmoOK("help"); !strings.Contains(over, "exit codes: 0 done, 1 failed, 2 called wrongly, 4 a report found something") {
+		t.Errorf("overview:\n%s", over)
+	}
+	for _, cmd := range []string{"check", "render"} {
+		if h := p.pmoOK("help", cmd); !strings.Contains(h, "exits 4") || !strings.Contains(h, "a report, not an error") {
+			t.Errorf("help %s:\n%s", cmd, h)
+		}
 	}
 }

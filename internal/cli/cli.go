@@ -158,7 +158,8 @@ func mutationCommands() []command {
 		changing(changeWrite, "plan", "<id>...", "put work in a checkpoint, at its place in the order", planWork),
 		changing(changeWrite, "link", "<id> <type> <id>", "add a relation with an optional result, trigger or step", planLink).withDetail(
 			"Forms: pmo link " + linkArgs + "\n" +
-				"Use result= on must-pass, trigger= on leads-to, or step= on covers and delivers in format 2. An empty value clears it."),
+				"Use result= on must-pass, trigger= on leads-to, or step= on covers and delivers in format 2. An empty value clears it.\n" +
+				"pmo help terms link lists every type, the kinds it joins and how it reads back."),
 		changing(changeWrite, "unlink", "<id> <type> <id>", "remove a relation", planUnlink),
 		changing(changeDestroy, "merge", "<from> --into <to>", "merge one item into another", planMerge),
 		changing(changeWrite, "tag", "<id> <tag>...", "add, rename, or merge tags", planTag).withDetail(
@@ -204,10 +205,12 @@ func queryCommands() []command {
 func adminCommands() []command {
 	return []command{
 		plain(pagesWrite, "dashboard", "", "write one page that shows the project", (*call).dashboard),
-		plain(pagesWrite, "render", "", "write every doc of the project", (*call).render),
+		plain(pagesWrite, "render", "", "write every doc of the project", (*call).render).withDetail(
+			"With --check it writes nothing and exits 4 when a doc is out of date: a report, not an error."),
 		plain(pagesWrite, "docs", "", "list the docs and the Markdown files outside pmo, and choose which are written", (*call).docs),
 		plain(pagesWrite, "uiux", "", "show or change design bases and the prototype directory", (*call).uiux),
-		plain(storeRead, "check", "[<id>...]", "list the problems in the store, and remind; with IDs, list what stands between each item and done", (*call).check),
+		plain(storeRead, "check", "[<id>...]", "list the problems in the store, and remind; with IDs, list what stands between each item and done", (*call).check).withDetail(
+			"It exits 4 when it finds a problem, or something between an item and done: a report, not an error."),
 		plain(storeRead, "conflicts", "", "list what both sides changed in an unmerged store", (*call).conflicts),
 		plain(storeDestroy, "upgrade", "", "change the store to the newest format, packed", (*call).upgrade),
 		plain(storeRead, "text", "[<file>]", "print the store, or a store file, in text form", (*call).text),
@@ -364,6 +367,7 @@ func (a *app) usage(w io.Writer) {
 	}
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "git runs merge-file, merge-doc and merge-attrs; `pmo init` sets them up")
+	fmt.Fprintln(w, "exit codes: 0 done, 1 failed, 2 called wrongly, 4 a report found something (check, render --check)")
 	fmt.Fprintln(w, "`pmo help --json` lists every command with its flags and risk, and the preset")
 	fmt.Fprintln(w, "`pmo help <command>` lists the flags of a command")
 	fmt.Fprintln(w, "`pmo help terms` lists the words of a project, and `pmo help terms <term>` says what one means")

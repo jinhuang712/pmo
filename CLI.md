@@ -67,7 +67,7 @@ Status: ✅ built · ⬜ planned.
 | `2` | called wrongly: an unknown command or flag, a missing argument, an input over its limit |
 | `4` | `check` found a problem, or `render --check` found a doc out of date |
 
-Code `4` is a report and not an error: it is the same with `--json`, and what was found is on stdout. `--help` is not an error either.
+Code `4` is a report and not an error: it is the same with `--json`, and what was found is on stdout. `--help` is not an error either. `pmo help` says the codes in one line, and `pmo help check` and `pmo help render` say code `4`.
 
 Without `--json`, a failure that exits `1` or `2` also ends stdout with one line that says it failed and why, since an agent often throws stderr away: in the sessions of a real project, 41 of 85 calls of pmo sent stderr to `/dev/null`, and with it the error.
 
@@ -860,7 +860,7 @@ Called by git, never by a person. Merges `.gitattributes` and writes the result 
 
 Prints the commands in four groups, each under a heading, in this order: `change the store`, `read`, `write pages and docs` and `look after the store`. One line says each command, and the git merge drivers (`merge-file`, `merge-doc`, `merge-attrs`) are left out of the list, since git runs them and `pmo init` sets them up. They still work, and `pmo help merge-file` still answers. With a command, it prints what that command does, its risk on a line of its own (`risk: <level>`), and every flag it takes, so a project needs no copy of this file. `--help` and `-h` after a command do the same, and nothing is changed. A line of a `batch` cannot ask. `help` needs no store.
 
-`pmo help terms` lists the words of a project, by group from the project down to one field, each with what it means. `pmo help terms <term>...` prints each named term in full: how pmo knows it (`recorded`, `derived` or `judgement`) and where, what it means, what it is not, the commands that work on it most, the rules the preset keeps on it (where a kind may sit, what each type of link joins and how it reads back), and how the store keeps it. `pmo help <word>`, for a word that names no command, prints the term of that name. A word that is neither is a usage error that names `pmo help terms`.
+`pmo help terms` lists the words of a project, by group from the project down to one field, each with what it means. `pmo help terms <term>...` prints each named term in full: how pmo knows it (`recorded`, `derived` or `judgement`) and where, what it means, what it is not, the commands that work on it most, the rules the preset keeps on it (where a kind may sit, what each type of link joins and how it reads back, the values a field takes), and how the store keeps it: an example for a recorded term, and what pmo reads it from for the others. A value, such as `verified`, `must-have` or `blocked-by`, prints the term it is a value of, under a line that says so. `pmo help <word>`, for a word that names no command, prints the term of that word. A word that is neither is a usage error that names `pmo help terms`.
 
 The risk of a command says how far it can reach, so a harness can decide what to allow. A command whose flags decide has the highest level that it can reach.
 
@@ -875,7 +875,7 @@ With `--json`, `pmo help` prints one object, `{"commands":[...],"preset":{...},"
 
 A command object has `name`, `args`, `help`, `group` (`change`, `read`, `pages` or `store`), `risk`, `flags` and, for a command with forms to explain, `detail`. Each flag is `{"name","value","usage"}`: `name` is as it is typed (`--before`, `-q`), `value` is true when a value follows it, and `usage` is its line of help. The flags are those of `pmo help <command>`, the ones every command takes included.
 
-A term object has `name`, `group`, `fact`, `source`, `means`, `not`, `commands` and `stored`, and `rules` where the preset keeps a rule on the term.
+A term object has `name`, `group`, `fact`, `source`, `means`, `not`, `commands` and `stored`, and `rules` where the preset keeps a rule on the term. A term found by one of its values also has `value_of`, the name of the term, and `word`, the value asked for.
 
 The preset object is the preset that every change is checked with. Fields that are empty are left out.
 

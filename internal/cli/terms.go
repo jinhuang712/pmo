@@ -17,8 +17,12 @@ type termInfo struct {
 	Not      string   `json:"not"`
 	Commands []string `json:"commands"`
 	Stored   string   `json:"stored"`
-	// Rules are what the preset says of the term: where a kind may sit, or what each type of link joins.
+	// Rules are what the preset keeps on the term: where a kind may sit, what each type of link joins, the values of a field.
 	Rules []string `json:"rules,omitempty"`
+	// ValueOf is set when the word asked for is a value of the term, such as verified of status.
+	ValueOf string `json:"value_of,omitempty"`
+	// Word is the word asked for, when it is a value rather than the name of the term.
+	Word string `json:"word,omitempty"`
 }
 
 func infoOfTerm(p *engine.Preset, t engine.Term) termInfo {
@@ -28,24 +32,8 @@ func infoOfTerm(p *engine.Preset, t engine.Term) termInfo {
 	}
 	return termInfo{
 		Name: t.Name, Group: t.Group, Fact: string(t.Fact), Source: t.Source, Means: t.Means, Not: t.Not,
-		Commands: commands, Stored: t.Stored, Rules: rulesOfTerm(p, t.Name),
+		Commands: commands, Stored: t.Stored, Rules: p.TermRules(t.Name),
 	}
-}
-
-// rulesOfTerm says what the preset rules of a term: where an item of a kind may sit, or what each type of link joins.
-// It is read from the preset each time, so a card never says a rule the program does not keep.
-func rulesOfTerm(p *engine.Preset, name string) []string {
-	if k, ok := p.Kind(name); ok {
-		return []string{k.SitRule()}
-	}
-	if name != "link" {
-		return nil
-	}
-	out := make([]string, len(p.LinkTypes))
-	for i, l := range p.LinkTypes {
-		out[i] = l.Rule()
-	}
-	return out
 }
 
 // termInfos are the terms of the preset in the order of the preset.
@@ -66,13 +54,9 @@ func (c *call) helpTerms(names []string) error {
 		c.printf("%s", termList(c.p))
 		return nil
 	}
-	found := make([]termInfo, 0, len(names))
-	for _, n := range names {
-		t, ok := c.p.Term(n)
-		if !ok {
-			return usageErr("no term %q; `pmo help terms` lists the terms", n)
-		}
-		found = append(found, infoOfTerm(c.p, t))
+	found, err := c.findTerms(names)
+	if err != nil {
+		return err
 	}
 	if c.json {
 		return c.printJSON(found)
@@ -83,6 +67,23 @@ func (c *call) helpTerms(names []string) error {
 	}
 	c.printf("%s", strings.Join(texts, "\n"))
 	return nil
+}
+
+// findTerms finds the term each word names, by its name or as one of its values.
+func (c *call) findTerms(words []string) ([]termInfo, error) {
+	found := make([]termInfo, 0, len(words))
+	for _, w := range words {
+		t, of, ok := c.p.TermOf(w)
+		if !ok {
+			return nil, usageErr("no term %q; `pmo help terms` lists the terms", w)
+		}
+		info := infoOfTerm(c.p, t)
+		if of != "" {
+			info.ValueOf, info.Word = of, w
+		}
+		found = append(found, info)
+	}
+	return found, nil
 }
 
 // termList is every term with what it means, one a line, under its group, from the project down to one field.
@@ -112,6 +113,9 @@ func termList(p *engine.Preset) string {
 // termText is one term in full.
 func termText(t termInfo) string {
 	var out strings.Builder
+	if t.ValueOf != "" {
+		fmt.Fprintf(&out, "%s is a value of %s:\n", t.Word, t.ValueOf)
+	}
 	fmt.Fprintf(&out, "%s  (%s: %s)\n  %s\n  not: %s\n", t.Name, t.Fact, t.Source, t.Means, t.Not)
 	for i, cmd := range t.Commands {
 		label := "      "
@@ -127,10 +131,15 @@ func termText(t termInfo) string {
 		}
 		fmt.Fprintf(&out, "%s %s\n", label, rule)
 	}
+	// A recorded fact is shown by an example of how the store keeps it; a fact that pmo works out is kept nowhere.
+	stored := "  stored:"
+	if t.Fact == string(engine.Recorded) {
+		stored = "  stored, e.g.:"
+	}
 	for i, line := range strings.Split(t.Stored, "\n") {
-		label := "  stored:"
+		label := stored
 		if i > 0 {
-			label = "         "
+			label = strings.Repeat(" ", len(stored))
 		}
 		fmt.Fprintf(&out, "%s %s\n", label, line)
 	}

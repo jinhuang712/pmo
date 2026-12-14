@@ -142,7 +142,7 @@ const remindMultiDelivered = "delivered by more than one checkpoint"
 // others names, for a reminder, the other items that the reminder of an item is about, so that a reader can settle
 // it without asking for each: the checkpoints that deliver an item twice.
 func (r *road) others() map[string]func(index.Row) []string {
-	return map[string]func(index.Row) []string{remindMultiDelivered: r.deliverers}
+	return map[string]func(index.Row) []string{remindMultiDelivered: r.deliverers, remindReference: r.references}
 }
 
 // files is what the reminders about files look at: the folder of the store, the bodies, the file that each item is
@@ -343,6 +343,7 @@ func (r *road) rules(rows []index.Row, f files, was past) []rule {
 		{"an eval has a result and no proof", func(row index.Row) bool { return row.Result != "" && row.Proof == "" }},
 		{"a feature is agreed and no checkpoint delivers it", r.offRoad(rows)},
 		{remindMultiDelivered, r.multiDelivered},
+		{remindReference, func(row index.Row) bool { return len(r.references(row)) > 0 }},
 		{"a feature is being built and its screen has no picked option", r.unpicked},
 		{"halted with no open blocker", func(row index.Row) bool { return row.Status == stageHalted && !r.blocked(row.ID) }},
 		{"scope names a path that was not found", func(row index.Row) bool { return len(row.Scopes) > 0 && fileGone(f.dir, row.Scopes) }},

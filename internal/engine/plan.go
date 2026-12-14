@@ -38,6 +38,9 @@ func (wp Plan) apply(s *session, m *store.Model, x *index.Index) (outcome, error
 	if err != nil {
 		return nil, err
 	}
+	for _, id := range ids {
+		s.linked = append(s.linked, Reference{From: checkpoint, Type: s.e.p.DeliveryLink, To: id})
+	}
 	return func(after *index.Index) (any, error) { return showWork(after, checkpoint, ids) }, nil
 }
 

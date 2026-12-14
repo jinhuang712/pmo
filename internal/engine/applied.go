@@ -20,6 +20,8 @@ type Applied struct {
 	// Unplanned holds the items the run added that no checkpoint delivers, directly or through an item above them, by
 	// the rule of pmo list --unplanned, as the store stands when the run ends. It is filled only when a checkpoint is open.
 	Unplanned map[string]bool
+	// References are the links that the run made that ask for an item to be done that is never done.
+	References []Reference
 	// UnmetEvals maps item/checkpoint IDs transitioned to claimed/verified in this run to their unmet must-pass eval count.
 	UnmetEvals map[string]int
 	// UnmetTasksets maps item/checkpoint IDs transitioned to claimed/verified in this run to their unpassed taskset IDs.

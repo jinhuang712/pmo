@@ -104,11 +104,12 @@ func (r *road) workRow(checkpoint, id string) index.Row {
 	return row
 }
 
-// owed lists what a checkpoint still has to deliver or has delivered. An item that was put away is not owed.
+// owed lists what a checkpoint still has to deliver or has delivered. An item that was put away is not owed, and
+// neither is one that is never done, such as a decision: the link to it is a reference.
 func (r *road) owed(id string) []index.Row {
 	var out []index.Row
 	for _, dst := range r.out[id] {
-		if row, ok := r.byID[dst]; ok && !r.p.IsAway(row.Status) {
+		if row, ok := r.byID[dst]; ok && !r.p.IsAway(row.Status) && r.completes(row) {
 			out = append(out, r.workRow(id, dst))
 		}
 	}
@@ -118,7 +119,7 @@ func (r *road) owed(id string) []index.Row {
 func (r *road) proven(rows []index.Row) int {
 	n := 0
 	for _, row := range rows {
-		if row.Status == r.p.DoneStatus {
+		if r.isDone(row) {
 			n++
 		}
 	}
@@ -134,8 +135,10 @@ func (r *road) reached(row index.Row, stage string) bool {
 	return r.p.StageIndex(at) >= r.p.StageIndex(stage)
 }
 
+// blocked reports whether something still holds an item back. A blocker that is never done, such as a design rule,
+// holds nothing back: the link from it is a reference.
 func (r *road) blocked(id string) bool {
-	return slices.ContainsFunc(r.stop[id], func(src string) bool { return !r.p.IsClosed(r.byID[src].Status) })
+	return slices.ContainsFunc(r.stop[id], r.holds)
 }
 
 // heldUp lists the open items that an item blocks.
@@ -340,8 +343,9 @@ func (r *road) shipped(id string) bool {
 // phase reads the phase of a checkpoint from its work.
 func (r *road) phase(cp index.Row) string {
 	owed := r.owed(cp.ID)
-	started := func(row index.Row) bool { return r.reached(row, stageStarted) }
-	unclaimed := func(row index.Row) bool { return row.Kind != kindTask && !r.reached(row, stageClaimed) }
+	staged := func(row index.Row) bool { k, ok := r.p.Kind(row.Kind); return !ok || k.Status }
+	started := func(row index.Row) bool { return staged(row) && r.reached(row, stageStarted) }
+	unclaimed := func(row index.Row) bool { return staged(row) && row.Kind != kindTask && !r.reached(row, stageClaimed) }
 	switch {
 	case r.shipped(cp.ID):
 		return PhaseDelivered

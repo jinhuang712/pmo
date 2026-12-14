@@ -21,6 +21,7 @@ const (
 	hintDecision
 	hintScreen
 	hintLinkFormat
+	hintReference
 )
 
 const (
@@ -94,6 +95,8 @@ type hintContext struct {
 	resultNeedsUpgrade map[string][]string
 	// unplanned are the added items that no checkpoint delivers, directly or through an item above them.
 	unplanned map[string]bool
+	// references are the links that the run made that ask for an item to be done that is never done.
+	references []engine.Reference
 }
 
 // contextOf is what the hints of a run read from what it did.
@@ -108,6 +111,7 @@ func contextOf(applied engine.Applied) hintContext {
 		upgrade:            applied.Format > 0 && applied.Format < engine.FormatVersion,
 		resultNeedsUpgrade: applied.ResultNeedsUpgrade,
 		unplanned:          applied.Unplanned,
+		references:         applied.References,
 	}
 }
 
@@ -172,7 +176,40 @@ func stepHint(p *engine.Preset, ch engine.Change, res any, ctx hintContext) (hin
 	case engine.Set:
 		return setStepHint(p, c, res, ctx)
 	case engine.Link:
-		return linkStepHint(c, ctx)
+		if h, ok := linkStepHint(c, ctx); ok {
+			return h, true
+		}
+		if l, ok := res.(engine.Linked); ok {
+			return referenceHint(ctx, l.From, l.Type, l.To)
+		}
+	case engine.Plan:
+		return planStepHint(p, res, ctx)
+	}
+	return hintEntry{}, false
+}
+
+// planStepHint says, of work that a plan put in a checkpoint, when an item of it is never done.
+func planStepHint(p *engine.Preset, res any, ctx hintContext) (hintEntry, bool) {
+	pl, ok := res.(engine.Planned)
+	if !ok {
+		return hintEntry{}, false
+	}
+	for _, r := range pl.Rows {
+		if h, ok := referenceHint(ctx, pl.Checkpoint, p.DeliveryLink, r.ID); ok {
+			return h, true
+		}
+	}
+	return hintEntry{}, false
+}
+
+// referenceHint says, of a link that a step made and that asks for an item to be done that is never done, that the
+// link holds nothing back, and how to ask for the work that leads to that item instead.
+func referenceHint(ctx hintContext, from, typ, to string) (hintEntry, bool) {
+	for _, ref := range ctx.references {
+		if ref.From == from && ref.Type == typ && ref.To == to {
+			return hintEntry{kind: hintReference, text: fmt.Sprintf("%s is never done, so %s %s %s holds nothing back and nothing waits for it: "+
+				"plan the work that leads to it, such as an issue of class discussion for a decision, and ask for an eval or a taskset with must-pass", ref.Never, from, typ, to)}, true
+		}
 	}
 	return hintEntry{}, false
 }

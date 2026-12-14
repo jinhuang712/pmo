@@ -62,7 +62,7 @@ func (r *road) unplannedSet(rows []index.Row) map[string]bool {
 // Where the first has no place in an order, nobody has said what comes next.
 func (r *road) next(checkpoint string) *OpenItem {
 	for _, row := range r.owed(checkpoint) {
-		if r.p.IsClosed(row.Status) || r.p.IsSide(row.Status) || r.blocked(row.ID) {
+		if !r.actionable(row) || r.blocked(row.ID) {
 			continue
 		}
 		if row.Step == "" {
@@ -82,7 +82,7 @@ func (r *road) unordered(checkpoint string) int {
 	}
 	n := 0
 	for _, row := range r.owed(checkpoint) {
-		if !r.p.IsClosed(row.Status) && !r.p.IsSide(row.Status) && !r.blocked(row.ID) && row.Step == "" {
+		if r.actionable(row) && !r.blocked(row.ID) && row.Step == "" {
 			n++
 		}
 	}
@@ -94,7 +94,7 @@ func (r *road) unordered(checkpoint string) int {
 func (r *road) allBlocked(checkpoint string) int {
 	n := 0
 	for _, row := range r.owed(checkpoint) {
-		if r.p.IsClosed(row.Status) || r.p.IsSide(row.Status) {
+		if !r.actionable(row) {
 			continue
 		}
 		if !r.blocked(row.ID) {

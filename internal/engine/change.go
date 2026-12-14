@@ -56,6 +56,8 @@ type session struct {
 	wrote []string
 	// added are the items that the run added, whose plan the hints read once it ends.
 	added []string
+	// linked are the links that the run made, which the hints read once it ends for those that are references.
+	linked []Reference
 }
 
 // lateRefs are the items whose body names an item that no change of the batch has made yet, each with the

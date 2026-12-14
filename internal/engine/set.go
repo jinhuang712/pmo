@@ -90,6 +90,13 @@ func (s *session) finishHintMeta(after *index.Index) error {
 	if err := s.collectUnplanned(after); err != nil {
 		return err
 	}
+	if len(s.linked) > 0 {
+		refs, err := views.References(after, s.e.p, s.linked)
+		if err != nil {
+			return err
+		}
+		s.applied.References = refs
+	}
 	if len(s.checkGates) == 0 && len(s.verifiedWork) == 0 {
 		return nil
 	}

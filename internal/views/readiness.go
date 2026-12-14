@@ -63,7 +63,8 @@ func (g *GateFinder) readiness(id string, links []index.LinkRow) Readiness {
 		out.Gaps = append(out.Gaps, Gap{gap, ck.ID, ck.Title})
 	}
 	for _, src := range r.stop[id] {
-		if b := r.byID[src]; !r.p.IsClosed(b.Status) {
+		if r.holds(src) {
+			b := r.byID[src]
 			out.Gaps = append(out.Gaps, Gap{GapBlockedBy, b.ID, b.Title})
 		}
 	}
@@ -77,13 +78,14 @@ func (g *GateFinder) readiness(id string, links []index.LinkRow) Readiness {
 	return out
 }
 
-// undone lists the items, under the name of a gap, that are not done. An item that was put away is not owed.
+// undone lists the items, under the name of a gap, that are not done. An item that was put away is not owed, and
+// neither is one that is never done, such as a decision: the link to it is a reference.
 func (r *road) undone(gap string, ids []string) []Gap {
 	var out []Gap
 	seen := map[string]bool{}
 	for _, id := range ids {
 		row, ok := r.byID[id]
-		if !ok || seen[id] || row.Status == r.p.DoneStatus || r.p.IsAway(row.Status) {
+		if !ok || seen[id] || !r.completes(row) || r.isDone(row) || r.p.IsAway(row.Status) {
 			continue
 		}
 		seen[id] = true

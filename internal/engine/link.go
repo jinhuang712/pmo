@@ -44,8 +44,20 @@ func (l Link) apply(s *session, m *store.Model, x *index.Index) (outcome, error)
 	out, err := s.e.linkOrUnlink(m, x, l, opLink)
 	if err == nil {
 		s.noteResultFormat(m, x, l)
+		s.noteLinked(x, l)
 	}
 	return out, err
+}
+
+// noteLinked records a link that the run made, so that the hints can say when it is a reference.
+func (s *session) noteLinked(x *index.Index, l Link) {
+	from, err := x.Resolve(l.From)
+	if err != nil {
+		return
+	}
+	if to, err := x.Resolve(l.To); err == nil {
+		s.linked = append(s.linked, Reference{From: from, Type: l.Type, To: to})
+	}
 }
 
 // noteResultFormat records a must-pass link to a taskset in a store whose format holds no result on a link, so that

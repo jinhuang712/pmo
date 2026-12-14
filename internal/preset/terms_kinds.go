@@ -137,14 +137,14 @@ var knowledgeTerms = []Term{
 	{
 		Name: "decision", Group: "knowledge", Fact: Recorded, Source: "the kind decision, and its shapes links",
 		Means:    "a choice that shapes what the product does, with its reason and the options left out",
-		Not:      "a design, which is a rule later work must follow; a decision is the choice behind it",
+		Not:      "a design, which is a rule later work must follow; a decision is the choice behind it; nor work: it is never done, so a checkpoint that delivers it is held back by nothing, and the work of deciding is an issue of class discussion",
 		Commands: []string{"pmo add decision <title> --body @why.md", "pmo link <decision> shapes <item>"},
 		Stored:   "== agents-run-pmo\nkind: decision\ntitle: Only agents run the pmo command\nrank: i\nlink: shapes quiet-atomic-cli\n---\nThe owner said it on 2026-12-08. A person reads the dashboard and the docs, and tells an agent what should change.",
 	},
 	{
 		Name: "design", Group: "knowledge", Fact: Recorded, Source: "the kind design; a scope narrows where it applies",
 		Means:    "a rule that all later work must follow, read in full before work starts",
-		Not:      "a decision, which records one choice; a note, which binds nothing",
+		Not:      "a decision, which records one choice; a note, which binds nothing; nor work: it is never done, so a checkpoint or a release that asks for it, or an item it blocks, is held back by nothing",
 		Commands: []string{"pmo add design <title> --scope internal/cli/", "pmo tree design --full", "pmo link <new> replaces <old>"},
 		Stored:   "== quiet-atomic-cli\nkind: design\ntitle: A command does one whole thing and prints little\nrank: r\ntag: cli",
 	},

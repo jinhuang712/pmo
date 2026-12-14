@@ -157,21 +157,60 @@ func (e *Engine) removeStale(dir string, prev, named, names []string, mode syncM
 			continue
 		}
 		done[n] = true
-		file := filepath.Join(dir, filepath.FromSlash(n))
-		if !generated(file) {
-			continue
+		res, err := cleanUp(dir, n, names, mode)
+		if err != nil {
+			return nil, err
 		}
-		if mode == syncCheck {
-			out = append(out, DocResult{File: n, Action: "stale"})
-			continue
-		}
-		if err := store.RemoveIn(dir, n); err != nil {
-			return nil, writeFailure(err)
-		}
-		store.RemoveEmptyDirsIn(dir, filepath.ToSlash(filepath.Dir(n)))
-		out = append(out, DocResult{File: n, Action: "removed"})
+		out = append(out, res...)
 	}
 	return out, nil
+}
+
+// cleanUp deals with one doc that pmo wrote before and writes no more: a file that pmo did not write is left, one that
+// is a doc written now under another spelling is renamed, and any other is removed, or reported stale by a check.
+func cleanUp(dir, old string, names []string, mode syncMode) ([]DocResult, error) {
+	if !generated(filepath.Join(dir, filepath.FromSlash(old))) {
+		return nil, nil
+	}
+	if same := sameFileAs(dir, old, names); same != "" {
+		return respell(dir, old, same, mode)
+	}
+	if mode == syncCheck {
+		return []DocResult{{File: old, Action: "stale"}}, nil
+	}
+	if err := store.RemoveIn(dir, old); err != nil {
+		return nil, writeFailure(err)
+	}
+	store.RemoveEmptyDirsIn(dir, filepath.ToSlash(filepath.Dir(old)))
+	return []DocResult{{File: old, Action: "removed"}}, nil
+}
+
+// sameFileAs finds the doc that pmo writes now which is the same file on disk as the path of a doc it wrote before,
+// as manual.md and MANUAL.md are on a filesystem that ignores case. Such a file is the doc, under its old spelling, and
+// removing it would remove the doc.
+func sameFileAs(dir, old string, names []string) string {
+	was, err := os.Stat(filepath.Join(dir, filepath.FromSlash(old)))
+	if err != nil {
+		return ""
+	}
+	for _, n := range names {
+		if now, err := os.Stat(filepath.Join(dir, filepath.FromSlash(n))); err == nil && os.SameFile(was, now) {
+			return n
+		}
+	}
+	return ""
+}
+
+// respell gives a doc on disk the spelling its path has now, when only the case of a letter changed: the file is kept.
+// A check reports it as out of date, since the file on disk is still spelled the old way.
+func respell(dir, old, now string, mode syncMode) ([]DocResult, error) {
+	if mode == syncCheck {
+		return []DocResult{{File: now, Action: "out-of-date"}}, nil
+	}
+	if err := store.RenameIn(dir, old, now); err != nil {
+		return nil, writeFailure(err)
+	}
+	return []DocResult{{File: now, Action: "renamed"}}, nil
 }
 
 // headSize is how much of a file is read to tell whether pmo wrote it: the comment of a generated doc stands

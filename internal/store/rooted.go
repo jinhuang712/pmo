@@ -132,6 +132,16 @@ func RemoveIn(dir, rel string) error {
 	return outOf(dir, rel, root.Remove(filepath.FromSlash(rel)))
 }
 
+// RenameIn gives the file at from under dir the path to, through a root at dir, so that a link out of dir is refused.
+func RenameIn(dir, from, to string) error {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
+	return outOf(dir, from, root.Rename(filepath.FromSlash(from), filepath.FromSlash(to)))
+}
+
 // RemoveEmptyDirsIn removes the folder at rel under dir when it is empty, and the folders above it that it empties in turn,
 // up to dir. A folder that holds anything is left, and it is no failure.
 func RemoveEmptyDirsIn(dir, rel string) {

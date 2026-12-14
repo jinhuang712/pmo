@@ -31,6 +31,7 @@ func planWork(c *call) (*step, error) {
 	c.fs.StringVar(&wp.Before, "before", "", "put them before this item in the work of its checkpoint")
 	c.fs.StringVar(&wp.After, "after", "", "put them after this item in the work of its checkpoint")
 	c.fs.BoolVar(&wp.First, "first", false, "put them first in the work of the checkpoint")
+	changes := c.fs.Bool("changes", false, "say for each item the checkpoints it was in, the one it is in, and whether its place changed")
 	pos, err := c.parse()
 	if err != nil {
 		return nil, err
@@ -42,7 +43,27 @@ func planWork(c *call) (*step, error) {
 		return nil, err
 	}
 	wp.Refs = pos
+	if *changes {
+		return stepOf(wp, showChanges), nil
+	}
 	return stepOf(wp, showWork), nil
+}
+
+// showChanges prints, for each item that was planned, the checkpoints it was in, the one it is in, and whether its
+// place changed: <id>  <was> -> <checkpoint>  changed|unchanged  <title>, with - for no checkpoint before.
+func showChanges(p engine.Planned) (string, any) {
+	var out strings.Builder
+	for _, mv := range p.Moves {
+		was, word := "-", "unchanged"
+		if len(mv.Was) > 0 {
+			was = strings.Join(mv.Was, ",")
+		}
+		if mv.Changed {
+			word = "changed"
+		}
+		out.WriteString(engine.Cols(mv.ID, was+" -> "+mv.Checkpoint, word, mv.Title) + "\n")
+	}
+	return out.String(), p.Moves
 }
 
 // showWork prints one line for each item that was planned.

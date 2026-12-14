@@ -226,6 +226,7 @@ Puts work in a checkpoint, at its place in the order of that work. The checkpoin
 | `--in <checkpoint>` | names the checkpoint. Without it, it is the one that delivers the item to stand next to, or with `--first` the one that delivers the first item |
 | `--before <id>` · `--after <id>` | puts the items next to that one, in the order in which they are given |
 | `--first` | puts them at the start |
+| `--changes` | prints, in place of the usual lines, for each item where it was and whether its place changed, so that a caller tells a move from a plan that changed nothing without reading the store again: `<id>  <was> -> <checkpoint>  changed|unchanged  <title>`, where `<was>` names the checkpoints that delivered it before, joined by commas, or `-` for none. Its place changed when one of its checkpoints or its place in the order of one changed. With `--json` it is an array of `{"id","title","was","checkpoint","changed"}`. A preview with `--dry-run` prints what the run prints, so a caller knows a preview from the flag it gave. Without the flag the output is as it was |
 
 Without a place, an item that is new in the checkpoint goes to the work that has no order yet, which comes last and stands in tree order. One that is there already keeps its place. `pmo unlink` takes an item out of a checkpoint.
 

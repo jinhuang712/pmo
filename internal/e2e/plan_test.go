@@ -260,3 +260,29 @@ func TestShowPrintsTheStepThatALinkHolds(t *testing.T) {
 		t.Errorf("show dog --json has no %s:\n%s", want, got)
 	}
 }
+
+// plan --changes says, for each item, the checkpoints it was in, the one it is in, and whether its place changed, so
+// that a caller tells a move from a plan that changed nothing without reading the store again. A preview prints what
+// the run prints, and the output without the flag is what it was.
+func TestPlanSaysWhereEachItemWasAndWhetherItMoved(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint C1 --id c1
+add checkpoint C2 --id c2
+add feature F --id ff
+add task New --id nt
+plan ff --in c1
+`, "batch")
+	wantLines(t, p.pmoOK("plan", "ff", "--in", "c1", "--dry-run", "--changes"), "ff  c1 -> c1  unchanged  F")
+	wantLines(t, p.pmoOK("plan", "ff", "--in", "c2", "--dry-run", "--changes"), "ff  c1 -> c2  changed  F")
+	wantLines(t, p.pmoOK("plan", "ff", "--in", "c2", "--changes"), "ff  c1 -> c2  changed  F")
+	wantLines(t, p.pmoOK("plan", "ff", "--in", "c2", "--changes"), "ff  c2 -> c2  unchanged  F")
+	if got := p.pmoOK("plan", "ff", "nt", "--in", "c2", "--first", "--changes", "--json"); got != `[{"id":"ff","title":"F","was":["c2"],"checkpoint":"c2","changed":true},{"id":"nt","title":"New","was":[],"checkpoint":"c2","changed":true}]`+"\n" {
+		t.Errorf("--changes --json: %s", got)
+	}
+	got := p.pmoOK("plan", "ff", "--in", "c2", "--json")
+	if !strings.HasPrefix(got, `[{"id":"ff","number":"1","kind":"feature","title":"F","status":"idea","rank":`) || strings.Contains(got, `"was"`) || strings.Contains(got, `"changed"`) {
+		t.Errorf("the output without --changes is no longer the rows of the items: %s", got)
+	}
+}

@@ -33,7 +33,7 @@ var keyCases = map[string][]keyCase{
 	"rename": {{args: []string{"rename", "tt", "tt-new"}}},
 	"move":   {{args: []string{"move", "t2", "--before", "tt"}}},
 	"order":  {{args: []string{"order", "tt", "t2"}}},
-	"plan":   {{args: []string{"plan", "tt", "--in", "cc"}}},
+	"plan":   {{args: []string{"plan", "tt", "--in", "cc"}}, {args: []string{"plan", "tt", "--in", "cc", "--changes"}}},
 	"link": {
 		{args: []string{"link", "dec", "shapes", "des"}},
 		{args: []string{"link", "cc", "must-pass", "ee", "result=met"}, prep: [][]string{{"upgrade"}}},

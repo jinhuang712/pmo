@@ -171,7 +171,7 @@ func mutationCommands() []command {
 		changing(changeWrite, "rename", "<id> <new-id>", "give an item a new ID", planRename).withKeys(writeTypeKeys[renamedJSON]()),
 		changing(changeWrite, "move", "<id>", "change where an item sits", planMove).withKeys(writeTypeKeys[engine.Row]()),
 		changing(changeWrite, "order", "<id> <id>...", "put siblings in the given order", planOrder).withKeys(writeTypeKeys[orderedJSON]()),
-		changing(changeWrite, "plan", "<id>...", "put work in a checkpoint, at its place in the order", planWork).withKeys(writeTypeKeys[[]engine.Row]()),
+		changing(changeWrite, "plan", "<id>...", "put work in a checkpoint, at its place in the order", planWork).withKeys(unionKeys(writeTypeKeys[[]engine.Row](), writeTypeKeys[[]engine.PlanMove]())),
 		changing(changeWrite, "link", "<id> <type> <id>", "add a relation with an optional result, trigger or step", planLink).withKeys(writeTypeKeys[linkedJSON]()).withDetail(
 			"Forms: pmo link " + linkArgs + "\n" +
 				"Use result= on must-pass, trigger= on leads-to, or step= on covers and delivers in format 2. An empty value clears it.\n" +

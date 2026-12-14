@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"slices"
 
 	"github.com/jinhuang712/pmo/internal/index"
@@ -18,10 +19,49 @@ type Plan struct {
 	First         bool
 }
 
-// Planned is the checkpoint and the items that were put in its work.
+// Planned is the checkpoint and the items that were put in its work, with what the plan changed of each.
 type Planned struct {
 	Checkpoint string
 	Rows       []Row
+	Moves      []PlanMove
+}
+
+// PlanMove says, of an item that a plan put in a checkpoint, where it was and whether the plan changed its place.
+type PlanMove struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	// Was holds the checkpoints that delivered the item before, and Checkpoint the one that delivers it now.
+	Was        []string `json:"was"`
+	Checkpoint string   `json:"checkpoint"`
+	// Changed says whether its checkpoints or its place in the order changed.
+	Changed bool `json:"changed"`
+}
+
+// placing is where an item stands on the road: the checkpoints that deliver it, and its place in the work of each.
+type placing struct {
+	checkpoints []string
+	places      string
+}
+
+// placingOf reads where an item stands on the road.
+func (e *Engine) placingOf(x *index.Index, id string) (placing, error) {
+	in, err := x.LinksIn(id)
+	if err != nil {
+		return placing{}, err
+	}
+	own, _, err := x.Get(id) // a store of version 1 keeps the place on the item, one of version 2 on the link
+	if err != nil {
+		return placing{}, err
+	}
+	var pl placing
+	for _, ed := range in {
+		if ed.Type != e.p.DeliveryLink {
+			continue
+		}
+		pl.checkpoints = append(pl.checkpoints, ed.OtherID)
+		pl.places += ed.OtherID + "=" + cmp.Or(ed.Step, own.Step) + " "
+	}
+	return pl, nil
 }
 
 func (wp Plan) guarded() bool { return true }
@@ -34,6 +74,12 @@ func (wp Plan) apply(s *session, m *store.Model, x *index.Index) (outcome, error
 	if err != nil {
 		return nil, err
 	}
+	before := make([]placing, len(ids))
+	for i, id := range ids {
+		if before[i], err = s.e.placingOf(x, id); err != nil {
+			return nil, err
+		}
+	}
 	checkpoint, err := s.e.putWork(m, x, ids, wp)
 	if err != nil {
 		return nil, err
@@ -41,7 +87,7 @@ func (wp Plan) apply(s *session, m *store.Model, x *index.Index) (outcome, error
 	for _, id := range ids {
 		s.linked = append(s.linked, Reference{From: checkpoint, Type: s.e.p.DeliveryLink, To: id})
 	}
-	return func(after *index.Index) (any, error) { return showWork(after, checkpoint, ids) }, nil
+	return func(after *index.Index) (any, error) { return s.e.showWork(after, checkpoint, ids, before) }, nil
 }
 
 func resolveAll(x *index.Index, refs []string) ([]string, error) {
@@ -58,17 +104,23 @@ func resolveAll(x *index.Index, refs []string) ([]string, error) {
 	return ids, nil
 }
 
-// showWork reads the items that were planned.
-func showWork(x *index.Index, checkpoint string, ids []string) (Planned, error) {
-	rows := make([]index.Row, 0, len(ids))
-	for _, id := range ids {
+// showWork reads the items that were planned, and what the plan changed of the place of each.
+func (e *Engine) showWork(x *index.Index, checkpoint string, ids []string, before []placing) (Planned, error) {
+	out := Planned{Checkpoint: checkpoint, Rows: make([]index.Row, 0, len(ids)), Moves: make([]PlanMove, 0, len(ids))}
+	for i, id := range ids {
 		r, err := rowOf(x, id)
 		if err != nil {
 			return Planned{}, err
 		}
-		rows = append(rows, r)
+		now, err := e.placingOf(x, id)
+		if err != nil {
+			return Planned{}, err
+		}
+		out.Rows = append(out.Rows, r)
+		out.Moves = append(out.Moves, PlanMove{ID: id, Title: r.Title, Was: nonNil(before[i].checkpoints), Checkpoint: checkpoint,
+			Changed: now.places != before[i].places})
 	}
-	return Planned{Checkpoint: checkpoint, Rows: rows}, nil
+	return out, nil
 }
 
 // putWork makes the change and returns the ID of the checkpoint.

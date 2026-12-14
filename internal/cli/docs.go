@@ -33,7 +33,7 @@ func (c *call) render() error {
 func (c *call) reportDocs(results []engine.DocResult, check bool) error {
 	stale := false
 	for _, r := range results {
-		stale = stale || r.Action == "out-of-date" || r.Action == "missing" || r.Action == "stale"
+		stale = stale || r.Action == "out-of-date" || r.Action == "missing" || r.Action == "stale" || (check && r.Action == "hand-written")
 	}
 	switch {
 	case c.json:
@@ -45,6 +45,7 @@ func (c *call) reportDocs(results []engine.DocResult, check bool) error {
 		c.printStale(results)
 	default:
 		c.sayDocsLeft(results)
+		c.sayHandWritten(results)
 		c.printWritten(results)
 		c.sayDocsForVersion(results, byRender)
 	}
@@ -70,7 +71,7 @@ func (c *call) printWritten(results []engine.DocResult) {
 	same := 0
 	for _, r := range results {
 		switch r.Action {
-		case "left":
+		case "left", "hand-written":
 			continue // said on stderr: a hook reads these lines, and tells a person to commit each doc that is not unchanged
 		case "unchanged":
 			same++
@@ -84,6 +85,16 @@ func (c *call) printWritten(results []engine.DocResult) {
 		c.printf("unchanged  1 file\n")
 	default:
 		c.printf("unchanged  %d files\n", same)
+	}
+}
+
+// sayHandWritten says on stderr which docs were not written because a file that pmo did not write lies in their place.
+// It is said on every write, until the person moves the file away: their text may be nowhere else.
+func (c *call) sayHandWritten(results []engine.DocResult) {
+	for _, r := range results {
+		if r.Action == "hand-written" {
+			fmt.Fprintf(c.env.Stderr, "pmo: kept %s: a file that pmo did not write lies where this doc goes, and pmo does not write over it; move it away and bring what it says into items, and the next write puts the doc there\n", r.File)
+		}
 	}
 }
 

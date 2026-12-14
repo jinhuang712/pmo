@@ -131,6 +131,7 @@ func (c *call) sayApplied(a engine.Applied) {
 	}
 	c.sayPlanDocsRemoved(a.RemovedPlanDocs)
 	c.sayDocsLeft(a.DocsLeft)
+	c.sayHandWritten(a.DocsKept)
 	c.sayDocsForVersion(a.DocsForVersion, byChange)
 }
 

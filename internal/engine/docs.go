@@ -21,7 +21,7 @@ const dirMode = 0o750
 // DocResult is what was done with one doc, or with --check, what was found.
 type DocResult struct {
 	File   string `json:"file"`
-	Action string `json:"action"` // wrote, unchanged, removed, left, or, with --check, current, out-of-date, missing, stale, left
+	Action string `json:"action"` // wrote, unchanged, removed, left, hand-written, or, with --check, current, out-of-date, missing, stale, left, hand-written
 	// By is the version of pmo that wrote a doc that is left: a newer one than this. For a doc written again for the
 	// version alone, it is the older one that wrote it.
 	By string `json:"by,omitempty"`
@@ -45,7 +45,8 @@ const (
 // made them before the change, and is nil when there is no change, as in render;
 // the block of .gitattributes names the older ones.
 // The docs of the plan are not written, and the ones an older pmo wrote are removed with the rest.
-func (e *Engine) syncDocs(storePath string, x *index.Index, before []render.File, mode syncMode) ([]DocResult, error) {
+// allow is the file that import has just read, which its doc takes the place of: the one hand-written file pmo writes over.
+func (e *Engine) syncDocs(storePath string, x *index.Index, before []render.File, mode syncMode, allow string) ([]DocResult, error) {
 	dir := filepath.Dir(storePath)
 	files, err := render.Render(x, e.p)
 	if err != nil {
@@ -54,6 +55,10 @@ func (e *Engine) syncDocs(storePath string, x *index.Index, before []render.File
 	on, err := readDocs(dir, files)
 	if err != nil {
 		return nil, err
+	}
+	if d, ok := on[allow]; ok {
+		d.handWritten = false
+		on[allow] = d
 	}
 	if by := newestWriter(on); newerThan(by, e.version) {
 		return leftDocs(files, on, by, mode), nil
@@ -234,6 +239,9 @@ type onDisk struct {
 	text    []byte
 	by      string
 	missing bool
+	// handWritten says that the file at the path of the doc does not start with the comment of a generated doc: a
+	// person put it there, and it may hold the only copy of their text, so pmo leaves it.
+	handWritten bool
 }
 
 // readDocs reads the docs that pmo would write, as they lie on disk.
@@ -251,7 +259,7 @@ func readDocs(dir string, files []render.File) (map[string]onDisk, error) {
 			return nil, fail("%w", err)
 		default:
 			text, by := unstampDoc(old)
-			out[f.Name] = onDisk{text: text, by: by}
+			out[f.Name] = onDisk{text: text, by: by, handWritten: !render.IsGenerated(old)}
 		}
 	}
 	return out, nil
@@ -287,6 +295,8 @@ func leftDocs(files []render.File, docs map[string]onDisk, by string, mode syncM
 func (e *Engine) settle(dir string, f render.File, d onDisk, mode syncMode) (DocResult, error) {
 	current := !d.missing && bytes.Equal(d.text, f.Data)
 	switch {
+	case d.handWritten:
+		return DocResult{File: f.Name, Action: "hand-written"}, nil
 	case mode == syncCheck && d.missing:
 		return DocResult{File: f.Name, Action: "missing"}, nil
 	case mode == syncCheck && current:
@@ -313,7 +323,7 @@ func (e *Engine) sync(mode syncMode) ([]DocResult, error) {
 	var results []DocResult
 	err := e.read(func(path string, x *index.Index) error {
 		var err error
-		results, err = e.syncDocs(path, x, nil, mode)
+		results, err = e.syncDocs(path, x, nil, mode, "")
 		return err
 	})
 	return results, err
@@ -366,14 +376,16 @@ func (e *Engine) reminders(path string, x *index.Index) ([]Reminder, error) {
 // A doc that cannot be compared, such as one whose path leaves the repository, is a problem of its item, which
 // the check lists already, so it is not said twice.
 func (e *Engine) staleDocReminders(path string, x *index.Index) []Reminder {
-	results, err := e.syncDocs(path, x, nil, syncCheck)
+	results, err := e.syncDocs(path, x, nil, syncCheck, "")
 	if err != nil {
 		return nil
 	}
-	var behind, forVersion []string
+	var behind, forVersion, kept []string
 	for _, r := range results {
 		switch {
 		case r.Action == "current" || r.Action == "left": // a doc that a newer pmo wrote is not behind
+		case r.Action == "hand-written":
+			kept = append(kept, r.File)
 		case r.ForVersion:
 			forVersion = append(forVersion, r.File)
 		default:
@@ -388,6 +400,10 @@ func (e *Engine) staleDocReminders(path string, x *index.Index) []Reminder {
 	}
 	if len(behind) > 0 {
 		out = append(out, Reminder{Text: "a written doc is out of date until `pmo render` writes it again", IDs: behind, Files: true})
+	}
+	if len(kept) > 0 {
+		text := "a file that pmo did not write lies where a doc goes, and pmo leaves it: move it away and bring what it says into items"
+		out = append(out, Reminder{Text: text, IDs: kept, Files: true})
 	}
 	return out
 }

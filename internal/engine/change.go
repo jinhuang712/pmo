@@ -36,6 +36,8 @@ type Applied struct {
 	RemovedPlanDocs []string
 	// DocsLeft are the docs that this change would have written, left as a newer pmo wrote them.
 	DocsLeft []DocResult
+	// DocsKept are the docs that this change would have written where a file pmo did not write lies, which it left.
+	DocsKept []DocResult
 	// DocsForVersion are the docs that the run wrote again only because this pmo writes them otherwise than the older
 	// one that wrote them, and not for its changes.
 	DocsForVersion []DocResult
@@ -287,10 +289,11 @@ func (s *session) mutate(mu mutation) (*index.Index, error) {
 		return err
 	}
 	saved := func(*store.Model) error {
-		results, err := e.syncDocs(path, after, prev, e.syncModeOf()) // the docs follow the store, under the same lock
+		results, err := e.syncDocs(path, after, prev, e.syncModeOf(), mu.allowFile) // the docs follow the store, under the same lock
 		results = e.preview.settled(results)
 		s.applied.RemovedPlanDocs = e.planDocsRemoved(after, results)
 		s.applied.DocsLeft = docsLeft(results)
+		s.applied.DocsKept = docsKept(results)
 		s.applied.DocsForVersion = forVersion(s.applied.DocsForVersion, results)
 		s.applied.HasOpenCheckpoint = hasOpenCheckpoint(after, e.p)
 		s.applied.BrokenLinks = stillBroken(after, e.p, filepath.Dir(path), s.applied.BrokenLinks, s.wrote)
@@ -309,6 +312,17 @@ func (s *session) mutate(mu mutation) (*index.Index, error) {
 		return nil, err
 	}
 	return after, nil
+}
+
+// docsKept are the results of the docs whose place holds a file that pmo did not write, which it left.
+func docsKept(results []DocResult) []DocResult {
+	var out []DocResult
+	for _, r := range results {
+		if r.Action == "hand-written" {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // docsLeft are the results of the docs that were left as a newer pmo wrote them.

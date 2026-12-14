@@ -110,7 +110,7 @@ func TestHelpListsCommandsInGroups(t *testing.T) {
 		t.Errorf("headings %v, want %v", headings, wantHeadings)
 	}
 	lines := strings.Split(strings.TrimSpace(out), "\n")
-	if !strings.HasPrefix(lines[0], "usage: pmo ") || lines[len(lines)-1] != "`pmo help <command>` lists the flags of a command" {
+	if !strings.HasPrefix(lines[0], "usage: pmo ") || lines[len(lines)-1] != "`pmo help terms` lists the words of a project, and `pmo help terms <term>` says what one means" {
 		t.Errorf("the first or the last line changed:\n%s", out)
 	}
 	if !strings.Contains(out, "git runs merge-file, merge-doc and merge-attrs; `pmo init` sets them up\n") {

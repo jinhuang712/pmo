@@ -141,11 +141,14 @@ func init() {
 func mutationCommands() []command {
 	return []command{
 		plain(storeWrite, "init", "", "create project.pmo and wire git to merge it", (*call).init),
-		changing(changeWrite, "add", "<kind> <title>", "add an item", planAdd),
+		changing(changeWrite, "add", "<kind> <title>", "add an item", planAdd).withDetail(
+			"Each kind and each field is a term: pmo help terms says what one is for and what it is not,\n" +
+				"such as pmo help terms feature issue bug."),
 		changing(changeWrite, "set", "<id> <field>=<value>...", "change fields or the body of an item", planSet).withDetail(
 			"Fields: title, summary, status, proof, note, priority, class, effort, target, value, result, path, scope, on, kind.\n" +
 				"List fields take comma-separated values (scope=a,b  on=feature,checkpoint).\n" +
-				"An empty value clears an optional field (note=  scope=  on=).",
+				"An empty value clears an optional field (note=  scope=  on=).\n" +
+				"Each field is a term: pmo help terms <field> says what it holds and what it is not.",
 		),
 		changing(changeWrite, "edit", "<id> --old <text> --new <text>", "replace one piece of a body", planEdit),
 		plain(changeWrite, "import", "<file>", "make a doc item of a Markdown file", (*call).importDoc),
@@ -363,6 +366,7 @@ func (a *app) usage(w io.Writer) {
 	fmt.Fprintln(w, "git runs merge-file, merge-doc and merge-attrs; `pmo init` sets them up")
 	fmt.Fprintln(w, "`pmo help --json` lists every command with its flags and risk, and the preset")
 	fmt.Fprintln(w, "`pmo help <command>` lists the flags of a command")
+	fmt.Fprintln(w, "`pmo help terms` lists the words of a project, and `pmo help terms <term>` says what one means")
 }
 
 // printJSON writes one JSON value.

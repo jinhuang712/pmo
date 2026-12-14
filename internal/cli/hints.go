@@ -72,7 +72,7 @@ func (c *call) emitSummaryHint(s *engine.Summary) {
 		c.emitHint(fmt.Sprintf("%d unplanned open — run pmo list --unplanned --open", unplanned))
 		return
 	}
-	c.emitHint(`spotted a gap? log it with pmo add issue "<title>"`)
+	c.emitHint(`spotted a gap? log it with pmo add bug|issue|feature "<title>"; pmo help terms tells them apart`)
 }
 
 func (c *call) emitInboxHint() {
@@ -231,7 +231,7 @@ func editStepHint(p *engine.Preset, res any) (hintEntry, bool) {
 	}
 	return hintEntry{
 		kind: hintDecision,
-		text: `rule/doc updated — if this came from a trade-off or ad-hoc refactor, log rejected options (pmo add decision) and code work (pmo add issue)`,
+		text: `rule/doc updated — if this came from a trade-off or ad-hoc refactor, log rejected options (pmo add decision) and the work it leaves (pmo add bug|issue|task)`,
 	}, true
 }
 
@@ -262,7 +262,7 @@ func claimedStepHint(r engine.Row, ctx hintContext) hintEntry {
 	}
 	return hintEntry{
 		kind: hintVerify,
-		text: fmt.Sprintf(`claimed work needs verification — run pmo set %s status=verified proof="<test/run>"; side findings? pmo add issue "<title>"`, r.ID),
+		text: fmt.Sprintf(`claimed work needs verification — run pmo set %s status=verified proof="<test/run>"; side findings? pmo add bug|issue|feature "<title>"`, r.ID),
 	}
 }
 
@@ -368,7 +368,7 @@ func verifiedSetHint(p *engine.Preset, r engine.Row) (hintEntry, bool) {
 	}
 	return hintEntry{
 		kind: hintCapture,
-		text: `spotted follow-ups or trade-offs? capture with pmo add issue "<title>" or pmo add decision "<title>"`,
+		text: `spotted follow-ups or trade-offs? capture with pmo add bug|issue|feature "<title>" or pmo add decision "<title>"`,
 	}, true
 }
 

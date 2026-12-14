@@ -860,6 +860,8 @@ Called by git, never by a person. Merges `.gitattributes` and writes the result 
 
 Prints the commands in four groups, each under a heading, in this order: `change the store`, `read`, `write pages and docs` and `look after the store`. One line says each command, and the git merge drivers (`merge-file`, `merge-doc`, `merge-attrs`) are left out of the list, since git runs them and `pmo init` sets them up. They still work, and `pmo help merge-file` still answers. With a command, it prints what that command does, its risk on a line of its own (`risk: <level>`), and every flag it takes, so a project needs no copy of this file. `--help` and `-h` after a command do the same, and nothing is changed. A line of a `batch` cannot ask. `help` needs no store.
 
+`pmo help terms` lists the words of a project, by group from the project down to one field, each with what it means. `pmo help terms <term>...` prints each named term in full: how pmo knows it (`recorded`, `derived` or `judgement`) and where, what it means, what it is not, the commands that work on it most, the rules the preset keeps on it (where a kind may sit, what each type of link joins and how it reads back), and how the store keeps it. `pmo help <word>`, for a word that names no command, prints the term of that name. A word that is neither is a usage error that names `pmo help terms`.
+
 The risk of a command says how far it can reach, so a harness can decide what to allow. A command whose flags decide has the highest level that it can reach.
 
 | Risk | Meaning | Commands |
@@ -869,9 +871,11 @@ The risk of a command says how far it can reach, so a harness can decide what to
 | `destructive` | removes items, or puts a whole store in place of another; `batch` is here since a batch may run `rm` and `merge` | `rm` `merge` `replace` `upgrade` `batch` |
 | `git` | git calls it | `merge-file` `merge-doc` `merge-attrs` |
 
-With `--json`, `pmo help` prints one object, `{"commands":[...],"preset":{...}}`, and `pmo help <command> --json` prints the object of that command alone. `--select` cuts either to the keys it names, such as `--select commands`. Both are read from the program, so they are never behind it.
+With `--json`, `pmo help` prints one object, `{"commands":[...],"preset":{...},"terms":[...]}`, and `pmo help <command> --json` prints the object of that command alone. `pmo help terms --json` prints the list of terms, and `pmo help terms <term>... --json` the named ones. `--select` cuts either to the keys it names, such as `--select commands`. Both are read from the program, so they are never behind it.
 
 A command object has `name`, `args`, `help`, `group` (`change`, `read`, `pages` or `store`), `risk`, `flags` and, for a command with forms to explain, `detail`. Each flag is `{"name","value","usage"}`: `name` is as it is typed (`--before`, `-q`), `value` is true when a value follows it, and `usage` is its line of help. The flags are those of `pmo help <command>`, the ones every command takes included.
+
+A term object has `name`, `group`, `fact`, `source`, `means`, `not`, `commands` and `stored`, and `rules` where the preset keeps a rule on the term.
 
 The preset object is the preset that every change is checked with. Fields that are empty are left out.
 
@@ -880,7 +884,7 @@ The preset object is the preset that every change is checked with. Fields that a
 | `kinds` | every kind that `add` takes: `name`, `role`, `under` (the kinds it may sit under, and none listed means the root only), `any_parent` and `except` (under any kind but those), `needs_parent`, `max_depth`, `status` (true when the kind takes a status, a priority and an effort), `classes` (the classes the kind takes) and `path` (true when it has a path) |
 | `statuses` | each status, in order: `name`, `mark`, `means`, and `closed` and `side` when they hold. Every kind with `status` true takes all of them |
 | `priorities`, `efforts` | the values of `priority` and `effort` |
-| `classes`, `default_class` | the classes that say what an item is worth, which the kinds with a class take, and the one that an item with none counts as |
+| `classes`, `default_class` | the classes of a feature, which say what it is worth to its users and which the kinds with a class take, and the one that an item with none counts as |
 | `results`, `file_roles` | what a check may come to (the first passes), and the roles of an attached file |
 | `links` | each link type: `name`, `inverse`, `from` and `to` (the kinds it may join, none listed meaning any), `not_to`, `values` (the keys of the values it may carry: `result`, `trigger` or `step`) and `results` (what `result` may be, listed when the type takes it) |
 

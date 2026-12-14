@@ -22,7 +22,7 @@ func checkReadHints(t *testing.T) {
 	p.add("checkpoint", "Ship 1", "--id", "ship-1")
 
 	sumClean := p.pmo("summary")
-	if sumClean.code != 0 || !strings.Contains(sumClean.err, "pmo: hint:") || !strings.Contains(sumClean.err, "pmo add issue") {
+	if sumClean.code != 0 || !strings.Contains(sumClean.err, "pmo: hint:") || !strings.Contains(sumClean.err, "pmo add bug|issue|feature") {
 		t.Fatalf("clean summary hint = %q", sumClean.err)
 	}
 	p.pmoOK("add", "feature", "Loose feature", "--id", "loose-feat", "--note", "needs check")
@@ -55,7 +55,7 @@ func checkTransitionAndBatchHints(t *testing.T) {
 		t.Errorf("add hint missing: %q", addR.err)
 	}
 	claimR := p.pmo("set", "alpha", "status=claimed")
-	if !strings.Contains(claimR.err, "status=verified") || !strings.Contains(claimR.err, "pmo add issue") {
+	if !strings.Contains(claimR.err, "status=verified") || !strings.Contains(claimR.err, "pmo add bug|issue|feature") {
 		t.Errorf("claimed hint missing: %q", claimR.err)
 	}
 	noProofR := p.pmo("set", "alpha", "status=verified")
@@ -63,7 +63,7 @@ func checkTransitionAndBatchHints(t *testing.T) {
 		t.Errorf("verified-without-proof hint missing: %q", noProofR.err)
 	}
 	withProofR := p.pmo("set", "alpha", "status=verified", "proof=TestAlpha")
-	if !strings.Contains(withProofR.err, `pmo add issue "<title>"`) {
+	if !strings.Contains(withProofR.err, `pmo add bug|issue|feature "<title>"`) {
 		t.Errorf("verified-with-proof capture hint missing: %q", withProofR.err)
 	}
 
@@ -105,7 +105,7 @@ func checkRuleDocAndVerifiedAddHints(t *testing.T) {
 	}
 	p.pmoInOK("# Guide\n\nInitial guide text.\n", "add", "doc", "Guide", "--id", "guide", "--path", "GUIDE.md", "--body", "-")
 	editR := p.pmo("edit", "guide", "--old", "Initial guide text.", "--new", "Updated guide text.")
-	if editR.code != 0 || !strings.Contains(editR.err, "pmo add decision") || !strings.Contains(editR.err, "pmo add issue") {
+	if editR.code != 0 || !strings.Contains(editR.err, "pmo add decision") || !strings.Contains(editR.err, "pmo add bug|issue|task") {
 		t.Errorf("doc edit hint unexpected: %+v", editR)
 	}
 	verAdd := p.pmo("add", "issue", "Quick fix", "--id", "quick-fix", "--status", "verified", "--proof", "TestQuick")

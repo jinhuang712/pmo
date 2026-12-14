@@ -43,7 +43,7 @@ func planAdd(c *call) (*step, error) {
 	c.flags()
 	c.fs.StringVar(&sp.Status, "status", "", "status of the item")
 	c.fs.StringVar(&sp.Priority, "priority", "", "priority of the item")
-	c.fs.StringVar(&sp.Class, "class", "", "class of the item: what it is worth")
+	c.fs.StringVar(&sp.Class, "class", "", "class of the item: its sort within its kind, such as must-have for a feature or todo for an issue")
 	c.fs.StringVar(&sp.Effort, "effort", "", "effort of the item: how large the work is")
 	c.fs.StringVar(&sp.Proof, "proof", "", "what proved the item, or the run that gave an eval its value")
 	c.fs.StringVar(&sp.Note, "note", "", "attention or handoff note attached to this item")

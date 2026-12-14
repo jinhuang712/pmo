@@ -143,6 +143,8 @@ type Preset struct {
 	DeliveryLink, ShipLink, BlockLink, DrawLink, PassLink, WaitLink string
 	// DoneStatus is the status of an item that has been proven, and AskClass the class of one that needs a word from the owner.
 	DoneStatus, AskClass string
+	// Terms are the words of the vocabulary that help explains.
+	Terms []Term
 }
 
 // V1 is the preset of version 1.
@@ -214,6 +216,7 @@ var V1 = &Preset{
 	WaitLink:     "waits-for",
 	DoneStatus:   "verified",
 	AskClass:     "discussion",
+	Terms:        termsV1,
 	Docs: []Doc{
 		{File: "GOALS.md", Title: "Goals", Parts: []Part{{Kind: "objective", With: "eval", Title: "Objectives"}, {Kind: "taskset", Title: "Tasksets"}}, Plan: true},
 		{File: "FEATURES.md", Title: "Features", Parts: []Part{{Kind: "feature"}}, Plan: true},
@@ -365,7 +368,7 @@ func (p *Preset) StageIndex(status string) int {
 	return -1
 }
 
-// ClassKinds lists the kinds whose items may have a class that says what they are worth.
+// ClassKinds lists the kinds whose items take the shared classes, which say what a feature is worth to its users.
 func (p *Preset) ClassKinds() []string {
 	var out []string
 	for _, k := range p.Kinds {
@@ -392,7 +395,7 @@ func (p *Preset) ClassesOf(k Kind) []string {
 	return k.Classes
 }
 
-// AllClasses lists every class of the preset: those that say what an item is worth, and those of one kind only.
+// AllClasses lists every class of the preset: the shared ones, which say what a feature is worth, and those of one kind only.
 func (p *Preset) AllClasses() []string {
 	out := slices.Clone(p.Classes)
 	for _, k := range p.Kinds {

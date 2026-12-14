@@ -126,23 +126,18 @@ func (a *app) help(args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := c.need(pos, 0, 1, "[<command>]"); err != nil {
+	if len(pos) > 0 && pos[0] == "terms" {
+		return c.helpTerms(pos[1:])
+	}
+	if err := c.need(pos, 0, 1, "[<command>], or terms [<term>...]"); err != nil {
 		return err
 	}
 	if len(pos) == 0 {
-		if c.json {
-			all, err := a.helpAll()
-			if err != nil {
-				return err
-			}
-			return c.printJSON(all)
-		}
-		a.usage(a.env.Stdout)
-		return nil
+		return c.helpOverview()
 	}
 	cmd, ok := lookup(pos[0])
 	if !ok {
-		return usageErr("unknown command %q; run `pmo help`", pos[0])
+		return c.helpWord(pos[0])
 	}
 	info, text, err := a.describe(cmd)
 	if err != nil {
@@ -153,6 +148,31 @@ func (a *app) help(args []string) error {
 	}
 	a.printf("%s", text)
 	return nil
+}
+
+// helpOverview answers `pmo help`: the commands by group, or with --json every command, the preset and the terms.
+func (c *call) helpOverview() error {
+	if !c.json {
+		c.usage(c.env.Stdout)
+		return nil
+	}
+	all, err := c.helpAll()
+	if err != nil {
+		return err
+	}
+	return c.printJSON(all)
+}
+
+// helpWord answers `pmo help <word>` for a word that names no command: the term of that name, or a usage error.
+func (c *call) helpWord(word string) error {
+	t, ok := c.p.Term(word)
+	switch {
+	case !ok:
+		return usageErr("unknown command %q; run `pmo help`, or `pmo help terms` for the words of a project", word)
+	case c.json:
+		return c.printJSON(infoOfTerm(c.p, t))
+	}
+	return c.helpTerms([]string{word})
 }
 
 // helpAll is every command and the preset, for an agent that reads them instead of CLI.md.
@@ -168,5 +188,6 @@ func (a *app) helpAll() (any, error) {
 	return struct {
 		Commands []commandInfo `json:"commands"`
 		Preset   presetInfo    `json:"preset"`
-	}{list, describePreset(a.p)}, nil
+		Terms    []termInfo    `json:"terms"`
+	}{list, describePreset(a.p), a.termInfos()}, nil
 }

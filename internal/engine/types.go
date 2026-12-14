@@ -12,11 +12,16 @@ import (
 // ValueResult is the key of the value that a link of a type may carry to say what a check came to.
 const ValueResult = preset.ValueResult
 
+// TermGroups are the parts of the vocabulary, in the order help lists them.
+var TermGroups = preset.TermGroups
+
 // The values that the engine gives back are those of the packages below it. They are named here, so that a
 // caller needs no package but this one.
 type (
 	// Preset is the set of kinds, statuses and links that the project uses.
 	Preset = preset.Preset
+	// Term is a word of a project, as help explains it.
+	Term = preset.Term
 	// Row is one item as the index holds it.
 	Row = index.Row
 	// Problem is one rule that the store breaks.

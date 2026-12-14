@@ -127,6 +127,25 @@ func (k Kind) SitRule() string {
 	return rule
 }
 
+// Rule describes in words which kinds a link of the type joins, how it reads from its target, and the values it carries.
+func (l LinkType) Rule() string {
+	kinds := func(names []string) string {
+		if len(names) == 0 {
+			return "any kind"
+		}
+		return strings.Join(names, ", ")
+	}
+	to := kinds(l.To)
+	if len(l.ToNot) > 0 {
+		to += " but " + strings.Join(l.ToNot, ", ")
+	}
+	rule := fmt.Sprintf("%s: from %s to %s, read back as %s", l.Name, kinds(l.From), to, l.Inverse)
+	if len(l.Values) > 0 {
+		rule += ", with " + strings.Join(l.Values, ", ")
+	}
+	return rule
+}
+
 // CheckSit checks a kind against the kind of its parent ("" for the root) and its depth among its own kind.
 // It returns "" when the place is allowed, and otherwise the rule that rules it out.
 func (p *Preset) CheckSit(kind, parentKind string, depth int) string {

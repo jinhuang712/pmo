@@ -171,3 +171,27 @@ func TestLinksToEqualHeadingsInABodyFollowThemOnAReorder(t *testing.T) {
 		t.Errorf("check: %+v", r)
 	}
 }
+
+// An edit that puts an equal heading before a linked one keeps each link on its own heading, known by its text and
+// what stands under it; an edit that removes a linked heading, while an equal one takes its anchor, says that the link
+// reaches another heading now, in text and in JSON; and an edit of the text under a heading changes no link.
+func TestAnEditOfEqualHeadingsKeepsOrLosesEachLinkAloud(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("add", "doc", "Guide", "--id", "guide", "--path", "Guide.md")
+	p.pmoIn("### Added\n\nBODY-ONE\n\n### Added\n\nBODY-TWO\n", "add", "section", "Log", "--id", "log", "--in", "guide", "--body", "-")
+	p.pmoOK("add", "doc", "Home", "--id", "home", "--path", "Home.md")
+	p.pmoIn("[one](Guide.md#added) [two](Guide.md#added-1)\n", "add", "section", "Links", "--id", "links", "--in", "home", "--body", "-")
+	p.pmoOK("edit", "log", "--old", "BODY-ONE", "--new", "BODY-ONE, edited")
+	if home := p.read("Home.md"); !strings.Contains(home, "[one](Guide.md#added) [two](Guide.md#added-1)") {
+		t.Errorf("an edit under a heading moved a link:\n%s", home)
+	}
+	p.pmoOK("edit", "log", "--old", "### Added\n\nBODY-ONE, edited", "--new", "### Added\n\nBODY-ZERO\n\n### Added\n\nBODY-ONE, edited")
+	if home := p.read("Home.md"); !strings.Contains(home, "[one](Guide.md#added-1) [two](Guide.md#added-2)") {
+		t.Errorf("after an equal heading was put first:\n%s", home)
+	}
+	r := p.pmo("edit", "log", "--old", "### Added\n\nBODY-ONE, edited\n\n", "--new", "", "--json")
+	if r.code != 0 || !strings.Contains(r.out, `"lost_links":[{"id":"links","link":"Guide.md#added-1"}]`) {
+		t.Errorf("removing a linked heading: exit %d\n%s", r.code, r.out)
+	}
+}

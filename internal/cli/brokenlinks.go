@@ -19,13 +19,22 @@ func linkLines(links engine.Links) []string {
 	for _, b := range links.Broken {
 		out = append(out, "broken link in "+b.ID+": "+b.Link+" is not found")
 	}
+	for _, b := range links.Lost {
+		out = append(out, "lost link in "+b.ID+": "+b.Link+" reaches another heading now, since its own is gone")
+	}
 	return out
 }
 
-// withLinks gives the JSON value of a write with the links it wrote again under "kept_links" and the links it broke
-// under "broken_links", after the keys of its own result. A result that is no object is given as it is, under "result".
+// withLinks gives the JSON value of a write with the links it wrote again under "kept_links", those it broke under
+// "broken_links" and those that lost their heading under "lost_links", after the keys of its own result. A result that
+// is no object is given as it is, under "result".
 func withLinks(v any, links engine.Links) (any, error) {
-	if len(links.Kept) == 0 && len(links.Broken) == 0 {
+	lists := []struct {
+		key string
+		n   int
+		v   any
+	}{{"kept_links", len(links.Kept), links.Kept}, {"broken_links", len(links.Broken), links.Broken}, {"lost_links", len(links.Lost), links.Lost}}
+	if len(links.Kept)+len(links.Broken)+len(links.Lost) == 0 {
 		return v, nil
 	}
 	raw, err := json.Marshal(v)
@@ -33,13 +42,11 @@ func withLinks(v any, links engine.Links) (any, error) {
 		return nil, err
 	}
 	body := keysOf(raw)
-	if len(links.Kept) > 0 {
-		if body, err = withKey(body, "kept_links", links.Kept); err != nil {
-			return nil, err
+	for _, l := range lists {
+		if l.n == 0 {
+			continue
 		}
-	}
-	if len(links.Broken) > 0 {
-		if body, err = withKey(body, "broken_links", links.Broken); err != nil {
+		if body, err = withKey(body, l.key, l.v); err != nil {
 			return nil, err
 		}
 	}
@@ -70,7 +77,7 @@ func withKey(body []byte, key string, v any) ([]byte, error) {
 
 // linksOf are the links that a run of changes kept and broke.
 func linksOf(a engine.Applied) engine.Links {
-	return engine.Links{Kept: a.KeptLinks, Broken: a.BrokenLinks}
+	return engine.Links{Kept: a.KeptLinks, Broken: a.BrokenLinks, Lost: a.LostLinks}
 }
 
 // printWrite prints the result of a write whose engine result has no room for its links: the text, or the value for

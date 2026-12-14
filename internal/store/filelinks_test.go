@@ -90,9 +90,10 @@ func TestPieceAnchorsCountOnAcrossADoc(t *testing.T) {
 	if a := NumberedAnchor("Added", counts); a != "added" {
 		t.Errorf("first: %q", a)
 	}
-	html, headings := PieceAnchors("<a id=\"here\"></a>\n## Added\n```\n## Added\n```\n### Fixed\n", counts)
-	if !slices.Equal(html, []string{"here"}) || !slices.Equal(headings, []string{"added-1", "fixed"}) {
-		t.Errorf("html %v, headings %v", html, headings)
+	html, headings, lead := PieceAnchors("before\n<a id=\"here\"></a>\n## Added\nONE\n```\n## Added\n```\n### Fixed\nTWO\n", counts)
+	want := []Heading{{Anchor: "added-1", Key: "Added\nONE\n```\n## Added\n```"}, {Anchor: "fixed", Key: "Fixed\nTWO"}}
+	if !slices.Equal(html, []string{"here"}) || !slices.Equal(headings, want) || lead != "before\n<a id=\"here\"></a>\n" {
+		t.Errorf("html %v, headings %q, lead %q", html, headings, lead)
 	}
 }
 
@@ -101,6 +102,15 @@ func TestPieceAnchorsCountOnAcrossADoc(t *testing.T) {
 func TestAReferenceDefinitionIsReadInEveryForm(t *testing.T) {
 	body := "[a b\\]c]: one.md\n[multi]:\n  two.md\n\n> [bq]: three.md\n\n- item\n\n    [li]: four.md\n- [lm]: five.md\n"
 	if got := FileLinks(body); !slices.Equal(got, []string{"one.md", "two.md", "three.md", "four.md", "five.md"}) {
+		t.Errorf("FileLinks = %v", got)
+	}
+}
+
+// A line that looks like a definition is none when it goes on a paragraph, which a definition cannot interrupt, or
+// when its label is only space, as CommonMark reads it; a list item may start with one.
+func TestALineOfProseIsNoDefinition(t *testing.T) {
+	body := "A paragraph line\n[y]: done\ngoes on.\n\n- [ ]: todo\n- [x]: real.md\n"
+	if got := FileLinks(body); !slices.Equal(got, []string{"real.md"}) {
 		t.Errorf("FileLinks = %v", got)
 	}
 }

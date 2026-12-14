@@ -204,12 +204,7 @@ func (k *keeper) reach(from string, t store.LinkTarget) (reached, bool) {
 func (k *keeper) whereNow(r reached) (string, string, bool) {
 	if r.owner != "" {
 		owner := k.current(r.owner)
-		file, frag := k.af.places[owner], r.frag
-		if strings.EqualFold(frag, r.owner) {
-			frag = owner
-		} else if i := headingIndex(k.bf.headings[r.owner], frag); i >= 0 && i < len(k.af.headings[owner]) {
-			frag = k.af.headings[owner][i] // the same heading of the item, numbered as it is in its doc now
-		}
+		file, frag := k.af.places[owner], k.fragNow(r, owner)
 		return file, frag, owner != "" && file != "" && k.af.hasAnchor(file, frag)
 	}
 	file := r.file
@@ -222,6 +217,20 @@ func (k *keeper) whereNow(r reached) (string, string, bool) {
 		return "", "", false
 	}
 	return file, r.frag, r.frag == "" || !isMarkdown(file) || k.af.hasAnchor(file, r.frag)
+}
+
+// fragNow is the fragment, after the write, of the heading or anchor of the item owner that a link reached as r.owner:
+// its ID when the link named it, or else the same heading of the item, numbered as it is in its doc now.
+func (k *keeper) fragNow(r reached, owner string) string {
+	if strings.EqualFold(r.frag, r.owner) {
+		return owner
+	}
+	if i := headingIndex(k.bf.headings[r.owner], r.frag); i >= 0 {
+		if j := sameHeading(k.af.headings[owner], k.bf.headings[r.owner], i); j >= 0 {
+			return k.af.headings[owner][j].Anchor
+		}
+	}
+	return r.frag
 }
 
 // current gives the ID that an item of the state before has after the write, or "" when it is gone. "" stays "".
@@ -293,9 +302,28 @@ func (f files) firstMaking(in []index.Row, frag string) string {
 }
 
 // headingIndex is the place of a fragment among the anchors of the headings of an item, or -1.
-func headingIndex(headings []string, frag string) int {
-	return slices.IndexFunc(headings, func(a string) bool { return strings.EqualFold(a, frag) })
+func headingIndex(headings []store.Heading, frag string) int {
+	return slices.IndexFunc(headings, func(h store.Heading) bool { return strings.EqualFold(h.Anchor, frag) })
 }
+
+// sameHeading finds among the headings of an item after a write the one that was its heading at place i before,
+// among was: the one with the same text and the same text under it, the nearest to i of several; or else, when the
+// item has as many headings as before, the one at place i, for a heading an edit changed. It is -1 when the heading is
+// gone.
+func sameHeading(headings, was []store.Heading, i int) int {
+	best := -1
+	for j, g := range headings {
+		if g.Key == was[i].Key && (best < 0 || abs(j-i) < abs(best-i)) {
+			best = j
+		}
+	}
+	if best < 0 && len(headings) == len(was) {
+		best = i
+	}
+	return best
+}
+
+func abs(n int) int { return max(n, -n) }
 
 // hasAnchor reports whether a file has a heading or an anchor. A file whose anchors cannot be read is taken to have it,
 // as check takes it.

@@ -38,6 +38,8 @@ type Options struct {
 type Links struct {
 	Kept   []KeptLink
 	Broken []BrokenLink
+	// Lost are the links whose heading the run removed while another heading took its anchor.
+	Lost []BrokenLink
 }
 
 // Engine works on the project whose store is found from Options.Dir. It finds the store again for each

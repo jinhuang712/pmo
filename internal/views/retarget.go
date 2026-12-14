@@ -7,53 +7,99 @@ import (
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
-// RetargetedBodies lists the items with a body that links to a heading of a doc which, after a write, belongs to
-// another item than before, in the same file: the first of two "Added" headings moved to another doc leaves its anchor
-// to the second, and a link to the first would reach the second with no word. Such a link is whole, so only a check of
-// what it reaches finds it. Only the docs that items write are read: their anchors are known with their owners.
-func RetargetedBodies(w Write) ([]string, error) {
+// RetargetedBodies lists the items with a body that links to a heading of a doc which, after a write, is another
+// heading than before, in the same file: the first of two "Added" headings moved to another doc leaves its anchor to
+// the second, and a link to the first would reach the second with no word. Such a link is whole, so only a check of
+// what it reaches finds it. lost are the links whose heading the write removed while another heading took its anchor:
+// none can follow it, and each is said. Only the docs that items write are read: their anchors are known with their
+// owners.
+func RetargetedBodies(w Write) (bodies []string, lost []BrokenLink, err error) {
 	bf, err := filesOf(w.Before, w.Preset, w.Dir)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	af, err := filesOf(w.After, w.Preset, w.Dir)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	var out []string
 	for _, r := range af.rows {
-		body := af.bodies[r.ID]
-		if !strings.Contains(body, "#") {
-			continue
+		moved, gone := headingsOf(bf, af, w, r.ID)
+		if moved {
+			bodies = append(bodies, r.ID)
 		}
-		for _, t := range store.FileLinkTargets(body) {
-			if t.Fragment != "" && retargeted(bf, af, w, r.ID, t) {
-				out = append(out, r.ID)
-				break
-			}
-		}
+		lost = append(lost, gone...)
 	}
-	return out, nil
+	return bodies, lost, nil
 }
 
-// retargeted reports whether a link of the body of an item reaches the same file before and after a write, and its
-// fragment names a heading there that is another one now: one of another item, which is still in the store, or
-// another heading of the same item, as when equal headings in a body are numbered anew.
-func retargeted(bf, af files, w Write, id string, t store.LinkTarget) bool {
+// headingsOf reads the links to headings of the body of an item: whether one reaches another heading now, and those
+// whose heading is gone while another took its anchor.
+func headingsOf(bf, af files, w Write, id string) (moved bool, lost []BrokenLink) {
+	body := af.bodies[id]
+	if !strings.Contains(body, "#") {
+		return false, nil
+	}
+	for _, t := range store.FileLinkTargets(body) {
+		if t.Fragment == "" {
+			continue
+		}
+		switch retargeted(bf, af, w, id, t) {
+		case headingMoved:
+			moved = true
+		case headingGone:
+			lost = append(lost, BrokenLink{ID: id, Link: linkText(t)})
+		}
+	}
+	return moved, lost
+}
+
+// What a write did to the heading a link reaches.
+const (
+	headingKept = iota
+	headingMoved
+	headingGone
+)
+
+// retargeted says what a write did to the heading that a link of the body of an item reaches in the same file before
+// and after it: whether it is another one now, of another item, which is still in the store, or another heading of
+// the same item, as when an equal heading is put before it; or whether it is gone while its anchor names another.
+func retargeted(bf, af files, w Write, id string, t store.LinkTarget) int {
 	was, now := linkFile(bf, id, t), linkFile(af, id, t)
 	if was == "" || was != now || bf.owners[bf.pathToDoc[was]] == nil {
-		return false
+		return headingKept
 	}
 	before := bf.ownerOf(was, t.Fragment)
 	if before == "" {
-		return false
+		return headingKept
 	}
 	holders, err := w.After.Holders(before)
 	if err != nil || len(holders) == 0 {
-		return false
+		return headingKept
 	}
-	after := af.ownerOf(now, t.Fragment)
-	return after != holders[0].Row.ID || headingIndex(bf.headings[before], t.Fragment) != headingIndex(af.headings[after], t.Fragment)
+	current, after := holders[0].Row.ID, af.ownerOf(now, t.Fragment)
+	i := headingIndex(bf.headings[before], t.Fragment)
+	switch {
+	case i < 0 && after != current:
+		return headingMoved
+	case i < 0:
+		return headingKept
+	}
+	j := sameHeading(af.headings[current], bf.headings[before], i)
+	switch {
+	case j < 0 && after != "":
+		return headingGone
+	case j < 0, after == current && strings.EqualFold(af.headings[current][j].Anchor, t.Fragment):
+		return headingKept
+	}
+	return headingMoved
+}
+
+// linkText writes a link target back as a body writes it, for the line that says it.
+func linkText(t store.LinkTarget) string {
+	if t.Fragment == "" {
+		return t.Path
+	}
+	return t.Path + "#" + t.Fragment
 }
 
 // linkFile is the file a link of the body of an item reaches: its own doc for a fragment alone.

@@ -53,6 +53,9 @@ type Applied struct {
 	ReadyCheckpointGates []string
 	// BrokenLinks are the links in bodies that the run broke: each to a file, a heading or an anchor that is not there.
 	BrokenLinks []BrokenLink
+	// LostLinks are the links in bodies whose heading the run removed, while another heading took its anchor: each
+	// still opens, on another heading.
+	LostLinks []BrokenLink
 	// KeptLinks are the links in bodies that the run wrote again, so that each reaches the file and the heading it
 	// reached before.
 	KeptLinks []KeptLink

@@ -22,10 +22,11 @@ func (s *session) keepLinks(m *store.Model, w views.Write) (*index.Index, error)
 	if err != nil {
 		return w.After, err
 	}
-	retargeted, err := views.RetargetedBodies(w)
+	retargeted, lost, err := views.RetargetedBodies(w)
 	if err != nil {
 		return w.After, err
 	}
+	s.applied.LostLinks = lost
 	moved = append(moved, retargeted...)
 	if len(broken)+len(moved) == 0 {
 		return w.After, nil
@@ -51,7 +52,7 @@ func (s *session) keepLinks(m *store.Model, w views.Write) (*index.Index, error)
 // tellLinks tells the caller who asked for it what the write did to the links of the bodies.
 func (e *Engine) tellLinks(a Applied) {
 	if e.links != nil {
-		*e.links = Links{Kept: a.KeptLinks, Broken: a.BrokenLinks}
+		*e.links = Links{Kept: a.KeptLinks, Broken: a.BrokenLinks, Lost: a.LostLinks}
 	}
 }
 

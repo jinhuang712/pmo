@@ -160,7 +160,7 @@ type files struct {
 	// owners says, for each doc, which item each of its anchors belongs to; headings gives the anchors of the headings
 	// of each item in its doc, in order, its title first; counts holds, for each doc, how often each heading came so far.
 	owners     map[string]map[string]string
-	headings   map[string][]string
+	headings   map[string][]store.Heading
 	counts     map[string]map[string]int
 	presetDocs map[string]map[string]bool
 	// keys says which doc pmo writes at a path.
@@ -181,7 +181,7 @@ func newFiles(p *preset.Preset, x *index.Index, rows []index.Row, dir string, bo
 	f := files{
 		dir: dir, x: x, rows: rows, bodies: bodies, places: places, folders: foldersOf(rows, places), docIDs: map[string]string{},
 		pathToDoc: map[string]string{}, docAnchors: map[string]map[string]bool{}, owners: map[string]map[string]string{},
-		headings: map[string][]string{}, counts: map[string]map[string]int{}, presetDocs: map[string]map[string]bool{},
+		headings: map[string][]store.Heading{}, counts: map[string]map[string]int{}, presetDocs: map[string]map[string]bool{},
 		keys: map[string]docKey{}, gone: map[string]bool{},
 	}
 	f.indexDocs(p, x, rows)
@@ -254,12 +254,18 @@ func (f files) anchorsOf(k preset.Kind, r index.Row, doc string) {
 	}
 	if k.Role == preset.RoleSection || k.Role == preset.RoleDoc {
 		if a := store.NumberedAnchor(r.Title, f.counts[doc]); a != "" {
-			f.headings[r.ID] = append(f.headings[r.ID], a)
+			f.headings[r.ID] = append(f.headings[r.ID], store.Heading{Anchor: a})
 		}
 	}
-	html, headings := store.PieceAnchors(f.bodies[r.ID], f.counts[doc])
+	html, headings, lead := store.PieceAnchors(f.bodies[r.ID], f.counts[doc])
+	if len(f.headings[r.ID]) > 0 {
+		f.headings[r.ID][0].Key = store.HeadingKey(r.Title, lead)
+	}
 	f.headings[r.ID] = append(f.headings[r.ID], headings...)
-	for _, a := range slices.Concat(f.headings[r.ID], html) {
+	for _, h := range f.headings[r.ID] {
+		own(h.Anchor)
+	}
+	for _, a := range html {
 		own(a)
 	}
 }

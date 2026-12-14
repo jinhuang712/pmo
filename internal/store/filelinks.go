@@ -16,7 +16,10 @@ var linkRe = regexp.MustCompile(`\]\(\s*<?([^)\s<>]+)>?(?:\s+"[^"\n]*")?\s*\)`)
 // refDefRe matches the definition of a reference link, [label]: address, at the start of a line, in a quote or a list
 // item as well, with the address on that line or the next, with or without angle brackets around it and a title after
 // it. A label may hold an escaped bracket. A label that starts with ^ defines a footnote, which is no link.
-var refDefRe = regexp.MustCompile(`(?m)^(?:[ \t]*>)*[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?\[(?:[^\]\\\n^]|\\.)(?:[^\]\\\n]|\\.)*\]:[ \t]*(?:\n(?:[ \t]*>)*[ \t]*)?<?([^\s<>]+)>?(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$`)
+var refDefRe = regexp.MustCompile(`(?m)^(?:[ \t]*>)*[ \t]*((?:[-*+]|\d{1,9}[.)])[ \t]+)?\[((?:[^\]\\\n^]|\\.)(?:[^\]\\\n]|\\.)*)\]:[ \t]*(?:\n(?:[ \t]*>)*[ \t]*)?<?([^\s<>]+)>?(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$`)
+
+// paragraphLineRe matches a line of text that goes on a paragraph: not blank, no heading, no fence, no rule.
+var paragraphLineRe = regexp.MustCompile(`^(?:[ \t]*>)*[ \t]*[^\s#>` + "`" + `~*_=-]`)
 
 // mdTextLinkRe matches a Markdown link [text](address) with optional angle brackets and title.
 var mdTextLinkRe = regexp.MustCompile(`\[([^\]\n]+)\]\(\s*<?([^)\s<>]+)>?(?:\s+"[^"\n]*")?\s*\)`)
@@ -65,6 +68,40 @@ func FileLinkTargets(body string) []LinkTarget {
 	return out
 }
 
+// isDefinition reports whether a match of refDefRe is a definition as CommonMark reads it: its label holds more than
+// space, and it does not go on a paragraph, which a definition cannot interrupt, unless a list item starts with it.
+func isDefinition(body string, m []int) bool {
+	if strings.TrimSpace(body[m[4]:m[5]]) == "" {
+		return false
+	}
+	if m[2] >= 0 || m[0] == 0 {
+		return true
+	}
+	prev := body[:m[0]-1]
+	prev = prev[strings.LastIndexByte(prev, '\n')+1:]
+	return !paragraphLineRe.MatchString(prev) || refDefRe.MatchString(prev)
+}
+
+// groupSpans are the places of one group of each match.
+func groupSpans(matches [][]int, group int) [][2]int {
+	out := make([][2]int, 0, len(matches))
+	for _, m := range matches {
+		out = append(out, [2]int{m[2*group], m[2*group+1]})
+	}
+	return out
+}
+
+// definitionAddrs are the places of the addresses of the definitions of reference links, as CommonMark reads them.
+func definitionAddrs(body string) [][2]int {
+	var out [][2]int
+	for _, m := range refDefRe.FindAllStringSubmatchIndex(body, -1) {
+		if isDefinition(body, m) {
+			out = append(out, [2]int{m[6], m[7]})
+		}
+	}
+	return out
+}
+
 // addrSpans are the places of the addresses of the links and pictures of a body outside code, in order: those written
 // inline, [text](address), and those of the definitions of reference links, [label]: address.
 func addrSpans(body string) [][2]int {
@@ -72,19 +109,19 @@ func addrSpans(body string) [][2]int {
 	if !inline && !strings.Contains(body, "]:") {
 		return nil
 	}
-	var found [][]int
+	var found [][2]int
 	if inline {
-		found = linkRe.FindAllStringSubmatchIndex(body, -1)
+		found = groupSpans(linkRe.FindAllStringSubmatchIndex(body, -1), 1)
 	}
-	found = append(found, refDefRe.FindAllStringSubmatchIndex(body, -1)...)
+	found = append(found, definitionAddrs(body)...)
 	if len(found) == 0 {
 		return nil
 	}
 	code := codeMask(body)
 	var out [][2]int
-	for _, m := range found {
-		if !code[m[2]] {
-			out = append(out, [2]int{m[2], m[3]})
+	for _, a := range found {
+		if !code[a[0]] {
+			out = append(out, a)
 		}
 	}
 	slices.SortFunc(out, func(a, b [2]int) int { return a[0] - b[0] })
@@ -215,25 +252,42 @@ func NumberedAnchor(heading string, counts map[string]int) string {
 	return base
 }
 
+// Heading is a heading of a piece of a doc: its anchor, numbered in the doc, and a key of its text with what stands
+// under it up to the next heading, which tells it from an equal heading that an edit put before it.
+type Heading struct{ Anchor, Key string }
+
+// HeadingKey is the key of a heading: its text and what stands under it.
+func HeadingKey(text, under string) string { return text + "\n" + strings.TrimSpace(under) }
+
 // PieceAnchors are the anchors that one piece of a doc gives it, in order: the anchors written as HTML, and the
-// headings, numbered counting on from counts, which holds the slugs of the headings before the piece in the doc.
-func PieceAnchors(markdown string, counts map[string]int) (html, headings []string) {
+// headings, numbered counting on from counts, which holds the slugs of the headings before the piece in the doc. lead
+// is what stands before the first heading.
+func PieceAnchors(markdown string, counts map[string]int) (html []string, headings []Heading, lead string) {
 	seen := map[string]bool{}
-	var titles []string
+	var titles, unders []string
 	var fence FenceState
+	var under strings.Builder
 	for line := range strings.SplitSeq(strings.ReplaceAll(markdown, "\r\n", "\n"), "\n") {
+		n := len(titles)
 		scanAnchorLine(line, &fence, seen, &titles)
+		if len(titles) == n {
+			under.WriteString(line + "\n")
+			continue
+		}
+		unders = append(unders, under.String())
+		under.Reset()
 	}
+	unders = append(unders, under.String())
 	for a := range seen {
 		html = append(html, a)
 	}
 	slices.Sort(html)
-	for _, t := range titles {
+	for i, t := range titles {
 		if a := NumberedAnchor(t, counts); a != "" {
-			headings = append(headings, a)
+			headings = append(headings, Heading{Anchor: a, Key: HeadingKey(t, unders[i+1])})
 		}
 	}
-	return html, headings
+	return html, headings, unders[0]
 }
 
 // ExtractAnchors collects explicit HTML anchor IDs/names and GitHub heading slugs from Markdown outside code fences.

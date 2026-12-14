@@ -24,12 +24,12 @@ func TestRetargetedBodiesAreThoseWhoseHeadingChangedHands(t *testing.T) {
 	m.Put(&store.Item{ID: "plain", Kind: "section", Title: "Plain", Parent: "notes", Rank: "a1", Body: "[o](OTHER.md#other)"})
 	before := buildIndex(t, m)
 	same := Write{Before: before, After: buildIndex(t, m), Preset: preset.V1, Dir: t.TempDir()}
-	if got, err := RetargetedBodies(same); err != nil || len(got) > 0 {
+	if got, _, err := RetargetedBodies(same); err != nil || len(got) > 0 {
 		t.Errorf("a write that moves nothing: %v %v", got, err)
 	}
 	m.Items["new-added"].Parent = "other"
 	moved := Write{Before: before, After: buildIndex(t, m), Preset: preset.V1, Dir: same.Dir}
-	if got, err := RetargetedBodies(moved); err != nil || !slices.Equal(got, []string{"first"}) {
+	if got, _, err := RetargetedBodies(moved); err != nil || !slices.Equal(got, []string{"first"}) {
 		t.Errorf("the first Added moved away: %v %v", got, err)
 	}
 }

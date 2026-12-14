@@ -1,9 +1,13 @@
 package engine
 
 import (
+	"errors"
+	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
@@ -20,7 +24,7 @@ type fileGuard struct {
 // check fails when a change would put a doc in the place of such a file. old is the docs before the change, and
 // allow is a path that a doc item may take all the same.
 func (g fileGuard) check(before, after *index.Index, old []render.File, allow string) error {
-	if err := g.refuseUnsafePaths(after); err != nil {
+	if err := g.refuseUnsafePaths(before, after); err != nil {
 		return err
 	}
 	if err := g.refuseHandWritten(before, after, allow); err != nil {
@@ -32,8 +36,12 @@ func (g fileGuard) check(before, after *index.Index, old []render.File, allow st
 // refuseUnsafePaths fails when a doc would be written at a path that leaves the folder of the store, or that is
 // reserved, so that the change is refused before it is saved and not when its docs are written. It looks at the state
 // after the change alone: a store that holds such a path is mended by the change that takes it away.
-func (g fileGuard) refuseUnsafePaths(after *index.Index) error {
+func (g fileGuard) refuseUnsafePaths(before, after *index.Index) error {
 	rows, err := g.docRows(after)
+	if err != nil {
+		return err
+	}
+	was, err := g.pathsOf(before)
 	if err != nil {
 		return err
 	}
@@ -42,7 +50,7 @@ func (g fileGuard) refuseUnsafePaths(after *index.Index) error {
 			continue
 		}
 		if err := store.Contained(g.dir, r.Path); err != nil {
-			return fail("refused: %s: %v", r.ID, err)
+			return fail("refused: %s: %s", r.ID, intoOwnFile(err, was[r.ID]))
 		}
 	}
 	folders, err := g.folders(after)
@@ -71,15 +79,39 @@ func (g fileGuard) refuseUnsafeFolder(x *index.Index, folder string) error {
 	return nil
 }
 
-// refuseHandWritten fails when a doc item has taken a path that holds a file pmo did not write.
+// intoOwnFile says why a doc cannot go into a folder at the path of its own file, as Guides.md to Guides.md/index.md,
+// and the ways on: the same folder without the extension, or a move to an unused path first. Any other failure of the
+// path is said as it is.
+func intoOwnFile(err error, was string) string {
+	nf, ok := errors.AsType[*store.NotFolderError](err)
+	if !ok || nf.File != was {
+		return err.Error()
+	}
+	out := fmt.Sprintf("%s is the file of this doc now, and path %s needs a folder there; ", nf.File, nf.Path)
+	if base, cut := strings.CutSuffix(nf.File, path.Ext(nf.File)); cut && base != nf.File {
+		out += fmt.Sprintf("use %s%s, or ", base, strings.TrimPrefix(nf.Path, nf.File))
+	}
+	return out + fmt.Sprintf("move the doc to an unused path first and then to %s", nf.Path)
+}
+
+// pathsOf maps each doc item to its path.
+func (g fileGuard) pathsOf(x *index.Index) (map[string]string, error) {
+	rows, err := g.docRows(x)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	for _, r := range rows {
+		out[r.ID] = r.Path
+	}
+	return out, nil
+}
+
+// refuseHandWritten fails when a doc item has taken a path that holds a file pmo did not write, or a folder.
 func (g fileGuard) refuseHandWritten(before, after *index.Index, allow string) error {
-	old, err := g.docRows(before)
+	was, err := g.pathsOf(before)
 	if err != nil {
 		return err
-	}
-	was := map[string]string{}
-	for _, r := range old {
-		was[r.ID] = r.Path
 	}
 	now, err := g.docRows(after)
 	if err != nil {
@@ -90,7 +122,14 @@ func (g fileGuard) refuseHandWritten(before, after *index.Index, allow string) e
 			continue
 		}
 		file := filepath.Join(g.dir, filepath.FromSlash(r.Path))
-		if _, err := os.Stat(file); err == nil && !generated(file) {
+		st, err := os.Stat(file)
+		switch {
+		case err != nil:
+		case st.IsDir() && strings.HasPrefix(was[r.ID], r.Path+"/"):
+			return fail("refused: %s: %s is the folder of the file of this doc now, and a doc is a file; move the doc to an unused path first and then to %s", r.ID, r.Path, r.Path)
+		case st.IsDir():
+			return fail("refused: %s: %s is a folder, and a doc is a file; give the doc another path", r.ID, r.Path)
+		case !generated(file):
 			return fail("refused: %s: %s is a file that pmo did not write; `pmo import %s` makes a doc of it, or give the doc another path", r.ID, r.Path, r.Path)
 		}
 	}

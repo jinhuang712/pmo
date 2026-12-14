@@ -44,3 +44,41 @@ func TestADocUnderAHandWrittenFileIsRefusedWithTheReason(t *testing.T) {
 		t.Fatalf("a refused add changed %v", changed)
 	}
 }
+
+// A doc does not move into a folder at the path of its own file, nor onto the folder that holds its file, in one step:
+// the refusal, as a preview and as a real run, changes nothing and names the way on, and the way it names works.
+func TestAMoveIntoTheDocsOwnPathNamesTheWayOn(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add doc "Guides" --id guides --path Guides.md
+add doc "Nested" --id nested --path Nested.md/index.md
+add doc "Other" --id other --path Other.md
+`, "batch")
+	p.writeEvidence("Plain.d/keep.txt") // a folder of the person
+	for _, c := range []struct{ id, path, why string }{
+		{"guides", "Guides.md/index.md", "guides: Guides.md is the file of this doc now, and path Guides.md/index.md needs a folder there; use Guides/index.md, or move the doc to an unused path first and then to Guides.md/index.md"},
+		{"nested", "Nested.md", "nested: Nested.md is the folder of the file of this doc now, and a doc is a file; move the doc to an unused path first and then to Nested.md"},
+		{"other", "Plain.d", "other: Plain.d is a folder, and a doc is a file; give the doc another path"},
+	} {
+		for _, dry := range []bool{true, false} {
+			args := []string{"set", c.id, "path=" + c.path}
+			if dry {
+				args = append(args, "--dry-run")
+			}
+			before := p.disk()
+			if r := p.pmo(args...); r.code == 0 || !strings.Contains(r.err, "refused: "+c.why) {
+				t.Errorf("%v: exit %d\n%s", args, r.code, r.err)
+			}
+			if changed := p.changedSince(before); len(changed) > 0 {
+				t.Errorf("%v: a refused move changed %v", args, changed)
+			}
+		}
+	}
+	p.pmoOK("set", "guides", "path=Guides/index.md")
+	p.pmoOK("set", "nested", "path=tmp/nested.md")
+	p.pmoOK("set", "nested", "path=Nested.md")
+	if got := p.pmoOK("check"); got != "" {
+		t.Errorf("check after the ways on: %q", got)
+	}
+}

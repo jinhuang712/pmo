@@ -95,9 +95,16 @@ func step(root, at, part, rel, link string) (next string, more bool, err error) 
 		}
 	}
 	if err == nil && link != rel && !st.IsDir() {
-		err = fmt.Errorf("path %s needs %s to be a folder, and it is a file", rel, link)
+		err = &NotFolderError{Path: rel, File: link}
 	}
 	return next, err == nil, err
+}
+
+// NotFolderError is the failure of a path that goes through a file, File, as if it were a folder.
+type NotFolderError struct{ Path, File string }
+
+func (e *NotFolderError) Error() string {
+	return fmt.Sprintf("path %s needs %s to be a folder, and it is a file", e.Path, e.File)
 }
 
 // LinkError is the failure of a path that goes through a link that leads out of the folder of the store, or nowhere.

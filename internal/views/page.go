@@ -105,19 +105,22 @@ type pageItem struct {
 	Replaced *index.Replaced `json:"replaced,omitempty"`
 	// Waits is, for an open checkpoint, milestone or release that waits for something open, the graph of its open
 	// prerequisites, as PrereqGraph says.
-	Waits  *PrereqGraph `json:"waits,omitempty"`
-	Tags   []string     `json:"tags"`
-	Scopes []string     `json:"scopes,omitempty"`
-	On     []string     `json:"on,omitempty"`
-	Parent string       `json:"parent"`
-	Module string       `json:"module"`
-	Number string       `json:"number"`
-	Path   string       `json:"path"`
-	Body   string       `json:"body"`
-	Links  []pageEdge   `json:"links"`
-	Was    []string     `json:"was"`
-	Files  []pageFile   `json:"files"`
-	Time   *pageTime    `json:"time,omitempty"`
+	Waits *PrereqGraph `json:"waits,omitempty"`
+	// ByPlace lists, for a milestone, the checkpoints before it on its road that no link of its names: it waits for
+	// them by its place, and its Reached count counts them with what its links name.
+	ByPlace []string   `json:"by_place,omitempty"`
+	Tags    []string   `json:"tags"`
+	Scopes  []string   `json:"scopes,omitempty"`
+	On      []string   `json:"on,omitempty"`
+	Parent  string     `json:"parent"`
+	Module  string     `json:"module"`
+	Number  string     `json:"number"`
+	Path    string     `json:"path"`
+	Body    string     `json:"body"`
+	Links   []pageEdge `json:"links"`
+	Was     []string   `json:"was"`
+	Files   []pageFile `json:"files"`
+	Time    *pageTime  `json:"time,omitempty"`
 	// The pictures in the body: the path of each one, by the address the body has for it.
 	Pictures map[string]string `json:"pictures,omitempty"`
 }
@@ -220,20 +223,28 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 			Path: r.Path, Body: bodies[r.ID], Links: nonNil(edges[r.ID]), Was: []string{}, Files: album.files(r.Files, r.FileRoles), Time: timeOf(in.Times[r.ID]),
 			Pictures: album.inBody(bodies[r.ID], folders[r.ID]),
 		}
-		if r.Kind == p.CheckpointKind() {
-			it.Phase, it.Seq = road.phase(r), seq[r.ID]
-		}
-		it.Never, it.Holds, it.Checkpoints = !road.completes(r), road.holds(r.ID), road.standsUnder(r, groups)
-		it.Done = !it.Never && road.isDone(r)
-		if rp, ok := road.replaced[r.ID]; ok {
-			it.Replaced = &rp
-		}
+		road.stamp(&it, r, p, seq, groups)
 		d.Items = append(d.Items, it)
 	}
 	if err := fillWaits(x, p, rows, d); err != nil {
 		return nil, err
 	}
 	return d, fillWas(x, d)
+}
+
+// stamp gives a page item what the road says of it, as the CLI reads it.
+func (r *road) stamp(it *pageItem, row index.Row, p *preset.Preset, seq map[string]int, groups map[string]bool) {
+	if row.Kind == p.CheckpointKind() {
+		it.Phase, it.Seq = r.phase(row), seq[row.ID]
+	}
+	it.Never, it.Holds, it.Checkpoints = !r.completes(row), r.holds(row.ID), r.standsUnder(row, groups)
+	it.Done = !it.Never && r.isDone(row)
+	if row.Kind == p.GateKind() {
+		it.ByPlace = r.waitsOnlyFor(row.ID, WaitPlace)
+	}
+	if rp, ok := r.replaced[row.ID]; ok {
+		it.Replaced = &rp
+	}
 }
 
 func pageBaseHref(dir, outDir string) string {

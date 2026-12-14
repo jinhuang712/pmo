@@ -142,6 +142,13 @@ func (r *road) waitsFor(id string, reasons ...string) []string {
 	})
 }
 
+// waitsOnlyFor lists what a stop waits for for that reason alone, and for no other.
+func (r *road) waitsOnlyFor(id, reason string) []string {
+	return slices.DeleteFunc(slices.Clone(r.wait[id]), func(to string) bool {
+		return !slices.Equal(r.why[[2]string{id, to}], []string{reason})
+	})
+}
+
 // placeWaits makes each milestone wait for every checkpoint before it on its road, back to the start: the road of its
 // module, or the road of the project for one at the root. A checkpoint that was put away is not waited for.
 func (r *road) placeWaits(rows []index.Row) {

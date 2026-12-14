@@ -26,8 +26,8 @@ link v1 ships publish
 func count(dom, pattern string) int { return len(regexp.MustCompile(pattern).FindAllString(dom, -1)) }
 
 // The pane of a release that only ships its checkpoints draws what it waits for through them: a node for each open
-// stop, what waits for nothing open on a green ground, a line for each wait that no other path gives, and the tree
-// below, which grows from those toward the release and leaves it out. A stop that waits for nothing open draws no
+// stop, what waits for nothing open on a green ground, a line for each wait that no other path gives, and below, one
+// block for the one segment, its stops as a tree tied off by the release. A stop that waits for nothing open draws no
 // graph, and a loop is said in words in place of an order, over the walk back from the stop.
 func TestPagePrereqGraph(t *testing.T) {
 	t.Parallel()
@@ -41,8 +41,8 @@ func TestPagePrereqGraph(t *testing.T) {
 	if n := count(dom, `class="wg-line"`); n != 3 {
 		t.Errorf("%d lines, want the 3 waits", n)
 	}
-	if n := count(dom, `class="wg-row`); n != 3 {
-		t.Errorf("%d rows in the tree, want Prepare, Publish and Review", n)
+	if n := count(dom, `class="wg-row`); n != 4 || count(dom, `class="wg-seg"`) != 1 || !strings.Contains(dom, `class="wg-row wg-end is-target" href="#id=v1"`) {
+		t.Errorf("%d rows in the list, want Prepare, Publish and Review in one segment tied off by v1", n)
 	}
 	if !strings.Contains(dom, `class="wg-node is-target" href="#id=v1"`) || count(dom, `class="wg-node is-ready"`) != 2 || count(dom, `class="wg-row is-ready"`) != 2 {
 		t.Errorf("the target or the stops that can be acted on now are not marked")
@@ -55,5 +55,33 @@ func TestPagePrereqGraph(t *testing.T) {
 	dom = dumpDOM(t, page, "id=v1")
 	if !strings.Contains(dom, `class="wg-loop"`) || strings.Contains(dom, `class="wg-graph"`) || !strings.Contains(dom, "↺") {
 		t.Errorf("a loop is not said in place of an order")
+	}
+}
+
+// A milestone cuts the road: the pane of the milestone after it draws a dashed rule after the first milestone, a
+// wait that reaches across it as a small mark above the stop and after its name, and a block for each segment.
+func TestPagePrereqSegments(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint Prepare --id prepare --status agreed
+add milestone Gate --id gate --status agreed
+add checkpoint Review --id review --status agreed
+add checkpoint Publish --id publish --status agreed
+add milestone Later --id later --status agreed
+link publish waits-for review
+link publish waits-for prepare
+link later waits-for gate
+`, "batch")
+	p.pmoOK("dashboard")
+	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "id=later")
+	if n := count(dom, `class="wg-cut"`); n != 1 {
+		t.Errorf("%d dashed rules, want one after Gate", n)
+	}
+	if n := count(dom, `class="wg-chip"`); n != 1 || count(dom, `class="wg-seg[^"]*"`) != 2 {
+		t.Errorf("%d marks across a segment, want Prepare above Publish; and two blocks", n)
+	}
+	if !strings.Contains(dom, `class="wg-row wg-end" href="#id=gate"`) || !strings.Contains(dom, `class="wg-after"`) {
+		t.Errorf("Gate does not tie off the first block, or Publish does not say it waits for Prepare")
 	}
 }

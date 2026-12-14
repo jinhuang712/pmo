@@ -3,11 +3,16 @@
    title shows on hover; what can be acted on now on a soft green ground; only the waits that no other path of waits
    gives; a line changes row by a 45-degree slant with rounded bends; lines into a node curve level and meet on one
    short stub a gap before it, and lines out of a node leave along one stub a gap after it. A gap between two columns
-   widens to fit the slants in it. Below, the same waits as a tree that grows from what can be acted on now toward
-   the stop. The engine lays both out (PrereqGraph); this only draws them. */
+   widens to fit the slants in it. The road is cut into segments, each tied off by its milestone: a dashed rule after
+   each, lines within a segment or from its milestone into the next, and a small quiet mark above a stop for a wait
+   that reaches across a segment. Below, one block to a segment: its stops as a small tree, a rail falling onto the
+   milestone that ties it off, and what a stop waits for outside its segment after its name. The engine lays it all
+   out (PrereqGraph); this only draws it. */
 (function () {
   const { h, t, tk, byId, hashFor } = PMO;
-  const NODE = 28, STEP = 60, ROW = 44, GAP = 7, STUB = 20, BEND = 11, PAD = 26, FRAME = 20;
+  const NODE = 28, STEP = 60, ROW = 44, GAP = 7, STUB = 20, BEND = 11, PAD = 26, FRAME = 20, CHIP = 18;
+  // A mark across a segment sits this far left of the centre of its stop and this far above it, the next one a step on.
+  const CHIP_LEFT = 6, CHIP_STEP = 20, CHIP_RISE = 28;
 
   function corner(a, b, c, r) {
     const sign = (v) => (v > 0) - (v < 0);
@@ -39,13 +44,14 @@
 
   function geometry(w, target) {
     const top = Math.min(...w.nodes.map((n) => n.row)), bottom = Math.max(...w.nodes.map((n) => n.row));
+    const lift = w.nodes.some((n) => n.across && n.row === top) ? CHIP : 0;
     const half = (n) => (n.id === target ? FRAME : NODE / 2);
     const at = [PAD + NODE / 2];
     gaps(w, half).forEach((g) => at.push(at[at.length - 1] + g));
-    const x = (col) => at[col], y = (row) => PAD + NODE / 2 + (row - top) * ROW;
+    const x = (col) => at[col], y = (row) => PAD + lift + NODE / 2 + (row - top) * ROW;
     const ins = {}, outs = {};
     w.edges.forEach((e) => { ins[e.to] = (ins[e.to] || 0) + 1; outs[e.from] = (outs[e.from] || 0) + 1; });
-    return { x, y, half, ins, outs, width: at[at.length - 1] + NODE / 2 + PAD, height: 2 * PAD + NODE + (bottom - top) * ROW, top };
+    return { x, y, half, ins, outs, width: at[at.length - 1] + NODE / 2 + PAD, height: 2 * PAD + lift + NODE + (bottom - top) * ROW, top };
   }
 
   // The points of one line: level along its rows, a slant at each change of row, placed where it merges into the
@@ -73,17 +79,35 @@
     return h("a", { class: cls, href: hashFor({ id: n.id }), "data-peek": n.id, "data-id": n.id }, markFor(byId[n.id]));
   }
 
-  function graph(w, target) {
+  // A small quiet mark just above a stop for each stop it waits for across a segment, leading to that stop.
+  function chips(n, g) {
+    return (n.across || []).map((id, i) => {
+      const a = h("a", { class: "wg-chip", href: hashFor({ id }), "data-peek": id, "data-id": id }, markFor(byId[id]));
+      a.style.left = (g.x(n.col) - CHIP_LEFT + i * CHIP_STEP) + "px";
+      a.style.top = (g.y(n.row) - CHIP_RISE) + "px";
+      return a;
+    });
+  }
+
+  function graph(w, target, ready) {
     const g = geometry(w, target), S = PMO.svg;
     const lines = S("svg", { class: "wg-lines", width: g.width, height: g.height, viewBox: "0 0 " + g.width + " " + g.height, "aria-hidden": "true" });
+    const cols = Math.max(...w.nodes.map((n) => n.col));
+    (w.segments || []).forEach((s) => {
+      const end = w.nodes.find((n) => n.id === s.end);
+      if (end && end.col < cols) {
+        const at = (g.x(end.col) + g.x(end.col + 1)) / 2;
+        lines.appendChild(S("path", { class: "wg-cut", d: "M" + at + "," + (PAD / 2) + " V" + (g.height - PAD / 2) }));
+      }
+    });
     w.edges.forEach((e) => lines.appendChild(S("path", { class: "wg-line", d: rounded(linePoints(e, w, g)), "data-from": w.nodes[e.from].id, "data-to": w.nodes[e.to].id })));
-    const nodes = w.nodes.map((n, i) => {
-      const a = node(n, target, n.id !== target && !g.ins[i]);
+    const nodes = w.nodes.map((n) => {
+      const a = node(n, target, ready.has(n.id));
       a.style.left = g.x(n.col) + "px";
       a.style.top = g.y(n.row) + "px";
       return a;
     });
-    const box = h("div", { class: "wg-graph", style: "width:" + g.width + "px;height:" + g.height + "px" }, lines, nodes);
+    const box = h("div", { class: "wg-graph", style: "width:" + g.width + "px;height:" + g.height + "px" }, lines, nodes, w.nodes.map((n) => chips(n, g)));
     // A graph wider than the pane scrolls, and fades at the edge it scrolls toward.
     const wide = () => box.classList.toggle("is-wide", box.scrollWidth - box.scrollLeft > box.clientWidth + 1);
     requestAnimationFrame(wide);
@@ -100,18 +124,45 @@
     return h("div", { class: "wg-row is-again" }, bs.map((b) => h("a", { class: "wg-ref", href: hashFor({ id: b.id }), "data-peek": b.id, "data-id": b.id },
       viaLabel(b), markFor(byId[b.id]), b.loop ? h("span", { class: "wg-again", text: "↺" }) : null)));
   }
-  function fullRow(b, it, ready) {
-    return h("a", { class: "wg-row" + (ready ? " is-ready" : ""), href: hashFor({ id: b.id }), "data-peek": b.id, "data-id": b.id,
-      title: ready ? t("waits.can_start", "Waits for nothing open: it can be acted on now") : null },
-    viaLabel(b), markFor(it), h("span", { class: "wg-name" }, PMO.ticks(it.title)));
+  // What a stop waits for outside its segment, quiet after its name.
+  function after(ids) {
+    return ids && ids.length ? h("span", { class: "wg-after" }, "←", ids.map((id) =>
+      h("a", { class: "wg-ref", href: hashFor({ id }), "data-peek": id, "data-id": id }, markFor(byId[id])))) : null;
   }
-  function branchRow(b, ready) {
+  function fullRow(b, it, ctx, cls) {
+    const ready = ctx.ready.has(b.id);
+    return h("a", { class: "wg-row" + (cls || "") + (ready ? " is-ready" : ""), href: hashFor({ id: b.id }), "data-peek": b.id, "data-id": b.id,
+      title: ready ? t("waits.can_start", "Waits for nothing open: it can be acted on now") : null },
+    viaLabel(b), markFor(it), h("span", { class: "wg-name" }, PMO.ticks(it.title)), after(ctx.outside[b.id]));
+  }
+  function branchRow(b, ctx) {
     const it = byId[b.id];
     if (!it) { return null; }
     const kids = (b.children || []).filter((k) => byId[k.id]);
     const again = kids.filter((k) => k.shared || k.loop), whole = kids.filter((k) => !k.shared && !k.loop);
-    const below = [again.length ? h("li", {}, againRow(again)) : null, whole.map((k) => branchRow(k, false))];
-    return h("li", {}, fullRow(b, it, ready), kids.length ? h("ul", {}, below) : null);
+    const below = [again.length ? h("li", {}, againRow(again)) : null, whole.map((k) => branchRow(k, ctx))];
+    return h("li", {}, fullRow(b, it, ctx), kids.length ? h("ul", {}, below) : null);
+  }
+  // One block of the list: the stops of a segment as a small tree, tied off by the stop that ends it.
+  function segmentBlock(s, ctx, target) {
+    const tree = (s.tree || []).filter((b) => byId[b.id]);
+    return h("div", { class: "wg-seg" + (tree.length ? "" : " is-bare") },
+      tree.length ? h("ul", { class: "wg-tree" }, tree.map((b) => branchRow(b, ctx))) : null,
+      fullRow({ id: s.end }, byId[s.end], ctx, " wg-end" + (s.end === target ? " is-target" : "")));
+  }
+  // The stops that can be acted on now, and what each waits for outside its own segment.
+  function context(w, target) {
+    const at = {}, outside = {}, ready = new Set();
+    w.nodes.forEach((n) => { at[n.id] = n; });
+    w.edges.forEach((e) => {
+      const from = w.nodes[e.from], to = w.nodes[e.to];
+      if (from.seg !== to.seg) { (outside[to.id] = outside[to.id] || []).push(from.id); }
+    });
+    w.nodes.forEach((n, i) => {
+      outside[n.id] = (outside[n.id] || []).concat(n.across || []);
+      if (n.id !== target && !w.edges.some((e) => e.to === i) && !(n.across || []).length) { ready.add(n.id); }
+    });
+    return { ready, outside, at };
   }
 
   // Lights a node's lines and its rows in the tree while the pointer is on the node or on one of its rows.
@@ -125,10 +176,18 @@
   function waitGraph(it) {
     const w = it.waits;
     if (!w) { return null; }
-    const block = h("section", { class: "wait-graph" },
-      h("h2", { class: "b2-label", text: t("waits.title", "Open prerequisites") }),
-      w.loop ? h("p", { class: "wg-loop", text: t("waits.loop", "Some of these wait for each other in a loop, so no order can be drawn; the tree shows where each loop closes.") }) : graph(w, it.id),
-      h("ul", { class: "wg-tree" }, (w.tree || []).map((b) => branchRow(b, !w.loop))));
+    const title = h("h2", { class: "b2-label", text: t("waits.title", "Open prerequisites") });
+    let block;
+    if (w.loop) {
+      const none = { ready: new Set(), outside: {} };
+      block = h("section", { class: "wait-graph" }, title,
+        h("p", { class: "wg-loop", text: t("waits.loop", "Some of these wait for each other in a loop, so no order can be drawn; the tree shows where each loop closes.") }),
+        h("ul", { class: "wg-tree" }, (w.tree || []).map((b) => branchRow(b, none))));
+    } else {
+      const ctx = context(w, it.id);
+      block = h("section", { class: "wait-graph" }, title, graph(w, it.id, ctx.ready),
+        h("div", { class: "wg-list" }, (w.segments || []).map((s) => segmentBlock(s, ctx, it.id))));
+    }
     light(block);
     return block;
   }

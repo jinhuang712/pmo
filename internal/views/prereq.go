@@ -9,25 +9,37 @@ import (
 	"github.com/jinhuang712/pmo/internal/preset"
 )
 
-// PrereqGraph is what the page draws of the open prerequisites of an open checkpoint, milestone or release: on top,
-// the waits between them from left to right, one stop to a column in the order of the road, each a wait that no other
-// path of waits gives; below, the same waits as a tree that grows from the stops that wait for nothing open toward
-// the stop, which it leaves out.
+// PrereqGraph is what the page draws of the open prerequisites of an open checkpoint, milestone or release, each a
+// wait that no other path of waits gives. The road is cut into segments, each tied off by the milestone that ends it,
+// and the last by the stop. On top, the waits from left to right, one stop to a column in the order of the road: a
+// line for a wait within a segment or from a milestone into the next, and a mark for one that reaches across a
+// segment. Below, a block for each segment.
 type PrereqGraph struct {
-	Nodes []PrereqNode `json:"nodes,omitempty"`
-	Edges []PrereqEdge `json:"edges,omitempty"`
-	// Loop says that some of them wait for each other in a cycle: no order can be drawn, so Nodes is empty, and the
-	// tree is the walk from the stop along every wait, which says where each loop closes.
+	Nodes    []PrereqNode    `json:"nodes,omitempty"`
+	Edges    []PrereqEdge    `json:"edges,omitempty"`
+	Segments []PrereqSegment `json:"segments,omitempty"`
+	// Loop says that some of them wait for each other in a cycle: no order can be drawn, so Nodes is empty, and Tree
+	// is the walk from the stop along every wait, which says where each loop closes.
 	Loop bool      `json:"loop,omitempty"`
-	Tree []*Branch `json:"tree"`
+	Tree []*Branch `json:"tree,omitempty"`
 }
 
-// PrereqNode is a stop in the graph: its column, its place in the order of the road, and its row, 0 on the longest
-// chain of waits to the stop, which runs straight, negative above it and positive below.
+// PrereqNode is a stop in the graph: its column, its place in the order of the road; its row, 0 on the longest chain
+// of lines to the stop, which runs straight, negative above it and positive below; its segment; and the stops it
+// waits for across a segment, which no line draws.
 type PrereqNode struct {
-	ID  string `json:"id"`
-	Col int    `json:"col"`
-	Row int    `json:"row"`
+	ID     string   `json:"id"`
+	Col    int      `json:"col"`
+	Row    int      `json:"row"`
+	Seg    int      `json:"seg"`
+	Across []string `json:"across,omitempty"`
+}
+
+// PrereqSegment is a stretch of the road and the stop that ties it off, a milestone or the target: its other stops as
+// a tree, each under the stop of the segment it waits for.
+type PrereqSegment struct {
+	Tree []*Branch `json:"tree,omitempty"`
+	End  string    `json:"end"`
 }
 
 // PrereqEdge is a wait drawn from a prerequisite to the stop that waits for it, each by its place in Nodes, with the
@@ -48,16 +60,19 @@ type prereqs struct {
 	// order of the store, which breaks every tie.
 	open  map[string]bool
 	order map[string]int
+	// gate are the milestones, which tie off a segment of the road.
+	gate map[string]bool
 }
 
 func newPrereqs(p *preset.Preset, rows []index.Row, rs Relations) *prereqs {
-	q := &prereqs{rs: rs, rels: []string{p.WaitLink}, open: map[string]bool{}, order: map[string]int{}}
+	q := &prereqs{rs: rs, rels: []string{p.WaitLink}, open: map[string]bool{}, order: map[string]int{}, gate: map[string]bool{}}
 	var stops []string
 	if lt, ok := p.LinkType(p.WaitLink); ok {
 		stops, q.back = lt.From, lt.Inverse
 	}
 	for i, r := range rows {
 		q.order[r.ID] = i
+		q.gate[r.ID] = r.Kind == p.GateKind()
 		if slices.Contains(stops, r.Kind) && r.Status != "" && !p.IsClosed(r.Status) {
 			q.open[r.ID] = true
 		}
@@ -87,29 +102,13 @@ func (q *prereqs) of(id string) *PrereqGraph {
 		return g
 	}
 	reduced := reduce(before)
-	g.Nodes, g.Edges = newLayout(id, ids, reduced).place()
-	g.Tree = forward(id, ids, reduced, q.back)
-	return g
-}
-
-// forward is the tree of the waits that no other path gives, from the stops that wait for nothing open toward the
-// target, which it leaves out: under each stop, the stops that wait for it.
-func forward(target string, ids []string, reduced map[string][]string, back string) []*Branch {
-	rs := Relations{next: map[string]map[string][]string{}, why: map[[3]string]string{}}
-	var kept, starts []string
-	for _, n := range ids {
-		if n == target {
-			continue
-		}
-		kept = append(kept, n)
-		if len(reduced[n]) == 0 {
-			starts = append(starts, n)
-		}
-		for _, p := range reduced[n] {
-			rs.add(back, p, n)
-		}
+	s := q.segments(id, roadOrder(ids, reduced), reduced)
+	g.Nodes, g.Edges = newLayout(id, s.order, s.lines).place()
+	for i := range g.Nodes {
+		g.Nodes[i].Seg, g.Nodes[i].Across = s.seg[g.Nodes[i].ID], s.across[g.Nodes[i].ID]
 	}
-	return rs.Forest(kept, starts, []string{back}, 0)
+	g.Segments = s.blocks(q.back)
+	return g
 }
 
 // reach maps the stop and each open stop it waits for through open stops to the open stops it waits for directly.
@@ -186,10 +185,11 @@ type layout struct {
 	chain map[string]int
 }
 
+// newLayout lays out the stops, which come in the order of the road, one to a column, with the waits it draws.
 func newLayout(target string, ids []string, before map[string][]string) *layout {
 	l := &layout{target: target, ids: ids, before: before, col: map[string]int{}, row: map[string]int{}, taken: map[[2]int]bool{},
 		runs: map[[2]string]map[int]int{}, chain: map[string]int{}}
-	for c, n := range roadOrder(ids, before) {
+	for c, n := range ids {
 		l.col[n] = c
 	}
 	for _, n := range ids {

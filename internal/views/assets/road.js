@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   // Cross-module project scope adds project waves, dependency lanes/steps, and inline waits.
-  const { DATA, h, add, state, hashFor, isClosed, isOpen, isAway, out, into, openFirst, P, MODULES, levelTitle, t, tp, tk } = PMO;
+  const { DATA, h, add, state, hashFor, isClosed, isOpen, isAway, out, into, openFirst, P, MODULES, levelTitle, t, tp, tk, byId } = PMO;
   const { row, parent, block, awayBlocks, icon, statusIcon, ring, empty, place } = PMO;
   const SMALL = 16, MAX_WAIT_CHIPS = 2, LANE_RING = 15, FOLDED_RING = 14, SEQUENCE = "sequence";
   const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
@@ -190,7 +190,11 @@
     }
     return box;
   }
-  function awaited(m) { const all = waits(m).toSorted((a, b) => a.pos - b.pos); return { all, done: all.filter((x) => isClosed(x.status)).length }; }
+  // What a milestone waits for: what its links name, and the checkpoints before it on its road, by its place.
+  function awaited(m) {
+    const all = waits(m).concat((m.by_place || []).map((id) => byId[id]).filter(Boolean)).toSorted((a, b) => a.pos - b.pos);
+    return { all, done: all.filter((x) => isClosed(x.status)).length };
+  }
   function twig(it) {
     const cp = isCheckpoint(it), past = isClosed(it.status), aim = cp && !past && PMO.current(roadOf(it.module)) === it;
     const look = [past && " is-past", aim && " is-aim"].find(Boolean) || "";

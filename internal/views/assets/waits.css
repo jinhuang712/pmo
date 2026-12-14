@@ -3,6 +3,7 @@
 .wg-graph { position: relative; margin: 6px 0 14px; max-width: 100%; overflow-x: auto; }
 .wg-graph.is-wide { mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
 .wg-lines { position: absolute; left: 0; top: 0; overflow: visible; }
+.wg-cut { fill: none; stroke: var(--rail); stroke-width: 1; stroke-dasharray: 3 4; }
 .wg-line { fill: none; stroke: var(--ink-3); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .wg-line.is-hot { stroke: var(--ink); stroke-width: 1.8; }
 .wg-node {
@@ -17,6 +18,10 @@
 }
 .wg-node .twig-node { width: 26px; height: 26px; border-radius: 7px; background: var(--bg); font-size: 12px; }
 .wg-ref .twig-node { width: 22px; height: 22px; border-radius: 6px; font-size: 11px; }
+.wg-chip { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; opacity: 0.55; text-decoration: none; }
+.wg-chip:hover, .wg-chip.is-hot { opacity: 1; }
+.wg-chip .twig-node, .wg-after .twig-node { width: 17px; height: 17px; border-radius: 5px; font-size: 9.5px; line-height: 1; padding: 0; }
+.wg-chip > .icon, .wg-after .wg-ref > .icon { width: 17px; height: 17px; }
 .wg-node.is-target { width: 40px; height: 40px; border: 1.5px solid var(--verified); border-radius: 9px; }
 /* what can be acted on now stands on a soft green ground, in the graph and in the tree */
 .wg-node.is-ready::before { content: ""; position: absolute; inset: -8px; z-index: -1; border-radius: 10px; background: color-mix(in srgb, var(--verified) 12%, transparent); }
@@ -48,6 +53,15 @@
 .wg-name { flex: 1; min-width: 0; }
 .wg-via { color: var(--ink-3); font-size: 12px; }
 .wg-loop { color: var(--ink-2); margin: 6px 0 12px; }
+/* one block to a segment: a rail falls from its first stop onto the milestone that ties it off */
+.wg-seg { position: relative; padding-left: 22px; }
+.wg-seg + .wg-seg { margin-top: 4px; }
+.wg-seg::before { content: ""; position: absolute; left: 18px; top: 8px; bottom: 30px; border-left: 1.4px solid var(--rail); }
+.wg-seg.is-bare::before { display: none; }
+.wg-end { margin-left: -22px; }
+.wg-end .wg-name { font-weight: 600; }
+.wg-end.is-target > .twig-node, .wg-end.is-target > .icon { border-radius: 6px; box-shadow: 0 0 0 1.5px var(--verified); }
+.wg-after { display: inline-flex; align-items: center; gap: 3px; flex: none; color: var(--ink-3); font-size: 11px; }
 .wg-node > .icon { width: 26px; height: 26px; }
 .wg-row > .icon { width: 20px; height: 20px; flex: none; }
 .wg-row.is-ready > .twig-node, .wg-row.is-ready > .icon { border-radius: 7px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--verified) 12%, transparent); background-color: color-mix(in srgb, var(--verified) 12%, transparent); }

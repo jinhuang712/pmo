@@ -49,15 +49,13 @@ func parseLinkValue(l *engine.Link, arg string) error {
 func showLinked(l engine.Linked) (string, any) {
 	var line strings.Builder
 	line.WriteString(l.From + " " + l.Type + " " + l.To)
-	out := map[string]string{"from": l.From, "type": l.Type, "to": l.To}
 	for _, kv := range []struct{ key, value string }{{"result", l.Result}, {"trigger", l.Trigger}, {"step", l.Step}} {
 		if kv.value != "" {
 			line.WriteString("  " + kv.key + "=" + kv.value)
-			out[kv.key] = kv.value
 		}
 	}
 	line.WriteByte('\n')
-	return line.String(), out
+	return line.String(), linkedJSON{From: l.From, Result: l.Result, Step: l.Step, To: l.To, Trigger: l.Trigger, Type: l.Type}
 }
 
 func planUnlink(c *call) (*step, error) {
@@ -71,7 +69,7 @@ func planUnlink(c *call) (*step, error) {
 	}
 	from, typ, to := c.linkEnds(pos)
 	return stepOf(engine.Unlink{From: from, Type: typ, To: to}, func(l engine.Linked) (string, any) {
-		return l.From + " " + l.Type + " " + l.To + "\n", map[string]string{"from": l.From, "type": l.Type, "to": l.To}
+		return l.From + " " + l.Type + " " + l.To + "\n", unlinkedJSON{From: l.From, To: l.To, Type: l.Type}
 	}), nil
 }
 
@@ -91,7 +89,7 @@ func planRm(c *call) (*step, error) {
 		return nil, err
 	}
 	return stepOf(engine.Remove{Ref: pos[0], Force: force, Unlink: unlink}, func(r engine.Removed) (string, any) {
-		return "removed " + r.ID + "  " + r.Title + "\n", map[string]string{"removed": r.ID, "title": r.Title}
+		return "removed " + r.ID + "  " + r.Title + "\n", removedJSON{Removed: r.ID, Title: r.Title}
 	}), nil
 }
 

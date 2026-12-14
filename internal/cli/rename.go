@@ -15,6 +15,6 @@ func planRename(c *call) (*step, error) {
 	}
 	ch := engine.Rename{Ref: pos[0], To: pos[1], Forget: forget}
 	return stepOf(ch, func(r engine.Renamed) (string, any) {
-		return r.From + " -> " + r.To + "  " + r.Title + "\n", map[string]string{"from": r.From, "to": r.To, "title": r.Title}
+		return r.From + " -> " + r.To + "  " + r.Title + "\n", renamedJSON{From: r.From, Title: r.Title, To: r.To}
 	}), nil
 }

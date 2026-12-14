@@ -21,6 +21,10 @@ type (
 	SkillOptions = skillsync.Options
 	// SkillInstall is what an install of the skills did.
 	SkillInstall = skillsync.Result
+	// SkillWritten is a file that an install wrote, or would write.
+	SkillWritten = skillsync.Written
+	// SkillSkipped is what an install left alone, and why.
+	SkillSkipped = skillsync.Skipped
 )
 
 // SkillStale is the state of an agent whose copy is older than the skills that this pmo carries, or differs from them.

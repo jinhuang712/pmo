@@ -1,0 +1,331 @@
+package e2e
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// keyCase is one run of a command with --json, and what the run needs: the words of the command, stdin, and the
+// commands that make the store ready first. A command has one case for each shape of its result.
+type keyCase struct {
+	args  []string
+	stdin string
+	prep  [][]string
+	// fresh runs the command in an empty git repository, where no store is yet.
+	fresh bool
+}
+
+// keyCases are the runs of every command that `pmo help --json` lists, on the project of termFixture, with its items.
+// A prep of upgrade makes the store format 2, which a value on a link, a role of a file, the settings of the docs and
+// those of the design need.
+var keyCases = map[string][]keyCase{
+	"init":   {{args: []string{"init"}, fresh: true}},
+	"add":    {{args: []string{"add", "task", "Another", "--id", "another", "--in", "ff"}}},
+	"set":    {{args: []string{"set", "tt", "summary=hi"}}},
+	"edit":   {{args: []string{"edit", "tt", "--old", "hello", "--new", "bye"}}},
+	"import": {{args: []string{"import", "why.md"}}},
+	"rename": {{args: []string{"rename", "tt", "tt-new"}}},
+	"move":   {{args: []string{"move", "t2", "--before", "tt"}}},
+	"order":  {{args: []string{"order", "tt", "t2"}}},
+	"plan":   {{args: []string{"plan", "tt", "--in", "cc"}}},
+	"link": {
+		{args: []string{"link", "dec", "shapes", "des"}},
+		{args: []string{"link", "cc", "must-pass", "ee", "result=met"}, prep: [][]string{{"upgrade"}}},
+	},
+	"unlink": {{args: []string{"unlink", "cc", "must-pass", "ts"}}},
+	"merge":  {{args: []string{"merge", "t2", "--into", "tt"}}},
+	"tag": {
+		{args: []string{"tag", "tt", "newtag"}},
+		{args: []string{"tag", "--rename", "tagged", "renamed"}},
+	},
+	"untag": {
+		{args: []string{"untag", "tt", "tagged"}},
+		{args: []string{"untag", "--everywhere", "tagged"}},
+	},
+	"attach": {
+		{args: []string{"attach", "tt", "why.md"}},
+		{args: []string{"attach", "tt", "why.md", "--role", "prototype"}, prep: [][]string{{"upgrade"}}},
+	},
+	"detach": {{args: []string{"detach", "tt", "notes.md"}}},
+	"rm":     {{args: []string{"rm", "bb"}}},
+	"batch":  {{args: []string{"batch"}, stdin: "add task Batched --id batched\n"}},
+	"show": {
+		{args: []string{"show", "tt"}},
+		{args: []string{"show", "tt", "t2"}},
+	},
+	"list": {
+		{args: []string{"list"}},
+		{args: []string{"list", "--count"}},
+	},
+	"tree": {
+		{args: []string{"tree"}},
+		{args: []string{"tree", "--count"}},
+		{args: []string{"tree", "checkpoint", "--by", "sequence"}},
+	},
+	"find":    {{args: []string{"find", "hello"}}},
+	"history": {{args: []string{"history", "tt"}}},
+	"diff":    {{args: []string{"diff"}}},
+	"board":   {{args: []string{"board"}}},
+	"summary": {{args: []string{"summary"}}},
+	"inbox":   {{args: []string{"inbox"}}},
+	"matrix":  {{args: []string{"matrix"}}},
+	"tags":    {{args: []string{"tags"}}},
+	// dashboard --i18n-keys prints the catalog of words, whose keys are the words and no part of the result. It
+	// ignores --json, so it has no case.
+	"dashboard": {{args: []string{"dashboard"}}},
+	"render": {
+		{args: []string{"render"}},
+		{args: []string{"render", "--check"}},
+	},
+	"docs": {
+		{args: []string{"docs"}},
+		{args: []string{"docs", "--unmanaged"}},
+		{args: []string{"docs", "--write", "GOALS.md"}, prep: [][]string{{"upgrade"}}},
+	},
+	"uiux": {{args: []string{"uiux", "--base", "notes.md"}, prep: [][]string{{"upgrade"}}}},
+	"check": {
+		{args: []string{"check"}},
+		{args: []string{"check", "tt"}},
+		{args: []string{"check", "--reminders"}},
+	},
+	"conflicts": {{args: []string{"conflicts"}}},
+	"upgrade":   {{args: []string{"upgrade"}}},
+	"text":      {{args: []string{"text"}}},
+	"replace":   {{args: []string{"replace", "project.pmo"}}},
+	"version":   {{args: []string{"version"}}},
+	"skills": {
+		{args: []string{"skills"}},
+		{args: []string{"skills", "install", "--dry-run"}},
+	},
+}
+
+// keySkipped are the commands that have no case, and why.
+var keySkipped = map[string]string{
+	"merge-file":  "git runs it with the files of a merge, and it prints no result",
+	"merge-doc":   "git runs it with the files of a merge, and it prints no result",
+	"merge-attrs": "git runs it with the files of a merge, and it prints no result",
+}
+
+// helpedCommand is what `pmo help --json` says of a command that a test needs.
+type helpedCommand struct {
+	Name string
+	Risk string
+	Keys []string
+}
+
+// keyFixture is the project of termFixture, with a change after its commit, so that diff has lines to print. The reads
+// run in the project, and git writes its index there while they do, so the copies for the writes come from a snapshot.
+type keyFixture struct {
+	p        *project
+	snapshot string
+	commands []helpedCommand
+}
+
+// helpedCommands reads what `pmo help --json` says of every command.
+func helpedCommands(t *testing.T, p *project) []helpedCommand {
+	t.Helper()
+	var all struct{ Commands []helpedCommand }
+	if err := json.Unmarshal([]byte(p.pmoOK("help", "--json")), &all); err != nil {
+		t.Fatal(err)
+	}
+	return all.Commands
+}
+
+// newKeyFixture makes the project and reads what help says of every command.
+func newKeyFixture(t *testing.T) *keyFixture {
+	t.Helper()
+	p := newProject(t)
+	for name, text := range map[string]string{"notes.md": "# Notes\n\nhello\n", "why.md": "why\n", "file.md": "hello\n", "text.md": "hello\n"} {
+		p.write(name, text)
+	}
+	p.pmoInOK(termFixture, "batch")
+	p.pmoInOK("hello\n", "set", "ss", "--body", "-")
+	p.git("add", "-A")
+	p.git("commit", "-q", "-m", "fixture")
+	p.pmoOK("set", "ff", "summary=changed after the commit")
+	f := &keyFixture{p: p, snapshot: filepath.Join(t.TempDir(), "snapshot"), commands: helpedCommands(t, p)}
+	if err := os.CopyFS(f.snapshot, os.DirFS(p.dir)); err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+// copyOf copies the snapshot of the project into a folder of its own, where a write may run.
+func (f *keyFixture) copyOf(t *testing.T) string {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), "w")
+	if err := os.CopyFS(dir, os.DirFS(f.snapshot)); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+// emptyRepo is a git repository that has no store.
+func emptyRepo(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	if r := run(dir, "", "git", "init", "-q", "--template="); r.code != 0 {
+		t.Fatalf("git init: %s", r.err)
+	}
+	return dir
+}
+
+// pmoAt runs pmo in a folder, with a home folder of its own so that nothing reads or writes the real one.
+func pmoAt(dir, stdin, home string, args ...string) result {
+	cmd := startEnv(dir, stdin, []string{"HOME=" + home, "CLAUDE_CONFIG_DIR="}, pmoBin, args...)
+	var out, errb bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errb
+	err := cmd.Run()
+	return result{out: out.String(), err: errb.String(), code: exitCode(err)}
+}
+
+// ready gives the folder where a case runs, made ready: the project itself for a read, which changes nothing, and a
+// copy of it for the rest.
+func (f *keyFixture) ready(t *testing.T, c keyCase, risk string) string {
+	t.Helper()
+	switch {
+	case c.fresh:
+		return emptyRepo(t)
+	case risk == "read" && len(c.prep) == 0:
+		return f.p.dir
+	}
+	dir := f.copyOf(t)
+	for _, step := range c.prep {
+		if r := pmoAt(dir, "", t.TempDir(), step...); r.code != 0 {
+			t.Fatalf("pmo %v: exit %d: %s", step, r.code, r.err)
+		}
+	}
+	return dir
+}
+
+// runCase runs a case with --json and the extra arguments, in a folder that ready made.
+func (f *keyFixture) runCase(t *testing.T, c keyCase, risk string, extra ...string) result {
+	t.Helper()
+	dir := f.ready(t, c, risk)
+	args := append(slices.Clone(c.args), "--json")
+	return pmoAt(dir, c.stdin, t.TempDir(), append(args, extra...)...)
+}
+
+// resultKeys gives the top-level keys of an output that is an object, or an array of objects. Any other output has none.
+func resultKeys(out string) []string {
+	var keys []string
+	add := func(o map[string]json.RawMessage) {
+		for k := range o {
+			if !slices.Contains(keys, k) {
+				keys = append(keys, k)
+			}
+		}
+	}
+	var one map[string]json.RawMessage
+	var many []map[string]json.RawMessage
+	if json.Unmarshal([]byte(out), &one) == nil {
+		add(one)
+	} else if json.Unmarshal([]byte(out), &many) == nil {
+		for _, o := range many {
+			add(o)
+		}
+	}
+	slices.Sort(keys)
+	return keys
+}
+
+// eachCommand runs a test for every command that help lists, as a subtest. A command that has no case and no reason to
+// have none fails the test, so that a new command cannot go unchecked.
+func (f *keyFixture) eachCommand(t *testing.T, test func(t *testing.T, cmd helpedCommand, cases []keyCase)) {
+	t.Helper()
+	for _, cmd := range f.commands {
+		cases, ok := keyCases[cmd.Name]
+		if _, skipped := keySkipped[cmd.Name]; !ok && !skipped {
+			t.Errorf("%s: help lists it, and no case runs it and no reason skips it", cmd.Name)
+			continue
+		}
+		t.Run(cmd.Name, func(t *testing.T) {
+			t.Parallel()
+			test(t, cmd, cases)
+		})
+	}
+}
+
+// A command's JSON result has only the top-level keys that help declares for it, in each shape the command has.
+func TestEveryKeyOfAJSONResultIsDeclaredInHelp(t *testing.T) {
+	t.Parallel()
+	f := newKeyFixture(t)
+	f.eachCommand(t, func(t *testing.T, cmd helpedCommand, cases []keyCase) {
+		for _, c := range cases {
+			r := f.runCase(t, c, cmd.Risk)
+			if r.code != 0 && r.code != 4 {
+				t.Errorf("pmo %v --json: exit %d: %s%s", c.args, r.code, r.out, r.err)
+				continue
+			}
+			for _, k := range resultKeys(r.out) {
+				if !slices.Contains(cmd.Keys, k) {
+					t.Errorf("pmo %v --json has the key %q, which help does not declare: %v", c.args, k, cmd.Keys)
+				}
+			}
+		}
+	})
+}
+
+// accepts says whether --select takes the keys on a case: it exits 0, or 4 for a report, and not 2 for a key that no
+// result has.
+func (f *keyFixture) accepts(t *testing.T, c keyCase, risk string, keys []string) bool {
+	t.Helper()
+	r := f.runCase(t, c, risk, "--select", strings.Join(keys, ","))
+	return r.code == 0 || r.code == 4
+}
+
+// refused gives the keys that --select does not take on a case. It tries them all at once first, which is the run of
+// most cases, and one by one when that fails.
+func (f *keyFixture) refused(t *testing.T, c keyCase, risk string, keys []string) []string {
+	t.Helper()
+	if len(keys) == 0 || f.accepts(t, c, risk, keys) {
+		return nil
+	}
+	var left []string
+	for _, k := range keys {
+		if !f.accepts(t, c, risk, []string{k}) {
+			left = append(left, k)
+		}
+	}
+	return left
+}
+
+// Every key that help declares for a command is a key that --select takes on some shape of its result.
+func TestSelectTakesEveryKeyThatHelpDeclares(t *testing.T) {
+	t.Parallel()
+	f := newKeyFixture(t)
+	f.eachCommand(t, func(t *testing.T, cmd helpedCommand, cases []keyCase) {
+		left := slices.Clone(cmd.Keys)
+		for _, c := range cases {
+			left = f.refused(t, c, cmd.Risk, left)
+		}
+		if len(left) > 0 {
+			t.Errorf("--select takes no shape of %s with the keys %v, which help declares", cmd.Name, left)
+		}
+	})
+}
+
+// `pmo help <command> --json` and `pmo help --json` give the same keys, and the text of help says them on one line
+// for a command that has keys, and says nothing for one that has none.
+func TestHelpSaysTheKeysOfACommandInEveryForm(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	for _, cmd := range helpedCommands(t, p) {
+		var one helpedCommand
+		if err := json.Unmarshal([]byte(p.pmoOK("help", cmd.Name, "--json")), &one); err != nil {
+			t.Fatal(err)
+		}
+		if one.Keys == nil || !slices.Equal(one.Keys, cmd.Keys) {
+			t.Errorf("%s: help --json gives %v and help %s --json gives %v", cmd.Name, cmd.Keys, cmd.Name, one.Keys)
+		}
+		line := "result keys: " + strings.Join(cmd.Keys, ", ") + "\n"
+		if got := strings.Contains(p.pmoOK("help", cmd.Name), line); got != (len(cmd.Keys) > 0) {
+			t.Errorf("%s: the text of help has the line %q: %v, and it has %d keys", cmd.Name, line, got, len(cmd.Keys))
+		}
+	}
+}

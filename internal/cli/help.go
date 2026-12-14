@@ -51,6 +51,9 @@ func (c *call) helpText() string {
 		}
 		fmt.Fprintf(&out, "  %-18s %s\n", dash+f.Name+valueOf(f), f.Usage)
 	})
+	if len(cmd.keys) > 0 {
+		fmt.Fprintf(&out, "result keys: %s\n", strings.Join(cmd.keys, ", "))
+	}
 	return out.String()
 }
 
@@ -95,6 +98,9 @@ type commandInfo struct {
 	Group  string     `json:"group"`
 	Risk   string     `json:"risk"`
 	Flags  []flagInfo `json:"flags"`
+	// Keys are the top-level keys that the JSON result can have, which --select accepts. A command whose result is no
+	// object, nor an array of objects, has none.
+	Keys []string `json:"keys"`
 }
 
 // describe asks the command what it takes, as a person does with --help, and so reads the flags that it really has.
@@ -106,7 +112,7 @@ func (a *app) describe(cmd command) (commandInfo, string, error) {
 	}
 	info := commandInfo{
 		Name: cmd.name, Args: cmd.args, Help: cmd.help, Detail: cmd.detail,
-		Group: cmd.group.key, Risk: string(cmd.risk), Flags: []flagInfo{},
+		Group: cmd.group.key, Risk: string(cmd.risk), Flags: []flagInfo{}, Keys: nonNil(cmd.keys),
 	}
 	asked.c.visitOffered(func(f *flag.Flag) {
 		dash := "--"

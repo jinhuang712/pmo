@@ -40,11 +40,7 @@ func showFiles(a engine.Attached) (string, any) {
 	if len(a.Files) > 0 {
 		list = filesWithRoles(a.Files, a.FileRoles)
 	}
-	out := map[string]any{"id": a.ID, "files": a.Files}
-	if len(a.FileRoles) > 0 {
-		out["file_roles"] = a.FileRoles
-	}
-	return a.ID + "  " + list + "\n", out
+	return a.ID + "  " + list + "\n", attachedJSON{FileRoles: a.FileRoles, Files: a.Files, ID: a.ID}
 }
 
 func filesWithRoles(files []string, roles map[string]string) string {

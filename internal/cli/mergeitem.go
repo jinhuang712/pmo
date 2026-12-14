@@ -19,6 +19,6 @@ func planMerge(c *call) (*step, error) {
 	ch := engine.MergeItem{From: pos[0], Into: into}
 	return stepOf(ch, func(m engine.Merged) (string, any) {
 		return "merged " + m.From + " into " + m.Into + "  " + m.Title + "\n",
-			map[string]string{"from": m.From, "into": m.Into, "title": m.Title}
+			mergedJSON{From: m.From, Into: m.Into, Title: m.Title}
 	}), nil
 }

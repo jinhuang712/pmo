@@ -44,6 +44,6 @@ func planOrder(c *call) (*step, error) {
 		return nil, err
 	}
 	return stepOf(engine.Order{Refs: pos}, func(o engine.Ordered) (string, any) {
-		return strings.Join(o.IDs, " ") + "\n", map[string]any{"ordered": o.IDs}
+		return strings.Join(o.IDs, " ") + "\n", orderedJSON{Ordered: o.IDs}
 	}), nil
 }

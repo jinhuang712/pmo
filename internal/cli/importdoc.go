@@ -31,7 +31,7 @@ func (c *call) importDoc() error {
 		fmt.Fprintf(c.env.Stderr, "pmo: note: %s: %s\n", done.Path, n)
 	}
 	text := fmt.Sprintf("%s  %d sections  %s\n", c.ref(done.ID), done.Sections, done.Path)
-	err = c.printWrite(text, map[string]any{"id": done.ID, "sections": done.Sections, "path": done.Path})
+	err = c.printWrite(text, importedJSON{ID: done.ID, Path: done.Path, Sections: done.Sections})
 	c.sayDryRun()
 	return err
 }

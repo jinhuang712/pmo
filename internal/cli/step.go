@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
@@ -96,9 +97,14 @@ func (c *call) previewResult(s *step) (raw []byte, known []string, ok bool) {
 }
 
 // writeKeys gives the keys that the JSON result of a write can have: those of its value, and those of the links in
-// bodies that a write keeps, breaks and loses, which are there only when it kept, broke or lost one.
+// bodies that a write keeps, breaks and loses, which are there only when it kept, broke or lost one. A value that is no
+// object, such as the items that plan placed, stands under result when links come with it.
 func writeKeys(v any) []string {
-	return append(jsonKeys(reflect.TypeOf(v)), "kept_links", "broken_links", "lost_links")
+	keys := slices.Concat(jsonKeys(reflect.TypeOf(v)), linkKeys)
+	if t := reflect.TypeOf(v); t != nil && (t.Kind() == reflect.Slice || t.Kind() == reflect.Array) {
+		keys = unionKeys(keys, []string{"result"})
+	}
+	return keys
 }
 
 // printResult prints what a write made, and after it the links in bodies that the write kept and broke.

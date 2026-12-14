@@ -125,7 +125,7 @@ func (c *call) cut(rows []engine.Row, n int) []engine.Row {
 func (c *call) writeList(rows []engine.Row, mode granularity, num func(engine.Row) string) error {
 	if c.json {
 		if mode == granCount {
-			if err := c.printJSON(map[string]int{"count": len(rows)}); err != nil {
+			if err := c.printJSON(countJSON{Count: len(rows)}); err != nil {
 				return err
 			}
 			return nil
@@ -241,7 +241,7 @@ func (c *call) writeTree(q engine.TreeRequest, t *engine.Tree, mode granularity,
 // writeCount prints a count, as a number or as JSON.
 func (c *call) writeCount(n int) error {
 	if c.json {
-		return c.printJSON(map[string]int{"count": n})
+		return c.printJSON(countJSON{Count: n})
 	}
 	c.printf("%d\n", n)
 	return nil

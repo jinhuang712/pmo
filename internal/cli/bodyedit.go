@@ -37,7 +37,7 @@ func planEdit(c *call) (*step, error) {
 	}
 	ch := engine.Edit{Ref: pos[0], Old: oldText.val, New: newText.val}
 	return stepOf(ch, func(ed engine.Edited) (string, any) {
-		return ed.ID + "  " + ed.Title + "\n", map[string]string{"id": ed.ID, "title": ed.Title}
+		return ed.ID + "  " + ed.Title + "\n", editedJSON{ID: ed.ID, Title: ed.Title}
 	}), nil
 }
 

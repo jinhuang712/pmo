@@ -41,7 +41,7 @@ func (c *call) listSkills(home string) error {
 		return fail("%v", err)
 	}
 	if c.json {
-		return c.printJSON(map[string]any{"pmo": Version, "agents": rep})
+		return c.printJSON(skillsJSON{Agents: rep, Pmo: Version})
 	}
 	for _, s := range rep {
 		c.printf("%-12s %s  %s\n", s.Agent, tilde(home, s.Dir), replaceHome(home, s.Text()))
@@ -85,9 +85,7 @@ func (c *call) installSkills(home string, names []string, o engine.SkillOptions)
 		return err
 	}
 	if c.json {
-		if err := c.printJSON(map[string]any{
-			"pmo": Version, "dry_run": o.DryRun, "written": res.Written, "skipped": res.Skipped,
-		}); err != nil {
+		if err := c.printJSON(installedJSON{DryRun: o.DryRun, Pmo: Version, Skipped: res.Skipped, Written: res.Written}); err != nil {
 			return err
 		}
 	} else {

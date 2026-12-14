@@ -67,5 +67,5 @@ func (c *call) writeDashboard(opts dashboardOpts) error {
 	if err != nil {
 		return err
 	}
-	return c.printWrite(file+"\n", map[string]string{"path": file})
+	return c.printWrite(file+"\n", pathJSON{Path: file})
 }

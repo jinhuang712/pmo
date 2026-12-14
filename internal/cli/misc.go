@@ -23,12 +23,9 @@ func (c *call) version() error {
 		sf.Path = c.shownPath(sf.Path)
 	}
 	if c.json {
-		out := map[string]any{
-			"pmo": shownVersion(), "format": engine.FormatVersion, "formats": engine.FormatVersions(),
-			"packed": engine.PackedVersion,
-		}
+		out := versionJSON{Format: engine.FormatVersion, Formats: engine.FormatVersions(), Packed: engine.PackedVersion, Pmo: shownVersion()}
 		if found {
-			out["store"] = sf
+			out.Store = &sf
 		}
 		return c.printJSON(out)
 	}

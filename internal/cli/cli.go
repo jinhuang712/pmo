@@ -123,10 +123,19 @@ type command struct {
 	run    func(c *call) error
 	// plan is set for a command that changes the store with one step, which batch may run.
 	plan planner
+	// keys are the top-level keys that the JSON result of the command can have, which --select accepts: the union of
+	// those of each shape the result takes. A command whose result is no object, nor an array of objects, has none.
+	keys []string
 }
 
 func (c command) withDetail(d string) command {
 	c.detail = d
+	return c
+}
+
+// withKeys says which top-level keys the JSON result of the command can have.
+func (c command) withKeys(keys []string) command {
+	c.keys = keys
 	return c
 }
 
@@ -141,38 +150,38 @@ func init() {
 func mutationCommands() []command {
 	return []command{
 		plain(storeWrite, "init", "", "create project.pmo and wire git to merge it", (*call).init),
-		changing(changeWrite, "add", "<kind> <title>", "add an item", planAdd).withDetail(
+		changing(changeWrite, "add", "<kind> <title>", "add an item", planAdd).withKeys(writeTypeKeys[engine.Row]()).withDetail(
 			"Each kind and each field is a term: pmo help terms says what one is for and what it is not,\n" +
 				"such as pmo help terms feature issue bug."),
-		changing(changeWrite, "set", "<id> <field>=<value>...", "change fields or the body of an item", planSet).withDetail(
+		changing(changeWrite, "set", "<id> <field>=<value>...", "change fields or the body of an item", planSet).withKeys(writeTypeKeys[engine.Row]()).withDetail(
 			"Fields: title, summary, status, proof, note, priority, class, effort, target, value, result, path, scope, on, kind.\n" +
 				"List fields take comma-separated values (scope=a,b  on=feature,checkpoint).\n" +
 				"An empty value clears an optional field (note=  scope=  on=).\n" +
 				"Each field is a term: pmo help terms <field> says what it holds and what it is not.",
 		),
-		changing(changeWrite, "edit", "<id> --old <text> --new <text>", "replace one piece of a body", planEdit),
-		plain(changeWrite, "import", "<file>", "make a doc item of a Markdown file", (*call).importDoc),
-		changing(changeWrite, "rename", "<id> <new-id>", "give an item a new ID", planRename),
-		changing(changeWrite, "move", "<id>", "change where an item sits", planMove),
-		changing(changeWrite, "order", "<id> <id>...", "put siblings in the given order", planOrder),
-		changing(changeWrite, "plan", "<id>...", "put work in a checkpoint, at its place in the order", planWork),
-		changing(changeWrite, "link", "<id> <type> <id>", "add a relation with an optional result, trigger or step", planLink).withDetail(
+		changing(changeWrite, "edit", "<id> --old <text> --new <text>", "replace one piece of a body", planEdit).withKeys(writeTypeKeys[editedJSON]()),
+		plain(changeWrite, "import", "<file>", "make a doc item of a Markdown file", (*call).importDoc).withKeys(writeTypeKeys[importedJSON]()),
+		changing(changeWrite, "rename", "<id> <new-id>", "give an item a new ID", planRename).withKeys(writeTypeKeys[renamedJSON]()),
+		changing(changeWrite, "move", "<id>", "change where an item sits", planMove).withKeys(writeTypeKeys[engine.Row]()),
+		changing(changeWrite, "order", "<id> <id>...", "put siblings in the given order", planOrder).withKeys(writeTypeKeys[orderedJSON]()),
+		changing(changeWrite, "plan", "<id>...", "put work in a checkpoint, at its place in the order", planWork).withKeys(writeTypeKeys[[]engine.Row]()),
+		changing(changeWrite, "link", "<id> <type> <id>", "add a relation with an optional result, trigger or step", planLink).withKeys(writeTypeKeys[linkedJSON]()).withDetail(
 			"Forms: pmo link " + linkArgs + "\n" +
 				"Use result= on must-pass, trigger= on leads-to, or step= on covers and delivers in format 2. An empty value clears it.\n" +
 				"pmo help terms link lists every type, the kinds it joins and how it reads back."),
-		changing(changeWrite, "unlink", "<id> <type> <id>", "remove a relation", planUnlink),
-		changing(changeDestroy, "merge", "<from> --into <to>", "merge one item into another", planMerge),
-		changing(changeWrite, "tag", "<id> <tag>...", "add, rename, or merge tags", planTag).withDetail(
+		changing(changeWrite, "unlink", "<id> <type> <id>", "remove a relation", planUnlink).withKeys(writeTypeKeys[unlinkedJSON]()),
+		changing(changeDestroy, "merge", "<from> --into <to>", "merge one item into another", planMerge).withKeys(writeTypeKeys[mergedJSON]()),
+		changing(changeWrite, "tag", "<id> <tag>...", "add, rename, or merge tags", planTag).withKeys(unionKeys(writeTypeKeys[taggedJSON](), writeTypeKeys[renamedTagsJSON]())).withDetail(
 			"Forms: pmo tag <id> <tag>...  |  pmo tag --rename <old> <new>  |  pmo tag --into <new> <old>...\n" +
 				"Flags may appear before or after positional arguments.",
 		),
-		changing(changeWrite, "untag", "<id> <tag>...", "remove tags from an item", planUntag).withDetail(
+		changing(changeWrite, "untag", "<id> <tag>...", "remove tags from an item", planUntag).withKeys(unionKeys(writeTypeKeys[taggedJSON](), writeTypeKeys[droppedTagsJSON]())).withDetail(
 			"Forms: pmo untag <id> <tag>...  |  pmo untag <id> --all  |  pmo untag --everywhere <tag>...\n" +
 				"Flags may appear before or after positional arguments.",
 		),
-		changing(changeWrite, "attach", "<id> <file>...", "hang pictures or other files on an item", planAttach),
-		changing(changeWrite, "detach", "<id> <file>...", "take files off an item", planDetach),
-		changing(changeDestroy, "rm", "<id>", "remove an item", planRm),
+		changing(changeWrite, "attach", "<id> <file>...", "hang pictures or other files on an item", planAttach).withKeys(writeTypeKeys[attachedJSON]()),
+		changing(changeWrite, "detach", "<id> <file>...", "take files off an item", planDetach).withKeys(writeTypeKeys[attachedJSON]()),
+		changing(changeDestroy, "rm", "<id>", "remove an item", planRm).withKeys(writeTypeKeys[removedJSON]()),
 		plain(changeDestroy, "batch", "", "run the commands on stdin in one step", (*call).batch).withDetail(batchDetail),
 	}
 }
@@ -188,38 +197,38 @@ const batchDetail = "A line is a command without the word pmo, quoted as for a s
 
 func queryCommands() []command {
 	return []command{
-		plain(readOnly, "show", "<id>...", "print items in full", (*call).show),
-		plain(readOnly, "list", "", "print one line for each item", (*call).list),
-		plain(readOnly, "tree", "[<kind>]", "print the items as an outline", (*call).tree),
-		plain(readOnly, "find", "<text>", "search titles, summaries and bodies", (*call).find),
-		plain(readOnly, "history", "<id>", "print the changes of an item, from git", (*call).history),
-		plain(readOnly, "diff", "[<from>] [<to>]", "print what changed in the plan between two commits", (*call).diff),
-		plain(readOnly, "board", "[<kind>...]", "print the items by stage", (*call).board),
-		plain(readOnly, "summary", "", "print where the project stands", (*call).summary),
-		plain(readOnly, "inbox", "", "list items needing attention or carrying notes", (*call).inbox),
-		plain(readOnly, "matrix", "", "print the open features by class and effort", (*call).matrix),
-		plain(readOnly, "tags", "", "list tags with counts and drift/overlap audit", (*call).tags),
+		plain(readOnly, "show", "<id>...", "print items in full", (*call).show).withKeys(typeKeys[engine.Item]()),
+		plain(readOnly, "list", "", "print one line for each item", (*call).list).withKeys(unionKeys(typeKeys[engine.Row](), typeKeys[countJSON]())),
+		plain(readOnly, "tree", "[<kind>]", "print the items as an outline", (*call).tree).withKeys(unionKeys(typeKeys[engine.TreeNode](), typeKeys[engine.Stop](), typeKeys[countJSON]())),
+		plain(readOnly, "find", "<text>", "search titles, summaries and bodies", (*call).find).withKeys(typeKeys[engine.Hit]()),
+		plain(readOnly, "history", "<id>", "print the changes of an item, from git", (*call).history).withKeys(typeKeys[engine.HistoryLine]()),
+		plain(readOnly, "diff", "[<from>] [<to>]", "print what changed in the plan between two commits", (*call).diff).withKeys(typeKeys[engine.DiffLine]()),
+		plain(readOnly, "board", "[<kind>...]", "print the items by stage", (*call).board).withKeys(typeKeys[engine.Board]()),
+		plain(readOnly, "summary", "", "print where the project stands", (*call).summary).withKeys(typeKeys[engine.Summary]()),
+		plain(readOnly, "inbox", "", "list items needing attention or carrying notes", (*call).inbox).withKeys(typeKeys[engine.Inbox]()),
+		plain(readOnly, "matrix", "", "print the open features by class and effort", (*call).matrix).withKeys(typeKeys[engine.Matrix]()),
+		plain(readOnly, "tags", "", "list tags with counts and drift/overlap audit", (*call).tags).withKeys(typeKeys[engine.TagInventory]()),
 	}
 }
 
 func adminCommands() []command {
 	return []command{
-		plain(pagesWrite, "dashboard", "", "write one page that shows the project", (*call).dashboard),
-		plain(pagesWrite, "render", "", "write every doc of the project", (*call).render).withDetail(
+		plain(pagesWrite, "dashboard", "", "write one page that shows the project", (*call).dashboard).withKeys(writeTypeKeys[pathJSON]()),
+		plain(pagesWrite, "render", "", "write every doc of the project", (*call).render).withKeys(typeKeys[engine.DocResult]()).withDetail(
 			"With --check it writes nothing and exits 4 when a doc is out of date: a report, not an error."),
-		plain(pagesWrite, "docs", "", "list the docs and the Markdown files outside pmo, and choose which are written", (*call).docs),
-		plain(pagesWrite, "uiux", "", "show or change design bases and the prototype directory", (*call).uiux),
-		plain(storeRead, "check", "[<id>...]", "list the problems in the store, and remind; with IDs, list what stands between each item and done", (*call).check).withDetail(
+		plain(pagesWrite, "docs", "", "list the docs and the Markdown files outside pmo, and choose which are written", (*call).docs).withKeys(unionKeys(writeTypeKeys[engine.DocInfo](), typeKeys[unmanagedFile]())),
+		plain(pagesWrite, "uiux", "", "show or change design bases and the prototype directory", (*call).uiux).withKeys(writeTypeKeys[engine.UIUXInfo]()),
+		plain(storeRead, "check", "[<id>...]", "list the problems in the store, and remind; with IDs, list what stands between each item and done", (*call).check).withKeys(unionKeys(typeKeys[engine.Problem](), typeKeys[listedReminder](), typeKeys[engine.Readiness]())).withDetail(
 			"It exits 4 when it finds a problem, or something between an item and done: a report, not an error."),
-		plain(storeRead, "conflicts", "", "list what both sides changed in an unmerged store", (*call).conflicts),
-		plain(storeDestroy, "upgrade", "", "change the store to the newest format, packed", (*call).upgrade),
+		plain(storeRead, "conflicts", "", "list what both sides changed in an unmerged store", (*call).conflicts).withKeys(typeKeys[engine.Conflicts]()),
+		plain(storeDestroy, "upgrade", "", "change the store to the newest format, packed", (*call).upgrade).withKeys(writeTypeKeys[engine.Upgraded]()),
 		plain(storeRead, "text", "[<file>]", "print the store, or a store file, in text form", (*call).text),
-		plain(storeDestroy, "replace", "<file>", "put the content of a store file in place of the store's", (*call).replace),
+		plain(storeDestroy, "replace", "<file>", "put the content of a store file in place of the store's", (*call).replace).withKeys(writeTypeKeys[engine.Replaced]()),
 		plain(storeGit, "merge-file", "<base> <ours> <theirs>", "the git merge driver", (*call).mergeFile),
 		plain(storeGit, "merge-doc", "<base> <ours> <theirs> <path>", "the git merge driver for docs", (*call).mergeDoc),
 		plain(storeGit, "merge-attrs", "<base> <ours> <theirs>", "the git merge driver for .gitattributes", (*call).mergeAttrs),
-		plain(storeRead, "version", "", "print the versions", (*call).version),
-		plain(storeWrite, "skills", "[install [<agent>...]]", "list what each coding agent holds of the pmo skills, or install them", (*call).skills).withDetail(
+		plain(storeRead, "version", "", "print the versions", (*call).version).withKeys(typeKeys[versionJSON]()),
+		plain(storeWrite, "skills", "[install [<agent>...]]", "list what each coding agent holds of the pmo skills, or install them", (*call).skills).withKeys(unionKeys(typeKeys[skillsJSON](), typeKeys[installedJSON]())).withDetail(
 			"With no argument: one line for each agent with its skills folder and its state: current, stale (the version found), missing,\n" +
 				"incomplete, blocked, agent not found, served by plugin, or served by another folder. Risk read.\n" +
 				"With install: write the skills that this pmo carries for the named agents, or for every agent found when none is named.\n" +

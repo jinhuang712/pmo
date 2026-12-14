@@ -120,6 +120,9 @@ func (a *app) describe(cmd command) (commandInfo, string, error) {
 
 // help answers `pmo help [<command>] [--json]`. It needs no store.
 func (a *app) help(args []string) error {
+	if a.json && a.refs.Hides() {
+		return noIDsWithJSON()
+	}
 	c := &call{app: a, name: "help", args: args}
 	c.flags()
 	pos, err := c.parse()

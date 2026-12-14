@@ -55,9 +55,13 @@ func (c *call) flags() {
 	c.fs.Var(&c.selected, "select", "keep only these top-level keys of the JSON result (with --json), or these fields of show")
 	c.fs.StringVar(&c.dir, "C", c.dir, "start the search for project.pmo in this directory")
 	if c.takesDryRun() {
-		c.fs.BoolVar(&c.dry, "dry-run", false, "make every check of a real run, print what it would print, and write nothing")
+		c.fs.BoolVar(&c.dry, "dry-run", false, dryRunScope[c.name]+"make every check of a real run, print what it would print, and write nothing")
 	}
 }
+
+// dryRunScope names the part of a command that takes --dry-run, for a command that takes it there alone, so that
+// help offers the flag where a run takes it.
+var dryRunScope = map[string]string{"skills": "with install, "}
 
 // parse reads the arguments with flags and positional words in any order.
 func (c *call) parse() ([]string, error) {

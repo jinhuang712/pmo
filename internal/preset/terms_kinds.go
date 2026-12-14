@@ -28,7 +28,7 @@ var projectTerms = []Term{
 		Name: "card", Group: "project", Fact: Derived, Source: "a view: a line of a list or a tree, a card of the board or of the page",
 		Means:    "one appearance of an item in a view, in the context the view shows, such as under the checkpoint that delivers it or among the work a blocker holds up",
 		Not:      "an item of its own: a change to a card changes its item and shows on every card of it, and a fact of one relation, such as the result of a taskset for one checkpoint, is written on that link",
-		Commands: []string{"pmo board", "pmo set <id> title=<title>", "pmo link <id> must-pass <taskset> result=met"},
+		Commands: []string{"pmo board", "pmo set <id> title=<title>", "pmo show <id>"},
 		Stored:   "nothing: a view reads the item and its links",
 	},
 }
@@ -42,14 +42,14 @@ var workTerms = []Term{
 		Stored:   "== offline-drafts\nkind: feature\ntitle: Offline drafts\nstatus: agreed\nclass: must-have\neffort: M\nrank: c",
 	},
 	{
-		Name: "story", Group: "work", Fact: Recorded, Source: "the kind story, and its covers links",
+		Name: "story", Group: "work", Fact: Recorded, Source: "the kind story, and its covers links, whose step is a value of version 2",
 		Means:    "a flow a user goes through, step by step, across features and screens",
 		Not:      "a feature, which is one capability; a screen, which is what is seen in one place",
 		Commands: []string{"pmo add story <title>", "pmo link <story> covers <feature> step=a"},
 		Stored:   "== first-visit\nkind: story\ntitle: First visit\nstatus: idea\nrank: a\nlink: covers sign-up step=a",
 	},
 	{
-		Name: "screen", Group: "work", Fact: Recorded, Source: "the kind screen; its class says screen, part, menu or state",
+		Name: "screen", Group: "work", Fact: Recorded, Source: "the kind screen; its class says screen, part, menu or state; a role of its files needs version 2",
 		Means:    "what a person sees in one place, or a part, a menu or a state of it, with the pictures drawn for it",
 		Not:      "a feature, which says what the product does; a screen shows it",
 		Commands: []string{"pmo add screen <title> --class screen", "pmo attach <screen> <file> --role prototype", "pmo link <screen> draws <feature>"},
@@ -128,7 +128,7 @@ var goalTerms = []Term{
 		Name: "taskset", Group: "goals", Fact: Recorded, Source: "the kind taskset, and the kinds it stands for",
 		Means:    "a run or a checklist used again and again, such as the seven checks or a review of the docs",
 		Not:      "an eval, which states the target; a taskset is how one is run",
-		Commands: []string{"pmo add taskset <title> --on checkpoint", "pmo link <checkpoint> must-pass <taskset> result=met"},
+		Commands: []string{"pmo add taskset <title> --on checkpoint", "pmo link <checkpoint> must-pass <taskset>"},
 		Stored:   "== repo-seven-checks\nkind: taskset\ntitle: Repository 7-check suite and packed e2e\non: checkpoint\non: release\nrank: a\nlink: serves eval-check-suite-speed",
 	},
 }

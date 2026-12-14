@@ -95,7 +95,7 @@ func TestHelpSaysTheExitCodes(t *testing.T) {
 	}
 }
 
-// What the terms covered and ready say of an open child holds: a feature is ready with a task under it still being
+// What the terms subwork and ready say of an open child holds: a feature is ready with a task under it still being
 // built, the checkpoint that delivers the feature is ready too, and the task stays out of the unplanned work, as
 // subwork-shown-not-gated decides.
 func TestAnOpenChildStandsNotBetweenItsParentAndVerified(t *testing.T) {
@@ -116,7 +116,7 @@ set export status=verified "proof=round-trip run"
 	if r := p.pmo("list", "--unplanned", "--open"); strings.Contains(r.out, "rehearse") {
 		t.Errorf("a covered child reads as unplanned:\n%s", r.out)
 	}
-	for _, term := range []string{"card", "covered"} {
+	for _, term := range []string{"card", "subwork"} {
 		if r := p.pmo("help", "terms", term); r.code != 0 || !strings.HasPrefix(r.out, term+"  (derived: ") {
 			t.Errorf("help terms %s: %+v", term, r)
 		}

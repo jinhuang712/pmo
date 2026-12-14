@@ -96,9 +96,9 @@ func (c *call) previewResult(s *step) (raw []byte, known []string, ok bool) {
 }
 
 // writeKeys gives the keys that the JSON result of a write can have: those of its value, and those of the links in
-// bodies that a write keeps and breaks, which are there only when it kept or broke one.
+// bodies that a write keeps, breaks and loses, which are there only when it kept, broke or lost one.
 func writeKeys(v any) []string {
-	return append(jsonKeys(reflect.TypeOf(v)), "kept_links", "broken_links")
+	return append(jsonKeys(reflect.TypeOf(v)), "kept_links", "broken_links", "lost_links")
 }
 
 // printResult prints what a write made, and after it the links in bodies that the write kept and broke.

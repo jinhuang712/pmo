@@ -42,7 +42,7 @@ func (a *app) checkNoIDs(name string) error {
 	}
 	switch {
 	case a.json:
-		return usageErr("--%s and --json cannot go together: a script reads the IDs of the JSON", noIDsFlag)
+		return noIDsWithJSON()
 	case takesNoIDs(name):
 		return nil
 	case noIDsRefused[name] != "":
@@ -50,6 +50,11 @@ func (a *app) checkNoIDs(name string) error {
 	}
 	return usageErr("%s does not take --%s: a change prints the ID of the item it changed; the reads that take it are %s",
 		name, noIDsFlag, strings.Join(noIDsReads, ", "))
+}
+
+// noIDsWithJSON refuses --no-ids with --json, on every command and on help alike.
+func noIDsWithJSON() error {
+	return usageErr("--%s and --json cannot go together: a script reads the IDs of the JSON", noIDsFlag)
 }
 
 // ref gives an ID or other reference to print, or "" under --no-ids, and counts it.

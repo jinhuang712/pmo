@@ -64,14 +64,16 @@ func (e *Engine) Upgrade() (Upgraded, error) {
 	return out, nil
 }
 
-// StoreForm is the format of a store: where it is, the version of its format, and its form, "text" or "packed".
+// StoreForm is the format of a store: where it is, the version of its format, and its form, "text" or "packed". A
+// store that does not read, such as one of a newer format, has Error in place of them, which says why.
 type StoreForm struct {
 	Path   string `json:"path"`
-	Format int    `json:"format"`
-	Form   string `json:"form"`
+	Format int    `json:"format,omitempty"`
+	Form   string `json:"form,omitempty"`
+	Error  string `json:"error,omitempty"`
 }
 
-// StoreForm reads the format of the store, and is false when there is no store or it does not read.
+// StoreForm reads the format of the store, and is false when there is no store.
 func (e *Engine) StoreForm() (StoreForm, bool) {
 	path, err := e.storePath()
 	if err != nil {
@@ -79,7 +81,7 @@ func (e *Engine) StoreForm() (StoreForm, bool) {
 	}
 	m, err := store.Load(path)
 	if err != nil {
-		return StoreForm{}, false
+		return StoreForm{Path: path, Error: strings.TrimPrefix(err.Error(), path+": ")}, true
 	}
 	return StoreForm{Path: path, Format: m.Version, Form: m.Form.String()}, true
 }

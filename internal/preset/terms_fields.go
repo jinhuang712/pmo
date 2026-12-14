@@ -83,7 +83,7 @@ var itemFieldTerms = []Term{
 		Name: "class", Group: "fields", Fact: Recorded, Source: "the field class; its kind gives its values",
 		Means:    "the sort of an item within its kind: what a feature is worth to its users, who an issue waits for, the part a screen is, how an eval is judged",
 		Not:      "priority, the order someone chose: a must-have feature may still wait for a later checkpoint",
-		Commands: []string{"pmo set <id> class=must-have", "pmo matrix"},
+		Commands: []string{"pmo set <feature> class=must-have", "pmo matrix"},
 		Stored:   "class: must-have",
 	},
 	{
@@ -125,11 +125,11 @@ var itemFieldTerms = []Term{
 		Name: "path", Group: "fields", Fact: Recorded, Source: "the field path",
 		Means:    "where an item is written: the file of a doc or a page, the folder of a module",
 		Not:      "a scope, which points into the code and writes nothing",
-		Commands: []string{"pmo add doc <title> --path <file>", "pmo set <id> path=<file>", "pmo docs"},
+		Commands: []string{"pmo add doc <title> --path <file>", "pmo set <doc> path=<file>", "pmo docs"},
 		Stored:   "path: specs/FORMAT.md",
 	},
 	{
-		Name: "file", Group: "fields", Fact: Recorded, Source: "the field file, which may repeat, with a role",
+		Name: "file", Group: "fields", Fact: Recorded, Source: "the field file, which may repeat, with a role, which needs version 2",
 		Means:    "a picture or another file of the repository that hangs on an item, maybe as a prototype, as built or as an exploration",
 		Not:      "a path, the file pmo writes; pmo never writes a file that hangs on an item",
 		Commands: []string{"pmo attach <id> <file> --role prototype", "pmo detach <id> <file>"},
@@ -161,7 +161,7 @@ var itemFieldTerms = []Term{
 		Means:    "whether a value passes, met or missed; on a must-pass link, whether that item passed that taskset",
 		Not:      "a status, the stage of an item",
 		Commands: []string{"pmo set <eval> result=met", "pmo link <id> must-pass <taskset> result=met"},
-		Stored:   "result: met\nlink: must-pass repo-seven-checks result=met",
+		Stored:   "result: met\nlink: must-pass repo-seven-checks result=met (a value, in version 2: a store of version 1 takes it after pmo upgrade)",
 	},
 	{
 		Name: "on", Group: "fields", Fact: Recorded, Source: "the field on of a taskset, which may repeat",
@@ -198,7 +198,7 @@ var derivedTerms = []Term{
 		Name: "wait", Group: "derived", Fact: Derived, Source: "the waits-for links, and the order of the checkpoints of a module",
 		Means:    "a point on the road that cannot be reached before the points it waits for",
 		Not:      "a blocker, which holds up one piece of work through a blocks link",
-		Commands: []string{"pmo link <checkpoint> waits-for <checkpoint>", "pmo tree --by sequence"},
+		Commands: []string{"pmo link <checkpoint> waits-for <checkpoint>", "pmo tree checkpoint --by sequence"},
 		Stored:   "link: waits-for <id> on the waiting point; the order of a module is its ranks",
 	},
 	{
@@ -223,11 +223,11 @@ var derivedTerms = []Term{
 		Stored:   "nothing: pmo reads it from the delivers links",
 	},
 	{
-		Name: "covered", Group: "derived", Fact: Derived, Source: "the delivers links of every checkpoint, and the parents",
-		Means:    "work that a checkpoint counts through the item it sits under, when no checkpoint delivers it itself, such as a task under a delivered feature",
-		Not:      "a gate: an open covered item holds back neither the verification of the item above it nor the readiness of either; and not unplanned",
+		Name: "subwork", Group: "derived", Fact: Derived, Source: "the parents, and the delivers links of every checkpoint",
+		Means:    "an item under another, such as a task under a feature: it belongs to the checkpoint that delivers the item above it, unless a checkpoint delivers it itself",
+		Not:      "a gate: open subwork holds back neither the verification of the item above it nor the readiness of either; not unplanned, though pmo list --checkpoint names only what a checkpoint delivers itself",
 		Commands: []string{"pmo tree --open", "pmo plan <id> --in <checkpoint>"},
-		Stored:   "nothing: pmo reads it from the delivers links and the parents",
+		Stored:   "nothing of its own: the parent of the item, and the delivers links",
 	},
 	{
 		Name: "urgency", Group: "judgement", Fact: Judgement, Source: "no field",

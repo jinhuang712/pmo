@@ -76,34 +76,40 @@ type pageLink struct {
 }
 
 type pageItem struct {
-	ID       string     `json:"id"`
-	Kind     string     `json:"kind"`
-	Title    string     `json:"title"`
-	Summary  string     `json:"summary"`
-	Status   string     `json:"status"`
-	From     string     `json:"from"`
-	Phase    string     `json:"phase,omitempty"` // of a checkpoint
-	Seq      int        `json:"seq,omitempty"`   // the step of an open checkpoint on the one road of the project, as Sequence gives it
-	Proof    string     `json:"proof"`
-	Note     string     `json:"note,omitempty"`
-	Priority string     `json:"priority"`
-	Class    string     `json:"class"`
-	Effort   string     `json:"effort"`
-	Target   string     `json:"target,omitempty"`
-	Value    string     `json:"value,omitempty"`
-	Result   string     `json:"result,omitempty"`
-	Tags     []string   `json:"tags"`
-	Scopes   []string   `json:"scopes,omitempty"`
-	On       []string   `json:"on,omitempty"`
-	Parent   string     `json:"parent"`
-	Module   string     `json:"module"`
-	Number   string     `json:"number"`
-	Path     string     `json:"path"`
-	Body     string     `json:"body"`
-	Links    []pageEdge `json:"links"`
-	Was      []string   `json:"was"`
-	Files    []pageFile `json:"files"`
-	Time     *pageTime  `json:"time,omitempty"`
+	ID       string `json:"id"`
+	Kind     string `json:"kind"`
+	Title    string `json:"title"`
+	Summary  string `json:"summary"`
+	Status   string `json:"status"`
+	From     string `json:"from"`
+	Phase    string `json:"phase,omitempty"` // of a checkpoint
+	Seq      int    `json:"seq,omitempty"`   // the step of an open checkpoint on the one road of the project, as Sequence gives it
+	Proof    string `json:"proof"`
+	Note     string `json:"note,omitempty"`
+	Priority string `json:"priority"`
+	Class    string `json:"class"`
+	Effort   string `json:"effort"`
+	Target   string `json:"target,omitempty"`
+	Value    string `json:"value,omitempty"`
+	Result   string `json:"result,omitempty"`
+	// Never says that pmo never knows the item done, such as a decision, so a link that asks for it to be done is a
+	// reference. Done says that an item that completes is done: an eval whose result passes, any other at the done
+	// status. Holds says that the item holds back what it blocks. The page reads them as the CLI does.
+	Never  bool       `json:"never,omitempty"`
+	Done   bool       `json:"done,omitempty"`
+	Holds  bool       `json:"holds,omitempty"`
+	Tags   []string   `json:"tags"`
+	Scopes []string   `json:"scopes,omitempty"`
+	On     []string   `json:"on,omitempty"`
+	Parent string     `json:"parent"`
+	Module string     `json:"module"`
+	Number string     `json:"number"`
+	Path   string     `json:"path"`
+	Body   string     `json:"body"`
+	Links  []pageEdge `json:"links"`
+	Was    []string   `json:"was"`
+	Files  []pageFile `json:"files"`
+	Time   *pageTime  `json:"time,omitempty"`
 	// The pictures in the body: the path of each one, by the address the body has for it.
 	Pictures map[string]string `json:"pictures,omitempty"`
 }
@@ -208,6 +214,8 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 		if r.Kind == p.CheckpointKind() {
 			it.Phase, it.Seq = road.phase(r), seq[r.ID]
 		}
+		it.Never, it.Holds = !road.completes(r), road.holds(r.ID)
+		it.Done = !it.Never && road.isDone(r)
 		d.Items = append(d.Items, it)
 	}
 	return d, fillWas(x, d)

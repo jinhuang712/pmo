@@ -549,7 +549,8 @@ The page draws these, and a picture in an `img` is held in the page like any oth
 - The roadmap opens with a line of the road as a map: a square with its number for each checkpoint, each as wide as the next, and a milestone with its name.
 - A long line scrolls, a stop that its edge would cut is hidden whole, and a cue at that end counts the stops out of sight.
 - Under it stands a tree on one trunk: every open checkpoint shows its work, a row each, and a reached one is folded until it is opened.
-- What blocks a checkpoint and what is halted stand in a block whose name is red.
+- A checkpoint counts its work as `pmo summary` and `pmo tree` do: an item that is never done, such as a decision, is a reference and no work, and an eval is done when its result passes.
+- What blocks a checkpoint and what is halted stand in a block whose name is red. A blocker stands there while it holds the checkpoint back as the CLI reads it: an eval whose result does not pass does, and a decision or a design rule never does.
 
 **Goals and gates.**
 

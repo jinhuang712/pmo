@@ -53,14 +53,14 @@
   }
   // How far the item is, and what proved it. The map of its life says the status of an item, so only one without a map needs the word.
   function progressFacts(dl, it) {
-    const group = PMO.progress(it).fs;
+    const { fs: group, done } = PMO.progress(it);
     fact(dl, t("fact.status", "Status"), it.status && !PMO.hasLife(it) ? [PMO.markOf(it), stateName(it)] : "");
     const waits = PMO.awaited(it);
     let phase = it.phase;
     if (waits.all.length && PMO.isProjectGate(it)) { phase = PMO.wavePhase(it); }
     fact(dl, t("fact.phase", "Phase"), phase ? [PMO.phasePips(phase), tk("phase", phase, phase)] : "");
     fact(dl, t("fact.reached", "Reached"), waits.all.length ? [PMO.ring(waits.done, waits.all.length, RING), t("road.fraction", "{done} of {total}", { done: waits.done, total: waits.all.length })] : "");
-    fact(dl, t("fact.verified", "Verified"), group.length ? [PMO.ring(PMO.verified(group), group.length, RING), t("road.fraction", "{done} of {total}", { done: PMO.verified(group), total: group.length })] : "");
+    fact(dl, t("fact.verified", "Verified"), group.length ? [PMO.ring(done, group.length, RING), t("road.fraction", "{done} of {total}", { done, total: group.length })] : "");
     fact(dl, t("fact.proof", "Proof"), it.proof && h("span", { class: "proof" }, ticks(it.proof)));
   }
   function scopeTags(scopes) { return scopes && scopes.length ? scopes.map((s) => h("code", { text: s })) : ""; }

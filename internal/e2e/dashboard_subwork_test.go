@@ -56,3 +56,54 @@ link c2 delivers ff
 }
 
 var tags = regexp.MustCompile(`<[^>]*>`)
+
+// The road of the dashboard counts the work of a checkpoint as the CLI does: a decision that it delivers is a
+// reference and no work, an eval that it delivers is done when its result passes, and a blocker holds it back only
+// while pmo knows when the blocker is done and it is not, so a decision blocks nothing and an unmet eval does.
+func TestTheDashboardCountsWorkAsTheCLIDoes(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint "First stop" --id c1 --status agreed
+add feature "Export" --id ff --status verified --proof a-test
+add task "Quote titles" --id tt
+add decision "Choose a format" --id dec
+add eval "Speed" --id ev --target fast --value fast --result met
+add eval "Size" --id sz --target small
+link c1 delivers ff
+link c1 delivers tt
+link c1 delivers dec
+link c1 delivers ev
+link dec blocks c1
+link sz blocks c1
+`, "batch")
+	if got := p.pmoOK("summary"); !strings.Contains(got, "2 of 3 delivered items verified") {
+		t.Fatalf("the CLI counts otherwise than the test expects:\n%s", got)
+	}
+	p.pmoOK("dashboard")
+	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "panel=road&id=c1")
+	body, _, _ := strings.Cut(dom, `<script id="pmo-data"`)
+	if !strings.Contains(body, `title="2 of 3 verified"`) {
+		t.Errorf("the road does not count 2 of 3 verified, as the CLI does:\n%s", gateCounts(body))
+	}
+	blockers := blockersOf(body)
+	if !strings.HasPrefix(blockers, "<span>1 blocker</span>") || !strings.Contains(blockers, `data-id="sz"`) || strings.Contains(blockers, `data-id="dec"`) {
+		t.Errorf("the blockers of the checkpoint are not the unmet eval alone:\n%s", blockers)
+	}
+}
+
+// gateCounts gives the counts of the checkpoints on the road, for a failure to show.
+func gateCounts(body string) string {
+	return strings.Join(regexp.MustCompile(`class="gate-count"[^>]*`).FindAllString(body, -1), "\n")
+}
+
+// blockersOf gives the block of the blockers of the checkpoint on the road: its head says how many, and its rows follow.
+func blockersOf(body string) string {
+	at := regexp.MustCompile(`<span>\d+ blockers?</span></h2>`).FindStringIndex(body)
+	if at == nil {
+		return ""
+	}
+	block, _, _ := strings.Cut(body[at[0]:], `</div>`)
+	return block
+}

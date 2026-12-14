@@ -4,7 +4,7 @@
   "use strict";
   // Cross-module project scope adds project waves, dependency lanes/steps, and inline waits.
   const { DATA, h, add, state, hashFor, isClosed, isOpen, isAway, out, into, openFirst, P, MODULES, levelTitle, t, tp, tk } = PMO;
-  const { row, parent, block, awayBlocks, icon, statusIcon, ring, empty, verified, place } = PMO;
+  const { row, parent, block, awayBlocks, icon, statusIcon, ring, empty, place } = PMO;
   const SMALL = 16, MAX_WAIT_CHIPS = 2, LANE_RING = 15, FOLDED_RING = 14, SEQUENCE = "sequence";
   const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
   const reachable = new Map(), liveReachable = new Map(), currentByModule = new Map();
@@ -19,9 +19,10 @@
   function fraction(done, total) { return done + "/" + total; }
 
   // What was dropped or archived is not owed, so it does not count.
-  function progress(cp) { const fs = out(cp, "delivers").filter((f) => !isAway(f)); return { fs, done: verified(fs) }; }
+  // The work of a checkpoint and how much of it is done, as the CLI counts them: an item that is never done, such as a decision, is a reference and no work.
+  function progress(cp) { const fs = out(cp, "delivers").filter((f) => !isAway(f) && !f.never); return { fs, done: fs.filter((f) => f.done).length }; }
   function inOrder(items) { return items.toSorted((a, b) => isClosed(a.status) - isClosed(b.status)); }
-  function blockers(it) { return into(it, "blocks").filter(isOpen); }
+  function blockers(it) { return into(it, "blocks").filter((b) => b.holds); }
   function share(cp) {
     const { fs, done } = progress(cp);
     if (isClosed(cp.status)) { return 1; }

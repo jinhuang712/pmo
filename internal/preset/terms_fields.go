@@ -218,14 +218,14 @@ var derivedTerms = []Term{
 	{
 		Name: "unplanned", Group: "derived", Fact: Derived, Source: "the delivers links of every checkpoint",
 		Means:    "work that no checkpoint delivers, directly or through the item it sits under",
-		Not:      "on hold, a status someone chose; unplanned is where an item stands, worked out each time",
+		Not:      "on hold, a status someone chose; unplanned is where an item stands, worked out each time; a screen or a group of features, which is no work of its own, and which pmo list --unplanned counts in a note as left out",
 		Commands: []string{"pmo list --unplanned --open", "pmo plan <id> --in <checkpoint>"},
 		Stored:   "nothing: pmo reads it from the delivers links",
 	},
 	{
 		Name: "subwork", Group: "derived", Fact: Derived, Source: "the parents, and the delivers links of every checkpoint",
 		Means:    "an item under another, such as a task under a feature: it belongs to the checkpoint that delivers the item above it, unless a checkpoint delivers it itself",
-		Not:      "a gate: open subwork holds back neither the verification of the item above it nor the readiness of either; not unplanned; not counted in the work of the checkpoint, which pmo list --checkpoint gives, with --subwork added after the item each comes through",
+		Not:      "a gate: open subwork holds back neither the verification of the item above it nor the readiness of either; not unplanned; not counted in the work of the checkpoint, which pmo list --checkpoint gives, with --subwork added after the item each comes through; a screen or a group of features under that work, which is no work of its own, and which a note counts as left out",
 		Commands: []string{"pmo list --checkpoint <checkpoint> --subwork", "pmo tree --open", "pmo plan <id> --in <checkpoint>"},
 		Stored:   "nothing of its own: the parent of the item, and the delivers links",
 	},

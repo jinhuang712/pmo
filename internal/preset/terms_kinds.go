@@ -51,7 +51,7 @@ var workTerms = []Term{
 	{
 		Name: "screen", Group: "work", Fact: Recorded, Source: "the kind screen; its class says screen, part, menu or state; a role of its files needs version 2",
 		Means:    "what a person sees in one place, or a part, a menu or a state of it, with the pictures drawn for it",
-		Not:      "a feature, which says what the product does; a screen shows it",
+		Not:      "a feature, which says what the product does; a screen shows it; no work of its own: a checkpoint plans one only by delivering it, so an open screen that no checkpoint delivers is not unplanned, and a part of a delivered screen is not subwork, and the lists say what they leave out",
 		Commands: []string{"pmo add screen <title> --class screen", "pmo attach <screen> <file> --role prototype", "pmo link <screen> draws <feature>"},
 		Stored:   "== roadmap\nkind: screen\ntitle: Roadmap\nstatus: verified\nclass: screen\nrank: a\nfile: design/screens/roadmap.jpg role=prototype\nlink: draws html-page",
 	},

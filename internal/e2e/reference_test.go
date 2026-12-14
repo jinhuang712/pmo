@@ -1,6 +1,8 @@
 package e2e
 
 import (
+	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -58,5 +60,38 @@ func TestALinkToAnItemThatIsNeverDoneHoldsNothingBack(t *testing.T) {
 	p.pmoOK("set", "speed", "result=missed")
 	if got := p.pmo("check", "cut").out; !strings.Contains(got, "cut  delivers  speed  Speed\n") {
 		t.Errorf("check cut with the eval missed: %s", got)
+	}
+}
+
+// The incoming work of a module counts its items as the checkpoint that delivers them does: a decision is a reference
+// and no work, and an eval is done when its result passes, so the summary and the tree say the same.
+func TestIncomingWorkCountsAsItsCheckpointDoes(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add module App --id app --path docs/app
+add module Core --id core --path docs/core
+add checkpoint "First stop" --id c1 --status agreed --in app
+add feature Engine --id eng --in core
+add decision "Core choice" --id cdec --in core
+add eval "Core speed" --id cev --in core --target fast --value fast --result met --proof run1
+link c1 delivers eng
+link c1 delivers cdec
+link c1 delivers cev
+`, "batch")
+	if got := p.pmoOK("summary"); !strings.Contains(got, "  incoming: 1 open · 1 done, delivered by checkpoints of other modules\n") || strings.Contains(got, "cdec") {
+		t.Errorf("incoming:\n%s", got)
+	}
+	if got := p.pmoOK("tree", "checkpoint"); !strings.Contains(got, "1 of 2 verified") {
+		t.Errorf("the tree counts otherwise:\n%s", got)
+	}
+	if packedRun() {
+		return // the page reads the same data in either form
+	}
+	p.pmoOK("dashboard")
+	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "module=core")
+	block := regexp.MustCompile(`(?s)class="head head-block road-incoming">(.*?)</h2>(.*?)(<h2|<div class="road road-behind"|$)`).FindStringSubmatch(dom)
+	if block == nil || !strings.Contains(block[1], "2 items") || strings.Contains(block[2], `data-id="cdec"`) || strings.Index(block[2], `data-id="eng"`) > strings.Index(block[2], `data-id="cev"`) {
+		t.Errorf("the page's incoming block should hold the open feature, then the met eval, and no decision:\n%v", block)
 	}
 }

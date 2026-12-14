@@ -113,7 +113,7 @@ func (r *road) evalsLeft(checkpoint string) int {
 		if r.actionable(row) {
 			return 0
 		}
-		if k, ok := r.p.Kind(row.Kind); ok && k.Eval {
+		if k, ok := r.p.Kind(row.Kind); ok && k.Eval && !r.isDone(row) {
 			n++
 		}
 	}

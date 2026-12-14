@@ -32,14 +32,15 @@ type CheckpointRef struct {
 }
 
 // incoming finds the items of a module that a checkpoint of another module delivers, or nil when there are none.
-// An item that was put away is not owed, and is left out.
+// An item that was put away is not owed, and one that is never done, such as a decision, is a reference and no work:
+// both are left out. An eval is done when its result passes, as the checkpoint counts it.
 func (s *summarizer) incoming(module string, rows []index.Row) *Incoming {
 	var in Incoming
 	for _, row := range rows {
 		cp, ok := s.deliveredFrom(module, row)
 		switch {
-		case !ok || s.p.IsAway(row.Status):
-		case s.p.IsClosed(row.Status):
+		case !ok || s.p.IsAway(row.Status) || !s.road.completes(row):
+		case s.p.IsClosed(row.Status) || s.road.isDone(row):
 			in.Done++
 		default:
 			in.Open = append(in.Open, IncomingItem{ID: row.ID, Status: row.Status, Title: row.Title, By: cp})

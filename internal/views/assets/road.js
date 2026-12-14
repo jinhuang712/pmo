@@ -364,7 +364,9 @@
   // the square of the checkpoint that delivers it, so a reader of the module's road sees all that comes to it.
   function fromOthers(it, module) { return into(it, "delivers").filter((cp) => isCheckpoint(cp) && cp.module !== module); }
   function incomingBlock(module) {
-    const items = openFirst(DATA.items.filter((it) => it.module === module && !isAway(it) && fromOthers(it, module).length));
+    // as the summary counts it: an item that is never done is a reference and no work, and what is done, a met eval among it, comes last
+    const finished = (it) => Number(isClosed(it.status) || !!it.done);
+    const items = DATA.items.filter((it) => it.module === module && !isAway(it) && !it.never && fromOthers(it, module).length).toSorted((a, b) => finished(a) - finished(b) || a.pos - b.pos);
     const by = (it) => fromOthers(it, module).map((cp) => h("span", { class: "wait-chip", "data-peek": cp.id }, "← " + levelTitle(cp.module) + " ", cpSquare(cp)));
     return block("road:incoming:" + module, icon("roadmap"), items.map((it) => row(it, { kind: true, meta: by(it) })),
       { one: t("road.incoming_one", "item from another module's checkpoint"), many: t("road.incoming_many", "items from other modules' checkpoints"), cls: "head-block road-incoming" });

@@ -65,4 +65,8 @@ plan speed --in prepare
 	if got := p.pmoOK("summary", "--json", "--select", "scopes"); !strings.Contains(got, `"unmet":1}`) {
 		t.Errorf("an eval left, JSON: %s", got)
 	}
+	p.pmoOK("set", "speed", "value=fast", "result=met", "proof=run1")
+	if got := nextOf(); got != "" {
+		t.Errorf("a met eval and work on hold: %q", got)
+	}
 }

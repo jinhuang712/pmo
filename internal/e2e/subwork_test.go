@@ -90,3 +90,35 @@ func TestTheSubworkOfACheckpointFollowsWhereEachItemIsPlaced(t *testing.T) {
 		t.Errorf("unplanned after the modules: %s", got)
 	}
 }
+
+// The unplanned and the subwork of a checkpoint start from the full open set: what they leave out as no work of its
+// own, the open screens and the open groups of features, a note on stderr counts with the reason, and says nothing of
+// a kind that the filters leave out.
+func TestTheListsOfRoadWorkSayWhatTheyLeaveOut(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint First --id c1
+add feature Export --id ff --status agreed
+add screen "Export screen" --id sc --class screen
+add screen "Export menu" --id scm --class menu --in sc
+add screen "Lonely screen" --id ls --class screen
+add feature "Loose group" --id lg --status agreed
+add feature "Loose part" --id lp --in lg --status agreed
+add task "Loose task" --id lt
+plan ff sc --in c1
+`, "batch")
+	r := p.pmo("list", "--unplanned", "--open")
+	if want := "pmo: note: left out of the unplanned, as no work of their own: 1 open screen, which a checkpoint plans by delivering it; 1 open group of features, whose parts are the work\n"; r.code != 0 || !strings.Contains(r.err, want) {
+		t.Errorf("unplanned: %+v", r)
+	}
+	if r := p.pmo("list", "--checkpoint", "c1", "--subwork"); r.code != 0 || !strings.Contains(r.err, "pmo: note: left out of the subwork of c1, as no work of their own: 1 open screen, which a checkpoint plans by delivering it\n") {
+		t.Errorf("subwork: %+v", r)
+	}
+	if r := p.pmo("list", "--unplanned", "--kind", "task"); r.code != 0 || strings.Contains(r.err, "note") {
+		t.Errorf("a kind that names neither: %+v", r)
+	}
+	if r := p.pmo("list", "--checkpoint", "c1"); strings.Contains(r.err, "note") {
+		t.Errorf("the direct work of a checkpoint leaves nothing out: %+v", r)
+	}
+}

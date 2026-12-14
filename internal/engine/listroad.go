@@ -9,6 +9,26 @@ import (
 
 // The lists of the road: the work of a checkpoint with its subwork, and the work that no checkpoint delivers.
 
+// NoWork counts the open screens and groups of features that a list of road work leaves out, as no work of their
+// own: under the work of the checkpoint, or, with none, that no checkpoint delivers.
+func (e *Engine) NoWork(checkpoint string) (views.NoWork, error) {
+	var out views.NoWork
+	err := e.read(func(_ string, x *index.Index) error {
+		id := ""
+		if checkpoint != "" {
+			cp, err := e.namedCheckpoint(x, "--checkpoint", checkpoint)
+			if err != nil {
+				return err
+			}
+			id = cp.ID
+		}
+		var err error
+		out, err = views.NoWorkOf(x, e.p, id)
+		return err
+	})
+	return out, err
+}
+
 func (e *Engine) listUnplanned(x *index.Index, rows []index.Row) ([]index.Row, error) {
 	unplanned, err := views.UnplannedSet(x, e.p)
 	if err != nil {

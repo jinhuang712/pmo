@@ -1,7 +1,10 @@
 package cli
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
 )
@@ -43,6 +46,11 @@ func (c *call) titleOnce(titles map[string]string, id string) string {
 	return titles[id]
 }
 
+// named names an item in a note: by its ID, or by its title under --no-ids.
+func (c *call) named(id string) string {
+	return cmp.Or(c.ref(id), c.titleOnce(map[string]string{}, id))
+}
+
 // moduleBeforeNumber puts the name of a module before a number, in one column, or gives the name alone when the
 // number is hidden.
 func moduleBeforeNumber(module, num string) string {
@@ -59,15 +67,42 @@ func (c *call) noteEmptyWork(q engine.ListRequest) error {
 	if err != nil {
 		return err
 	}
-	name := c.ref(q.Checkpoint)
-	if name == "" {
-		name = "the checkpoint"
-	}
+	name := cmp.Or(c.named(q.Checkpoint), "the checkpoint")
 	if len(all) == 0 {
 		_, _ = fmt.Fprintf(c.env.Stderr, "pmo: note: nothing is planned in %s yet: pmo plan <id> --in <checkpoint> puts work in it\n", name)
 		return nil
 	}
 	_, _ = fmt.Fprintf(c.env.Stderr, "pmo: note: %s holds %s, and none matches the filters\n", name, plural(len(all), "item", "items"))
+	return nil
+}
+
+// noteNoWork says on stderr what a list of road work leaves out as no work of its own, so that the unplanned and the
+// subwork of a checkpoint start from the full open set: the open screens, which a checkpoint plans only by delivering
+// them, and the open groups of features, whose parts are the work. It says nothing of a kind that the filters leave out.
+func (c *call) noteNoWork(q engine.ListRequest) error {
+	if !q.Unplanned && (q.Checkpoint == "" || !q.Subwork) {
+		return nil
+	}
+	nw, err := c.engine().NoWork(q.Checkpoint)
+	if err != nil {
+		return err
+	}
+	asked := func(kind string) bool { return len(q.Kinds) == 0 || slices.Contains(q.Kinds, kind) }
+	var parts []string
+	if nw.Screens > 0 && asked("screen") {
+		parts = append(parts, plural(nw.Screens, "open screen", "open screens")+", which a checkpoint plans by delivering it")
+	}
+	if nw.Groups > 0 && asked("feature") {
+		parts = append(parts, plural(nw.Groups, "open group of features", "open groups of features")+", whose parts are the work")
+	}
+	if len(parts) == 0 {
+		return nil
+	}
+	of := "the unplanned"
+	if q.Checkpoint != "" {
+		of = "the subwork of " + cmp.Or(c.named(q.Checkpoint), "the checkpoint")
+	}
+	_, _ = fmt.Fprintf(c.env.Stderr, "pmo: note: left out of %s, as no work of their own: %s\n", of, strings.Join(parts, "; "))
 	return nil
 }
 

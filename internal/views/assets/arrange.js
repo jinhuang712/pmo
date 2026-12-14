@@ -9,12 +9,15 @@
   /* ---- the fields of an item ---- */
   function capital(s) { return s && s[0].toUpperCase() + s.slice(1); }
   function noPrio() { return icon("p9", { title: t("priority.none", "no priority"), cls: "is-quiet" }); }
-  // The checkpoint that an item belongs to: the one that delivers it, the one it blocks, or that of the item it sits under.
-  function checkpointOf(it) {
-    const own = into(it, "delivers").concat(out(it, "blocks")).find((x) => x.kind === "checkpoint");
-    return own || (byId[it.parent] ? checkpointOf(byId[it.parent]) : null);
+  // The checkpoints that an item belongs to: those that deliver it, else those it blocks, else those of the item it sits under,
+  // as list --checkpoint --subwork reads them. An item that two checkpoints deliver is in both groups, so that neither hides the other.
+  function checkpointsOf(it, seen = new Set()) {
+    const isCp = (x) => x.kind === "checkpoint", own = into(it, "delivers").filter(isCp);
+    const mine = own.length ? own : out(it, "blocks").filter(isCp);
+    seen.add(it.id);
+    return mine.length || !byId[it.parent] || seen.has(it.parent) ? mine : checkpointsOf(byId[it.parent], seen);
   }
-  function checkpoints(items) { return openFirst(Array.from(new Set(items.map(checkpointOf).filter(Boolean)))).map((cp) => cp.id).concat([""]); }
+  function checkpoints(items) { return openFirst(Array.from(new Set(items.flatMap((it) => checkpointsOf(it))))).map((cp) => cp.id).concat([""]); }
   // The types in their order, and after them any that the page does not know, so that no item is left out.
   function typesOf(items) { return Array.from(new Set((items.some((it) => it.kind === "feature") ? P.classes : ISSUE_CLASSES).concat(items.map(classOf).filter(Boolean)))); }
   // many: the name of the groups. values: the groups in order. of: the groups an item is in. mark and name: how a group is shown. word: the group has no symbol that says it.
@@ -23,7 +26,7 @@
     status: { one: t("field.status", "status"), many: t("field.stages", "Stages"), values: () => P.statuses.map((s) => s.name), of: (it) => [it.status], mark: statusIcon, name: (s) => tk("status", s, capital(s.replace("-", " "))) },
     priority: { one: t("field.priority", "priority"), many: t("field.priorities", "Priorities"), values: () => P.priorities.concat([""]), of: (it) => (isOpen(it) ? [it.priority] : []), mark: (p) => (p ? prioMark(p) : noPrio()), name: (p) => p || t("field.no_priority", "No priority"), apart: true, said: "prio" },
     type: { one: t("field.type", "type"), many: t("field.types", "Types"), values: typesOf, of: (it) => [classOf(it) || P.plainClass], mark: (c) => typeIcon(c) || statusIcon(""), name: (c) => tk("type", c, capital(c)), apart: true, said: "type" },
-    checkpoint: { one: t("field.checkpoint", "checkpoint"), many: t("field.checkpoints", "Checkpoints"), values: checkpoints, of: (it) => [(checkpointOf(it) || { id: "" }).id], mark: (id) => (id ? PMO.markOf(byId[id]) : statusIcon("")), name: (id) => (id ? PMO.ticks(byId[id].title) : t("field.no_checkpoint", "No checkpoint")), word: true, said: "checkpoint" },
+    checkpoint: { one: t("field.checkpoint", "checkpoint"), many: t("field.checkpoints", "Checkpoints"), values: checkpoints, of: (it) => { const cps = checkpointsOf(it).map((cp) => cp.id); return cps.length ? cps : [""]; }, mark: (id) => (id ? PMO.markOf(byId[id]) : statusIcon("")), name: (id) => (id ? PMO.ticks(byId[id].title) : t("field.no_checkpoint", "No checkpoint")), word: true, said: "checkpoint" },
     effort: { one: t("field.effort", "effort"), many: t("field.efforts", "Efforts"), values: () => P.efforts.concat([""]), of: (it) => [it.effort], mark: () => statusIcon(""), name: (e) => (e ? tk("effort", e, e) : t("field.no_effort", "No effort")), word: true },
     tag: { one: t("field.tag", "tag"), many: t("field.tags", "Tags"), values: (items) => Array.from(new Set(items.flatMap((it) => it.tags))).toSorted().concat([""]), of: (it) => (it.tags.length ? it.tags : [""]), mark: () => statusIcon(""), name: (tag) => tag || t("field.no_tag", "No tag"), word: true },
     tree: { one: t("field.feature_group", "feature group"), many: t("field.feature_groups", "Feature groups") },

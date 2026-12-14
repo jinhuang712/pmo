@@ -33,7 +33,8 @@ Designs
     ├── 19 pmo reminds and never polices how people work — pmo refuses only what corrupts the store, and leaves how people and agents work to them  [remind-never-police]
     ├── 20 pmo guides agents with one-line hints, not with skills or hooks — a skill is read once and forgotten, and a hook breaks easily; a hint is one line on stderr, so the output stays clean  [cli-hints-not-hooks]
     ├── 21 Report the facts and guess no cutoffs — pmo gives raw counts, times and ages, so an agent judges the pace itself instead of trusting a number someone made up  [honest-facts-no-thresholds]
-    └── 23 A project's own checks live in tasksets, not in pmo's hints — the hints that ship with pmo fit every project, and a taskset linked to an item or a kind runs what one project needs  [taskset-loop-not-hardcoded-prompts]
+    ├── 23 A project's own checks live in tasksets, not in pmo's hints — the hints that ship with pmo fit every project, and a taskset linked to an item or a kind runs what one project needs  [taskset-loop-not-hardcoded-prompts]
+    └── 25 A question is answered by composing general queries, never by a read of its own — filters on any field or derived fact, following any relation, sorting and grouping are shared by every read; a question such as what can start now is a combination of them  [general-queries]
 ```
 
 ---
@@ -251,7 +252,7 @@ Models read prose well. Keep nuance, context and edge cases in the body, and add
 
 **Relates** (1):
 
-- 💭 Would a project assumption benefit from an item kind of its own?
+- ✅ Would a project assumption benefit from an item kind of its own?
 
 ---
 
@@ -431,5 +432,23 @@ Use real questions as tests. Combine the underlying rules in the engine and keep
 - Keep the reason for a dependency after the wait ends
 - Priority records a choice and ranking explains a comparison
 - Agent questions test the shared model
+
+---
+
+<a id="general-queries"></a>
+## 25 A question is answered by composing general queries, never by a read of its own
+
+`general-queries` · #cli
+
+filters on any field or derived fact, following any relation, sorting and grouping are shared by every read; a question such as what can start now is a combination of them
+
+The owner set this on 2026-12-14: pmo never adds a command, a view or a flag of its own for one question, such as "what can start now" or "what was finished lately". Such a question is a combination of general queries that every read shares:
+
+- filter by any field, and by any fact that pmo derives, such as the checkpoint that owns an item or how many of its prerequisites are open;
+- follow any relation from an item, up or down, as deep as asked;
+- sort by any field or derived fact;
+- group by one or two fields or derived facts.
+
+A derived fact is defined once and reaches every read, text and JSON alike ([Derive answers from shared project facts](#shared-meaning-across-views)). A new question first tries the combinations that exist; when one cannot be expressed, the missing general piece is added, never a shortcut for that question. A summary and a check are not questions of this kind: one is the entry to a project, the other a list of what is wrong.
 
 <!-- pmo-doc: 0.1.17 -->

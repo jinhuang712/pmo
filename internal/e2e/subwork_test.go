@@ -1,0 +1,92 @@
+package e2e
+
+import (
+	"strings"
+	"testing"
+)
+
+const (
+	subworkDirect = "export  1  idea  -  feature  Export"
+	subworkChild  = "quote-titles  1.1  building  -  task  Quote titles  subwork of export"
+)
+
+// subworkProject has two checkpoints, of which Prepare delivers the feature Export, with the task Quote titles under it.
+func subworkProject(t *testing.T) *project {
+	t.Helper()
+	p := newProject(t)
+	p.pmoOK("add", "checkpoint", "Prepare", "--id", "prepare")
+	p.pmoOK("add", "checkpoint", "Review", "--id", "review")
+	p.pmoOK("add", "feature", "Export", "--id", "export")
+	p.pmoOK("add", "task", "Quote titles", "--id", "quote-titles", "--in", "export", "--status", "building")
+	p.pmoOK("plan", "export", "--in", "prepare")
+	return p
+}
+
+// The subwork of a checkpoint is the work under what it delivers that no checkpoint delivers itself. list --checkpoint
+// counts only what the checkpoint delivers, --subwork adds each piece of subwork after the item it comes through, and
+// --unplanned leaves it out, so each open item is in one answer once. An empty answer says why it is empty.
+func TestTheSubworkOfACheckpointIsListedOnceWithWhereItComesFrom(t *testing.T) {
+	t.Parallel()
+	p := subworkProject(t)
+	wantLines(t, p.pmoOK("list", "--checkpoint", "prepare"), subworkDirect)
+	wantLines(t, p.pmoOK("list", "--checkpoint", "prepare", "--subwork"), subworkDirect, subworkChild)
+	wantLines(t, p.pmoOK("list", "--checkpoint", "prepare", "--count"), "1")
+	wantLines(t, p.pmoOK("list", "--checkpoint", "prepare", "--subwork", "--count"), "2")
+	wantLines(t, p.pmoOK("list", "--checkpoint", "prepare", "--subwork", "--no-ids"),
+		"idea  -  feature  Export", "building  -  task  Quote titles  subwork of Export")
+	if got := p.pmoOK("list", "--checkpoint", "prepare", "--subwork", "--json", "--select", "id,subwork_of"); got != `[{"id":"export"},{"id":"quote-titles","subwork_of":"export"}]`+"\n" {
+		t.Errorf("JSON: %s", got)
+	}
+	if got := p.pmoOK("list", "--unplanned", "--open", "--json"); got != "[]\n" {
+		t.Errorf("unplanned: %s", got)
+	}
+	if r := p.pmo("list", "--checkpoint", "review"); r.code != 0 || r.out != "" || !strings.Contains(r.err, "pmo: note: nothing is planned in review yet: pmo plan <id> --in <checkpoint> puts work in it") {
+		t.Errorf("an empty checkpoint: %+v", r)
+	}
+	if r := p.pmo("list", "--checkpoint", "prepare", "--subwork", "--kind", "bug"); r.code != 0 || r.out != "" || !strings.Contains(r.err, "pmo: note: prepare holds 2 items, and none matches the filters") {
+		t.Errorf("no match: %+v", r)
+	}
+	if r := p.pmo("list", "--subwork"); r.code != 2 || !strings.Contains(r.err, "--subwork goes with --checkpoint") {
+		t.Errorf("--subwork alone: %+v", r)
+	}
+}
+
+// The subwork of a checkpoint follows the placement of each item: a direct placement takes the child out of the
+// checkpoint of its parent until it is taken away, an item that two checkpoints deliver is the subwork of both, and the
+// subwork of an item that is verified, or of one in another module, is still found.
+func TestTheSubworkOfACheckpointFollowsWhereEachItemIsPlaced(t *testing.T) {
+	t.Parallel()
+	p := subworkProject(t)
+
+	// Moving the child alone, twice, makes it work of Review itself; taking the place away gives it back to Prepare.
+	p.pmoOK("plan", "quote-titles", "--in", "review", "--dry-run")
+	wantLines(t, p.pmoOK("list", "--checkpoint", "prepare", "--subwork"), subworkDirect, subworkChild)
+	p.pmoOK("plan", "quote-titles", "--in", "review")
+	p.pmoOK("plan", "quote-titles", "--in", "review")
+	wantLines(t, p.pmoOK("list", "--checkpoint", "prepare", "--subwork"), subworkDirect)
+	wantLines(t, p.pmoOK("list", "--checkpoint", "review", "--subwork"), "quote-titles  1.1  building  -  task  Quote titles")
+	p.pmoOK("unlink", "review", "delivers", "quote-titles")
+	wantLines(t, p.pmoOK("list", "--checkpoint", "prepare", "--subwork"), subworkDirect, subworkChild)
+
+	// Two checkpoints that deliver the parent both show the child.
+	p.pmoOK("link", "review", "delivers", "export")
+	wantLines(t, p.pmoOK("list", "--checkpoint", "review", "--subwork"), subworkDirect, subworkChild)
+	p.pmoOK("unlink", "review", "delivers", "export")
+
+	// A verified parent drops out of the open work; its open child stays, with where it comes from.
+	p.pmoOK("set", "export", "status=verified", "proof=a run")
+	wantLines(t, p.pmoOK("list", "--checkpoint", "prepare", "--subwork", "--open"), subworkChild)
+
+	// A checkpoint of one module covers the subwork of an item of another.
+	p.pmoOK("add", "module", "A", "--id", "ma", "--path", "a")
+	p.pmoOK("add", "module", "B", "--id", "mb", "--path", "b")
+	p.pmoOK("add", "checkpoint", "A one", "--id", "a-one", "--in", "ma")
+	p.pmoOK("add", "feature", "B feature", "--id", "bf", "--in", "mb")
+	p.pmoOK("add", "task", "B task", "--id", "bt", "--in", "bf")
+	p.pmoOK("plan", "bf", "--in", "a-one")
+	wantLines(t, p.pmoOK("list", "--checkpoint", "a-one", "--subwork"),
+		"bf  mb 1  idea  -  feature  B feature", "bt  mb 1.1  idea  -  task  B task  subwork of bf")
+	if got := p.pmoOK("list", "--unplanned", "--open", "--json"); got != "[]\n" {
+		t.Errorf("unplanned after the modules: %s", got)
+	}
+}

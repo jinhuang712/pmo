@@ -386,16 +386,6 @@ func (r *road) openFeature(row index.Row) bool {
 	return slices.Contains(r.p.ClassKinds(), row.Kind) && !r.p.IsClosed(row.Status) && !r.p.IsSide(row.Status)
 }
 
-func (r *road) delivered(row index.Row) bool {
-	for seen := map[string]bool{}; !seen[row.ID]; row = r.byID[row.EParent] {
-		if len(r.in[row.ID]) > 0 {
-			return true
-		}
-		seen[row.ID] = true
-	}
-	return false
-}
-
 // unpassedTaskset reports whether a verified item left an explicit or applicable standing taskset unpassed.
 func (r *road) unpassedTaskset(row index.Row, was past) bool {
 	if was.cameIn(row.ID, r.p.DoneStatus) {

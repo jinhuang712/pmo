@@ -48,11 +48,10 @@ func UnplannedSet(x *index.Index, p *preset.Preset) (map[string]bool, error) {
 }
 
 func (r *road) unplannedSet(rows []index.Row) map[string]bool {
-	work := r.p.WorkKinds()
 	group := featureGroups(r.p, rows)
 	out := map[string]bool{}
 	for _, row := range rows {
-		if slices.Contains(work, row.Kind) && !group[row.ID] && !r.delivered(row) {
+		if r.schedulable(row, group) && !r.delivered(row) {
 			out[row.ID] = true
 		}
 	}

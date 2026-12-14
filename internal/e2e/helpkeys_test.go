@@ -62,6 +62,7 @@ var keyCases = map[string][]keyCase{
 	"list": {
 		{args: []string{"list"}},
 		{args: []string{"list", "--count"}},
+		{args: []string{"list", "--checkpoint", "c2", "--subwork"}},
 	},
 	"tree": {
 		{args: []string{"tree"}},

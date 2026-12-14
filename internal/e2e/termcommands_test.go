@@ -50,6 +50,7 @@ link cc must-pass ts
 tag tt tagged
 set tt --body @text.md
 plan t2 --in cc
+plan ff --in c2
 attach tt notes.md
 `
 

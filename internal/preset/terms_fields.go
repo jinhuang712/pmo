@@ -225,8 +225,8 @@ var derivedTerms = []Term{
 	{
 		Name: "subwork", Group: "derived", Fact: Derived, Source: "the parents, and the delivers links of every checkpoint",
 		Means:    "an item under another, such as a task under a feature: it belongs to the checkpoint that delivers the item above it, unless a checkpoint delivers it itself",
-		Not:      "a gate: open subwork holds back neither the verification of the item above it nor the readiness of either; not unplanned, though pmo list --checkpoint names only what a checkpoint delivers itself",
-		Commands: []string{"pmo tree --open", "pmo plan <id> --in <checkpoint>"},
+		Not:      "a gate: open subwork holds back neither the verification of the item above it nor the readiness of either; not unplanned; not counted in the work of the checkpoint, which pmo list --checkpoint gives, with --subwork added after the item each comes through",
+		Commands: []string{"pmo list --checkpoint <checkpoint> --subwork", "pmo tree --open", "pmo plan <id> --in <checkpoint>"},
 		Stored:   "nothing of its own: the parent of the item, and the delivers links",
 	},
 	{

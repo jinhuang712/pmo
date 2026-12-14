@@ -29,6 +29,8 @@ type ListRequest struct {
 	In string
 	// Checkpoint keeps what this checkpoint delivers, in the order of its work.
 	Checkpoint string
+	// Subwork adds to what Checkpoint delivers its subwork, each item after the item it comes through.
+	Subwork bool
 	// Unplanned keeps schedulable leaf work items that no checkpoint delivers.
 	Unplanned bool
 	// Open keeps the items that are not done and not put away.
@@ -46,6 +48,9 @@ type ListRequest struct {
 func (q ListRequest) validate(e *Engine) error {
 	if q.Unplanned && q.Checkpoint != "" {
 		return usageErr("--unplanned and --checkpoint cannot go together")
+	}
+	if q.Subwork && q.Checkpoint == "" {
+		return usageErr("--subwork goes with --checkpoint")
 	}
 	if _, err := cleanForPath(q.For); err != nil {
 		return err
@@ -109,7 +114,7 @@ func (e *Engine) filterListRows(x *index.Index, rows []index.Row, q ListRequest,
 		on   bool
 		keep func([]index.Row) ([]index.Row, error)
 	}{
-		{q.Checkpoint != "", func(rows []index.Row) ([]index.Row, error) { return e.workAmong(x, rows, q.Checkpoint) }},
+		{q.Checkpoint != "", func(rows []index.Row) ([]index.Row, error) { return e.workAmong(x, rows, q) }},
 		{q.Unplanned, func(rows []index.Row) ([]index.Row, error) { return e.listUnplanned(x, rows) }},
 		{q.Uncovered, func(rows []index.Row) ([]index.Row, error) { return listUncovered(x, e.p, rows, dir) }},
 		{len(q.Missing) > 0, func(rows []index.Row) ([]index.Row, error) { return e.listMissing(x, rows, q.Missing) }},
@@ -151,34 +156,6 @@ func listFilter(x *index.Index, q ListRequest) (index.Filter, error) {
 		f.In = id
 	}
 	return f, nil
-}
-
-func (e *Engine) listUnplanned(x *index.Index, rows []index.Row) ([]index.Row, error) {
-	unplanned, err := views.UnplannedSet(x, e.p)
-	if err != nil {
-		return nil, err
-	}
-	return slices.DeleteFunc(rows, func(r index.Row) bool { return !unplanned[r.ID] }), nil
-}
-
-// workAmong keeps the rows that a checkpoint delivers, in the order of its work.
-func (e *Engine) workAmong(x *index.Index, rows []index.Row, ref string) ([]index.Row, error) {
-	cp, err := e.namedCheckpoint(x, "--checkpoint", ref)
-	if err != nil {
-		return nil, err
-	}
-	edges, err := x.LinksOut(cp.ID)
-	if err != nil {
-		return nil, err
-	}
-	var out []index.Row
-	for _, ed := range edges {
-		at := slices.IndexFunc(rows, func(r index.Row) bool { return r.ID == ed.OtherID })
-		if ed.Type == e.p.DeliveryLink && at >= 0 {
-			out = append(out, rows[at])
-		}
-	}
-	return out, nil
 }
 
 // TreeNode is an item with the items under it.

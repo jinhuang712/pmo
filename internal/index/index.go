@@ -86,6 +86,9 @@ type Row struct {
 	Path string `json:"path,omitempty"`
 	// Module is the module the item belongs to, and empty for an item under none.
 	Module string `json:"module,omitempty"`
+	// SubworkOf is, in the work of a checkpoint, the item it delivers that this item is subwork of: the item above
+	// this one that the checkpoint covers it through. It is empty everywhere else.
+	SubworkOf string `json:"subwork_of,omitempty"`
 	// EParent is the parent as laid out: empty for the root and for a parent that names no item.
 	EParent string `json:"-"`
 	Depth   int    `json:"-"`

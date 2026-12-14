@@ -61,6 +61,7 @@ func (c *call) list() error {
 	c.fs.StringVar(&q.For, "for", "", "keep items matching this path prefix (plus global items)")
 	c.fs.Var(&ins, "in", "keep the descendants of this item; a comma separates several")
 	c.fs.StringVar(&q.Checkpoint, "checkpoint", "", "keep what this checkpoint delivers, in the order of its work")
+	c.fs.BoolVar(&q.Subwork, "subwork", false, "with --checkpoint, add the subwork it covers through what it delivers, each after the item it comes through")
 	c.fs.BoolVar(&q.Unplanned, "unplanned", false, "keep work items that no checkpoint delivers")
 	c.fs.BoolVar(&q.Uncovered, "uncovered", false, "keep must-have features that carry no evidence")
 	c.fs.BoolVar(&q.Open, "open", false, "keep the items that are not done and not put away")
@@ -103,6 +104,11 @@ func (c *call) runList(q engine.ListRequest, ins []string, mode granularity, lim
 	if err != nil {
 		return err
 	}
+	if len(rows) == 0 && q.Checkpoint != "" {
+		if err := c.noteEmptyWork(q); err != nil {
+			return err
+		}
+	}
 	if mode != granCount {
 		rows = c.cut(rows, n)
 	}
@@ -139,18 +145,19 @@ func (c *call) writeList(rows []engine.Row, mode granularity, num func(engine.Ro
 		c.printf("%d\n", len(rows))
 		return nil
 	}
+	titles := map[string]string{}
 	for _, r := range rows {
-		c.writeListRow(r, mode, num)
+		c.writeListRow(r, mode, num, c.subworkColumn(titles, r))
 	}
 	return nil
 }
 
-func (c *call) writeListRow(r engine.Row, mode granularity, num func(engine.Row) string) {
+func (c *call) writeListRow(r engine.Row, mode granularity, num func(engine.Row) string, subwork string) {
 	if mode == granTitles {
-		c.printf("%s\n", engine.Cols(c.ref(r.ID), r.Title))
+		c.printf("%s\n", engine.Cols(c.ref(r.ID), r.Title, subwork))
 		return
 	}
-	c.printf("%s\n", engine.Cols(c.ref(r.ID), num(r), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title))
+	c.printf("%s\n", engine.Cols(c.ref(r.ID), num(r), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title, subwork))
 	if (mode == granSummary || mode == granFull) && r.Summary != "" {
 		c.printf("  %s\n", r.Summary)
 	}

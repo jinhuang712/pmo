@@ -212,7 +212,7 @@ An item cannot move under itself or under one of its own descendants. Prints `<i
 <a id="cli-pmo-order"></a>
 ### ✅ `pmo order <id> <id>...`
 
-Reorders two or more siblings under the same parent in the exact order given. Any unlisted siblings under that parent stay in their relative slots.
+Reorders two or more siblings under the same parent in the exact order given. Any unlisted siblings under that parent stay in their relative slots, and keep their ranks: each named item takes the rank of one of the slots the named items held, so a branch that edits an unlisted sibling merges cleanly and the same order run again changes nothing. Only where two siblings hold the same rank, which two branches can leave, are the siblings ranked anew.
 
 Prints the ordered IDs on one line.
 

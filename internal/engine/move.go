@@ -116,16 +116,24 @@ func resolveOrderIDs(m *store.Model, x *index.Index, refs []string) ([]string, s
 	return ids, parent, nil
 }
 
+// reorderSiblings puts the items ids in the slots that they hold among their siblings, in the order given. Each takes
+// the rank of its slot, so that no other sibling changes and a second run changes nothing. Only when the ranks of the
+// slots cannot give that order, as when two siblings hold the same rank, are all the siblings ranked anew.
 func reorderSiblings(m *store.Model, parent string, ids []string) {
 	all := siblingsOf(m, parent, "")
-	slots := make([]int, 0, len(ids))
+	var slots []int
+	var ranks []string
 	for i, it := range all {
 		if slices.Contains(ids, it.ID) {
-			slots = append(slots, i)
+			slots, ranks = append(slots, i), append(ranks, it.Rank)
 		}
 	}
 	for k, idx := range slots {
 		all[idx] = m.Items[ids[k]]
+		all[idx].Rank = ranks[k]
+	}
+	if slices.Equal(siblingsOf(m, parent, ""), all) {
+		return
 	}
 	for i, r := range rank.Spread(len(all)) {
 		all[i].Rank = r

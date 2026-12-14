@@ -72,10 +72,11 @@
 
   function markFor(it) { return it.kind === "checkpoint" ? PMO.cpSquare(it) : PMO.markOf(it); }
   function viaLabel(b) { return b.via && b.via !== "waits-for" ? h("span", { class: "wg-via", text: tk("link", b.via) }) : null; }
-  // A row of a stop drawn in full above, or that closes a loop: its mark and an arrow, quiet.
-  function againRow(b, it) {
-    return h("a", { class: "wg-row is-again", href: hashFor({ id: b.id }), "data-peek": b.id, "data-id": b.id },
-      viaLabel(b), markFor(it), h("span", { class: "wg-again", text: b.loop ? "↺" : "↑" }));
+  // The stops a branch waits for that are drawn in full elsewhere, or that close a loop: their marks alone, on one quiet
+  // line, each leading to its stop and naming it on hover.
+  function againRow(bs) {
+    return h("div", { class: "wg-row is-again" }, bs.map((b) => h("a", { class: "wg-ref", href: hashFor({ id: b.id }), "data-peek": b.id, "data-id": b.id },
+      viaLabel(b), markFor(byId[b.id]), b.loop ? h("span", { class: "wg-again", text: "↺" }) : null)));
   }
   function fullRow(b, it, start) {
     return h("a", { class: "wg-row", href: hashFor({ id: b.id }), "data-peek": b.id, "data-id": b.id },
@@ -85,9 +86,10 @@
   function branchRow(b, depth) {
     const it = byId[b.id];
     if (!it) { return null; }
-    const again = b.shared || b.loop, kids = again ? [] : b.children || [];
-    const line = again ? againRow(b, it) : fullRow(b, it, depth > 0 && kids.length === 0);
-    return h("li", {}, line, kids.length ? h("ul", {}, kids.map((k) => branchRow(k, depth + 1))) : null);
+    const kids = (b.children || []).filter((k) => byId[k.id]);
+    const again = kids.filter((k) => k.shared || k.loop), whole = kids.filter((k) => !k.shared && !k.loop);
+    const below = [again.length ? h("li", {}, againRow(again)) : null, whole.map((k) => branchRow(k, depth + 1))];
+    return h("li", {}, fullRow(b, it, depth > 0 && kids.length === 0), kids.length ? h("ul", {}, below) : null);
   }
 
   // Lights a node's lines and its rows in the tree while the pointer is on the node or on one of its rows.

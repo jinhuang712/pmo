@@ -54,7 +54,8 @@ type road struct {
 	drew     map[string][]string    // the screens that draw a feature
 	pass     map[string][]string    // the evals or tasksets that must pass for an item or road stop
 	passRes  map[[2]string]string   // per-link result value on must-pass links, by [src, dst]
-	wait     map[string][]string    // the points on the roads that a checkpoint, milestone or release waits for
+	wait     map[string][]string    // the stops on the roads that a checkpoint, milestone or release waits for
+	why      map[[2]string][]string // the reasons of each wait, by the stop and the stop it waits for
 	tasksets []index.Row            // standing tasksets declaring default applicability via On
 }
 
@@ -62,7 +63,7 @@ func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 	r := &road{
 		p: p, byID: map[string]index.Row{}, out: map[string][]string{}, stop: map[string][]string{}, hold: map[string][]string{}, ship: map[string][]string{},
 		in: map[string][]string{}, drew: map[string][]string{}, pass: map[string][]string{}, passRes: map[[2]string]string{}, wait: map[string][]string{}, at: map[[2]string]string{},
-		replaced: Replacements(p, links),
+		why: map[[2]string][]string{}, replaced: Replacements(p, links),
 	}
 	tsKind := p.TasksetKind()
 	for _, row := range rows {
@@ -72,31 +73,92 @@ func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 		}
 	}
 	for _, l := range links {
-		switch l.Type {
-		case p.DeliveryLink:
-			r.out[l.Src] = append(r.out[l.Src], l.Dst)
-			r.in[l.Dst] = append(r.in[l.Dst], l.Src)
-			r.at[[2]string{l.Src, l.Dst}] = l.Step
-		case p.BlockLink:
-			r.stop[l.Dst] = append(r.stop[l.Dst], l.Src)
-			r.hold[l.Src] = append(r.hold[l.Src], l.Dst)
-		case p.ShipLink:
-			r.ship[l.Dst] = append(r.ship[l.Dst], l.Src)
-		case p.DrawLink:
-			r.drew[l.Dst] = append(r.drew[l.Dst], l.Src)
-		case p.PassLink:
-			r.pass[l.Src] = append(r.pass[l.Src], l.Dst)
-			if l.Result != "" {
-				r.passRes[[2]string{l.Src, l.Dst}] = l.Result
-			}
-		case p.WaitLink:
-			r.wait[l.Src] = append(r.wait[l.Src], l.Dst)
-		}
+		r.readLink(l)
 	}
+	r.placeWaits(rows)
 	for cp, work := range r.out {
 		slices.SortStableFunc(work, func(a, b string) int { return index.CompareWork(r.workRow(cp, a), r.workRow(cp, b)) })
 	}
 	return r
+}
+
+// readLink records what one link says of the road.
+func (r *road) readLink(l index.LinkRow) {
+	p := r.p
+	switch l.Type {
+	case p.DeliveryLink:
+		r.out[l.Src] = append(r.out[l.Src], l.Dst)
+		r.in[l.Dst] = append(r.in[l.Dst], l.Src)
+		r.at[[2]string{l.Src, l.Dst}] = l.Step
+	case p.BlockLink:
+		r.stop[l.Dst] = append(r.stop[l.Dst], l.Src)
+		r.hold[l.Src] = append(r.hold[l.Src], l.Dst)
+	case p.ShipLink:
+		r.ship[l.Dst] = append(r.ship[l.Dst], l.Src)
+		if r.isStop(l.Dst) {
+			r.addWait(l.Src, l.Dst, WaitShipped)
+		}
+	case p.DrawLink:
+		r.drew[l.Dst] = append(r.drew[l.Dst], l.Src)
+	case p.PassLink:
+		r.pass[l.Src] = append(r.pass[l.Src], l.Dst)
+		if l.Result != "" {
+			r.passRes[[2]string{l.Src, l.Dst}] = l.Result
+		}
+	case p.WaitLink:
+		r.addWait(l.Src, l.Dst, WaitRecorded)
+	}
+}
+
+// The reasons that a stop waits for another. A link records a wait; a milestone waits by its place for the checkpoints
+// before it on its road, and a release for the stops it ships.
+const (
+	WaitRecorded = "recorded"
+	WaitPlace    = "place"
+	WaitShipped  = "shipped"
+)
+
+// isStop reports whether an item is a checkpoint, a milestone or a release: a stop that waits and is waited for.
+func (r *road) isStop(id string) bool {
+	row, ok := r.byID[id]
+	return ok && slices.Contains(r.stopKinds(), row.Kind)
+}
+
+// addWait records that a stop waits for another, for a reason.
+func (r *road) addWait(from, to, why string) {
+	key := [2]string{from, to}
+	if len(r.why[key]) == 0 {
+		r.wait[from] = append(r.wait[from], to)
+	}
+	if !slices.Contains(r.why[key], why) {
+		r.why[key] = append(r.why[key], why)
+	}
+}
+
+// waitsFor lists what a stop waits for for any of the reasons.
+func (r *road) waitsFor(id string, reasons ...string) []string {
+	return slices.DeleteFunc(slices.Clone(r.wait[id]), func(to string) bool {
+		return !slices.ContainsFunc(r.why[[2]string{id, to}], func(w string) bool { return slices.Contains(reasons, w) })
+	})
+}
+
+// placeWaits makes each milestone wait for every checkpoint before it on its road, back to the start: the road of its
+// module, or the road of the project for one at the root. A checkpoint that was put away is not waited for.
+func (r *road) placeWaits(rows []index.Row) {
+	gate, cp := r.p.GateKind(), r.p.CheckpointKind()
+	placed := slices.DeleteFunc(slices.Clone(rows), func(row index.Row) bool { return !row.Placed() })
+	slices.SortStableFunc(placed, func(a, b index.Row) int { return strings.Compare(a.Order, b.Order) })
+	before := map[string][]string{}
+	for _, row := range placed {
+		switch {
+		case row.Kind == cp && !r.p.IsAway(row.Status):
+			before[row.Module] = append(before[row.Module], row.ID)
+		case row.Kind == gate:
+			for _, id := range before[row.Module] {
+				r.addWait(row.ID, id, WaitPlace)
+			}
+		}
+	}
 }
 
 // workRow is an item as the work of a checkpoint holds it: with its place in that work as its step.

@@ -70,7 +70,7 @@ func (g *GateFinder) readiness(id string, links []index.LinkRow) Readiness {
 	}
 	out.Gaps = append(out.Gaps, r.undone(r.p.DeliveryLink, r.out[id])...)
 	out.Gaps = append(out.Gaps, r.undone(r.p.ShipLink, shippedBy(r.p, id, links))...)
-	out.Gaps = append(out.Gaps, r.undone(r.p.WaitLink, r.wait[id])...)
+	out.Gaps = append(out.Gaps, r.undone(r.p.WaitLink, r.waitsFor(id, WaitRecorded, WaitPlace))...)
 	if row.Proof == "" && slices.Contains(r.p.BoardKinds(), row.Kind) {
 		out.Gaps = append(out.Gaps, Gap{Gap: GapProof, Title: "no proof yet"})
 	}

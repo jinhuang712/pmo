@@ -71,7 +71,10 @@
   }
 
   function markFor(it) { return it.kind === "checkpoint" ? PMO.cpSquare(it) : PMO.markOf(it); }
-  function viaLabel(b) { return b.via && b.via !== "waits-for" ? h("span", { class: "wg-via", text: tk("link", b.via) }) : null; }
+  function viaLabel(b) {
+  const via = b.why === "shipped" ? "ships" : b.via;
+  return via && via !== "waits-for" ? h("span", { class: "wg-via", text: tk("link", via) }) : null;
+}
   // The stops a branch waits for that are drawn in full elsewhere, or that close a loop: their marks alone, on one quiet
   // line, each leading to its stop and naming it on hover.
   function againRow(bs) {

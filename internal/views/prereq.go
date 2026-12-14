@@ -48,7 +48,7 @@ type prereqs struct {
 }
 
 func newPrereqs(p *preset.Preset, rows []index.Row, rs Relations) *prereqs {
-	q := &prereqs{rs: rs, rels: []string{p.WaitLink, p.ShipLink}, open: map[string]bool{}, order: map[string]int{}}
+	q := &prereqs{rs: rs, rels: []string{p.WaitLink}, open: map[string]bool{}, order: map[string]int{}}
 	var stops []string
 	if lt, ok := p.LinkType(p.WaitLink); ok {
 		stops = lt.From

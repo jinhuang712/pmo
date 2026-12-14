@@ -18,6 +18,8 @@ const (
 // order that show lists them: the work of a checkpoint in the order of its work, the children in the order of the tree.
 type Relations struct {
 	next map[string]map[string][]string
+	// why holds, by relation and its two ends, the reason of a wait that no link records: by place or by a release.
+	why map[[3]string]string
 }
 
 // RelationNames are the relations of a project that a walk can follow: children and parent, then each link and its
@@ -39,7 +41,7 @@ func ReadRelations(x *index.Index, p *preset.Preset) (Relations, map[string]inde
 	if err != nil {
 		return Relations{}, nil, err
 	}
-	rs := Relations{next: map[string]map[string][]string{}}
+	rs := Relations{next: map[string]map[string][]string{}, why: map[[3]string]string{}}
 	byID := make(map[string]index.Row, len(rows))
 	for _, r := range rows {
 		byID[r.ID] = r
@@ -51,7 +53,33 @@ func ReadRelations(x *index.Index, p *preset.Preset) (Relations, map[string]inde
 			return Relations{}, nil, err
 		}
 	}
+	links, err := x.Links()
+	if err != nil {
+		return Relations{}, nil, err
+	}
+	rs.addWaits(p, rows, newRoad(p, rows, links))
 	return rs, byID, nil
+}
+
+// addWaits adds the waits that no link records, after the recorded ones, each with its reason: a milestone waits for
+// the checkpoints before it on its road, and a release for the stops it ships.
+func (rs Relations) addWaits(p *preset.Preset, rows []index.Row, r *road) {
+	lt, ok := p.LinkType(p.WaitLink)
+	if !ok {
+		return
+	}
+	for _, row := range rows {
+		for _, to := range r.wait[row.ID] {
+			why := r.why[[2]string{row.ID, to}]
+			if slices.Contains(why, WaitRecorded) {
+				continue
+			}
+			rs.add(lt.Name, row.ID, to)
+			rs.why[[3]string{lt.Name, row.ID, to}] = why[0]
+			rs.add(lt.Inverse, to, row.ID)
+			rs.why[[3]string{lt.Inverse, to, row.ID}] = why[0]
+		}
+	}
 }
 
 // readLinks reads the links of an item from both ends, each in the order that show lists them.
@@ -87,10 +115,11 @@ func (rs Relations) add(rel, from, to string) {
 	}
 }
 
-// Edge is a step from an item to another along a relation.
+// Edge is a step from an item to another along a relation, and for a wait that no link records, its reason.
 type Edge struct {
 	To  string
 	Rel string
+	Why string
 }
 
 // Next lists the steps from an item along any of the relations, in the order the relations are given.
@@ -98,7 +127,7 @@ func (rs Relations) Next(id string, rels []string) []Edge {
 	var out []Edge
 	for _, rel := range rels {
 		for _, to := range rs.next[rel][id] {
-			out = append(out, Edge{To: to, Rel: rel})
+			out = append(out, Edge{To: to, Rel: rel, Why: rs.why[[3]string{rel, id, to}]})
 		}
 	}
 	return out
@@ -141,6 +170,7 @@ func (rs Relations) step(front, rels []string, seen map[string]bool) []string {
 type Branch struct {
 	ID       string    `json:"id"`
 	Rel      string    `json:"via,omitempty"`
+	Why      string    `json:"why,omitempty"`
 	Shared   bool      `json:"shared,omitempty"`
 	Loop     bool      `json:"loop,omitempty"`
 	Cut      bool      `json:"cut,omitempty"`
@@ -159,13 +189,13 @@ func (rs Relations) Forest(kept, starts, rels []string, depth int) []*Branch {
 	w := forestWalk{rs: rs, rels: rels, depth: depth, in: in, drawn: map[string]bool{}}
 	if len(starts) > 0 {
 		for _, s := range starts {
-			w.roots = append(w.roots, w.draw(s, "", nil))
+			w.roots = append(w.roots, w.draw(s, Edge{}, nil))
 		}
 		return w.roots
 	}
 	for _, id := range append(rs.unled(kept, rels), kept...) {
 		if !w.drawn[id] {
-			w.roots = append(w.roots, w.draw(id, "", nil))
+			w.roots = append(w.roots, w.draw(id, Edge{}, nil))
 		}
 	}
 	return w.roots
@@ -192,9 +222,9 @@ type forestWalk struct {
 	roots []*Branch
 }
 
-// draw draws an item reached by rel, below the items of path, and what it leads to.
-func (w *forestWalk) draw(id, rel string, path []string) *Branch {
-	b := &Branch{ID: id, Rel: rel}
+// draw draws an item reached by the edge, below the items of path, and what it leads to.
+func (w *forestWalk) draw(id string, by Edge, path []string) *Branch {
+	b := &Branch{ID: id, Rel: by.Rel, Why: by.Why}
 	switch {
 	case slices.Contains(path, id):
 		b.Loop = true
@@ -211,7 +241,7 @@ func (w *forestWalk) draw(id, rel string, path []string) *Branch {
 	}
 	below := append(slices.Clone(path), id)
 	for _, e := range next {
-		b.Children = append(b.Children, w.draw(e.To, e.Rel, below))
+		b.Children = append(b.Children, w.draw(e.To, e, below))
 	}
 	return b
 }

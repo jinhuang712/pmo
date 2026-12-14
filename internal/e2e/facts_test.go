@@ -36,10 +36,11 @@ func roadFacts(t *testing.T, p *project, fact string) string {
 	return got
 }
 
-// A derived fact reads the road from its recorded waits alone: the order of the road is no wait, so Review can start
-// beside Prepare, and only finishing Prepare frees Publish. A milestone on the way counts and passes the wait on; a
-// verified stop ends a wait, a reopened one brings it back, and a cycle has no depth.
-func TestDerivedFactsReadTheRecordedWaits(t *testing.T) {
+// A derived fact reads the road from its waits: the order of the road is no wait between checkpoints, so Review can
+// start beside Prepare, and only finishing Prepare frees Publish. A milestone on the way counts and passes the wait
+// on, with the checkpoints before it on the road; a verified stop ends a wait, a reopened one brings it back, and a
+// cycle has no depth.
+func TestDerivedFactsReadTheWaits(t *testing.T) {
 	t.Parallel()
 	p := waitsProject(t)
 	start := p.pmoOK("list", "--kind", "checkpoint", "--open", "--open-waits", "0", "--titles")
@@ -63,7 +64,7 @@ func TestDerivedFactsReadTheRecordedWaits(t *testing.T) {
 		t.Errorf("a reopened wait does not come back:\n%s", got)
 	}
 	p.pmoInOK(`
-add milestone Gate --id gate
+add milestone Gate --id gate --before publish
 link publish waits-for gate
 link gate waits-for review
 `, "batch")
@@ -72,7 +73,7 @@ link gate waits-for review
 	}
 	p.pmoOK("link", "prepare", "waits-for", "publish")
 	got := p.pmoOK("list", "--open", "--wait-cycle", "true", "--select", "road_depth", "--titles")
-	if got != "prepare  Prepare  road_depth=-\npublish  Publish  road_depth=-\n" {
+	if got != "prepare  Prepare  road_depth=-\ngate  Gate  road_depth=-\npublish  Publish  road_depth=-\n" {
 		t.Errorf("a cycle:\n%s", got)
 	}
 	if got := p.pmoOK("list", "--kind", "checkpoint", "--open", "--wait-cycle", "false", "--titles"); got != "review  Review\n" {

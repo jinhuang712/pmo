@@ -30,13 +30,20 @@ func (c *call) walkFlags(follows string) func() (engine.Walk, error) {
 
 // walkNotes says of an item in a tree that follows relations what the tree does not draw below it.
 func walkNotes(n *engine.TreeNode) string {
+	s := ""
+	if why := waitWhy[n.Why]; why != "" {
+		s = "  (" + why + ")"
+	}
 	switch {
 	case n.Loop:
-		return "  (loops back to an item above)"
+		s += "  (loops back to an item above)"
 	case n.Shared:
-		return "  (drawn above)"
+		s += "  (drawn above)"
 	case n.Cut:
-		return "  (more past --depth)"
+		s += "  (more past --depth)"
 	}
-	return ""
+	return s
 }
+
+// waitWhy says why a wait that no link records holds.
+var waitWhy = map[string]string{"place": "by place", "shipped": "shipped"}

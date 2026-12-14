@@ -91,7 +91,7 @@ func (e *Engine) walkTree(x *index.Index, rows []index.Row, w Walk) ([]*TreeNode
 	}
 	var node func(b *views.Branch) *TreeNode
 	node = func(b *views.Branch) *TreeNode {
-		n := &TreeNode{Row: byID[b.ID], Via: b.Rel, Shared: b.Shared, Loop: b.Loop, Cut: b.Cut, Children: []*TreeNode{}}
+		n := &TreeNode{Row: byID[b.ID], Via: b.Rel, Why: b.Why, Shared: b.Shared, Loop: b.Loop, Cut: b.Cut, Children: []*TreeNode{}}
 		for _, c := range b.Children {
 			n.Children = append(n.Children, node(c))
 		}

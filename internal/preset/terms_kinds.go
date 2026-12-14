@@ -87,9 +87,9 @@ var roadTerms = []Term{
 		Stored:   "== writes-preserve-work\nkind: checkpoint\ntitle: An agent can trust a failed write and a clean merge\nstatus: verified\nrank: zzt\nlink: delivers rename-add-merge-collision step=i\nlink: must-pass repo-seven-checks result=met",
 	},
 	{
-		Name: "milestone", Group: "road", Fact: Recorded, Source: "the kind milestone, and its waits-for links",
-		Means:    "a bar across the road that says what the project can do once the points before it are reached",
-		Not:      "a checkpoint, which delivers work; a milestone delivers none, and waits",
+		Name: "milestone", Group: "road", Fact: Recorded, Source: "the kind milestone, its place on its road, and its waits-for links",
+		Means:    "a bar across the road that says what the project can do once the points before it are reached: it waits for every checkpoint before it on its road by its place, and for what its waits-for links name",
+		Not:      "a checkpoint, which delivers work; a milestone delivers none, and waits; nor a gate on what comes after it, which waits for it only by a link",
 		Commands: []string{"pmo add milestone <title>", "pmo link <milestone> waits-for <checkpoint>"},
 		Stored:   "== confident-first-change\nkind: milestone\ntitle: An agent can make a first change safely\nstatus: idea\nrank: m\nlink: waits-for writes-preserve-work",
 	},

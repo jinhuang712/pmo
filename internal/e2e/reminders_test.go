@@ -141,7 +141,7 @@ add checkpoint "Tools" --id tools --in harness --status verified --proof "TestTo
 add checkpoint "Sessions" --id sessions --in harness
 add checkpoint "Composer" --id composer --in desktop
 add feature "A feature" --id feat --in harness
-add milestone "Inside" --id inside --in harness
+add milestone "Inside" --id inside --in harness --before sessions
 add release "v0.2.0" --id v0-2-0
 add milestone "MVP" --id mvp
 link mvp waits-for tools

@@ -14,7 +14,10 @@ type TreeNode struct {
 	Work *views.Work `json:"work,omitempty"` // of a checkpoint
 	// Via is, in a tree that follows relations, the relation the item was reached by; Shared says it was drawn in
 	// full above, Loop that it leads back to an item above it, and Cut that more lies past the depth of the walk.
-	Via      string      `json:"via,omitempty"`
+	Via string `json:"via,omitempty"`
+	// Why is, for a wait that no link records, its reason: place for a milestone that waits by its place for a
+	// checkpoint before it on its road, shipped for a release that waits for a stop it ships.
+	Why      string      `json:"why,omitempty"`
 	Shared   bool        `json:"shared,omitempty"`
 	Loop     bool        `json:"loop,omitempty"`
 	Cut      bool        `json:"cut,omitempty"`

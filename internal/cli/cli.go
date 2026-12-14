@@ -216,7 +216,7 @@ func adminCommands() []command {
 		plain(pagesWrite, "dashboard", "", "write one page that shows the project", (*call).dashboard).withKeys(writeTypeKeys[pathJSON]()),
 		plain(pagesWrite, "render", "", "write every doc of the project", (*call).render).withKeys(typeKeys[engine.DocResult]()).withDetail(
 			"With --check it writes nothing and exits 4 when a doc is out of date: a report, not an error."),
-		plain(pagesWrite, "docs", "", "list the docs and the Markdown files outside pmo, and choose which are written", (*call).docs).withKeys(unionKeys(writeTypeKeys[engine.DocInfo](), typeKeys[unmanagedFile]())),
+		plain(pagesWrite, "docs", "", "list the docs and the Markdown files outside pmo, and choose which are written", (*call).docs).withKeys(unionKeys(writeTypeKeys[[]engine.DocInfo](), typeKeys[unmanagedFile]())),
 		plain(pagesWrite, "uiux", "", "show or change design bases and the prototype directory", (*call).uiux).withKeys(writeTypeKeys[engine.UIUXInfo]()),
 		plain(storeRead, "check", "[<id>...]", "list the problems in the store, and remind; with IDs, list what stands between each item and done", (*call).check).withKeys(unionKeys(typeKeys[engine.Problem](), typeKeys[listedReminder](), typeKeys[engine.Readiness]())).withDetail(
 			"It exits 4 when it finds a problem, or something between an item and done: a report, not an error."),

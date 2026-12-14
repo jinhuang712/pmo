@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -310,6 +311,33 @@ func TestSelectTakesEveryKeyThatHelpDeclares(t *testing.T) {
 	})
 }
 
+// selectKeysRe reads the keys that a usage error of --select names: those that the shape of the result can have.
+var selectKeysRe = regexp.MustCompile(`the keys are ([a-z_, ]+)`)
+
+// Every key that --select takes on a shape of a result is one that help declares: a usage error of --select names the
+// keys of the shape it refused, and help lists them all.
+func TestHelpDeclaresEveryKeyThatSelectTakes(t *testing.T) {
+	t.Parallel()
+	f := newKeyFixture(t)
+	f.eachCommand(t, func(t *testing.T, cmd helpedCommand, cases []keyCase) {
+		if len(cmd.Keys) == 0 {
+			return
+		}
+		for _, c := range cases {
+			r := f.runCase(t, c, cmd.Risk, "--select", "no_such_key")
+			m := selectKeysRe.FindStringSubmatch(r.out + r.err)
+			if m == nil {
+				continue // a shape that is no object, or a run that failed before it read --select
+			}
+			for k := range strings.SplitSeq(m[1], ", ") {
+				if !slices.Contains(cmd.Keys, k) {
+					t.Errorf("%s %v: --select takes %q, which help does not declare", cmd.Name, c.args, k)
+				}
+			}
+		}
+	})
+}
+
 // `pmo help <command> --json` and `pmo help --json` give the same keys, and the text of help says them on one line
 // for a command that has keys, and says nothing for one that has none.
 func TestHelpSaysTheKeysOfACommandInEveryForm(t *testing.T) {
@@ -323,7 +351,7 @@ func TestHelpSaysTheKeysOfACommandInEveryForm(t *testing.T) {
 		if one.Keys == nil || !slices.Equal(one.Keys, cmd.Keys) {
 			t.Errorf("%s: help --json gives %v and help %s --json gives %v", cmd.Name, cmd.Keys, cmd.Name, one.Keys)
 		}
-		line := "result keys: " + strings.Join(cmd.Keys, ", ") + "\n"
+		line := "result keys, of all its shapes: " + strings.Join(cmd.Keys, ", ") + "\n"
 		if got := strings.Contains(p.pmoOK("help", cmd.Name), line); got != (len(cmd.Keys) > 0) {
 			t.Errorf("%s: the text of help has the line %q: %v, and it has %d keys", cmd.Name, line, got, len(cmd.Keys))
 		}

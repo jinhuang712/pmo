@@ -52,7 +52,7 @@ func (c *call) helpText() string {
 		fmt.Fprintf(&out, "  %-18s %s\n", dash+f.Name+valueOf(f), f.Usage)
 	})
 	if len(cmd.keys) > 0 {
-		fmt.Fprintf(&out, "result keys: %s\n", strings.Join(cmd.keys, ", "))
+		fmt.Fprintf(&out, "result keys, of all its shapes: %s\n", strings.Join(cmd.keys, ", "))
 	}
 	return out.String()
 }

@@ -93,7 +93,7 @@ The owner then asked whether what blocks a checkpoint and what is on hold should
 **Draws** (2):
 
 - ✅ The pmo dashboard
-- ⬜ See parallel checkpoints in the Project view
+- 🟨 See parallel checkpoints in the Project view
 
 **Relates** (1):
 
@@ -345,7 +345,7 @@ As built (B+):
 **Draws** (3):
 
 - ✅ The dashboard reads a project with modules one level at a time
-- ⬜ See parallel checkpoints in the Project view
+- 🟨 See parallel checkpoints in the Project view
 - ⬜ Find assumptions, design rules and decisions at project level
 
 **Relates** (1):
@@ -356,4 +356,4 @@ As built (B+):
 
 - ⬜ Follow a wait from the project to its reason and back
 
-<!-- pmo-doc: 0.1.16 -->
+<!-- pmo-doc: 0.1.17 -->

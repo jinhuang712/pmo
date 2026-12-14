@@ -74,7 +74,7 @@ func TestDashboardArrangesAList(t *testing.T) {
 	p := newProject(t)
 	p.pmoInOK(classesSetup+`
 add checkpoint "First light"
-link it-broke blocks first-light
+plan it-broke --in first-light
 `, "batch")
 	p.pmoOK("dashboard")
 	page := filepath.Join(p.dir, "pmo.html")

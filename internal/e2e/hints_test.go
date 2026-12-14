@@ -305,15 +305,17 @@ func TestAnAddedChildOfPlannedWorkIsNotCalledUnplanned(t *testing.T) {
 	}
 }
 
-// An item put under a checkpoint is refused, since a checkpoint delivers items and holds none, and the refusal says how
+// An item put under a checkpoint is refused, since a checkpoint delivers its work by a link, and the refusal says how
 // to schedule it instead, for add and for move alike; nothing is scheduled by itself, and a batch that does what the
-// refusal says puts the item in the checkpoint. Under a kind that delivers nothing the refusal says the rule alone.
+// refusal says puts the item in the checkpoint. Under a kind that delivers nothing the refusal says the rule alone. A
+// task, which may sit anywhere, may sit under a checkpoint too, and the hint says that this is not its work and names
+// that checkpoint to plan it in.
 func TestAnItemPutUnderACheckpointIsToldHowToScheduleIt(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
 	p.pmoOK("add", "checkpoint", "C", "--id", "cc")
 	p.pmoOK("add", "milestone", "M", "--id", "mm")
-	tell := "a checkpoint delivers items and holds none, so put crash where it may sit and run pmo plan crash --in cc, or both in one pmo batch"
+	tell := "a checkpoint delivers its work by a link, and an item under it is not its work, so put crash where it may sit and run pmo plan crash --in cc, or both in one pmo batch"
 	if r := p.pmo("add", "bug", "Crash", "--in", "cc"); r.code != 1 || !strings.Contains(r.err, tell) {
 		t.Errorf("add under a checkpoint: %+v", r)
 	}
@@ -326,6 +328,9 @@ func TestAnItemPutUnderACheckpointIsToldHowToScheduleIt(t *testing.T) {
 	}
 	if got := p.pmoOK("list", "--checkpoint", "cc", "--json"); got != "[]\n" {
 		t.Errorf("a refusal scheduled something: %q", got)
+	}
+	if r := p.pmo("add", "task", "Under", "--in", "cc", "--id", "under"); r.code != 0 || !strings.Contains(r.err, "it sits under cc, which delivers only what it links; schedule it there with pmo plan under --in cc") {
+		t.Errorf("a task under a checkpoint: %+v", r)
 	}
 	if r := p.pmo("add", "bug", "Crash", "--checkpoint", "cc"); r.code != 2 || !strings.Contains(r.err, "add puts the item in no checkpoint: run pmo plan <id> --in <checkpoint> after it") {
 		t.Errorf("add --checkpoint: %+v", r)

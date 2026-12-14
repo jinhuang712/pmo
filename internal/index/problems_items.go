@@ -104,8 +104,8 @@ func (x itemChecker) deliveryInstead(f itemFacts) string {
 	if !f.hasParent || !ok || !k.Checkpoint || link == "" || x.p.CheckLink(link, f.parentKind, f.kind) != "" {
 		return ""
 	}
-	return fmt.Sprintf("; a %s %s items and holds none, so put %s where it may sit and run pmo plan %s --in %s, "+
-		"or both in one pmo batch", f.parentKind, link, f.id, f.id, f.parent)
+	return fmt.Sprintf("; a %s %s its work by a link, and an item under it is not its work, so put %s where it may sit "+
+		"and run pmo plan %s --in %s, or both in one pmo batch", f.parentKind, link, f.id, f.id, f.parent)
 }
 
 func (x itemChecker) fieldProblems(kind preset.Kind, f itemFacts) []codeMsg {

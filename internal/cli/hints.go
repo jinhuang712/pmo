@@ -93,8 +93,9 @@ type hintContext struct {
 	// the run named it, the tasksets the run made it pass whose result cannot be recorded until then.
 	upgrade            bool
 	resultNeedsUpgrade map[string][]string
-	// unplanned are the added items that no checkpoint delivers, directly or through an item above them.
-	unplanned map[string]bool
+	// unplanned are the added items that no checkpoint delivers, directly or through an item above them, each with the
+	// checkpoint it sits under, if any.
+	unplanned map[string]string
 	// references are the links that the run made that ask for an item to be done that is never done.
 	references []engine.Reference
 }
@@ -261,13 +262,15 @@ func addPlanHint(p *engine.Preset, r engine.Row, ctx hintContext) (hintEntry, bo
 		}
 		return hintEntry{kind: hintPlan, text: text}, true
 	}
-	if !ctx.openCheckpoint || !ctx.unplanned[r.ID] || r.Status == "" || p.IsClosed(r.Status) {
+	under, unplanned := ctx.unplanned[r.ID]
+	if !ctx.openCheckpoint || !unplanned || r.Status == "" || p.IsClosed(r.Status) {
 		return hintEntry{}, false
 	}
-	return hintEntry{
-		kind: hintPlan,
-		text: fmt.Sprintf(`unplanned item — schedule with pmo plan %s --in <checkpoint> when ready`, r.ID),
-	}, true
+	text := fmt.Sprintf(`unplanned item — schedule with pmo plan %s --in <checkpoint> when ready`, r.ID)
+	if under != "" {
+		text = fmt.Sprintf(`unplanned item — it sits under %s, which delivers only what it links; schedule it there with pmo plan %s --in %s`, under, r.ID, under)
+	}
+	return hintEntry{kind: hintPlan, text: text}, true
 }
 
 func addDoneHint(r engine.Row) (hintEntry, bool) {

@@ -105,6 +105,21 @@ func (r *road) allBlocked(checkpoint string) int {
 	return n
 }
 
+// evalsLeft counts the evals of the work of a checkpoint that have not passed, when no other open item of its work can
+// be taken up, which is then why nothing comes next: a run measures an eval, and nobody takes it up as work.
+func (r *road) evalsLeft(checkpoint string) int {
+	n := 0
+	for _, row := range r.owed(checkpoint) {
+		if r.actionable(row) {
+			return 0
+		}
+		if k, ok := r.p.Kind(row.Kind); ok && k.Eval {
+			n++
+		}
+	}
+	return n
+}
+
 // checkpointsOf lists the open checkpoints that an item is work for: itself, those that deliver it, or those of the
 // item it sits under.
 func (r *road) checkpointsOf(id string) []index.Row {

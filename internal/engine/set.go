@@ -122,14 +122,27 @@ func (s *session) collectUnplanned(after *index.Index) error {
 		return err
 	}
 	for _, id := range s.added {
-		if set[id] {
-			if s.applied.Unplanned == nil {
-				s.applied.Unplanned = map[string]bool{}
-			}
-			s.applied.Unplanned[id] = true
+		if !set[id] {
+			continue
 		}
+		if s.applied.Unplanned == nil {
+			s.applied.Unplanned = map[string]string{}
+		}
+		s.applied.Unplanned[id] = s.checkpointAbove(after, id)
 	}
 	return nil
+}
+
+// checkpointAbove names the checkpoint that an item sits under, or "" when its parent is not one.
+func (s *session) checkpointAbove(x *index.Index, id string) string {
+	r, ok, _ := x.Get(id)
+	if !ok || r.EParent == "" {
+		return ""
+	}
+	if up, ok, _ := x.Get(r.EParent); ok && up.Kind == s.e.p.CheckpointKind() {
+		return up.ID
+	}
+	return ""
 }
 
 func (s *session) pruneReopened(after *index.Index) {

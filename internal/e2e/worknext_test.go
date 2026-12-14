@@ -42,8 +42,27 @@ add issue Format --id format
 	if got := p.pmoOK("summary", "--json", "--select", "scopes"); !strings.Contains(got, `"done":0,"blocked":1}`) {
 		t.Errorf("blocked, JSON: %s", got)
 	}
+	p.pmoInOK(`
+add feature Import --id import --status agreed
+plan import --in prepare
+link format blocks import
+`, "batch")
+	if got := nextOf(); got != "  no next: 2 open items are blocked; pmo show <id> names what blocks it" {
+		t.Errorf("two blocked: %q", got)
+	}
+	p.pmoOK("set", "import", "status=on-hold")
 	p.pmoOK("set", "export", "status=on-hold")
 	if got := nextOf(); got != "" {
 		t.Errorf("on hold: %q", got)
+	}
+	p.pmoInOK(`
+add eval Speed --id speed --target fast
+plan speed --in prepare
+`, "batch")
+	if got := nextOf(); got != "  no next: nothing open can be taken up, and 1 eval has not passed, which a run measures; pmo set <id> value=<value> result=<result> proof=<run> records one" {
+		t.Errorf("an eval left: %q", got)
+	}
+	if got := p.pmoOK("summary", "--json", "--select", "scopes"); !strings.Contains(got, `"unmet":1}`) {
+		t.Errorf("an eval left, JSON: %s", got)
 	}
 }

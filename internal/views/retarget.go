@@ -84,7 +84,7 @@ func retargeted(bf, af files, w Write, id string, t store.LinkTarget) int {
 	case i < 0:
 		return headingKept
 	}
-	j := sameHeading(af.headings[current], bf.headings[before], i)
+	j := alignHeadings(bf.headings[before], af.headings[current])[i]
 	switch {
 	case j < 0 && after != "":
 		return headingGone

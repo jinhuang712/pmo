@@ -226,7 +226,7 @@ func (k *keeper) fragNow(r reached, owner string) string {
 		return owner
 	}
 	if i := headingIndex(k.bf.headings[r.owner], r.frag); i >= 0 {
-		if j := sameHeading(k.af.headings[owner], k.bf.headings[r.owner], i); j >= 0 {
+		if j := alignHeadings(k.bf.headings[r.owner], k.af.headings[owner])[i]; j >= 0 {
 			return k.af.headings[owner][j].Anchor
 		}
 	}
@@ -300,30 +300,6 @@ func (f files) firstMaking(in []index.Row, frag string) string {
 	}
 	return ""
 }
-
-// headingIndex is the place of a fragment among the anchors of the headings of an item, or -1.
-func headingIndex(headings []store.Heading, frag string) int {
-	return slices.IndexFunc(headings, func(h store.Heading) bool { return strings.EqualFold(h.Anchor, frag) })
-}
-
-// sameHeading finds among the headings of an item after a write the one that was its heading at place i before,
-// among was: the one with the same text and the same text under it, the nearest to i of several; or else, when the
-// item has as many headings as before, the one at place i, for a heading an edit changed. It is -1 when the heading is
-// gone.
-func sameHeading(headings, was []store.Heading, i int) int {
-	best := -1
-	for j, g := range headings {
-		if g.Key == was[i].Key && (best < 0 || abs(j-i) < abs(best-i)) {
-			best = j
-		}
-	}
-	if best < 0 && len(headings) == len(was) {
-		best = i
-	}
-	return best
-}
-
-func abs(n int) int { return max(n, -n) }
 
 // hasAnchor reports whether a file has a heading or an anchor. A file whose anchors cannot be read is taken to have it,
 // as check takes it.

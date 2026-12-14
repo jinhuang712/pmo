@@ -195,3 +195,27 @@ func TestAnEditOfEqualHeadingsKeepsOrLosesEachLinkAloud(t *testing.T) {
 		t.Errorf("removing a linked heading: exit %d\n%s", r.code, r.out)
 	}
 }
+
+// Two equal headings with the same text under them are told apart by their order when an edit puts a third before
+// them, and a heading that an edit changes and moves at once is gone: its link is said as lost, not kept on another.
+func TestEqualHeadingsWithEqualTextAreToldApartByOrder(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("add", "doc", "Guide", "--id", "guide", "--path", "Guide.md")
+	p.pmoIn("### Added\n\nSAME\n\n### Added\n\nSAME\n", "add", "section", "Log", "--id", "log", "--in", "guide", "--body", "-")
+	p.pmoOK("add", "doc", "Home", "--id", "home", "--path", "Home.md")
+	p.pmoIn("[one](Guide.md#added) [two](Guide.md#added-1)\n", "add", "section", "Links", "--id", "links", "--in", "home", "--body", "-")
+	p.pmoOK("edit", "log", "--old", "### Added\n\nSAME\n\n### Added", "--new", "### Added\n\nZERO\n\n### Added\n\nSAME\n\n### Added")
+	if home := p.read("Home.md"); !strings.Contains(home, "[one](Guide.md#added-1) [two](Guide.md#added-2)") {
+		t.Errorf("after an equal heading was put first:\n%s", home)
+	}
+	p.pmoOK("edit", "links", "--old", "[one]", "--new", "[zero](Guide.md#added) [one]")
+	r := p.pmo("edit", "log", "--old", "### Added\n\nZERO\n\n### Added\n\nSAME\n\n### Added\n\nSAME",
+		"--new", "### Added\n\nSAME\n\n### Added\n\nSAME\n\n### Added\n\nZERO, changed")
+	if r.code != 0 || !strings.Contains(r.out, "lost link in links: Guide.md#added reaches another heading now, since its own is gone") {
+		t.Errorf("a heading changed and moved past the others: exit %d\n%s", r.code, r.out)
+	}
+	if home := p.read("Home.md"); !strings.Contains(home, "[zero](Guide.md#added) [one](Guide.md#added) [two](Guide.md#added-1)") {
+		t.Errorf("after a heading changed and moved past the others:\n%s", home)
+	}
+}

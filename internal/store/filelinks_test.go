@@ -91,7 +91,7 @@ func TestPieceAnchorsCountOnAcrossADoc(t *testing.T) {
 		t.Errorf("first: %q", a)
 	}
 	html, headings, lead := PieceAnchors("before\n<a id=\"here\"></a>\n## Added\nONE\n```\n## Added\n```\n### Fixed\nTWO\n", counts)
-	want := []Heading{{Anchor: "added-1", Key: "Added\nONE\n```\n## Added\n```"}, {Anchor: "fixed", Key: "Fixed\nTWO"}}
+	want := []Heading{{Anchor: "added-1", Text: "Added", Under: "ONE\n```\n## Added\n```"}, {Anchor: "fixed", Text: "Fixed", Under: "TWO"}}
 	if !slices.Equal(html, []string{"here"}) || !slices.Equal(headings, want) || lead != "before\n<a id=\"here\"></a>\n" {
 		t.Errorf("html %v, headings %q, lead %q", html, headings, lead)
 	}

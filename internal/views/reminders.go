@@ -259,7 +259,7 @@ func (f files) anchorsOf(k preset.Kind, r index.Row, doc string) {
 	}
 	html, headings, lead := store.PieceAnchors(f.bodies[r.ID], f.counts[doc])
 	if len(f.headings[r.ID]) > 0 {
-		f.headings[r.ID][0].Key = store.HeadingKey(r.Title, lead)
+		f.headings[r.ID][0].Under = strings.TrimSpace(lead) // its Text stays "": a title is matched to the title
 	}
 	f.headings[r.ID] = append(f.headings[r.ID], headings...)
 	for _, h := range f.headings[r.ID] {

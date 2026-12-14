@@ -252,12 +252,9 @@ func NumberedAnchor(heading string, counts map[string]int) string {
 	return base
 }
 
-// Heading is a heading of a piece of a doc: its anchor, numbered in the doc, and a key of its text with what stands
-// under it up to the next heading, which tells it from an equal heading that an edit put before it.
-type Heading struct{ Anchor, Key string }
-
-// HeadingKey is the key of a heading: its text and what stands under it.
-func HeadingKey(text, under string) string { return text + "\n" + strings.TrimSpace(under) }
+// Heading is a heading of a piece of a doc: its anchor, numbered in the doc, its text, and what stands under it up to
+// the next heading, trimmed, which tells it from an equal heading.
+type Heading struct{ Anchor, Text, Under string }
 
 // PieceAnchors are the anchors that one piece of a doc gives it, in order: the anchors written as HTML, and the
 // headings, numbered counting on from counts, which holds the slugs of the headings before the piece in the doc. lead
@@ -284,7 +281,7 @@ func PieceAnchors(markdown string, counts map[string]int) (html []string, headin
 	slices.Sort(html)
 	for i, t := range titles {
 		if a := NumberedAnchor(t, counts); a != "" {
-			headings = append(headings, Heading{Anchor: a, Key: HeadingKey(t, unders[i+1])})
+			headings = append(headings, Heading{Anchor: a, Text: t, Under: strings.TrimSpace(unders[i+1])})
 		}
 	}
 	return html, headings, unders[0]

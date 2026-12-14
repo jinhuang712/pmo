@@ -149,11 +149,11 @@ var knowledgeTerms = []Term{
 		Stored:   "== quiet-atomic-cli\nkind: design\ntitle: A command does one whole thing and prints little\nrank: r\ntag: cli",
 	},
 	{
-		Name: "assumption", Group: "knowledge", Fact: Recorded, Source: "no kind yet: the body of the decision that rests on it",
-		Means:    "a premise the work relies on that still needs evidence",
-		Not:      "a decision, which is a choice made; an assumption is what the choice took to be true",
-		Commands: []string{"pmo find <words>", "pmo show <decision>"},
-		Stored:   "in the body of a decision, as prose:\nA person reads the dashboard and the docs, and tells an agent what should change.",
+		Name: "assumption", Group: "knowledge", Fact: Recorded, Source: "a paragraph of the decision that rests on it, which starts **Premise.**",
+		Means:    "a premise the work relies on that still needs evidence; it shapes what the decision shapes, and its evidence is linked to the decision with relates",
+		Not:      "a decision, which is a choice made; an assumption is what the choice took to be true; nor a kind of its own, which it gets only when a query or a check needs its evidence tracked apart",
+		Commands: []string{"pmo find Premise --kind decision", "pmo show <decision>", "pmo link <decision> relates <item>"},
+		Stored:   "in the body of a decision, as a paragraph:\n**Premise.** A person never runs pmo: they read the dashboard and the docs, and talk to an agent.",
 	},
 }
 

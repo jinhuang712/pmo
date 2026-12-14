@@ -304,6 +304,29 @@ Takes one or more IDs and prints each item in full, in the order given, with one
 
 The text is cut at 8 KB, and `--page <n>` and `--whole` print past it; see *Global rules*.
 
+When no ID fits a reference, `show` reads it as a title, whatever its case. One item with that title prints as by its ID, and stderr says `pmo: note: "keep files on disk" is the title of keep-files; its ID names it for certain`. A title that several items have prints nothing and exits 1, with each item on stderr told apart by its number, kind, status and parent, and `--json` gives them in `close` with `kind`, `status` and `parent`:
+
+```
+$ pmo show "Write the file"
+pmo: titled "Write the file":
+  write  1.1  task  building  under export
+  write-2  1  task  idea
+"Write the file" is the title of 2 items; name one by its ID
+```
+
+`--context` adds the first read of an item, for a session that takes it up, after its links and before its body. Its note stays its own line: a local word, and no rule. Each part has a heading, and says `none` when it is empty:
+
+| Part | What it holds |
+|---|---|
+| `work` | the checkpoint that owns it, by the rule of the subwork, with its phase and the item above it that the checkpoint delivers (`through export`); `none` says that no checkpoint delivers it or an item above it |
+| `decisions` | the decisions that shape it or an item above it, settled guidance, nearest first, with the item each shapes |
+| `rules` | the design rules whose scope covers its scope, or the scope of the nearest item above it that has one, and the rules of its module; then how many rules are for all work, and how many scoped rules it could not match for want of a scope |
+| `waits on` / `holds back` | each chain of open `blocks` links up to what holds it back and down to what it holds back, nearest first, four items deep (`…` past them), and `(a loop)` when a chain comes back |
+| `checks` | the evals and tasksets it must pass, by its own `must-pass` links (`must-pass`) or standing (`standing`), and those that its checkpoint must pass and has not (`for c1`), each passed or not |
+| `named in its text` | the items its body names, in the order of the text |
+
+A decision or a rule that another replaces stays in its part with `replaced by`, after the current ones; a premise lives in the body of the decision that rests on it. Each part holds 5 entries, and a last line says what was left out: `left out: 2 mentions; pmo show write-2 --context --whole prints every part`. `--json` gives the item `context`, with `work`, `decisions`, `rules`, `rules_for_all`, `scoped_unread`, `waits`, `holds`, `checks`, `mentions` and `omitted`; each item in it has `id`, `kind`, `class`, `status`, `title` and `replaced`, a chain has `items` with `loop` or `cut`, and a check has `source`, `result` and `passed`.
+
 `--select <field>,...` reads a few fields of many items in one call, in text as with `--json`. The fields are the keys of the JSON. The text keeps the first line of each item, which names it, and under it the lines of the named fields, as `show` prints them, in the order of `show`; the rank, the step and the module, which `show` leaves out, print as `rank:`, `step:` and `module:`. A field the item lacks prints no line, and a field that no item can have is a usage error, as in JSON:
 
 ```

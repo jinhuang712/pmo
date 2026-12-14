@@ -10,7 +10,9 @@ import (
 type ResolveError struct {
 	Ref       string
 	Ambiguous bool
-	Close     []Row // up to 3 items that are close
+	// Title says that the reference is the title of each item in Close, and no ID.
+	Title bool
+	Close []Row // up to 3 items that are close, or every item with the title
 	// Where and Then are set by a caller that knows more: where the reference stands, such as in a body, and what to
 	// do about it. The message says them before and after the cause.
 	Where, Then string
@@ -19,7 +21,10 @@ type ResolveError struct {
 // Message says what is wrong, without the list of items that are close.
 func (e *ResolveError) Message() string {
 	msg := fmt.Sprintf("no item has the ID %q", e.Ref)
-	if e.Ambiguous {
+	switch {
+	case e.Title:
+		msg = fmt.Sprintf("%q is the title of %d items; name one by its ID", e.Ref, len(e.Close))
+	case e.Ambiguous:
 		msg = fmt.Sprintf("%q fits several items; give more of the ID", e.Ref)
 	}
 	if e.Where != "" {
@@ -34,10 +39,17 @@ func (e *ResolveError) Message() string {
 // Error lists the items that are close first and says the cause last, so that a reader of the last line has it.
 func (e *ResolveError) Error() string {
 	var b strings.Builder
-	if len(e.Close) > 0 {
+	switch {
+	case e.Title:
+		fmt.Fprintf(&b, "titled %q:\n", e.Ref)
+	case len(e.Close) > 0:
 		fmt.Fprintf(&b, "close to %q:\n", e.Ref)
 	}
 	for _, r := range e.Close {
+		if e.Title {
+			fmt.Fprintf(&b, "  %s\n", candidate(r))
+			continue
+		}
 		fmt.Fprintf(&b, "  %s  %s  %s\n", r.ID, r.NumberOrMark(), r.Title)
 	}
 	b.WriteString(e.Message())
@@ -45,6 +57,31 @@ func (e *ResolveError) Error() string {
 }
 
 const maxClose = 3
+
+// candidate names an item that has a title which several items have, by what tells them apart: its ID, number, kind,
+// status and parent.
+func candidate(r Row) string {
+	parts := []string{r.ID, r.NumberOrMark(), r.Kind}
+	if r.Status != "" {
+		parts = append(parts, r.Status)
+	}
+	if r.Parent != "" {
+		parts = append(parts, "under "+r.Parent)
+	}
+	return strings.Join(parts, "  ")
+}
+
+// Titled returns the items whose title is title, as a person types it: case and the spaces around it do not count.
+func (x *Index) Titled(title string) []Row {
+	title = strings.TrimSpace(title)
+	var out []Row
+	for _, r := range x.rows {
+		if strings.EqualFold(strings.TrimSpace(r.Title), title) {
+			out = append(out, x.out(r))
+		}
+	}
+	return out
+}
 
 // Was returns the former IDs of an item.
 func (x *Index) Was(id string) ([]string, error) { return slices.Clone(x.was[id]), nil }

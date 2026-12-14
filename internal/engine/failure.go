@@ -26,6 +26,8 @@ type CloseItem struct {
 	ID     string
 	Number string
 	Title  string
+	// Kind, Status and Parent are set when the reference was a title that several items have.
+	Kind, Status, Parent string
 }
 
 // BrokenRule is one rule of the preset that a change breaks.
@@ -77,7 +79,11 @@ func describeResolve(err error) Failure {
 		f.Code = CodeAmbiguous
 	}
 	for _, r := range re.Close {
-		f.Close = append(f.Close, CloseItem{ID: r.ID, Number: r.NumberOrMark(), Title: r.Title})
+		ci := CloseItem{ID: r.ID, Number: r.NumberOrMark(), Title: r.Title}
+		if re.Title {
+			ci.Kind, ci.Status, ci.Parent = r.Kind, r.Status, r.Parent
+		}
+		f.Close = append(f.Close, ci)
 	}
 	return f
 }

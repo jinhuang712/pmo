@@ -55,3 +55,28 @@ func (e *Engine) markShownReplaced(x *index.Index, it *Item) error {
 	}
 	return nil
 }
+
+// ContextRequest asks for the context of an item: the first read, or with Whole every part whole.
+type ContextRequest struct {
+	Ref   string
+	Whole bool
+}
+
+// Context reads the context of an item, for a session that takes it up.
+func (e *Engine) Context(q ContextRequest) (views.Context, error) {
+	var c views.Context
+	err := e.read(func(_ string, x *index.Index) error {
+		id, err := x.Resolve(q.Ref)
+		if err != nil {
+			return fail("%w", err)
+		}
+		if c, err = views.ContextOf(x, e.p, id); err != nil {
+			return err
+		}
+		if !q.Whole {
+			c.Bound()
+		}
+		return nil
+	})
+	return c, err
+}

@@ -29,6 +29,13 @@ type (
 	Row = index.Row
 	// Replacement says what replaced a decision or a design rule, and which guidance is current now.
 	Replacement = index.Replaced
+	// ItemContext is the first read of an item for a session that takes it up, and its parts.
+	ItemContext  = views.Context
+	ContextItem  = views.ContextItem
+	ContextChain = views.ContextChain
+	ContextGuide = views.ContextGuide
+	ContextCheck = views.ContextCheck
+	ContextWork  = views.ContextWork
 	// Problem is one rule that the store breaks.
 	Problem = index.Problem
 	// TagCount is a tag and how many items have it.

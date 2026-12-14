@@ -2,6 +2,7 @@ package cli
 
 import (
 	"cmp"
+	"fmt"
 	"maps"
 	"reflect"
 	"slices"
@@ -14,6 +15,7 @@ func (c *call) show() error {
 	var o cutOptions
 	c.flags()
 	c.cutFlags(&o.whole, &o.page)
+	withContext := c.fs.Bool("context", false, "add what a session that takes the item up needs first: the checkpoint that owns it, the decisions and rules that bind it, what it waits on and holds back, its checks and the items its text names; --whole reads every part whole")
 	pos, err := c.parse()
 	if err != nil {
 		return err
@@ -24,6 +26,11 @@ func (c *call) show() error {
 	items, err := c.showAll(pos)
 	if err != nil {
 		return err
+	}
+	if *withContext {
+		if err := c.readContexts(items, o); err != nil {
+			return err
+		}
 	}
 	if err := c.writeShown(items, o); err != nil {
 		return err
@@ -90,6 +97,9 @@ func (c *call) showAll(ids []string) ([]*engine.Item, error) {
 		if err != nil {
 			return nil, err
 		}
+		if it.ByTitle != "" {
+			_, _ = fmt.Fprintf(c.env.Stderr, "pmo: note: %q is the title of %s; its ID names it for certain\n", it.ByTitle, c.named(it.ID))
+		}
 		if !seen[it.ID] {
 			seen[it.ID] = true
 			items = append(items, it)
@@ -109,6 +119,9 @@ func (c *call) printShow(it *engine.Item, keep keySet) {
 		c.printf("parent:   %s\n", engine.Cols(c.ref(it.Parent), "(missing)"))
 	}
 	c.printRelations(it, keep)
+	if it.Context != nil && keep.has("context") {
+		c.printContext(it.ID, it.Context)
+	}
 	if it.Body != "" && keep.has("body") {
 		c.printf("\n%s\n", c.body(it.Body))
 	}

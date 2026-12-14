@@ -27,6 +27,10 @@ type closeItem struct {
 	ID     string `json:"id"`
 	Number string `json:"number"`
 	Title  string `json:"title"`
+	// Kind, Status and Parent tell apart the items that share a title, when the reference was a title.
+	Kind   string `json:"kind,omitempty"`
+	Status string `json:"status,omitempty"`
+	Parent string `json:"parent,omitempty"`
 }
 
 // refusedRule is one rule of the preset that a change breaks.

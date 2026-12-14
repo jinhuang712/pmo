@@ -1,6 +1,9 @@
 package engine
 
 import (
+	"errors"
+	"strings"
+
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/store"
 )
@@ -14,6 +17,10 @@ type Item struct {
 	Children   []Ref      `json:"children"`
 	Links      []ItemLink `json:"links"`
 	ReferredBy []Ref      `json:"referred_by"`
+	// ByTitle is the title that named the item, when show was given a title in place of an ID.
+	ByTitle string `json:"-"`
+	// Context is filled by show --context: what a session that takes the item up needs first.
+	Context *ItemContext `json:"context,omitempty"`
 }
 
 // Ref is a short form of an item that another one points at.
@@ -63,14 +70,34 @@ func refOf(r index.Row) Ref {
 func (e *Engine) Show(ref string) (*Item, error) {
 	var it *Item
 	err := e.read(func(_ string, x *index.Index) error {
-		id, err := x.Resolve(ref)
+		id, byTitle, err := resolveOrTitle(x, ref)
 		if err != nil {
 			return fail("%w", err)
 		}
 		it, err = e.gatherShow(x, id)
+		if it != nil && byTitle {
+			it.ByTitle = strings.TrimSpace(ref)
+		}
 		return err
 	})
 	return it, err
+}
+
+// resolveOrTitle resolves a reference as an ID, and else as the title of one item. A title that several items have is
+// an error that lists them, with what tells them apart.
+func resolveOrTitle(x *index.Index, ref string) (string, bool, error) {
+	id, err := x.Resolve(ref)
+	re, ok := errors.AsType[*index.ResolveError](err)
+	if !ok || re.Ambiguous {
+		return id, false, err
+	}
+	switch titled := x.Titled(ref); {
+	case len(titled) == 1:
+		return titled[0].ID, true, nil
+	case len(titled) > 1:
+		return "", false, &index.ResolveError{Ref: strings.TrimSpace(ref), Ambiguous: true, Title: true, Close: titled}
+	}
+	return "", false, err
 }
 
 func (e *Engine) gatherShow(x *index.Index, id string) (*Item, error) {

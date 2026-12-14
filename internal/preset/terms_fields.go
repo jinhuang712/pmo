@@ -204,7 +204,7 @@ var derivedTerms = []Term{
 	{
 		Name: "ready", Group: "derived", Fact: Derived, Source: "the gates of the item, read by pmo check <id>",
 		Means:    "an item that nothing stands between and verified: no open blocker, every must-pass eval and taskset met, its proof named",
-		Not:      "next, what can start now; an item may be ready to close while the checkpoint it belongs to still waits",
+		Not:      "next, what can start now; an item may be ready to close while the checkpoint it belongs to still waits, or while a child under it is still open",
 		Commands: []string{"pmo check <id>"},
 		Stored:   "nothing: pmo reads it from the links, the results and the proof",
 	},
@@ -221,6 +221,13 @@ var derivedTerms = []Term{
 		Not:      "on hold, a status someone chose; unplanned is where an item stands, worked out each time",
 		Commands: []string{"pmo list --unplanned --open", "pmo plan <id> --in <checkpoint>"},
 		Stored:   "nothing: pmo reads it from the delivers links",
+	},
+	{
+		Name: "covered", Group: "derived", Fact: Derived, Source: "the delivers links of every checkpoint, and the parents",
+		Means:    "work that a checkpoint counts through the item it sits under, when no checkpoint delivers it itself, such as a task under a delivered feature",
+		Not:      "a gate: an open covered item holds back neither the verification of the item above it nor the readiness of either; and not unplanned",
+		Commands: []string{"pmo tree --open", "pmo plan <id> --in <checkpoint>"},
+		Stored:   "nothing: pmo reads it from the delivers links and the parents",
 	},
 	{
 		Name: "urgency", Group: "judgement", Fact: Judgement, Source: "no field",

@@ -9,11 +9,11 @@
   /* ---- the fields of an item ---- */
   function capital(s) { return s && s[0].toUpperCase() + s.slice(1); }
   function noPrio() { return icon("p9", { title: t("priority.none", "no priority"), cls: "is-quiet" }); }
-  // The checkpoints that an item belongs to: those that deliver it, else those it blocks, else those of the item it sits under,
-  // as list --checkpoint --subwork reads them. An item that two checkpoints deliver is in both groups, so that neither hides the other.
+  // The checkpoints that an item belongs to: those that deliver it, else those of the item it sits under, as list --checkpoint
+  // --subwork and list --unplanned read them. An item that two checkpoints deliver is in both groups, so that neither hides the other.
+  // An item that only blocks a checkpoint belongs to none, since blocking it schedules nothing.
   function checkpointsOf(it, seen = new Set()) {
-    const isCp = (x) => x.kind === "checkpoint", own = into(it, "delivers").filter(isCp);
-    const mine = own.length ? own : out(it, "blocks").filter(isCp);
+    const mine = into(it, "delivers").filter((x) => x.kind === "checkpoint");
     seen.add(it.id);
     return mine.length || !byId[it.parent] || seen.has(it.parent) ? mine : checkpointsOf(byId[it.parent], seen);
   }

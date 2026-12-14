@@ -559,7 +559,7 @@ The page draws these, and a picture in an `img` is held in the page like any oth
 **Features, tasks and issues.**
 
 - They open with a bar and its numbers: how many items there are of each priority, type and status. A press on a number filters by it, and the other numbers follow. The priority and the type count what is open.
-- A button for each field groups the items: priority, type, status, checkpoint, effort and tag, as far as the items of the panel differ in them. An item stands under the checkpoints that deliver it, else under those it blocks, else under those of the item it sits under, as `pmo list --checkpoint <id> --subwork` reads them, and an item that two checkpoints deliver stands under each.
+- A button for each field groups the items: priority, type, status, checkpoint, effort and tag, as far as the items of the panel differ in them. An item stands under the checkpoints that deliver it, else under those of the item it sits under, as `pmo list --checkpoint <id> --subwork` and `pmo list --unplanned` read them, and an item that two checkpoints deliver stands under each. An item that only blocks a checkpoint stands under none, since blocking it schedules nothing.
 - A short menu sorts them by priority, status, effort, last change or title.
 - A list and a board both follow, the matrix follows the filter only, and the address of the page keeps the choice.
 - At first the features stand in their tree, the tasks by checkpoint and the issues by class, with the discussions first.

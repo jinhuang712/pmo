@@ -193,3 +193,22 @@ func (p *project) cloneOf(shallow bool) *project {
 	p.git(args...)
 	return &project{t: p.t, dir: dir}
 }
+
+// A deleted evidence file is named whatever its name and whatever took the place of its folder: git gives a name with
+// an accent quoted unless asked for it as it is, and a file under a folder that became a file is gone as well.
+func TestADeletedProofFileIsNamedWhateverItsNameOrFolder(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.writeEvidence("notes/run.md")
+	p.pmoInOK(`
+add task "Accented" --id accented --status verified --proof "the run in docs/résultat.md"
+add task "Folder" --id folder --status verified --proof "the run in notes/run.md"
+`, "batch")
+	p.commitAt(1_765_000_000)
+	p.deleteCommitted("docs/résultat.md")
+	p.expectMissing(map[string][]string{"accented": {"docs/résultat.md"}})
+	p.remove("notes/run.md")
+	p.remove("notes")
+	p.write("notes", "a file where the folder was\n")
+	p.expectMissing(map[string][]string{"accented": {"docs/résultat.md"}, "folder": {"notes/run.md"}})
+}

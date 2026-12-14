@@ -32,14 +32,14 @@ func heldBy(dir string) views.Held {
 			return nil, false
 		}
 		whole := lines[0] == "false"
-		args := append([]string{"--literal-pathspecs", "log", "--all", "--format=", "--name-only", "--relative", "--"}, paths...)
+		args := append([]string{"--literal-pathspecs", "log", "--all", "--format=", "--name-only", "-z", "--relative", "--"}, paths...)
 		out, err := gitCmd(dir, args...).Output()
 		if err != nil {
 			return nil, false
 		}
 		held := map[string]bool{}
-		for line := range strings.Lines(string(out)) {
-			if name := strings.TrimSpace(line); name != "" {
+		for name := range strings.SplitSeq(string(out), "\x00") { // -z gives each name as it is, with no quotes
+			if name = strings.TrimSpace(name); name != "" {
 				held[name] = true
 			}
 		}

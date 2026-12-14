@@ -1,11 +1,14 @@
 package views
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
@@ -174,7 +177,7 @@ func absentFiles(proof, dir string) []string {
 			continue
 		}
 		p := filepath.Clean(filepath.Join(dir, filepath.FromSlash(rel)))
-		if _, err := os.Stat(p); os.IsNotExist(err) { // #nosec G703
+		if _, err := os.Stat(p); errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) { // #nosec G703: a file under what is now a file is gone too
 			seen[rel] = true
 			missing = append(missing, rel)
 		}

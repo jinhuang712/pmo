@@ -26,8 +26,9 @@ link v1 ships publish
 func count(dom, pattern string) int { return len(regexp.MustCompile(pattern).FindAllString(dom, -1)) }
 
 // The pane of a release that only ships its checkpoints draws what it waits for through them: a node for each open
-// stop, a line for each wait that no other path gives, and the tree below, which names the contents by their link.
-// A stop that waits for nothing open draws no graph, and a loop is said in words in place of an order.
+// stop, what waits for nothing open on a green ground, a line for each wait that no other path gives, and the tree
+// below, which grows from those toward the release and leaves it out. A stop that waits for nothing open draws no
+// graph, and a loop is said in words in place of an order, over the walk back from the stop.
 func TestPagePrereqGraph(t *testing.T) {
 	t.Parallel()
 	p := shipsOnlyProject(t)
@@ -40,14 +41,11 @@ func TestPagePrereqGraph(t *testing.T) {
 	if n := count(dom, `class="wg-line"`); n != 3 {
 		t.Errorf("%d lines, want the 3 waits", n)
 	}
-	if n := count(dom, `class="wg-row`); n != 4 {
-		t.Errorf("%d rows in the tree, want 4", n)
+	if n := count(dom, `class="wg-row`); n != 3 {
+		t.Errorf("%d rows in the tree, want Prepare, Publish and Review", n)
 	}
-	if n := count(dom, `class="wg-via"`); n != 2 {
-		t.Errorf("%d rows name their link, want the two the release ships", n)
-	}
-	if !strings.Contains(dom, `class="wg-node is-target" href="#id=v1"`) || count(dom, `class="wg-go"`) != 2 {
-		t.Errorf("the target or the stops that can start are not marked")
+	if !strings.Contains(dom, `class="wg-node is-target" href="#id=v1"`) || count(dom, `class="wg-node is-ready"`) != 2 || count(dom, `class="wg-row is-ready"`) != 2 {
+		t.Errorf("the target or the stops that can be acted on now are not marked")
 	}
 	if dom := dumpDOM(t, page, "id=prepare"); strings.Contains(dom, `class="wait-graph"`) {
 		t.Errorf("a stop that waits for nothing open draws a graph")

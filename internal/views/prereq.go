@@ -10,19 +10,20 @@ import (
 )
 
 // PrereqGraph is what the page draws of the open prerequisites of an open checkpoint, milestone or release: on top,
-// the waits between them in columns from left to right, each a wait that no other path of waits gives; below, the
-// tree of the walk from the stop, which keeps every wait.
+// the waits between them from left to right, one stop to a column in the order of the road, each a wait that no other
+// path of waits gives; below, the same waits as a tree that grows from the stops that wait for nothing open toward
+// the stop, which it leaves out.
 type PrereqGraph struct {
 	Nodes []PrereqNode `json:"nodes,omitempty"`
 	Edges []PrereqEdge `json:"edges,omitempty"`
 	// Loop says that some of them wait for each other in a cycle: no order can be drawn, so Nodes is empty, and the
-	// tree says where each loop closes.
-	Loop bool    `json:"loop,omitempty"`
-	Tree *Branch `json:"tree"`
+	// tree is the walk from the stop along every wait, which says where each loop closes.
+	Loop bool      `json:"loop,omitempty"`
+	Tree []*Branch `json:"tree"`
 }
 
-// PrereqNode is a stop in the graph: its column, 0 for one that waits for none of the others, and its row, 0 on the
-// longest chain of waits to the stop, which runs straight, negative above it and positive below.
+// PrereqNode is a stop in the graph: its column, its place in the order of the road, and its row, 0 on the longest
+// chain of waits to the stop, which runs straight, negative above it and positive below.
 type PrereqNode struct {
 	ID  string `json:"id"`
 	Col int    `json:"col"`
@@ -41,6 +42,8 @@ type PrereqEdge struct {
 type prereqs struct {
 	rs   Relations
 	rels []string
+	// back is the inverse of waits-for, by which the tree below the graph grows toward the stop.
+	back string
 	// open are the checkpoints, milestones and releases that are not closed; order is the place of each item in the
 	// order of the store, which breaks every tie.
 	open  map[string]bool
@@ -51,7 +54,7 @@ func newPrereqs(p *preset.Preset, rows []index.Row, rs Relations) *prereqs {
 	q := &prereqs{rs: rs, rels: []string{p.WaitLink}, open: map[string]bool{}, order: map[string]int{}}
 	var stops []string
 	if lt, ok := p.LinkType(p.WaitLink); ok {
-		stops = lt.From
+		stops, q.back = lt.From, lt.Inverse
 	}
 	for i, r := range rows {
 		q.order[r.ID] = i
@@ -72,7 +75,7 @@ func (q *prereqs) of(id string) *PrereqGraph {
 		return nil
 	}
 	ids := q.sorted(before)
-	g := &PrereqGraph{Tree: q.rs.Forest(ids, []string{id}, q.rels, 0)[0]}
+	g := &PrereqGraph{}
 	t := tarjan{next: func(n string) []string { return before[n] }, index: map[string]int{}, low: map[string]int{}, on: map[string]bool{}, in: map[string]bool{}}
 	for _, n := range ids {
 		if _, seen := t.index[n]; !seen {
@@ -80,12 +83,33 @@ func (q *prereqs) of(id string) *PrereqGraph {
 		}
 	}
 	if len(t.in) > 0 {
-		g.Loop = true
+		g.Loop, g.Tree = true, q.rs.Forest(ids, []string{id}, q.rels, 0)
 		return g
 	}
-	l := newLayout(id, ids, reduce(before))
-	g.Nodes, g.Edges = l.place()
+	reduced := reduce(before)
+	g.Nodes, g.Edges = newLayout(id, ids, reduced).place()
+	g.Tree = forward(id, ids, reduced, q.back)
 	return g
+}
+
+// forward is the tree of the waits that no other path gives, from the stops that wait for nothing open toward the
+// target, which it leaves out: under each stop, the stops that wait for it.
+func forward(target string, ids []string, reduced map[string][]string, back string) []*Branch {
+	rs := Relations{next: map[string]map[string][]string{}, why: map[[3]string]string{}}
+	var kept, starts []string
+	for _, n := range ids {
+		if n == target {
+			continue
+		}
+		kept = append(kept, n)
+		if len(reduced[n]) == 0 {
+			starts = append(starts, n)
+		}
+		for _, p := range reduced[n] {
+			rs.add(back, p, n)
+		}
+	}
+	return rs.Forest(kept, starts, []string{back}, 0)
 }
 
 // reach maps the stop and each open stop it waits for through open stops to the open stops it waits for directly.
@@ -146,9 +170,9 @@ func reduce(before map[string][]string) map[string][]string {
 	return out
 }
 
-// layout places the stops of one graph: each in the column after the deepest stop it waits for, the longest chain to
-// the target straight on row 0, and every other stop and every line that crosses a column on the free row nearest to
-// where its neighbours pull it.
+// layout places the stops of one graph: one to a column in the order of the road, which is the order of the store
+// wherever the waits allow it, the longest chain to the target straight on row 0, and every other stop and every
+// line that crosses a column on the free row nearest to where its neighbours pull it.
 type layout struct {
 	target string
 	ids    []string
@@ -158,54 +182,121 @@ type layout struct {
 	taken  map[[2]int]bool
 	// runs holds, for each wait by its two ends, the row of its line at each column it crosses.
 	runs map[[2]string]map[int]int
+	// chain is the length of the longest chain of waits that ends at each stop.
+	chain map[string]int
 }
 
 func newLayout(target string, ids []string, before map[string][]string) *layout {
-	l := &layout{target: target, ids: ids, before: before, col: map[string]int{}, row: map[string]int{}, taken: map[[2]int]bool{}, runs: map[[2]string]map[int]int{}}
+	l := &layout{target: target, ids: ids, before: before, col: map[string]int{}, row: map[string]int{}, taken: map[[2]int]bool{},
+		runs: map[[2]string]map[int]int{}, chain: map[string]int{}}
+	for c, n := range roadOrder(ids, before) {
+		l.col[n] = c
+	}
 	for _, n := range ids {
-		l.column(n)
+		l.chainTo(n)
 	}
 	return l
 }
 
-func (l *layout) column(n string) int {
-	if c, ok := l.col[n]; ok {
+// roadOrder puts the stops in the order of the store, which is the order of the road, but never a stop before one it
+// waits for: each next is the first in the order of the store of those whose waits all come before it.
+func roadOrder(ids []string, before map[string][]string) []string {
+	placed := map[string]bool{}
+	out := make([]string, 0, len(ids))
+	for len(out) < len(ids) {
+		i := slices.IndexFunc(ids, func(n string) bool {
+			return !placed[n] && !slices.ContainsFunc(before[n], func(p string) bool { return !placed[p] })
+		})
+		placed[ids[i]] = true
+		out = append(out, ids[i])
+	}
+	return out
+}
+
+func (l *layout) chainTo(n string) int {
+	if c, ok := l.chain[n]; ok {
 		return c
 	}
 	c := 0
 	for _, p := range l.before[n] {
-		c = max(c, l.column(p)+1)
+		c = max(c, l.chainTo(p)+1)
 	}
-	l.col[n] = c
+	l.chain[n] = c
 	return c
 }
 
-// place gives the nodes and the edges of the graph, laid out.
+// place gives the nodes and the edges of the graph, laid out. The spine and its lines take row 0 first; then, column
+// by column, the lines that ran through the column before keep their rows, the stops take theirs, and the lines that
+// just left a stop take what is left.
 func (l *layout) place() ([]PrereqNode, []PrereqEdge) {
-	for _, n := range l.spine() {
+	spine := l.spine()
+	for i, n := range spine {
 		l.put(n, 0)
+		if i > 0 {
+			l.reserve(n, spine[i-1])
+		}
 	}
 	for c := 0; c <= l.col[l.target]; c++ {
-		l.placeRuns(c)
+		l.placeRuns(c, func(p string) bool { return l.col[p] < c-1 })
 		for _, n := range l.ids {
 			if _, done := l.row[n]; !done && l.col[n] == c {
-				l.put(n, l.nearestFree(c, l.pull(n)))
+				l.put(n, l.rowFor(n))
 			}
 		}
+		l.placeRuns(c, func(p string) bool { return l.col[p] == c-1 })
 	}
 	return l.result()
 }
 
+// reserve keeps row 0 for the line of the spine from p to n at each column it crosses.
+func (l *layout) reserve(p, n string) {
+	key := [2]string{p, n}
+	l.runs[key] = map[int]int{}
+	for c := l.col[p] + 1; c < l.col[n]; c++ {
+		l.runs[key][c] = 0
+		l.taken[[2]int{c, 0}] = true
+	}
+}
+
 // spine is the longest chain of waits that ends at the target, each link the first in the order of the store among
-// the stops one column before.
+// the longest.
 func (l *layout) spine() []string {
 	chain := []string{l.target}
 	for n := l.target; len(l.before[n]) > 0; {
-		i := slices.IndexFunc(l.ids, func(p string) bool { return slices.Contains(l.before[n], p) && l.col[p] == l.col[n]-1 })
+		i := slices.IndexFunc(l.ids, func(p string) bool { return slices.Contains(l.before[n], p) && l.chain[p] == l.chain[n]-1 })
 		n = l.ids[i]
 		chain = append(chain, n)
 	}
 	return chain
+}
+
+// rowFor is the row of a stop: the free row nearest to where its neighbours pull it from which a straight line
+// reaches each placed stop that waits for it, or the free row nearest to that pull when none does.
+func (l *layout) rowFor(n string) int {
+	c, want := l.col[n], l.pull(n)
+	for d := 0; d <= len(l.ids)*2+2; d++ {
+		for _, r := range []int{int(math.Floor(want)) - d, int(math.Ceil(want)) + d} {
+			if !l.taken[[2]int{c, r}] && l.clear(n, r) {
+				return r
+			}
+		}
+	}
+	return l.nearestFree(c, want)
+}
+
+// clear reports whether a line from n on row r runs free to every placed stop that waits for it.
+func (l *layout) clear(n string, r int) bool {
+	for _, m := range l.ids {
+		if _, placed := l.row[m]; !placed || !slices.Contains(l.before[m], n) {
+			continue
+		}
+		for c := l.col[n] + 1; c < l.col[m]; c++ {
+			if l.taken[[2]int{c, r}] {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func (l *layout) put(n string, r int) {
@@ -213,23 +304,26 @@ func (l *layout) put(n string, r int) {
 	l.taken[[2]int{l.col[n], r}] = true
 }
 
-// placeRuns gives each line that crosses column c a row there: the row it ran on in the column before, or the free
-// row nearest to it.
-func (l *layout) placeRuns(c int) {
+// placeRuns gives each line that crosses column c from a stop that from picks a row there: the row it ran on in the
+// column before, or the free row nearest to it.
+func (l *layout) placeRuns(c int, from func(p string) bool) {
 	for _, n := range l.ids {
 		for _, p := range l.before[n] {
-			if l.col[p] < c && c < l.col[n] {
+			if l.col[p] < c && c < l.col[n] && from(p) {
 				l.placeRun(p, n, c)
 			}
 		}
 	}
 }
 
-// placeRun gives the line of the wait of n for p its row in column c.
+// placeRun gives the line of the wait of n for p its row in column c, unless the spine keeps it.
 func (l *layout) placeRun(p, n string, c int) {
 	key := [2]string{p, n}
 	if l.runs[key] == nil {
 		l.runs[key] = map[int]int{}
+	}
+	if _, kept := l.runs[key][c]; kept {
+		return
 	}
 	from := l.row[p]
 	if c-1 > l.col[p] {
@@ -240,21 +334,53 @@ func (l *layout) placeRun(p, n string, c int) {
 	l.taken[[2]int{c, r}] = true
 }
 
-// pull is where the placed stops that n waits for, and the placed stops that wait for it, pull it: the mean of their
-// rows, or 0 for none.
+// pull is where the lines into n pull it: the mean of their rows in the column before. A stop that waits for none of
+// the others goes where it is led: to the placed stops that wait for it, and to the other lines into those, or to 0.
 func (l *layout) pull(n string) float64 {
-	sum, count := 0, 0
-	for _, m := range l.ids {
-		_, placed := l.row[m]
-		if placed && (slices.Contains(l.before[n], m) || slices.Contains(l.before[m], n)) {
-			sum += l.row[m]
-			count++
-		}
+	c := l.col[n]
+	var rows []int
+	for _, p := range l.before[n] {
+		rows = append(rows, l.lineRow(p, n, c-1))
 	}
-	if count == 0 {
+	if len(rows) == 0 {
+		rows = l.led(n)
+	}
+	if len(rows) == 0 {
 		return 0
 	}
-	return float64(sum) / float64(count)
+	sum := 0
+	for _, r := range rows {
+		sum += r
+	}
+	return float64(sum) / float64(len(rows))
+}
+
+// lineRow is the row of the line of the wait of n for p at column c.
+func (l *layout) lineRow(p, n string, c int) int {
+	if l.col[p] == c {
+		return l.row[p]
+	}
+	return l.runs[[2]string{p, n}][c]
+}
+
+// led lists the rows that lead a stop that waits for nothing: of the placed stops that wait for it, and of the lines
+// into those that already cross its column.
+func (l *layout) led(n string) []int {
+	var rows []int
+	for _, m := range l.ids {
+		if !slices.Contains(l.before[m], n) {
+			continue
+		}
+		if r, ok := l.row[m]; ok {
+			rows = append(rows, r)
+		}
+		for _, o := range l.before[m] {
+			if r, ok := l.runs[[2]string{o, m}][l.col[n]]; ok {
+				rows = append(rows, r)
+			}
+		}
+	}
+	return rows
 }
 
 // nearestFree is the free row of column c nearest to want, the upper one on a tie.

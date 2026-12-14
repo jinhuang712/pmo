@@ -162,7 +162,7 @@ var defaultChromeCatalog = []i18nEntry{
 	{"nav.waits_for", "Waits for"},
 	{"waits.title", "Open prerequisites"},
 	{"waits.loop", "Some of these wait for each other in a loop, so no order can be drawn; the tree shows where each loop closes."},
-	{"waits.can_start", "Waits for nothing open: it can start"},
+	{"waits.can_start", "Waits for nothing open: it can be acted on now"},
 	{"note.has", "Has model note"},
 	{"panel.decisions", "Decisions"},
 	{"panel.designs", "Designs"},

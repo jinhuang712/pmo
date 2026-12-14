@@ -12,9 +12,9 @@ var relationTerms = []Term{
 	},
 	{
 		Name: "link", Group: "relations", Fact: Recorded, Source: "the field link: a type and the item it leads to",
-		Means:    "a typed relation from one item to another, such as delivers, blocks or shapes, read from both ends",
+		Means:    "a typed relation from one item to another, such as delivers, blocks or shapes, read from both ends, and followed from either end by name, such as waits-for or awaited-by",
 		Not:      "a reference, which names an item inside a body and has no type",
-		Commands: []string{"pmo link <id> <type> <id>", "pmo unlink <id> <type> <id>", "pmo show <id>"},
+		Commands: []string{"pmo link <id> <type> <id>", "pmo unlink <id> <type> <id>", "pmo show <id>", "pmo list --from <id> --follow waits-for", "pmo tree checkpoint --open --follow awaited-by"},
 		Stored:   "link: blocks <id>\nlink: delivers <id> step=k (a value, in version 2)",
 	},
 	{

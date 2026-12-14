@@ -25,6 +25,25 @@ func (c *call) factFlags() func() []engine.FactFilter {
 	}
 }
 
+// query holds what the flags of the general queries ask for, once they are parsed: the filters of derived facts, the
+// facts to give each row, and the walk along relations.
+type query struct {
+	facts  []engine.FactFilter
+	derive []string
+	walk   engine.Walk
+}
+
+// queryFlags adds the flags of the general queries, which every read shares, and gives what they ask for once the
+// flags are parsed. follows says what --follow does in this read.
+func (c *call) queryFlags(follows string) func() (query, error) {
+	facts := c.factFlags()
+	walk := c.walkFlags(follows)
+	return func() (query, error) {
+		w, err := walk()
+		return query{facts: facts(), derive: c.selectedFacts(), walk: w}, err
+	}
+}
+
 // selectedFacts are the derived facts that --select names, which a read gives each row: in JSON under their names, and
 // in text after each line as name=value.
 func (c *call) selectedFacts() []string {

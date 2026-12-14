@@ -15,6 +15,8 @@ type call struct {
 	args []string
 	fs   *flag.FlagSet
 	json bool
+	// labelVia says that a tree follows several relations, so each line names the one it was reached by.
+	labelVia bool
 	// selected holds the keys that --select keeps; selectSet says the flag was given.
 	selected  stringList
 	selectSet bool

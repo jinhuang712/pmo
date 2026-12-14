@@ -1,0 +1,80 @@
+package e2e
+
+import (
+	"strings"
+	"testing"
+)
+
+// A list that follows relations keeps what they lead to, nearest first, as far as --depth says; along delivers it
+// gives the work of a checkpoint in the order that the checkpoint's own list gives it, and other filters keep their
+// part of what the walk reaches.
+func TestListFollowsRelations(t *testing.T) {
+	t.Parallel()
+	p := waitsProject(t)
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"--from", "v1", "--follow", "waits-for"}, "review  Review\npublish  Publish\nprepare  Prepare\n"},
+		{[]string{"--from", "v1", "--follow", "waits-for", "--depth", "1"}, "review  Review\npublish  Publish\n"},
+		{[]string{"--from", "v1", "--follow", "waits-for", "--open-waits", "0"}, "review  Review\nprepare  Prepare\n"},
+		{[]string{"--from", "prepare", "--follow", "delivers,children"}, "export  Export\nquote  Quote titles\n"},
+		{[]string{"--from", "quote", "--follow", "parent,delivered-by"}, "export  Export\nprepare  Prepare\n"},
+		{[]string{"--from", "export", "--follow", "blocked-by"}, "format  Which format?\n"},
+	} {
+		if got := p.pmoOK(append(append([]string{"list"}, c.args...), "--titles")...); got != c.want {
+			t.Errorf("list %v:\n%s", c.args, got)
+		}
+	}
+	walk := p.pmoOK("list", "--from", "prepare", "--follow", "delivers", "--titles")
+	if own := p.pmoOK("list", "--checkpoint", "prepare", "--titles"); walk != own {
+		t.Errorf("delivers walks in another order than the checkpoint's list:\n%s\n%s", walk, own)
+	}
+}
+
+// A tree that follows relations draws them instead of the parents: from each kept item that no kept item leads to,
+// so the open road starts at what waits for nothing open. A shared item is drawn once in full, a loop is said where it
+// closes, a cut depth says that more lies past it, and several relations name each step.
+func TestTreeFollowsRelations(t *testing.T) {
+	t.Parallel()
+	p := waitsProject(t)
+	road := []string{"--no-ids", "tree", "checkpoint", "release", "--open", "--follow", "awaited-by", "--titles"}
+	if got := p.pmoOK(road...); got != "⬜ Prepare  0 of 1 verified\n  ⬜ Publish\n    💭 v1\n⬜ Review\n  💭 v1  (drawn above)\n" {
+		t.Errorf("the open road:\n%s", got)
+	}
+	if got := p.pmoOK("--no-ids", "tree", "--from", "v1", "--follow", "waits-for", "--depth", "1", "--titles"); got != "💭 v1\n  ⬜ Review\n  ⬜ Publish  (more past --depth)\n" {
+		t.Errorf("a cut depth:\n%s", got)
+	}
+	if got := p.pmoOK("--no-ids", "tree", "--from", "prepare", "--follow", "delivers,children", "--titles"); got != "⬜ Prepare  0 of 1 verified\n  delivers  ⬜ Export\n    children  ⬜ Quote titles\n" {
+		t.Errorf("several relations:\n%s", got)
+	}
+	if got := p.pmoOK("tree", "--from", "v1", "--follow", "waits-for", "--json", "--select", "id,via,children"); !strings.Contains(got, `"id":"publish"`) || !strings.Contains(got, `"via":"waits-for"`) {
+		t.Errorf("JSON: %s", got)
+	}
+	if got := p.pmoOK("--no-ids", "tree", "checkpoint", "--open", "--open-waits", "0", "--titles"); got != "⬜ Prepare  0 of 1 verified\n⬜ Review\n" {
+		t.Errorf("a tree filtered by a derived fact:\n%s", got)
+	}
+	p.pmoOK("link", "prepare", "waits-for", "publish")
+	if got := p.pmoOK(road...); got != "⬜ Review\n  💭 v1\n⬜ Prepare  0 of 1 verified\n  ⬜ Publish\n    ⬜ Prepare  0 of 1 verified  (loops back to an item above)\n    💭 v1  (drawn above)\n" {
+		t.Errorf("a loop:\n%s", got)
+	}
+}
+
+// A walk is refused when it cannot be followed: a start with no relation, a relation that the project lacks, a depth
+// that is no count, and a list that follows relations from nowhere.
+func TestWalkRefusals(t *testing.T) {
+	t.Parallel()
+	p := waitsProject(t)
+	for _, args := range [][]string{
+		{"list", "--from", "prepare"},
+		{"list", "--follow", "waits-for"},
+		{"list", "--from", "prepare", "--follow", "wait"},
+		{"list", "--from", "prepare", "--follow", "waits-for", "--depth", "0"},
+		{"tree", "--depth", "2"},
+		{"list", "--from", "nothing", "--follow", "waits-for"},
+	} {
+		if r := p.pmo(args...); r.code == 0 {
+			t.Errorf("%v is not refused: %+v", args, r)
+		}
+	}
+}

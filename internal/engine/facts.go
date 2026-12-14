@@ -23,6 +23,15 @@ func (e *Engine) filterFacts(x *index.Index, rows []index.Row, filters []views.F
 	}), nil
 }
 
+// checkQueries refuses what the general queries of a read cannot do: a fact pmo does not derive, a value it cannot
+// have, or a walk that cannot be followed.
+func (e *Engine) checkQueries(filters []views.FactFilter, derive []string, w Walk) error {
+	if err := checkFacts(filters, derive); err != nil {
+		return err
+	}
+	return w.validate(e)
+}
+
 // checkFacts refuses a fact that pmo does not derive, and a value that the fact cannot have.
 func checkFacts(filters []views.FactFilter, derive []string) error {
 	for _, name := range derive {

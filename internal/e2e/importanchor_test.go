@@ -45,3 +45,23 @@ add lead "Opening words" --id opening --in guide
 		t.Errorf("reminders:\n%s", out)
 	}
 }
+
+// A heading that repeats in a doc is numbered as GitHub numbers it: a link to the second "Added" of a changelog, written
+// as #added-1, is whole, and one to a third that is not there is broken.
+func TestALinkToARepeatedHeadingIsWhole(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add doc "Changelog" --id changelog --path CHANGELOG.md
+add section "0.2.0" --id v020 --in changelog
+add section "Added" --id v020-added --in v020
+add section "0.1.0" --id v010 --in changelog
+add section "Added" --id v010-added --in v010
+add doc "Notes" --id notes --path NOTES.md
+`, "batch")
+	r := p.pmoIn("See [0.1.0](CHANGELOG.md#added-1), [0.2.0](CHANGELOG.md#added) and [none](CHANGELOG.md#added-2).\n",
+		"add", "section", "Links", "--id", "links", "--in", "notes", "--body", "-")
+	if want := "broken link in links: CHANGELOG.md#added-2 is not found\n"; r.code != 0 || !strings.HasSuffix(r.out, want) || strings.Contains(r.out, "#added-1 is") {
+		t.Errorf("add: exit %d\n%s\nwant only %q", r.code, r.out, want)
+	}
+}

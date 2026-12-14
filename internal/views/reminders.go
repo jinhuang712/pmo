@@ -157,6 +157,8 @@ type files struct {
 	docIDs     map[string]string
 	pathToDoc  map[string]string
 	docAnchors map[string]map[string]bool
+	// docTexts gathers the headings of the items of each doc, so that a heading that repeats is numbered once for all.
+	docTexts   map[string]*strings.Builder
 	presetDocs map[string]map[string]bool
 	// keys says which doc pmo writes at a path.
 	keys map[string]docKey
@@ -175,8 +177,9 @@ func newFiles(p *preset.Preset, x *index.Index, rows []index.Row, dir string, bo
 	places := render.Places(x, p, rows)
 	f := files{
 		dir: dir, x: x, rows: rows, bodies: bodies, places: places, folders: foldersOf(rows, places), docIDs: map[string]string{},
-		pathToDoc: map[string]string{}, docAnchors: map[string]map[string]bool{}, presetDocs: map[string]map[string]bool{},
-		keys: map[string]docKey{}, gone: map[string]bool{},
+		pathToDoc: map[string]string{}, docAnchors: map[string]map[string]bool{}, docTexts: map[string]*strings.Builder{},
+		presetDocs: map[string]map[string]bool{},
+		keys:       map[string]docKey{}, gone: map[string]bool{},
 	}
 	f.indexDocs(p, x, rows)
 	return f
@@ -203,10 +206,21 @@ func (f files) indexDocs(p *preset.Preset, x *index.Index, rows []index.Row) {
 		} else if ok && k.IsDocFile() && r.Path != "" {
 			f.pathToDoc[r.Path] = r.ID
 			f.keys[r.Path] = docKey{item: r.ID}
-			f.docAnchors[r.ID] = f.anchorsOf(k, r)
+			f.docAnchors[r.ID] = map[string]bool{}
 		}
 	}
 	f.indexSectionsAndPresetDocs(p, x, rows, byID, modPaths)
+	f.numberHeadings()
+}
+
+// numberHeadings gives each doc the anchors of the headings of all its items at once, numbered as GitHub numbers a
+// heading that repeats in a doc: the second "Added" of a changelog is #added-1.
+func (f files) numberHeadings() {
+	for doc, text := range f.docTexts {
+		for a := range store.ExtractAnchors(text.String()) {
+			f.docAnchors[doc][a] = true
+		}
+	}
 }
 
 func (f files) indexSectionsAndPresetDocs(p *preset.Preset, x *index.Index, rows []index.Row, byID map[string]index.Row, modPaths map[string]string) {
@@ -226,24 +240,24 @@ func (f files) indexDocMember(p *preset.Preset, byID map[string]index.Row, r ind
 	if doc == "" || f.docAnchors[doc] == nil {
 		return
 	}
-	for a := range f.anchorsOf(k, r) {
-		f.docAnchors[doc][a] = true
+	if k.Role == preset.RoleSection {
+		f.docAnchors[doc][r.ID] = true
 	}
+	text := f.docTexts[doc]
+	if text == nil {
+		text = &strings.Builder{}
+		f.docTexts[doc] = text
+	}
+	text.WriteString(headingText(k, r, f.bodies[r.ID]))
 }
 
-// anchorsOf are the anchors that an item gives the doc it is written in, as the doc is rendered: the heading of its
-// title, which a doc and a section have and a page and a lead have not; the anchor of its ID, which only a section is
-// given; and those of its body.
-func (f files) anchorsOf(k preset.Kind, r index.Row) map[string]bool {
-	text := f.bodies[r.ID]
+// headingText is the part of a rendered doc that an item writes, as far as its anchors go: the heading of its title,
+// which a doc and a section have and a page and a lead have not, and its body. A section's anchor of its ID is apart.
+func headingText(k preset.Kind, r index.Row, body string) string {
 	if k.Role == preset.RoleSection || k.Role == preset.RoleDoc {
-		text = "# " + r.Title + "\n" + text
+		return "# " + r.Title + "\n" + body + "\n"
 	}
-	out := store.ExtractAnchors(text)
-	if k.Role == preset.RoleSection {
-		out[r.ID] = true
-	}
-	return out
+	return body + "\n"
 }
 
 func (f files) indexPresetDocRow(p *preset.Preset, x *index.Index, r index.Row, modPaths map[string]string) {

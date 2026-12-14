@@ -90,12 +90,17 @@ func (c *call) parse() ([]string, error) {
 	return pos, c.checkSelect()
 }
 
+// flagElsewhere says, of a flag that another command takes, which command does what it would ask of this one.
+var flagElsewhere = map[[2]string]string{
+	{"add", "checkpoint"}: "; add puts the item in no checkpoint: run pmo plan <id> --in <checkpoint> after it, or both in one pmo batch",
+}
+
 // setFlag sets the flag that arg names and returns the arguments left.
 func (c *call) setFlag(arg string, args []string) ([]string, error) {
 	name, value, hasValue := strings.Cut(strings.TrimLeft(arg, "-"), "=")
 	f := c.fs.Lookup(name)
 	if f == nil {
-		return nil, usageErr("%s: unknown flag %s", c.name, arg)
+		return nil, usageErr("%s: unknown flag %s%s", c.name, arg, flagElsewhere[[2]string{c.name, name}])
 	}
 	if bf, ok := f.Value.(interface{ IsBoolFlag() bool }); ok && bf.IsBoolFlag() {
 		if !hasValue {

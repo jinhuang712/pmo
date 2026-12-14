@@ -131,7 +131,7 @@ Creates an item with the first status of the preset.
 | Flag | Does |
 |---|---|
 | `--id <id>` | gives it that ID. Without it, the ID is made from the title: lowercase words without their accents, joined by hyphens, cut at a word to at most 40 characters. A cut ID ends on a word that carries meaning: a function word (such as `the`, `of`, `and` or `its`) or a lone letter (such as the `s` of `closing's`) left at its end is dropped, and so is a phrase that an article opens and the cut breaks off, such as `the-whole` of `while the whole conversation`, as long as the ID keeps at least 20 characters. An ID that exists never changes. A `section` or a `lead` gets the ID of its doc in front, as `import` gives it; a preset-doc `lead` (`--path <FILE>`) gets `<doc>-lead` or `<module>-<doc>-lead` |
-| `--in <id>` | puts it under that item. Without it, the item sits at the root |
+| `--in <id>` | puts it under that item. Without it, the item sits at the root. Under a checkpoint that may deliver the item, the refusal (exit code 1) says that a checkpoint delivers items and holds none, and names `pmo plan <id> --in <checkpoint>`, alone or with the add in one `pmo batch`; nothing is scheduled by itself. `--checkpoint`, a flag of `list`, fails with exit code 2 and says the same |
 | `--before <id>` · `--after <id>` | puts it next to that sibling. Without either, it goes last |
 | `--status <s>` · `--priority <p>` · `--class <c>` · `--effort <e>` · `--proof <text>` · `--note <text>` · `--summary <text>` · `--path <p>` | set the field |
 | `--target <text>` · `--value <text>` · `--result <r>` | set the field of an `eval` |

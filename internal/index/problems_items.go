@@ -90,9 +90,22 @@ func (x itemChecker) placeProblems(f itemFacts) []codeMsg {
 		parentKind = f.parentKind
 	}
 	if rule := x.p.CheckSit(f.kind, parentKind, f.kdepth); rule != "" {
-		return []codeMsg{{CodeSit, rule}}
+		return []codeMsg{{CodeSit, rule + x.deliveryInstead(f)}}
 	}
 	return nil
+}
+
+// deliveryInstead says, of an item placed under a checkpoint that may deliver it but not hold it, how to put it where
+// it may sit and schedule it there instead: one asking for work under a checkpoint means the delivery. It says
+// nothing of any other place.
+func (x itemChecker) deliveryInstead(f itemFacts) string {
+	k, ok := x.p.Kind(f.parentKind)
+	link := x.p.DeliveryLink
+	if !f.hasParent || !ok || !k.Checkpoint || link == "" || x.p.CheckLink(link, f.parentKind, f.kind) != "" {
+		return ""
+	}
+	return fmt.Sprintf("; a %s %s items and holds none, so put %s where it may sit and run pmo plan %s --in %s, "+
+		"or both in one pmo batch", f.parentKind, link, f.id, f.id, f.parent)
 }
 
 func (x itemChecker) fieldProblems(kind preset.Kind, f itemFacts) []codeMsg {

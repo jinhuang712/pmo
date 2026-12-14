@@ -304,3 +304,32 @@ func TestAnAddedChildOfPlannedWorkIsNotCalledUnplanned(t *testing.T) {
 		t.Errorf("a task under nothing: %+v", r)
 	}
 }
+
+// An item put under a checkpoint is refused, since a checkpoint delivers items and holds none, and the refusal says how
+// to schedule it instead, for add and for move alike; nothing is scheduled by itself, and a batch that does what the
+// refusal says puts the item in the checkpoint. Under a kind that delivers nothing the refusal says the rule alone.
+func TestAnItemPutUnderACheckpointIsToldHowToScheduleIt(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("add", "checkpoint", "C", "--id", "cc")
+	p.pmoOK("add", "milestone", "M", "--id", "mm")
+	tell := "a checkpoint delivers items and holds none, so put crash where it may sit and run pmo plan crash --in cc, or both in one pmo batch"
+	if r := p.pmo("add", "bug", "Crash", "--in", "cc"); r.code != 1 || !strings.Contains(r.err, tell) {
+		t.Errorf("add under a checkpoint: %+v", r)
+	}
+	if r := p.pmo("add", "bug", "Crash", "--in", "mm"); r.code != 1 || strings.Contains(r.err, "pmo plan") {
+		t.Errorf("add under a milestone: %+v", r)
+	}
+	p.pmoOK("add", "bug", "Crash", "--id", "crash")
+	if r := p.pmo("move", "crash", "--in", "cc"); r.code != 1 || !strings.Contains(r.err, tell) {
+		t.Errorf("move under a checkpoint: %+v", r)
+	}
+	if got := p.pmoOK("list", "--checkpoint", "cc", "--json"); got != "[]\n" {
+		t.Errorf("a refusal scheduled something: %q", got)
+	}
+	if r := p.pmo("add", "bug", "Crash", "--checkpoint", "cc"); r.code != 2 || !strings.Contains(r.err, "add puts the item in no checkpoint: run pmo plan <id> --in <checkpoint> after it") {
+		t.Errorf("add --checkpoint: %+v", r)
+	}
+	p.pmoIn("add bug \"Crash two\" --id crash-two\nplan crash-two --in cc\n", "batch")
+	wantLines(t, p.pmoOK("list", "--checkpoint", "cc", "--titles"), "crash-two  Crash two")
+}

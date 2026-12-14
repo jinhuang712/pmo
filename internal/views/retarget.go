@@ -22,8 +22,9 @@ func RetargetedBodies(w Write) (bodies []string, lost []BrokenLink, err error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	s := retarget{bf: bf, af: af, w: w, pairs: headingPairs{}}
 	for _, r := range af.rows {
-		moved, gone := headingsOf(bf, af, w, r.ID)
+		moved, gone := s.headingsOf(r.ID)
 		if moved {
 			bodies = append(bodies, r.ID)
 		}
@@ -32,10 +33,17 @@ func RetargetedBodies(w Write) (bodies []string, lost []BrokenLink, err error) {
 	return bodies, lost, nil
 }
 
+// retarget is what RetargetedBodies reads a write with: the files before and after it, and the headings it paired.
+type retarget struct {
+	bf, af files
+	w      Write
+	pairs  headingPairs
+}
+
 // headingsOf reads the links to headings of the body of an item: whether one reaches another heading now, and those
 // whose heading is gone while another took its anchor.
-func headingsOf(bf, af files, w Write, id string) (moved bool, lost []BrokenLink) {
-	body := af.bodies[id]
+func (s retarget) headingsOf(id string) (moved bool, lost []BrokenLink) {
+	body := s.af.bodies[id]
 	if !strings.Contains(body, "#") {
 		return false, nil
 	}
@@ -43,7 +51,7 @@ func headingsOf(bf, af files, w Write, id string) (moved bool, lost []BrokenLink
 		if t.Fragment == "" {
 			continue
 		}
-		switch retargeted(bf, af, w, id, t) {
+		switch s.retargeted(id, t) {
 		case headingMoved:
 			moved = true
 		case headingGone:
@@ -63,7 +71,8 @@ const (
 // retargeted says what a write did to the heading that a link of the body of an item reaches in the same file before
 // and after it: whether it is another one now, of another item, which is still in the store, or another heading of
 // the same item, as when an equal heading is put before it; or whether it is gone while its anchor names another.
-func retargeted(bf, af files, w Write, id string, t store.LinkTarget) int {
+func (s retarget) retargeted(id string, t store.LinkTarget) int {
+	bf, af := s.bf, s.af
 	was, now := linkFile(bf, id, t), linkFile(af, id, t)
 	if was == "" || was != now || bf.owners[bf.pathToDoc[was]] == nil {
 		return headingKept
@@ -72,7 +81,7 @@ func retargeted(bf, af files, w Write, id string, t store.LinkTarget) int {
 	if before == "" {
 		return headingKept
 	}
-	holders, err := w.After.Holders(before)
+	holders, err := s.w.After.Holders(before)
 	if err != nil || len(holders) == 0 {
 		return headingKept
 	}
@@ -84,7 +93,7 @@ func retargeted(bf, af files, w Write, id string, t store.LinkTarget) int {
 	case i < 0:
 		return headingKept
 	}
-	j := alignHeadings(bf.headings[before], af.headings[current])[i]
+	j := s.pairs.of(bf, af, before, current)[i]
 	switch {
 	case j < 0 && after != "":
 		return headingGone

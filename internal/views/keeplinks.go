@@ -66,6 +66,7 @@ type keeper struct {
 	paths map[docKey]string
 	// moved holds the items whose body the write moved to another folder: their whole links are checked too.
 	moved map[string]bool
+	pairs headingPairs
 }
 
 // MovedBodies lists the items with a body whose folder a write changed, as a doc that moves or a section put in a doc
@@ -99,7 +100,7 @@ func newKeeper(w Write) (*keeper, error) {
 	if err != nil {
 		return nil, err
 	}
-	k := &keeper{after: w.After, bf: bf.forWrite(nil), af: af.forWrite(w.Wrote), paths: map[docKey]string{}, moved: map[string]bool{}}
+	k := &keeper{after: w.After, bf: bf.forWrite(nil), af: af.forWrite(w.Wrote), paths: map[docKey]string{}, moved: map[string]bool{}, pairs: headingPairs{}}
 	for file, key := range af.keys {
 		k.paths[key] = file
 	}
@@ -226,7 +227,7 @@ func (k *keeper) fragNow(r reached, owner string) string {
 		return owner
 	}
 	if i := headingIndex(k.bf.headings[r.owner], r.frag); i >= 0 {
-		if j := alignHeadings(k.bf.headings[r.owner], k.af.headings[owner])[i]; j >= 0 {
+		if j := k.pairs.of(k.bf, k.af, r.owner, owner)[i]; j >= 0 {
 			return k.af.headings[owner][j].Anchor
 		}
 	}

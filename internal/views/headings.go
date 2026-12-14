@@ -68,6 +68,21 @@ func firstFree(now []store.Heading, taken []bool, h store.Heading) int {
 	return -1
 }
 
+// headingPairs keeps the alignment of the headings of an item before a write with those of the item that holds them
+// after it, by the IDs of the two, so that the many links to one item align its headings once.
+type headingPairs map[[2]string][]int
+
+// of is the alignment of the headings of the item before in bf with those of the item after in af.
+func (p headingPairs) of(bf, af files, before, after string) []int {
+	key := [2]string{before, after}
+	if got, ok := p[key]; ok {
+		return got
+	}
+	got := alignHeadings(bf.headings[before], af.headings[after])
+	p[key] = got
+	return got
+}
+
 // alignment is what pair works on: the headings on each side, and the pairs found so far.
 type alignment struct {
 	was, now []store.Heading

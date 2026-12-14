@@ -79,6 +79,9 @@
   // Away: closed and beside the main line, which is dropped or archived. Such an item is kept, out of the way.
   const AWAY = P.statuses.filter((s) => s.side && s.closed).map((s) => s.name);
   function isAway(it) { return AWAY.indexOf(it.status) >= 0; }
+  // Held: open and beside the main line, which is on hold or halted. Such an item cannot be acted on until it is let go.
+  const HELD = P.statuses.filter((s) => s.side && !s.closed).map((s) => s.name);
+  function isHeld(it) { return HELD.indexOf(it.status) >= 0; }
   // The main line of an item. The other states lie beside it.
   const LINE = P.statuses.filter((s) => !s.side).map((s) => s.name);
   function prio(it) { const i = P.priorities.indexOf(it.priority); return i < 0 ? P.priorities.length : i; }
@@ -162,6 +165,7 @@
     isClosed,
     isOpen,
     isAway,
+    isHeld,
     prio,
     ofKind,
     out,

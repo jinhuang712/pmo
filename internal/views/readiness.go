@@ -21,6 +21,9 @@ type Gap struct {
 	Gap   string `json:"gap"`
 	ID    string `json:"id"`
 	Title string `json:"title"`
+	// Why says, of a wait that no link records, why the item waits: "place" for a checkpoint before a milestone on its
+	// road.
+	Why string `json:"why,omitempty"`
 }
 
 // Readiness is what stands between one item and its done status. An item with no gap is ready.
@@ -60,17 +63,17 @@ func (g *GateFinder) readiness(id string, links []index.LinkRow) Readiness {
 		if tsKind != "" && ck.Kind == tsKind {
 			gap = GapTaskset
 		}
-		out.Gaps = append(out.Gaps, Gap{gap, ck.ID, ck.Title})
+		out.Gaps = append(out.Gaps, Gap{Gap: gap, ID: ck.ID, Title: ck.Title})
 	}
 	for _, src := range r.stop[id] {
 		if r.holds(src) {
 			b := r.byID[src]
-			out.Gaps = append(out.Gaps, Gap{GapBlockedBy, b.ID, b.Title})
+			out.Gaps = append(out.Gaps, Gap{Gap: GapBlockedBy, ID: b.ID, Title: b.Title})
 		}
 	}
 	out.Gaps = append(out.Gaps, r.undone(r.p.DeliveryLink, r.out[id])...)
 	out.Gaps = append(out.Gaps, r.undone(r.p.ShipLink, shippedBy(r.p, id, links))...)
-	out.Gaps = append(out.Gaps, r.undone(r.p.WaitLink, r.waitsFor(id, WaitRecorded, WaitPlace))...)
+	out.Gaps = append(out.Gaps, r.waitGaps(id)...)
 	if row.Proof == "" && slices.Contains(r.p.BoardKinds(), row.Kind) {
 		out.Gaps = append(out.Gaps, Gap{Gap: GapProof, Title: "no proof yet"})
 	}
@@ -89,9 +92,20 @@ func (r *road) undone(gap string, ids []string) []Gap {
 			continue
 		}
 		seen[id] = true
-		out = append(out, Gap{gap, row.ID, row.Title})
+		out = append(out, Gap{Gap: gap, ID: row.ID, Title: row.Title})
 	}
 	return out
+}
+
+// waitGaps lists the stops an item waits for that are not done, each marked when it waits for it by its place alone.
+func (r *road) waitGaps(id string) []Gap {
+	gaps := r.undone(r.p.WaitLink, r.waitsFor(id, WaitRecorded, WaitPlace))
+	for i, g := range gaps {
+		if !slices.Contains(r.why[[2]string{id, g.ID}], WaitRecorded) {
+			gaps[i].Why = WaitPlace
+		}
+	}
+	return gaps
 }
 
 // shippedBy lists what the item ships, in the order of its links.

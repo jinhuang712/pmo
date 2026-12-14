@@ -7,13 +7,16 @@
   const { row, parent, block, awayBlocks, icon, statusIcon, ring, empty, place } = PMO;
   const SMALL = 16, MAX_WAIT_CHIPS = 2, LANE_RING = 15, FOLDED_RING = 14, SEQUENCE = "sequence";
   const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
-  const reachable = new Map(), liveReachable = new Map(), currentByModule = new Map();
+  const currentByModule = new Map();
   let cachedGates;
 
   /* ---- shared predicates & counts ---- */
   function isCheckpoint(it) { return it.kind === "checkpoint"; }
   function isGate(it) { return it.kind === "milestone" || it.kind === "release"; }
-  function waits(it) { return out(it, "waits-for"); }
+  // What a stop's links say it waits for.
+  function linked(it) { return out(it, "waits-for"); }
+  // What a stop waits for: what its links name, and for a milestone the checkpoints before it on its road, by its place.
+  function waits(it) { return linked(it).concat((it.by_place || []).map((id) => byId[id]).filter(Boolean)); }
   function moduleHref(module) { return hashFor({ panel: "", module, id: "", view: "" }); }
   // A row says a count as the line does, "3/8": the numbers need no words, and an item in full says them in words.
   function fraction(done, total) { return done + "/" + total; }
@@ -41,28 +44,36 @@
   }
 
   /* ---- cross-module waits, waves & upstream chips ---- */
-  function waitClosure(start, includeAway) {
-    const cache = includeAway ? reachable : liveReachable;
-    if (cache.has(start)) { return cache.get(start); }
-    const found = new Set(), stack = waits(start);
-    while (stack.length) {
-      const next = stack.pop();
-      if (next === start || found.has(next) || (!includeAway && isAway(next))) { continue; }
-      found.add(next);
-      stack.push(...waits(next));
-    }
-    cache.set(start, found);
-    return found;
+  // The stops reached from a stop along what next gives, through each stop reached, once for each start; what is away
+  // is left out unless asked for.
+  function closure(next) {
+    const live = new Map(), all = new Map();
+    return (start, includeAway) => {
+      const cache = includeAway ? all : live;
+      if (cache.has(start)) { return cache.get(start); }
+      const found = new Set(), stack = next(start);
+      while (stack.length) {
+        const n = stack.pop();
+        if (n === start || found.has(n) || (!includeAway && isAway(n))) { continue; }
+        found.add(n);
+        stack.push(...next(n));
+      }
+      cache.set(start, found);
+      return found;
+    };
   }
+  // A wave holds every stop its gate waits for. Which gates make the waves of the project, though, is read from their
+  // links alone: a milestone of a module waits by its place only within its module.
+  const waitClosure = closure(waits), linkClosure = closure(linked);
   function isProjectGate(it) {
-    return isGate(it) && !isAway(it) && (!it.module || [...waitClosure(it, true)].some((other) => other.module !== it.module));
+    return isGate(it) && !isAway(it) && (!it.module || [...linkClosure(it, true)].some((other) => other.module !== it.module));
   }
   function projectGates() {
     if (cachedGates) { return cachedGates; }
     const candidates = new Set(DATA.items.filter(isProjectGate));
     // An edge within a cycle does not establish which gate rolls up the other.
     cachedGates = openFirst([...candidates].filter((g) =>
-      ![...candidates].some((up) => up !== g && waitClosure(up).has(g) && !waitClosure(g).has(up))));
+      ![...candidates].some((up) => up !== g && linkClosure(up).has(g) && !linkClosure(g).has(up))));
     return cachedGates;
   }
   function expandGateCps(g) {
@@ -190,11 +201,7 @@
     }
     return box;
   }
-  // What a milestone waits for: what its links name, and the checkpoints before it on its road, by its place.
-  function awaited(m) {
-    const all = waits(m).concat((m.by_place || []).map((id) => byId[id]).filter(Boolean)).toSorted((a, b) => a.pos - b.pos);
-    return { all, done: all.filter((x) => isClosed(x.status)).length };
-  }
+  function awaited(m) { const all = waits(m).toSorted((a, b) => a.pos - b.pos); return { all, done: all.filter((x) => isClosed(x.status)).length }; }
   function twig(it) {
     const cp = isCheckpoint(it), past = isClosed(it.status), aim = cp && !past && PMO.current(roadOf(it.module)) === it;
     const look = [past && " is-past", aim && " is-aim"].find(Boolean) || "";

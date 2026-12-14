@@ -245,6 +245,14 @@ func (c *call) printReadiness(ready []engine.Readiness) error {
 	return c.printJSON(ready)
 }
 
+// gapWhy notes after a gap that no link records why the item waits, as a tree of the waits notes it.
+func gapWhy(g engine.Gap) string {
+	if w, ok := waitWhy[g.Why]; ok {
+		return "  (" + w + ")"
+	}
+	return ""
+}
+
 func (c *call) printReady(r engine.Readiness) {
 	c.refs.Mark()
 	if r.Ready {
@@ -255,7 +263,7 @@ func (c *call) printReady(r engine.Readiness) {
 			c.printf("%s  %s  -  %s\n", r.ID, g.Gap, g.Title)
 			continue
 		}
-		c.printf("%s  %s  %s  %s\n", r.ID, g.Gap, g.ID, g.Title)
+		c.printf("%s  %s  %s  %s%s\n", r.ID, g.Gap, g.ID, g.Title, gapWhy(g))
 	}
 	for _, m := range r.Reminders {
 		c.printf("%s  reminder  -  %s\n", r.ID, m)

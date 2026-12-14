@@ -85,3 +85,42 @@ link later waits-for gate
 		t.Errorf("Gate does not tie off the first block, or Publish does not say it waits for Prepare")
 	}
 }
+
+// A milestone that waits by its place alone reads its checkpoints on the page as check reads them: its phase from
+// theirs, its Reached from them, and check notes each wait by place. A held stop is never marked as one that can be
+// acted on now, and the marks after a name in the list are no links inside the link of the row.
+func TestThePageReadsAMilestoneByItsPlace(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint CA --id ca --status agreed
+add checkpoint CB --id cb --status agreed
+add checkpoint CC --id cc --status agreed
+add milestone MM --id mm --status agreed
+add checkpoint CD --id cd --status agreed
+link cc waits-for ca
+`, "batch")
+	if out := p.pmo("check", "mm").out; !strings.Contains(out, "mm  waits-for  ca  CA  (by place)") {
+		t.Errorf("check does not note a wait by place:\n%s", out)
+	}
+	if out := p.pmo("--json", "check", "mm").out; !strings.Contains(out, `"id":"ca","title":"CA","why":"place"`) {
+		t.Errorf("check --json gives no why of a wait by place:\n%s", out)
+	}
+	page := filepath.Join(p.dir, "pmo.html")
+	p.pmoOK("dashboard")
+	dom := dumpDOM(t, page, "id=mm")
+	if !regexp.MustCompile(`>Phase<.{0,900}>planning<`).MatchString(dom) || !regexp.MustCompile(`>Reached<.{0,900}0 of 3`).MatchString(dom) {
+		t.Errorf("the milestone does not read its phase and Reached from the checkpoints before it")
+	}
+	for _, row := range regexp.MustCompile(`(?s)<a [^>]*class="wg-row[^"]*"[^>]*>(.*?)</a>`).FindAllStringSubmatch(dom, -1) {
+		if strings.Contains(row[1], "<a ") {
+			t.Errorf("a link inside the link of a row: %s", row[0])
+		}
+	}
+	p.pmoOK("set", "ca", "status=on-hold")
+	p.pmoOK("dashboard")
+	dom = dumpDOM(t, page, "id=mm")
+	if strings.Contains(dom, `class="wg-node is-ready" href="#id=ca"`) || !strings.Contains(dom, `class="wg-node is-ready" href="#id=cb"`) {
+		t.Errorf("a held stop is marked as one that can be acted on now, or a free one is not")
+	}
+}

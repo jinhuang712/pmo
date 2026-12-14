@@ -124,10 +124,11 @@
     return h("div", { class: "wg-row is-again" }, bs.map((b) => h("a", { class: "wg-ref", href: hashFor({ id: b.id }), "data-peek": b.id, "data-id": b.id },
       viaLabel(b), markFor(byId[b.id]), b.loop ? h("span", { class: "wg-again", text: "↺" }) : null)));
   }
-  // What a stop waits for outside its segment, quiet after its name.
+  // What a stop waits for outside its segment, quiet after its name. The row is a link already, so each mark names its
+  // stop on hover and lights it, and the mark above the stop in the graph leads to it.
   function after(ids) {
     return ids && ids.length ? h("span", { class: "wg-after" }, "←", ids.map((id) =>
-      h("a", { class: "wg-ref", href: hashFor({ id }), "data-peek": id, "data-id": id }, markFor(byId[id])))) : null;
+      h("span", { class: "wg-ref", "data-peek": id, "data-id": id }, markFor(byId[id])))) : null;
   }
   function fullRow(b, it, ctx, cls) {
     const ready = ctx.ready.has(b.id);
@@ -160,7 +161,8 @@
     });
     w.nodes.forEach((n, i) => {
       outside[n.id] = (outside[n.id] || []).concat(n.across || []);
-      if (n.id !== target && !w.edges.some((e) => e.to === i) && !(n.across || []).length) { ready.add(n.id); }
+      const free = !w.edges.some((e) => e.to === i) && !(n.across || []).length;
+      if (n.id !== target && free && byId[n.id] && !PMO.isHeld(byId[n.id])) { ready.add(n.id); }
     });
     return { ready, outside, at };
   }

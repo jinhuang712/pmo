@@ -37,11 +37,20 @@
   function edgeBadges(e) {
     return e && e.trigger ? [h("span", { class: "edge-trigger", text: e.trigger, title: t("edge.trigger", "Trigger: {value}", { value: e.trigger }) })] : [];
   }
+  // What replaced an item and the guidance current now, in the words of the CLI.
+  function replacedTitle(rp) {
+    const names = (ids) => ids.map((id) => (byId[id] ? byId[id].title : id)).join(" and "),
+      by = names(rp.by), now = names(rp.current);
+    if (!rp.current.length) { return t("tie.replaced_loop", "replaced by {items}, in a loop that leaves no current guidance", { items: by }); }
+    const base = now === by ? t("tie.replaced", "replaced by {items}", { items: by }) : t("tie.replaced_now", "replaced by {items}, now {current}", { items: by, current: now });
+    return rp.current.length > 1 ? base + t("tie.replaced_fork", ", which all stand until one replaces the others") : base;
+  }
   function refRow(it, r) {
     const e = r.edges && r.edges.get(it.id), quote = r.quote && r.quote(it);
-    // a decision or a rule that another replaces is a record, quiet as what is done, and its title says what replaced it
-    const replaced = into(it, "replaces"), done = (!isOpen(it) && it.status) || replaced.length > 0;
-    return h("a", { class: "tie" + (done ? " is-done" : ""), href: hashFor({ id: it.id }), "data-peek": it.id, title: replaced.length ? t("tie.replaced", "replaced by {items}", { items: replaced.map((x) => x.title).join(", ") }) : null },
+    // a decision or a rule that another replaces is a record, quiet as what is done, and its title says the guidance
+    // that is current now, as the CLI does
+    const rp = it.replaced, done = (!isOpen(it) && it.status) || Boolean(rp);
+    return h("a", { class: "tie" + (done ? " is-done" : ""), href: hashFor({ id: it.id }), "data-peek": it.id, title: rp ? replacedTitle(rp) : null },
       tieLead(it, e && e.result, r.name), h("span", { class: "tie-title" }, PMO.moduleWord(it), PMO.kindWord(it), ticks(it.title), edgeBadges(e)),
       quote ? h("span", { class: "tie-quote", text: quote }) : null);
   }

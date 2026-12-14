@@ -86,15 +86,57 @@ link stream replaces temp-files
 	}
 }
 
-// On the page a link to a replaced decision is quiet, as what is done, and its title says what replaced it.
+// On the page a link to a replaced decision is quiet, as what is done, and its title says what replaced it and the
+// guidance current now, as the CLI says it.
 func TestThePageQuietsALinkToAReplacedDecision(t *testing.T) {
 	t.Parallel()
 	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
 	p := replacedProject(t)
+	p.pmoOK("link", "export", "relates", "naming-1")
 	p.pmoOK("dashboard")
 	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "panel=roadmap&id=export")
 	if !regexp.MustCompile(`<a class="tie is-done"[^>]*title="replaced by Keep data in memory"[^>]*data-peek="keep-files"|<a class="tie is-done"[^>]*data-peek="keep-files"[^>]*title="replaced by Keep data in memory"`).MatchString(dom) {
 		i := strings.Index(dom, `data-peek="keep-files"`)
 		t.Errorf("the link to the replaced decision is not quiet with its successor named: %s", dom[max(0, i-300):max(0, i)+100])
+	}
+	if !strings.Contains(dom, `title="replaced by Newer naming, now Newest naming"`) {
+		i := strings.Index(dom, `data-peek="naming-1"`)
+		t.Errorf("the link to a replaced rule does not name the current one: %s", dom[max(0, i-300):max(0, i)+100])
+	}
+}
+
+// show marks a replaced item among the children and the referrers as among the links, in text as in JSON, and a few
+// plain rules with one replaced are still best read in full.
+func TestAReplacedChildOrReferrerIsMarked(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add module Core --id core --path core
+add design "Core old" --id core-old --in core
+add design "Core new" --id core-new --in core
+link core-new replaces core-old
+add feature Export --id export
+add decision "Keep files on disk" --id keep-files
+add decision "Keep data in memory" --id keep-memory
+link keep-memory replaces keep-files
+`, "batch")
+	p.pmoInOK("Holds for [[export]].", "set", "keep-files", "--body", "-")
+	if got := p.pmoOK("show", "core"); !strings.Contains(got, "  core-old  1  -  Core old  replaced by core-new\n") {
+		t.Errorf("a replaced child:\n%s", got)
+	}
+	if got := p.pmoOK("show", "export"); !strings.Contains(got, "referred by:\n  keep-files  1  Keep files on disk  replaced by keep-memory\n") {
+		t.Errorf("a replaced referrer:\n%s", got)
+	}
+	if got := p.pmoOK("--no-ids", "show", "core"); !strings.Contains(got, "  -  Core old  replaced by Core new\n") {
+		t.Errorf("a replaced child without IDs:\n%s", got)
+	}
+	plain := newProject(t)
+	plain.pmoInOK(`
+add design "Rule one" --id r1
+add design "Rule two" --id r2
+link r2 replaces r1
+`, "batch")
+	if got := plain.pmoOK("summary"); !strings.Contains(got, "  design: 1 to follow (1 replaced, left out), best read in full before any work: pmo tree design --full\n") {
+		t.Errorf("summary:\n%s", got)
 	}
 }

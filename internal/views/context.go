@@ -21,9 +21,13 @@ const chainDepth = 4
 // the decision that rests on it; a design rule binds work by its scope. Each part is bounded, and Omitted counts what
 // a part left out. The text and the JSON say the same.
 type Context struct {
-	Work      []ContextWork  `json:"work"`
+	Work []ContextWork `json:"work"`
+	// Unplanned says that the item is work of its own and no checkpoint delivers it or an item above it.
+	Unplanned bool           `json:"unplanned,omitempty"`
 	Decisions []ContextGuide `json:"decisions"`
-	Rules     []ContextGuide `json:"rules"`
+	// Scopes are the scopes the rules were matched by: the item's, or those of the nearest item above it with any.
+	Scopes []string       `json:"scopes,omitempty"`
+	Rules  []ContextGuide `json:"rules"`
 	// RulesForAll counts the design rules to follow that have no scope and no module, which bind all work.
 	RulesForAll int `json:"rules_for_all"`
 	// ScopedUnread counts the scoped design rules left out because neither the item nor any item above it names a scope.
@@ -86,7 +90,7 @@ type Omission struct {
 
 // ContextOf reads the context of an item whole; Bound cuts it to the first read.
 func ContextOf(x *index.Index, p *preset.Preset, id string) (Context, error) {
-	r, rows, _, err := readRoad(x, p)
+	r, rows, groups, err := readRoad(x, p)
 	if err != nil {
 		return Context{}, err
 	}
@@ -104,6 +108,8 @@ func ContextOf(x *index.Index, p *preset.Preset, id string) (Context, error) {
 		Checks: b.checks(), Mentions: b.mentions(x, body),
 	}
 	c.Rules, c.RulesForAll, c.ScopedUnread = b.rules()
+	c.Scopes = b.scopes()
+	c.Unplanned = len(c.Work) == 0 && r.schedulable(r.byID[id], groups)
 	return c, nil
 }
 

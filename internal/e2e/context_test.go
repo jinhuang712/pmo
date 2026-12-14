@@ -78,7 +78,7 @@ func TestTheFirstReadOfAnItemSaysWhatBindsIt(t *testing.T) {
   rules:
     memory-only  design  Use memory only  scope internal/export
     temp-files  design  Temporary files are allowed  replaced by memory-only  scope internal/export
-    and 1 rule for all work: pmo tree design --full
+    and 1 rule for all work; every rule that binds it: pmo tree design --for internal/export --full
   waits on:
     l1  bug  💭 idea  Loop one  ←  l2  bug  💭 idea  Loop two  ←  write  task  🟨 building  Write the file  (a loop)
     which-format  issue discussion  💭 idea  Which format to write?  ←  ask  issue  💭 idea  Ask the reader
@@ -159,6 +159,9 @@ func TestTheFirstReadSaysWhatIsMissingAndWhatItLeftOut(t *testing.T) {
 	if got := p.pmoOK("show", "write-2", "--context"); !strings.Contains(got, "  left out: 2 mentions; pmo show write-2 --context --whole prints every part\n") ||
 		strings.Contains(got, "Mention mf") {
 		t.Errorf("a cut part:\n%s", got)
+	}
+	if got := p.pmoOK("show", "c1", "--context"); !strings.Contains(got, "  work: none\n") {
+		t.Errorf("a checkpoint is said to lack a checkpoint:\n%s", got)
 	}
 	if got := p.pmoOK("show", "write-2", "--context", "--whole"); !strings.Contains(got, "Mention mg") || strings.Contains(got, "left out") {
 		t.Errorf("--whole:\n%s", got)

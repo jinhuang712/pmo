@@ -23,7 +23,7 @@ func (c *call) readContexts(items []*engine.Item, o cutOptions) error {
 // the parts left out with the command that prints them whole.
 func (c *call) printContext(id string, x *engine.ItemContext) {
 	c.printf("context:\n")
-	c.part("work", len(x.Work), func() { c.work(x.Work) }, "no checkpoint delivers it or an item above it")
+	c.part("work", len(x.Work), func() { c.work(x.Work) }, map[bool]string{true: "no checkpoint delivers it or an item above it"}[x.Unplanned])
 	c.part("decisions", len(x.Decisions), func() { c.guides(x.Decisions, "shapes ") }, "")
 	c.part("rules", len(x.Rules)+x.RulesForAll+x.ScopedUnread, func() { c.rules(x) }, "")
 	c.part("waits on", len(x.Waits), func() { c.chains(x.Waits, "←") }, "")
@@ -58,7 +58,11 @@ func (c *call) work(ws []engine.ContextWork) {
 func (c *call) rules(x *engine.ItemContext) {
 	c.guides(x.Rules, "")
 	if x.RulesForAll > 0 {
-		c.printf("    and %s for all work: pmo tree design --full\n", plural(x.RulesForAll, "rule", "rules"))
+		read := ": pmo tree design --full"
+		if len(x.Scopes) > 0 {
+			read = "; every rule that binds it: pmo tree design --for " + x.Scopes[0] + " --full"
+		}
+		c.printf("    and %s for all work%s\n", plural(x.RulesForAll, "rule", "rules"), read)
 	}
 	if x.ScopedUnread > 0 {
 		c.printf("    and %s with a scope, unmatched since neither it nor an item above it has a scope: pmo tree design --for <path>\n",

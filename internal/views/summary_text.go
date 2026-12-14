@@ -141,8 +141,15 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset, r *Refs, f *Fe
 }
 
 func (sc Scope) writeRule(out *strings.Builder, r RuleCount) {
-	if r.Count <= 12 && r.Scoped == 0 && len(r.Tags) == 0 && r.Replaced == 0 {
-		fmt.Fprintf(out, "  %s: %d to follow, best read in full before any work: pmo tree %s --full\n", r.Kind, r.Count, r.Kind)
+	replaced := ""
+	if r.Replaced > 0 {
+		replaced = fmt.Sprintf("%d replaced, left out", r.Replaced)
+	}
+	if r.Count <= 12 && r.Scoped == 0 && len(r.Tags) == 0 {
+		if replaced != "" {
+			replaced = " (" + replaced + ")"
+		}
+		fmt.Fprintf(out, "  %s: %d to follow%s, best read in full before any work: pmo tree %s --full\n", r.Kind, r.Count, replaced, r.Kind)
 		return
 	}
 	var notes []string
@@ -152,8 +159,8 @@ func (sc Scope) writeRule(out *strings.Builder, r RuleCount) {
 	if r.Scoped > 0 {
 		notes = append(notes, fmt.Sprintf("%d scoped", r.Scoped))
 	}
-	if r.Replaced > 0 {
-		notes = append(notes, fmt.Sprintf("%d replaced, left out", r.Replaced))
+	if replaced != "" {
+		notes = append(notes, replaced)
 	}
 	notes = append(notes, "use --titles, --tag, or --for <path>")
 	fmt.Fprintf(out, "  %s: %d to follow (%s): pmo tree %s --full\n", r.Kind, r.Count, strings.Join(notes, "; "), r.Kind)

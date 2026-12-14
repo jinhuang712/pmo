@@ -100,19 +100,21 @@ type pageItem struct {
 	Holds bool `json:"holds,omitempty"`
 	// Checkpoints are those that the item stands under when the page groups by checkpoint, by the rule of
 	// list --checkpoint --subwork and list --unplanned, so that the page and the CLI cannot read it apart.
-	Checkpoints []string   `json:"checkpoints,omitempty"`
-	Tags        []string   `json:"tags"`
-	Scopes      []string   `json:"scopes,omitempty"`
-	On          []string   `json:"on,omitempty"`
-	Parent      string     `json:"parent"`
-	Module      string     `json:"module"`
-	Number      string     `json:"number"`
-	Path        string     `json:"path"`
-	Body        string     `json:"body"`
-	Links       []pageEdge `json:"links"`
-	Was         []string   `json:"was"`
-	Files       []pageFile `json:"files"`
-	Time        *pageTime  `json:"time,omitempty"`
+	Checkpoints []string `json:"checkpoints,omitempty"`
+	// Replaced says what replaced a decision or a design rule, and which guidance is current now, as the CLI says it.
+	Replaced *index.Replaced `json:"replaced,omitempty"`
+	Tags     []string        `json:"tags"`
+	Scopes   []string        `json:"scopes,omitempty"`
+	On       []string        `json:"on,omitempty"`
+	Parent   string          `json:"parent"`
+	Module   string          `json:"module"`
+	Number   string          `json:"number"`
+	Path     string          `json:"path"`
+	Body     string          `json:"body"`
+	Links    []pageEdge      `json:"links"`
+	Was      []string        `json:"was"`
+	Files    []pageFile      `json:"files"`
+	Time     *pageTime       `json:"time,omitempty"`
 	// The pictures in the body: the path of each one, by the address the body has for it.
 	Pictures map[string]string `json:"pictures,omitempty"`
 }
@@ -220,6 +222,9 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 		}
 		it.Never, it.Holds, it.Checkpoints = !road.completes(r), road.holds(r.ID), road.standsUnder(r, groups)
 		it.Done = !it.Never && road.isDone(r)
+		if rp, ok := road.replaced[r.ID]; ok {
+			it.Replaced = &rp
+		}
 		d.Items = append(d.Items, it)
 	}
 	return d, fillWas(x, d)

@@ -114,7 +114,7 @@ func (c *call) printShow(it *engine.Item, keep keySet) {
 	switch {
 	case !keep.has("parent", "parent_item"):
 	case it.ParentItem != nil:
-		c.printf("parent:   %s\n", engine.Cols(c.ref(it.ParentItem.ID), c.num(it.ParentItem.Number), it.ParentItem.Title))
+		c.printf("parent:   %s\n", engine.Cols(c.ref(it.ParentItem.ID), c.num(it.ParentItem.Number), it.ParentItem.Title, c.replacedNote(it.ParentItem.Replaced)))
 	case it.Parent != "":
 		c.printf("parent:   %s\n", engine.Cols(c.ref(it.Parent), "(missing)"))
 	}
@@ -131,7 +131,7 @@ func (c *call) printShow(it *engine.Item, keep keySet) {
 func (c *call) printRelations(it *engine.Item, keep keySet) {
 	if keep.has("children") {
 		printSection(c, "children:", it.Children, func(r engine.Ref) string {
-			return engine.Cols(c.ref(r.ID), c.num(r.Number), orDash(r.Status), r.Title)
+			return engine.Cols(c.ref(r.ID), c.num(r.Number), orDash(r.Status), r.Title, c.replacedNote(r.Replaced))
 		})
 	}
 	if keep.has("links") {
@@ -144,7 +144,7 @@ func (c *call) printRelations(it *engine.Item, keep keySet) {
 	}
 	if keep.has("referred_by") {
 		printSection(c, "referred by:", it.ReferredBy, func(r engine.Ref) string {
-			return engine.Cols(c.ref(r.ID), c.num(r.Number), r.Title)
+			return engine.Cols(c.ref(r.ID), c.num(r.Number), r.Title, c.replacedNote(r.Replaced))
 		})
 	}
 }

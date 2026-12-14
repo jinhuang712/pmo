@@ -27,15 +27,45 @@ var headingMatches = []func(a, b store.Heading) bool{
 // alignHeadings pairs the headings of an item before a write with those after it, as a diff pairs lines, so that two
 // equal headings are told apart by their order and an edit of one changes none of the others. It pairs, in order,
 // those with the same text and the same text under it; between two such pairs, those with the same text; and between
-// those, when as many are left on each side, the ones left by place, as headings an edit changed. It gives for each
-// heading before the place of its heading after, or -1 for one that is gone.
+// those, when as many are left on each side, the ones left by place, as headings an edit changed. Last it pairs those
+// still left with the same text and the same text under it wherever they stand, as headings an edit moved past others.
+// It gives for each heading before the place of its heading after, or -1 for one that is gone.
 func alignHeadings(was, now []store.Heading) []int {
 	out := make([]int, len(was))
 	for i := range out {
 		out[i] = -1
 	}
 	alignment{was: was, now: now, out: out}.pair(stretch{0, len(was), 0, len(now)}, 0)
+	pairMoved(was, now, out)
 	return out
+}
+
+// pairMoved pairs, in order, each heading before a write that is not paired yet with the first heading after it that
+// is not paired either and has the same text and the same text under it.
+func pairMoved(was, now []store.Heading, out []int) {
+	taken := make([]bool, len(now))
+	for _, j := range out {
+		if j >= 0 {
+			taken[j] = true
+		}
+	}
+	for i, j := range out {
+		if j < 0 {
+			out[i] = firstFree(now, taken, was[i])
+		}
+	}
+}
+
+// firstFree is the place of the first heading in now that is not taken and has the same text and the same text under
+// it as h, which it takes, or -1.
+func firstFree(now []store.Heading, taken []bool, h store.Heading) int {
+	for k, g := range now {
+		if !taken[k] && headingMatches[0](h, g) {
+			taken[k] = true
+			return k
+		}
+	}
+	return -1
 }
 
 // alignment is what pair works on: the headings on each side, and the pairs found so far.

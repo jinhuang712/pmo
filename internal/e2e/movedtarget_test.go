@@ -219,3 +219,20 @@ func TestEqualHeadingsWithEqualTextAreToldApartByOrder(t *testing.T) {
 		t.Errorf("after a heading changed and moved past the others:\n%s", home)
 	}
 }
+
+// An edit that swaps two equal headings, with the text under each kept, keeps each link on its own heading.
+func TestAnEditThatSwapsEqualHeadingsKeepsEachLink(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("add", "doc", "Guide", "--id", "guide", "--path", "Guide.md")
+	p.pmoIn("### Added\n\nBODY-ONE\n\n### Added\n\nBODY-TWO\n", "add", "section", "Log", "--id", "log", "--in", "guide", "--body", "-")
+	p.pmoOK("add", "doc", "Home", "--id", "home", "--path", "Home.md")
+	p.pmoIn("[one](Guide.md#added) [two](Guide.md#added-1)\n", "add", "section", "Links", "--id", "links", "--in", "home", "--body", "-")
+	r := p.pmo("edit", "log", "--old", "BODY-ONE\n\n### Added\n\nBODY-TWO", "--new", "BODY-TWO\n\n### Added\n\nBODY-ONE")
+	if r.code != 0 || strings.Contains(r.out, "lost link") {
+		t.Errorf("a swap of equal headings: exit %d\n%s", r.code, r.out)
+	}
+	if home := p.read("Home.md"); !strings.Contains(home, "[one](Guide.md#added-1) [two](Guide.md#added)") {
+		t.Errorf("after a swap of equal headings:\n%s", home)
+	}
+}

@@ -21,6 +21,8 @@ func TestAlignHeadingsPairsAsADiff(t *testing.T) {
 	}{
 		{"an equal heading put first", []store.Heading{title, same, same}, []store.Heading{title, zero, same, same}, []int{0, 2, 3}},
 		{"an equal heading put between", []store.Heading{title, same, same}, []store.Heading{title, same, zero, same}, []int{0, 1, 3}},
+		{"two swapped", []store.Heading{title, one, two}, []store.Heading{title, two, one}, []int{0, 2, 1}},
+		{"one of three equal removed", []store.Heading{title, same, same, same}, []store.Heading{title, same, same}, []int{0, 1, 2, -1}},
 		{"one moved and changed", []store.Heading{title, one, two}, []store.Heading{title, two, uno}, []int{0, -1, 1}},
 		{"one changed in place", []store.Heading{title, one, two}, []store.Heading{title, uno, two}, []int{0, 1, 2}},
 		{"one removed", []store.Heading{title, one, two}, []store.Heading{title, two}, []int{0, -1, 1}},

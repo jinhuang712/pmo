@@ -67,8 +67,9 @@ type ContextChain struct {
 	Cut   bool          `json:"cut,omitempty"`
 }
 
-// ContextCheck is an eval or a taskset that must pass, with its source: a must-pass link of the item, a taskset that
-// stands for its kind, or the checkpoint that owns the item, by its ID, whose check it is and has not passed.
+// ContextCheck is an eval or a taskset with its source: a must-pass link of the item, a taskset that stands for its
+// kind, an eval that checks it, one that it only watches, or the checkpoint that owns the item, by its ID, whose check
+// it is and has not passed.
 type ContextCheck struct {
 	ContextItem
 	Source string `json:"source"`
@@ -302,6 +303,9 @@ func (b contextBuilder) checks() []ContextCheck {
 	for _, g := range b.r.gates(b.id, AllGates) {
 		add(g, map[bool]string{true: "standing", false: "must-pass"}[g.Standing])
 	}
+	for _, e := range b.evidenceLinks() {
+		add(b.evidence(e[0]), e[1])
+	}
 	_, cps := b.r.owner(b.id)
 	for _, cp := range cps {
 		for _, g := range b.r.gates(cp, AllGates) {
@@ -311,6 +315,27 @@ func (b contextBuilder) checks() []ContextCheck {
 		}
 	}
 	return out
+}
+
+// evidenceLinks lists, by ID and source, the evals that check the item and those it watches.
+func (b contextBuilder) evidenceLinks() [][2]string {
+	var out [][2]string
+	for _, l := range b.links {
+		switch {
+		case l.Type == linkChecks && l.Dst == b.id:
+			out = append(out, [2]string{l.Src, "checks it"})
+		case l.Type == linkWatches && l.Src == b.id:
+			out = append(out, [2]string{l.Dst, "watched"})
+		}
+	}
+	return out
+}
+
+// evidence is an eval or a taskset that measures the item or that it watches, which gates nothing: passed by its own
+// result.
+func (b contextBuilder) evidence(id string) GateCheck {
+	row := b.r.byID[id]
+	return GateCheck{ID: id, Kind: row.Kind, Title: row.Title, Result: row.Result, Passed: b.r.isDone(row)}
 }
 
 // mentions names the items that the body of the item refers to, once each, in the order of the text.

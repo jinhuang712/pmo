@@ -132,7 +132,7 @@ func (c *call) ctxItem(it engine.ContextItem) string {
 // checkSource says why a check is in the context: the item's own link, a standing taskset, or a checkpoint that owns it.
 func (c *call) checkSource(src string) string {
 	switch src {
-	case "must-pass", "standing":
+	case "must-pass", "standing", "checks it", "watched":
 		return src
 	}
 	return "for " + c.named(src)

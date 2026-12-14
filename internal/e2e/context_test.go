@@ -9,7 +9,8 @@ import (
 // contextProject is the starting scenario of a first read: a task under a planned feature, with a local note, text
 // that names a decision and a rule, a question that blocks it, a decision that shapes its feature and that another
 // replaces, rules by its scope with a replacement, one rule for all work, a chain of blockers that loops back to it,
-// what it holds back, an eval it must pass and one its checkpoint must pass, and a second task with its title.
+// what it holds back, an eval it must pass, one that checks it, one it watches and one its checkpoint must pass, and a
+// second task with its title.
 func contextProject(t *testing.T) *project {
 	t.Helper()
 	p := newProject(t)
@@ -43,6 +44,10 @@ add eval Speed --id speed
 link write must-pass speed
 add eval "Whole check" --id whole
 link c1 must-pass whole
+add eval Coverage --id cover --result missed --proof "a run"
+link cover checks write
+add eval Latency --id latency
+link write watches latency
 `, "batch")
 	p.pmoInOK("Write the export file. It follows [[keep-files]] for now; see [[temp-files]].", "set", "write", "--body", "-")
 	return p
@@ -75,6 +80,8 @@ func TestTheFirstReadOfAnItemSaysWhatBindsIt(t *testing.T) {
     ship  task  ⬜ agreed  Ship it
   checks:
     speed  eval  Speed  must-pass  not passed
+    cover  eval  Coverage  checks it  not passed: missed
+    latency  eval  Latency  watched  not passed
     whole  eval  Whole check  for c1  not passed
   named in its text:
     keep-files  decision  Keep files on disk  replaced by keep-memory

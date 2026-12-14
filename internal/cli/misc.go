@@ -3,6 +3,8 @@ package cli
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 
 	"github.com/jinhuang712/pmo/internal/engine"
 )
@@ -16,11 +18,19 @@ func (c *call) version() error {
 	if err := c.need(pos, 0, 0, "no arguments"); err != nil {
 		return err
 	}
+	sf, found := c.engine().StoreForm()
+	if found {
+		sf.Path = c.shownPath(sf.Path)
+	}
 	if c.json {
-		return c.printJSON(map[string]any{
+		out := map[string]any{
 			"pmo": shownVersion(), "format": engine.FormatVersion, "formats": engine.FormatVersions(),
 			"packed": engine.PackedVersion,
-		})
+		}
+		if found {
+			out["store"] = sf
+		}
+		return c.printJSON(out)
 	}
 	c.printf("pmo %s  formats", shownVersion())
 	for _, v := range engine.FormatVersions() {
@@ -28,6 +38,20 @@ func (c *call) version() error {
 	}
 	c.printf("  packed %d\n", engine.PackedVersion)
 	return nil
+}
+
+// shownPath is a path as a person in the working folder names it, relative to it. The working folder is that of the
+// run, or that of the process when the run names none.
+func (c *call) shownPath(path string) string {
+	dir := c.env.Dir
+	if dir == "" {
+		dir, _ = os.Getwd()
+	}
+	rel, err := filepath.Rel(dir, path)
+	if err != nil {
+		return path
+	}
+	return rel
 }
 
 // mergeFile is the merge driver git calls: it writes the result to the second file.

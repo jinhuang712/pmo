@@ -20,6 +20,7 @@ const (
 	hintCapture
 	hintDecision
 	hintScreen
+	hintLinkFormat
 )
 
 const (
@@ -87,32 +88,36 @@ type hintContext struct {
 	readyCP        string
 	readyGates     []string
 	reopened       map[string]string
+	// upgrade says that the store's format holds no result on a link, and resultNeedsUpgrade names, for an item as
+	// the run named it, the tasksets the run made it pass whose result cannot be recorded until then.
+	upgrade            bool
+	resultNeedsUpgrade map[string][]string
+}
+
+// contextOf is what the hints of a run read from what it did.
+func contextOf(applied engine.Applied) hintContext {
+	return hintContext{
+		openCheckpoint:     applied.HasOpenCheckpoint,
+		unmetEvals:         applied.UnmetEvals,
+		unmetTasksets:      applied.UnmetTasksets,
+		readyCP:            applied.ReadyCheckpoint,
+		readyGates:         applied.ReadyCheckpointGates,
+		reopened:           applied.Reopened,
+		upgrade:            applied.Format > 0 && applied.Format < engine.FormatVersion,
+		resultNeedsUpgrade: applied.ResultNeedsUpgrade,
+	}
 }
 
 func (c *call) emitStepHint(ch engine.Change, res any, applied engine.Applied) {
-	ctx := hintContext{
-		openCheckpoint: applied.HasOpenCheckpoint,
-		unmetEvals:     applied.UnmetEvals,
-		unmetTasksets:  applied.UnmetTasksets,
-		readyCP:        applied.ReadyCheckpoint,
-		readyGates:     applied.ReadyCheckpointGates,
-		reopened:       applied.Reopened,
-	}
+	ctx := contextOf(applied)
 	if h, ok := stepHint(c.p, ch, res, ctx); ok {
 		c.emitHint(h.text)
 	}
 }
 
 func (c *call) emitBatchHints(steps []*step, applied engine.Applied) {
-	ctx := hintContext{
-		openCheckpoint: applied.HasOpenCheckpoint,
-		planned:        plannedIDsInBatch(steps, applied.Results),
-		unmetEvals:     applied.UnmetEvals,
-		unmetTasksets:  applied.UnmetTasksets,
-		readyCP:        applied.ReadyCheckpoint,
-		readyGates:     applied.ReadyCheckpointGates,
-		reopened:       applied.Reopened,
-	}
+	ctx := contextOf(applied)
+	ctx.planned = plannedIDsInBatch(steps, applied.Results)
 	var entries []hintEntry
 	for i, st := range steps {
 		if i >= len(applied.Results) {
@@ -163,9 +168,27 @@ func stepHint(p *engine.Preset, ch engine.Change, res any, ctx hintContext) (hin
 		return editStepHint(p, res)
 	case engine.Set:
 		return setStepHint(p, c, res, ctx)
+	case engine.Link:
+		return linkStepHint(c, ctx)
 	}
 	return hintEntry{}, false
 }
+
+// linkStepHint says, when a must-pass link to a taskset is made in a store whose format holds no result on a link,
+// that the result of the taskset can be recorded only after an upgrade, and what the upgrade asks of every clone.
+func linkStepHint(l engine.Link, ctx hintContext) (hintEntry, bool) {
+	ts := ctx.resultNeedsUpgrade[l.From]
+	if len(ts) == 0 {
+		return hintEntry{}, false
+	}
+	return hintEntry{
+		kind: hintLinkFormat,
+		text: fmt.Sprintf("the result of taskset %s is recorded on this link, and the format of this store holds none: %s", ts[0], upgradeStep),
+	}, true
+}
+
+// upgradeStep says how a store comes to hold a result on a link, and what that asks of every clone of the project.
+const upgradeStep = "pmo upgrade first, after which every clone needs a pmo that reads format 2, packed"
 
 func addStepHint(p *engine.Preset, res any, ctx hintContext) (hintEntry, bool) {
 	r, ok := res.(engine.Row)
@@ -322,7 +345,7 @@ func gateHint(id string, ctx hintContext, phase gatePhase) (hintEntry, bool) {
 	ts := ctx.unmetTasksets[id]
 	evals := ctx.unmetEvals[id]
 	if len(ts) > 0 {
-		return tasksetGateHint(id, ts, evals, phase), true
+		return tasksetGateHint(id, ts, evals, phase, ctx), true
 	}
 	if evals > 0 {
 		return evalGateHint(id, evals, phase), true
@@ -330,7 +353,7 @@ func gateHint(id string, ctx hintContext, phase gatePhase) (hintEntry, bool) {
 	return hintEntry{}, false
 }
 
-func tasksetGateHint(id string, ts []string, evals int, phase gatePhase) hintEntry {
+func tasksetGateHint(id string, ts []string, evals int, phase gatePhase, ctx hintContext) hintEntry {
 	extra := ""
 	if evals > 0 {
 		extra = fmt.Sprintf(" (+ %d unmet eval(s))", evals)
@@ -339,9 +362,16 @@ func tasksetGateHint(id string, ts []string, evals int, phase gatePhase) hintEnt
 	if phase == gateClaiming {
 		verb = "mark"
 	}
+	record := fmt.Sprintf("pmo link %s must-pass %s result=met", id, ts[0])
+	if ctx.upgrade {
+		return hintEntry{
+			kind: hintEvalGate,
+			text: fmt.Sprintf(`required taskset(s) not yet passed for %s%s: %s — run it; the format of this store holds no result on a link, so %s; then %s with %s`, id, extra, strings.Join(ts, ", "), upgradeStep, verb, record),
+		}
+	}
 	return hintEntry{
 		kind: hintEvalGate,
-		text: fmt.Sprintf(`required taskset(s) not yet passed for %s%s: %s — run and %s with pmo link %s must-pass %s result=met`, id, extra, strings.Join(ts, ", "), verb, id, ts[0]),
+		text: fmt.Sprintf(`required taskset(s) not yet passed for %s%s: %s — run and %s with %s`, id, extra, strings.Join(ts, ", "), verb, record),
 	}
 }
 

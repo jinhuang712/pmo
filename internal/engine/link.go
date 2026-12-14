@@ -41,7 +41,27 @@ func (l Link) guarded() bool   { return true }
 func (l Unlink) guarded() bool { return true }
 
 func (l Link) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
-	return s.e.linkOrUnlink(m, x, l, opLink)
+	out, err := s.e.linkOrUnlink(m, x, l, opLink)
+	if err == nil {
+		s.noteResultFormat(m, x, l)
+	}
+	return out, err
+}
+
+// noteResultFormat records a must-pass link to a taskset in a store whose format holds no result on a link, so that
+// the write can say that the store needs an upgrade before the result of the taskset can be recorded.
+func (s *session) noteResultFormat(m *store.Model, x *index.Index, l Link) {
+	if l.Type != "must-pass" || m.Version >= store.FormatVersion {
+		return
+	}
+	to, err := x.Resolve(l.To)
+	if err != nil || m.Items[to] == nil || m.Items[to].Kind != s.e.p.TasksetKind() {
+		return
+	}
+	if s.applied.ResultNeedsUpgrade == nil {
+		s.applied.ResultNeedsUpgrade = map[string][]string{}
+	}
+	s.applied.ResultNeedsUpgrade[l.From] = append(s.applied.ResultNeedsUpgrade[l.From], to)
 }
 
 func (l Unlink) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {

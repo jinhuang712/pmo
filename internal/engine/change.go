@@ -26,43 +26,6 @@ type Change interface {
 // outcome reads what a change made, once it is made.
 type outcome func(after *index.Index) (any, error)
 
-// Applied is what a run of changes did. Results holds one value for each change, of a type that its change names.
-// NewTags and RemovedPlanDocs are for a person to be told, and they are filled also when a change fails.
-type Applied struct {
-	Results []any
-	// NewTags are the tags that no item had before, each with the tags of the project that are close to it.
-	NewTags []NewTag
-	// RemovedPlanDocs are the docs of the plan that an older pmo wrote and that this write removed.
-	RemovedPlanDocs []string
-	// DocsLeft are the docs that this change would have written, left as a newer pmo wrote them.
-	DocsLeft []DocResult
-	// DocsKept are the docs that this change would have written where a file pmo did not write lies, which it left.
-	DocsKept []DocResult
-	// DocsForVersion are the docs that the run wrote again only because this pmo writes them otherwise than the older
-	// one that wrote them, and not for its changes.
-	DocsForVersion []DocResult
-	// HasOpenCheckpoint reports whether the resulting store has at least one open checkpoint.
-	HasOpenCheckpoint bool
-	// UnmetEvals maps item/checkpoint IDs transitioned to claimed/verified in this run to their unmet must-pass eval count.
-	UnmetEvals map[string]int
-	// UnmetTasksets maps item/checkpoint IDs transitioned to claimed/verified in this run to their unpassed taskset IDs.
-	UnmetTasksets map[string][]string
-	// ReadyCheckpoint names an open checkpoint whose delivered work is now 100% verified while required gates remain unpassed.
-	ReadyCheckpoint string
-	// ReadyCheckpointGates lists the unpassed eval/taskset IDs blocking ReadyCheckpoint.
-	ReadyCheckpointGates []string
-	// BrokenLinks are the links in bodies that the run broke: each to a file, a heading or an anchor that is not there.
-	BrokenLinks []BrokenLink
-	// LostLinks are the links in bodies whose heading the run removed, while another heading took its anchor: each
-	// still opens, on another heading.
-	LostLinks []BrokenLink
-	// KeptLinks are the links in bodies that the run wrote again, so that each reaches the file and the heading it
-	// reached before.
-	KeptLinks []KeptLink
-	// Reopened maps the items sent back from claimed or verified into an active open stage during this run to the status they left.
-	Reopened map[string]string
-}
-
 // NewTag is a tag that is new to the project, and the tags that stand close to it, so that a slip does not make a second tag.
 type NewTag struct {
 	Tag  string
@@ -386,6 +349,7 @@ func (s *session) applyMutation(storePath string, m *store.Model, mu mutation) (
 	if err := mu.fn(m, before); err != nil {
 		return nil, nil, err
 	}
+	s.applied.Format = m.Version
 	after, err := index.Build(m, e.p)
 	if err != nil {
 		return nil, nil, err

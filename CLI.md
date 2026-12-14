@@ -155,7 +155,7 @@ Two fields follow the status by themselves. An item that goes to a status beside
 
 The result of an `eval` judges one value against one target. So a new `value` drops the old `result` and the old `proof`, and a new `target` drops the old `result`, each unless the same command gives it anew.
 
-Prints `<id>  <status>  <title>`; `parent=` alone moves the item and prints the line of `move`. When transitioning an item or road stop to `claimed` or `verified` while explicit or standing `must-pass` tasksets or evals remain unpassed, verifying the last open item of a checkpoint whose gates remain unpassed, setting `halted` without a `note`, or sending a `claimed` or `verified` item back to an open status, `stderr` emits a one-line contextual `pmo: hint:`. When the same command gives no `note=` for the item that went back, the hint asks for the reason (`pmo set <id> note="<why>"`), so that the next session finds why the attempt failed; with one it reminds to verify again. The change is never refused for want of a note, and `pmo show` and `pmo inbox` show the note.
+Prints `<id>  <status>  <title>`; `parent=` alone moves the item and prints the line of `move`. When transitioning an item or road stop to `claimed` or `verified` while explicit or standing `must-pass` tasksets or evals remain unpassed, verifying the last open item of a checkpoint whose gates remain unpassed, setting `halted` without a `note`, or sending a `claimed` or `verified` item back to an open status, `stderr` emits a one-line contextual `pmo: hint:`. In a store of version 1 the hint for a taskset says first that a result on its link needs `pmo upgrade`, and what the upgrade asks of every clone, before the command that records the result. When the same command gives no `note=` for the item that went back, the hint asks for the reason (`pmo set <id> note="<why>"`), so that the next session finds why the attempt failed; with one it reminds to verify again. The change is never refused for want of a note, and `pmo show` and `pmo inbox` show the note.
 
 <a id="cli-pmo-edit-id-old-text-new-text"></a>
 ### ✅ `pmo edit <id> --old <text> --new <text>`
@@ -238,7 +238,7 @@ Prints `<id>  <checkpoint>  <title>` for each item.
 
 Adds or removes a relation. The type may be named from the other end, as `pmo show` prints it, and the ends then swap: `pmo link a shaped-by b` adds `b shapes a`. Adding one that exists, or removing one that does not, changes nothing and is not a failure. Removing a `delivers` link takes the item's place in the work of that checkpoint away with it.
 
-In a store of version 2, a `must-pass` link takes an optional fourth argument `result=met`, `result=missed`, or `result=` (to clear) so each linked work item or road stop records its own pass state on reusable tasksets or evals (transitioning to `verified` also snapshots `result=met` on satisfied explicit `must-pass` eval links automatically, and reopening clears it).
+In a store of version 2, a `must-pass` link takes an optional fourth argument `result=met`, `result=missed`, or `result=` (to clear) so each linked work item or road stop records its own pass state on reusable tasksets or evals (transitioning to `verified` also snapshots `result=met` on satisfied explicit `must-pass` eval links automatically, and reopening clears it). A store of version 1 holds no value on a link and refuses one with `link values require format 2; run pmo upgrade`; a `must-pass` link to a taskset made there says so at once, in a hint: `the result of taskset <id> is recorded on this link, and the format of this store holds none: pmo upgrade first, after which every clone needs a pmo that reads format 2, packed`.
 
 A `leads-to` link takes `trigger=<action>` in version 2. The action is one word, such as `open-menu`. A `covers` or `delivers` link takes `step=<rank>` in version 2. A rank uses digits and lowercase letters. An empty `trigger=` or `step=` clears the value.
 
@@ -897,7 +897,7 @@ Prints the version of pmo, every version of the format that it reads and writes,
 
 The version is the release alone only in a release: a program that the release built, or one that `go install` built from a tag. Any other build adds a plus and the first 12 characters of the commit it was built from, and `.modified` when the files had changed since that commit, such as `pmo 0.1.10+d0b2a4d1e2f3.modified  formats 1 2  packed 1`, since between two releases the version still names the last one, and two such builds can do different things. A build with no commit to name, such as one from a copy outside git, adds `+dev`.
 
-With `--json`, `format` is the newest version, `formats` lists them all and `packed` is the layout of the packed form.
+With `--json`, `format` is the newest version, `formats` lists them all and `packed` is the layout of the packed form; `store`, there only when a store is found, holds its `path` from the working folder, the version of its `format` and its `form`, `text` or `packed`, so the format a project uses is known before a command needs a newer one.
 
 ---
 

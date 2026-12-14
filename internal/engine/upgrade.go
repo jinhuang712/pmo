@@ -64,6 +64,26 @@ func (e *Engine) Upgrade() (Upgraded, error) {
 	return out, nil
 }
 
+// StoreForm is the format of a store: where it is, the version of its format, and its form, "text" or "packed".
+type StoreForm struct {
+	Path   string `json:"path"`
+	Format int    `json:"format"`
+	Form   string `json:"form"`
+}
+
+// StoreForm reads the format of the store, and is false when there is no store or it does not read.
+func (e *Engine) StoreForm() (StoreForm, bool) {
+	path, err := e.storePath()
+	if err != nil {
+		return StoreForm{}, false
+	}
+	m, err := store.Load(path)
+	if err != nil {
+		return StoreForm{}, false
+	}
+	return StoreForm{Path: path, Format: m.Version, Form: m.Form.String()}, true
+}
+
 // fileSize is the size of a file in bytes, or 0 when it cannot be read.
 func fileSize(path string) int64 {
 	st, err := os.Stat(path)

@@ -2,21 +2,16 @@
 // The choice is kept in the URL, so a page that is loaded again or sent to someone shows the same list.
 (function () {
   "use strict";
-  const { h, add, state, hashFor, byId, isOpen, isClosed, isAway, prio, stage, into, out, openFirst, icon, statusIcon, prioMark, classOf, typeIcon, ISSUE_CLASSES, place, choice, openOnly, P, t, tk } = PMO;
+  const { h, add, state, hashFor, byId, isOpen, isClosed, isAway, prio, stage, openFirst, icon, statusIcon, prioMark, classOf, typeIcon, ISSUE_CLASSES, place, choice, openOnly, P, t, tk } = PMO;
   // PICKED are the fields that filter: each value of theirs has a symbol. They stand in the order that a row has them in.
   const PICKED = ["priority", "type", "status"], GROUPS = ["tree"].concat(PICKED, ["checkpoint", "effort", "tag"]);
 
   /* ---- the fields of an item ---- */
   function capital(s) { return s && s[0].toUpperCase() + s.slice(1); }
   function noPrio() { return icon("p9", { title: t("priority.none", "no priority"), cls: "is-quiet" }); }
-  // The checkpoints that an item belongs to: those that deliver it, else those of the item it sits under, as list --checkpoint
-  // --subwork and list --unplanned read them. An item that two checkpoints deliver is in both groups, so that neither hides the other.
-  // An item that only blocks a checkpoint belongs to none, since blocking it schedules nothing.
-  function checkpointsOf(it, seen = new Set()) {
-    const mine = into(it, "delivers").filter((x) => x.kind === "checkpoint");
-    seen.add(it.id);
-    return mine.length || !byId[it.parent] || seen.has(it.parent) ? mine : checkpointsOf(byId[it.parent], seen);
-  }
+  // The checkpoints that an item belongs to, which pmo gives by the rule of list --checkpoint --subwork and list --unplanned: those
+  // that deliver it, else those of the item it sits under. An item that two checkpoints deliver is in both groups, so that neither hides the other.
+  function checkpointsOf(it) { return (it.checkpoints || []).map((id) => byId[id]).filter(Boolean); }
   function checkpoints(items) { return openFirst(Array.from(new Set(items.flatMap((it) => checkpointsOf(it))))).map((cp) => cp.id).concat([""]); }
   // The types in their order, and after them any that the page does not know, so that no item is left out.
   function typesOf(items) { return Array.from(new Set((items.some((it) => it.kind === "feature") ? P.classes : ISSUE_CLASSES).concat(items.map(classOf).filter(Boolean)))); }

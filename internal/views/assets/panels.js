@@ -124,9 +124,9 @@
   }
 
   /* ---- Issues: the open problems, by class and the worst first. A discussion waits for a person, so it leads. What is closed follows, and what is put away starts shut. ---- */
-  // An issue that blocks something says what, unless it stands under the checkpoint that it blocks.
+  // An issue that blocks something says what, unless the list stands it under the checkpoint that it blocks.
   function issueRow(it, said) {
-    const blocks = out(it, "blocks").filter((dst) => said !== "checkpoint" || dst.kind !== said).map((it2) => h("span", { class: "row-rel" }, h("span", null, t("rel.blocks", "blocks "), PMO.kindWord(it2), PMO.ticks(it2.title))));
+    const blocks = out(it, "blocks").filter((dst) => said !== "checkpoint" || !(it.checkpoints || []).includes(dst.id)).map((it2) => h("span", { class: "row-rel" }, h("span", null, t("rel.blocks", "blocks "), PMO.kindWord(it2), PMO.ticks(it2.title))));
     return row(it, { note: it.summary, meta: blocks, said });
   }
   function issuesSaid(open) {

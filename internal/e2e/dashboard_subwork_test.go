@@ -31,17 +31,7 @@ plan own --in c3
 link c2 delivers ff
 `, "batch")
 	p.pmoOK("dashboard")
-	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "panel=tasks&group=checkpoint")
-	body, _, _ := strings.Cut(dom, `<script id="pmo-data"`)
-	groups := map[string]string{}
-	for _, part := range strings.Split(body, `<h2 class="head place">`)[1:] {
-		head, rows, _ := strings.Cut(part, "</h2>") // a checkpoint's head ends "checkpoint: <title>", and the last is "No checkpoint"
-		head = tags.ReplaceAllString(head, "")
-		if _, title, ok := strings.Cut(head, "checkpoint: "); ok {
-			head = title
-		}
-		groups[head] = rows
-	}
+	groups := checkpointGroups(t, filepath.Join(p.dir, "pmo.html"), "panel=tasks&group=checkpoint")
 	for title, want := range map[string][]string{"First stop": {"tt"}, "Second stop": {"tt"}, "Third stop": {"own"}, "No checkpoint": {"bk", "ub"}} {
 		for _, id := range []string{"tt", "own", "bk", "ub"} {
 			has := strings.Contains(groups[title], `data-id="`+id+`"`)
@@ -56,6 +46,23 @@ link c2 delivers ff
 }
 
 var tags = regexp.MustCompile(`<[^>]*>`)
+
+// checkpointGroups reads the groups of a panel grouped by checkpoint: the rows of each, by the title of its checkpoint,
+// or by "No checkpoint".
+func checkpointGroups(t *testing.T, page, hash string) map[string]string {
+	t.Helper()
+	body, _, _ := strings.Cut(dumpDOM(t, page, hash), `<script id="pmo-data"`)
+	groups := map[string]string{}
+	for _, part := range strings.Split(body, `<h2 class="head place">`)[1:] {
+		head, rows, _ := strings.Cut(part, "</h2>") // a checkpoint's head ends "checkpoint: <title>", and the last is "No checkpoint"
+		head = tags.ReplaceAllString(head, "")
+		if _, title, ok := strings.Cut(head, "checkpoint: "); ok {
+			head = title
+		}
+		groups[head] = rows
+	}
+	return groups
+}
 
 // The road of the dashboard counts the work of a checkpoint as the CLI does: a decision that it delivers is a
 // reference and no work, an eval that it delivers is done when its result passes, and a blocker holds it back only
@@ -77,6 +84,8 @@ link c1 delivers dec
 link c1 delivers ev
 link dec blocks c1
 link sz blocks c1
+add checkpoint "Second stop" --id c2 --status agreed
+link dec blocks c2
 `, "batch")
 	if got := p.pmoOK("summary"); !strings.Contains(got, "2 of 3 delivered items verified") {
 		t.Fatalf("the CLI counts otherwise than the test expects:\n%s", got)
@@ -90,6 +99,19 @@ link sz blocks c1
 	blockers := blockersOf(body)
 	if !strings.HasPrefix(blockers, "<span>1 blocker</span>") || !strings.Contains(blockers, `data-id="sz"`) || strings.Contains(blockers, `data-id="dec"`) {
 		t.Errorf("the blockers of the checkpoint are not the unmet eval alone:\n%s", blockers)
+	}
+	// the decision is no work, yet it stands on the trunk of the checkpoint, as list --checkpoint names it
+	if !regexp.MustCompile(`<a class="row on-trunk"[^>]*data-id="dec"`).MatchString(body) {
+		t.Error("the road does not list the decision that the first stop delivers")
+	}
+	// the inspector marks blocked-by as a halt where a blocker holds: the unmet eval does, the decision alone does not
+	halted := regexp.MustCompile(`<dt class="ties-name st-halted">blocked by`)
+	if !halted.MatchString(body) {
+		t.Error("the inspector does not mark the unmet eval that blocks the first stop")
+	}
+	second, _, _ := strings.Cut(dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "panel=road&id=c2"), `<script id="pmo-data"`)
+	if !strings.Contains(second, `<dt class="ties-name">blocked by`) || halted.MatchString(second) {
+		t.Error("the inspector marks a decision that blocks the second stop as a halt, or names no blocked by")
 	}
 }
 
@@ -106,4 +128,63 @@ func blockersOf(body string) string {
 	}
 	block, _, _ := strings.Cut(body[at[0]:], `</div>`)
 	return block
+}
+
+// A group of features is no work on its own: list --unplanned and --subwork leave it out, so on the page it stands only
+// under the checkpoints that deliver it, and a group under planned work does not take the checkpoint of that work.
+func TestTheDashboardPutsAGroupOfFeaturesUnderItsOwnCheckpointsAlone(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint "First" --id c1
+add checkpoint "Second" --id c2
+add feature "Loose group" --id lg --status agreed
+add feature "Planned part" --id lp --in lg --status agreed
+add feature "Planned top" --id pt --status agreed
+add feature "Group under it" --id gu --in pt --status agreed
+add feature "Part planned first" --id gp --in gu --status agreed
+plan lp gp --in c1
+plan pt --in c2
+`, "batch")
+	p.pmoOK("dashboard")
+	groups := checkpointGroups(t, filepath.Join(p.dir, "pmo.html"), "panel=features&group=checkpoint")
+	for title, want := range map[string][]string{"First": {"lp", "gp"}, "Second": {"pt"}, "No checkpoint": {"lg", "gu"}} {
+		for _, id := range []string{"lp", "gp", "pt", "lg", "gu"} {
+			if has := strings.Contains(groups[title], `data-id="`+id+`"`); has != slices.Contains(want, id) {
+				t.Errorf("group %s: %s is there: %v, want %v", title, id, has, !has)
+			}
+		}
+	}
+}
+
+// An issue that blocks a checkpoint says so in its row, unless the list, grouped by checkpoint, stands it under that
+// checkpoint: a blocker outside the plan stands under none and still says what it blocks.
+func TestAnIssueSaysWhatItBlocksUnlessItStandsUnderIt(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint "First" --id c1
+add checkpoint "Second" --id c2
+add issue "Planned blocker" --id pb --class todo
+add issue "Blocker outside the plan" --id bo --class todo
+plan pb --in c1
+link pb blocks c1
+link pb blocks c2
+link bo blocks c1
+`, "batch")
+	p.pmoOK("dashboard")
+	groups := checkpointGroups(t, filepath.Join(p.dir, "pmo.html"), "panel=issues&group=checkpoint")
+	said := func(group, id string) string {
+		_, row, _ := strings.Cut(groups[group], `data-id="`+id+`"`)
+		row, _, _ = strings.Cut(row, "</a>")
+		return tags.ReplaceAllString(row, " ")
+	}
+	if got := said("No checkpoint", "bo"); !strings.Contains(got, "First") {
+		t.Errorf("the blocker outside the plan does not say what it blocks: %s", got)
+	}
+	if got := said("First", "pb"); !strings.Contains(got, "Second") || strings.Contains(got, "First") {
+		t.Errorf("the planned blocker should name the second checkpoint alone: %s", got)
+	}
 }

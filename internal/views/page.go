@@ -95,21 +95,24 @@ type pageItem struct {
 	// Never says that pmo never knows the item done, such as a decision, so a link that asks for it to be done is a
 	// reference. Done says that an item that completes is done: an eval whose result passes, any other at the done
 	// status. Holds says that the item holds back what it blocks. The page reads them as the CLI does.
-	Never  bool       `json:"never,omitempty"`
-	Done   bool       `json:"done,omitempty"`
-	Holds  bool       `json:"holds,omitempty"`
-	Tags   []string   `json:"tags"`
-	Scopes []string   `json:"scopes,omitempty"`
-	On     []string   `json:"on,omitempty"`
-	Parent string     `json:"parent"`
-	Module string     `json:"module"`
-	Number string     `json:"number"`
-	Path   string     `json:"path"`
-	Body   string     `json:"body"`
-	Links  []pageEdge `json:"links"`
-	Was    []string   `json:"was"`
-	Files  []pageFile `json:"files"`
-	Time   *pageTime  `json:"time,omitempty"`
+	Never bool `json:"never,omitempty"`
+	Done  bool `json:"done,omitempty"`
+	Holds bool `json:"holds,omitempty"`
+	// Checkpoints are those that the item stands under when the page groups by checkpoint, by the rule of
+	// list --checkpoint --subwork and list --unplanned, so that the page and the CLI cannot read it apart.
+	Checkpoints []string   `json:"checkpoints,omitempty"`
+	Tags        []string   `json:"tags"`
+	Scopes      []string   `json:"scopes,omitempty"`
+	On          []string   `json:"on,omitempty"`
+	Parent      string     `json:"parent"`
+	Module      string     `json:"module"`
+	Number      string     `json:"number"`
+	Path        string     `json:"path"`
+	Body        string     `json:"body"`
+	Links       []pageEdge `json:"links"`
+	Was         []string   `json:"was"`
+	Files       []pageFile `json:"files"`
+	Time        *pageTime  `json:"time,omitempty"`
 	// The pictures in the body: the path of each one, by the address the body has for it.
 	Pictures map[string]string `json:"pictures,omitempty"`
 }
@@ -204,6 +207,7 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 	edges, seq := road.pageEdges(links), road.stepsOf(rows)
 	album, folders := &album{dir: in.Dir, shown: map[string]string{}}, foldersOf(rows, render.Places(x, p, rows))
 	d.Pictures = album.shown
+	groups := road.featureGroupIDs(rows)
 	for _, r := range rows {
 		it := pageItem{
 			ID: r.ID, Kind: r.Kind, Title: r.Title, Summary: r.Summary, Status: r.Status, From: r.From, Proof: r.Proof, Note: r.Note, Priority: r.Priority,
@@ -214,7 +218,7 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 		if r.Kind == p.CheckpointKind() {
 			it.Phase, it.Seq = road.phase(r), seq[r.ID]
 		}
-		it.Never, it.Holds = !road.completes(r), road.holds(r.ID)
+		it.Never, it.Holds, it.Checkpoints = !road.completes(r), road.holds(r.ID), road.standsUnder(r, groups)
 		it.Done = !it.Never && road.isDone(r)
 		d.Items = append(d.Items, it)
 	}

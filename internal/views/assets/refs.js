@@ -63,9 +63,10 @@
       { name: "mentions", items: mentions(it) },
       { name: "mentioned-in", items: mentionedBy(it), quote: (o) => said(o, it) }]).toSorted((a, b) => first(a) - first(b));
   }
-  // An open blocker is the one relation that stops work, so its name wears the colour of a halt.
+  // A blocker that holds the item back is the one relation that stops work, so its name wears the colour of a halt. pmo says
+  // which hold, as the CLI reads them: an eval whose result does not pass does, and a decision or a design rule never does.
   function group(r) {
-    const stops = r.name === "blocked-by" && r.items.some(isOpen);
+    const stops = r.name === "blocked-by" && r.items.some((x) => x.holds);
     return [h("dt", { class: "ties-name" + (stops ? " st-halted" : "") }, tk("link", r.name, r.name.replaceAll("-", " ")), r.items.length > 1 ? h("span", { class: "ties-count", text: r.items.length }) : null),
       h("dd", { class: "ties-items" }, openFirst(r.items).map((x) => refRow(x, r)))];
   }

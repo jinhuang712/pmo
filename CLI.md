@@ -549,8 +549,8 @@ The page draws these, and a picture in an `img` is held in the page like any oth
 - The roadmap opens with a line of the road as a map: a square with its number for each checkpoint, each as wide as the next, and a milestone with its name.
 - A long line scrolls, a stop that its edge would cut is hidden whole, and a cue at that end counts the stops out of sight.
 - Under it stands a tree on one trunk: every open checkpoint shows its work, a row each, and a reached one is folded until it is opened.
-- A checkpoint counts its work as `pmo summary` and `pmo tree` do: an item that is never done, such as a decision, is a reference and no work, and an eval is done when its result passes.
-- What blocks a checkpoint and what is halted stand in a block whose name is red. A blocker stands there while it holds the checkpoint back as the CLI reads it: an eval whose result does not pass does, and a decision or a design rule never does.
+- A checkpoint counts its work as `pmo summary` and `pmo tree` do: an item that is never done, such as a decision, is a reference and no work, and an eval is done when its result passes. Every item that it delivers still stands on its trunk, as `pmo list --checkpoint` names it.
+- What blocks a checkpoint and what is halted stand in a block whose name is red. A blocker stands there while it holds the checkpoint back as the CLI reads it: an eval whose result does not pass does, and a decision or a design rule never does. The references of an item mark `blocked by` as a halt by the same rule.
 
 **Goals and gates.**
 
@@ -560,7 +560,7 @@ The page draws these, and a picture in an `img` is held in the page like any oth
 **Features, tasks and issues.**
 
 - They open with a bar and its numbers: how many items there are of each priority, type and status. A press on a number filters by it, and the other numbers follow. The priority and the type count what is open.
-- A button for each field groups the items: priority, type, status, checkpoint, effort and tag, as far as the items of the panel differ in them. An item stands under the checkpoints that deliver it, else under those of the item it sits under, as `pmo list --checkpoint <id> --subwork` and `pmo list --unplanned` read them, and an item that two checkpoints deliver stands under each. An item that only blocks a checkpoint stands under none, since blocking it schedules nothing.
+- A button for each field groups the items: priority, type, status, checkpoint, effort and tag, as far as the items of the panel differ in them. An item stands under the checkpoints that deliver it, else under those of the item it sits under, as `pmo list --checkpoint <id> --subwork` and `pmo list --unplanned` read them, and an item that two checkpoints deliver stands under each. An item that only blocks a checkpoint stands under none, since blocking it schedules nothing, and its row says what it blocks. A group of features, which is no work on its own and which `pmo list --unplanned` and `--subwork` leave out, stands only under the checkpoints that deliver it. pmo gives the page the checkpoints of each item, so the page and the CLI read them by one rule.
 - A short menu sorts them by priority, status, effort, last change or title.
 - A list and a board both follow, the matrix follows the filter only, and the address of the page keeps the choice.
 - At first the features stand in their tree, the tasks by checkpoint and the issues by class, with the discussions first.

@@ -33,6 +33,17 @@ func (r *road) schedulable(row index.Row, groups map[string]bool) bool {
 	return slices.Contains(r.p.WorkKinds(), row.Kind) && !groups[row.ID]
 }
 
+// standsUnder gives the checkpoints that an item stands under: those that own it by the rule of SubworkOf and of the
+// unplanned. A group of features is no work on its own, and list --unplanned and --subwork leave it out, so it stands
+// only under the checkpoints that deliver it.
+func (r *road) standsUnder(row index.Row, groups map[string]bool) []string {
+	if groups[row.ID] {
+		return r.in[row.ID]
+	}
+	_, cps := r.owner(row.ID)
+	return cps
+}
+
 // SubworkOf gives the subwork of a checkpoint: each schedulable item, not put away, that the checkpoint covers through
 // an item above it that it delivers, and that no checkpoint delivers itself. It is keyed by the delivered item the
 // subwork comes through, in tree order under each.

@@ -156,8 +156,10 @@
     if (cp === here) { return "stop is-here"; }
     return isClosed(cp.status) ? "stop is-reached" : "stop";
   }
+  // Every item that the checkpoint delivers stands on its trunk, as list --checkpoint names it, a decision among them,
+  // though only what progress counts is its work.
   function blocks(cp) {
-    const { fs } = progress(cp), gone = out(cp, "delivers").filter(isAway);
+    const fs = out(cp, "delivers").filter((f) => !isAway(f)), gone = out(cp, "delivers").filter(isAway);
     const rows = (items) => items.map((it) => row(it, { kind: true })), look = (one, many, stops) => ({ cls: "head-block" + (stops ? " st-halted" : ""), box: true, one, many });
     const still = (s) => fs.filter((f) => f.status === s), moving = fs.filter((f) => f.status !== "on-hold" && f.status !== "halted");
     const rank = (f) => ["feature", "issue", "bug", "task"].indexOf(f.kind), work = inOrder(moving.toSorted((a, b) => rank(a) - rank(b)));

@@ -451,8 +451,9 @@ The owner set this on 2026-12-14: pmo never adds a command, a view or a flag of 
 
 A derived fact is defined once and reaches every read, text and JSON alike ([Derive answers from shared project facts](#shared-meaning-across-views)). A new question first tries the combinations that exist; when one cannot be expressed, the missing general piece is added, never a shortcut for that question. A summary and a check are not questions of this kind: one is the entry to a project, the other a list of what is wrong.
 
-**Relates** (1):
+**Relates** (2):
 
 - 💭 Tree JSON with --select cuts only the top items
+- 💭 show --select names no derived fact
 
 <!-- pmo-doc: 0.1.17 -->

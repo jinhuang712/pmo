@@ -308,6 +308,7 @@
       PMO.add(root, storyStrip(it));
     }
     PMO.add(root, gateNavigation(it));
+    PMO.add(root, PMO.waitGraph(it));
     root.appendChild(facts(it));
     if (it.body) {
       root.appendChild(h("div", { class: "prose" }, PMO.markdown(it)));

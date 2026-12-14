@@ -103,18 +103,21 @@ type pageItem struct {
 	Checkpoints []string `json:"checkpoints,omitempty"`
 	// Replaced says what replaced a decision or a design rule, and which guidance is current now, as the CLI says it.
 	Replaced *index.Replaced `json:"replaced,omitempty"`
-	Tags     []string        `json:"tags"`
-	Scopes   []string        `json:"scopes,omitempty"`
-	On       []string        `json:"on,omitempty"`
-	Parent   string          `json:"parent"`
-	Module   string          `json:"module"`
-	Number   string          `json:"number"`
-	Path     string          `json:"path"`
-	Body     string          `json:"body"`
-	Links    []pageEdge      `json:"links"`
-	Was      []string        `json:"was"`
-	Files    []pageFile      `json:"files"`
-	Time     *pageTime       `json:"time,omitempty"`
+	// Waits is, for an open checkpoint, milestone or release that waits for something open, the graph of its open
+	// prerequisites, as PrereqGraph says.
+	Waits  *PrereqGraph `json:"waits,omitempty"`
+	Tags   []string     `json:"tags"`
+	Scopes []string     `json:"scopes,omitempty"`
+	On     []string     `json:"on,omitempty"`
+	Parent string       `json:"parent"`
+	Module string       `json:"module"`
+	Number string       `json:"number"`
+	Path   string       `json:"path"`
+	Body   string       `json:"body"`
+	Links  []pageEdge   `json:"links"`
+	Was    []string     `json:"was"`
+	Files  []pageFile   `json:"files"`
+	Time   *pageTime    `json:"time,omitempty"`
 	// The pictures in the body: the path of each one, by the address the body has for it.
 	Pictures map[string]string `json:"pictures,omitempty"`
 }
@@ -226,6 +229,9 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 			it.Replaced = &rp
 		}
 		d.Items = append(d.Items, it)
+	}
+	if err := fillWaits(x, p, rows, d); err != nil {
+		return nil, err
 	}
 	return d, fillWas(x, d)
 }

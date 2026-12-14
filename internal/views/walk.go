@@ -139,12 +139,12 @@ func (rs Relations) step(front, rels []string, seen map[string]bool) []string {
 // (Shared), closes a loop back to an item above it (Loop), or has more along the relations past the depth (Cut). A
 // branch that is shared or closes a loop has no children of its own.
 type Branch struct {
-	ID       string
-	Rel      string
-	Shared   bool
-	Loop     bool
-	Cut      bool
-	Children []*Branch
+	ID       string    `json:"id"`
+	Rel      string    `json:"via,omitempty"`
+	Shared   bool      `json:"shared,omitempty"`
+	Loop     bool      `json:"loop,omitempty"`
+	Cut      bool      `json:"cut,omitempty"`
+	Children []*Branch `json:"children,omitempty"`
 }
 
 // Forest draws the walk along the relations through the kept items, which come in the order of the tree. With

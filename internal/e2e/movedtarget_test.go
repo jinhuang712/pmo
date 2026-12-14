@@ -1,0 +1,104 @@
+package e2e
+
+import (
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+// sameNameProject has notes.md in old/ and in new/, with different content, and a doc in old/ whose section links to
+// notes.md: the link reaches the notes in old/.
+func sameNameProject(t *testing.T) *project {
+	t.Helper()
+	p := newProject(t)
+	for _, dir := range []string{"old", "new"} {
+		if err := os.MkdirAll(filepath.Join(p.dir, dir), 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p.write("old/notes.md", "THE NOTES OF OLD\n")
+	p.write("new/notes.md", "UNRELATED NOTES OF NEW\n")
+	p.pmoInOK(`
+add doc "Manual" --id manual --path old/Manual.md
+add doc "Guide" --id guide --path new/Guide.md
+`, "batch")
+	p.pmoIn("See [details](notes.md).\n", "add", "section", "Intro", "--id", "intro", "--in", "manual", "--body", "-")
+	return p
+}
+
+// detailsLink is the link of the section of sameNameProject, as a generated doc writes it.
+var detailsLink = regexp.MustCompile(`\[details\]\(([^)#]+)\)`)
+
+// linkedContent opens the file that the details link reaches in a generated doc, by the path written in the doc alone,
+// as a reader of the doc would.
+func (p *project) linkedContent(doc string) string {
+	p.t.Helper()
+	m := detailsLink.FindStringSubmatch(p.read(doc))
+	if m == nil {
+		p.t.Fatalf("%s has no details link:\n%s", doc, p.read(doc))
+	}
+	return p.read(path.Join(path.Dir(doc), m[1]))
+}
+
+// A doc that moves to a folder that holds another file of the same name keeps its link on the file it reached: the
+// link is written again and the write says so, though the old address would still open a file.
+func TestAMovedDocKeepsItsLinkOffAFileOfTheSameName(t *testing.T) {
+	t.Parallel()
+	p := sameNameProject(t)
+	r := p.pmo("set", "manual", "path=new/Manual.md")
+	if want := "kept link in intro: notes.md is now ../old/notes.md\n"; r.code != 0 || !strings.HasSuffix(r.out, want) {
+		t.Errorf("set path: exit %d\n%s\nwant it to end with %q", r.code, r.out, want)
+	}
+	if got := p.linkedContent("new/Manual.md"); got != "THE NOTES OF OLD\n" {
+		t.Errorf("the link opens %q", got)
+	}
+	if r := p.pmo("check"); r.code != 0 || r.err != "" {
+		t.Errorf("check after the move: %+v", r)
+	}
+	p.pmoOK("render")
+	if got := p.linkedContent("new/Manual.md"); got != "THE NOTES OF OLD\n" {
+		t.Errorf("a second render changed the link: %q", got)
+	}
+}
+
+// A section moved into a doc in a folder with another file of the same name keeps its link on the file it reached.
+func TestAMovedSectionKeepsItsLinkOffAFileOfTheSameName(t *testing.T) {
+	t.Parallel()
+	p := sameNameProject(t)
+	r := p.pmo("move", "intro", "--in", "guide")
+	if want := "kept link in intro: notes.md is now ../old/notes.md\n"; r.code != 0 || !strings.HasSuffix(r.out, want) {
+		t.Errorf("move: exit %d\n%s\nwant it to end with %q", r.code, r.out, want)
+	}
+	if got := p.linkedContent("new/Guide.md"); got != "THE NOTES OF OLD\n" {
+		t.Errorf("the link opens %q", got)
+	}
+}
+
+// A link written on purpose to the other file stays as written: a later write that moves nothing leaves it, and a
+// move of the doc keeps it on the file it reaches, as any link.
+func TestADeliberateRetargetStays(t *testing.T) {
+	t.Parallel()
+	p := sameNameProject(t)
+	p.pmoOK("set", "manual", "path=new/Manual.md")
+	p.pmoOK("edit", "intro", "--old", "../old/notes.md", "--new", "notes.md")
+	if got := p.linkedContent("new/Manual.md"); got != "UNRELATED NOTES OF NEW\n" {
+		t.Fatalf("the retarget opens %q", got)
+	}
+	r := p.pmo("set", "manual", "title=Handbook")
+	if r.code != 0 || strings.Contains(r.out, "kept link") {
+		t.Errorf("a write that moves nothing touched the link: %+v", r)
+	}
+	if got := p.linkedContent("new/Manual.md"); got != "UNRELATED NOTES OF NEW\n" {
+		t.Errorf("the retarget was undone: %q", got)
+	}
+	r = p.pmo("set", "manual", "path=old/Manual.md")
+	if want := "kept link in intro: notes.md is now ../new/notes.md\n"; r.code != 0 || !strings.HasSuffix(r.out, want) {
+		t.Errorf("move back: exit %d\n%s\nwant it to end with %q", r.code, r.out, want)
+	}
+	if got := p.linkedContent("old/Manual.md"); got != "UNRELATED NOTES OF NEW\n" {
+		t.Errorf("after the move back the link opens %q", got)
+	}
+}

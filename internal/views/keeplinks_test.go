@@ -52,7 +52,11 @@ func TestKeepLinksWritesAgainOnlyTheLinksThatStillReachSomething(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	bodies, kept, err := KeepLinks(w, broken)
+	moved, err := MovedBodies(w)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bodies, kept, err := KeepLinks(w, broken, moved)
 	if err != nil {
 		t.Fatal(err)
 	}

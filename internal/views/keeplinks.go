@@ -8,6 +8,7 @@ import (
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
+	"github.com/jinhuang712/pmo/internal/render"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
@@ -20,13 +21,18 @@ type KeptLink struct {
 }
 
 // KeepLinks writes again the links of the bodies that a write broke and that still have somewhere to go: a file that is
-// still there, a doc that pmo writes at another path, a heading whose item is written in another doc. It gives the
-// bodies it changed, by ID, and the links it kept. A link to what is gone is left as it is written. wrote are the
-// docs that pmo wrote before the write.
-func KeepLinks(w Write, broken []BrokenLink) (map[string]string, []KeptLink, error) {
+// still there, a doc that pmo writes at another path, a heading whose item is written in another doc. It does the same
+// for a link of a body that the write moved to another folder, when the link is whole but reaches something else now,
+// such as another file of the same name. It gives the bodies it changed, by ID, and the links it kept. A link to what
+// is gone is left as it is written. wrote are the docs that pmo wrote before the write.
+func KeepLinks(w Write, broken []BrokenLink, moved []string) (map[string]string, []KeptLink, error) {
 	k, err := newKeeper(w)
 	if err != nil {
 		return nil, nil, err
+	}
+	for _, id := range moved {
+		k.moved[id] = true
+		broken = append(broken, BrokenLink{ID: id})
 	}
 	bodies := map[string]string{}
 	var kept []KeptLink
@@ -58,6 +64,30 @@ type keeper struct {
 	bf, af files
 	// paths is the path of each doc that pmo writes after the write.
 	paths map[docKey]string
+	// moved holds the items whose body the write moved to another folder: their whole links are checked too.
+	moved map[string]bool
+}
+
+// MovedBodies lists the items with a body whose folder a write changed, as a doc that moves or a section put in a doc
+// elsewhere: a relative link of such a body may now reach another file than before, though it is not broken.
+func MovedBodies(w Write) ([]string, error) {
+	before, err := w.Before.List(index.Filter{})
+	if err != nil {
+		return nil, err
+	}
+	after, err := w.After.List(index.Filter{})
+	if err != nil {
+		return nil, err
+	}
+	was := foldersOf(before, render.Places(w.Before, w.Preset, before))
+	now := foldersOf(after, render.Places(w.After, w.Preset, after))
+	var out []string
+	for _, r := range after {
+		if folder, ok := was[r.ID]; ok && folder != now[r.ID] {
+			out = append(out, r.ID)
+		}
+	}
+	return out, nil
 }
 
 func newKeeper(w Write) (*keeper, error) {
@@ -69,7 +99,7 @@ func newKeeper(w Write) (*keeper, error) {
 	if err != nil {
 		return nil, err
 	}
-	k := &keeper{after: w.After, bf: bf.forWrite(nil), af: af.forWrite(w.Wrote), paths: map[docKey]string{}}
+	k := &keeper{after: w.After, bf: bf.forWrite(nil), af: af.forWrite(w.Wrote), paths: map[docKey]string{}, moved: map[string]bool{}}
 	for file, key := range af.keys {
 		k.paths[key] = file
 	}
@@ -105,7 +135,11 @@ func (k *keeper) keepBody(id string, formers []string) (string, []KeptLink) {
 // keep gives the address that a broken link of a body takes to reach what it reached before the write, if it can.
 func (k *keeper) keep(id string, formers []string, addr string) (string, bool) {
 	t, ok := store.ParseLinkTarget(addr)
-	if !ok || !k.af.broken(id, t) {
+	if !ok {
+		return "", false
+	}
+	broken := k.af.broken(id, t)
+	if !broken && !k.moved[id] {
 		return "", false
 	}
 	for _, from := range formers {
@@ -114,7 +148,7 @@ func (k *keeper) keep(id string, formers []string, addr string) (string, bool) {
 			continue
 		}
 		file, frag, ok := k.whereNow(r)
-		if !ok {
+		if !ok || (!broken && k.reaches(id, t, file, frag)) {
 			return "", false
 		}
 		now := k.address(id, file, frag, queryOf(addr))
@@ -122,6 +156,15 @@ func (k *keeper) keep(id string, formers []string, addr string) (string, bool) {
 		return now, now != addr && !k.af.broken(id, nt)
 	}
 	return "", false
+}
+
+// reaches reports whether a link of the body of an item reaches, after the write, the file and the fragment given.
+func (k *keeper) reaches(id string, t store.LinkTarget, file, frag string) bool {
+	to := k.af.places[id]
+	if t.Path != "" {
+		to = path.Join(k.af.folders[id], t.Path)
+	}
+	return to == file && strings.EqualFold(t.Fragment, frag)
 }
 
 // reached is what a link reached before a write: a file, the doc that pmo writes there if it does, and the item whose

@@ -9,15 +9,20 @@ import (
 	"github.com/jinhuang712/pmo/internal/views"
 )
 
-// keepLinks writes again the links in bodies that the change broke and that still have somewhere to go, and notes
-// those it kept and those it broke. It does its work only when the change broke a link, and gives the state after it.
+// keepLinks writes again the links in bodies that the change broke and that still have somewhere to go, and the links
+// of bodies it moved to another folder that reach something else now, and notes those it kept and those it broke. It
+// does its work only when the change broke a link or moved a body, and gives the state after it.
 func (s *session) keepLinks(m *store.Model, w views.Write) (*index.Index, error) {
 	broken, err := brokenBy(w)
 	s.applied.BrokenLinks = broken
-	if err != nil || len(broken) == 0 {
+	if err != nil {
 		return w.After, err
 	}
-	bodies, kept, err := views.KeepLinks(w, broken)
+	moved, err := views.MovedBodies(w)
+	if err != nil || len(broken)+len(moved) == 0 {
+		return w.After, err
+	}
+	bodies, kept, err := views.KeepLinks(w, broken, moved)
 	if err != nil || len(kept) == 0 {
 		return w.After, err
 	}

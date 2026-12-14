@@ -109,7 +109,7 @@ func (c *call) runList(q engine.ListRequest, ins []string, mode granularity, lim
 			return err
 		}
 	}
-	if err := c.noteNoWork(q); err != nil {
+	if err := c.noteNoWork(q, ins); err != nil {
 		return err
 	}
 	if mode != granCount {

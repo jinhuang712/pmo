@@ -44,33 +44,33 @@ func (r *road) standsUnder(row index.Row, groups map[string]bool) []string {
 	return cps
 }
 
-// NoWork counts the open items of the board that a list of road work leaves out, since they are no work of their
-// own: screens, which a checkpoint plans only by delivering them, and groups of features, whose parts are the work.
-type NoWork struct{ Screens, Groups int }
-
-// NoWorkOf counts what a list of road work leaves out. With a checkpoint, it counts what stands under the work that
-// the checkpoint delivers, which its subwork leaves out; without one, what no checkpoint delivers, which the
-// unplanned leave out. An item that a checkpoint delivers itself is that checkpoint's work, and is never left out.
-func NoWorkOf(x *index.Index, p *preset.Preset, checkpoint string) (NoWork, error) {
+// readRoad reads the items and the links of the store into a road, with the items and the groups of features.
+func readRoad(x *index.Index, p *preset.Preset) (*road, []index.Row, map[string]bool, error) {
 	rows, err := x.List(index.Filter{})
 	if err != nil {
-		return NoWork{}, err
+		return nil, nil, nil, err
 	}
 	links, err := x.Links()
 	if err != nil {
-		return NoWork{}, err
+		return nil, nil, nil, err
 	}
-	r := newRoad(p, rows, links)
-	groups := featureGroups(p, rows)
-	var out NoWork
+	return newRoad(p, rows, links), rows, featureGroups(p, rows), nil
+}
+
+// NoWorkOf finds the open items of the board that a list of road work leaves out, since they are no work of their own,
+// each marked true when it is a group of features, whose parts are the work, and false when it is of a kind that a
+// checkpoint plans only by delivering it, such as a screen. With a checkpoint, it finds what stands under the work
+// that the checkpoint delivers, which its subwork leaves out; without one, what no checkpoint delivers, which the
+// unplanned leave out. An item that a checkpoint delivers itself is that checkpoint's work, and is never left out.
+func NoWorkOf(x *index.Index, p *preset.Preset, checkpoint string) (map[string]bool, error) {
+	r, rows, groups, err := readRoad(x, p)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
 	for _, row := range rows {
-		if !slices.Contains(p.BoardKinds(), row.Kind) || r.schedulable(row, groups) || p.IsClosed(row.Status) || !r.leftOutOf(row.ID, checkpoint) {
-			continue
-		}
-		if groups[row.ID] {
-			out.Groups++
-		} else {
-			out.Screens++
+		if slices.Contains(p.BoardKinds(), row.Kind) && !r.schedulable(row, groups) && !p.IsClosed(row.Status) && r.leftOutOf(row.ID, checkpoint) {
+			out[row.ID] = groups[row.ID]
 		}
 	}
 	return out, nil
@@ -90,16 +90,10 @@ func (r *road) leftOutOf(id, checkpoint string) bool {
 // an item above it that it delivers, and that no checkpoint delivers itself. It is keyed by the delivered item the
 // subwork comes through, in tree order under each.
 func SubworkOf(x *index.Index, p *preset.Preset, checkpoint string) (map[string][]string, error) {
-	rows, err := x.List(index.Filter{})
+	r, rows, groups, err := readRoad(x, p)
 	if err != nil {
 		return nil, err
 	}
-	links, err := x.Links()
-	if err != nil {
-		return nil, err
-	}
-	r := newRoad(p, rows, links)
-	groups := featureGroups(p, rows)
 	out := map[string][]string{}
 	for _, row := range rows {
 		if !r.schedulable(row, groups) || p.IsAway(row.Status) {

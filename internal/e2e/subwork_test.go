@@ -122,3 +122,42 @@ plan ff sc --in c1
 		t.Errorf("the direct work of a checkpoint leaves nothing out: %+v", r)
 	}
 }
+
+// The note of what a list of road work leaves out counts only among what the other filters of the list keep: a module,
+// a status or a tag that keeps none of the left-out items gives no note, and one module gives its own count alone.
+func TestTheNoteOfWhatIsLeftOutFollowsTheFilters(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add module Alpha --id ma --path alpha
+add module Beta --id mb --path beta
+add checkpoint "Alpha one" --id cpa --in ma --status agreed
+add screen "Alpha screen" --id sa --in ma --status agreed
+add feature "Alpha group" --id ga --in ma --status agreed
+add feature "Alpha part" --id ga1 --in ga --status verified
+add screen "Beta screen" --id sb --in mb --status agreed
+add screen "Delivered" --id sd --in ma --status agreed
+add screen "Under delivered" --id sd2 --in sd --status agreed
+add feature "Beta work" --id fb --in mb --status agreed
+plan sd fb --in cpa
+`, "batch")
+	noteOf := func(args ...string) string {
+		r := p.pmo(args...)
+		_, note, _ := strings.Cut(r.err, "pmo: note: ")
+		note, _, _ = strings.Cut(note, "\n")
+		return note
+	}
+	for args, want := range map[string]string{
+		"list --unplanned --open":                         "left out of the unplanned, as no work of their own: 2 open screens, which a checkpoint plans by delivering it; 1 open group of features, whose parts are the work",
+		"list --unplanned --open --module mb":             "left out of the unplanned, as no work of their own: 1 open screen, which a checkpoint plans by delivering it",
+		"list --unplanned --open --module ma --module mb": "left out of the unplanned, as no work of their own: 2 open screens, which a checkpoint plans by delivering it; 1 open group of features, whose parts are the work",
+		"list --unplanned --status verified":              "",
+		"list --unplanned --tag none":                     "",
+		"list --checkpoint cpa --subwork":                 "left out of the subwork of cpa, as no work of their own: 1 open screen, which a checkpoint plans by delivering it",
+		"list --checkpoint cpa --subwork --module mb":     "",
+	} {
+		if got := noteOf(strings.Fields(args)...); got != want {
+			t.Errorf("pmo %s: %q, want %q", args, got, want)
+		}
+	}
+}

@@ -18,7 +18,7 @@ func readShowGuides() map[string]guide {
 			prints: "one line for each item, <id>  <number>  <status>  <priority>  <kind>  <title>, in tree order, or in the order of the work of a checkpoint",
 			examples: []example{
 				{line: "pmo list --open --kind task", does: "the tasks that are not done and not put away"},
-				{line: "pmo list --checkpoint <checkpoint> --subwork --open", does: "what is left in a checkpoint, with the subwork under what it delivers"},
+				{line: "pmo list --checkpoint <checkpoint> --subwork --open", does: "the open work of a checkpoint, with the subwork under what it delivers; pmo check <checkpoint> names all that stands between it and done, an eval that has not passed among it"},
 				{line: "pmo list --unplanned --open", does: "the open work that no checkpoint delivers, directly or through an item above it"},
 			},
 			see: []string{"pmo tree --help", "pmo show --help", "pmo help subwork"},

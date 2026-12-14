@@ -3,6 +3,7 @@ package cli
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -76,24 +77,23 @@ func (c *call) noteEmptyWork(q engine.ListRequest) error {
 	return nil
 }
 
-// noteNoWork says on stderr what a list of road work leaves out as no work of its own, so that the unplanned and the
-// subwork of a checkpoint start from the full open set: the open screens, which a checkpoint plans only by delivering
-// them, and the open groups of features, whose parts are the work. It says nothing of a kind that the filters leave out.
-func (c *call) noteNoWork(q engine.ListRequest) error {
+// noteNoWork says on stderr what a list of road work leaves out as no work of its own, among what its other filters
+// keep, so that the unplanned and the subwork of a checkpoint start from the full open set: the open items that a
+// checkpoint plans only by delivering them, such as screens, and the open groups of features, whose parts are the work.
+func (c *call) noteNoWork(q engine.ListRequest, ins []string) error {
 	if !q.Unplanned && (q.Checkpoint == "" || !q.Subwork) {
 		return nil
 	}
-	nw, err := c.engine().NoWork(q.Checkpoint)
+	drawn, groups, err := c.noWorkIn(q, ins)
 	if err != nil {
 		return err
 	}
-	asked := func(kind string) bool { return len(q.Kinds) == 0 || slices.Contains(q.Kinds, kind) }
 	var parts []string
-	if nw.Screens > 0 && asked("screen") {
-		parts = append(parts, plural(nw.Screens, "open screen", "open screens")+", which a checkpoint plans by delivering it")
+	for _, kind := range slices.Sorted(maps.Keys(drawn)) {
+		parts = append(parts, plural(drawn[kind], "open "+kind, "open "+kind+"s")+", which a checkpoint plans by delivering it")
 	}
-	if nw.Groups > 0 && asked("feature") {
-		parts = append(parts, plural(nw.Groups, "open group of features", "open groups of features")+", whose parts are the work")
+	for _, kind := range slices.Sorted(maps.Keys(groups)) {
+		parts = append(parts, plural(groups[kind], "open group of "+kind+"s", "open groups of "+kind+"s")+", whose parts are the work")
 	}
 	if len(parts) == 0 {
 		return nil
@@ -104,6 +104,34 @@ func (c *call) noteNoWork(q engine.ListRequest) error {
 	}
 	_, _ = fmt.Fprintf(c.env.Stderr, "pmo: note: left out of %s, as no work of their own: %s\n", of, strings.Join(parts, "; "))
 	return nil
+}
+
+// noWorkIn counts by kind what the list of q leaves out as no work of its own, in each of the items it is scoped to,
+// as --in and --module give them, an item once: those of a kind planned by delivering it, and the groups of features.
+func (c *call) noWorkIn(q engine.ListRequest, ins []string) (drawn, groups map[string]int, err error) {
+	drawn, groups, seen := map[string]int{}, map[string]int{}, map[string]bool{}
+	scopes := ins
+	if len(scopes) == 0 {
+		scopes = []string{""} // the whole project
+	}
+	for _, in := range scopes {
+		q.In = in
+		left, err := c.engine().NoWork(q)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, nw := range left {
+			switch {
+			case seen[nw.ID]:
+			case nw.Group:
+				groups[nw.Kind]++
+			default:
+				drawn[nw.Kind]++
+			}
+			seen[nw.ID] = true
+		}
+	}
+	return drawn, groups, nil
 }
 
 // subworkColumn says, of an item listed as subwork of a checkpoint, the item it comes through: by its ID, or by its

@@ -78,3 +78,43 @@ func TestWalkRefusals(t *testing.T) {
 		}
 	}
 }
+
+// Waits cross modules and reach root checkpoints as they do within one road, and the order of a road is no wait:
+// moving a checkpoint to the front of its road leaves every fact of the waits as it was. A release whose checkpoints
+// it only ships gives what can start for it through ships and waits-for together.
+func TestWaitsAcrossModules(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add module Sync --id sync --path sync
+add module Editor --id editor --path editor
+add checkpoint Prepare --id prepare --in sync --status agreed
+add checkpoint Review --id review --in sync --status agreed
+add checkpoint Publish --id publish --in editor --status agreed
+add checkpoint Launch --id launch --status agreed
+link publish waits-for prepare
+link launch waits-for publish
+add release v1 --id v1
+link v1 ships review
+link v1 ships publish
+`, "batch")
+	facts := func() string {
+		return p.pmoOK("list", "--kind", "checkpoint", "--open", "--select", "open_waits,road_depth", "--titles")
+	}
+	before := facts()
+	if before != "prepare  Prepare  open_waits=0  road_depth=1\nreview  Review  open_waits=0  road_depth=1\npublish  Publish  open_waits=1  road_depth=2\nlaunch  Launch  open_waits=1  road_depth=3\n" {
+		t.Errorf("across modules:\n%s", before)
+	}
+	p.pmoOK("move", "review", "--first")
+	if after := facts(); after != "review  Review  open_waits=0  road_depth=1\nprepare  Prepare  open_waits=0  road_depth=1\npublish  Publish  open_waits=1  road_depth=2\nlaunch  Launch  open_waits=1  road_depth=3\n" {
+		t.Errorf("reordering the road changed a wait:\n%s", after)
+	}
+	start := []string{"list", "--from", "v1", "--follow", "ships,waits-for", "--open", "--open-waits", "0", "--titles"}
+	if got := p.pmoOK(start...); got != "review  Review\nprepare  Prepare\n" {
+		t.Errorf("what can start for a release that only ships:\n%s", got)
+	}
+	p.pmoOK("set", "prepare", "status=verified", "proof=a run")
+	if got := p.pmoOK(start...); got != "review  Review\npublish  Publish\n" {
+		t.Errorf("after Prepare is done:\n%s", got)
+	}
+}

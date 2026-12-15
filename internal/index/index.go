@@ -190,19 +190,21 @@ type Filter struct {
 	Kinds      []string
 	Statuses   []string
 	Priorities []string
-	Classes    []string
-	Efforts    []string
+	// Classes keeps the items that count as any of these classes: their own, or else the default of their kind.
+	Classes []string
+	Efforts []string
 	// Tags keeps the items that have any of these tags.
 	Tags []string
 	// In keeps the descendants of this item (a full ID).
 	In string
 }
 
-// keeps reports whether a row passes the filter. under is the Order of the item of In.
-func (f Filter) keeps(r Row, under string) bool {
+// keeps reports whether a row passes the filter. under is the Order of the item of In, and class the class that the
+// row counts as, which is the default of its kind when it has none.
+func (f Filter) keeps(r Row, under, class string) bool {
 	in := func(vals []string, v string) bool { return len(vals) == 0 || slices.Contains(vals, v) }
 	switch {
-	case !in(f.Kinds, r.Kind), !in(f.Statuses, r.Status), !in(f.Priorities, r.Priority), !in(f.Classes, r.Class), !in(f.Efforts, r.Effort):
+	case !in(f.Kinds, r.Kind), !in(f.Statuses, r.Status), !in(f.Priorities, r.Priority), !in(f.Classes, class), !in(f.Efforts, r.Effort):
 		return false
 	case len(f.Tags) > 0 && !slices.ContainsFunc(r.Tags, func(t string) bool { return slices.Contains(f.Tags, t) }):
 		return false
@@ -220,7 +222,7 @@ func (x *Index) List(f Filter) ([]Row, error) {
 	}
 	var out []Row
 	for _, r := range x.rows {
-		if f.keeps(r, under) {
+		if f.keeps(r, under, x.p.ClassOf(r.Kind, r.Class)) {
 			out = append(out, x.out(r))
 		}
 	}

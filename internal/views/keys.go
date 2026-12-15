@@ -37,6 +37,9 @@ type RowKey struct {
 	// order gives the words of an enum key in the order of the preset.
 	order func(p *preset.Preset) []string
 	get   func(r index.Row) []string
+	// counted gives the values that a row counts as, where they differ from those it stores, such as the default
+	// class of its kind for an item with no class.
+	counted func(p *preset.Preset, r index.Row) []string
 }
 
 // one gives a value as a list of one, and an empty value as none.
@@ -59,7 +62,7 @@ var rowKeys = []RowKey{
 	{Name: "proof", get: func(r index.Row) []string { return one(r.Proof) }},
 	{Name: "note", get: func(r index.Row) []string { return one(r.Note) }},
 	{Name: "priority", typ: keyEnum, order: func(p *preset.Preset) []string { return p.Priorities }, get: func(r index.Row) []string { return one(r.Priority) }},
-	{Name: "class", typ: keyEnum, order: (*preset.Preset).AllClasses, get: func(r index.Row) []string { return one(r.Class) }},
+	{Name: "class", typ: keyEnum, order: (*preset.Preset).AllClasses, get: func(r index.Row) []string { return one(r.Class) }, counted: countedClass},
 	{Name: "effort", typ: keyEnum, order: func(p *preset.Preset) []string { return p.Efforts }, get: func(r index.Row) []string { return one(r.Effort) }},
 	{Name: "target", typ: keyNumber, get: func(r index.Row) []string { return one(r.Target) }},
 	{Name: "value", typ: keyNumber, get: func(r index.Row) []string { return one(r.Value) }},
@@ -77,6 +80,9 @@ var rowKeys = []RowKey{
 	{Name: "module", IDs: true, get: func(r index.Row) []string { return one(r.Module) }},
 	{Name: "replaced", IDs: true, get: replacedBy},
 }
+
+// countedClass gives the class that a row counts as: its own, or else the default of its kind.
+func countedClass(p *preset.Preset, r index.Row) []string { return one(p.ClassOf(r.Kind, r.Class)) }
 
 // fileRoles gives the roles of the files of an item, each once, in the order of its files.
 func fileRoles(r index.Row) []string {
@@ -159,8 +165,17 @@ func RowKeyOf(name string) (RowKey, bool) {
 	return rowKeys[i], true
 }
 
-// Values gives the values of the key for a row, none when it has no value.
+// Values gives the values of the key that a row stores, none when it has no value.
 func (k RowKey) Values(r index.Row) []string { return k.get(r) }
+
+// Counts gives the values that a row counts as, which a sort and a grouping read: those it stores, or for a class
+// the default of its kind when it stores none.
+func (k RowKey) Counts(p *preset.Preset, r index.Row) []string {
+	if k.counted != nil {
+		return k.counted(p, r)
+	}
+	return k.get(r)
+}
 
 // compareValue compares two values of the key, neither of them missing.
 func (k RowKey) compareValue(p *preset.Preset, a, b string) int {

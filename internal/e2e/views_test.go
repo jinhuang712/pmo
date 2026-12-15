@@ -149,13 +149,14 @@ var matrixList = []string{"list", "feature", "--open", "--schedulable", "true", 
 func TestTheGridOfOpenFeaturesByClassAndEffort(t *testing.T) {
 	t.Parallel()
 	p := viewsProject(t)
-	// a feature with no class or no effort stands in the last row or column, -, and a value no feature has makes none
+	// a feature with no class stands in the row of normal, which it counts as; one with no effort in the last column,
+	// -, and a value no feature has makes none
 	want := "              S           M                 XL           -\n" +
 		"------------  ----------  ----------------  -----------  -------\n" +
 		"magical       merge-docs  keep-the-context  ·            ·\n" +
 		"must-have     push-back   ·                 ·            ·\n" +
 		"good-to-have  ·           ·                 lib-feature  ·\n" +
-		"-             ·           ·                 ·            unrated\n"
+		"normal        ·           ·                 ·            unrated\n"
 	if got := p.pmoOK(matrixList...); got != want {
 		t.Errorf("grid:\n%s\nwant:\n%s", got, want)
 	}
@@ -167,7 +168,7 @@ func TestTheGridOfOpenFeaturesByClassAndEffort(t *testing.T) {
 		"magical       1  1  ·   ·\n"+
 		"must-have     1  ·  ·   ·\n"+
 		"good-to-have  ·  ·  1   ·\n"+
-		"-             ·  ·  ·   1\n"; got != want {
+		"normal        ·  ·  ·   1\n"; got != want {
 		t.Errorf("grid --count:\n%s\nwant:\n%s", got, want)
 	}
 }
@@ -194,9 +195,9 @@ add feature "Line" --id line-feat --in elements --effort S --priority P1 --tag u
 add feature "Box" --id box-feat --in elements --effort M --priority P2 --tag ui
 add feature "Done group" --id done-feat --in app --status verified --proof TestDone
 `, "batch")
-	want := "   S          M\n" +
-		"-  ---------  --------\n" +
-		"-  line-feat  box-feat\n"
+	want := "        S          M\n" +
+		"------  ---------  --------\n" +
+		"normal  line-feat  box-feat\n"
 	if got := p.pmoOK(matrixList...); got != want {
 		t.Errorf("the grid included a parent group:\n%s\nwant:\n%s", got, want)
 	}

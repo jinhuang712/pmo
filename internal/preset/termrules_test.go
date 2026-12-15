@@ -53,7 +53,7 @@ func TestTheRulesComeFromThePreset(t *testing.T) {
 	if got := p.TermRules("status"); len(got) != len(p.Statuses) || !slices.Contains(got, "verified: proven (closed)") {
 		t.Errorf("status: %q", got)
 	}
-	if got := p.TermRules("class"); !slices.Contains(got, "issue: discussion, todo") || !slices.Contains(got, "a feature with no class counts as normal") {
+	if got := p.TermRules("class"); !slices.Contains(got, "issue: discussion, todo") || !slices.Contains(got, "a feature with no class counts as normal") || !slices.Contains(got, "an issue with no class counts as todo") {
 		t.Errorf("class: %q", got)
 	}
 	if got := p.TermRules("note"); got != nil {

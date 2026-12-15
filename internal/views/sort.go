@@ -53,7 +53,7 @@ func SortFacts(keys []SortKey) []string {
 // whichever way the key sorts. Rows equal on every key compare equal, so that a stable sort keeps their order.
 func CompareRows(p *preset.Preset, keys []SortKey, a, b index.Row) int {
 	for _, k := range keys {
-		va, vb := k.Key.Values(a), k.Key.Values(b)
+		va, vb := k.Key.Counts(p, a), k.Key.Counts(p, b)
 		if (len(va) == 0) != (len(vb) == 0) {
 			if len(va) == 0 {
 				return 1

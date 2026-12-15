@@ -188,3 +188,14 @@ func TestUIUXPlacement(t *testing.T) {
 		}
 	}
 }
+
+func TestAnItemWithNoClassCountsAsTheDefaultOfItsKind(t *testing.T) {
+	for _, c := range []struct{ kind, class, want string }{
+		{"feature", "", "normal"}, {"feature", "magical", "magical"}, {"issue", "", "todo"},
+		{"issue", "discussion", "discussion"}, {"screen", "", ""}, {"task", "", ""}, {"nope", "", ""},
+	} {
+		if got := V1.ClassOf(c.kind, c.class); got != c.want {
+			t.Errorf("ClassOf(%q, %q) = %q, want %q", c.kind, c.class, got, c.want)
+		}
+	}
+}

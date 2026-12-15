@@ -147,3 +147,35 @@ func TestDashboardShowsATypeItDoesNotKnow(t *testing.T) {
 		t.Error("the type has no symbol, or the legend does not say what it means")
 	}
 }
+
+// TestAnItemWithNoClassCountsAsTheDefaultOfItsKind pins that every read that compares classes reads the class an item
+// counts as, normal for a feature and todo for an issue, while the stored field stays empty where a read prints it.
+func TestAnItemWithNoClassCountsAsTheDefaultOfItsKind(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add feature "Loved" --id loved --class magical --effort S
+add feature "Plain" --id plain --effort S
+add issue "Ask" --id ask --class discussion
+add issue "Do" --id do
+`, "batch")
+	if got, want := p.pmoOK("list", "feature", "--by", "class,effort"), "         S\n"+
+		"-------  -----\n"+
+		"magical  loved\n"+
+		"normal   plain\n"; got != want {
+		t.Errorf("--by class,effort:\n%s\nwant:\n%s", got, want)
+	}
+	if got, want := p.pmoOK("list", "issue", "--by", "class", "--count"), "class: discussion (1)\nclass: todo (1)\n"; got != want {
+		t.Errorf("--by class --count:\n%s\nwant:\n%s", got, want)
+	}
+	wantLines(t, p.pmoOK("list", "--class", "normal", "--no-ids"), "Plain")
+	wantLines(t, p.pmoOK("list", "--class", "todo", "--no-ids"), "Do")
+	// the class it counts as orders it, and the class it stores is what --select prints and --missing finds
+	if got, want := p.pmoOK("list", "--sort", "class", "--select", "class"), "loved  1  idea  -  feature  Loved  class=magical\n"+
+		"plain  2  idea  -  feature  Plain  class=-\n"+
+		"ask  1  idea  -  issue  Ask  class=discussion\n"+
+		"do  2  idea  -  issue  Do  class=-\n"; got != want {
+		t.Errorf("--sort class:\n%s\nwant:\n%s", got, want)
+	}
+	wantLines(t, p.pmoOK("list", "--missing", "class", "--no-ids"), "Do")
+}

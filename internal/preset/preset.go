@@ -46,6 +46,8 @@ type Kind struct {
 	Class bool
 	// Classes are the classes that only items of this kind have, such as the types of an eval.
 	Classes []string
+	// DefaultClass is the class of Classes that an item of the kind with none counts as, if any.
+	DefaultClass string
 	// Rule says that items of the kind are rules that all work must follow, so an agent reads them in full before it starts.
 	Rule bool
 	// Eval says that items of the kind are checks: each may have a target, the value that was measured last, and a result.
@@ -166,7 +168,7 @@ var V1 = &Preset{
 		{Name: "checkpoint", Under: []string{"module"}, Status: true, Checkpoint: true},
 		{Name: "milestone", Under: []string{"module"}, Status: true, Gate: true, Unnumbered: true},
 		{Name: "release", Under: []string{"module"}, Status: true, Unnumbered: true},
-		{Name: "issue", Under: []string{"module"}, Status: true, Board: true, Classes: []string{"discussion", "todo"}},
+		{Name: "issue", Under: []string{"module"}, Status: true, Board: true, Classes: []string{"discussion", "todo"}, DefaultClass: "todo"},
 		{Name: "bug", Under: []string{"module"}, Status: true, Board: true},
 		{Name: "task", AnyParent: true, Except: []string{"module", "doc", "section"}, Status: true, Board: true},
 		{Name: "decision", Under: []string{"module"}},
@@ -395,6 +397,21 @@ func (p *Preset) ClassesOf(k Kind) []string {
 		return p.Classes
 	}
 	return k.Classes
+}
+
+// ClassOf gives the class that an item counts as: its own, or else the default of its kind, or "" when its kind has none.
+func (p *Preset) ClassOf(kind, class string) string {
+	if class != "" {
+		return class
+	}
+	k, ok := p.Kind(kind)
+	switch {
+	case !ok:
+		return ""
+	case k.Class:
+		return p.DefaultClass
+	}
+	return k.DefaultClass
 }
 
 // AllClasses lists every class of the preset: the shared ones, which say what a feature is worth, and those of one kind only.

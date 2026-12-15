@@ -59,7 +59,7 @@ func groupAt(p *preset.Preset, keys []RowKey, rows []index.Row, at []int) []Grou
 	byValue := map[string][]int{}
 	var values []string
 	for _, i := range at {
-		vals := k.Values(rows[i])
+		vals := k.Counts(p, rows[i])
 		for _, v := range uniq(k.groupsOf(vals, now)) {
 			if _, ok := byValue[v]; !ok {
 				values = append(values, v)

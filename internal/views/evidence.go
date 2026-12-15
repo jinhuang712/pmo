@@ -65,8 +65,6 @@ type evidenceCache struct {
 	times          map[string]*history.Times
 	stores         map[string]*store.Model
 	former         map[string][]string
-	accMoves       map[string]*history.Move
-	accDone        map[string]bool
 }
 
 // MemoHistory caches Times once so callers sharing one HistorySource avoid repeated git log walks.
@@ -89,14 +87,12 @@ func MemoHistory(src HistorySource) HistorySource {
 
 func newEvidenceCache(x *index.Index, p *preset.Preset, r *road, src HistorySource) *evidenceCache {
 	return &evidenceCache{
-		x:        x,
-		p:        p,
-		r:        r,
-		src:      src,
-		stores:   map[string]*store.Model{},
-		former:   map[string][]string{},
-		accMoves: map[string]*history.Move{},
-		accDone:  map[string]bool{},
+		x:      x,
+		p:      p,
+		r:      r,
+		src:    src,
+		stores: map[string]*store.Model{},
+		former: map[string][]string{},
 	}
 }
 
@@ -114,7 +110,7 @@ func isAcceptedRow(p *preset.Preset, r index.Row) bool {
 	return r.Status == p.DoneStatus || (p.IsSide(r.Status) && r.From == p.DoneStatus)
 }
 
-func acceptanceMoveIn(p *preset.Preset, t *history.Times, acceptProof func(history.Move) bool) (history.Move, bool) {
+func acceptanceMoveIn(p *preset.Preset, t *history.Times) (history.Move, bool) {
 	if t == nil {
 		return history.Move{}, false
 	}
@@ -124,10 +120,7 @@ func acceptanceMoveIn(p *preset.Preset, t *history.Times, acceptProof func(histo
 	}
 	idx = collapseSideHolds(p, t, idx)
 	if allSideMoves(p, t.Moves[:idx]) && cutWasAccepted(p, t) {
-		return latestDoneProofMove(p, t, history.Move{}, acceptProof)
-	}
-	if pm, hasPM := latestDoneProofMove(p, t, t.Moves[idx], acceptProof); hasPM {
-		return pm, true
+		return history.Move{}, false
 	}
 	return t.Moves[idx], true
 }
@@ -181,21 +174,11 @@ func (c *evidenceCache) acceptanceMove(id string) (*history.Move, bool) {
 	if times == nil {
 		return nil, false
 	}
-	if c.accDone[id] {
-		return c.accMoves[id], true
+	m, ok := acceptanceMoveIn(c.p, times[id])
+	if !ok {
+		return nil, true
 	}
-	t := times[id]
-	c.preloadProofCommits(t)
-	m, ok := acceptanceMoveIn(c.p, t, func(pm history.Move) bool {
-		return c.isReacceptanceProofMove(id, pm)
-	})
-	var out *history.Move
-	if ok {
-		out = &m
-	}
-	c.accDone[id] = true
-	c.accMoves[id] = out
-	return out, true
+	return &m, true
 }
 
 func (c *evidenceCache) storeAt(commit string) *store.Model {

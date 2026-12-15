@@ -20,12 +20,11 @@ import (
 
 // Move is the moment at which an item came to a status.
 type Move struct {
-	Status     string
-	At         int64
-	Commit     string `json:",omitempty"` // the full name of the commit, or "" for the working tree
-	Proof      string `json:",omitempty"` // proof recorded at that status change, if any
-	Step       int    `json:",omitempty"` // monotonic walk step across git commits and working tree
-	PrevCommit string `json:",omitempty"` // previous store commit SHA before a same-status proof change
+	Status string
+	At     int64
+	Commit string `json:",omitempty"` // the full name of the commit, or "" for the working tree
+	Proof  string `json:",omitempty"` // proof recorded at that status change, if any
+	Step   int    `json:",omitempty"` // monotonic walk step across git commits and working tree
 }
 
 // Times are the moments of one item, in seconds since 1970. Added is 0 when the item is older than what was read.
@@ -232,12 +231,11 @@ func readBlob(in *bufio.Reader, size int) ([]byte, error) {
 // walk goes from one version of the store to the next and notes what changed. A version that does not parse, such
 // as one with merge markers, is passed over.
 type walk struct {
-	times      map[string]*Times
-	last       *store.Model
-	sums       sums   // the fingerprints of last, when it was packed
-	first      bool   // the next version is the first one of the store
-	steps      int    // monotonic step counter across store snapshots
-	lastCommit string // most recent committed store snapshot SHA before the current step
+	times map[string]*Times
+	last  *store.Model
+	sums  sums // the fingerprints of last, when it was packed
+	first bool // the next version is the first one of the store
+	steps int  // monotonic step counter across store snapshots
 }
 
 func (w *walk) step(m *store.Model, at int64, commit string) {
@@ -257,14 +255,11 @@ func (w *walk) step(m *store.Model, at int64, commit string) {
 		case it.Status != "" && it.Status != old.Status:
 			t.Moves = append(t.Moves, Move{Status: it.Status, At: at, Commit: commit, Proof: it.Proof, Step: w.steps})
 		case it.Status != "" && it.Proof != old.Proof && it.Proof != "":
-			t.ProofMoves = append(t.ProofMoves, Move{Status: it.Status, At: at, Commit: commit, Proof: it.Proof, Step: w.steps, PrevCommit: w.lastCommit})
+			t.ProofMoves = append(t.ProofMoves, Move{Status: it.Status, At: at, Commit: commit, Proof: it.Proof, Step: w.steps})
 		}
 		next[id] = t
 	}
 	w.times, w.last, w.first = next, m, false
-	if commit != "" {
-		w.lastCommit = commit
-	}
 }
 
 // before finds an item in the version before, also under an ID that it had then.

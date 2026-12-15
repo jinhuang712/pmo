@@ -15,7 +15,7 @@ import (
 const pastFile = "pmo-times.json"
 
 // pastForm is the form of pastFile. It goes up when the form or the way that times are read changes.
-const pastForm = 7
+const pastForm = 8
 
 // past is what the commits up to one say about the items.
 type past struct {
@@ -107,8 +107,7 @@ func (p place) remember() (*past, *walk) {
 	if err != nil {
 		return nil, nil
 	}
-	lastCommit, _, _ := strings.Cut(old.Blob, ":")
-	return old, &walk{times: old.Times, last: last, sums: sums, steps: old.Steps, lastCommit: lastCommit}
+	return old, &walk{times: old.Times, last: last, sums: sums, steps: old.Steps}
 }
 
 // leadsOnFrom reports whether the line of first parents from the commit that is checked out runs through this one.

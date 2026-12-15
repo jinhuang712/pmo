@@ -116,17 +116,23 @@ func TestOwnsAgreesWithTheWorkTheSubworkAndTheOwnerOfACheckpoint(t *testing.T) {
 		cps []ownsCase
 	}{
 		"two modules": {ownsProject(t), []ownsCase{
-			{"prepare", "shared  editor 1  idea  -  feature  Shared\ncrash  1  idea  -  bug  Crash\nexport  1  agreed  -  feature  Export\ndialog  1  idea  -  screen  Export dialog\n",
+			{
+				"prepare", "shared  editor 1  idea  -  feature  Shared\ncrash  1  idea  -  bug  Crash\nexport  1  agreed  -  feature  Export\ndialog  1  idea  -  screen  Export dialog\n",
 				"Editor  idea  -  feature  Shared\nidea  -  bug  Crash\nagreed  -  feature  Export\nidea  -  screen  Export dialog\n",
-				[]string{"shared ", "sharedpart shared", "crash ", "export ", "quote export", "csv export", "done export", "dialog "}},
-			{"review", "escape  1.2  idea  -  task  Escape commas\nshared  editor 1  idea  -  feature  Shared\n",
+				[]string{"shared ", "sharedpart shared", "crash ", "export ", "quote export", "csv export", "done export", "dialog "},
+			},
+			{
+				"review", "escape  1.2  idea  -  task  Escape commas\nshared  editor 1  idea  -  feature  Shared\n",
 				"idea  -  task  Escape commas\nEditor  idea  -  feature  Shared\n",
-				[]string{"escape ", "tabs escape", "shared ", "sharedpart shared"}},
+				[]string{"escape ", "tabs escape", "shared ", "sharedpart shared"},
+			},
 		}},
 		"the root": {rootOwnsProject(t), []ownsCase{
-			{"launch", "toolbar  editor 1  idea  -  feature  Toolbar\nupload  sync 1  idea  -  feature  Upload\n",
+			{
+				"launch", "toolbar  editor 1  idea  -  feature  Toolbar\nupload  sync 1  idea  -  feature  Upload\n",
 				"Editor  idea  -  feature  Toolbar\nSync  idea  -  feature  Upload\n",
-				[]string{"toolbar ", "bold toolbar", "upload ", "retry upload"}},
+				[]string{"toolbar ", "bold toolbar", "upload ", "retry upload"},
+			},
 		}},
 		"subwork": {subworkProject(t), []ownsCase{
 			{"prepare", "export  1  idea  -  feature  Export\n", "idea  -  feature  Export\n", []string{"export ", "quote-titles export"}},

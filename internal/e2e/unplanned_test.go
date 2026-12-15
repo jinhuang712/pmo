@@ -74,7 +74,7 @@ func checkTheSummaryCountsTheUnplanned(t *testing.T, p *project, gotOpen string)
 	if len(sum.Scopes) != 2 || sum.Scopes[0].Unplanned != 4 || sum.Scopes[1].Unplanned != 3 {
 		t.Fatalf("unexpected summary unplanned counts: %+v", sum.Scopes)
 	}
-	wantLines(t, p.pmoOK("summary"), "  unplanned: 4 open (run pmo list --open --schedulable true --owner :none)",
+	wantLines(t, p.pmoOK("summary"), "  unplanned in the whole project: 4 open (run pmo list --open --schedulable true --owner :none)",
 		"  unplanned: 3 open (run pmo list --open --schedulable true --owner :none --in web)")
 	if got := runLine(t, p, "pmo list --open --schedulable true --owner :none").out; got != gotOpen {
 		t.Errorf("the line the summary names:\n%s\nwant:\n%s", got, gotOpen)

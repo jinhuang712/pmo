@@ -42,7 +42,7 @@ add checkpoint "Stalled" --id stalled --status halted
 	return p
 }
 
-var attentionRun = regexp.MustCompile(`(?m)^  attention: .* \(run (.*)\)$`)
+var attentionRun = regexp.MustCompile(`(?m)^  attention(?: in the whole project)?: .* \(run (.*)\)$`)
 
 // attentionCommands gives the line of commands that each attention line of a summary names, as printed.
 func attentionCommands(t *testing.T, summary string) []string {
@@ -75,7 +75,7 @@ func TestTheAttentionLineNamesTheListsOfWhatItCounts(t *testing.T) {
 	p := setupAttentionProject(t)
 	sum := p.pmoOK("summary")
 	wantAll(t, sum,
-		"  attention: 1 halted, 1 missed eval, 1 claimed, 4 noted (run "+stageList+" && "+evalList+" && "+noteList+")\n",
+		"  attention in the whole project: 1 halted, 1 missed eval, 1 claimed, 4 noted (run "+stageList+" && "+evalList+" && "+noteList+")\n",
 		"  attention: 1 claimed, 2 noted (run "+stageList+" --in core && "+noteList+" --in core)\n")
 	today := time.Now().Format(time.DateOnly)
 	stages := "status: claimed (1)\n" +

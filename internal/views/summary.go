@@ -51,6 +51,9 @@ type Scope struct {
 	Uncovered      *UncoveredSummary `json:"uncovered,omitempty"`
 	UncoveredList  string            `json:"-"`
 	Open           []OpenItem        `json:"open"`
+	// Whole says that the scope is that of the items under no module in a project with modules, whose attention,
+	// unplanned and uncovered lines count the whole project while its other lines count the items under no module.
+	Whole bool `json:"-"`
 }
 
 // AttentionSummary counts the schedulable work that is halted, building or claimed, the evals that missed, and the items that carry a note, as the lists that the attention line names keep them.
@@ -139,7 +142,11 @@ func MakeSummary(x *index.Index, p *preset.Preset, project, in string) (*Summary
 	}
 	out := &Summary{}
 	if in == "" {
-		out.add(s.scope(project, "", rows))
+		root := s.scope(project, "", rows)
+		if root != nil {
+			root.Whole = slices.ContainsFunc(rows, s.isModule)
+		}
+		out.add(root)
 	}
 	for _, r := range rows {
 		if s.isModule(r) && (in == "" || in == r.ID) {

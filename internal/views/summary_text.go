@@ -128,7 +128,7 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset, r *Refs, f *Fe
 		fmt.Fprintf(out, "  %s: %s\n", k.Kind, strings.Join(parts, " · "))
 	}
 	if sc.Unplanned > 0 {
-		fmt.Fprintf(out, "  unplanned: %d open (run %s)\n", sc.Unplanned, sc.UnplannedCommand(r))
+		fmt.Fprintf(out, "  %s: %d open (run %s)\n", sc.label("unplanned"), sc.Unplanned, sc.UnplannedCommand(r))
 	}
 	sc.writeMissing(out)
 	sc.writeUncovered(out, r)
@@ -177,7 +177,17 @@ func (sc Scope) writeAttention(out *strings.Builder, r *Refs) {
 	parts = appendAttentionCount(parts, sc.Attention.Building, "building", "building")
 	parts = appendAttentionCount(parts, sc.Attention.Claimed, "claimed", "claimed")
 	parts = appendAttentionCount(parts, sc.Attention.Noted, "noted", "noted")
-	fmt.Fprintf(out, "  attention: %s (run %s)\n", strings.Join(parts, ", "), sc.scoped(r, sc.AttentionLists))
+	fmt.Fprintf(out, "  %s: %s (run %s)\n", sc.label("attention"), strings.Join(parts, ", "), sc.scoped(r, sc.AttentionLists))
+}
+
+// label names a line that counts what its command lists: in the block of the items under no module of a project with
+// modules it says that the line covers the whole project, every module too, since its other lines count those items
+// alone and the blocks must not be added up.
+func (sc Scope) label(name string) string {
+	if sc.Whole {
+		return name + " in the whole project"
+	}
+	return name
 }
 
 // scoped puts --in <module> after each command of a module's line, so that it lists what the line counts; under
@@ -221,7 +231,7 @@ func (sc Scope) writeUncovered(out *strings.Builder, r *Refs) {
 	}
 	parts := appendAttentionCount(nil, sc.Uncovered.Features, "must-have feature", "must-have features")
 	if len(parts) > 0 {
-		fmt.Fprintf(out, "  uncovered: %s (run %s)\n", strings.Join(parts, " · "), sc.scoped(r, []string{sc.UncoveredList}))
+		fmt.Fprintf(out, "  %s: %s (run %s)\n", sc.label("uncovered"), strings.Join(parts, " · "), sc.scoped(r, []string{sc.UncoveredList}))
 	}
 }
 

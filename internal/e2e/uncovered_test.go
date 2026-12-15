@@ -228,10 +228,10 @@ add feature "Shelved" --id shelved --in core --class must-have --status not-plan
 `, "batch")
 	sum := p.pmoOK("summary")
 	wantAll(t, sum,
-		"  uncovered: 4 must-have features (run "+uncoveredCmd+")\n",
+		"  uncovered in the whole project: 4 must-have features (run "+uncoveredCmd+")\n",
 		"  uncovered: 2 must-have features (run "+uncoveredCmd+" --in core)\n",
 		"  uncovered: 1 must-have feature (run "+uncoveredCmd+" --in edge)\n")
-	rows := regexp.MustCompile(`(?m)^  uncovered: (\d+) must-have features? \(run (.*)\)$`)
+	rows := regexp.MustCompile(`(?m)^  uncovered(?: in the whole project)?: (\d+) must-have features? \(run (.*)\)$`)
 	found := rows.FindAllStringSubmatch(sum, -1)
 	if len(found) != 3 {
 		t.Fatalf("uncovered lines in the summary:\n%s", sum)

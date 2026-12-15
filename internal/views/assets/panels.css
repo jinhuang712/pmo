@@ -227,3 +227,14 @@
   white-space: nowrap;
   overflow: hidden;
 }
+.gate-now {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-2);
+}
+.gate-now-text {
+  max-width: min(34ch, 38vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

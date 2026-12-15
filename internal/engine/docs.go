@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/jinhuang712/pmo/internal/history"
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/render"
 	"github.com/jinhuang712/pmo/internal/store"
@@ -361,8 +360,12 @@ func (e *Engine) Check() (Checked, error) {
 // reminders lists everything that check reminds of: what the items hold, the conflicts git left, and the docs that
 // are behind.
 func (e *Engine) reminders(path string, x *index.Index) ([]Reminder, error) {
+	return e.remindersWith(path, x, historySource(path, nil))
+}
+
+func (e *Engine) remindersWith(path string, x *index.Index, src views.HistorySource) ([]Reminder, error) {
 	dir := filepath.Dir(path)
-	out, err := views.Reminders(x, e.p, folderOf(dir), func() map[string]*history.Times { return timesOf(path) })
+	out, err := views.Reminders(x, e.p, folderOf(dir), src)
 	if err != nil {
 		return nil, err
 	}

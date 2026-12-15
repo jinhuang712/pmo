@@ -98,9 +98,74 @@
     add(root, view() ? taskSets(evals) : list(evals));
   }
 
+  function obsBase(obs) {
+    if (!obs.value) {
+      return obs.result || "";
+    }
+    return obs.result ? obs.value + " (" + obs.result + ")" : obs.value;
+  }
+  function sameCoreObs(obs, ref) {
+    return obs.value === ref.value && obs.result === ref.result && obs.target === ref.target;
+  }
+  function obsProofPart(obs, ref, hasBase) {
+    if (!obs.proof || obs.proof === ref.proof || (hasBase && !sameCoreObs(obs, ref))) {
+      return "";
+    }
+    return t("goal.proof_obs", "[proof {proof}]", { proof: obs.proof });
+  }
+  function formatObs(obs, other) {
+    if (!obs) {
+      return "-";
+    }
+    const ref = other || {},
+      base = obsBase(obs),
+      parts = base ? [base] : [];
+    if (obs.target && obs.target !== ref.target) {
+      parts.push(t("goal.target_obs", "[target {target}]", { target: obs.target }));
+    }
+    const proofPart = obsProofPart(obs, ref, parts.length > 0);
+    if (proofPart) {
+      parts.push(proofPart);
+    }
+    return parts.length ? parts.join(" ") : "-";
+  }
+  function acceptedText(acc, fallbackResult) {
+    if (acc.available && acc.accepted) {
+      return t("goal.accepted_obs", "accepted: {obs}", { obs: formatObs(acc.accepted, acc.now) });
+    }
+    if ((acc.result || fallbackResult) === "missed") {
+      return t("goal.missed_unavailable", "missed at acceptance, original value unavailable");
+    }
+    return t("goal.passed_unavailable", "passed at acceptance, original value unavailable");
+  }
+  function nowBadge(evalItem, acc) {
+    const text = t("goal.now_obs", "now: {obs}", { obs: formatObs(acc.now, acc.accepted) });
+    return h(
+      "span",
+      { class: "gate-now", title: text },
+      evalMark(evalItem),
+      h("span", { class: "gate-now-text", text }),
+    );
+  }
+
   // An eval says its value under its title. "standing" is a cue and no summary, so it stands with the other quiet facts at the end of the row.
-  function gateNote(ed) { return ed.item.kind === "taskset" ? "" : ed.item.value; }
-  function gateCue(ed) { return ed.item.kind === "taskset" && ed.standing && !ed.result ? h("span", { class: "gate-cue", text: t("goal.standing_cue", "standing") }) : null; }
+  function gateNote(ed) {
+    if (ed.item.kind === "taskset") {
+      return "";
+    }
+    if (ed.accepted && ed.accepted.changed) {
+      return acceptedText(ed.accepted, ed.result);
+    }
+    return ed.item.value;
+  }
+  function gateCue(ed) {
+    if (ed.accepted && ed.accepted.changed) {
+      return nowBadge(ed.item, ed.accepted);
+    }
+    return ed.item.kind === "taskset" && ed.standing && !ed.result
+      ? h("span", { class: "gate-cue", text: t("goal.standing_cue", "standing") })
+      : null;
+  }
   function gateLead(ed) {
     if (ed.item.kind === "taskset" || ed.result) { return tasksetGateMark(ed.result); }
     return evalMark(ed.item);
@@ -113,15 +178,62 @@
     if (!isClosed(cp.status)) {
       standingTasksets(cp).forEach((ts) => { if (!tsEdges.some((ed) => ed.item.id === ts.id)) { tsEdges.push({ item: ts, result: "", standing: true }); } });
     }
-    const edgeRow = (ed) => PMO.row(ed.item, { lead: gateLead(ed), note: gateNote(ed), meta: gateCue(ed) });
+    const edgeRow = (ed) =>
+      PMO.row(ed.item, { lead: gateLead(ed), note: gateNote(ed), meta: gateCue(ed) });
+    const evalEdgeRow = (ed) =>
+      PMO.row(ed.item, {
+        lead: gateLead(ed),
+        note: gateNote(ed),
+        meta: gateCue(ed),
+        peek: ed.item.id,
+        peekFrom: cp.id,
+        peekRel: "must-pass",
+      });
     const look = (one, many) => ({ cls: "head-block", box: true, one, many });
     return [
-      PMO.block(cp.id + ":must-pass", icon("goals"), evalEdges.map(edgeRow), look(t("block.eval_must_pass", "eval must pass"), t("block.evals_must_pass", "evals must pass"))),
-      PMO.block(cp.id + ":tasksets", icon("taskset"), worstEdgesFirst(tsEdges).map(edgeRow), look(t("block.taskset_must_pass", "taskset must pass"), t("block.tasksets_must_pass", "tasksets must pass"))),
-      PMO.block(cp.id + ":watches", icon("goals"), worstEdgesFirst(watches).map(edgeRow), look(t("block.eval_watched", "eval watched"), t("block.evals_watched", "evals watched"))),
+      PMO.block(
+        cp.id + ":must-pass",
+        icon("goals"),
+        evalEdges.map(evalEdgeRow),
+        look(
+          t("block.eval_must_pass", "eval must pass"),
+          t("block.evals_must_pass", "evals must pass"),
+        ),
+      ),
+      PMO.block(
+        cp.id + ":tasksets",
+        icon("taskset"),
+        worstEdgesFirst(tsEdges).map(edgeRow),
+        look(
+          t("block.taskset_must_pass", "taskset must pass"),
+          t("block.tasksets_must_pass", "tasksets must pass"),
+        ),
+      ),
+      PMO.block(
+        cp.id + ":watches",
+        icon("goals"),
+        worstEdgesFirst(watches).map(edgeRow),
+        look(t("block.eval_watched", "eval watched"), t("block.evals_watched", "evals watched")),
+      ),
     ];
   }
 
-  Object.assign(PMO, { evalMark, tasksetGateMark, standingTasksets, objectiveMark, goalBlocks, evalState: stateOf, taskSetMark });
-  PMO.panels.goals = { render: goals, get contents() { return view() ? t("goal.tasksets", "Tasksets") : t("goal.objectives", "Objectives"); } };
+  Object.assign(PMO, {
+    evalMark,
+    tasksetGateMark,
+    standingTasksets,
+    objectiveMark,
+    goalBlocks,
+    evalState: stateOf,
+    taskSetMark,
+    formatObs,
+    acceptedText,
+    nowBadge,
+  });
+  PMO.panels.goals = {
+    render: goals,
+    get contents() {
+      return view() ? t("goal.tasksets", "Tasksets") : t("goal.objectives", "Objectives");
+    },
+  };
 })();

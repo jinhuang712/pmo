@@ -265,7 +265,52 @@ func (c *call) printReady(r engine.Readiness) {
 		}
 		c.printf("%s  %s  %s  %s%s\n", r.ID, g.Gap, g.ID, g.Title, gapWhy(g))
 	}
+	for _, ev := range r.Evidence {
+		c.printf("%s  evidence  %s  %s\n", r.ID, ev.ID, formatEvidence(ev))
+	}
 	for _, m := range r.Reminders {
 		c.printf("%s  reminder  -  %s\n", r.ID, m)
 	}
+}
+
+func formatEvidence(ev engine.EvalEvidence) string {
+	var head string
+	var other engine.EvalObs
+	if ev.Available && ev.Accepted != nil {
+		other = *ev.Accepted
+		head = "accepted: " + formatObs(*ev.Accepted, ev.Now)
+	} else {
+		head = unavailableLabel(ev.Result)
+	}
+	return fmt.Sprintf("%s — %s; now: %s", ev.Title, head, formatObs(ev.Now, other))
+}
+
+func unavailableLabel(res string) string {
+	if res == "missed" {
+		return "missed at acceptance, original value unavailable"
+	}
+	return "passed at acceptance, original value unavailable"
+}
+
+func formatObs(obs, other engine.EvalObs) string {
+	var parts []string
+	if obs.Value != "" {
+		v := obs.Value
+		if obs.Result != "" {
+			v += " (" + obs.Result + ")"
+		}
+		parts = append(parts, v)
+	} else if obs.Result != "" {
+		parts = append(parts, obs.Result)
+	}
+	if obs.Target != "" && obs.Target != other.Target {
+		parts = append(parts, "[target "+obs.Target+"]")
+	}
+	if obs.Proof != "" && obs.Proof != other.Proof && (len(parts) == 0 || (obs.Value == other.Value && obs.Result == other.Result && obs.Target == other.Target)) {
+		parts = append(parts, "[proof "+obs.Proof+"]")
+	}
+	if len(parts) == 0 {
+		return "-"
+	}
+	return strings.Join(parts, " ")
 }

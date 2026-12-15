@@ -1,0 +1,238 @@
+package e2e
+
+import (
+	"encoding/json"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/jinhuang712/pmo/internal/engine"
+)
+
+func setupStandingDutiesProject(t *testing.T) *project {
+	t.Helper()
+	p := newProject(t)
+	p.pmoOK("upgrade")
+	p.pmoInOK(`
+add taskset "Applied before" --id ts-before --on checkpoint
+add taskset "Bug only" --id ts-bug --on bug
+add checkpoint "Old close" --id old-cp --status building
+add checkpoint "Same commit close" --id same-cp --status building
+`, "batch")
+	p.commitAt(day(1))
+
+	p.pmoOK("set", "old-cp", "status=verified", "proof=TestOld")
+	p.pmoOK("link", "old-cp", "must-pass", "ts-before", "result=met")
+	p.pmoOK("set", "same-cp", "status=verified", "proof=TestSame")
+	p.commitAt(day(2))
+
+	p.pmoInOK(`
+add taskset "Added later" --id ts-later --on checkpoint
+set ts-bug on=bug,checkpoint
+add checkpoint "Open now" --id open-cp --status building
+add checkpoint "Reopened now" --id reopened-cp --status building
+`, "batch")
+	p.commitAt(day(3))
+	p.pmoOK("set", "reopened-cp", "status=verified", "proof=TestReopen")
+	p.commitAt(day(4))
+	p.pmoOK("set", "reopened-cp", "status=building")
+	p.commitAt(day(5))
+	return p
+}
+
+func TestStandingDutiesInPastAssessments(t *testing.T) {
+	t.Parallel()
+	p := setupStandingDutiesProject(t)
+
+	remOut := p.pmoOK("check", "--reminders")
+	if !strings.Contains(remOut, "same-cp") || strings.Contains(remOut, "old-cp") {
+		t.Errorf("unexpected reminders:\n%s", remOut)
+	}
+
+	assertCheckGaps(t, p, "old-cp", map[string]string{"ts-later": "after-acceptance", "ts-bug": "after-acceptance"})
+	assertCheckGaps(t, p, "same-cp", map[string]string{"ts-before": "at-acceptance", "ts-later": "after-acceptance", "ts-bug": "after-acceptance"})
+	assertCheckGaps(t, p, "open-cp", map[string]string{"ts-before": "", "ts-later": ""})
+	assertCheckGaps(t, p, "reopened-cp", map[string]string{"ts-before": "", "ts-later": ""})
+
+	if r := p.pmo("check", "old-cp"); r.code != 4 || !strings.Contains(r.out, "(added or broadened after acceptance; applies if closed today)") {
+		t.Errorf("check old-cp (code=%d) missing after-acceptance note:\n%s", r.code, r.out)
+	}
+
+	nonGit := newProject(t)
+	nonGit.pmoInOK("add taskset \"Standing\" --id ts --on checkpoint\nadd checkpoint \"Closed\" --id cp --status verified --proof TestDone\n", "batch")
+	assertCheckGaps(t, nonGit, "cp", map[string]string{"ts": "history-unavailable"})
+	if ng := nonGit.pmo("check", "cp"); ng.code != 4 || !strings.Contains(ng.out, "(history unavailable)") {
+		t.Errorf("non-git check cp (code=%d) missing history unavailable note:\n%s", ng.code, ng.out)
+	}
+}
+
+func assertCheckGaps(t *testing.T, p *project, id string, wantWhy map[string]string) {
+	t.Helper()
+	res := p.pmo("check", id, "--json")
+	if res.code != 4 {
+		t.Fatalf("check %s exit %d, want 4:\n%s%s", id, res.code, res.out, res.err)
+	}
+	var r engine.Readiness
+	if err := json.Unmarshal([]byte(res.out), &r); err != nil {
+		t.Fatalf("unmarshal check %s: %v\n%s", id, err, res.out)
+	}
+	seen := map[string]string{}
+	for _, g := range r.Gaps {
+		if g.Gap == "taskset" {
+			seen[g.ID] = g.Why
+		}
+	}
+	for tsID, want := range wantWhy {
+		if got, ok := seen[tsID]; !ok || got != want {
+			t.Errorf("%s gap %s = (%v, %q), want %q (all=%+v)", id, tsID, ok, got, want, seen)
+		}
+	}
+}
+
+type evalExpect struct {
+	id       string
+	code     int
+	accepted string
+	now      string
+}
+
+func setupEvalEvidenceProject(t *testing.T) *project {
+	t.Helper()
+	p := newProject(t)
+	p.pmoOK("upgrade")
+	p.pmoInOK(`
+add objective "Quality" --id obj
+add eval "Speed check" --in obj --id ev-fast --class threshold --target "< 100 ms" --value "Fast on Monday" --result met --proof bench-1
+add eval "Fix check" --in obj --id ev-fix --class threshold --target "< 100 ms" --value "Slow before" --result missed --proof bench-1
+add checkpoint "Release one" --id cp-one --status building
+add checkpoint "Release two" --id cp-two --status building
+add checkpoint "Fail to pass" --id cp-fail --status building
+link cp-one must-pass ev-fast result=met
+link cp-fail must-pass ev-fix result=missed
+`, "batch")
+	p.commitAt(day(1))
+
+	p.pmoOK("set", "cp-one", "status=verified", "proof=TestOne")
+	p.pmoOK("set", "cp-fail", "status=verified", "proof=TestFail")
+	p.commitAt(day(2))
+
+	p.pmoOK("set", "ev-fast", "value=99 ms", "result=met", "proof=bench-2")
+	p.pmoOK("link", "cp-two", "must-pass", "ev-fast", "result=met")
+	p.pmoOK("set", "cp-two", "status=verified", "proof=TestTwo")
+	p.commitAt(day(3))
+
+	p.pmoInOK("set ev-fast value=\"Slow on Friday\" result=missed proof=bench-3\nset ev-fix value=\"Fast on Tuesday\" result=met proof=bench-3\n", "batch")
+	return p
+}
+
+func TestEvalEvidenceCLIAndDashboard(t *testing.T) {
+	t.Parallel()
+	p := setupEvalEvidenceProject(t)
+
+	for _, w := range []evalExpect{
+		{"cp-one", 0, "accepted: Fast on Monday (met)", "now: Slow on Friday (missed)"},
+		{"cp-two", 0, "accepted: 99 ms (met)", "now: Slow on Friday (missed)"},
+		{"cp-fail", 4, "accepted: Slow before (missed)", "now: Fast on Tuesday (met)"},
+	} {
+		verifyEvalCLI(t, p, w)
+	}
+
+	p.pmoOK("set", "ev-fast", "value=80 ms", "result=met", "proof=bench-4")
+	p.pmoOK("add", "checkpoint", "Before commit", "--id", "cp-uncomm", "--status", "verified", "--proof", "TestUncomm")
+	p.pmoOK("link", "cp-uncomm", "must-pass", "ev-fast", "result=met")
+	p.pmoOK("set", "ev-fast", "value=Slow on Friday", "result=missed", "proof=bench-5")
+	verifyEvalCLI(t, p, evalExpect{"cp-uncomm", 0, "passed at acceptance, original value unavailable", "now: Slow on Friday (missed)"})
+
+	p.pmoOK("dashboard")
+	pageHTML := p.read("pmo.html")
+	for _, want := range []string{`"available":true`, `"value":"Fast on Monday"`, `"value":"99 ms"`, `"available":false`} {
+		if !strings.Contains(pageHTML, want) {
+			t.Errorf("pmo.html payload missing %s", want)
+		}
+	}
+	if packedRun() {
+		return
+	}
+	_, rest := splitPage(t, pageHTML)
+	checkPageCode(t, rest)
+	p.write("check-evidence.html", strings.Replace(pageHTML, "</body>", evidenceDashboardChecks+"</body>", 1))
+	dom := runDashboardDOMSized(t, filepath.Join(p.dir, "check-evidence.html"), "panel=roadmap&id=cp-one", "1280,900", `!!document.getElementById("ev-result")`)
+	mark := regexp.MustCompile(`<output id="ev-result">([^<]*)</output>`).FindStringSubmatch(dom)
+	if len(mark) != 2 || mark[1] != "passed" {
+		t.Fatalf("browser evidence check failed: %q\n%s", mark, dom)
+	}
+}
+
+func verifyEvalCLI(t *testing.T, p *project, want evalExpect) {
+	t.Helper()
+	txtRes := p.pmo("check", want.id)
+	if txtRes.code != want.code || !strings.Contains(txtRes.out, want.accepted) || !strings.Contains(txtRes.out, want.now) {
+		t.Errorf("check %s (code=%d, want %d) missing %q / %q:\n%s", want.id, txtRes.code, want.code, want.accepted, want.now, txtRes.out)
+	}
+	var r engine.Readiness
+	rawRes := p.pmo("check", want.id, "--json")
+	if rawRes.code != want.code {
+		t.Fatalf("json check %s code=%d, want %d:\n%s%s", want.id, rawRes.code, want.code, rawRes.out, rawRes.err)
+	}
+	if err := json.Unmarshal([]byte(rawRes.out), &r); err != nil {
+		t.Fatalf("json check %s: %v\n%s", want.id, err, rawRes.out)
+	}
+	if len(r.Evidence) != 1 || !r.Evidence[0].Changed {
+		t.Fatalf("check %s JSON missing changed evidence: %+v", want.id, r.Evidence)
+	}
+}
+
+const evidenceDashboardChecks = `<script>
+(async () => {
+  const one = (s) => document.querySelector(s);
+  const check = (ok, msg) => { if (!ok) throw new Error(msg); };
+  const tick = () => new Promise((r) => setTimeout(r, 40));
+  const goto = async (h) => {
+    const p = new Promise((r) => window.addEventListener("hashchange", r, { once: true }));
+    location.hash = h;
+    await p;
+    await tick();
+  };
+
+  await tick();
+  const roadRow = one('#mid .row[data-id="ev-fast"]');
+  check(roadRow, "missing roadmap row for ev-fast under cp-one");
+  const roadNote = roadRow.querySelector(".row-note");
+  const roadNow = roadRow.querySelector(".gate-now-text");
+  check(roadNote && roadNote.textContent.includes("accepted: Fast on Monday (met)"), "road note: " + (roadNote && roadNote.textContent));
+  check(!roadNote.textContent.includes("Slow on Friday"), "road note leaks current value beside saved mark: " + roadNote.textContent);
+  check(roadNow && roadNow.textContent.includes("now: Slow on Friday (missed)"), "road now badge: " + (roadNow && roadNow.textContent));
+
+  const tieRow = one('#side .tie[data-peek="ev-fast"][data-peek-from="cp-one"]');
+  check(tieRow, "missing checkpoint detail tie for ev-fast");
+  check(tieRow.textContent.includes("accepted: Fast on Monday (met)"), "detail accepted missing: " + tieRow.textContent);
+  check(tieRow.textContent.includes("now: Slow on Friday (missed)"), "detail now missing: " + tieRow.textContent);
+
+  tieRow.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body }));
+  await tick();
+  const peek = one(".peek:not([hidden])");
+  check(peek && peek.querySelector(".peek-evidence"), "missing peek-evidence on hover card");
+  check(peek.textContent.includes("accepted: Fast on Monday (met)") && peek.textContent.includes("now: Slow on Friday (missed)"), "peek card text: " + peek.textContent);
+  tieRow.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }));
+
+  await goto("panel=roadmap&id=cp-uncomm");
+  const unRow = one('#mid .row[data-id="ev-fast"]');
+  check(unRow && unRow.textContent.includes("passed at acceptance, original value unavailable"), "unavailable road text: " + (unRow && unRow.textContent));
+  check(unRow.textContent.includes("now: Slow on Friday (missed)"), "unavailable road now missing: " + unRow.textContent);
+
+  await goto("panel=roadmap&id=ev-fix");
+  const failTie = one('#side .tie[data-peek="cp-fail"][data-peek-from="ev-fix"]');
+  check(failTie && failTie.textContent.includes("accepted: Slow before (missed)") && failTie.textContent.includes("now: Fast on Tuesday (met)"), "eval must-pass-for detail: " + (failTie && failTie.textContent));
+
+  const out = document.createElement("output");
+  out.id = "ev-result";
+  out.textContent = "passed";
+  document.body.appendChild(out);
+})().catch((err) => {
+  const out = document.createElement("output");
+  out.id = "ev-result";
+  out.textContent = String(err && err.stack || err);
+  document.body.appendChild(out);
+});
+</script>`

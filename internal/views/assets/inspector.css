@@ -33,22 +33,118 @@
 .trail-up { color: var(--ink); text-decoration: underline; text-decoration-color: var(--rail); text-underline-offset: 3px; }
 .trail-up:hover { text-decoration-color: var(--ink); }
 /* References: the name of a relation on the left, and its items on the right. */
-.ties { display: grid; grid-template-columns: 102px minmax(0, 1fr); }
-.ties-name, .ties-items { padding: 5px 0; border-top: 1px solid var(--line); }
-.ties-name { padding-top: 11px; white-space: nowrap; font-size: 13px; line-height: 20px; }
-.ties-name:not(.st-halted) { color: var(--ink-3); }
-.ties-count { margin-left: 6px; font-variant-numeric: tabular-nums; opacity: .7; }
-.tie { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: center; gap: 0 10px; padding: 6px 8px; border-radius: 6px; font-size: 13px; line-height: 20px; }
-.tie:hover { background: var(--wash); }
-.tie-title { text-wrap: pretty; }
-.is-done .tie-title { color: var(--ink-3); }
-.tie-quote { grid-column: 2 / -1; color: var(--ink-3); font-size: 12px; line-height: 17px; }
+.ties {
+  display: grid;
+  grid-template-columns: 102px minmax(0, 1fr);
+}
+.ties-name,
+.ties-items {
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+}
+.ties-name {
+  padding-top: 11px;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 20px;
+}
+.ties-name:not(.st-halted) {
+  color: var(--ink-3);
+}
+.ties-count {
+  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+.tie {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 10px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 20px;
+}
+.tie:hover {
+  background: var(--wash);
+}
+.tie-title {
+  text-wrap: pretty;
+}
+.is-done .tie-title {
+  color: var(--ink-3);
+}
+.tie-quote {
+  grid-column: 2 / -1;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 17px;
+}
+.tie-evidence {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 2px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 17px;
+}
 /* The card that shows where a reference leads. */
-.peek { position: fixed; z-index: 9; width: 290px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); box-shadow: 0 6px 24px rgb(0 0 0 / .1); pointer-events: none; font-size: 13px; line-height: 19px; }
-.peek-kind, .peek-state { display: flex; align-items: center; gap: 6px; color: var(--ink-3); }
-.peek-state { margin-left: auto; }
-.peek-title { margin-top: 6px; font-size: 14px; font-weight: 600; }
-.peek-say { margin-top: 2px; color: var(--ink-2); }
+.peek {
+  position: fixed;
+  z-index: 9;
+  width: 290px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.1);
+  pointer-events: none;
+  font-size: 13px;
+  line-height: 19px;
+}
+.peek-kind,
+.peek-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+}
+.peek-state {
+  margin-left: auto;
+}
+.peek-title {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.peek-say {
+  margin-top: 2px;
+  color: var(--ink-2);
+}
+.peek-evidence {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--ink-2);
+}
+.peek-ev-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.peek-ev-row > svg {
+  flex: none;
+  margin-top: 1px;
+}
 /* Files: pictures side by side, and any other file on a line. */
 .files { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
 .shot { display: block; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; cursor: zoom-in; }

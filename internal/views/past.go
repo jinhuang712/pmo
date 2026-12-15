@@ -46,14 +46,6 @@ func (p past) cameIn(id, status string) bool {
 	return t.Initial && len(t.Moves) == 1 && t.Moves[0].Status == status
 }
 
-// added is when the item was first added to git history, or 0.
-func (p past) added(id string) int64 {
-	if t := p.times()[id]; t != nil {
-		return t.Added
-	}
-	return 0
-}
-
 // changed is when the item was last modified in git history, or 0.
 func (p past) changed(id string) int64 {
 	if t := p.times()[id]; t != nil {

@@ -28,16 +28,17 @@ type Gap struct {
 
 // Readiness is what stands between one item and its done status. An item with no gap is ready.
 type Readiness struct {
-	ID    string `json:"id"`
-	Ready bool   `json:"ready"`
-	Gaps  []Gap  `json:"gaps"`
+	ID       string         `json:"id"`
+	Ready    bool           `json:"ready"`
+	Gaps     []Gap          `json:"gaps"`
+	Evidence []EvalEvidence `json:"evidence,omitempty"`
 	// Reminders are what check reminds of about the item. They take nothing from its being ready.
 	Reminders []string `json:"reminders,omitempty"`
 }
 
 // ReadinessOf says for each item what stands between it and its done status. It asks the same gates as the hints of
 // pmo set do, so that "passed" has one meaning.
-func ReadinessOf(x *index.Index, p *preset.Preset, ids []string) ([]Readiness, error) {
+func ReadinessOf(x *index.Index, p *preset.Preset, ids []string, src HistorySource) ([]Readiness, error) {
 	g, err := NewGateFinder(x, p)
 	if err != nil {
 		return nil, err
@@ -46,25 +47,19 @@ func ReadinessOf(x *index.Index, p *preset.Preset, ids []string) ([]Readiness, e
 	if err != nil {
 		return nil, err
 	}
+	ev := newEvidenceCache(x, p, g.r, src)
+	ev.preloadItems(ids)
 	out := make([]Readiness, len(ids))
 	for i, id := range ids {
-		out[i] = g.readiness(id, links)
+		out[i] = g.readiness(id, links, ev)
 	}
 	return out, nil
 }
 
-func (g *GateFinder) readiness(id string, links []index.LinkRow) Readiness {
+func (g *GateFinder) readiness(id string, links []index.LinkRow, ev *evidenceCache) Readiness {
 	r := g.r
 	row := r.byID[id]
-	out := Readiness{ID: id, Gaps: []Gap{}}
-	tsKind := r.p.TasksetKind()
-	for _, ck := range g.UnmetGates(id, AllGates) {
-		gap := GapEval
-		if tsKind != "" && ck.Kind == tsKind {
-			gap = GapTaskset
-		}
-		out.Gaps = append(out.Gaps, Gap{Gap: gap, ID: ck.ID, Title: ck.Title})
-	}
+	out := Readiness{ID: id, Gaps: g.gateGaps(id, links, ev), Evidence: g.evalEvidence(id, ev)}
 	for _, src := range r.stop[id] {
 		if r.holds(src) {
 			b := r.byID[src]
@@ -78,6 +73,41 @@ func (g *GateFinder) readiness(id string, links []index.LinkRow) Readiness {
 		out.Gaps = append(out.Gaps, Gap{Gap: GapProof, Title: "no proof yet"})
 	}
 	out.Ready = len(out.Gaps) == 0
+	return out
+}
+
+func (g *GateFinder) gateGaps(id string, links []index.LinkRow, ev *evidenceCache) []Gap {
+	r := g.r
+	row := r.byID[id]
+	tsKind := r.p.TasksetKind()
+	gaps := []Gap{}
+	for _, ck := range g.UnmetGates(id, AllGates) {
+		gap := GapEval
+		why := ""
+		if tsKind != "" && ck.Kind == tsKind {
+			gap = GapTaskset
+			if ck.Standing && !hasExplicitLink(links, r.p.PassLink, id, ck.ID) {
+				why = string(ev.standingDuty(row, r.byID[ck.ID]))
+			}
+		}
+		gaps = append(gaps, Gap{Gap: gap, ID: ck.ID, Title: ck.Title, Why: why})
+	}
+	return gaps
+}
+
+func (g *GateFinder) evalEvidence(id string, ev *evidenceCache) []EvalEvidence {
+	r := g.r
+	row := r.byID[id]
+	var out []EvalEvidence
+	for _, dst := range r.pass[id] {
+		target, ok := r.byID[dst]
+		if !ok || !isEvalKind(r.p, target.Kind) {
+			continue
+		}
+		if itemEv := ev.evalEvidenceFor(row, r.passRes[[2]string{id, dst}], target); itemEv.Changed {
+			out = append(out, itemEv)
+		}
+	}
 	return out
 }
 
@@ -106,6 +136,12 @@ func (r *road) waitGaps(id string) []Gap {
 		}
 	}
 	return gaps
+}
+
+func hasExplicitLink(links []index.LinkRow, kind, src, dst string) bool {
+	return slices.ContainsFunc(links, func(l index.LinkRow) bool {
+		return l.Type == kind && l.Src == src && l.Dst == dst
+	})
 }
 
 // shippedBy lists what the item ships, in the order of its links.

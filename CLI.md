@@ -435,10 +435,12 @@ A change is said in these words, with `-` for an empty value:
 | `moved under <parent-id>`, `moved to the top` | `parent` |
 | `proof set`, `proof cleared`, `note set`, `note cleared` | `proof`, `note` |
 | `tag + <t>`, `tag − <t>` | `tag` |
+| `scope + <s>`, `scope − <s>` | `scope` |
+| `on + <k>`, `on − <k>` | `on` |
 | `link + <type> <other-id>`, `link − <type> <other-id>` | `link` |
 | `planned in <checkpoint>`, `taken out of <checkpoint>` | `plan` |
 
-A link by which a checkpoint delivers an item is said on the item delivered, as `planned in` and `taken out of`, and not on the checkpoint. A new place among siblings, or in the work of a checkpoint, is no change. An item that a commit added has, after `added`, the links it came with and the checkpoints that came to deliver it in the same commit, as `link +` and `planned in`. On the printed lines, what one commit put in, or took out, of one link type, of plans or of tags is said on one line, such as `link + relates a, b`, so that an item added with many links stays short; `--limit` counts changes before they are joined, and `--json` keeps one change for each.
+A link by which a checkpoint delivers an item is said on the item delivered, as `planned in` and `taken out of`, and not on the checkpoint. A new place among siblings, or in the work of a checkpoint, is no change. An item that a commit added has, after `added`, the links it came with and the checkpoints that came to deliver it in the same commit, as `link +` and `planned in`. On the printed lines, what one commit put in, or took out, of one link type, of plans, of tags, of scopes or of `on` kinds is said on one line, such as `link + relates a, b`, so that an item added with many links stays short; `--limit` counts changes before they are joined, and `--json` keeps one change for each.
 
 `--limit <n>` prints at most `n` changes, as in `list`: when changes were cut, stderr gets one line `pmo: showing <n> of <total>`. With `--json` it prints an array of `{"date", "commit", "change", "field", "from", "to"}`: `date` is `now` and `commit` is empty for what is not committed, `change` is the line in words, and `from` and `to` are the values before and after, empty for none (for `item`, the ID; for `tag`, `link` and `plan`, the one taken out or put in; for `summary` and `body`, always empty). A store that is not in a git repository fails with exit 1, since git keeps the history; a repository with no commit yet has only the changes not committed. An ID that no item has had fails with exit 1.
 
@@ -716,7 +718,7 @@ pmo reminds of these:
 - a `feature`, `issue`, `bug`, `task` or `screen` is `verified` and has no `proof`
 - a checkpoint is `verified` and something it delivers was not at that moment. A feature that was opened again later takes nothing from it
 - a `feature`, `issue`, `bug`, `task`, `screen`, checkpoint, milestone or release is `verified` and an `eval` that must pass for it was not satisfied when verified (or, via format v2 link snapshot or git history, regressed after verification — reported separately as `an eval that must pass regressed after verification`)
-- a `feature`, `issue`, `bug`, `task`, `screen`, checkpoint, milestone or release is `verified` and an explicit or applicable standing `taskset` has not passed (unless the item came in verified at the start or was closed before the standing `taskset` was added)
+- a `feature`, `issue`, `bug`, `task`, `screen`, checkpoint, milestone or release is `verified` and an explicit or applicable standing `taskset` has not passed (unless the item came in verified at the start or git history shows the standing `taskset` was added or broadened after the item was verified)
 - a `checkpoint`, `milestone` or `release` is `verified` while something it waits for is not: what its `waits-for` links name, for a milestone every checkpoint before it on its road, and for a release what it ships
 - its waits form a cycle, a wait by place included
 - an `eval` has a `result` and no `proof`
@@ -747,7 +749,7 @@ The first two leave alone what has been `verified` since the first commit of the
 With one or more IDs it lists no problem of the store: for each item it lists what stands between the item and its done status, `verified`, and what `pmo check` reminds of about it. Preparing to close an item then takes one call, where it took a trial and an error. A gap is one of:
 
 - `eval`: an eval that must pass for it (`must-pass`) and is not met
-- `taskset`: a taskset that must pass for it, named by a `must-pass` link or standing for its kind and scope, whose result for the item is not `met`. `eval` and `taskset` use the same test of "passed" as the hints of `pmo set`
+- `taskset`: a taskset that must pass for it, named by a `must-pass` link or standing for its kind and scope, whose result for the item is not `met`. When the item is `verified`, a standing gap also notes whether the duty applied at acceptance (`  (applied at acceptance)`), was added or broadened afterward (`  (added or broadened after acceptance; applies if closed today)`), or lacks git history (`  (history unavailable)`). Open and reopened items face today's duties without a past note. `eval` and `taskset` use the same test of "passed" as the hints of `pmo set`
 - `blocked-by`: an open item that `blocks` it
 - `delivers`: for a checkpoint, an item it delivers that is not done: not `verified`, or for an eval, its result does not pass. An item that was put away is not owed
 - `ships`: for a release, an item it ships that is not done, as for `delivers`
@@ -756,9 +758,9 @@ A link of these three asks for an item to be done, so it holds back only while p
 - `waits-for`: a stop it waits for that is not `verified`, a checkpoint before a milestone on its road included; no link records that wait, so its line ends with `  (by place)`, as a tree of the waits notes it
 - `proof`: it has no `proof`, and it is of a kind that `pmo check` wants a proof for once it is `verified`
 
-Each gap is a line `<id>  <gap>  <other-id>  <title of the other item>`, and the line of a missing proof is `<id>  proof  -  no proof yet`. An item with no gap prints `<id>  ready`. Then comes a line `<id>  reminder  -  <text>` for each reminder that names the item, with the other items it is about in brackets, such as `shared  reminder  -  delivered by more than one checkpoint (one, two)`. A reminder takes nothing from being ready. The items come in the order given, and one that is named twice comes once. The exit code is `0` when every item is ready and `4` when any has a gap. An ID that fits no item fails with the usual codes, and an item of a kind that has no status fails with exit code `2`. Nothing is printed when one ID fails.
+Each gap is a line `<id>  <gap>  <other-id>  <title of the other item>`, and the line of a missing proof is `<id>  proof  -  no proof yet`. An item with no gap prints `<id>  ready`. When a `must-pass` eval changed criterion, value, result or proof after acceptance (or its saved link outcome disagrees with current state without recoverable history), a line `<id>  evidence  <eval-id>  <title> — accepted: <obs>; now: <obs>` (or `<outcome> at acceptance, original value unavailable; now: <obs>`) separates acceptance evidence from current measurements. Then comes a line `<id>  reminder  -  <text>` for each reminder that names the item, with the other items it is about in brackets, such as `shared  reminder  -  delivered by more than one checkpoint (one, two)`. A reminder takes nothing from being ready. The items come in the order given, and one that is named twice comes once. The exit code is `0` when every item is ready and `4` when any has a gap. An ID that fits no item fails with the usual codes, and an item of a kind that has no status fails with exit code `2`. Nothing is printed when one ID fails.
 
-With `--json` each item is `{"id","ready","gaps":[{"gap","id","title","why"}],"reminders":["<text>"]}`, the `id` and `title` of a gap being those of the other item (empty for `proof`), `why` being `place` for a wait by place and left out otherwise, and `reminders` left out when there is none. One ID prints one object and several print an array, as `pmo show` does.
+With `--json` each item is `{"id","ready","gaps":[{"gap","id","title","why"}],"evidence":[{"id","title","result","changed","available","accepted","now"}],"reminders":["<text>"]}`, the `id` and `title` of a gap being those of the other item (empty for `proof`), `why` being `place`, `at-acceptance`, `after-acceptance` or `history-unavailable` and left out otherwise, and `evidence` and `reminders` left out when empty. One ID prints one object and several print an array, as `pmo show` does.
 
 <a id="cli-pmo-conflicts"></a>
 ### ✅ `pmo conflicts`

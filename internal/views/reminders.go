@@ -54,7 +54,7 @@ func (r Reminder) Named(id string) string {
 }
 
 // Reminders lists what is worth a look. at is the folder of the store, where the files of the items are.
-func Reminders(x *index.Index, p *preset.Preset, at Folder, read Past) ([]Reminder, error) {
+func Reminders(x *index.Index, p *preset.Preset, at Folder, src HistorySource) ([]Reminder, error) {
 	dir := at.Dir
 	rows, err := x.List(index.Filter{})
 	if err != nil {
@@ -70,12 +70,14 @@ func Reminders(x *index.Index, p *preset.Preset, at Folder, read Past) ([]Remind
 	}
 	r := newRoad(p, rows, links)
 	f := newFiles(p, x, rows, dir, bodies)
-	was := newPast(read)
+	memoSrc := MemoHistory(src)
+	was := newPast(memoSrc.Times)
+	ev := newEvidenceCache(x, p, r, memoSrc)
 	var out []Reminder
 	others := r.others()
 	tagRules, tagOthers := newTagWords(rows).tagRules()
 	maps.Copy(others, tagOthers)
-	for _, rule := range slices.Concat(r.rules(rows, f, was), tagRules, []rule{r.orphanScreenRule(links)}) {
+	for _, rule := range slices.Concat(r.rules(rows, f, was, ev), tagRules, []rule{r.orphanScreenRule(links)}) {
 		if ids := matchingIDs(rows, rule.test); len(ids) > 0 {
 			out = append(out, Reminder{Text: rule.text, IDs: ids, Others: othersOf(others[rule.text], ids, r.byID)})
 		}
@@ -346,13 +348,13 @@ func findOwnerDoc(p *preset.Preset, byID map[string]index.Row, r index.Row) stri
 	return ""
 }
 
-func (r *road) rules(rows []index.Row, f files, was past) []rule {
+func (r *road) rules(rows []index.Row, f files, was past, ev *evidenceCache) []rule {
 	return []rule{
 		{"verified with no proof", func(row index.Row) bool { return r.unproven(row) && !was.cameIn(row.ID, r.p.DoneStatus) }},
 		{"a checkpoint is verified and something it delivers is not", func(row index.Row) bool { return r.early(row, was) }},
 		{"verified while an eval that must pass has not", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.unmetEvalAtClosure(row, was) }},
 		{"an eval that must pass regressed after verification", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.regressedEval(row, was) }},
-		{"verified while a required taskset has not passed", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.unpassedTaskset(row, was) }},
+		{"verified while a required taskset has not passed", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.unpassedTaskset(row, was, ev) }},
 		{"verified while something it waits for is not", r.ahead},
 		{"waits-for forms a cycle", r.waitCycle},
 		{"an eval has a result and no proof", func(row index.Row) bool { return row.Result != "" && row.Proof == "" }},
@@ -403,7 +405,7 @@ func (r *road) openFeature(row index.Row) bool {
 }
 
 // unpassedTaskset reports whether a verified item left an explicit or applicable standing taskset unpassed.
-func (r *road) unpassedTaskset(row index.Row, was past) bool {
+func (r *road) unpassedTaskset(row index.Row, was past, ev *evidenceCache) bool {
 	if was.cameIn(row.ID, r.p.DoneStatus) {
 		return false
 	}
@@ -411,21 +413,17 @@ func (r *road) unpassedTaskset(row index.Row, was past) bool {
 	if slices.ContainsFunc(r.gates(row.ID, ExplicitGates), func(g GateCheck) bool { return g.Kind == tsKind && !g.Passed }) {
 		return true
 	}
-	closedAt := was.since(row.ID, r.p.DoneStatus)
 	return slices.ContainsFunc(r.tasksets, func(ts index.Row) bool {
-		return r.standingTasksetUnpassed(row, ts, closedAt, was)
+		return r.standingTasksetUnpassed(row, ts, ev)
 	})
 }
 
-func (r *road) standingTasksetUnpassed(row, ts index.Row, closedAt int64, was past) bool {
+func (r *road) standingTasksetUnpassed(row, ts index.Row, ev *evidenceCache) bool {
 	if slices.Contains(r.pass[row.ID], ts.ID) || !r.standingApplies(ts, row) {
 		return false
 	}
-	if closedAt <= 0 {
-		return true
-	}
-	tsAdded := was.added(ts.ID)
-	return tsAdded > 0 && tsAdded <= closedAt
+	ev.preloadStanding()
+	return ev.standingDuty(row, ts) != DutyAfterAcceptance
 }
 
 // unpicked reports whether a feature is being built while a screen that draws it has no picked option.

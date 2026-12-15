@@ -47,8 +47,14 @@ func walkNotes(n *engine.TreeNode) string {
 	return s
 }
 
-// waitWhy says why a wait that no link records holds.
-var waitWhy = map[string]string{"place": "by place", "shipped": "shipped"}
+// waitWhy says why a wait that no link records holds, or when a standing taskset duty began.
+var waitWhy = map[string]string{
+	"place":               "by place",
+	"shipped":             "shipped",
+	"at-acceptance":       "applied at acceptance",
+	"after-acceptance":    "added or broadened after acceptance; applies if closed today",
+	"history-unavailable": "history unavailable",
+}
 
 // noteEmptyWalk says on stderr why a walk from one start kept nothing: nothing follows the start along the relations,
 // or what follows matches none of the filters, so that an empty answer is not read as one or the other. The start is

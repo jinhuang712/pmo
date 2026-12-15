@@ -20,8 +20,19 @@
 
   DATA.items.forEach((it, i) => { it.pos = i; byId[it.id] = it; });
   DATA.items.forEach((it) => {
-    if (it.parent && byId[it.parent]) { (kids[it.parent] = kids[it.parent] || []).push(it); }
-    it.links.forEach((l) => { (incoming[l.target] = incoming[l.target] || []).push({ type: l.type, from: it.id, result: l.result || "", trigger: l.trigger || "", step: l.step || "" }); });
+    if (it.parent && byId[it.parent]) {
+      (kids[it.parent] = kids[it.parent] || []).push(it);
+    }
+    it.links.forEach((l) => {
+      (incoming[l.target] = incoming[l.target] || []).push({
+        type: l.type,
+        from: it.id,
+        result: l.result || "",
+        trigger: l.trigger || "",
+        step: l.step || "",
+        accepted: l.accepted || null,
+      });
+    });
   });
   P.statuses.forEach((s, i) => { statusIdx[s.name] = i; });
   P.linkTypes.forEach((l) => { inverse[l.name] = l.inverse; });
@@ -90,12 +101,42 @@
   const MODULES = DATA.items.filter((it) => it.kind === "module");
   function levelTitle(module) { return byId[module] ? byId[module].title : DATA.project; }
   // The items of these kinds on the level that the reader picked.
-  function ofKind(...names) { return DATA.items.filter((it) => names.indexOf(it.kind) >= 0 && (!MODULES.length || it.module === state.module)); }
-  function out(it, type) { return it.links.filter((l) => l.type === type).map((l) => byId[l.target]).filter(Boolean); }
-  function into(it, type) { return (incoming[it.id] || []).filter((l) => l.type === type).map((l) => byId[l.from]).filter(Boolean); }
-  function edge(l, item) { return { item, result: l.result || "", trigger: l.trigger || "", step: l.step || "" }; }
-  function outEdges(it, type) { return it.links.filter((l) => l.type === type && byId[l.target]).map((l) => edge(l, byId[l.target])); }
-  function inEdges(it, type) { return (incoming[it.id] || []).filter((l) => l.type === type && byId[l.from]).map((l) => edge(l, byId[l.from])); }
+  function ofKind(...names) {
+    return DATA.items.filter(
+      (it) => names.indexOf(it.kind) >= 0 && (!MODULES.length || it.module === state.module),
+    );
+  }
+  function out(it, type) {
+    return it.links
+      .filter((l) => l.type === type)
+      .map((l) => byId[l.target])
+      .filter(Boolean);
+  }
+  function into(it, type) {
+    return (incoming[it.id] || [])
+      .filter((l) => l.type === type)
+      .map((l) => byId[l.from])
+      .filter(Boolean);
+  }
+  function edge(l, item) {
+    return {
+      item,
+      result: l.result || "",
+      trigger: l.trigger || "",
+      step: l.step || "",
+      accepted: l.accepted || null,
+    };
+  }
+  function outEdges(it, type) {
+    return it.links
+      .filter((l) => l.type === type && byId[l.target])
+      .map((l) => edge(l, byId[l.target]));
+  }
+  function inEdges(it, type) {
+    return (incoming[it.id] || [])
+      .filter((l) => l.type === type && byId[l.from])
+      .map((l) => edge(l, byId[l.from]));
+  }
   // Steps are ranks. Unnumbered links follow in tree order, as they do on the roadmap.
   function compareSteps(a, b) {
     if (!a.step || !b.step) { return Number(!a.step) - Number(!b.step) || a.item.pos - b.item.pos; }

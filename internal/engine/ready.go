@@ -4,15 +4,33 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/jinhuang712/pmo/internal/history"
 	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/store"
 	"github.com/jinhuang712/pmo/internal/views"
 )
 
 // Readiness is what stands between one item and its done status, and Gap is one such thing.
 type (
-	Readiness = views.Readiness
-	Gap       = views.Gap
+	Readiness    = views.Readiness
+	Gap          = views.Gap
+	EvalEvidence = views.EvalEvidence
+	EvalObs      = views.EvalObs
 )
+
+func historySource(path string, preloaded map[string]*history.Times) views.HistorySource {
+	return views.HistorySource{
+		Times: func() map[string]*history.Times {
+			if preloaded != nil {
+				return preloaded
+			}
+			return timesOf(path)
+		},
+		Stores: func(commits []string) map[string]*store.Model {
+			return history.StoresAt(gitAt(path), path, commits)
+		},
+	}
+}
 
 // GapProof is the gap of an item that has no proof yet.
 const GapProof = views.GapProof
@@ -27,10 +45,11 @@ func (e *Engine) Ready(refs []string) ([]Readiness, error) {
 		if err != nil {
 			return err
 		}
-		if out, err = views.ReadinessOf(x, e.p, ids); err != nil {
+		src := views.MemoHistory(historySource(path, nil))
+		if out, err = views.ReadinessOf(x, e.p, ids, src); err != nil {
 			return err
 		}
-		all, err := e.reminders(path, x)
+		all, err := e.remindersWith(path, x, src)
 		for i := range out {
 			out[i].Reminders = remindersAbout(all, out[i].ID)
 		}

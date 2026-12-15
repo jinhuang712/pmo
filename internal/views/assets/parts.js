@@ -71,10 +71,31 @@
   // The labels of every row stand under one another, and the status and the title step in with the tree. They are its first step.
   function row(it, opts) {
     opts = opts || {};
-    return h("a", { class: rowClass(it, opts.cls), href: hashFor({ id: it.id }), "data-id": it.id },
-      labels(it, opts.said), opts.depth > 1 ? h("span", { style: "width:" + STEP * (opts.depth - 1) + "px" }) : null, opts.lead || statusIcon(it.status),
-      titled(h("span", { class: "row-title" }, moduleWord(it), opts.kind ? kindWord(it) : null, ticks(it.title)), note(opts.note)),
-      h("span", { class: "row-meta" }, opts.meta, noteMark(it), clip(it), when(it)));
+    return h(
+      "a",
+      {
+        class: rowClass(it, opts.cls),
+        href: hashFor({ id: it.id }),
+        "data-id": it.id,
+        "data-peek": opts.peek || null,
+        "data-peek-from": opts.peekFrom || null,
+        "data-peek-rel": opts.peekRel || null,
+      },
+      labels(it, opts.said),
+      opts.depth > 1 ? h("span", { style: "width:" + STEP * (opts.depth - 1) + "px" }) : null,
+      opts.lead || statusIcon(it.status),
+      titled(
+        h(
+          "span",
+          { class: "row-title" },
+          moduleWord(it),
+          opts.kind ? kindWord(it) : null,
+          ticks(it.title),
+        ),
+        note(opts.note),
+      ),
+      h("span", { class: "row-meta" }, opts.meta, noteMark(it), clip(it), when(it)),
+    );
   }
 
   /* ---- a row with rows under it: its arrow folds them away and brings them back ---- */

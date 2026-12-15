@@ -15,6 +15,7 @@ import (
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/render"
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
 // pageFiles are the page: index.html, and the styles and the code that it names.
@@ -28,9 +29,10 @@ type PageInput struct {
 	Dir     string // the folder of the store, where the files of the items are
 	OutDir  string // the folder where the dashboard page is written, when outside Dir
 	Now     time.Time
-	Stamp   string                    // what the page shows, as Stamp names it
-	Times   map[string]*history.Times // when each item changed, by ID; nil outside git
-	I18n    *PageI18n                 // optional dashboard translation catalog baked into the page
+	Stamp   string                                 // what the page shows, as Stamp names it
+	Times   map[string]*history.Times              // when each item changed, by ID; nil outside git
+	Stores  func([]string) map[string]*store.Model // commit snapshot loader; nil outside git
+	I18n    *PageI18n                              // optional dashboard translation catalog baked into the page
 }
 
 // pageData is everything the page shows. It is written into the page as JSON, and the page builds itself from it.
@@ -126,11 +128,12 @@ type pageItem struct {
 }
 
 type pageEdge struct {
-	Type    string `json:"type"`
-	Target  string `json:"target"`
-	Result  string `json:"result,omitempty"`
-	Trigger string `json:"trigger,omitempty"`
-	Step    string `json:"step,omitempty"`
+	Type     string        `json:"type"`
+	Target   string        `json:"target"`
+	Result   string        `json:"result,omitempty"`
+	Trigger  string        `json:"trigger,omitempty"`
+	Step     string        `json:"step,omitempty"`
+	Accepted *EvalEvidence `json:"accepted,omitempty"`
 }
 
 // pageTime is when an item was added, last changed and came to each status, in seconds.
@@ -212,7 +215,12 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 		DesignBase: x.DesignBases(), PrototypeDir: x.PrototypeDir(),
 	}
 	road := newRoad(p, rows, links)
-	edges, seq := road.pageEdges(links), road.stepsOf(rows)
+	ev := newEvidenceCache(x, p, road, MemoHistory(HistorySource{
+		Times:  func() map[string]*history.Times { return in.Times },
+		Stores: in.Stores,
+	}))
+	ev.preloadPage(links)
+	edges, seq := road.pageEdges(links, ev), road.stepsOf(rows)
 	album, folders := &album{dir: in.Dir, shown: map[string]string{}}, foldersOf(rows, render.Places(x, p, rows))
 	d.Pictures = album.shown
 	groups := road.featureGroupIDs(rows)
@@ -271,11 +279,11 @@ func resolveDir(p string) string {
 }
 
 // pageEdges lists the links of each item, with what a checkpoint delivers in the order of its work.
-func (r *road) pageEdges(links []index.LinkRow) map[string][]pageEdge {
+func (r *road) pageEdges(links []index.LinkRow, ev *evidenceCache) map[string][]pageEdge {
 	edges := map[string][]pageEdge{}
 	for _, l := range links {
 		if l.Type != r.p.DeliveryLink {
-			edges[l.Src] = append(edges[l.Src], pageEdge{Type: l.Type, Target: l.Dst, Result: l.Result, Trigger: l.Trigger, Step: l.Step})
+			edges[l.Src] = append(edges[l.Src], pageEdge{Type: l.Type, Target: l.Dst, Result: l.Result, Trigger: l.Trigger, Step: l.Step, Accepted: r.edgeAccepted(l, ev)})
 		}
 	}
 	for src, work := range r.out {
@@ -284,6 +292,20 @@ func (r *road) pageEdges(links []index.LinkRow) map[string][]pageEdge {
 		}
 	}
 	return edges
+}
+
+func (r *road) edgeAccepted(l index.LinkRow, ev *evidenceCache) *EvalEvidence {
+	if l.Type != r.p.PassLink || ev == nil {
+		return nil
+	}
+	dst, ok := r.byID[l.Dst]
+	if !ok || !isEvalKind(r.p, dst.Kind) {
+		return nil
+	}
+	if itemEv := ev.evalEvidenceFor(r.byID[l.Src], l.Result, dst); itemEv.Changed {
+		return &itemEv
+	}
+	return nil
 }
 
 // foldersOf gives the folder of the doc that each item is written in, from the file that holds it. An item that no

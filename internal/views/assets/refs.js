@@ -46,13 +46,46 @@
     const fork = rp.current.length > 1 ? t("tie.replaced_fork", ", which all stand until one replaces the others") : "";
     return base + fork + (rp.loop ? t("tie.replaced_loops", ", and a chain of it loops") : "");
   }
-  function refRow(it, r) {
-    const e = r.edges && r.edges.get(it.id), quote = r.quote && r.quote(it);
-    // a decision or a rule that another replaces is a record, quiet as what is done, and its title says the guidance
-    // that is current now, as the CLI does
+  function refEvidence(it, r, owner, e) {
+    if (!e || !e.accepted || !e.accepted.changed || !PMO.acceptedText) {
+      return null;
+    }
+    const evalItem = r.name === "must-pass" ? it : owner;
+    return h(
+      "span",
+      { class: "tie-evidence" },
+      h("span", { class: "tie-accepted", text: PMO.acceptedText(e.accepted, e.result) }),
+      PMO.nowBadge(evalItem, e.accepted),
+    );
+  }
+  function refRowAttrs(it, r, owner) {
     const rp = it.replaced, done = (!isOpen(it) && it.status) || Boolean(rp);
-    return h("a", { class: "tie" + (done ? " is-done" : ""), href: hashFor({ id: it.id }), "data-peek": it.id, title: rp ? replacedTitle(rp) : null },
-      tieLead(it, e && e.result, r.name), h("span", { class: "tie-title" }, PMO.moduleWord(it), PMO.kindWord(it), ticks(it.title), edgeBadges(e)),
+    const gateLink = r.name === "must-pass" || r.name === "must-pass-for";
+    return {
+      class: "tie" + (done ? " is-done" : ""),
+      href: hashFor({ id: it.id }),
+      "data-peek": it.id,
+      "data-peek-from": gateLink ? owner.id : null,
+      "data-peek-rel": gateLink ? r.name : null,
+      title: rp ? replacedTitle(rp) : null,
+    };
+  }
+  function refRow(it, r, owner) {
+    const e = r.edges && r.edges.get(it.id),
+      quote = r.quote && r.quote(it);
+    return h(
+      "a",
+      refRowAttrs(it, r, owner),
+      tieLead(it, e && e.result, r.name),
+      h(
+        "span",
+        { class: "tie-title" },
+        PMO.moduleWord(it),
+        PMO.kindWord(it),
+        ticks(it.title),
+        edgeBadges(e),
+      ),
+      refEvidence(it, r, owner, e),
       quote ? h("span", { class: "tie-quote", text: quote }) : null);
   }
   function withStandingMustPass(it, items) {
@@ -77,14 +110,36 @@
   }
   // A blocker that holds the item back is the one relation that stops work, so its name wears the colour of a halt. pmo says
   // which hold, as the CLI reads them: an eval whose result does not pass does, and a decision or a design rule never does.
-  function group(r) {
+  function group(r, owner) {
     const stops = r.name === "blocked-by" && r.items.some((x) => x.holds);
-    return [h("dt", { class: "ties-name" + (stops ? " st-halted" : "") }, tk("link", r.name, r.name.replaceAll("-", " ")), r.items.length > 1 ? h("span", { class: "ties-count", text: r.items.length }) : null),
-      h("dd", { class: "ties-items" }, openFirst(r.items).map((x) => refRow(x, r)))];
+    return [
+      h(
+        "dt",
+        { class: "ties-name" + (stops ? " st-halted" : "") },
+        tk("link", r.name, r.name.replaceAll("-", " ")),
+        r.items.length > 1 ? h("span", { class: "ties-count", text: r.items.length }) : null,
+      ),
+      h(
+        "dd",
+        { class: "ties-items" },
+        openFirst(r.items).map((x) => refRow(x, r, owner)),
+      ),
+    ];
   }
   function refs(root, it) {
-    const list = relations(it).map((r) => Object.assign(r, { items: r.items.filter((x) => !isAway(x)) })).filter((r) => r.items.length);
-    if (list.length) { add(root, [h("h2", { class: "d-head", text: t("section.references", "References") }), h("dl", { class: "ties" }, list.map(group))]); }
+    const list = relations(it)
+      .map((r) => Object.assign(r, { items: r.items.filter((x) => !isAway(x)) }))
+      .filter((r) => r.items.length);
+    if (list.length) {
+      add(root, [
+        h("h2", { class: "d-head", text: t("section.references", "References") }),
+        h(
+          "dl",
+          { class: "ties" },
+          list.map((r) => group(r, it)),
+        ),
+      ]);
+    }
   }
 
   // Where an item sits, from the top down, each step a link.
@@ -102,10 +157,59 @@
     if (it.kind === "eval") { const st = PMO.evalState(it); return [PMO.markOf(it), tk("eval", st, st)]; }
     return it.status ? [PMO.markOf(it), tk("status", it.status, it.status)] : null;
   }
-  function fill(it) {
+  function peekEvidenceCtx(it, a) {
+    const from = a && a.dataset.peekFrom,
+      rel = a && a.dataset.peekRel;
+    if (!from || !byId[from]) {
+      return null;
+    }
+    if (rel === "must-pass-for") {
+      const ed = outEdges(it, "must-pass").find((x) => x.item.id === from);
+      return ed ? { ed, evalItem: byId[from] } : null;
+    }
+    const ed = outEdges(byId[from], "must-pass").find((x) => x.item.id === it.id);
+    return ed ? { ed, evalItem: it } : null;
+  }
+  function peekEvidence(ctx) {
+    const ed = ctx && ctx.ed;
+    if (!ed || !ed.accepted || !ed.accepted.changed || !PMO.acceptedText) {
+      return null;
+    }
+    return h(
+      "div",
+      { class: "peek-evidence" },
+      h(
+        "span",
+        { class: "peek-ev-row" },
+        PMO.tasksetGateMark(ed.result),
+        h("span", { text: PMO.acceptedText(ed.accepted, ed.result) }),
+      ),
+      h(
+        "span",
+        { class: "peek-ev-row" },
+        PMO.evalMark(ctx.evalItem),
+        h("span", {
+          text: t("goal.now_obs", "now: {obs}", {
+            obs: PMO.formatObs(ed.accepted.now, ed.accepted.accepted),
+          }),
+        }),
+      ),
+    );
+  }
+  function fill(it, ctx) {
     PMO.clear(card);
-    add(card, [h("p", { class: "peek-kind" }, kindIcon(it), PMO.kindName(it), h("span", { class: "peek-state" }, peekState(it))),
-      h("p", { class: "peek-title" }, ticks(it.title)), it.summary ? h("p", { class: "peek-say" }, ticks(it.summary)) : null]);
+    add(card, [
+      h(
+        "p",
+        { class: "peek-kind" },
+        kindIcon(it),
+        PMO.kindName(it),
+        h("span", { class: "peek-state" }, peekState(it)),
+      ),
+      h("p", { class: "peek-title" }, ticks(it.title)),
+      it.summary ? h("p", { class: "peek-say" }, ticks(it.summary)) : null,
+      peekEvidence(ctx),
+    ]);
   }
   function fillList(ids) {
     PMO.clear(card);
@@ -118,11 +222,18 @@
   const PEEK_TRIGGER = "[data-peek], [data-peek-list]";
   function show(e) {
     const a = e.target.closest(PEEK_TRIGGER);
-    if (!a || a.contains(e.relatedTarget)) { return; }
-    const { peek, peekList } = a.dataset, it = byId[peek];
-    if (peekList) { fillList(peekList); }
-    else if (it) { fill(it); }
-    else { return; }
+    if (!a || a.contains(e.relatedTarget)) {
+      return;
+    }
+    const { peek, peekList } = a.dataset,
+      it = byId[peek];
+    if (peekList) {
+      fillList(peekList);
+    } else if (it) {
+      fill(it, peekEvidenceCtx(it, a));
+    } else {
+      return;
+    }
     card.hidden = false;
     const at = a.getBoundingClientRect(), below = at.bottom + GAP + card.offsetHeight < innerHeight;
     card.style.left = Math.max(EDGE, Math.min(at.left, innerWidth - card.offsetWidth - EDGE)) + "px";

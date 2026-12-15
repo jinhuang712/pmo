@@ -12,6 +12,8 @@ type Walk struct {
 	From   []string
 	Follow []string
 	Depth  int
+	// Reduce draws in a tree only the steps that no other path through the kept items gives.
+	Reduce bool
 }
 
 func (w Walk) on() bool { return len(w.Follow) > 0 }
@@ -24,6 +26,8 @@ func (w Walk) validate(e *Engine) error {
 		return usageErr("--depth takes a count of steps, or all")
 	case w.Depth > 0 && !w.on():
 		return usageErr("--depth goes with --follow")
+	case w.Reduce && !w.on():
+		return usageErr("--reduce goes with --follow")
 	}
 	return checkValues("--follow: relation", w.Follow, views.RelationNames(e.p))
 }
@@ -96,6 +100,9 @@ func (e *Engine) walkTree(x *index.Index, rows []index.Row, w Walk) ([]*TreeNode
 			n.Children = append(n.Children, node(c))
 		}
 		return n
+	}
+	if w.Reduce {
+		rs = rs.Reduced(ids, starts, w.Follow)
 	}
 	roots := []*TreeNode{}
 	for _, b := range rs.Forest(ids, starts, w.Follow, w.Depth) {

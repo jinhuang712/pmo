@@ -79,3 +79,36 @@ func TestCheckReadsTheWaitsByPlace(t *testing.T) {
 		t.Errorf("the cycle through a wait by place:\n%s", got)
 	}
 }
+
+// A tree that follows the waits with --reduce draws only the waits that no other path gives, as the page does: a
+// milestone's wait by place for a checkpoint that another wait reaches already goes, and what the walk reaches stays.
+func TestAReducedTreeDrawsOnlyTheWaitsNoOtherPathGives(t *testing.T) {
+	t.Parallel()
+	p := placeProject(t)
+	for _, c := range []struct {
+		args       []string
+		full, want string
+	}{
+		{
+			[]string{"--from", "later", "--follow", "waits-for"},
+			"💭 Later\n  ⬜ Prepare  (by place)\n  ⬜ Review  (by place)\n  ⬜ Publish  (by place)\n    ⬜ Prepare  (drawn above)\n",
+			"💭 Later\n  ⬜ Review  (by place)\n  ⬜ Publish  (by place)\n    ⬜ Prepare\n",
+		},
+		{
+			[]string{"--from", "prepare", "--follow", "awaited-by"},
+			"⬜ Prepare\n  ⬜ Publish\n    💭 Later  (by place)\n    💭 Rel  (shipped)\n  💭 Gate  (by place)\n  💭 Later  (by place)  (drawn above)\n",
+			"⬜ Prepare\n  ⬜ Publish\n    💭 Later  (by place)\n    💭 Rel  (shipped)\n  💭 Gate  (by place)\n",
+		},
+	} {
+		tree := append([]string{"--no-ids", "tree", "--titles"}, c.args...)
+		if got := p.pmoOK(tree...); got != c.full {
+			t.Errorf("%v:\n%s", c.args, got)
+		}
+		if got := p.pmoOK(append(tree, "--reduce")...); got != c.want {
+			t.Errorf("%v --reduce:\n%s", c.args, got)
+		}
+	}
+	if r := p.pmo("tree", "--reduce"); r.code != 2 || !strings.Contains(r.err, "--reduce goes with --follow") {
+		t.Errorf("--reduce alone: %+v", r)
+	}
+}

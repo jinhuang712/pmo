@@ -184,7 +184,7 @@ func (sc Scope) writeAttention(out *strings.Builder, r *Refs) {
 // modules it says that the line covers the whole project, every module too, since its other lines count those items
 // alone and the blocks must not be added up.
 func (sc Scope) label(name string) string {
-	if sc.Whole {
+	if sc.Whole() {
 		return name + " in the whole project"
 	}
 	return name

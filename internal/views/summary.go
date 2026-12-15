@@ -53,10 +53,17 @@ type Scope struct {
 	Uncovered      *UncoveredSummary `json:"uncovered,omitempty"`
 	UncoveredList  string            `json:"-"`
 	Open           []OpenItem        `json:"open"`
-	// Whole says that the scope is that of the items under no module in a project with modules, whose attention,
-	// unplanned and uncovered lines count the whole project while its other lines count the items under no module.
-	Whole bool `json:"-"`
+	// WholeProject names, for the scope of the items under no module in a project with modules, the keys of its counts
+	// that cover the whole project, every module too, while its other keys count the items under no module alone. It
+	// is empty for any other scope, whose counts are its own.
+	WholeProject []string `json:"whole_project,omitempty"`
 }
+
+// wholeProjectKeys are the keys of the scope of the items under no module that count the whole project.
+var wholeProjectKeys = []string{"attention", "unplanned", "uncovered"}
+
+// Whole says that the attention, unplanned and uncovered lines of the scope count the whole project.
+func (sc Scope) Whole() bool { return len(sc.WholeProject) > 0 }
 
 // AttentionSummary counts the schedulable work that is halted, building or claimed, the evals that missed, and the items that carry a note, as the lists that the attention line names keep them.
 type AttentionSummary struct {
@@ -145,8 +152,8 @@ func MakeSummary(x *index.Index, p *preset.Preset, project, in string) (*Summary
 	out := &Summary{}
 	if in == "" {
 		root := s.scope(project, "", rows)
-		if root != nil {
-			root.Whole = slices.ContainsFunc(rows, s.isModule)
+		if root != nil && slices.ContainsFunc(rows, s.isModule) {
+			root.WholeProject = wholeProjectKeys
 		}
 		out.add(root)
 	}

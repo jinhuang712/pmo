@@ -101,6 +101,7 @@ func TestSummary(t *testing.T) {
 			Kinds      []struct{ Kind string }
 			Missing    *struct{ Effort, Priority, Class, Tags int }
 			Open       []struct{ ID string }
+			Whole      []string `json:"whole_project"`
 		}
 	}
 	if err := json.Unmarshal([]byte(p.pmoOK("summary", "--json")), &s); err != nil || len(s.Scopes) != 3 {
@@ -108,6 +109,10 @@ func TestSummary(t *testing.T) {
 	}
 	if app := s.Scopes[1]; app.Module != "app" || app.State != "open" || app.Checkpoint == nil || app.Checkpoint.Delivered != 3 || app.Checkpoint.Done != 1 || len(app.Open) != 3 {
 		t.Errorf("app: %+v", app)
+	}
+	// the scope of the project names the keys that count the whole project, and a module's names none
+	if root, app := s.Scopes[0].Whole, s.Scopes[1].Whole; strings.Join(root, ",") != "attention,unplanned,uncovered" || app != nil {
+		t.Errorf("whole_project: the project %v, app %v", root, app)
 	}
 	if appM := s.Scopes[1].Missing; appM == nil || appM.Effort != 0 || appM.Priority != 1 || appM.Class != 1 || appM.Tags != 3 {
 		t.Errorf("app missing: %+v", appM)
@@ -119,6 +124,17 @@ func TestSummary(t *testing.T) {
 	p.add("module", "Empty", "--path", "docs/empty")
 	if got := p.pmoOK("summary"); strings.Contains(got, "Empty") {
 		t.Errorf("an empty module:\n%s", got)
+	}
+}
+
+// TestAProjectWithoutModulesMarksNoCountAsWhole wants no whole_project in the JSON of a project without modules, whose
+// one scope counts only itself, as its text says no "in the whole project".
+func TestAProjectWithoutModulesMarksNoCountAsWhole(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.add("feature", "Loose", "--status", "building")
+	if got := p.pmoOK("summary", "--json"); strings.Contains(got, "whole_project") || !strings.Contains(got, `"attention":{"building":1}`) {
+		t.Errorf("summary --json:\n%s", got)
 	}
 }
 

@@ -49,6 +49,7 @@ type Scope struct {
 	UnplannedList  string            `json:"-"`
 	Missing        *MissingSummary   `json:"missing,omitempty"`
 	Uncovered      *UncoveredSummary `json:"uncovered,omitempty"`
+	UncoveredList  string            `json:"-"`
 	Open           []OpenItem        `json:"open"`
 }
 
@@ -127,16 +128,13 @@ type OpenItem struct {
 
 // MakeSummary collects the summary. project names the part for the items under no module; in, when it is
 // not empty, is the ID of the one module to show. at is where the project lies, for the tests that a proof names.
-func MakeSummary(x *index.Index, p *preset.Preset, project string, at Folder, in string) (*Summary, error) {
+func MakeSummary(x *index.Index, p *preset.Preset, project, in string) (*Summary, error) {
 	rows, err := x.List(index.Filter{})
 	if err != nil {
 		return nil, err
 	}
 	s, err := newSummarizer(x, p, rows)
 	if err != nil {
-		return nil, err
-	}
-	if s.uncovered, err = UncoveredSet(x, p, at); err != nil {
 		return nil, err
 	}
 	out := &Summary{}
@@ -177,7 +175,6 @@ type summarizer struct {
 	road      *road
 	unplanned map[string]bool
 	groups    map[string]bool
-	uncovered map[string]bool
 	// replaced are the decisions and design rules that another replaces, which are records and no longer to follow.
 	replaced map[string]Replacement
 }
@@ -199,7 +196,6 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 	sc.Rules = s.rules(rows)
 	sc.Questions = s.questions(rows)
 	sc.Missing = missingSummary(s.p, rows, s.groups)
-	sc.Uncovered = s.uncoveredSummary(rows)
 	return sc
 }
 

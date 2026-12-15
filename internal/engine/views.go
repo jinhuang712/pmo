@@ -104,7 +104,7 @@ func (e *Engine) Summary(in string) (*Summary, error) {
 			return err
 		}
 		dir := filepath.Dir(path)
-		s, err = views.MakeSummary(x, e.p, projectName(dir), folderOf(dir), id)
+		s, err = views.MakeSummary(x, e.p, projectName(dir), id)
 		if err != nil {
 			return err
 		}
@@ -160,15 +160,21 @@ const (
 	stageClaimed = "claimed"
 )
 
-// summaryList is a list that a line of the summary names: its flags after pmo list, the request that reads it, and
-// how its rows count on the line. Each count is the rows of the list, so the number and the list never disagree.
+// summaryList is a list that a line of the summary names: its flags after pmo list, the request that reads it, how its
+// rows count on the line, and where the line keeps its command. Each count is the rows of the list, so the number and
+// the list never disagree.
 type summaryList struct {
 	flags string
 	req   ListRequest
 	count func(sc *views.Scope, rows []Row)
+	name  func(sc *views.Scope, cmd string)
 }
 
-// summaryLists are the lists of the attention line, in its order, and the list of the unplanned last.
+// nameAttention keeps the command of a list of the attention line.
+func nameAttention(sc *views.Scope, cmd string) { sc.AttentionLists = append(sc.AttentionLists, cmd) }
+
+// summaryLists are the lists of the attention line, in its order, then the list of the unplanned and that of the
+// uncovered.
 func (e *Engine) summaryLists() []summaryList {
 	schedulable := KeyFilter{Name: "schedulable", Want: []string{"true"}}
 	var evals []string
@@ -179,15 +185,33 @@ func (e *Engine) summaryLists() []summaryList {
 	}
 	missed := e.p.Results[1:]
 	return []summaryList{
-		{"--status halted,building,claimed --schedulable true --by status --sort stage_since,priority --select stage_since,note",
-			ListRequest{Statuses: []string{stageHalted, stageStarted, stageClaimed}, Facts: []KeyFilter{schedulable}}, countStages},
-		{strings.Join(evals, ",") + " --result " + strings.Join(missed, ","),
+		{
+			"--status halted,building,claimed --schedulable true --by status --sort stage_since,priority --select stage_since,note",
+			ListRequest{Statuses: []string{stageHalted, stageStarted, stageClaimed}, Facts: []KeyFilter{schedulable}},
+			countStages, nameAttention,
+		},
+		{
+			strings.Join(evals, ",") + " --result " + strings.Join(missed, ","),
 			ListRequest{Kinds: evals, Facts: []KeyFilter{{Name: "result", Want: missed}}},
-			func(sc *views.Scope, rows []Row) { attention(sc).MissedEvals = len(rows) }},
-		{"--note :any --sort priority --select note", ListRequest{Facts: []KeyFilter{{Name: "note", Want: []string{FactAny}}}},
-			func(sc *views.Scope, rows []Row) { attention(sc).Noted = len(rows) }},
-		{"--open --schedulable true --owner :none", ListRequest{Open: true, Facts: []KeyFilter{schedulable, {Name: "owner", Want: []string{FactNone}}}},
-			func(sc *views.Scope, rows []Row) { sc.Unplanned = len(rows) }},
+			func(sc *views.Scope, rows []Row) { attention(sc).MissedEvals = len(rows) }, nameAttention,
+		},
+		{
+			"--note :any --sort priority --select note",
+			ListRequest{Facts: []KeyFilter{{Name: "note", Want: []string{FactAny}}}},
+			func(sc *views.Scope, rows []Row) { attention(sc).Noted = len(rows) }, nameAttention,
+		},
+		{
+			"--open --schedulable true --owner :none",
+			ListRequest{Open: true, Facts: []KeyFilter{schedulable, {Name: "owner", Want: []string{FactNone}}}},
+			func(sc *views.Scope, rows []Row) { sc.Unplanned = len(rows) },
+			func(sc *views.Scope, cmd string) { sc.UnplannedList = cmd },
+		},
+		{
+			"feature --class must-have --away false --evidence :none",
+			ListRequest{Kinds: []string{"feature"}, Classes: []string{"must-have"}, Facts: []KeyFilter{{Name: "away", Want: []string{"false"}}, {Name: "evidence", Want: []string{FactNone}}}},
+			func(sc *views.Scope, rows []Row) { sc.Uncovered = &views.UncoveredSummary{Features: len(rows)} },
+			func(sc *views.Scope, cmd string) { sc.UncoveredList = cmd },
+		},
 	}
 }
 
@@ -204,10 +228,11 @@ func (e *Engine) countLists(x *index.Index, path string, s *Summary) error {
 	return nil
 }
 
-// countScope counts the lists of one line; the last of the lists is that of the unplanned.
+// countScope counts the lists of one line.
 func (e *Engine) countScope(x *index.Index, path string, sc *views.Scope, lists []summaryList) error {
 	sc.Attention, sc.AttentionLists, sc.Unplanned, sc.UnplannedList = nil, nil, 0, ""
-	for j, l := range lists {
+	sc.Uncovered, sc.UncoveredList = nil, ""
+	for _, l := range lists {
 		l.req.In = sc.Module
 		rows, err := e.list(x, l.req, path)
 		if err != nil {
@@ -217,11 +242,7 @@ func (e *Engine) countScope(x *index.Index, path string, sc *views.Scope, lists 
 			continue
 		}
 		l.count(sc, rows)
-		if cmd := "pmo list " + l.flags; j == len(lists)-1 {
-			sc.UnplannedList = cmd
-		} else {
-			sc.AttentionLists = append(sc.AttentionLists, cmd)
-		}
+		l.name(sc, "pmo list "+l.flags)
 	}
 	return nil
 }

@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -155,7 +157,7 @@ func TestListUncoveredIsGone(t *testing.T) {
 func TestSummaryUncoveredLine(t *testing.T) {
 	t.Parallel()
 	p := coverageProject(t)
-	if out := p.pmoOK("summary"); !strings.Contains(out, "  uncovered: 4 must-have features\n") {
+	if out := p.pmoOK("summary"); !strings.Contains(out, "  uncovered: 4 must-have features (run "+uncoveredCmd+")\n") {
 		t.Fatalf("summary lacks the uncovered line:\n%s", out)
 	}
 	var s struct {
@@ -195,7 +197,7 @@ add feature "A must-have" --id must --class must-have
 	if got := strings.TrimSpace(p.pmoOK("list", "design", "--class", "must-have", "--away", "false", "--evidence", ":none", "--count")); got != "0" {
 		t.Fatalf("--kind design --count: want 0, got %q", got)
 	}
-	if out := p.pmoOK("summary"); !strings.Contains(out, "  uncovered: 1 must-have feature\n") || strings.Contains(out, "design rule") {
+	if out := p.pmoOK("summary"); !strings.Contains(out, "  uncovered: 1 must-have feature (run "+uncoveredCmd+")\n") || strings.Contains(out, "design rule") {
 		t.Fatalf("the summary counts rules:\n%s", out)
 	}
 	if out := p.pmoOK("summary", "--json"); !strings.Contains(out, `"uncovered":{"features":1}`) {
@@ -204,5 +206,39 @@ add feature "A must-have" --id must --class must-have
 	p.pmoOK("set", "must", "status=not-planned")
 	if out := p.pmoOK("summary"); strings.Contains(out, "uncovered") {
 		t.Fatalf("rules alone leave a line:\n%s", out)
+	}
+}
+
+// uncoveredCmd is the list that the uncovered line of the summary names.
+const uncoveredCmd = "pmo list feature --class must-have --away false --evidence :none"
+
+// The uncovered line of the summary names the list it counts, with --in on the line of a module, and the number is
+// the rows of that list, run as printed: the line of the project counts the whole project, a module's its own.
+func TestTheUncoveredLineNamesTheListOfWhatItCounts(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add module Core --id core --path core
+add module Edge --id edge --path edge
+add feature "Core one" --id core-one --in core --class must-have
+add feature "Core two" --id core-two --in core --class must-have
+add feature "Edge one" --id edge-one --in edge --class must-have
+add feature "Root one" --id root-one --class must-have
+add feature "Shelved" --id shelved --in core --class must-have --status not-planned
+`, "batch")
+	sum := p.pmoOK("summary")
+	wantAll(t, sum,
+		"  uncovered: 4 must-have features (run "+uncoveredCmd+")\n",
+		"  uncovered: 2 must-have features (run "+uncoveredCmd+" --in core)\n",
+		"  uncovered: 1 must-have feature (run "+uncoveredCmd+" --in edge)\n")
+	rows := regexp.MustCompile(`(?m)^  uncovered: (\d+) must-have features? \(run (.*)\)$`)
+	found := rows.FindAllStringSubmatch(sum, -1)
+	if len(found) != 3 {
+		t.Fatalf("uncovered lines in the summary:\n%s", sum)
+	}
+	for _, m := range found {
+		if got := strconv.Itoa(rowsListed(runLine(t, p, m[2]).out)); got != m[1] {
+			t.Errorf("%s: %s rows, and the line counts %s", m[2], got, m[1])
+		}
 	}
 }

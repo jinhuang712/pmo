@@ -131,7 +131,7 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset, r *Refs, f *Fe
 		fmt.Fprintf(out, "  unplanned: %d open (run %s)\n", sc.Unplanned, sc.UnplannedCommand(r))
 	}
 	sc.writeMissing(out)
-	sc.writeUncovered(out)
+	sc.writeUncovered(out, r)
 	if len(sc.Open) > 0 {
 		group := "open " + strings.Join(p.Priorities[:min(2, len(p.Priorities))], "/")
 		fmt.Fprintf(out, "  %s:\n", group)
@@ -215,13 +215,13 @@ func (sc Scope) writeMissing(out *strings.Builder) {
 	}
 }
 
-func (sc Scope) writeUncovered(out *strings.Builder) {
+func (sc Scope) writeUncovered(out *strings.Builder, r *Refs) {
 	if sc.Uncovered == nil {
 		return
 	}
 	parts := appendAttentionCount(nil, sc.Uncovered.Features, "must-have feature", "must-have features")
 	if len(parts) > 0 {
-		fmt.Fprintf(out, "  uncovered: %s\n", strings.Join(parts, " · "))
+		fmt.Fprintf(out, "  uncovered: %s (run %s)\n", strings.Join(parts, " · "), sc.scoped(r, []string{sc.UncoveredList}))
 	}
 }
 

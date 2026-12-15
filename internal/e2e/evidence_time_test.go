@@ -345,6 +345,7 @@ func TestProofWordingAndCommitOrderEvidence(t *testing.T) {
 	t.Run("edited-link-result-keeps-historical-pass", verifyEditedLinkResultKeepsHistoricalPass)
 	t.Run("uncommitted-passing-run", verifyUncommittedPassingRunUnavailable)
 	t.Run("shallow-committed-link-edits", verifyShallowCommittedLinkEditsStayNeutral)
+	t.Run("hold-clear-proof-resume", verifyHoldClearProofResume)
 	t.Run("commit-order-same-second", func(t *testing.T) {
 		t.Parallel()
 		verifyCommitOrderOverridesAuthorDate(t, day(1), day(1), day(1), day(1))
@@ -588,6 +589,22 @@ func checkShallowDir(t *testing.T, sc shallowCase) {
 	}
 	sh.git("fetch", "-q", "--depth=3")
 	verifyEvalCLI(t, sh, evalExpect{"cp", sc.wantCode, sc.wantRecovered, "now: " + sc.initVal + " (" + sc.initRes + ")"})
+}
+
+func verifyHoldClearProofResume(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("upgrade")
+	p.pmoInOK("add eval \"Speed\" --id ev --class threshold --target \"< 100 ms\" --value \"80 ms\" --result met --proof run-1\nadd checkpoint \"Ship\" --id cp --status verified --proof T1\nlink cp must-pass ev result=met\n", "batch")
+	p.commitAt(day(1))
+	p.pmoOK("set", "cp", "status=on-hold")
+	p.commitAt(day(2))
+	p.pmoInOK("set cp proof=\nset ev value=\"95 ms\" result=met proof=run-2\nadd taskset \"Hold duty\" --id ts-hold --on checkpoint\n", "batch")
+	p.commitAt(day(3))
+	p.pmoOK("set", "cp", "status=verified")
+	p.commitAt(day(4))
+	assertCheckGaps(t, p, "cp", map[string]string{"ts-hold": "after-acceptance"})
+	verifyEvalCLI(t, p, evalExpect{"cp", 4, "accepted: 80 ms (met) [proof run-1]", "now: 95 ms (met) [proof run-2]"})
 }
 
 const shallowDOMCheck = `<script>

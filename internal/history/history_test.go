@@ -33,3 +33,15 @@ func TestTheItemsOfTheFirstVersionAreInitial(t *testing.T) {
 		t.Errorf("new moves = %+v, want commit later", got)
 	}
 }
+
+func TestClearingProofWhileOnHoldRecordsProofMove(t *testing.T) {
+	c1 := modelOf(t, "pmo 2\n\n== cp\nkind: checkpoint\n\nstatus: on-hold\n\nproof: TestT1\n")
+	c2 := modelOf(t, "pmo 2\n\n== cp\nkind: checkpoint\n\nstatus: on-hold\n")
+	w := &walk{times: map[string]*Times{}, last: store.New(), first: true}
+	w.step(c1, 100, "c1")
+	w.step(c2, 200, "c2")
+	got := w.times["cp"].ProofMoves
+	if len(got) != 1 || got[0].Status != "on-hold" || got[0].Proof != "" || got[0].Commit != "c2" {
+		t.Fatalf("clearing proof during hold ProofMoves = %+v, want on-hold empty proof at c2", got)
+	}
+}

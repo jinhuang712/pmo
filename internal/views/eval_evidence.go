@@ -33,13 +33,14 @@ func (c *evidenceCache) evalEvidenceFor(src index.Row, linkRes string, eval inde
 		return c.unacceptedEvidence(ev, linkRes, now)
 	}
 	acc, hasGit := c.acceptanceMove(src.ID)
-	if !hasGit || acc == nil || acc.Commit == "" {
+	commit := moveCommit(acc)
+	if !hasGit || acc == nil || commit == "" {
 		if hasGit && acc == nil {
 			return c.shallowCutEvidence(ev, src.ID, linkRes, now)
 		}
 		return c.unresolvedEvidence(ev, linkRes, now)
 	}
-	return c.historicalEvidence(ev, src.ID, linkRes, acc.Commit, now)
+	return c.historicalEvidence(ev, src.ID, linkRes, commit, now)
 }
 
 func (c *evidenceCache) shallowCutEvidence(ev EvalEvidence, srcID, linkRes string, now evalSnap) EvalEvidence {
@@ -101,6 +102,10 @@ func (c *evidenceCache) resolvedEvidence(ev EvalEvidence, linkAt, linkRes string
 	if linkAt != "" && c.p.Passes(linkAt) != acc.sat {
 		ev.Result = linkAt
 		ev.Changed = true
+		return ev
+	}
+	if linkAt == "" && evalAt.Result == "" && !acc.sat {
+		ev.Result = ""
 		return ev
 	}
 	ev.Available = true

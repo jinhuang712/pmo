@@ -551,3 +551,53 @@ func TestShallowCutWithholdsUnverifiedAcceptanceOutcome(t *testing.T) {
 		t.Errorf("shallow unlinked evidence = %+v, want context=late-link", gotLate[0].Evidence)
 	}
 }
+
+func TestHoldClearProofAndUnmeasuredEvalOutcome(t *testing.T) {
+	c1 := baseEvidenceModel()
+	c1.Put(&store.Item{ID: "lat", Kind: "eval", Title: "Latency", Parent: "obj", Class: "threshold", Target: "< 100 ms", Value: "80 ms", Result: "met", Proof: "p1", Rank: "b"})
+	c1.Put(&store.Item{ID: "cp", Kind: "checkpoint", Title: "CP", Parent: "app", Status: "verified", Proof: "T1", Rank: "c", Links: []store.Link{{Type: "must-pass", Target: "lat"}}})
+	c1.Items["cp"].SetLinkValue(store.Link{Type: "must-pass", Target: "lat"}, store.ResultKey, "met")
+
+	cur := c1.Copy()
+	cur.Put(&store.Item{ID: "ts-hold", Kind: "taskset", Title: "During hold", Parent: "app", On: []string{"checkpoint"}, Rank: "z"})
+	cur.Items["lat"].Value, cur.Items["lat"].Proof = "95 ms", "p2"
+	cur.Items["cp"].Proof = ""
+
+	times := map[string]*history.Times{
+		"cp": {
+			Moves:      []history.Move{{Status: "verified", At: 100, Commit: "c1", Proof: "T1", Step: 1}, {Status: "on-hold", At: 200, Commit: "c2", Proof: "T1", Step: 2}, {Status: "verified", At: 400, Commit: "c4", Proof: "", Step: 4}},
+			ProofMoves: []history.Move{{Status: "on-hold", At: 300, Commit: "c3", Proof: "", Step: 3}},
+		},
+	}
+	src := HistorySource{
+		Times:  func() map[string]*history.Times { return times },
+		Stores: func(_ []string) map[string]*store.Model { return map[string]*store.Model{"c1": c1} },
+	}
+	got, err := ReadinessOf(buildIndex(t, cur), preset.V1, []string{"cp"}, src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertEvidenceMatch(t, got[0], wantEv{true, "80 ms", "95 ms", "met"})
+	if len(got[0].Gaps) != 1 || got[0].Gaps[0].Why != string(DutyAfterAcceptance) {
+		t.Errorf("hold clear proof resume gaps = %+v, want after-acceptance", got[0].Gaps)
+	}
+
+	cUnmeas := c1.Copy()
+	cUnmeas.Items["lat"].Target, cUnmeas.Items["lat"].Result = "< 50 ms", ""
+	cUnmeas.Items["cp"].SetLinkValue(store.Link{Type: "must-pass", Target: "lat"}, store.ResultKey, "")
+	curFail := cUnmeas.Copy()
+	curFail.Items["lat"].Value, curFail.Items["lat"].Result, curFail.Items["lat"].Proof = "165 ms", "missed", "p3"
+	unmeasSrc := HistorySource{
+		Times: func() map[string]*history.Times {
+			return map[string]*history.Times{"cp": {Moves: []history.Move{{Status: "verified", At: 100, Commit: "c1", Step: 1}}}}
+		},
+		Stores: func(_ []string) map[string]*store.Model { return map[string]*store.Model{"c1": cUnmeas} },
+	}
+	gotUnmeas, err := ReadinessOf(buildIndex(t, curFail), preset.V1, []string{"cp"}, unmeasSrc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(gotUnmeas[0].Evidence) != 1 || gotUnmeas[0].Evidence[0].Available || gotUnmeas[0].Evidence[0].Result != "" {
+		t.Errorf("unmeasured cleared eval at acceptance should not report missed: %+v", gotUnmeas[0].Evidence)
+	}
+}

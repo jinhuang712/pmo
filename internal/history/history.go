@@ -23,6 +23,7 @@ type Move struct {
 	Status string
 	At     int64
 	Commit string `json:",omitempty"` // the full name of the commit, or "" for the working tree
+	Origin string `json:",omitempty"` // originating side-branch commit for merged moves, if any
 	Proof  string `json:",omitempty"` // proof recorded at that status change, if any
 	Step   int    `json:",omitempty"` // monotonic walk step across git commits and working tree
 }
@@ -44,9 +45,10 @@ const maxBytes = 256 * 1024 * 1024
 
 // version is the store as one commit left it.
 type version struct {
-	blob string // the name that git has for it: <commit>:<path>
-	at   int64
-	size int
+	blob    string // the name that git has for it: <commit>:<path>
+	at      int64
+	size    int
+	parents []string
 }
 
 // Git makes a git command that runs in the folder of the store.
@@ -103,8 +105,11 @@ func (p place) walk(w *walk, commits string) (last string, err error) {
 		}
 		last = v.blob
 		sha, _, _ := strings.Cut(v.blob, ":")
-		w.step(m, v.at, sha)
+		moved := w.step(m, v.at, sha)
 		w.sums = sums
+		if len(v.parents) > 1 && len(moved) > 0 && whole {
+			p.resolveMergeMoves(w, v, moved, 0)
+		}
 		if !whole {
 			w.forgetAdded(sha)
 			whole = true
@@ -116,18 +121,21 @@ func (p place) walk(w *walk, commits string) (last string, err error) {
 // list names the versions of the store in a range of commits, the oldest first, and says whether they are all of them.
 // A merge counts as one step, at the time it was made, since that is when its changes came to this branch.
 func (p place) list(commits string) (versions []version, whole bool, err error) {
-	out, err := p.git("log", "--first-parent", "--format=%H %at", commits, "--", ":/"+p.store).Output()
+	out, err := p.git("log", "--first-parent", "--format=%H %at %P", commits, "--", ":/"+p.store).Output()
 	if err != nil {
 		return nil, false, err
 	}
 	var all []version
 	for line := range strings.Lines(string(out)) {
-		sha, at, _ := strings.Cut(strings.TrimSpace(line), " ")
-		seconds, err := strconv.ParseInt(at, 10, 64)
+		fields := strings.Fields(line)
+		if len(fields) < 2 {
+			continue
+		}
+		seconds, err := strconv.ParseInt(fields[1], 10, 64)
 		if err != nil {
 			return nil, false, err
 		}
-		all = append(all, version{blob: sha + ":" + p.store, at: seconds})
+		all = append(all, version{blob: fields[0] + ":" + p.store, at: seconds, parents: fields[2:]})
 	}
 	return newest(p.git, all)
 }
@@ -239,8 +247,9 @@ type walk struct {
 	steps int  // monotonic step counter across store snapshots
 }
 
-func (w *walk) step(m *store.Model, at int64, commit string) {
+func (w *walk) step(m *store.Model, at int64, commit string) []string {
 	w.steps++
+	var moved []string
 	next := make(map[string]*Times, len(m.Items))
 	for id, it := range m.Items {
 		was, old := w.before(it)
@@ -255,12 +264,14 @@ func (w *walk) step(m *store.Model, at int64, commit string) {
 		switch {
 		case it.Status != "" && it.Status != old.Status:
 			t.Moves = append(t.Moves, Move{Status: it.Status, At: at, Commit: commit, Proof: it.Proof, Step: w.steps})
-		case it.Status != "" && it.Proof != old.Proof && it.Proof != "":
+			moved = append(moved, id)
+		case it.Status != "" && it.Proof != old.Proof:
 			t.ProofMoves = append(t.ProofMoves, Move{Status: it.Status, At: at, Commit: commit, Proof: it.Proof, Step: w.steps})
 		}
 		next[id] = t
 	}
 	w.times, w.last, w.first = next, m, false
+	return moved
 }
 
 // before finds an item in the version before, also under an ID that it had then.

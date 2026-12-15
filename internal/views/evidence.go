@@ -1,6 +1,7 @@
 package views
 
 import (
+	"cmp"
 	"slices"
 
 	"github.com/jinhuang712/pmo/internal/history"
@@ -216,13 +217,20 @@ func (c *evidenceCache) loadCommits(commits []string) {
 	}
 }
 
+func moveCommit(m *history.Move) string {
+	if m == nil {
+		return ""
+	}
+	return cmp.Or(m.Origin, m.Commit)
+}
+
 func (c *evidenceCache) evidenceCommit(id string) string {
 	acc, hasGit := c.acceptanceMove(id)
 	if !hasGit {
 		return ""
 	}
 	if acc != nil {
-		return acc.Commit
+		return moveCommit(acc)
 	}
 	if t := c.ensureTimes()[id]; t != nil {
 		return t.CutCommit
@@ -254,8 +262,10 @@ func (c *evidenceCache) preloadStanding() {
 		if row.Status != c.p.DoneStatus {
 			continue
 		}
-		if acc, hasGit := c.acceptanceMove(row.ID); hasGit && acc != nil && acc.Commit != "" && c.hasUnpassedStanding(row) {
-			commits = append(commits, acc.Commit)
+		if acc, hasGit := c.acceptanceMove(row.ID); hasGit && c.hasUnpassedStanding(row) {
+			if commit := moveCommit(acc); commit != "" {
+				commits = append(commits, commit)
+			}
 		}
 	}
 	c.loadCommits(commits)
@@ -346,10 +356,11 @@ func (c *evidenceCache) standingDuty(target, ts index.Row) DutyStatus {
 		return ""
 	}
 	acc, hasGit := c.acceptanceMove(target.ID)
-	if !hasGit || acc == nil || acc.Commit == "" {
+	commit := moveCommit(acc)
+	if !hasGit || commit == "" {
 		return DutyHistoryUnavailable
 	}
-	mAt := c.storeAt(acc.Commit)
+	mAt := c.storeAt(commit)
 	targetAt := c.findInModel(mAt, target.ID)
 	if mAt == nil || targetAt == nil {
 		return DutyHistoryUnavailable

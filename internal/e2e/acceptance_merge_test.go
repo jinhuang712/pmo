@@ -1,8 +1,12 @@
 package e2e
 
 import (
+	"encoding/json"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/jinhuang712/pmo/internal/engine"
 )
 
 func TestGitMergeChangedCriterionAndOldResultConflicts(t *testing.T) {
@@ -235,3 +239,99 @@ func TestGitMergeBothChangedTargetClearsAcceptingCheckpoint(t *testing.T) {
 		})
 	}
 }
+
+type mergeProvCase struct {
+	name, into, wantTarget, mainTarget, tightTarget string
+	tightArgs                                       []string
+	checkDOM                                        bool
+}
+
+func TestGitMergeAcceptanceProvenanceSymmetric(t *testing.T) {
+	t.Parallel()
+	cases := []mergeProvCase{
+		{"single-tight-into-main", "tight-into-main", "100 ms", "", "< 50 ms", []string{"set", "speed", "target=< 50 ms"}, false},
+		{"single-main-into-tight", "main-into-tight", "100 ms", "", "< 50 ms", []string{"set", "speed", "target=< 50 ms"}, true},
+		{"dual-tight-into-main", "tight-into-main", "< 90 ms", "< 90 ms", "< 50 ms", []string{"set", "speed", "target=< 50 ms", "value=40 ms", "result=met", "proof=tight-run"}, false},
+		{"dual-main-into-tight", "main-into-tight", "< 90 ms", "< 90 ms", "< 50 ms", []string{"set", "speed", "target=< 50 ms", "value=40 ms", "result=met", "proof=tight-run"}, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			verifyMergeProvenance(t, tc)
+		})
+	}
+}
+
+func verifyMergeProvenance(t *testing.T, tc mergeProvCase) {
+	t.Helper()
+	m, main := newAcceptanceMergeFixture(t)
+	m.git("checkout", "-q", "-b", "tight")
+	m.pmoOK(tc.tightArgs...)
+	m.git("commit", "-qam", "tight criterion")
+
+	m.git("checkout", "-q", main)
+	if tc.mainTarget != "" {
+		m.pmoOK("set", "speed", "target="+tc.mainTarget, "value=80 ms", "result=met", "proof=main-run")
+	} else {
+		m.pmoOK("set", "speed", "value=80 ms", "result=met", "proof=main-run")
+	}
+	m.pmoOK("set", "cp1", "status=verified", "proof=ship-cp1")
+	m.git("commit", "-qam", "verify cp1 on main")
+
+	if tc.into == "main-into-tight" {
+		m.git("checkout", "-q", "tight")
+		mergeBranchStops(t, m, main)
+	} else {
+		mergeBranchStops(t, m, "tight")
+	}
+	if tc.mainTarget != "" {
+		m.pmoOK("set", "speed", "target="+tc.tightTarget)
+	}
+	m.git("add", "project.pmo")
+	m.git("commit", "-qm", "resolve merge with cleared acceptance")
+	m.pmoOK("set", "speed", "value=165 ms", "result=missed", "proof=later-run")
+	m.git("commit", "-qam", "later 165 ms miss")
+
+	verifyEvalCLI(t, m, evalExpect{"cp1", 4, "accepted: 80 ms (met) [target " + tc.wantTarget + "] [proof main-run]", "now: 165 ms (missed) [target " + tc.tightTarget + "] [proof later-run]"})
+	var r engine.Readiness
+	if err := json.Unmarshal([]byte(m.pmo("check", "cp1", "--json").out), &r); err != nil || len(r.Evidence) != 1 || !r.Evidence[0].Available || r.Evidence[0].Result != "met" {
+		t.Fatalf("%s lost historical met: %v %+v", tc.name, err, r.Evidence)
+	}
+	if tc.checkDOM && !packedRun() {
+		assertMergedChromeVerified(t, m)
+	}
+}
+
+func assertMergedChromeVerified(t *testing.T, m *project) {
+	t.Helper()
+	m.pmoOK("dashboard")
+	m.write("check-merge.html", strings.Replace(m.read("pmo.html"), "</body>", mergeDOMCheck+"</body>", 1))
+	dom := runDashboardDOMSized(t, filepath.Join(m.dir, "check-merge.html"), "panel=roadmap&id=cp1", "1280,900", `!!document.getElementById("ev-result")`)
+	if !strings.Contains(dom, `<output id="ev-result">passed</output>`) {
+		t.Fatalf("merged chrome DOM check failed:\n%s", dom)
+	}
+}
+
+const mergeDOMCheck = `<script>
+(async () => {
+  const one = (s) => document.querySelector(s);
+  const check = (ok, msg) => { if (!ok) throw new Error(msg); };
+  const tick = () => new Promise((r) => setTimeout(r, 40));
+  await tick();
+  const row = one('#mid .row[data-id="speed"][data-peek-from="cp1"]');
+  const icon = row && row.querySelector(":scope > svg.icon");
+  check(icon && icon.classList.contains("st-verified") && row.textContent.includes("accepted: 80 ms (met)"), "row: " + (row && row.outerHTML));
+  const tie = one('#side .tie[data-peek="speed"][data-peek-from="cp1"]');
+  const tieIcon = tie && tie.querySelector(":scope > svg.icon");
+  check(tieIcon && tieIcon.classList.contains("st-verified") && tie.textContent.includes("accepted: 80 ms (met)"), "tie: " + (tie && tie.outerHTML));
+  const out = document.createElement("output");
+  out.id = "ev-result";
+  out.textContent = "passed";
+  document.body.appendChild(out);
+})().catch((err) => {
+  const out = document.createElement("output");
+  out.id = "ev-result";
+  out.textContent = String(err && err.stack || err);
+  document.body.appendChild(out);
+});
+</script>`

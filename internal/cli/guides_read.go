@@ -67,16 +67,6 @@ func readChangeGuides() map[string]guide {
 			},
 			see: []string{"pmo history --help", "pmo summary"},
 		},
-		"board": {
-			args:   "<kind>... keep the items of these kinds; with none, every kind that has a status but checkpoint",
-			prints: "one block for each status that has items, in the order of the pipeline, headed by its mark, status and count, with <id>  <priority>  <title> for each item under it",
-			examples: []example{
-				{line: "pmo board", does: "the items by stage"},
-				{line: "pmo board task --by priority", does: "the tasks by stage, each stage split by priority"},
-				{line: "pmo board --in <feature> --all", does: "the items under one item, with the closed stages too"},
-			},
-			see: []string{"pmo list --help", "pmo help status"},
-		},
 	}
 }
 

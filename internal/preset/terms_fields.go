@@ -59,7 +59,7 @@ var fieldTerms = []Term{
 		Name: "status", Group: "fields", Fact: Recorded, Source: "the field status, and from while it stands beside the main line",
 		Means:    "the stage an item is at: idea, agreed, specced, building, claimed, verified, or beside them on-hold, halted, not-planned and archived",
 		Not:      "the phase of a checkpoint, which pmo works out from its work",
-		Commands: []string{"pmo set <id> status=building", "pmo board"},
+		Commands: []string{"pmo set <id> status=building", "pmo list --open --by status --sort priority"},
 		Stored:   "status: on-hold\nfrom: building",
 	},
 	{

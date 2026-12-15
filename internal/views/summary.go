@@ -1,3 +1,5 @@
+// Package views makes the views of a project that answer a question at a glance: the summary, a search, the road and
+// the page that holds them. Each view is data first, so the text and the page show the same.
 package views
 
 import (

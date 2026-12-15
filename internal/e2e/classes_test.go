@@ -23,8 +23,8 @@ func TestAnIssueHasAClass(t *testing.T) {
 	if r := p.pmo("set", "no-hurry", "class=magical"); r.code == 0 || !strings.Contains(r.err, "is not one of: discussion, todo") {
 		t.Errorf("an issue took the class of a feature: %d %s", r.code, r.err)
 	}
-	if out := p.pmoOK("board", "issue", "--by", "class"); !strings.Contains(out, "discussion") || !strings.Contains(out, "which-way-to-go") {
-		t.Errorf("the board by class leaves an issue out:\n%s", out)
+	if out := p.pmoOK("list", "issue", "--open", "--by", "status,class"); !strings.Contains(out, "discussion") || !strings.Contains(out, "which-way-to-go") {
+		t.Errorf("the stages by class leave an issue out:\n%s", out)
 	}
 }
 

@@ -60,8 +60,6 @@ type (
 	Hit = views.Hit
 	// Work is how far the work of a checkpoint is.
 	Work = views.Work
-	// Board is the items by stage.
-	Board = views.Board
 	// Summary is where the project stands.
 	Summary = views.Summary
 	// Few says how many items of each group a text of the summary shows.
@@ -85,9 +83,6 @@ func FormatVersions() []int {
 	}
 	return out
 }
-
-// ByFields are the fields that a board may be split by.
-var ByFields = views.ByFields
 
 // PageName is the name of the page that is written next to the store when no other is asked for.
 const PageName = "pmo.html"

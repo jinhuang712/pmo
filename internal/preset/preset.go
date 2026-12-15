@@ -56,7 +56,7 @@ type Kind struct {
 	Taskset bool
 	// OnePerParent allows at most one item of the kind under each parent.
 	OnePerParent bool
-	// Board puts the kind on the board when no kind is asked for.
+	// Board says that items of the kind are work that moves along the stages, so a verified one owes its proof.
 	Board bool
 	// Checkpoint says that the kind is a point on the road that other items are delivered by.
 	Checkpoint bool
@@ -298,7 +298,7 @@ func (p *Preset) IsSide(status string) bool {
 	return ok && s.Side
 }
 
-// BoardKinds lists the kinds that the board shows when no kind is asked for.
+// BoardKinds lists the kinds of work that moves along the stages: the work kinds and the screens.
 func (p *Preset) BoardKinds() []string {
 	var out []string
 	for _, k := range p.Kinds {
@@ -309,7 +309,7 @@ func (p *Preset) BoardKinds() []string {
 	return out
 }
 
-// WorkKinds lists the schedulable work kinds on the board (board kinds other than UI screens).
+// WorkKinds lists the schedulable work kinds: the kinds of BoardKinds other than the screens.
 func (p *Preset) WorkKinds() []string {
 	var exclude []string
 	if lt, ok := p.LinkType(p.DrawLink); ok {

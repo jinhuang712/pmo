@@ -25,10 +25,10 @@ var projectTerms = []Term{
 		Stored:   "== <id>\nkind: <kind>\ntitle: <title>\nrank: <rank>",
 	},
 	{
-		Name: "card", Group: "project", Fact: Derived, Source: "a view: a line of a list or a tree, a card of the board or of the page",
+		Name: "card", Group: "project", Fact: Derived, Source: "a view: a line of a list or a tree, or a card of the page",
 		Means:    "one appearance of an item in a view, in the context the view shows, such as under the checkpoint that delivers it or among the work a blocker holds up",
 		Not:      "an item of its own: a change to a card changes its item and shows on every card of it, and a fact of one relation, such as the result of a taskset for one checkpoint, is written on that link",
-		Commands: []string{"pmo board", "pmo set <id> title=<title>", "pmo show <id>"},
+		Commands: []string{"pmo list --open --by status", "pmo set <id> title=<title>", "pmo show <id>"},
 		Stored:   "nothing: a view reads the item and its links",
 	},
 }

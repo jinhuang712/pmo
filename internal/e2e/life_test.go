@@ -36,14 +36,15 @@ func TestAnItemBesideTheLineKeepsTheStageItLeft(t *testing.T) {
 	if stored := p.storeText(); strings.Contains(stored, "from:") {
 		t.Errorf("the stage is dropped on the way back:\n%s", stored)
 	}
-	// a hold is open, and an archived item is out of the board
+	// a hold is open, and an archived item is out of the open items by stage
+	byStage := []string{"list", "--open", "--by", "status", "--count"}
 	p.pmoOK("set", "push-back", "status=on-hold")
-	if out := p.pmoOK("board"); !strings.Contains(out, "⏸️ on-hold (1)") {
-		t.Errorf("board:\n%s", out)
+	if out := p.pmoOK(byStage...); !strings.Contains(out, "status: on-hold (1)") {
+		t.Errorf("by stage:\n%s", out)
 	}
 	p.pmoOK("set", "push-back", "status=archived")
-	if out := p.pmoOK("board"); !strings.Contains(out, "1 item at verified, not-planned or archived is not shown") {
-		t.Errorf("board:\n%s", out)
+	if out := p.pmoOK(byStage...); strings.Contains(out, "on-hold") || strings.Contains(out, "archived") {
+		t.Errorf("by stage:\n%s", out)
 	}
 }
 

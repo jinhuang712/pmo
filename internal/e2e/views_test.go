@@ -37,61 +37,39 @@ func viewsProject(t *testing.T) *project {
 	return p
 }
 
-func TestBoard(t *testing.T) {
+// TestTheItemsByStageAreAList pins the list that replaces the board: the open items by status, each stage by priority
+// and then in tree order, split by a second key, and with the closed stages when --open is left out.
+func TestTheItemsByStageAreAList(t *testing.T) {
 	t.Parallel()
 	p := viewsProject(t)
-	closed := "1 item at verified, not-planned or archived is not shown; --all shows it\n"
-	want := "💭 idea (3)\n  it-is-slow  P0  It is slow\n  merge-docs  -  Merge docs\n  unrated  -  Unrated\n" +
-		"⬜ agreed (2)\n  keep-the-context  P1  Keep the context\n  write-tests  P2  Write tests\n" +
-		"📐 specced (1)\n  lib-feature  P1  Lib feature\n" +
-		"🟨 building (2)\n  push-back  P0  Push back\n  it-crashes  P1  It crashes\n" + closed
-	if got := p.pmoOK("board"); got != want {
-		t.Errorf("board:\n%s\nwant:\n%s", got, want)
+	stages := []string{"list", "--open", "--by", "status", "--sort", "priority", "--no-ids"}
+	want := "status: idea (3)\n  idea  P0  issue  It is slow\n  idea  -  feature  Merge docs\n  idea  -  feature  Unrated\n" +
+		"status: agreed (2)\n  agreed  P1  feature  Keep the context\n  agreed  P2  task  Write tests\n" +
+		"status: specced (1)\n  specced  P1  feature  Lib feature\n" +
+		"status: building (3)\n  building  P0  feature  Push back\n  building  P1  bug  It crashes\n  building  -  checkpoint  Second checkpoint\n"
+	if got := p.pmoOK(stages...); got != want {
+		t.Errorf("by stage:\n%s\nwant:\n%s", got, want)
 	}
-	byModule := "💭 idea (3)\n  App (2)\n    it-is-slow  P0  It is slow\n    merge-docs  -  Merge docs\n  (no module) (1)\n    unrated  -  Unrated\n" +
-		"⬜ agreed (2)\n  App (1)\n    keep-the-context  P1  Keep the context\n  (no module) (1)\n    write-tests  P2  Write tests\n" +
-		"📐 specced (1)\n  Lib (1)\n    lib-feature  P1  Lib feature\n" +
-		"🟨 building (2)\n  App (1)\n    push-back  P0  Push back\n  (no module) (1)\n    it-crashes  P1  It crashes\n" + closed
-	if got := p.pmoOK("board", "--by", "module"); got != byModule {
-		t.Errorf("board --by module:\n%s", got)
+	if got, want := p.pmoOK("list", "feature", "--by", "status,class", "--no-ids"), "          magical           must-have  good-to-have  normal\n"+
+		"--------  ----------------  ---------  ------------  -------\n"+
+		"idea      Merge docs        ·          ·             Unrated\n"+
+		"agreed    Keep the context  ·          ·             ·\n"+
+		"specced   ·                 ·          Lib feature   ·\n"+
+		"building  ·                 Push back  ·             ·\n"+
+		"verified  ·                 Old thing  ·             ·\n"; got != want {
+		t.Errorf("features by stage and class:\n%s\nwant:\n%s", got, want)
 	}
-	byClass := p.pmoOK("board", "feature", "--by", "class", "--all")
-	for _, w := range []string{
-		"💭 idea (2)\n  magical (1)\n    merge-docs  -  Merge docs\n  - (1)\n    unrated  -  Unrated\n",
-		"✅ verified (1)\n  must-have (1)\n    old-thing  -  Old thing\n",
-	} {
-		if !strings.Contains(byClass, w) {
-			t.Errorf("board feature --by class --all lacks %q:\n%s", w, byClass)
+}
+
+// TestTheBoardIsGone pins the usage error of the board, which names the list of the items by stage.
+func TestTheBoardIsGone(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	for _, args := range [][]string{{"board"}, {"board", "task", "--by", "priority", "--all"}, {"help", "board"}} {
+		r := p.pmo(args...)
+		if want := "pmo: board is no longer a command; the items by stage are pmo list --open --by status --sort priority, each stage split by a field is --by status,<field>, and with the closed stages too it is the list without --open\n"; r.code != 2 || r.err != want {
+			t.Errorf("%v: exit %d, stderr %q", args, r.code, r.err)
 		}
-	}
-	if strings.Contains(byClass, "not shown") {
-		t.Error("with --all nothing is hidden, and no line says so")
-	}
-	if got := p.pmoOK("board", "bug", "issue"); got != "💭 idea (1)\n  it-is-slow  P0  It is slow\n🟨 building (1)\n  it-crashes  P1  It crashes\n0 items at verified, not-planned or archived are not shown; --all shows them\n" {
-		t.Errorf("board bug issue:\n%s", got)
-	}
-	inApp := p.pmoOK("board", "--in", "app", "--all")
-	if want := "💭 idea (2)\n  it-is-slow  P0  It is slow\n  merge-docs  -  Merge docs\n⬜ agreed (1)\n  keep-the-context  P1  Keep the context\n🟨 building (1)\n  push-back  P0  Push back\n✅ verified (1)\n  old-thing  -  Old thing\n"; inApp != want {
-		t.Errorf("board --in app --all:\n%s", inApp)
-	}
-	var b struct {
-		Blocks []struct {
-			Status string
-			Count  int
-			Groups []struct{ Value string }
-		}
-		Hidden int
-	}
-	if err := json.Unmarshal([]byte(p.pmoOK("board", "--by", "priority", "--json")), &b); err != nil || len(b.Blocks) != 4 || b.Hidden != 1 || b.Blocks[0].Groups[0].Value != "P0" {
-		t.Errorf("board --json: %v %+v", err, b)
-	}
-	for _, args := range [][]string{{"board", "--by", "colour"}, {"board", "wizard"}, {"board", "--in", "nothing-like-it"}} {
-		if r := p.pmo(args...); r.code == 0 {
-			t.Errorf("%v should fail", args)
-		}
-	}
-	if r := p.pmo("board", "--by", "colour"); r.code != 2 {
-		t.Errorf("a field that is not one: exit %d", r.code)
 	}
 }
 

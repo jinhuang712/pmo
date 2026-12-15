@@ -117,6 +117,7 @@ var flagGone = map[[2]string]string{
 // commandGone says, of a command that pmo had and no longer has, the command of general flags that asks it now. No
 // alias stays, so that there is one way to ask.
 var commandGone = map[string]string{
+	"board":  "the items by stage are pmo list --open --by status --sort priority, each stage split by a field is --by status,<field>, and with the closed stages too it is the list without --open",
 	"inbox":  "pmo summary counts what needs attention, and its attention line names the commands that list it; the recent changes are pmo list --changed 7d --sort -changed --select changed",
 	"matrix": "the open features by class and effort are pmo list feature --open --schedulable true --by class,effort",
 	"tags":   "the tags with their counts are pmo list --by tag,kind --count, the count of open work with no tag is pmo list --missing tags --count, and pmo check reminds of a tag close to another",

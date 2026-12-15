@@ -37,7 +37,7 @@ func checkReadHints(t *testing.T) {
 	if ib := p.pmo("list", "--note", ":none"); strings.Contains(ib.err, "note=") {
 		t.Errorf("list --note :none hint = %q", ib.err)
 	}
-	for _, cmd := range [][]string{{"list"}, {"tree"}, {"board"}, {"show", "loose-feat"}, {"find", "Loose"}} {
+	for _, cmd := range [][]string{{"list"}, {"tree"}, {"show", "loose-feat"}, {"find", "Loose"}} {
 		r := p.pmo(cmd...)
 		if r.code != 0 || !strings.Contains(r.err, "pmo: hint: talk to the user in plain language") || !strings.Contains(r.err, "CLI commands or project.pmo") {
 			t.Errorf("%v hint missing: code=%d err=%q", cmd, r.code, r.err)
@@ -184,7 +184,6 @@ func TestTheVoiceHintFollowsTheIDsAnOutputShows(t *testing.T) {
 		{"tree"},
 		{"show", "loose"},
 		{"show", "loose", "--json"},
-		{"board"},
 		{"summary"},
 		{"list", "--note", ":none"},
 		{"find", "Loose"},
@@ -196,7 +195,6 @@ func TestTheVoiceHintFollowsTheIDsAnOutputShows(t *testing.T) {
 		{"list", "--no-ids"},
 		{"tree", "--no-ids"},
 		{"show", "loose", "--no-ids"},
-		{"board", "--no-ids"},
 		{"summary", "--no-ids"},
 		{"list", "--note", ":none", "--no-ids"},
 		{"find", "Loose", "--no-ids"},

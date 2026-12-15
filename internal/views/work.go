@@ -1,6 +1,7 @@
 package views
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -216,4 +217,20 @@ func (s *summarizer) nearFirst(rows []index.Row) []index.Row {
 	sortRows(s.p, rows)
 	slices.SortStableFunc(rows, func(a, b index.Row) int { return at[a.ID].compare(at[b.ID]) })
 	return rows
+}
+
+// sortRows orders items by priority, the items with none last, and then in tree order.
+func sortRows(p *preset.Preset, rows []index.Row) {
+	rank := func(r index.Row) int {
+		if i := slices.Index(p.Priorities, r.Priority); i >= 0 {
+			return i
+		}
+		return len(p.Priorities)
+	}
+	slices.SortStableFunc(rows, func(a, b index.Row) int {
+		if c := cmp.Compare(rank(a), rank(b)); c != 0 {
+			return c
+		}
+		return index.CompareTree(a, b)
+	})
 }

@@ -72,39 +72,6 @@ func parseLimit(s string) (int, error) {
 	return n, nil
 }
 
-func (c *call) board() error {
-	var q engine.BoardRequest
-	c.flags()
-	c.fs.StringVar(&q.In, "in", "", "keep the descendants of this item")
-	c.fs.StringVar(&q.By, "by", "", "split each block by "+strings.Join(engine.ByFields, ", "))
-	c.fs.BoolVar(&q.All, "all", false, "also print the statuses that an item is done with")
-	pos, err := c.parse()
-	if err != nil {
-		return err
-	}
-	q.Kinds = pos
-	b, err := c.engine().Board(q)
-	if err != nil {
-		return err
-	}
-	if c.json {
-		if err := c.printJSON(b); err != nil {
-			return err
-		}
-		return nil
-	}
-	c.printf("%s", b.Text(c.refs))
-	return nil
-}
-
-func boardCount(b *engine.Board) int {
-	n := 0
-	for _, blk := range b.Blocks {
-		n += blk.Count
-	}
-	return n
-}
-
 func (c *call) summary() error {
 	var in string
 	var o cutOptions

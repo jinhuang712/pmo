@@ -210,7 +210,6 @@ func queryCommands() []command {
 		plain(readOnly, "find", "<text>", "search titles, summaries and bodies", (*call).find).withKeys(typeKeys[engine.Hit]()),
 		plain(readOnly, "history", "<id>", "print the changes of an item, from git", (*call).history).withKeys(typeKeys[engine.HistoryLine]()),
 		plain(readOnly, "diff", "[<from>] [<to>]", "print what changed in the plan between two commits", (*call).diff).withKeys(typeKeys[engine.DiffLine]()),
-		plain(readOnly, "board", "[<kind>...]", "print the items by stage", (*call).board).withKeys(typeKeys[engine.Board]()),
 		plain(readOnly, "summary", "", "print where the project stands", (*call).summary).withKeys(typeKeys[engine.Summary]()),
 	}
 }

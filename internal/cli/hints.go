@@ -66,12 +66,10 @@ func (c *call) flushHints() {
 }
 
 func (c *call) emitSummaryHint(s *engine.Summary) {
-	unplanned := 0
-	for _, sc := range s.Scopes {
-		unplanned += sc.Unplanned
-	}
-	if unplanned > 0 {
-		c.emitHint(fmt.Sprintf("%d unplanned open — run "+engine.UnplannedListCommand, unplanned))
+	// the first line counts the whole project, or the one module that --in names
+	if len(s.Scopes) > 0 && s.Scopes[0].Unplanned > 0 {
+		sc := s.Scopes[0]
+		c.emitHint(fmt.Sprintf("%d unplanned open — run %s", sc.Unplanned, sc.UnplannedCommand(c.refs)))
 		return
 	}
 	c.emitHint(`spotted a gap? log it with pmo add bug|issue|feature "<title>"; pmo help terms tells them apart`)

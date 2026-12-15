@@ -11,7 +11,7 @@ import (
 // with the command that mends it.
 const (
 	remindOwnFieldTag = "tag duplicates the item's own field value"
-	remindNearTag   = "a tag is close to another tag of the project, likely one word spelt two ways: pmo tag --into <tag> <other> merges them"
+	remindNearTag     = "a tag is close to another tag of the project, likely one word spelt two ways: pmo tag --into <tag> <other> merges them"
 )
 
 // tagWords says, of each tag of the project, the tags it is close to. A tag close to none is not in it.

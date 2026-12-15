@@ -61,7 +61,7 @@ plan scheduled-child --in alpha
 // and its line to name that list.
 func checkTheSummaryCountsTheUnplanned(t *testing.T, p *project, gotOpen string) {
 	t.Helper()
-	// summary count matches the list of the open unplanned per scope, and its line names that list.
+	// the line of the project counts the whole project, and the line of web the module, with --in web
 	var sum struct {
 		Scopes []struct {
 			Module    string `json:"module"`
@@ -71,11 +71,11 @@ func checkTheSummaryCountsTheUnplanned(t *testing.T, p *project, gotOpen string)
 	if err := json.Unmarshal([]byte(p.pmoOK("summary", "--json")), &sum); err != nil {
 		t.Fatal(err)
 	}
-	if len(sum.Scopes) != 2 || sum.Scopes[0].Unplanned != 1 || sum.Scopes[1].Unplanned != 3 {
+	if len(sum.Scopes) != 2 || sum.Scopes[0].Unplanned != 4 || sum.Scopes[1].Unplanned != 3 {
 		t.Fatalf("unexpected summary unplanned counts: %+v", sum.Scopes)
 	}
-	sumText := p.pmoOK("summary")
-	wantLines(t, sumText, "  unplanned: 1 open (run pmo list --open --schedulable true --owner :none)", "  unplanned: 3 open (run pmo list --open --schedulable true --owner :none)")
+	wantLines(t, p.pmoOK("summary"), "  unplanned: 4 open (run pmo list --open --schedulable true --owner :none)",
+		"  unplanned: 3 open (run pmo list --open --schedulable true --owner :none --in web)")
 	if got := runLine(t, p, "pmo list --open --schedulable true --owner :none").out; got != gotOpen {
 		t.Errorf("the line the summary names:\n%s\nwant:\n%s", got, gotOpen)
 	}

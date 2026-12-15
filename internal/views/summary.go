@@ -38,16 +38,21 @@ type Scope struct {
 	// Rules are the items that all work must follow, which an agent reads in full before it starts.
 	Rules []RuleCount `json:"rules,omitempty"`
 	// Questions are what only the owner can settle and what holds up work.
-	Questions []Question        `json:"questions,omitempty"`
-	Attention *AttentionSummary `json:"attention,omitempty"`
-	Kinds     []KindCounts      `json:"kinds"`
-	Unplanned int               `json:"unplanned,omitempty"`
-	Missing   *MissingSummary   `json:"missing,omitempty"`
-	Uncovered *UncoveredSummary `json:"uncovered,omitempty"`
-	Open      []OpenItem        `json:"open"`
+	Questions []Question `json:"questions,omitempty"`
+	// Attention counts what needs attention, and AttentionLists are the commands that list it, each counted by the
+	// list it names; Unplanned counts the open work that no checkpoint owns, which UnplannedList lists. The engine
+	// fills them: the line of the project for the whole project, and the line of a module for that module.
+	Attention      *AttentionSummary `json:"attention,omitempty"`
+	AttentionLists []string          `json:"-"`
+	Kinds          []KindCounts      `json:"kinds"`
+	Unplanned      int               `json:"unplanned,omitempty"`
+	UnplannedList  string            `json:"-"`
+	Missing        *MissingSummary   `json:"missing,omitempty"`
+	Uncovered      *UncoveredSummary `json:"uncovered,omitempty"`
+	Open           []OpenItem        `json:"open"`
 }
 
-// AttentionSummary counts halted items, missed evals, active building, claimed, or explicitly noted non-closed items without reading git history.
+// AttentionSummary counts the schedulable work that is halted, building or claimed, the evals that missed, and the items that carry a note, as the lists that the attention line names keep them.
 type AttentionSummary struct {
 	Halted      int `json:"halted,omitempty"`
 	MissedEvals int `json:"missed_evals,omitempty"`
@@ -193,45 +198,9 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 	sc.Milestone = s.milestone(rows)
 	sc.Rules = s.rules(rows)
 	sc.Questions = s.questions(rows)
-	sc.Attention = s.attentionCount(rows)
-	sc.Unplanned = s.unplannedOpen(rows)
 	sc.Missing = missingSummary(s.p, rows, s.groups)
 	sc.Uncovered = s.uncoveredSummary(rows)
 	return sc
-}
-
-func (s *summarizer) isMissedEval(r index.Row) bool {
-	k, ok := s.p.Kind(r.Kind)
-	return ok && k.Eval && r.Result != "" && !s.p.Passes(r.Result)
-}
-
-func (s *summarizer) attentionCount(rows []index.Row) *AttentionSummary {
-	var a AttentionSummary
-	for _, r := range rows {
-		s.addAttention(&a, r)
-	}
-	if a == (AttentionSummary{}) {
-		return nil
-	}
-	return &a
-}
-
-func (s *summarizer) addAttention(a *AttentionSummary, r index.Row) {
-	if r.Status == stageHalted {
-		a.Halted++
-	}
-	if s.isMissedEval(r) {
-		a.MissedEvals++
-	}
-	if r.Status == stageStarted && r.Kind != s.p.CheckpointKind() && !s.groups[r.ID] {
-		a.Building++
-	}
-	if r.Status == stageClaimed {
-		a.Claimed++
-	}
-	if r.Note != "" && !s.p.IsClosed(r.Status) {
-		a.Noted++
-	}
 }
 
 func (s *summarizer) scopeRows(module string, all []index.Row) []index.Row {
@@ -252,16 +221,6 @@ func (s *summarizer) kindCounts(rows []index.Row) []KindCounts {
 		}
 	}
 	return out
-}
-
-func (s *summarizer) unplannedOpen(rows []index.Row) int {
-	n := 0
-	for _, r := range rows {
-		if s.unplanned[r.ID] && r.Status != "" && !s.p.IsClosed(r.Status) {
-			n++
-		}
-	}
-	return n
 }
 
 func (s *summarizer) isModule(r index.Row) bool {

@@ -108,6 +108,9 @@ func (e *Engine) Summary(in string) (*Summary, error) {
 		if err != nil {
 			return err
 		}
+		if err := e.countLists(x, path, s); err != nil {
+			return err
+		}
 		if lag := storeLag(filepath.Dir(path), filepath.Base(path), x, e.p); lag.CommitsBehind > 0 || lag.WorkCommitsBehind > 0 {
 			s.Store = &views.StoreState{
 				CommitsBehind:     lag.CommitsBehind,
@@ -148,4 +151,100 @@ func hasOpenCheckpoint(x *index.Index, p *preset.Preset) bool {
 		return false
 	}
 	return slices.ContainsFunc(rows, func(r index.Row) bool { return !p.IsClosed(r.Status) })
+}
+
+// The stages of work that the attention line counts, as the preset names them.
+const (
+	stageHalted  = "halted"
+	stageStarted = "building"
+	stageClaimed = "claimed"
+)
+
+// summaryList is a list that a line of the summary names: its flags after pmo list, the request that reads it, and
+// how its rows count on the line. Each count is the rows of the list, so the number and the list never disagree.
+type summaryList struct {
+	flags string
+	req   ListRequest
+	count func(sc *views.Scope, rows []Row)
+}
+
+// summaryLists are the lists of the attention line, in its order, and the list of the unplanned last.
+func (e *Engine) summaryLists() []summaryList {
+	schedulable := KeyFilter{Name: "schedulable", Want: []string{"true"}}
+	var evals []string
+	for _, k := range e.p.Kinds {
+		if k.Eval {
+			evals = append(evals, k.Name)
+		}
+	}
+	missed := e.p.Results[1:]
+	return []summaryList{
+		{"--status halted,building,claimed --schedulable true --by status --sort stage_since,priority --select stage_since,note",
+			ListRequest{Statuses: []string{stageHalted, stageStarted, stageClaimed}, Facts: []KeyFilter{schedulable}}, countStages},
+		{strings.Join(evals, ",") + " --result " + strings.Join(missed, ","),
+			ListRequest{Kinds: evals, Facts: []KeyFilter{{Name: "result", Want: missed}}},
+			func(sc *views.Scope, rows []Row) { attention(sc).MissedEvals = len(rows) }},
+		{"--note :any --sort priority --select note", ListRequest{Facts: []KeyFilter{{Name: "note", Want: []string{FactAny}}}},
+			func(sc *views.Scope, rows []Row) { attention(sc).Noted = len(rows) }},
+		{"--open --schedulable true --owner :none", ListRequest{Open: true, Facts: []KeyFilter{schedulable, {Name: "owner", Want: []string{FactNone}}}},
+			func(sc *views.Scope, rows []Row) { sc.Unplanned = len(rows) }},
+	}
+}
+
+// countLists counts, for each line of the summary, what needs attention and the unplanned work by the lists that the
+// line names: for the line of the project the whole project, and for the line of a module the module, which its
+// commands name with --in. A part that counts nothing names no command.
+func (e *Engine) countLists(x *index.Index, path string, s *Summary) error {
+	lists := e.summaryLists()
+	for i := range s.Scopes {
+		if err := e.countScope(x, path, &s.Scopes[i], lists); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// countScope counts the lists of one line; the last of the lists is that of the unplanned.
+func (e *Engine) countScope(x *index.Index, path string, sc *views.Scope, lists []summaryList) error {
+	sc.Attention, sc.AttentionLists, sc.Unplanned, sc.UnplannedList = nil, nil, 0, ""
+	for j, l := range lists {
+		l.req.In = sc.Module
+		rows, err := e.list(x, l.req, path)
+		if err != nil {
+			return err
+		}
+		if len(rows) == 0 {
+			continue
+		}
+		l.count(sc, rows)
+		if cmd := "pmo list " + l.flags; j == len(lists)-1 {
+			sc.UnplannedList = cmd
+		} else {
+			sc.AttentionLists = append(sc.AttentionLists, cmd)
+		}
+	}
+	return nil
+}
+
+// attention gives the counts of what needs attention of a line, made when the first one counts.
+func attention(sc *views.Scope) *views.AttentionSummary {
+	if sc.Attention == nil {
+		sc.Attention = &views.AttentionSummary{}
+	}
+	return sc.Attention
+}
+
+// countStages counts the work at each stage of the stage list.
+func countStages(sc *views.Scope, rows []Row) {
+	a := attention(sc)
+	for _, r := range rows {
+		switch r.Status {
+		case stageHalted:
+			a.Halted++
+		case stageStarted:
+			a.Building++
+		case stageClaimed:
+			a.Claimed++
+		}
+	}
 }

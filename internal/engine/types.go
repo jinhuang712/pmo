@@ -12,9 +12,6 @@ import (
 // ValueResult is the key of the value that a link of a type may carry to say what a check came to.
 const ValueResult = preset.ValueResult
 
-// UnplannedListCommand lists the open work that no checkpoint owns, which the summary counts as unplanned.
-const UnplannedListCommand = views.UnplannedListCommand
-
 // TermGroups are the parts of the vocabulary, in the order help lists them.
 var TermGroups = preset.TermGroups
 

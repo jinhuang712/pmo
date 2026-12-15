@@ -119,7 +119,7 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset, r *Refs, f *Fe
 		sc.writeRule(out, r)
 	}
 	sc.writeQuestions(out, r, f)
-	sc.writeAttention(out, p)
+	sc.writeAttention(out, r)
 	for _, k := range sc.Kinds {
 		parts := make([]string, len(k.Counts))
 		for i, c := range k.Counts {
@@ -128,7 +128,7 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset, r *Refs, f *Fe
 		fmt.Fprintf(out, "  %s: %s\n", k.Kind, strings.Join(parts, " · "))
 	}
 	if sc.Unplanned > 0 {
-		fmt.Fprintf(out, "  unplanned: %d open (run %s)\n", sc.Unplanned, UnplannedListCommand)
+		fmt.Fprintf(out, "  unplanned: %d open (run %s)\n", sc.Unplanned, sc.UnplannedCommand(r))
 	}
 	sc.writeMissing(out)
 	sc.writeUncovered(out)
@@ -167,7 +167,7 @@ func (sc Scope) writeRule(out *strings.Builder, r RuleCount) {
 	fmt.Fprintf(out, "  %s: %d to follow (%s): pmo tree %s --full\n", r.Kind, r.Count, strings.Join(notes, "; "), r.Kind)
 }
 
-func (sc Scope) writeAttention(out *strings.Builder, p *preset.Preset) {
+func (sc Scope) writeAttention(out *strings.Builder, r *Refs) {
 	if sc.Attention == nil {
 		return
 	}
@@ -177,44 +177,28 @@ func (sc Scope) writeAttention(out *strings.Builder, p *preset.Preset) {
 	parts = appendAttentionCount(parts, sc.Attention.Building, "building", "building")
 	parts = appendAttentionCount(parts, sc.Attention.Claimed, "claimed", "claimed")
 	parts = appendAttentionCount(parts, sc.Attention.Noted, "noted", "noted")
-	fmt.Fprintf(out, "  attention: %s (run %s)\n", strings.Join(parts, ", "), sc.Attention.commands(p))
+	fmt.Fprintf(out, "  attention: %s (run %s)\n", strings.Join(parts, ", "), sc.scoped(r, sc.AttentionLists))
 }
 
-// The commands that list each part of what needs attention: the work that stands at a stage, the evals that missed,
-// and the notes.
-const (
-	stageListCommand = "pmo list --status halted,building,claimed --schedulable true --by status --sort stage_since,priority --select stage_since,note"
-	noteListCommand  = "pmo list --note :any --sort priority --select note"
-)
-
-// UnplannedListCommand lists the open work that no checkpoint owns, which the summary counts as unplanned.
-const UnplannedListCommand = "pmo list --open --schedulable true --owner :none"
-
-// commands names one line of commands, joined with &&, that lists every part of what needs attention that is not
-// zero. An empty list exits 0, so the shell runs each of them.
-func (a *AttentionSummary) commands(p *preset.Preset) string {
-	var cmds []string
-	if a.Halted+a.Building+a.Claimed > 0 {
-		cmds = append(cmds, stageListCommand)
-	}
-	if a.MissedEvals > 0 {
-		cmds = append(cmds, "pmo list "+strings.Join(evalKinds(p), ",")+" --result "+strings.Join(p.Results[1:], ","))
-	}
-	if a.Noted > 0 {
-		cmds = append(cmds, noteListCommand)
-	}
-	return strings.Join(cmds, " && ")
-}
-
-// evalKinds names the kinds that are evals, whose result says whether they passed.
-func evalKinds(p *preset.Preset) []string {
-	var out []string
-	for _, k := range p.Kinds {
-		if k.Eval {
-			out = append(out, k.Name)
+// scoped puts --in <module> after each command of a module's line, so that it lists what the line counts; under
+// --no-ids the module is the placeholder <module>. The line of the project lists the whole project.
+func (sc Scope) scoped(r *Refs, cmds []string) string {
+	out := slices.Clone(cmds)
+	if sc.Module != "" {
+		in := cmp.Or(r.ID(sc.Module), "<module>")
+		for i := range out {
+			out[i] += " --in " + in
 		}
 	}
-	return out
+	return strings.Join(out, " && ")
+}
+
+// UnplannedCommand is the command that lists the unplanned work that the line counts.
+func (sc Scope) UnplannedCommand(r *Refs) string {
+	if sc.UnplannedList == "" {
+		return ""
+	}
+	return sc.scoped(r, []string{sc.UnplannedList})
 }
 
 func (sc Scope) writeMissing(out *strings.Builder) {

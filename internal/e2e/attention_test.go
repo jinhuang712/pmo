@@ -3,6 +3,7 @@ package e2e
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -34,6 +35,7 @@ add feature "Already verified" --id done-feat --status verified --proof TestDone
 add feature "Loose work" --id loose-work --priority P2
 add eval "Fast" --id fast-eval --target "< 60s" --value 70s --result missed --proof TestFast
 add feature "Halted one" --id halted-one --status halted
+add checkpoint "Stalled" --id stalled --status halted
 `, "batch")
 	p.git("add", "-A")
 	p.git("commit", "-q", "-m", "initial plan")
@@ -66,15 +68,15 @@ func runLine(t *testing.T, p *project, line string) result {
 }
 
 // TestTheAttentionLineNamesTheListsOfWhatItCounts pins the counts of the attention line and the one line of commands
-// that it names, with only the parts that are not zero, and runs that line as the summary printed it.
+// that it names, with only the parts that are not zero: the line of the project for the whole project, and the line of
+// a module with --in. A halted checkpoint is no schedulable work, and a note on a closed item counts.
 func TestTheAttentionLineNamesTheListsOfWhatItCounts(t *testing.T) {
 	t.Parallel()
 	p := setupAttentionProject(t)
 	sum := p.pmoOK("summary")
 	wantAll(t, sum,
-		"  attention: 1 halted, 1 missed eval, 1 noted (run "+stageList+" && "+evalList+" && "+noteList+")\n",
-		"  attention: 1 claimed, 2 noted (run "+stageList+" && "+noteList+")\n")
-	lines := attentionCommands(t, sum)
+		"  attention: 1 halted, 1 missed eval, 1 claimed, 4 noted (run "+stageList+" && "+evalList+" && "+noteList+")\n",
+		"  attention: 1 claimed, 2 noted (run "+stageList+" --in core && "+noteList+" --in core)\n")
 	today := time.Now().Format(time.DateOnly)
 	stages := "status: claimed (1)\n" +
 		"  ready-feat  2  claimed  -  feature  Ready feature  stage_since=" + today + "  note=benchmark looks good\n" +
@@ -84,18 +86,78 @@ func TestTheAttentionLineNamesTheListsOfWhatItCounts(t *testing.T) {
 		"review-wording  1  idea  P1  task  Review wording  note=check CN copy\n" +
 		"ready-feat  2  claimed  -  feature  Ready feature  note=benchmark looks good\n" +
 		"done-feat  1  verified  -  feature  Already verified  note=stale historical note\n"
-	if got, want := runLine(t, p, lines[0]).out, stages+"fast-eval  -  -  -  eval  Fast\n"+notes; got != want {
-		t.Errorf("%s:\n%s\nwant:\n%s", lines[0], got, want)
+	r := runLine(t, p, attentionCommands(t, sum)[0])
+	if want := stages + "fast-eval  -  -  -  eval  Fast\n" + notes; r.out != want || !strings.Contains(r.err, "clear resolved notes with pmo set <id> note=") {
+		t.Errorf("the line of the project:\n%s%s\nwant:\n%s", r.out, r.err, want)
 	}
-	r := runLine(t, p, lines[1])
-	if r.out != stages+notes || !strings.Contains(r.err, "clear resolved notes with pmo set <id> note=") {
-		t.Errorf("%s:\n%s%s", lines[1], r.out, r.err)
-	}
+	wantCountsAreTheRowsOfTheirLists(t, p, sum)
+	wantCountsAreTheRowsOfTheirLists(t, p, p.pmoOK("summary", "--in", "core"))
 	// Clearing a note takes the item off the list of notes, and leaves the item as it was.
 	p.pmoOK("set", "review-wording", "note=")
 	if got := runLine(t, p, noteList).out; strings.Contains(got, "review-wording") || !strings.Contains(got, "pick-cache") {
 		t.Errorf("a cleared note still listed:\n%s", got)
 	}
+}
+
+var (
+	countLine = regexp.MustCompile(`(?m)^  (attention|unplanned): (.*) \(run (.*)\)$`)
+	countPart = regexp.MustCompile(`(\d+) (halted|missed eval|building|claimed|noted|open)`)
+	heading   = regexp.MustCompile(`^[a-z_]+: .* \(\d+\)$`)
+)
+
+// wantCountsAreTheRowsOfTheirLists runs, for every attention and unplanned line of a summary, each command the line
+// names, as printed, and wants as many rows as the line counts for it: the stage list the halted, building and
+// claimed, the evals the missed, the notes the noted, and the unplanned list the open.
+func wantCountsAreTheRowsOfTheirLists(t *testing.T, p *project, summary string) {
+	t.Helper()
+	for _, m := range countLine.FindAllStringSubmatch(summary, -1) {
+		counts := map[string]int{}
+		for _, c := range countPart.FindAllStringSubmatch(m[2], -1) {
+			counts[c[2]], _ = strconv.Atoi(c[1])
+		}
+		for cmd := range strings.SplitSeq(m[3], " && ") {
+			want := counts["open"]
+			switch {
+			case strings.Contains(cmd, "--status"):
+				want = counts["halted"] + counts["building"] + counts["claimed"]
+			case strings.Contains(cmd, "--result"):
+				want = counts["missed eval"]
+			case strings.Contains(cmd, "--note"):
+				want = counts["noted"]
+			}
+			if got := rowsListed(runLine(t, p, cmd).out); got != want {
+				t.Errorf("%s: %d rows, and the line %q counts %d", cmd, got, m[0], want)
+			}
+		}
+	}
+}
+
+// rowsListed counts the rows of a list, leaving out the headings of its groups.
+func rowsListed(out string) int {
+	n := 0
+	for line := range strings.SplitSeq(strings.TrimRight(out, "\n"), "\n") {
+		if line != "" && !heading.MatchString(line) {
+			n++
+		}
+	}
+	return n
+}
+
+// TestTheSummaryScopesItsCommandsToTheModule wants the line of a module, also under summary --in, to name commands
+// with --in, which list what it counts, and the placeholder <module> without IDs.
+func TestTheSummaryScopesItsCommandsToTheModule(t *testing.T) {
+	t.Parallel()
+	p := setupAttentionProject(t)
+	in := p.pmoOK("summary", "--in", "core")
+	wantAll(t, in, "  attention: 1 claimed, 2 noted (run "+stageList+" --in core && "+noteList+" --in core)\n",
+		"  unplanned: 2 open (run pmo list --open --schedulable true --owner :none --in core)\n")
+	if r := p.pmo("summary", "--in", "core"); !strings.Contains(r.err, "2 unplanned open — run pmo list --open --schedulable true --owner :none --in core") {
+		t.Errorf("the hint of summary --in: %q", r.err)
+	}
+	if got := p.pmoOK("summary", "--in", "core", "--no-ids"); !strings.Contains(got, noteList+" --in <module>)") || strings.Contains(got, "--in core") {
+		t.Errorf("summary --in --no-ids:\n%s", got)
+	}
+	wantCountsAreTheRowsOfTheirLists(t, p, in)
 }
 
 // TestTheStageListLeavesOutGroupsOfFeatures keeps the rule of the count: a group of features that is building is no

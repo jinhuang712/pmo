@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"errors"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -24,6 +25,10 @@ func factSource(path string) views.FactSource {
 
 // filterFacts gives the rows the derived facts named, and keeps those that pass every filter.
 func (e *Engine) filterFacts(x *index.Index, path string, rows []index.Row, filters []views.KeyFilter, names []string) ([]index.Row, error) {
+	filters, err := resolveFilterIDs(x, filters)
+	if err != nil {
+		return nil, err
+	}
 	if err := views.Derive(x, e.p, rows, names, factSource(path)); err != nil {
 		return nil, err
 	}
@@ -31,6 +36,50 @@ func (e *Engine) filterFacts(x *index.Index, path string, rows []index.Row, filt
 	return slices.DeleteFunc(rows, func(r index.Row) bool {
 		return slices.ContainsFunc(filters, func(f views.KeyFilter) bool { return !f.Keeps(r, now) })
 	}), nil
+}
+
+// resolveFilterIDs gives the filters with each value that must be an item resolved to its ID, as --from resolves
+// one: a full ID, a former ID or the start of one. A value that names no item fails with the IDs close to it, since a
+// filter by an item that does not exist would keep nothing and say nothing. A word that the fact takes beside IDs,
+// such as proof among the sources of evidence, stays as it is.
+func resolveFilterIDs(x *index.Index, filters []views.KeyFilter) ([]views.KeyFilter, error) {
+	out := slices.Clone(filters)
+	for i, f := range out {
+		d, ok := views.FactDefOf(f.Name)
+		if !ok || d.Type != views.FactIDs {
+			continue
+		}
+		want, err := resolveWants(x, d, f.Want)
+		if err != nil {
+			return nil, err
+		}
+		out[i].Want = want
+	}
+	return out, nil
+}
+
+// resolveWants resolves the values of a filter of a fact whose values are IDs, and keeps its words as they are.
+func resolveWants(x *index.Index, d views.FactDef, wants []string) ([]string, error) {
+	out := slices.Clone(wants)
+	for j, w := range wants {
+		if w == views.FactNone || w == views.FactAny || slices.Contains(d.Words, w) {
+			continue
+		}
+		id, err := x.Resolve(w)
+		if err != nil {
+			return nil, fail("--%s: %w", d.Flag(), withWords(err, d.Words))
+		}
+		out[j] = id
+	}
+	return out, nil
+}
+
+// withWords says, on a value that names no item, the words that the filter takes beside IDs.
+func withWords(err error, words []string) error {
+	if re, ok := errors.AsType[*index.ResolveError](err); ok && len(words) > 0 {
+		re.Then = "it takes an ID, " + strings.Join(words, ", ") + ", " + views.FactNone + " or " + views.FactAny
+	}
+	return err
 }
 
 // checkQueries refuses what the general queries of a read cannot do: a fact pmo does not derive, a value a key cannot

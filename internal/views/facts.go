@@ -16,7 +16,8 @@ type FactDef struct {
 	Name string
 	// Type says what values it has: FactCount, FactBool, FactWord or FactIDs.
 	Type string
-	// Words are the values of a fact of the type FactWord.
+	// Words are the values of a fact of the type FactWord, and the words that a fact of the type FactIDs takes beside
+	// IDs, such as proof among the sources of evidence.
 	Words []string
 	get   func(f *index.Facts) (string, bool)
 	set   func(b *factBuilder, f *index.Facts, row index.Row)
@@ -95,7 +96,7 @@ var FactDefs = []FactDef{
 		},
 	},
 	{
-		Name: "evidence", Type: FactIDs,
+		Name: "evidence", Type: FactIDs, Words: []string{EvidenceProof},
 		get: func(f *index.Facts) (string, bool) { return listText(f.Evidence) },
 		set: func(b *factBuilder, f *index.Facts, row index.Row) { f.Evidence = b.evidenceOf(row) },
 	},

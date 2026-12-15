@@ -205,7 +205,7 @@ const batchDetail = "A line is a command without the word pmo, quoted as for a s
 func queryCommands() []command {
 	return []command{
 		plain(readOnly, "show", "<id>...", "print items in full", (*call).show).withKeys(typeKeys[engine.Item]()),
-		plain(readOnly, "list", "", "print one line for each item", (*call).list).withKeys(unionKeys(typeKeys[engine.Row](), typeKeys[countJSON]())),
+		plain(readOnly, "list", "", "print one line for each item", (*call).list).withKeys(unionKeys(typeKeys[engine.Row](), typeKeys[countJSON](), typeKeys[groupedJSON]())),
 		plain(readOnly, "tree", "[<kind>]", "print the items as an outline", (*call).tree).withKeys(unionKeys(typeKeys[engine.TreeNode](), typeKeys[engine.Stop](), typeKeys[countJSON]())),
 		plain(readOnly, "find", "<text>", "search titles, summaries and bodies", (*call).find).withKeys(typeKeys[engine.Hit]()),
 		plain(readOnly, "history", "<id>", "print the changes of an item, from git", (*call).history).withKeys(typeKeys[engine.HistoryLine]()),

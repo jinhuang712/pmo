@@ -47,8 +47,13 @@ func (c *call) printJSONKnown(v any, known []string) error {
 			return err
 		}
 	}
+	return c.writeJSONBytes(out)
+}
+
+// writeJSONBytes writes JSON that is cut already, on a line of its own, and counts the references it holds.
+func (c *call) writeJSONBytes(out []byte) error {
 	c.markJSON(out)
-	_, err = c.env.Stdout.Write(append(out, '\n'))
+	_, err := c.env.Stdout.Write(append(out, '\n'))
 	return err
 }
 

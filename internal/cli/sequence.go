@@ -21,7 +21,7 @@ func (c *call) wantsSequence(by string, q engine.TreeRequest, tags []string, mod
 	case by == "" || by == byModule:
 		return false, nil
 	case by != bySequence:
-		return false, usageErr("tree: --by is %s or %s, not %q", byModule, bySequence, by)
+		return false, usageErr("tree: --by is %s or %s, not %q; pmo list --by groups by any key", byModule, bySequence, by)
 	case !slices.Equal(q.Kinds, []string{c.p.CheckpointKind()}):
 		return false, usageErr("tree: --by %s orders the %ss: give the kind %s alone", bySequence, c.p.CheckpointKind(), c.p.CheckpointKind())
 	case q.In != "" || q.For != "" || len(tags) > 0 || mode == granFull:

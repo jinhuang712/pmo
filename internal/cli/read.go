@@ -45,7 +45,7 @@ func pickGranularity(cmd string, opts []struct {
 
 func (c *call) list() error {
 	var q engine.ListRequest
-	var kinds, statuses, priorities, classes, efforts, tags, ins, missing, sorts stringList
+	var kinds, statuses, priorities, classes, efforts, tags, ins, missing, sorts, by stringList
 	var limit string
 	c.flags()
 	c.fs.Var(&ins, "module", "the same as --in")
@@ -66,6 +66,7 @@ func (c *call) list() error {
 	c.fs.BoolVar(&q.Open, "open", false, "keep the items that are not done and not put away")
 	c.fs.Var(&missing, "missing", "keep items that lack this field: priority, class, effort, tags or proof")
 	c.fs.Var(&sorts, "sort", sortUsage)
+	c.fs.Var(&by, "by", byUsage)
 	pickMode := c.listModeFlags(&q.Full)
 	pos, err := c.parse()
 	if err != nil {
@@ -80,7 +81,7 @@ func (c *call) list() error {
 		return err
 	}
 	q.Classes, q.Efforts, q.Tags, q.Missing, q.Facts, q.Derive, q.Walk = classes, efforts, tags, missingFields(missing), qs.facts, qs.derive, qs.walk
-	q.Sort = sorts
+	q.Sort, q.By = sorts, by
 	if err := c.readListWords(&q, pos, kinds, statuses, priorities); err != nil {
 		return err
 	}
@@ -134,6 +135,9 @@ func (c *call) runList(q engine.ListRequest, ins []string, mode granularity, lim
 	if err != nil {
 		return err
 	}
+	if len(q.By) > 0 {
+		return c.writeGrouped(rows, q.By, mode, num)
+	}
 	return c.writeList(rows, mode, num)
 }
 
@@ -165,19 +169,20 @@ func (c *call) writeList(rows []engine.Row, mode granularity, num func(engine.Ro
 	}
 	titles := map[string]string{}
 	for _, r := range rows {
-		c.writeListRow(r, mode, num, c.subworkColumn(titles, r))
+		c.writeListRow(r, mode, num, c.subworkColumn(titles, r), "")
 	}
 	return nil
 }
 
-func (c *call) writeListRow(r engine.Row, mode granularity, num func(engine.Row) string, subwork string) {
+// writeListRow prints the line of a row, after indent, and under it its summary and body when the mode asks for them.
+func (c *call) writeListRow(r engine.Row, mode granularity, num func(engine.Row) string, subwork, indent string) {
 	if mode == granTitles {
-		c.printf("%s\n", engine.Cols(c.ref(r.ID), r.Title, subwork, c.replacedNote(r.Replaced), c.factCols(r)))
+		c.printf("%s%s\n", indent, engine.Cols(c.ref(r.ID), r.Title, subwork, c.replacedNote(r.Replaced), c.factCols(r)))
 		return
 	}
-	c.printf("%s\n", engine.Cols(c.ref(r.ID), num(r), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title, subwork, c.replacedNote(r.Replaced), c.factCols(r)))
+	c.printf("%s%s\n", indent, engine.Cols(c.ref(r.ID), num(r), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title, subwork, c.replacedNote(r.Replaced), c.factCols(r)))
 	if (mode == granSummary || mode == granFull) && r.Summary != "" {
-		c.printf("  %s\n", r.Summary)
+		c.printf("%s  %s\n", indent, r.Summary)
 	}
 	if mode == granFull && r.Body != "" {
 		c.printf("\n%s\n\n", c.body(r.Body))

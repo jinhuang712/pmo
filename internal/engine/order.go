@@ -60,3 +60,20 @@ func sortNodes(e *Engine, keys []views.SortKey, ns []*TreeNode) {
 		sortNodes(e, keys, n.Children)
 	}
 }
+
+// RowKey is a key that rows are sorted and grouped by, Group the rows that have one value of a key, and Grid a table
+// of two keys, as views makes them.
+type (
+	RowKey = views.RowKey
+	Group  = views.Group
+	Grid   = views.Grid
+)
+
+// GroupNone is the value of the group of the rows that have no value of a key.
+const GroupNone = views.GroupNone
+
+// GroupRows groups rows by one key or two, as views does.
+var GroupRows = views.GroupRows
+
+// GroupGrid lays groups of two keys out as a grid, as views does.
+var GroupGrid = views.GroupGrid

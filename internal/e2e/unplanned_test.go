@@ -46,6 +46,21 @@ plan scheduled-child --in alpha
 		t.Errorf("--in web --kind bug,feature leaked items:\n%s", gotInWeb)
 	}
 
+	checkTheSummaryCountsTheUnplanned(t, p, gotOpen)
+
+	// Scheduling an item removes it from the unplanned and decrements summary.
+	p.pmoOK("plan", "loose-child", "--in", "alpha")
+	afterWeb := p.pmoOK(append(unplannedList, "--in", "web")...)
+	if strings.Contains(afterWeb, "loose-child") || strings.Contains(afterWeb, "follow-task") {
+		t.Errorf("planned feature and child task remained unplanned:\n%s", afterWeb)
+	}
+	wantAll(t, afterWeb, "floating-bug")
+}
+
+// checkTheSummaryCountsTheUnplanned wants the count of the summary to match the list of the open unplanned per scope,
+// and its line to name that list.
+func checkTheSummaryCountsTheUnplanned(t *testing.T, p *project, gotOpen string) {
+	t.Helper()
 	// summary count matches the list of the open unplanned per scope, and its line names that list.
 	var sum struct {
 		Scopes []struct {
@@ -64,14 +79,6 @@ plan scheduled-child --in alpha
 	if got := runLine(t, p, "pmo list --open --schedulable true --owner :none").out; got != gotOpen {
 		t.Errorf("the line the summary names:\n%s\nwant:\n%s", got, gotOpen)
 	}
-
-	// Scheduling an item removes it from the unplanned and decrements summary.
-	p.pmoOK("plan", "loose-child", "--in", "alpha")
-	afterWeb := p.pmoOK(append(unplannedList, "--in", "web")...)
-	if strings.Contains(afterWeb, "loose-child") || strings.Contains(afterWeb, "follow-task") {
-		t.Errorf("planned feature and child task remained unplanned:\n%s", afterWeb)
-	}
-	wantAll(t, afterWeb, "floating-bug")
 }
 
 // unplannedList is the read that replaces list --unplanned --open: the open work that a checkpoint plans and no

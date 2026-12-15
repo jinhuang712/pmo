@@ -98,8 +98,8 @@ type pageItem struct {
 	Never bool `json:"never,omitempty"`
 	Done  bool `json:"done,omitempty"`
 	Holds bool `json:"holds,omitempty"`
-	// Checkpoints are those that the item stands under when the page groups by checkpoint, by the rule of
-	// list --checkpoint --subwork and list --unplanned, so that the page and the CLI cannot read it apart.
+	// Checkpoints are those that the item stands under when the page groups by checkpoint, by the rule of the fact
+	// owner, so that the page and the CLI cannot read it apart.
 	Checkpoints []string `json:"checkpoints,omitempty"`
 	// Replaced says what replaced a decision or a design rule, and which guidance is current now, as the CLI says it.
 	Replaced *index.Replaced `json:"replaced,omitempty"`

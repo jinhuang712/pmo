@@ -167,7 +167,7 @@
     if (cp === here) { return "stop is-here"; }
     return isClosed(cp.status) ? "stop is-reached" : "stop";
   }
-  // Every item that the checkpoint delivers stands on its trunk, as list --checkpoint names it, a decision among them,
+  // Every item that the checkpoint delivers stands on its trunk, as delivers one step names it, a decision among them,
   // though only what progress counts is its work.
   function blocks(cp) {
     const fs = out(cp, "delivers").filter((f) => !isAway(f)), gone = out(cp, "delivers").filter(isAway);

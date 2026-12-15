@@ -9,7 +9,7 @@
   /* ---- the fields of an item ---- */
   function capital(s) { return s && s[0].toUpperCase() + s.slice(1); }
   function noPrio() { return icon("p9", { title: t("priority.none", "no priority"), cls: "is-quiet" }); }
-  // The checkpoints that an item belongs to, which pmo gives by the rule of list --checkpoint --subwork and list --unplanned: those
+  // The checkpoints that an item belongs to, which pmo gives by the rule of the fact owner: those
   // that deliver it, else those of the item it sits under. An item that two checkpoints deliver is in both groups, so that neither hides the other.
   function checkpointsOf(it) { return (it.checkpoints || []).map((id) => byId[id]).filter(Boolean); }
   function checkpoints(items) { return openFirst(Array.from(new Set(items.flatMap((it) => checkpointsOf(it))))).map((cp) => cp.id).concat([""]); }

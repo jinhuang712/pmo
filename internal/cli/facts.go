@@ -157,8 +157,8 @@ func (c *call) keyFilters(tags []string, filters ...[]engine.KeyFilter) ([]strin
 	return nil, append(out, engine.KeyFilter{Name: "tags", Want: tags})
 }
 
-// selectsBody says whether --select names the body in text, which a read must then read, while the mode stays.
-func (c *call) selectsBody() bool { return !c.json && slices.Contains(c.selected, "body") }
+// selectsBody says whether --select names the body, in text or in JSON, which a read must then read, while the mode stays.
+func (c *call) selectsBody() bool { return slices.Contains(c.selected, "body") }
 
 // sortUsage says what --sort takes, on every read that has it.
 const sortUsage = "sort by these keys, any field or derived fact of a row, a comma between them; a - before a key sorts it from the highest down; " +

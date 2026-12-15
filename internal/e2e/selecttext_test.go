@@ -48,3 +48,34 @@ func TestSelectSeveralItemsInText(t *testing.T) {
 		t.Errorf("list without --json: exit %d err %q", r.code, r.err)
 	}
 }
+
+// Selecting body reads the bodies in JSON as it does in text, on list and on tree, at every depth, without --full: an
+// item without a body has none to give, and the read of the other keys still leaves them out.
+func TestSelectingBodyInJSONReadsTheBodies(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add feature "Parent" --id parent
+add task "Child" --id child --in parent
+add task "Bare" --id bare --in parent
+`, "batch")
+	p.write("parent.md", "Parent text.")
+	p.write("child.md", "Child text.")
+	p.pmoOK("set", "parent", "--body", "@parent.md")
+	p.pmoOK("set", "child", "--body", "@child.md")
+	if got := p.pmoOK("list", "--json", "--select", "id,body"); got != `[{"id":"parent","body":"Parent text."},{"id":"child","body":"Child text."},{"id":"bare"}]`+"\n" {
+		t.Errorf("list:\n%s", got)
+	}
+	if got := p.pmoOK("list", "--json", "--select", "id"); got != `[{"id":"parent"},{"id":"child"},{"id":"bare"}]`+"\n" {
+		t.Errorf("list without body:\n%s", got)
+	}
+	got := p.pmoOK("tree", "--json", "--select", "id,body,children")
+	for _, want := range []string{`"id":"parent","body":"Parent text."`, `"id":"child","body":"Child text."`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("tree lacks %s:\n%s", want, got)
+		}
+	}
+	if strings.Contains(p.pmoOK("tree", "--json", "--select", "id,children"), "body") {
+		t.Errorf("tree without body in the select gives bodies")
+	}
+}

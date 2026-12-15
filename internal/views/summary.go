@@ -127,7 +127,7 @@ type OpenItem struct {
 }
 
 // MakeSummary collects the summary. project names the part for the items under no module; in, when it is
-// not empty, is the ID of the one module to show. at is where the project lies, for the tests that a proof names.
+// not empty, is the ID of the one module to show.
 func MakeSummary(x *index.Index, p *preset.Preset, project, in string) (*Summary, error) {
 	rows, err := x.List(index.Filter{})
 	if err != nil {

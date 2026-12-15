@@ -453,7 +453,7 @@ A derived fact is defined once and reaches every read, text and JSON alike ([Der
 
 **Relates** (3):
 
-- 💭 Tree JSON with --select cuts only the top items
+- ❔ Tree JSON with --select cuts only the top items
 - 💭 show --select names no derived fact
 - A question whose steps only pass IDs on is one command of general flags
 

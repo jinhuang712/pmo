@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
@@ -95,7 +96,7 @@ func (c *call) writeTree(q engine.TreeRequest, t *engine.Tree, mode granularity,
 	case mode == granCount:
 		err = c.writeCount(n)
 	case c.json:
-		err = c.printJSON(t.Roots)
+		err = c.printJSONNested(t.Roots, jsonKeys(reflect.TypeOf(t.Roots)), "children")
 	default:
 		err = c.printCut(o, func(k *cut) {
 			if len(q.Kinds) > 0 && len(q.Walk.Follow) == 0 {

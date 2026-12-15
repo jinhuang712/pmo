@@ -41,12 +41,18 @@ func (c *call) printJSON(v any) error {
 // printJSONKnown writes one JSON value, cut down to the keys that --select names; known lists the keys that a value
 // of its kind can have, which --select may name though this value lacks them.
 func (c *call) printJSONKnown(v any, known []string) error {
+	return c.printJSONNested(v, known, "")
+}
+
+// printJSONNested writes one JSON value as printJSONKnown does, and cuts the objects under the key nest the same way,
+// at every depth, such as the children of a tree.
+func (c *call) printJSONNested(v any, known []string, nest string) error {
 	out, err := json.Marshal(v)
 	if err != nil {
 		return err
 	}
 	if c.selectSet {
-		if out, err = selectKeys(out, c.selected, known); err != nil {
+		if out, err = selectNested(out, c.selected, known, nest); err != nil {
 			return err
 		}
 	}
@@ -131,6 +137,12 @@ func readSelection(raw []byte) (*selection, bool) {
 // empty result of a type whose keys are known is checked against them too, so that a key that fails on a full list
 // fails on an empty one.
 func selectKeys(raw []byte, fields, known []string) ([]byte, error) {
+	return selectNested(raw, fields, known, "")
+}
+
+// selectNested keeps the named keys as selectKeys does, and in the value of the key nest, when it is named, keeps
+// them again at every depth.
+func selectNested(raw []byte, fields, known []string, nest string) ([]byte, error) {
 	s, ok := readSelection(raw)
 	if !ok || len(s.have) == 0 {
 		if ok && len(known) > 0 {
@@ -143,7 +155,7 @@ func selectKeys(raw []byte, fields, known []string) ([]byte, error) {
 	if err := checkKnown(fields, s.have, known); err != nil {
 		return nil, err
 	}
-	return s.write(fields), nil
+	return s.write(fields, known, nest)
 }
 
 // checkKnown refuses a named key that no object of the result has and that its type cannot have either: a typo.
@@ -197,7 +209,7 @@ func structOf(t reflect.Type) reflect.Type {
 
 var marshalerType = reflect.TypeFor[json.Marshaler]()
 
-func (s *selection) write(fields []string) []byte {
+func (s *selection) write(fields, known []string, nest string) ([]byte, error) {
 	var out bytes.Buffer
 	if !s.single {
 		out.WriteByte('[')
@@ -210,15 +222,17 @@ func (s *selection) write(fields []string) []byte {
 			out.Write(e)
 			continue
 		}
-		writeSelected(&out, s.objs[i], fields)
+		if err := writeSelected(&out, s.objs[i], fields, known, nest); err != nil {
+			return nil, err
+		}
 	}
 	if !s.single {
 		out.WriteByte(']')
 	}
-	return out.Bytes()
+	return out.Bytes(), nil
 }
 
-func writeSelected(w io.Writer, o *object, fields []string) {
+func writeSelected(w io.Writer, o *object, fields, known []string, nest string) error {
 	_, _ = io.WriteString(w, "{")
 	first := true
 	for _, f := range fields {
@@ -230,10 +244,17 @@ func writeSelected(w io.Writer, o *object, fields []string) {
 			_, _ = io.WriteString(w, ",")
 		}
 		first = false
+		if f == nest && nest != "" {
+			var err error
+			if val, err = selectNested(val, fields, known, nest); err != nil {
+				return err
+			}
+		}
 		k, _ := json.Marshal(f)
 		_, _ = w.Write(k)
 		_, _ = io.WriteString(w, ":")
 		_, _ = w.Write(val)
 	}
 	_, _ = io.WriteString(w, "}")
+	return nil
 }

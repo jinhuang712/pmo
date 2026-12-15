@@ -118,3 +118,21 @@ link v1 ships publish
 		t.Errorf("after Prepare is done:\n%s", got)
 	}
 }
+
+// A tree in JSON keeps the keys that --select names at every depth of its children, and a derived fact among them
+// comes with each item, so a reader of a walk pays for the keys it named alone.
+func TestATreeKeepsTheSelectedKeysAtEveryDepth(t *testing.T) {
+	t.Parallel()
+	p := waitsProject(t)
+	want := `[{"id":"prepare","children":[{"id":"export","via":"delivers","children":[{"id":"quote","via":"children","children":[]}]}]}]` + "\n"
+	if got := p.pmoOK("tree", "--from", "prepare", "--follow", "delivers,children", "--json", "--select", "id,via,children"); got != want {
+		t.Errorf("a walk:\n%s\nwant:\n%s", got, want)
+	}
+	want = `[{"id":"export","schedulable":true,"children":[{"id":"quote","schedulable":true,"children":[]}]}]` + "\n"
+	if got := p.pmoOK("tree", "--in", "export", "--json", "--select", "id,schedulable,children"); got != want {
+		t.Errorf("a tree of parents with a derived fact:\n%s\nwant:\n%s", got, want)
+	}
+	if got := p.pmoOK("tree", "--in", "export", "--json", "--select", "id,proof"); got != `[{"id":"export"}]`+"\n" {
+		t.Errorf("without children the tree keeps the roots: %s", got)
+	}
+}

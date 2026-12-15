@@ -204,7 +204,7 @@ Pair `pmo` with a harness that drives a loop, and autonomy grows in two stages w
 |---|---|---|---|
 | **0. Charter and budget** | The vision, the gates for acceptance, the rules, and how far autonomy goes (such as a target checkpoint) | Turning intent into linked items, and pointing out missing gates or contradictions | `objective`, `eval`, `design`, `decision`, `checkpoint` |
 | **1. Carrying out the roadmap** | Stays out unless a circuit breaker trips | Looking up the rules in scope, choosing how to build, tests, `proof`, and catching side findings without losing the thread | `list --for`, `set verified --proof`, `add bug/issue/idea` |
-| **2. Finding the next work** | Reviews blockers, proposals and key trade-offs when it suits them | Sorting `unplanned` debt and bugs within the agreed scope into the next checkpoint | `list --owner :none`, `check`, `summary`, `note` |
+| **2. Finding the next work** | Reviews blockers, proposals and key trade-offs when it suits them | Sorting `unplanned` debt and bugs within the agreed scope into the next checkpoint | `list --open --schedulable true --owner :none`, `check`, `summary`, `note` |
 
 Four responsibilities stay with the human even in Stage 2:
 

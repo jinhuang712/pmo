@@ -315,7 +315,7 @@ Tested on the five-module store of a project that uses pmo, drawn here with made
 
 As *The checkpoints of all modules read as one road, as facts and with no limit* and *Each module's road orders its checkpoints on the one road, as a wait does* have it:
 
-- The steps of `By sequence` follow the road of every module: an open checkpoint waits for the one before it on the road of its module, besides what it waits for across modules. pmo works the steps out once, so the page and `pmo tree checkpoint --by sequence` read the same order.
+- The steps of `By sequence` follow the road of every module: an open checkpoint waits for the one before it on the road of its module, besides what it waits for across modules. The page works the steps out.
 - A project with checkpoints of its own beside those of its modules shows them on the one road, in a lane and under the name of the project, in place of falling back to its own road.
 - The road of a module lists the work that checkpoints of other modules deliver to it, between its open and its reached checkpoints.
 

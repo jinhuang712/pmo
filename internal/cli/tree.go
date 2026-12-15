@@ -13,12 +13,10 @@ func (c *call) tree() error {
 	var tags, kinds, sorts stringList
 	var countOnly, titlesOnly bool
 	var o cutOptions
-	var by string
 	c.treeFlags(&q, &tags, &kinds, &o)
 	queries := c.queryFlags("draw the tree along these relations instead of under the parents, from --from or else from each item that no kept item leads to")
 	c.fs.Var(&sorts, "sort", sortUsage+"; a tree sorts the roots and the children of each item")
 	c.fs.BoolVar(&q.Walk.Reduce, "reduce", false, "with --follow, draw only the steps that no other path through the kept items gives, such as a wait by place that a chain of waits gives already")
-	c.fs.StringVar(&by, "by", "", "with the kind checkpoint: module, the outline, or sequence, every checkpoint in one order with now and next")
 	c.fs.BoolVar(&countOnly, "count", false, "print only the count of matched items")
 	c.fs.BoolVar(&titlesOnly, "titles", false, "print only titles and IDs without summaries")
 	pos, err := c.parse()
@@ -46,11 +44,6 @@ func (c *call) tree() error {
 	})
 	if err != nil {
 		return err
-	}
-	if seq, err := c.wantsSequence(by, q, tags, mode); err != nil {
-		return err
-	} else if seq {
-		return c.writeSequence(q, mode, o)
 	}
 	q.Tags, q.Facts = c.keyFilters(tags, q.Facts)
 	q.Full = q.Full || c.selectsBody()

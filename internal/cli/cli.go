@@ -206,7 +206,7 @@ func queryCommands() []command {
 	return []command{
 		plain(readOnly, "show", "<id>...", "print items in full", (*call).show).withKeys(typeKeys[engine.Item]()),
 		plain(readOnly, "list", "", "print one line for each item", (*call).list).withKeys(unionKeys(typeKeys[engine.Row](), typeKeys[countJSON](), typeKeys[groupedJSON]())),
-		plain(readOnly, "tree", "[<kind>]", "print the items as an outline", (*call).tree).withKeys(unionKeys(typeKeys[engine.TreeNode](), typeKeys[engine.Stop](), typeKeys[countJSON]())),
+		plain(readOnly, "tree", "[<kind>]", "print the items as an outline", (*call).tree).withKeys(unionKeys(typeKeys[engine.TreeNode](), typeKeys[countJSON]())),
 		plain(readOnly, "find", "<text>", "search titles, summaries and bodies", (*call).find).withKeys(typeKeys[engine.Hit]()),
 		plain(readOnly, "history", "<id>", "print the changes of an item, from git", (*call).history).withKeys(typeKeys[engine.HistoryLine]()),
 		plain(readOnly, "diff", "[<from>] [<to>]", "print what changed in the plan between two commits", (*call).diff).withKeys(typeKeys[engine.DiffLine]()),

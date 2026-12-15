@@ -61,6 +61,9 @@ func (m *ModuleCheckpoints) addBuilding(module, title string) {
 	m.Building = append(m.Building, ModuleCount{Module: module, Title: title, Count: 1})
 }
 
+// RoadListCommand lists the open checkpoints of every module by how deep each stands among the waits.
+const RoadListCommand = "pmo list checkpoint --open --by road_depth --select module"
+
 // roadText says how many checkpoints are building at once and in which modules, and where to read them in one order.
 func (m *ModuleCheckpoints) roadText(r *Refs) string {
 	if m == nil {
@@ -79,7 +82,7 @@ func (m *ModuleCheckpoints) roadText(r *Refs) string {
 	if total > 0 {
 		said = fmt.Sprintf("%d building at once: %s", total, strings.Join(parts, ", "))
 	}
-	return "  road: " + said + "; in one order: pmo tree checkpoint --by sequence\n"
+	return "  road: " + said + "; in the order of their waits: " + RoadListCommand + "\n"
 }
 
 // text says what the modules hold, after what the items under no module hold.

@@ -1,7 +1,6 @@
 package e2e
 
 import (
-	"encoding/json"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -30,49 +29,49 @@ link c1 waits-for c1-twin
 link c1-twin waits-for c1
 `
 
-// The checkpoints of all modules read as one road: the command line and the page of the project, in its By sequence
-// view, give the same order, since pmo works it out once. The summary says how many are building at once.
+// The checkpoints of all modules read as one road: the command line lists the open ones by road depth, and the page
+// of the project draws its By sequence view. The summary says how many are building at once, and names the list.
 func TestTheCheckpointsOfAllModulesReadAsOneRoad(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
 	p.pmoInOK(oneRoadPlan, "batch")
-	want := `step 1
-  now   🟨 models 2 Live wires  [m2]
-  now   ❔ runtime 1 Record  [r1]
-step 2
-  next  💭 runtime 2 Release  [r2]
-step 3
-        💭 models 3 Pictures  [m3]
-        ⏸️ desktop 1 Composer  [d1]
-step 4
-  now   🟨 desktop 2 Settings  [d2]
-waits in a cycle
-        💭 desktop 3 Loop one  [c1]
-        💭 desktop 4 Loop two  [c1-twin]
-done
-        ✅ models 1 Wires  [m1]
-`
-	if got := p.pmoOK("tree", "checkpoint", "--by", "sequence"); got != want {
-		t.Errorf("tree checkpoint --by sequence:\n%s\nwant:\n%s", got, want)
+	// in the order of their waits, by road depth: a cycle of waits has no depth, and the done are their own question
+	want := "road_depth: 1 (4)\n" +
+		"  m2  2  building  -  checkpoint  Live wires  module=models\n" +
+		"  r1  1  claimed  -  checkpoint  Record  module=runtime\n" +
+		"  r2  2  idea  -  checkpoint  Release  module=runtime\n" +
+		"  d2  2  building  -  checkpoint  Settings  module=desktop\n" +
+		"road_depth: 2 (1)\n" +
+		"  m3  3  idea  -  checkpoint  Pictures  module=models\n" +
+		"road_depth: 3 (1)\n" +
+		"  d1  1  on-hold  -  checkpoint  Composer  module=desktop\n" +
+		"road_depth: - (2)\n" +
+		"  c1  3  idea  -  checkpoint  Loop one  module=desktop\n" +
+		"  c1-twin  4  idea  -  checkpoint  Loop two  module=desktop\n"
+	if got := runLine(t, p, roadList).out; got != want {
+		t.Errorf("%s:\n%s\nwant:\n%s", roadList, got, want)
 	}
-	var stops []struct{ ID, Place string }
-	if err := json.Unmarshal([]byte(p.pmoOK("tree", "checkpoint", "--by", "sequence", "--json", "--open")), &stops); err != nil {
-		t.Fatal(err)
-	}
-	var order []string
-	for _, s := range stops {
-		order = append(order, s.ID)
-	}
-	if got := strings.Join(order, " "); got != "m2 r1 r2 m3 d1 d2 c1 c1-twin" {
-		t.Errorf("--json --open order: %s", got)
-	}
-	if r := p.pmo("tree", "feature", "--by", "sequence"); r.code != 2 {
-		t.Errorf("--by sequence of features: exit %d", r.code)
-	}
-	if got := p.pmoOK("summary"); !strings.Contains(got, "\n  road: 2 building at once: models 1, desktop 1; in one order: pmo tree checkpoint --by sequence\n") {
+	if got := p.pmoOK("summary"); !strings.Contains(got, "\n  road: 2 building at once: models 1, desktop 1; in the order of their waits: "+roadList+"\n") {
 		t.Errorf("summary says no count of what is building at once:\n%s", got)
 	}
-	pageOrdersTheRoadAs(t, p, strings.Join(order, " ")+" m1")
+	// the page keeps its own order of the steps, which counts the checkpoint before in a module as a wait
+	pageOrdersTheRoadAs(t, p, "m2 r1 r2 m3 d1 d2 c1 c1-twin m1")
+}
+
+// roadList is the read that replaces tree checkpoint --by sequence, as the summary names it.
+const roadList = "pmo list checkpoint --open --by road_depth --select module"
+
+// TestTheSequenceViewIsGone pins the usage error of tree --by, with sequence and with module, which names the list of
+// the checkpoints by road depth.
+func TestTheSequenceViewIsGone(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	for _, args := range [][]string{{"tree", "checkpoint", "--by", "sequence"}, {"tree", "checkpoint", "--by", "module"}, {"tree", "checkpoint", "--by", "sequence", "--open", "--titles"}} {
+		r := p.pmo(args...)
+		if want := "pmo: tree: --by is no longer a flag; the checkpoints in the order of their waits are pmo list checkpoint --open --by road_depth --select module, and the tree of a kind is drawn by module already: pmo tree checkpoint\n"; r.code != 2 || !strings.HasPrefix(r.err, want) {
+			t.Errorf("%v: exit %d, stderr %q", args, r.code, r.err)
+		}
+	}
 }
 
 // pageOrdersTheRoadAs checks that the By sequence view of the page lists the checkpoints in this order, in six groups.
@@ -167,15 +166,15 @@ func TestCheckRemindsOfACheckpointsTextThatRestatesItsWork(t *testing.T) {
 	}
 }
 
-// A checkpoint of the project itself, beside those of its modules, is named by the project on the one road, since
-// its number is one that the modules have too, and the summary counts it among what is building at once.
+// A checkpoint of the project itself, beside those of its modules, stands in the list of the road under no module, and
+// the summary counts it among what is building at once, named by the project.
 func TestTheOneRoadNamesTheProjectOfItsOwnCheckpoint(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
 	p.pmoInOK(crossDeliveryPlan+"add checkpoint \"Recap\" --id recap --status building\n", "batch")
 	name := filepath.Base(p.dir)
-	if got := p.pmoOK("tree", "checkpoint", "--by", "sequence", "--titles"); !strings.Contains(got, "  now   🟨 "+name+" 1 Recap  [recap]\n") {
-		t.Errorf("tree checkpoint --by sequence:\n%s", got)
+	if got, want := runLine(t, p, roadList).out, "road_depth: 1 (2)\n  events  1  idea  -  checkpoint  Events  module=harness\n  recap  1  building  -  checkpoint  Recap  module=-\n"; got != want {
+		t.Errorf("%s:\n%s\nwant:\n%s", roadList, got, want)
 	}
 	if got := p.pmoOK("summary"); !strings.Contains(got, "  road: 1 building at once: "+name+" 1; ") {
 		t.Errorf("summary:\n%s", got)
@@ -188,16 +187,9 @@ func TestThePageOfAProjectWithItsOwnCheckpointsReadsTheOneRoad(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
 	p.pmoInOK(crossDeliveryPlan+"add checkpoint \"Recap\" --id recap --status building\nadd checkpoint \"Later\" --id later\nlink later waits-for events\n", "batch")
-	var stops []struct{ ID string }
-	if err := json.Unmarshal([]byte(p.pmoOK("tree", "checkpoint", "--by", "sequence", "--json")), &stops); err != nil {
-		t.Fatal(err)
-	}
-	var order []string
-	for _, s := range stops {
-		order = append(order, s.ID)
-	}
-	if strings.Join(order, " ") != "events recap later" {
-		t.Errorf("tree checkpoint --by sequence: %v", order)
+	order := []string{"events", "recap", "later"}
+	if got, want := runLine(t, p, roadList).out, "road_depth: 1 (2)\n  events  1  idea  -  checkpoint  Events  module=harness\n  recap  1  building  -  checkpoint  Recap  module=-\nroad_depth: 2 (1)\n  later  2  idea  -  checkpoint  Later  module=-\n"; got != want {
+		t.Errorf("%s:\n%s\nwant:\n%s", roadList, got, want)
 	}
 	dom := pageSequence(t, p, strings.Join(order, " "))
 	named := regexp.MustCompile(`class="cp-mod-lead" href="[^"]*">` + regexp.QuoteMeta(filepath.Base(p.dir)) + `</a><a class="cp-line" href="[^"]*id=recap"`)

@@ -4,7 +4,6 @@ import (
 	"slices"
 
 	"github.com/jinhuang712/pmo/internal/index"
-	"github.com/jinhuang712/pmo/internal/preset"
 )
 
 // Where a checkpoint stands on the one road of a project.
@@ -31,32 +30,6 @@ type Stop struct {
 	// It is 0 for a closed one, and for one that waits for itself through a cycle.
 	Step  int    `json:"step,omitempty"`
 	Place string `json:"place"`
-}
-
-// Sequence lists every checkpoint that is not put away in one order: the open ones by step, then the ones whose waits
-// form a cycle, then the closed ones. A checkpoint waits for what its waits-for links name, through milestones and
-// releases, and for the open checkpoint before it on the road of its own module. Within a step, and among the closed,
-// the order is the order of the tree.
-// A checkpoint of the project itself, in a project with modules, has the name of the project for its module's title,
-// since its number is one that the modules have too.
-func Sequence(x *index.Index, p *preset.Preset, project string) ([]Stop, error) {
-	rows, err := x.List(index.Filter{})
-	if err != nil {
-		return nil, err
-	}
-	links, err := x.Links()
-	if err != nil {
-		return nil, err
-	}
-	stops := newRoad(p, rows, links).sequence(rows)
-	if slices.ContainsFunc(stops, func(s Stop) bool { return s.Module != "" }) {
-		for i := range stops {
-			if stops[i].Module == "" {
-				stops[i].ModuleTitle = project
-			}
-		}
-	}
-	return stops, nil
 }
 
 // sequence orders the checkpoints of the rows, which are in the order of the tree.
@@ -196,7 +169,7 @@ func (r *road) upstreamOpen(id string, isOpen map[string]bool) []string {
 	return found
 }
 
-// stepsOf gives the step of each open checkpoint on the one road, for the page, which orders by it as Sequence does.
+// stepsOf gives the step of each open checkpoint on the one road, for the page, which orders by it.
 func (r *road) stepsOf(rows []index.Row) map[string]int {
 	out := map[string]int{}
 	for _, s := range r.sequence(rows) {

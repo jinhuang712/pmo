@@ -95,7 +95,7 @@ func TestAGroupingThatCannotBeMadeIsRefused(t *testing.T) {
 	}{
 		{[]string{"list", "--by", "bogus"}, `--by: no row has the key "bogus"; the keys are id, number, kind, title,`},
 		{[]string{"list", "--by", "kind,status,priority"}, "--by takes one key or two, not 3"},
-		{[]string{"tree", "--by", "status"}, `tree: --by is module or sequence, not "status"; pmo list --by groups by any key`},
+		{[]string{"tree", "--by", "status"}, "tree: --by is no longer a flag; the checkpoints in the order of their waits are pmo list checkpoint --open --by road_depth --select module"},
 		{[]string{"show", "alpha", "--by", "status"}, "show: unknown flag --by"},
 	} {
 		if r := p.pmo(c.args...); r.code != 2 || !strings.Contains(r.err, c.want) {

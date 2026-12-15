@@ -246,7 +246,7 @@ var derivedTerms = []Term{
 	{
 		Name: "road_depth", Group: "derived", Fact: Derived, Source: "the waits, read on each call",
 		Means:    "the layer of an open checkpoint, milestone or release among the open ones: 1 when it waits for none of them, else one more than the deepest it waits for; none in or behind a cycle of waits",
-		Not:      "the step of tree checkpoint --by sequence, which also follows the order of each module's road",
+		Not:      "the step of the page's road, which also follows the order of each module's road",
 		Commands: []string{"pmo list --open --select road_depth", "pmo list --open --road-depth 1"},
 		Stored:   "nothing: a filter or --select of list asks for it, and JSON gives it under its name",
 	},

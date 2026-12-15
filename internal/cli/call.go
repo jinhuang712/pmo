@@ -107,6 +107,7 @@ var flagElsewhere = map[[2]string]string{
 // is one way to ask.
 var flagGone = map[[2]string]string{
 	{"show", "context"}:    "the context is part of show now: pmo show <id>",
+	{"tree", "by"}:         "the checkpoints in the order of their waits are pmo list checkpoint --open --by road_depth --select module, and the tree of a kind is drawn by module already: pmo tree checkpoint",
 	{"list", "checkpoint"}: "what a checkpoint delivers, in the order of its work, is pmo list --from <checkpoint> --follow delivers --depth 1, and with the work under it pmo list --from <checkpoint> --follow owns --depth 1 --select owner_via",
 	{"list", "subwork"}:    "the work of a checkpoint with the work under what it delivers is pmo list --from <checkpoint> --follow owns --depth 1 --select owner_via",
 	{"list", "unplanned"}:  "the open work that no checkpoint owns is pmo list --open --schedulable true --owner :none",

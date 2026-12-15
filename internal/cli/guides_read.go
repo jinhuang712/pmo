@@ -20,6 +20,7 @@ func readShowGuides() map[string]guide {
 				{line: "pmo list --open --kind task", does: "the tasks that are not done and not put away"},
 				{line: "pmo list --from <checkpoint> --follow owns --depth 1 --open --select owner_via", does: "the open work of a checkpoint, with the work under what it delivers; pmo check <checkpoint> names all that stands between it and done, an eval that has not passed among it"},
 				{line: "pmo list --open --schedulable true --owner :none", does: "the open work that no checkpoint delivers, directly or through an item above it"},
+				{line: "pmo list checkpoint --open --by road_depth --select module", does: "the open checkpoints of every module in the order that their waits set"},
 			},
 			see: []string{"pmo tree --help", "pmo show --help", "pmo help subwork"},
 		},
@@ -29,7 +30,7 @@ func readShowGuides() map[string]guide {
 			examples: []example{
 				{line: "pmo tree --open --titles", does: "the open items as an outline of titles and IDs"},
 				{line: "pmo tree <feature>", does: "one branch of the outline, named by its ID"},
-				{line: "pmo tree checkpoint --by sequence", does: "the checkpoints of every module in the order that their waits set"},
+				{line: "pmo tree --from <checkpoint> --follow waits-for --reduce", does: "what a checkpoint waits for, step by step, each wait drawn once"},
 			},
 			see: []string{"pmo list --help", "pmo help checkpoint", "pmo show --help"},
 		},

@@ -27,10 +27,10 @@ func TestTheRootCountsTheCheckpointsOfItsModules(t *testing.T) {
 	if got := (&ModuleCheckpoints{Checkpoints: 1, Open: 0, Modules: 1}).text(); got != " of its own; 1 in 1 module, 0 open" {
 		t.Errorf("text = %q", got)
 	}
-	if got := m.roadText(nil); got != "  road: 2 building at once: app 1, proj 1; in one order: pmo tree checkpoint --by sequence\n" {
+	if got := m.roadText(nil); got != "  road: 2 building at once: app 1, proj 1; in the order of their waits: pmo list checkpoint --open --by road_depth --select module\n" {
 		t.Errorf("road = %q", got)
 	}
-	if got := (&ModuleCheckpoints{}).roadText(&Refs{Hidden: true}); got != "  road: none building at once; in one order: pmo tree checkpoint --by sequence\n" {
+	if got := (&ModuleCheckpoints{}).roadText(&Refs{Hidden: true}); got != "  road: none building at once; in the order of their waits: pmo list checkpoint --open --by road_depth --select module\n" {
 		t.Errorf("road = %q", got)
 	}
 	if moduleCheckpoints(p, "proj", rows[3:]) != nil || (*ModuleCheckpoints)(nil).text() != "" {

@@ -73,7 +73,7 @@ func Reminders(x *index.Index, p *preset.Preset, at Folder, read Past) ([]Remind
 	was := newPast(read)
 	var out []Reminder
 	others := r.others()
-	tagRules, tagOthers := newTagWords(p, rows).tagRules()
+	tagRules, tagOthers := newTagWords(rows).tagRules()
 	maps.Copy(others, tagOthers)
 	for _, rule := range slices.Concat(r.rules(rows, f, was), tagRules, []rule{r.orphanScreenRule(links)}) {
 		if ids := matchingIDs(rows, rule.test); len(ids) > 0 {

@@ -156,7 +156,7 @@ func TestTheTagsCommandIsGone(t *testing.T) {
 	p := newProject(t)
 	for _, args := range [][]string{{"tags"}, {"tags", "--audit"}, {"tags", "--kind", "task", "--open"}, {"help", "tags"}} {
 		r := p.pmo(args...)
-		if want := "pmo: tags is no longer a command; the tags with their counts are pmo list --by tag,kind --count, and pmo check reminds of a tag close to another and of one that is a word of the preset\n"; r.code != 2 || r.err != want {
+		if want := "pmo: tags is no longer a command; the tags with their counts are pmo list --by tag,kind --count, and pmo check reminds of a tag close to another\n"; r.code != 2 || r.err != want {
 			t.Errorf("%v: exit %d, stderr %q", args, r.code, r.err)
 		}
 	}
@@ -178,9 +178,9 @@ func checkTagsInventoryAndAudit(t *testing.T, p *project) {
 	if got, want := p.pmoOK("list", "--open", "--by", "tag", "--count"), "tags: bug (1)\ntags: cp1 (1)\ntags: doc (1)\ntags: file-form (2)\ntags: - (2)\n"; got != want {
 		t.Errorf("tags of the open items:\n%s\nwant:\n%s", got, want)
 	}
-	// near tags and tags that are words of the preset are reminders of check, across the project; numbered siblings
-	// such as cp1 and cp2 are not near
-	if got, want := p.reminders(), "a tag is a word of the preset, which a field or the kind already says: pmo tag --rename <tag> <new> gives it a word of its own (2): fmt-a (doc, a kind), crash-1 (bug, a kind)\n"+
+	// near tags, across the project, and a tag that repeats the item's own field are reminders of check; numbered
+	// siblings such as cp1 and cp2 are not near, and the tag doc of fmt-a, a kind but not its own, is no reminder
+	if got, want := p.reminders(), "tag duplicates the item's own field value (1): crash-1\n"+
 		"a tag is close to another tag of the project, likely one word spelt two ways: pmo tag --into <tag> <other> merges them (3): fmt-a (file-form near file-format), fmt-b (file-format near file-form), crash-1 (file-form near file-format)\n"; got != want {
 		t.Errorf("reminders:\n%s\nwant:\n%s", got, want)
 	}
@@ -192,7 +192,7 @@ func checkTagRenameMergeAndReminder(t *testing.T, p *project) {
 	wantLines(t, ren, "crash-1  file-form stability")
 	merged := p.pmoOK("tag", "--into", "file-format", "file-form")
 	wantAll(t, merged, "crash-1  file-format stability", "fmt-a  cp1 doc file-format")
-	if rem, want := p.reminders(), "a tag is a word of the preset, which a field or the kind already says: pmo tag --rename <tag> <new> gives it a word of its own (1): fmt-a (doc, a kind)\n"; rem != want {
+	if rem := p.reminders(); rem != "" {
 		t.Fatalf("renaming and merging the tags should clear their reminders, got:\n%s", rem)
 	}
 	var res struct {

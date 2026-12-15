@@ -88,8 +88,8 @@ func TestRemindersGatesUnitChecks(t *testing.T) {
 	if !r.multiDelivered(r.byID["f1"]) {
 		t.Error("expected f1 delivered by multiple checkpoints in app")
 	}
-	if got := newTagWords(preset.V1, rows).presetOf(r.byID["f1"]); !slices.Equal(got, []string{"feature, a kind"}) {
-		t.Errorf("a feature tagged feature: %v", got)
+	if !ownFieldTag(r.byID["f1"]) {
+		t.Error("expected a feature tagged feature to repeat its own field")
 	}
 	if got := r.classifyEvalLink(r.byID["cp1"], "e1", past{}); got != evalGateRegressed {
 		t.Errorf("expected evalGateRegressed, got %v", got)

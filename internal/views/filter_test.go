@@ -40,16 +40,20 @@ func TestAFilterTakesWhatItsKeyCanHave(t *testing.T) {
 	}
 }
 
-// :none of evidence keeps only the items that evidence applies to, where :none of owner also keeps those it does not.
-func TestNoneOfEvidenceKeepsOnlyWhereItApplies(t *testing.T) {
+// :none means one thing for every fact: no value, or a fact that does not apply to the item.
+func TestNoneKeepsNoValueAndWhatAFactDoesNotApplyTo(t *testing.T) {
 	none := []string{}
 	now := time.Now()
-	applies := index.Row{Facts: &index.Facts{Evidence: &none, Owner: &none}}
-	away := index.Row{Facts: &index.Facts{}}
-	if !(KeyFilter{Name: "evidence", Want: []string{FactNone}}).Keeps(applies, now) || (KeyFilter{Name: "evidence", Want: []string{FactNone}}).Keeps(away, now) {
-		t.Errorf("evidence :none")
+	empty := index.Row{Facts: &index.Facts{Evidence: &none, Owner: &none}}
+	unset := index.Row{Facts: &index.Facts{}}
+	some := index.Row{Facts: &index.Facts{Evidence: &[]string{"proof"}}}
+	for _, name := range []string{"evidence", "owner"} {
+		f := KeyFilter{Name: name, Want: []string{FactNone}}
+		if !f.Keeps(empty, now) || !f.Keeps(unset, now) {
+			t.Errorf("%s :none", name)
+		}
 	}
-	if !(KeyFilter{Name: "owner", Want: []string{FactNone}}).Keeps(away, now) {
-		t.Errorf("owner :none leaves out an item it does not apply to")
+	if (KeyFilter{Name: "evidence", Want: []string{FactNone}}).Keeps(some, now) {
+		t.Errorf("evidence :none keeps an item with evidence")
 	}
 }

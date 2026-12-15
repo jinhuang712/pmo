@@ -287,9 +287,16 @@ var derivedTerms = []Term{
 	},
 	{
 		Name: "evidence", Group: "derived", Fact: Derived, Source: "the checks, watches and must-pass links, the standing tasksets, and the proof with the files and tests it names",
-		Means:    "what shows that an item of the board, not put away, works: the evals that check it, the evals and tasksets it watches or must pass, the standing tasksets that apply to it, and the word proof when its proof names tests or files that all exist",
+		Means:    "what shows that an item works: the evals that check it, the evals and tasksets it watches or must pass, the standing tasksets that apply to it, and the word proof when its proof names tests or files that all exist",
 		Not:      "a result: a taskset or eval counts as evidence whether or not it passed; nor the evidence of an item above or below",
-		Commands: []string{"pmo list feature --class must-have --evidence :none", "pmo list --select evidence"},
+		Commands: []string{"pmo list feature --class must-have --away false --evidence :none", "pmo list --select evidence"},
+		Stored:   "nothing: a filter or --select of list asks for it, and JSON gives it under its name",
+	},
+	{
+		Name: "away", Group: "derived", Fact: Derived, Source: "the status, and the statuses that the preset puts away",
+		Means:    "whether an item is put away: true when its status is one the preset puts away, such as not-planned or archived, and false for any other item, one with no status too",
+		Not:      "closed, which also holds for work that is done",
+		Commands: []string{"pmo list --away true", "pmo list feature --away false --select away"},
 		Stored:   "nothing: a filter or --select of list asks for it, and JSON gives it under its name",
 	},
 	{

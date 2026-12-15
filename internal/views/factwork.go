@@ -44,13 +44,9 @@ func (b *factBuilder) ownerVia(row index.Row) *string {
 	return &via
 }
 
-// evidenceOf gives the sources of evidence of an item, and nil for one that has no evidence to speak of.
+// evidenceOf gives the sources of evidence of an item, which every item has, none or some.
 func (b *factBuilder) evidenceOf(row index.Row) *[]string {
-	ev := b.evidence()
-	if !ev.applies(row) {
-		return nil
-	}
-	out := nonNil(ev.of(row))
+	out := nonNil(b.evidence().of(row))
 	return &out
 }
 

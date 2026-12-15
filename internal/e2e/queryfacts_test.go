@@ -164,7 +164,7 @@ func TestTheUnplannedAreOpenSchedulableWorkWithNoOwner(t *testing.T) {
 // evidence names the sources of evidence of an item of the board, and the word proof when its proof covers it, as
 // the reminder of uncovered must-have features reads them: so the must-have features with no evidence are the
 // uncovered, on every project. A proof that names an absent file which a whole history never held covers its item.
-// An item put away, and a kind off the board, have no evidence to speak of, and :none leaves them out.
+// Evidence applies to every item, and the fact away tells the items put away from the others.
 func TestEvidenceNamesItsSourcesAsTheUncoveredReadThem(t *testing.T) {
 	t.Parallel()
 	p := coverageProject(t)
@@ -183,17 +183,26 @@ func TestEvidenceNamesItsSourcesAsTheUncoveredReadThem(t *testing.T) {
 	if got := p.pmoOK("list", "--evidence", "suite", "--json", "--select", "id,evidence"); got != `[{"id":"watching","evidence":["suite"]},{"id":"standing","evidence":["suite"]}]`+"\n" {
 		t.Errorf("JSON: %s", got)
 	}
-	if got := p.pmoOK("list", "--kind", "feature", "--select", "evidence", "--titles", "--status", "not-planned"); got != "gone  Gone  evidence=-\n" {
+	if got := p.pmoOK("list", "--kind", "feature", "--select", "evidence,away", "--titles", "--away", "true"); got != "gone  Gone  evidence=-  away=true\n" {
 		t.Errorf("put away:\n%s", got)
+	}
+	if got := p.pmoOK("list", "--kind", "objective,feature", "--away", "false", "--by", "away", "--count"); got != "away: false (13)\n" {
+		t.Errorf("--by away:\n%s", got)
+	}
+	if got := p.pmoOK("list", "--kind", "design", "--json", "--select", "id,away", "--sort", "id"); got != `[{"id":"bare-rule","away":false},{"id":"checked-rule","away":false}]`+"\n" {
+		t.Errorf("a statusless item is not away: %s", got)
+	}
+	if r := p.pmo("list", "--away", ":none"); r.code != 2 {
+		t.Errorf("a bool takes no :none: %+v", r)
 	}
 	if got := p.pmoOK("--no-ids", "list", "--kind", "feature", "--by", "evidence", "--count"); got != "evidence: Latency (2)\nevidence: proof (3)\nevidence: Scoped suite (2)\nevidence: - (6)\n" {
 		t.Errorf("--by evidence without IDs:\n%s", got)
 	}
-	if got := p.pmoOK("list", "--evidence", ":none", "--kind", "design,eval", "--titles"); got != "" {
-		t.Errorf("a kind off the board has no evidence to lack:\n%s", got)
+	if got := p.pmoOK("list", "--evidence", ":none", "--kind", "design,eval", "--titles"); got != "ev  Latency\nbare-rule  Bare rule\n" {
+		t.Errorf("every kind has evidence or none:\n%s", got)
 	}
 	for _, q := range []*project{p, coverageProject(t), waitsProject(t), unplannedSample(t)} {
-		got := q.pmoOK("list", "feature", "--class", "must-have", "--evidence", ":none")
+		got := q.pmoOK("list", "feature", "--class", "must-have", "--away", "false", "--evidence", ":none")
 		if want := q.pmoOK("list", "--uncovered"); got != want {
 			t.Errorf("the uncovered:\n%s\nwant:\n%s", got, want)
 		}

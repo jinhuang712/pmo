@@ -435,10 +435,11 @@ type Facts struct {
 	Phase string `json:"phase,omitempty"`
 	// Schedulable says that an item is work a checkpoint plans: of a work kind, and no group of features.
 	Schedulable *bool `json:"schedulable,omitempty"`
-	// Evidence are the sources of evidence of an item of the board that is not put away: the evals that check it,
-	// the evals and tasksets it watches or must pass, the standing tasksets that apply to it, and the word proof when
-	// its proof covers it.
+	// Evidence are the sources of evidence of an item: the evals that check it, the evals and tasksets it watches or
+	// must pass, the standing tasksets that apply to it, and the word proof when its proof covers it.
 	Evidence *[]string `json:"evidence,omitempty"`
+	// Away says that the status of an item is one that the preset puts away.
+	Away *bool `json:"away,omitempty"`
 	// Changed is when the item last changed, in seconds since 1970, as git saw it, or now when the change is not
 	// committed yet. It is unset with no history and for an item as the first commit of the store left it.
 	Changed *int64 `json:"changed,omitempty"`

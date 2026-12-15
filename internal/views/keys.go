@@ -33,14 +33,10 @@ type RowKey struct {
 	IDs bool
 	// list says its values are words of a list, such as tags, which a filter takes one by one.
 	list bool
-	// strictNone says that FactNone keeps only the rows the key applies to.
-	strictNone bool
-	typ        int
+	typ  int
 	// order gives the words of an enum key in the order of the preset.
 	order func(p *preset.Preset) []string
 	get   func(r index.Row) []string
-	// applies reports whether the key applies to a row; a field applies to every row.
-	applies func(r index.Row) bool
 }
 
 // one gives a value as a list of one, and an empty value as none.
@@ -106,7 +102,7 @@ var keyAliases = map[string]string{"tag": "tags"}
 
 // factKey makes the key of a derived fact.
 func factKey(d FactDef) RowKey {
-	k := RowKey{Name: d.Name, Fact: true, typ: keyText, strictNone: d.StrictNone}
+	k := RowKey{Name: d.Name, Fact: true, typ: keyText}
 	switch d.Type {
 	case FactCount:
 		k.typ = keyCount
@@ -118,10 +114,6 @@ func factKey(d FactDef) RowKey {
 		k.typ = keyTime
 	case FactIDs:
 		k.IDs = true
-	}
-	k.applies = func(r index.Row) bool {
-		_, ok := d.value(r.Facts)
-		return ok
 	}
 	k.get = func(r index.Row) []string {
 		v, _ := d.value(r.Facts)
@@ -165,9 +157,7 @@ func RowKeyOf(name string) (RowKey, bool) {
 	if i < 0 {
 		return RowKey{}, false
 	}
-	k := rowKeys[i]
-	k.applies = func(index.Row) bool { return true }
-	return k, true
+	return rowKeys[i], true
 }
 
 // Values gives the values of the key for a row, none when it has no value.

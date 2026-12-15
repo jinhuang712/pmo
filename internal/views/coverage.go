@@ -66,11 +66,6 @@ func newEvidence(p *preset.Preset, rows []index.Row, links []index.LinkRow, r *r
 	return e
 }
 
-// applies reports whether an item has evidence to speak of: an item of the board that is not put away.
-func (e *evidence) applies(row index.Row) bool {
-	return slices.Contains(e.p.BoardKinds(), row.Kind) && !e.p.IsAway(row.Status)
-}
-
 // of gives the sources of evidence of an item, each once: the evals that check it, the evals and tasksets it watches,
 // those it must pass and the standing tasksets that apply to it, and the word proof when its proof covers it.
 func (e *evidence) of(row index.Row) []string {

@@ -18,10 +18,8 @@ type FactDef struct {
 	Type string
 	// Words are the values of a fact of the type FactWord.
 	Words []string
-	// StrictNone says that FactNone keeps only the items the fact applies to, with no value.
-	StrictNone bool
-	get        func(f *index.Facts) (string, bool)
-	set        func(b *factBuilder, f *index.Facts, row index.Row)
+	get   func(f *index.Facts) (string, bool)
+	set   func(b *factBuilder, f *index.Facts, row index.Row)
 }
 
 // The types of the values of a derived fact.
@@ -97,9 +95,17 @@ var FactDefs = []FactDef{
 		},
 	},
 	{
-		Name: "evidence", Type: FactIDs, StrictNone: true,
+		Name: "evidence", Type: FactIDs,
 		get: func(f *index.Facts) (string, bool) { return listText(f.Evidence) },
 		set: func(b *factBuilder, f *index.Facts, row index.Row) { f.Evidence = b.evidenceOf(row) },
+	},
+	{
+		Name: "away", Type: FactBool,
+		get: func(f *index.Facts) (string, bool) { return boolText(f.Away) },
+		set: func(b *factBuilder, f *index.Facts, row index.Row) {
+			v := b.r.p.IsAway(row.Status)
+			f.Away = &v
+		},
 	},
 	{
 		Name: "changed", Type: FactTime,

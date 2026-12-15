@@ -39,8 +39,7 @@ func ParseAge(raw string) (time.Duration, error) {
 // KeyFilter keeps the rows whose key has one of the values wanted: a word of an enum, a count, or an ID or a word
 // that a list holds; for a time, a duration, which keeps a time within that long before now. FactNone keeps a row
 // with no value, or a count of 0, and FactAny one with a value, or a count above 0. FactNone also keeps a row that a
-// derived fact does not apply to, but for a fact that keeps only the rows it applies to. Several wants keep a row
-// that meets any of them.
+// derived fact does not apply to. Several wants keep a row that meets any of them.
 type KeyFilter struct {
 	Name string
 	Want []string
@@ -54,7 +53,7 @@ func (kf KeyFilter) Keeps(r index.Row, now time.Time) bool {
 	return slices.ContainsFunc(kf.Want, func(w string) bool {
 		switch w {
 		case FactNone:
-			return empty && (!k.strictNone || k.applies(r))
+			return empty
 		case FactAny:
 			return !empty
 		}

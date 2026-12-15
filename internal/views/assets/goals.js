@@ -127,7 +127,10 @@
     return Boolean(ed && ed.accepted && (ed.accepted.changed || !ed.accepted.available));
   }
   function savedResult(ed) {
-    return (ed && ((showEvidence(ed) && ed.accepted.result) || ed.result)) || "";
+    if (!ed) {
+      return "";
+    }
+    return showEvidence(ed) ? ed.accepted.result || "" : ed.result || "";
   }
   function unavailableText(context, res) {
     if (context === "open") {
@@ -152,11 +155,11 @@
     }
     return t("goal.evidence_unavailable", "acceptance evidence unavailable");
   }
-  function acceptedText(acc, fallbackResult) {
+  function acceptedText(acc) {
     if (acc.available && acc.accepted) {
       return t("goal.accepted_obs", "accepted: {obs}", { obs: formatObs(acc.accepted, acc.now) });
     }
-    return unavailableText(acc.context, acc.result || fallbackResult);
+    return unavailableText(acc.context, acc.result || "");
   }
   function nowBadge(evalItem, acc) {
     const text = t("goal.now_obs", "now: {obs}", { obs: formatObs(acc.now, acc.accepted) });
@@ -174,7 +177,7 @@
       return "";
     }
     if (showEvidence(ed)) {
-      return acceptedText(ed.accepted, ed.result);
+      return acceptedText(ed.accepted);
     }
     return ed.item.value;
   }
@@ -188,7 +191,7 @@
   }
   function gateLead(ed) {
     const res = savedResult(ed);
-    if (ed.item.kind === "taskset" || res) {
+    if (ed.item.kind === "taskset" || res || showEvidence(ed)) {
       return tasksetGateMark(res);
     }
     return evalMark(ed.item);

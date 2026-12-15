@@ -231,7 +231,7 @@ func verifyShallowClonesAndSubfolder(t *testing.T, p *project) {
 		sh := &project{t: t, dir: t.TempDir()}
 		p.git("clone", "-q", "--depth="+depth, "file://"+p.dir, sh.dir)
 		assertCheckGaps(t, sh, "cp-hold", map[string]string{"ts-during-hold": "history-unavailable"})
-		verifyEvalCLI(t, sh, evalExpect{"cp-hold", 4, "passed at acceptance, original value unavailable", "now: 95 ms (met) [target < 100 ms] [proof p-resumed]"})
+		verifyEvalCLI(t, sh, evalExpect{"cp-hold", 4, "acceptance evidence unavailable", "now: 95 ms (met) [target < 100 ms] [proof p-resumed]"})
 	}
 
 	p2 := setupHoldResumeRepo(t)
@@ -240,6 +240,7 @@ func verifyShallowClonesAndSubfolder(t *testing.T, p *project) {
 	assertCheckGaps(t, deepened, "cp-hold", map[string]string{"ts-during-hold": "history-unavailable"})
 	deepened.git("fetch", "-q", "--unshallow")
 	assertCheckGaps(t, deepened, "cp-hold", map[string]string{"ts-during-hold": "after-acceptance"})
+	verifyEvalCLI(t, deepened, evalExpect{"cp-hold", 4, "accepted: 50 ms (met) [proof p-base]", "now: 95 ms (met) [proof p-resumed]"})
 
 	p2.pmoOK("add", "checkpoint", "Newer", "--id", "cp-new", "--status", "building")
 	p2.commitAt(day(6))
@@ -343,7 +344,7 @@ func TestProofWordingAndCommitOrderEvidence(t *testing.T) {
 	t.Run("eval-run-and-proof-edit-standing-duty", verifyEvalRunAndProofEditStandingDuty)
 	t.Run("edited-link-result-keeps-historical-pass", verifyEditedLinkResultKeepsHistoricalPass)
 	t.Run("uncommitted-passing-run", verifyUncommittedPassingRunUnavailable)
-	t.Run("shallow-edited-link", verifyShallowEditedLinkPreservesPass)
+	t.Run("shallow-committed-link-edits", verifyShallowCommittedLinkEditsStayNeutral)
 	t.Run("commit-order-same-second", func(t *testing.T) {
 		t.Parallel()
 		verifyCommitOrderOverridesAuthorDate(t, day(1), day(1), day(1), day(1))
@@ -547,35 +548,46 @@ set ev value="95 ms" result=met proof=run-2
 	}
 }
 
-func verifyShallowEditedLinkPreservesPass(t *testing.T) {
+type shallowCase struct {
+	initVal, initRes, editRes, wantRecovered string
+	wantCode                                 int
+	checkDOM                                 bool
+}
+
+func verifyShallowCommittedLinkEditsStayNeutral(t *testing.T) {
 	t.Parallel()
+	checkShallowDir(t, shallowCase{"80 ms", "met", "missed", "accepted: 80 ms (met) [proof run-1]", 4, true})
+	checkShallowDir(t, shallowCase{"140 ms", "missed", "met", "accepted: 140 ms (missed) [proof run-1]", 0, false})
+}
+
+func checkShallowDir(t *testing.T, sc shallowCase) {
+	t.Helper()
 	p := newProject(t)
 	p.pmoOK("upgrade")
-	p.pmoInOK(`
-add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "80 ms" --result met --proof run-1
-add checkpoint "Ship" --id cp --status verified --proof T1
-link cp must-pass ev result=met
-`, "batch")
+	p.pmoInOK("add eval \"Speed\" --id ev --class threshold --target \"< 100 ms\" --value \""+sc.initVal+"\" --result "+sc.initRes+" --proof run-1\nadd checkpoint \"Ship\" --id cp --status building\n", "batch")
 	p.commitAt(day(1))
-	p.pmoOK("set", "ev", "value=95 ms", "result=met", "proof=run-2")
+	p.pmoInOK("link cp must-pass ev result="+sc.initRes+"\nset cp status=verified proof=T1\n", "batch")
 	p.commitAt(day(2))
+	p.pmoOK("link", "cp", "must-pass", "ev", "result="+sc.editRes)
+	p.commitAt(day(3))
 
 	sh := &project{t: t, dir: t.TempDir()}
 	p.git("clone", "-q", "--depth=1", "file://"+p.dir, sh.dir)
-	sh.pmoOK("link", "cp", "must-pass", "ev", "result=missed")
-	verifyEvalCLI(t, sh, evalExpect{"cp", 4, "passed at acceptance, original value unavailable", "now: 95 ms (met) [target < 100 ms] [proof run-2]"})
-	sh.pmoOK("dashboard")
-	dataJSON, _ := splitPage(t, sh.read("pmo.html"))
-	if !strings.Contains(dataJSON, `"available":false`) || !strings.Contains(dataJSON, `"result":"met"`) {
-		t.Errorf("shallow edited link payload lost historical pass")
+	verifyEvalCLI(t, sh, evalExpect{"cp", sc.wantCode, "acceptance evidence unavailable", "now: " + sc.initVal + " (" + sc.initRes + ")"})
+	var r engine.Readiness
+	if err := json.Unmarshal([]byte(sh.pmo("check", "cp", "--json").out), &r); err != nil || len(r.Evidence) != 1 || r.Evidence[0].Result != "" {
+		t.Fatalf("depth-1 shallow json leaked outcome: %v %+v", err, r.Evidence)
 	}
-	if !packedRun() {
+	if sc.checkDOM && !packedRun() {
+		sh.pmoOK("dashboard")
 		sh.write("check-shallow.html", strings.Replace(sh.read("pmo.html"), "</body>", shallowDOMCheck+"</body>", 1))
 		dom := runDashboardDOMSized(t, filepath.Join(sh.dir, "check-shallow.html"), "panel=roadmap&id=cp", "1280,900", `!!document.getElementById("ev-result")`)
 		if !strings.Contains(dom, `<output id="ev-result">passed</output>`) {
-			t.Fatalf("shallow dashboard DOM check failed:\n%s", dom)
+			t.Fatalf("depth-1 shallow DOM check failed:\n%s", dom)
 		}
 	}
+	sh.git("fetch", "-q", "--depth=3")
+	verifyEvalCLI(t, sh, evalExpect{"cp", sc.wantCode, sc.wantRecovered, "now: " + sc.initVal + " (" + sc.initRes + ")"})
 }
 
 const shallowDOMCheck = `<script>
@@ -585,13 +597,16 @@ const shallowDOMCheck = `<script>
   const tick = () => new Promise((r) => setTimeout(r, 40));
   await tick();
   const row = one('#mid .row[data-id="ev"]');
-  check(row && row.querySelector(".st-verified") && !row.querySelector(".st-halted"), "row: " + (row && row.outerHTML));
+  const rowIcon = row && row.querySelector(":scope > svg.icon");
+  check(rowIcon && rowIcon.classList.contains("st-idea") && row.textContent.includes("acceptance evidence unavailable"), "row: " + (row && row.outerHTML));
   const tie = one('#side .tie[data-peek="ev"][data-peek-from="cp"]');
-  check(tie && tie.querySelector(".st-verified") && !tie.querySelector(".st-halted"), "tie: " + (tie && tie.outerHTML));
+  const tieIcon = tie && tie.querySelector(":scope > svg.icon");
+  check(tieIcon && tieIcon.classList.contains("st-idea") && tie.textContent.includes("acceptance evidence unavailable"), "tie: " + (tie && tie.outerHTML));
   tie.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body }));
   await tick();
   const peek = one(".peek:not([hidden]) .peek-ev-row");
-  check(peek && peek.querySelector(".st-verified") && !peek.querySelector(".st-halted"), "peek: " + (peek && peek.outerHTML));
+  const peekIcon = peek && peek.querySelector(":scope > svg.icon");
+  check(peekIcon && peekIcon.classList.contains("st-idea") && peek.textContent.includes("acceptance evidence unavailable"), "peek: " + (peek && peek.outerHTML));
   const out = document.createElement("output");
   out.id = "ev-result";
   out.textContent = "passed";

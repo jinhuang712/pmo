@@ -511,35 +511,39 @@ func TestCurrentLinkResultEditPreservesHistoricalPass(t *testing.T) {
 	}
 }
 
-func TestShallowCutEditedLinkPreservesCommittedMark(t *testing.T) {
+func TestShallowCutWithholdsUnverifiedAcceptanceOutcome(t *testing.T) {
 	c2 := baseEvidenceModel()
 	c2.Put(&store.Item{ID: "lat", Kind: "eval", Title: "Latency", Parent: "obj", Class: "threshold", Target: "< 100 ms", Value: "95 ms", Result: "met", Proof: "run-2", Rank: "b"})
 	c2.Put(&store.Item{ID: "cp", Kind: "checkpoint", Title: "CP", Parent: "app", Status: "verified", Proof: "T1", Rank: "c", Links: []store.Link{{Type: "must-pass", Target: "lat"}}})
-	c2.Items["cp"].SetLinkValue(store.Link{Type: "must-pass", Target: "lat"}, store.ResultKey, "met")
-
-	cur := c2.Copy()
-	cur.Items["cp"].SetLinkValue(store.Link{Type: "must-pass", Target: "lat"}, store.ResultKey, "missed")
 
 	times := map[string]*history.Times{"cp": {CutStatus: "verified", CutCommit: "c2"}}
-	src := HistorySource{
-		Times:  func() map[string]*history.Times { return times },
-		Stores: func(_ []string) map[string]*store.Model { return map[string]*store.Model{"c2": c2} },
-	}
-	got, err := ReadinessOf(buildIndex(t, cur), preset.V1, []string{"cp"}, src)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(got[0].Evidence) != 1 || got[0].Evidence[0].Available || !got[0].Evidence[0].Changed || got[0].Evidence[0].Result != "met" {
-		t.Errorf("shallow edited link evidence = %+v, want available=false changed=true result=met", got[0].Evidence)
+	for _, res := range []struct{ cut, now string }{{"met", "missed"}, {"missed", "met"}, {"missed", "missed"}} {
+		cCut := c2.Copy()
+		cCut.Items["cp"].SetLinkValue(store.Link{Type: "must-pass", Target: "lat"}, store.ResultKey, res.cut)
+		cur := cCut.Copy()
+		cur.Items["cp"].SetLinkValue(store.Link{Type: "must-pass", Target: "lat"}, store.ResultKey, res.now)
+		src := HistorySource{
+			Times:  func() map[string]*history.Times { return times },
+			Stores: func(_ []string) map[string]*store.Model { return map[string]*store.Model{"c2": cCut} },
+		}
+		got, err := ReadinessOf(buildIndex(t, cur), preset.V1, []string{"cp"}, src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got[0].Evidence) != 1 || got[0].Evidence[0].Available || got[0].Evidence[0].Result != "" {
+			t.Errorf("shallow cut (%+v) should withhold outcome, got %+v", res, got[0].Evidence)
+		}
 	}
 
-	c2NoLink := c2.Copy()
-	c2NoLink.Items["cp"].Links = nil
+	curLate := c2.Copy()
+	curLate.Items["cp"].SetLinkValue(store.Link{Type: "must-pass", Target: "lat"}, store.ResultKey, "met")
+	cNoLink := c2.Copy()
+	cNoLink.Items["cp"].Links = nil
 	srcLate := HistorySource{
 		Times:  func() map[string]*history.Times { return times },
-		Stores: func(_ []string) map[string]*store.Model { return map[string]*store.Model{"c2": c2NoLink} },
+		Stores: func(_ []string) map[string]*store.Model { return map[string]*store.Model{"c2": cNoLink} },
 	}
-	gotLate, err := ReadinessOf(buildIndex(t, cur), preset.V1, []string{"cp"}, srcLate)
+	gotLate, err := ReadinessOf(buildIndex(t, curLate), preset.V1, []string{"cp"}, srcLate)
 	if err != nil {
 		t.Fatal(err)
 	}

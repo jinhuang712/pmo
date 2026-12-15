@@ -24,8 +24,12 @@
   }
 
   /* ---- the block ---- */
-  function tieLead(it, edgeResult, linkName) {
-    if ((linkName === "must-pass" || linkName === "must-pass-for") && (it.kind === "taskset" || (it.kind === "eval" && edgeResult)) && PMO.tasksetGateMark) {
+  function tieLead(it, edgeResult, linkName, hideLiveEval) {
+    if (
+      (linkName === "must-pass" || linkName === "must-pass-for") &&
+      (it.kind === "taskset" || (it.kind === "eval" && (edgeResult || hideLiveEval))) &&
+      PMO.tasksetGateMark
+    ) {
       return PMO.tasksetGateMark(edgeResult);
     }
     return PMO.leadOf(it);
@@ -54,7 +58,7 @@
     return h(
       "span",
       { class: "tie-evidence" },
-      h("span", { class: "tie-accepted", text: PMO.acceptedText(e.accepted, e.result) }),
+      h("span", { class: "tie-accepted", text: PMO.acceptedText(e.accepted) }),
       PMO.nowBadge(evalItem, e.accepted),
     );
   }
@@ -73,11 +77,12 @@
   function refRow(it, r, owner) {
     const e = r.edges && r.edges.get(it.id),
       quote = r.quote && r.quote(it);
-    const leadRes = (PMO.savedResult && PMO.savedResult(e)) || (e && e.result);
+    const hideLive = Boolean(PMO.showEvidence && PMO.showEvidence(e));
+    const leadRes = PMO.savedResult ? PMO.savedResult(e) : e && e.result;
     return h(
       "a",
       refRowAttrs(it, r, owner),
-      tieLead(it, leadRes, r.name),
+      tieLead(it, leadRes, r.name, hideLive),
       h(
         "span",
         { class: "tie-title" },
@@ -183,7 +188,7 @@
         "span",
         { class: "peek-ev-row" },
         PMO.tasksetGateMark(PMO.savedResult(ed)),
-        h("span", { text: PMO.acceptedText(ed.accepted, ed.result) }),
+        h("span", { text: PMO.acceptedText(ed.accepted) }),
       ),
       h(
         "span",

@@ -43,23 +43,17 @@ func (c *evidenceCache) evalEvidenceFor(src index.Row, linkRes string, eval inde
 }
 
 func (c *evidenceCache) shallowCutEvidence(ev EvalEvidence, srcID, linkRes string, now evalSnap) EvalEvidence {
-	t := c.ensureTimes()[srcID]
-	if t == nil || t.CutCommit == "" {
-		return c.unresolvedEvidence(ev, linkRes, now)
+	if t := c.ensureTimes()[srcID]; t != nil && t.CutCommit != "" {
+		mCut := c.storeAt(t.CutCommit)
+		if srcCut := c.findInModel(mCut, srcID); mCut != nil && srcCut != nil {
+			evalCut := c.findInModel(mCut, ev.ID)
+			if evalCut == nil || !hasLinkInModel(srcCut, c.p.PassLink, evalCut.ID) {
+				ev.Context = "late-link"
+				return c.unresolvedEvidence(ev, linkRes, now)
+			}
+		}
 	}
-	mCut := c.storeAt(t.CutCommit)
-	srcCut := c.findInModel(mCut, srcID)
-	if mCut == nil || srcCut == nil {
-		return c.unresolvedEvidence(ev, linkRes, now)
-	}
-	evalCut := c.findInModel(mCut, ev.ID)
-	if evalCut == nil || !hasLinkInModel(srcCut, c.p.PassLink, evalCut.ID) {
-		ev.Context = "late-link"
-		return c.unresolvedEvidence(ev, linkRes, now)
-	}
-	linkCut := srcCut.LinkValue(store.Link{Type: c.p.PassLink, Target: evalCut.ID}, store.ResultKey)
-	ev.Result = linkCut
-	ev.Changed = (linkCut != "" && c.p.Passes(linkCut) != now.sat) || (linkRes != "" && linkRes != linkCut)
+	ev.Result = ""
 	return ev
 }
 
@@ -81,7 +75,8 @@ func (c *evidenceCache) historicalEvidence(ev EvalEvidence, srcID, linkRes, comm
 		return c.unresolvedEvidence(ev, linkRes, now)
 	}
 	if evalAt == nil {
-		return c.unresolvedEvidence(ev, linkRes, now)
+		ev.Result = ""
+		return ev
 	}
 	linkAt := ""
 	if srcAt != nil {

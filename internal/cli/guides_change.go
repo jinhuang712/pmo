@@ -107,7 +107,7 @@ func changeLinkGuides() map[string]guide {
 			args:   "<id> <type> <id> are the item, the type of the relation and the item it points at, as link takes them",
 			prints: "<id> <type> <id>",
 			examples: []example{
-				{line: "pmo unlink <id> <type> <id>", does: "remove a relation; removing one that does not exist changes nothing"},
+				{line: "pmo unlink <id> <type> <id>", does: "remove a relation; removing one that does not exist changes nothing, and a wait that no link makes, by place or by what a release ships, stays, which stderr says"},
 				{line: "pmo unlink <checkpoint> delivers <id>", does: "take an item out of a checkpoint, and out of its order"},
 			},
 			see: []string{"pmo link --help", "pmo plan --help"},

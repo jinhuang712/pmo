@@ -116,6 +116,22 @@ func (rs Relations) addOwned(r *road, checkpoint, delivered string, under []stri
 	}
 }
 
+// UnrecordedWait gives why a stop waits for another when no link makes the wait: place for a milestone and a
+// checkpoint before it on its road, shipped for a release and what it ships, or "" when only a link makes it, or
+// nothing does.
+func UnrecordedWait(x *index.Index, p *preset.Preset, from, to string) (string, error) {
+	r, _, _, err := readRoad(x, p)
+	if err != nil {
+		return "", err
+	}
+	for _, why := range r.why[[2]string{from, to}] {
+		if why != WaitRecorded {
+			return why, nil
+		}
+	}
+	return "", nil
+}
+
 // readLinks reads the links of an item from both ends, each in the order that show lists them.
 func (rs Relations) readLinks(x *index.Index, p *preset.Preset, id string) error {
 	out, err := x.LinksOut(id)

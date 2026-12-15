@@ -45,6 +45,13 @@ type Applied struct {
 	// KeptLinks are the links in bodies that the run wrote again, so that each reaches the file and the heading it
 	// reached before.
 	KeptLinks []KeptLink
+	// WaitsKept are the waits that an unlink of waits-for left standing, since no link makes them: by place, or as a
+	// release waits for what it ships.
+	WaitsKept []KeptWait
 	// Reopened maps the items sent back from claimed or verified into an active open stage during this run to the status they left.
 	Reopened map[string]string
 }
+
+// KeptWait is a wait that no link makes, which an unlink leaves as it is: From waits for To, Why says why, place or
+// shipped.
+type KeptWait struct{ From, To, Why string }

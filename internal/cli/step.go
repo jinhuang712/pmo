@@ -139,6 +139,19 @@ func (c *call) sayApplied(a engine.Applied) {
 	c.sayDocsLeft(a.DocsLeft)
 	c.sayHandWritten(a.DocsKept)
 	c.sayDocsForVersion(a.DocsForVersion, byChange)
+	c.sayWaitsKept(a.WaitsKept)
+}
+
+// sayWaitsKept says of each wait that an unlink left standing why it stands and what changes it, so that the line of
+// the unlink is not read as its end.
+func (c *call) sayWaitsKept(waits []engine.KeptWait) {
+	for _, w := range waits {
+		if w.Why == engine.WaitShipped {
+			fmt.Fprintf(c.env.Stderr, "pmo: note: %s still waits for %s, which it ships, and no link makes that wait: pmo unlink %s ships %s changes it\n", w.From, w.To, w.From, w.To)
+			continue
+		}
+		fmt.Fprintf(c.env.Stderr, "pmo: note: %s still waits for %s by its place on the road, and no link makes that wait: moving the milestone or the checkpoint changes it\n", w.From, w.To)
+	}
 }
 
 // sayPlanDocsRemoved names the docs of the plan that an older pmo wrote and that a write has removed, so that

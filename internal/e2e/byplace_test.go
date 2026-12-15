@@ -112,3 +112,40 @@ func TestAReducedTreeDrawsOnlyTheWaitsNoOtherPathGives(t *testing.T) {
 		t.Errorf("--reduce alone: %+v", r)
 	}
 }
+
+// Unlinking a wait that no link makes changes nothing and is no failure, and stderr says that the wait stands, why,
+// and what changes it: moving a milestone or a checkpoint for a wait by place, unlinking ships for a release. A link
+// that records a wait by place too is removed, and the wait still stands.
+func TestUnlinkingAWaitThatNoLinkMakesSaysItStands(t *testing.T) {
+	t.Parallel()
+	p := placeProject(t)
+	for _, c := range []struct {
+		args      []string
+		out, note string
+	}{
+		{
+			[]string{"unlink", "later", "waits-for", "prepare"},
+			"later waits-for prepare\n",
+			"pmo: note: later still waits for prepare by its place on the road, and no link makes that wait: moving the milestone or the checkpoint changes it\n",
+		},
+		{
+			[]string{"unlink", "rel", "waits-for", "review"},
+			"rel waits-for review\n",
+			"pmo: note: rel still waits for review, which it ships, and no link makes that wait: pmo unlink rel ships review changes it\n",
+		},
+		{[]string{"unlink", "publish", "waits-for", "prepare"}, "publish waits-for prepare\n", ""},
+	} {
+		r := p.pmo(c.args...)
+		if r.code != 0 || r.out != c.out || noHints(r.err) != c.note {
+			t.Errorf("%v: %+v", c.args, r)
+		}
+	}
+	p.pmoOK("link", "gate", "waits-for", "review")
+	r := p.pmo("unlink", "review", "awaited-by", "gate", "--json")
+	if r.code != 0 || r.out != `{"from":"gate","to":"review","type":"waits-for"}`+"\n" || !strings.Contains(r.err, "pmo: note: gate still waits for review by its place") {
+		t.Errorf("a recorded wait by place: %+v", r)
+	}
+	if got := roadFacts(t, p, "open_waits"); !strings.Contains(got, "Gate  open_waits=2\n") {
+		t.Errorf("the wait by place went with the link:\n%s", got)
+	}
+}

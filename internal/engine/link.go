@@ -8,6 +8,7 @@ import (
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/store"
+	"github.com/jinhuang712/pmo/internal/views"
 )
 
 // Link adds a relation of a type from one item to another. Adding one that is there changes nothing and is no
@@ -77,7 +78,35 @@ func (s *session) noteResultFormat(m *store.Model, x *index.Index, l Link) {
 }
 
 func (l Unlink) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
-	return s.e.linkOrUnlink(m, x, Link{From: l.From, Type: l.Type, To: l.To}, opUnlink)
+	out, err := s.e.linkOrUnlink(m, x, Link{From: l.From, Type: l.Type, To: l.To}, opUnlink)
+	if err != nil || l.Type != s.e.p.WaitLink {
+		return out, err
+	}
+	return out, s.noteWaitKept(x, l)
+}
+
+// bothEnds resolves the two ends of a link, and says false when either names no item.
+func bothEnds(x *index.Index, from, to string) (string, string, bool) {
+	a, err := x.Resolve(from)
+	if err != nil {
+		return "", "", false
+	}
+	b, err := x.Resolve(to)
+	return a, b, err == nil
+}
+
+// noteWaitKept records a wait that an unlink leaves standing, since no link makes it: a milestone waits by its place
+// for a checkpoint before it on its road, and a release for what it ships, whether or not a link records it too.
+func (s *session) noteWaitKept(x *index.Index, l Unlink) error {
+	from, to, ok := bothEnds(x, l.From, l.To)
+	if !ok {
+		return nil // a dangling link that was removed: no item, and so no wait
+	}
+	why, err := views.UnrecordedWait(x, s.e.p, from, to)
+	if why != "" {
+		s.applied.WaitsKept = append(s.applied.WaitsKept, KeptWait{From: from, To: to, Why: why})
+	}
+	return err
 }
 
 func (e *Engine) linkOrUnlink(m *store.Model, x *index.Index, l Link, op linkOp) (outcome, error) {

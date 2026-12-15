@@ -15,6 +15,9 @@ const ValueResult = preset.ValueResult
 // TermGroups are the parts of the vocabulary, in the order help lists them.
 var TermGroups = preset.TermGroups
 
+// WaitShipped is why a release waits for what it ships, which no link records.
+const WaitShipped = views.WaitShipped
+
 // RoleModule is the role of the kind whose items are the modules of a project.
 const RoleModule = preset.RoleModule
 

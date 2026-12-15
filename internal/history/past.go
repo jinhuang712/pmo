@@ -15,7 +15,7 @@ import (
 const pastFile = "pmo-times.json"
 
 // pastForm is the form of pastFile. It goes up when the form or the way that times are read changes.
-const pastForm = 5
+const pastForm = 6
 
 // past is what the commits up to one say about the items.
 type past struct {
@@ -35,32 +35,65 @@ type place struct {
 	dir        string // the git folder of the working tree
 	shallow    bool
 	shallowCut string
+	noCache    bool
 	head       string // the commit that is checked out
 }
 
 func find(git Git, file string) (place, error) {
-	out, err := git("rev-parse", "--show-prefix", "--absolute-git-dir", "--git-common-dir", "--is-shallow-repository", "HEAD").Output()
+	out, err := git("rev-parse", "--show-prefix", "--absolute-git-dir", "--is-shallow-repository", "HEAD").Output()
 	if err != nil {
 		return place{}, err
 	}
-	const revParseLines = 5
+	const revParseLines = 4
 	lines := strings.Split(string(out), "\n")
 	if len(lines) < revParseLines {
 		return place{}, errors.New("git rev-parse said too little")
 	}
-	shallow := lines[3] == "true"
-	cut := ""
+	shallow := lines[2] == "true"
+	var cut string
+	var noCache bool
 	if shallow {
-		if b, err := os.ReadFile(filepath.Join(lines[2], "shallow")); err == nil {
-			cut = strings.TrimSpace(string(b))
+		var ok bool
+		cut, ok = shallowCutOf(lines[1])
+		noCache = !ok
+	}
+	return place{git: git, store: lines[0] + file, dir: lines[1], shallow: shallow, shallowCut: cut, noCache: noCache, head: lines[3]}, nil
+}
+
+func readFileIn(dir, name string) ([]byte, error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = root.Close() }()
+	return root.ReadFile(name)
+}
+
+func shallowCutOf(gitDir string) (string, bool) {
+	common := gitDir
+	if raw, err := readFileIn(gitDir, "commondir"); err == nil {
+		if rel := strings.TrimSpace(string(raw)); rel != "" {
+			if filepath.IsAbs(rel) {
+				common = rel
+			} else {
+				common = filepath.Clean(filepath.Join(gitDir, rel))
+			}
 		}
 	}
-	return place{git: git, store: lines[0] + file, dir: lines[1], shallow: shallow, shallowCut: cut, head: lines[4]}, nil
+	b, err := readFileIn(common, "shallow")
+	if err != nil {
+		return "", false
+	}
+	cut := strings.TrimSpace(string(b))
+	return cut, cut != ""
 }
 
 // remember gives the past that was kept, and the walk that goes on from it. It gives nothing when the branch no
 // longer runs through the commit it was kept at.
 func (p place) remember() (*past, *walk) {
+	if p.noCache {
+		return nil, nil
+	}
 	data, err := os.ReadFile(filepath.Join(p.dir, pastFile))
 	if err != nil {
 		return nil, nil

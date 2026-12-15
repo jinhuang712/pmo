@@ -77,7 +77,7 @@ func classifyAcceptanceCase(id string, base, ours, theirs, out *store.Model) (ac
 	case t.Target != b.Target && o.Target == b.Target:
 		ac.critEval, ac.runEval, ac.runModel = t, o, ours
 	default:
-		return acceptanceCase{}, false
+		ac.critEval, ac.runEval, ac.runModel = o, t, theirs
 	}
 	return ac, true
 }
@@ -170,7 +170,7 @@ func describeSide(it *store.Item, accepting []string) string {
 
 func acceptanceNote(ac acceptanceCase, plan clearPlan) string {
 	parts := []string{
-		fmt.Sprintf("%s criterion changed (%s -> %s) while the other side", ac.id, quote(ac.b.Target), quote(ac.critEval.Target)),
+		fmt.Sprintf("%s criterion changed (%s -> %s) while the other side", ac.id, quote(ac.runEval.Target), quote(ac.critEval.Target)),
 	}
 	var actions []string
 	if evalRecordedNewRun(ac.b, ac.runEval) {

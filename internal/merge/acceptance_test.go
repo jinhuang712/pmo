@@ -17,6 +17,7 @@ func TestAcceptanceMergeConflictAndControls(t *testing.T) {
 			testAcceptanceMeasureClearsProof(t, form)
 			testAcceptanceCritSideKeepsValidRun(t, form)
 			testAcceptanceAtomicCritObsOverwritesMissed(t, form)
+			testAcceptanceBothChangedTarget(t, form)
 		})
 	}
 }
@@ -195,9 +196,41 @@ func testAcceptanceAtomicCritObsOverwritesMissed(t *testing.T, form string) {
 		if ev.Target != "50 ms" || ev.Value != "70 ms" || ev.Result != missedResult || ev.Proof != "crit-p" {
 			t.Errorf("atomic crit obs broken: %+v", ev)
 		}
-		if res := out.Items["cp2"].LinkValue(store.Link{Type: mustPassLink, Target: "ev"}, store.ResultKey); res != "" {
+		if res := out.Items["cp2"].LinkValue(store.Link{Type: "must-pass", Target: "ev"}, store.ResultKey); res != "" {
 			t.Errorf("stale cp2 link result not cleared: %q", res)
 		}
+	}
+}
+
+func testAcceptanceBothChangedTarget(t *testing.T, form string) {
+	t.Helper()
+	b := makeAcceptanceModel(form)
+	sideA := b.Copy()
+	sideA.Items["ev"].Target = "50 ms"
+
+	sideB := b.Copy()
+	sideB.Items["ev"].Target = "80 ms"
+	sideB.Items["ev"].Value = "75 ms"
+	sideB.Items["ev"].Result = passedResult
+	sideB.Items["ev"].Proof = "run-75"
+	sideB.Items["cp1"].Status = verifiedStatus
+	sideB.Items["cp1"].SetLinkValue(store.Link{Type: mustPassLink, Target: "ev"}, store.ResultKey, passedResult)
+
+	out, cs := runModelMerge(t, b, sideA, sideB, form)
+	hasAcc := false
+	for _, c := range cs {
+		if c.Field == "acceptance" && strings.Contains(c.Note, "cp1") {
+			hasAcc = true
+		}
+	}
+	if !hasAcc {
+		t.Fatalf("both-changed-target missing acceptance conflict naming cp1: %+v", cs)
+	}
+	if res := out.Items["cp1"].LinkValue(store.Link{Type: mustPassLink, Target: "ev"}, store.ResultKey); res != "" {
+		t.Errorf("both-changed-target left cp1 link result %q", res)
+	}
+	if out.Items["ev"].Result != "" {
+		t.Errorf("both-changed-target left eval result %q", out.Items["ev"].Result)
 	}
 }
 

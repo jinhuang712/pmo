@@ -129,16 +129,20 @@
   function savedResult(ed) {
     return (ed && (ed.result || (showEvidence(ed) && ed.accepted.result))) || "";
   }
-  function acceptedText(acc, fallbackResult) {
-    if (acc.available && acc.accepted) {
-      return t("goal.accepted_obs", "accepted: {obs}", { obs: formatObs(acc.accepted, acc.now) });
+  function unavailableText(context, res) {
+    if (context === "open") {
+      return res === "missed"
+        ? t("goal.saved_missed_unavailable", "saved as missed, original value unavailable")
+        : t("goal.saved_passed_unavailable", "saved as passed, original value unavailable");
     }
-    const res = acc.result || fallbackResult;
-    if (acc.context === "open") {
+    if (context === "late-link") {
       if (res === "missed") {
-        return t("goal.saved_missed_unavailable", "saved as missed, original value unavailable");
+        return t("goal.late_missed", "saved as missed, not required at acceptance");
       }
-      return t("goal.saved_passed_unavailable", "saved as passed, original value unavailable");
+      if (res) {
+        return t("goal.late_passed", "saved as passed, not required at acceptance");
+      }
+      return t("goal.late_unlinked", "not required at acceptance");
     }
     if (res === "missed") {
       return t("goal.missed_unavailable", "missed at acceptance, original value unavailable");
@@ -147,6 +151,12 @@
       return t("goal.passed_unavailable", "passed at acceptance, original value unavailable");
     }
     return t("goal.evidence_unavailable", "acceptance evidence unavailable");
+  }
+  function acceptedText(acc, fallbackResult) {
+    if (acc.available && acc.accepted) {
+      return t("goal.accepted_obs", "accepted: {obs}", { obs: formatObs(acc.accepted, acc.now) });
+    }
+    return unavailableText(acc.context, acc.result || fallbackResult);
   }
   function nowBadge(evalItem, acc) {
     const text = t("goal.now_obs", "now: {obs}", { obs: formatObs(acc.now, acc.accepted) });

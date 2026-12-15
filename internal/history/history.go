@@ -30,6 +30,7 @@ type Move struct {
 type Times struct {
 	Added, Changed     int64
 	Moves              []Move
+	ProofMoves         []Move `json:",omitempty"` // proof changes while status stayed unchanged (e.g. same-commit re-verification)
 	CutStatus, CutFrom string `json:",omitempty"` // status and From at a truncated/shallow cut boundary
 	// Initial says that the item stands in the first version of the store. Its Added, and the first of its Moves,
 	// are then the day the project came to pmo, or began, and not a moment of work on it.
@@ -247,8 +248,11 @@ func (w *walk) step(m *store.Model, at int64, commit string) {
 		case !SameItem(old, it):
 			t.Changed = at
 		}
-		if it.Status != "" && it.Status != old.Status {
+		switch {
+		case it.Status != "" && it.Status != old.Status:
 			t.Moves = append(t.Moves, Move{it.Status, at, commit, it.Proof})
+		case it.Status != "" && it.Proof != old.Proof && it.Proof != "":
+			t.ProofMoves = append(t.ProofMoves, Move{it.Status, at, commit, it.Proof})
 		}
 		next[id] = t
 	}
@@ -300,7 +304,7 @@ func withoutSteps(vals map[store.Link][]store.KV) map[store.Link][]store.KV {
 // forgetAdded drops what the first version says when older ones were left out: an item in it may be older than it.
 func (w *walk) forgetAdded() {
 	for id, t := range w.times {
-		t.Added, t.Moves, t.Initial = 0, nil, false
+		t.Added, t.Moves, t.ProofMoves, t.Initial = 0, nil, nil, false
 		if it := w.last.Items[id]; it != nil {
 			t.CutStatus, t.CutFrom = it.Status, it.From
 		}

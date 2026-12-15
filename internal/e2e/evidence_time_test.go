@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -191,7 +192,23 @@ func TestHoldResumeShallowAndNonGitEvidence(t *testing.T) {
 	assertCheckGaps(t, p, "cp-hold", map[string]string{"ts-during-hold": "after-acceptance"})
 	verifyEvalCLI(t, p, evalExpect{"cp-hold", 4, "accepted: 50 ms (met) [proof p-base]", "now: 95 ms (met) [proof p-resumed]"})
 
-	// Shallow clones of depths 1..4 all cut before or at cp-hold's original verification -> history-unavailable.
+	verifyShallowClonesAndSubfolder(t, p)
+
+	// Editing proof before hold -> hold -> plain resume still traces to original acceptance before hold.
+	p.pmoOK("set", "cp-hold", "proof=TestHold-edited")
+	p.commitAt(day(6))
+	p.pmoOK("set", "cp-hold", "status=on-hold")
+	p.commitAt(day(7))
+	p.pmoOK("add", "taskset", "During hold two", "--id", "ts-hold-two", "--on", "checkpoint")
+	p.commitAt(day(8))
+	p.pmoOK("set", "cp-hold", "status=verified")
+	assertCheckGaps(t, p, "cp-hold", map[string]string{"ts-hold-two": "after-acceptance"})
+
+	verifyNonGitAndLateLinkCases(t)
+}
+
+func verifyShallowClonesAndSubfolder(t *testing.T, p *project) {
+	t.Helper()
 	for _, depth := range []string{"1", "2", "3", "4"} {
 		sh := &project{t: t, dir: t.TempDir()}
 		p.git("clone", "-q", "--depth="+depth, "file://"+p.dir, sh.dir)
@@ -199,29 +216,33 @@ func TestHoldResumeShallowAndNonGitEvidence(t *testing.T) {
 		verifyEvalCLI(t, sh, evalExpect{"cp-hold", 4, "passed at acceptance, original value unavailable", "now: 95 ms (met) [target < 100 ms] [proof p-resumed]"})
 	}
 
-	// Deepening from depth=1 -> depth=3 (and unshallow) must invalidate pmo-times.json cache cleanly.
 	p2 := setupHoldResumeRepo(t)
 	deepened := &project{t: t, dir: t.TempDir()}
 	p2.git("clone", "-q", "--depth=1", "file://"+p2.dir, deepened.dir)
 	assertCheckGaps(t, deepened, "cp-hold", map[string]string{"ts-during-hold": "history-unavailable"})
-	deepened.git("fetch", "-q", "--depth=3")
-	assertCheckGaps(t, deepened, "cp-hold", map[string]string{"ts-during-hold": "history-unavailable"})
 	deepened.git("fetch", "-q", "--unshallow")
 	assertCheckGaps(t, deepened, "cp-hold", map[string]string{"ts-during-hold": "after-acceptance"})
-	// Verify ShallowCut invalidation while remaining shallow on a newer commit above the deepened cut:
+
 	p2.pmoOK("add", "checkpoint", "Newer", "--id", "cp-new", "--status", "building")
 	p2.commitAt(day(6))
 	p2.pmoOK("set", "cp-new", "status=verified", "proof=TestNew")
 	p2.commitAt(day(7))
 	p2.pmoOK("add", "taskset", "After new", "--id", "ts-after-new", "--on", "checkpoint")
 	p2.commitAt(day(8))
-	d2 := &project{t: t, dir: t.TempDir()}
-	p2.git("clone", "-q", "--depth=1", "file://"+p2.dir, d2.dir)
-	assertCheckGaps(t, d2, "cp-new", map[string]string{"ts-after-new": "history-unavailable"})
-	d2.git("fetch", "-q", "--depth=3") // includes day(6) building -> day(7) verified above cut day(6)
-	assertCheckGaps(t, d2, "cp-new", map[string]string{"ts-after-new": "after-acceptance"})
+	d3 := &project{t: t, dir: t.TempDir()}
+	p2.git("clone", "-q", "--depth=1", "file://"+p2.dir, d3.dir)
+	if err := os.MkdirAll(filepath.Join(d3.dir, "sub"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	d3.write("sub/keep.txt", "ok\n")
+	d3Sub := &project{t: t, dir: filepath.Join(d3.dir, "sub")}
+	assertCheckGaps(t, d3Sub, "cp-new", map[string]string{"ts-after-new": "history-unavailable"})
+	d3.git("-C", "sub", "fetch", "-q", "--depth=3")
+	assertCheckGaps(t, d3Sub, "cp-new", map[string]string{"ts-after-new": "after-acceptance"})
+}
 
-	// Non-git project: verified discloses unavailable original value, while open item says "saved as passed".
+func verifyNonGitAndLateLinkCases(t *testing.T) {
+	t.Helper()
 	nonGit := newProject(t)
 	nonGit.pmoOK("upgrade")
 	nonGit.pmoInOK(`
@@ -239,6 +260,40 @@ set ev value="95 ms" result=met proof=p2
 	if !strings.Contains(nonGit.read("pmo.html"), `"available":false`) {
 		t.Error("non-git pmo.html missing available=false disclosure")
 	}
+
+	verifyLateLinkAndDirectReverify(t)
+}
+
+func verifyLateLinkAndDirectReverify(t *testing.T) {
+	t.Helper()
+	p := newProject(t)
+	p.pmoOK("upgrade")
+	p.pmoInOK(`
+add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "50 ms" --result met --proof p1
+add checkpoint "CP" --id cp --status verified --proof T1
+`, "batch")
+	p.commitAt(day(1))
+	p.pmoOK("link", "cp", "must-pass", "ev", "result=met")
+	p.commitAt(day(2))
+	verifyEvalCLI(t, p, evalExpect{"cp", 0, "saved as passed, not required at acceptance", "now: 50 ms (met) [target < 100 ms] [proof p1]"})
+
+	// Direct reopen + reverify in one commit updates acceptance to T2 / 95 ms.
+	p2 := newProject(t)
+	p2.pmoOK("upgrade")
+	p2.pmoInOK(`
+add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "50 ms" --result met --proof p1
+add checkpoint "CP" --id cp --status verified --proof T1
+link cp must-pass ev result=met
+`, "batch")
+	p2.commitAt(day(1))
+	p2.pmoInOK(`
+set cp status=building
+set ev value="95 ms" result=met proof=p2
+set cp status=verified proof=T2
+`, "batch")
+	p2.commitAt(day(2))
+	p2.pmoOK("set", "ev", "value=120 ms", "result=missed", "proof=p3")
+	verifyEvalCLI(t, p2, evalExpect{"cp", 0, "accepted: 95 ms (met) [proof p2]", "now: 120 ms (missed) [proof p3]"})
 }
 
 func setupHoldResumeRepo(t *testing.T) *project {

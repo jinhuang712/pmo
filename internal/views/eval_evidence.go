@@ -12,12 +12,7 @@ func (c *evidenceCache) evalEvidenceFor(src index.Row, linkRes string, eval inde
 	now := snapOfRow(c.p, eval)
 	ev := EvalEvidence{ID: eval.ID, Title: eval.Title, Result: linkRes, Now: now.obs}
 	if !isAcceptedRow(c.p, src) {
-		ev.Available = linkRes == "" || c.p.Passes(linkRes) == now.sat
-		ev.Changed = !ev.Available
-		if !ev.Available {
-			ev.Context = "open"
-		}
-		return ev
+		return c.unacceptedEvidence(ev, linkRes, now)
 	}
 	acc, hasGit := c.acceptanceMove(src.ID)
 	if !hasGit || acc == nil {
@@ -28,10 +23,27 @@ func (c *evidenceCache) evalEvidenceFor(src index.Row, linkRes string, eval inde
 		ev.Changed = !ev.Available
 		return ev
 	}
-	mAt := c.storeAt(acc.Commit)
-	srcAt := c.findInModel(mAt, src.ID)
-	evalAt := c.findInModel(mAt, eval.ID)
-	if srcAt == nil || evalAt == nil || !hasLinkInModel(srcAt, c.p.PassLink, evalAt.ID) {
+	return c.historicalEvidence(ev, src.ID, linkRes, acc.Commit, now)
+}
+
+func (c *evidenceCache) unacceptedEvidence(ev EvalEvidence, linkRes string, now evalSnap) EvalEvidence {
+	ev.Available = linkRes == "" || c.p.Passes(linkRes) == now.sat
+	ev.Changed = !ev.Available
+	if !ev.Available {
+		ev.Context = "open"
+	}
+	return ev
+}
+
+func (c *evidenceCache) historicalEvidence(ev EvalEvidence, srcID, linkRes, commit string, now evalSnap) EvalEvidence {
+	mAt := c.storeAt(commit)
+	srcAt := c.findInModel(mAt, srcID)
+	evalAt := c.findInModel(mAt, ev.ID)
+	if mAt != nil && srcAt != nil && (evalAt == nil || !hasLinkInModel(srcAt, c.p.PassLink, evalAt.ID)) {
+		ev.Context = "late-link"
+		return c.unresolvedEvidence(ev, linkRes, now)
+	}
+	if evalAt == nil {
 		return c.unresolvedEvidence(ev, linkRes, now)
 	}
 	return c.resolvedEvidence(ev, linkRes, now, evalAt)

@@ -114,38 +114,72 @@ func acceptanceMoveIn(p *preset.Preset, t *history.Times) (history.Move, bool) {
 	if t == nil {
 		return history.Move{}, false
 	}
-	idx := -1
-	for i, m := range slices.Backward(t.Moves) {
-		if m.Status == p.DoneStatus {
-			idx = i
-			break
-		}
-	}
+	idx := lastDoneMoveIndex(p, t.Moves)
 	if idx < 0 {
 		return history.Move{}, false
 	}
+	idx = collapseSideHolds(p, t, idx)
+	pm, hasPM := latestDoneProofMove(p, t, t.Moves[idx].At)
+	if allSideMoves(p, t.Moves[:idx]) && cutWasAccepted(p, t) {
+		return pm, hasPM
+	}
+	if hasPM {
+		return pm, true
+	}
+	return t.Moves[idx], true
+}
+
+func lastDoneMoveIndex(p *preset.Preset, moves []history.Move) int {
+	for i, m := range slices.Backward(moves) {
+		if m.Status == p.DoneStatus {
+			return i
+		}
+	}
+	return -1
+}
+
+func collapseSideHolds(p *preset.Preset, t *history.Times, idx int) int {
 	for idx > 0 {
-		prev := prevDoneBeforeSide(p, t.Moves, idx)
+		prev := prevDoneBeforeSide(p, t, idx)
 		if prev < 0 {
 			break
 		}
 		idx = prev
 	}
-	if allSideMoves(p, t.Moves[:idx]) && cutWasAccepted(p, t) {
-		return history.Move{}, false
-	}
-	return t.Moves[idx], true
+	return idx
 }
 
-func prevDoneBeforeSide(p *preset.Preset, moves []history.Move, idx int) int {
+func prevDoneBeforeSide(p *preset.Preset, t *history.Times, idx int) int {
 	j := idx - 1
-	for j >= 0 && p.IsSide(moves[j].Status) {
+	for j >= 0 && p.IsSide(t.Moves[j].Status) {
 		j--
 	}
-	if j < idx-1 && j >= 0 && moves[j].Status == p.DoneStatus && moves[j].Proof == moves[idx].Proof {
+	if j < idx-1 && j >= 0 && t.Moves[j].Status == p.DoneStatus && t.Moves[idx].Proof == holdProofBefore(p, t, idx) {
 		return j
 	}
 	return -1
+}
+
+func holdProofBefore(p *preset.Preset, t *history.Times, idx int) string {
+	proof := t.Moves[idx-1].Proof
+	fromAt, toAt := t.Moves[idx-1].At, t.Moves[idx].At
+	for _, pm := range t.ProofMoves {
+		if p.IsSide(pm.Status) && pm.At >= fromAt && pm.At <= toAt {
+			proof = pm.Proof
+		}
+	}
+	return proof
+}
+
+func latestDoneProofMove(p *preset.Preset, t *history.Times, sinceAt int64) (history.Move, bool) {
+	var best history.Move
+	var found bool
+	for _, pm := range t.ProofMoves {
+		if pm.Status == p.DoneStatus && pm.At >= sinceAt {
+			best, found = pm, true
+		}
+	}
+	return best, found
 }
 
 func allSideMoves(p *preset.Preset, moves []history.Move) bool {

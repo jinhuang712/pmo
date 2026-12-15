@@ -19,8 +19,10 @@ type FactDef struct {
 	// Words are the values of a fact of the type FactWord, and the words that a fact of the type FactIDs takes beside
 	// IDs, such as proof among the sources of evidence.
 	Words []string
-	get   func(f *index.Facts) (string, bool)
-	set   func(b *factBuilder, f *index.Facts, row index.Row)
+	// None says what :none keeps of a count that is never 0, in place of a count of 0.
+	None string
+	get  func(f *index.Facts) (string, bool)
+	set  func(b *factBuilder, f *index.Facts, row index.Row)
 }
 
 // The types of the values of a derived fact.
@@ -54,7 +56,7 @@ var FactDefs = []FactDef{
 		set: func(b *factBuilder, f *index.Facts, row index.Row) { f.OpenWaits = b.openWaits(row) },
 	},
 	{
-		Name: "road_depth", Type: FactCount,
+		Name: "road_depth", Type: FactCount, None: "an item in or behind a cycle of waits or not on the road",
 		get: func(f *index.Facts) (string, bool) { return countText(f.RoadDepth) },
 		set: func(b *factBuilder, f *index.Facts, row index.Row) { f.RoadDepth = b.roadDepth(row) },
 	},

@@ -34,6 +34,8 @@ type RowKey struct {
 	// list says its values are words of a list, such as tags, which a filter takes one by one.
 	list bool
 	typ  int
+	// none says what FactNone keeps of a count that is never 0, where it is not a count of 0.
+	none string
 	// order gives the words of an enum key in the order of the preset.
 	order func(p *preset.Preset) []string
 	get   func(r index.Row) []string
@@ -107,7 +109,7 @@ var keyAliases = map[string]string{"tag": "tags"}
 
 // factKey makes the key of a derived fact.
 func factKey(d FactDef) RowKey {
-	k := RowKey{Name: d.Name, Fact: true, typ: keyText}
+	k := RowKey{Name: d.Name, Fact: true, typ: keyText, none: d.None}
 	switch d.Type {
 	case FactCount:
 		k.typ = keyCount

@@ -102,6 +102,8 @@ func (k RowKey) Takes(p *preset.Preset) string {
 	switch {
 	case k.typ == keyEnum:
 		return "one of " + strings.Join(k.order(p), ", ")
+	case k.typ == keyCount && k.none != "":
+		return "a count, " + FactNone + " for " + k.none + ", or " + FactAny + " for any count"
 	case k.typ == keyCount:
 		return "a count, " + FactNone + " for 0 or " + FactAny + " for more than 0"
 	case k.typ == keyTime:

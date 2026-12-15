@@ -79,6 +79,13 @@ link gate waits-for review
 	if got := p.pmoOK("list", "--kind", "checkpoint", "--open", "--wait-cycle", "false", "--titles"); got != "review  Review\n" {
 		t.Errorf("Review is in no cycle:\n%s", got)
 	}
+	// road_depth is never 0, so :none keeps what is in or behind a cycle and what is not on the road, and says so
+	if got := p.pmoOK("list", "--kind", "checkpoint,milestone,feature", "--road-depth", ":none", "--titles"); got != "prepare  Prepare\ngate  Gate\npublish  Publish\nexport  Export\n" {
+		t.Errorf("--road-depth :none:\n%s", got)
+	}
+	if r := p.pmo("list", "--road-depth", "x"); r.code != 2 || !strings.Contains(r.err, "takes a count, :none for an item in or behind a cycle of waits or not on the road, or :any for any count") {
+		t.Errorf("--road-depth x: exit %d\n%s", r.code, r.err)
+	}
 }
 
 // The facts of work: what blocks an item now, the checkpoint that owns it through the item above it, and a

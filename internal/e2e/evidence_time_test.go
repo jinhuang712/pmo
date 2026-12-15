@@ -115,6 +115,8 @@ link cp-fail must-pass ev-fix result=missed
 
 	p.pmoOK("set", "cp-one", "status=verified", "proof=TestOne")
 	p.pmoOK("set", "cp-fail", "status=verified", "proof=TestFail")
+	p.pmoOK("add", "checkpoint", "Legacy v1", "--id", "cp-v1", "--status", "verified", "--proof", "TestV1")
+	p.pmoOK("link", "cp-v1", "must-pass", "ev-fast")
 	p.commitAt(day(2))
 
 	p.pmoOK("set", "ev-fast", "value=99 ms", "result=met", "proof=bench-2")
@@ -178,9 +180,59 @@ func verifyEvalCLI(t *testing.T, p *project, want evalExpect) {
 	if err := json.Unmarshal([]byte(rawRes.out), &r); err != nil {
 		t.Fatalf("json check %s: %v\n%s", want.id, err, rawRes.out)
 	}
-	if len(r.Evidence) != 1 || !r.Evidence[0].Changed {
-		t.Fatalf("check %s JSON missing changed evidence: %+v", want.id, r.Evidence)
+	if len(r.Evidence) != 1 || (!r.Evidence[0].Changed && r.Evidence[0].Available) {
+		t.Fatalf("check %s JSON missing disclosed evidence: %+v", want.id, r.Evidence)
 	}
+}
+
+func TestHoldResumeShallowAndNonGitEvidence(t *testing.T) {
+	t.Parallel()
+	p := setupHoldResumeRepo(t)
+	assertCheckGaps(t, p, "cp-hold", map[string]string{"ts-during-hold": "after-acceptance"})
+	verifyEvalCLI(t, p, evalExpect{"cp-hold", 4, "accepted: 50 ms (met) [proof p-base]", "now: 95 ms (met) [proof p-resumed]"})
+
+	// Shallow clone cuts before cp-hold was originally verified: must disclose unavailable history instead of fabricating.
+	shallow := &project{t: t, dir: t.TempDir()}
+	p.git("clone", "-q", "--depth=1", "file://"+p.dir, shallow.dir)
+	assertCheckGaps(t, shallow, "cp-hold", map[string]string{"ts-during-hold": "history-unavailable"})
+	verifyEvalCLI(t, shallow, evalExpect{"cp-hold", 4, "passed at acceptance, original value unavailable", "now: 95 ms (met) [target < 100 ms] [proof p-resumed]"})
+
+	// Non-git project where both accepted and current runs passed still discloses unavailable original value.
+	nonGit := newProject(t)
+	nonGit.pmoOK("upgrade")
+	nonGit.pmoInOK(`
+add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "50 ms" --result met --proof p1
+add checkpoint "Ship" --id cp --status verified --proof TestShip
+link cp must-pass ev result=met
+set ev value="95 ms" result=met proof=p2
+`, "batch")
+	verifyEvalCLI(t, nonGit, evalExpect{"cp", 0, "passed at acceptance, original value unavailable", "now: 95 ms (met) [target < 100 ms] [proof p2]"})
+	nonGit.pmoOK("dashboard")
+	if !strings.Contains(nonGit.read("pmo.html"), `"available":false`) {
+		t.Error("non-git pmo.html missing available=false disclosure")
+	}
+}
+
+func setupHoldResumeRepo(t *testing.T) *project {
+	t.Helper()
+	p := newProject(t)
+	p.pmoOK("upgrade")
+	p.pmoInOK(`
+add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "50 ms" --result met --proof p-base
+add checkpoint "Held ship" --id cp-hold --status building
+link cp-hold must-pass ev result=met
+`, "batch")
+	p.commitAt(day(1))
+	p.pmoOK("set", "cp-hold", "status=verified", "proof=TestHold")
+	p.commitAt(day(2))
+	p.pmoOK("set", "cp-hold", "status=on-hold")
+	p.commitAt(day(3))
+	p.pmoInOK("set ev value=\"90 ms\" result=missed proof=p-mid\nadd taskset \"During hold\" --id ts-during-hold --on checkpoint\n", "batch")
+	p.commitAt(day(4))
+	p.pmoOK("set", "cp-hold", "status=verified")
+	p.pmoOK("set", "ev", "value=95 ms", "result=met", "proof=p-resumed")
+	p.commitAt(day(5))
+	return p
 }
 
 const evidenceDashboardChecks = `<script>
@@ -201,20 +253,33 @@ const evidenceDashboardChecks = `<script>
   const roadNote = roadRow.querySelector(".row-note");
   const roadNow = roadRow.querySelector(".gate-now-text");
   check(roadNote && roadNote.textContent.includes("accepted: Fast on Monday (met)"), "road note: " + (roadNote && roadNote.textContent));
+  check(roadNote.textContent.includes("[proof bench-1]"), "road note omitted accepted proof: " + roadNote.textContent);
   check(!roadNote.textContent.includes("Slow on Friday"), "road note leaks current value beside saved mark: " + roadNote.textContent);
   check(roadNow && roadNow.textContent.includes("now: Slow on Friday (missed)"), "road now badge: " + (roadNow && roadNow.textContent));
+  check(roadNow.textContent.includes("[proof bench-5]"), "road now badge omitted current proof: " + roadNow.textContent);
 
   const tieRow = one('#side .tie[data-peek="ev-fast"][data-peek-from="cp-one"]');
   check(tieRow, "missing checkpoint detail tie for ev-fast");
-  check(tieRow.textContent.includes("accepted: Fast on Monday (met)"), "detail accepted missing: " + tieRow.textContent);
-  check(tieRow.textContent.includes("now: Slow on Friday (missed)"), "detail now missing: " + tieRow.textContent);
+  check(tieRow.textContent.includes("accepted: Fast on Monday (met)") && tieRow.textContent.includes("[proof bench-1]"), "detail accepted missing proof: " + tieRow.textContent);
+  check(tieRow.textContent.includes("now: Slow on Friday (missed)") && tieRow.textContent.includes("[proof bench-5]"), "detail now missing proof: " + tieRow.textContent);
 
   tieRow.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body }));
   await tick();
   const peek = one(".peek:not([hidden])");
   check(peek && peek.querySelector(".peek-evidence"), "missing peek-evidence on hover card");
-  check(peek.textContent.includes("accepted: Fast on Monday (met)") && peek.textContent.includes("now: Slow on Friday (missed)"), "peek card text: " + peek.textContent);
+  check(peek.textContent.includes("accepted: Fast on Monday (met)") && peek.textContent.includes("[proof bench-1]"), "peek card accepted: " + peek.textContent);
+  check(peek.textContent.includes("now: Slow on Friday (missed)") && peek.textContent.includes("[proof bench-5]"), "peek card now: " + peek.textContent);
   tieRow.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }));
+
+  await goto("panel=roadmap&id=cp-v1");
+  const v1Row = one('#mid .row[data-id="ev-fast"]');
+  check(v1Row && v1Row.querySelector('.st-verified'), "legacy v1 row lead icon must match accepted met: " + (v1Row && v1Row.outerHTML));
+  const v1Tie = one('#side .tie[data-peek="ev-fast"][data-peek-from="cp-v1"]');
+  v1Tie.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body }));
+  await tick();
+  const v1Peek = one(".peek:not([hidden]) .peek-ev-row .st-verified");
+  check(v1Peek, "legacy v1 peek card must render passing mark matching accepted result");
+  v1Tie.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }));
 
   await goto("panel=roadmap&id=cp-uncomm");
   const unRow = one('#mid .row[data-id="ev-fast"]');

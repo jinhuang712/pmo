@@ -182,8 +182,9 @@ func assertEvidenceMatch(t *testing.T, r Readiness, w wantEv) {
 
 func TestEvalEvidenceSeparatesAcceptedFromLaterChanges(t *testing.T) {
 	cur, src := evalEvidenceFixture()
+	cur.Put(&store.Item{ID: "cp-open", Kind: "checkpoint", Title: "open", Parent: "app", Status: "building", Rank: "z", Links: []store.Link{{Type: "must-pass", Target: "lat"}}})
 	x := buildIndex(t, cur)
-	got, err := ReadinessOf(x, preset.V1, []string{"cp1", "cp2", "cp-fail-pass", "cp-pass-pass", "cp-uncommitted"}, src)
+	got, err := ReadinessOf(x, preset.V1, []string{"cp1", "cp2", "cp-fail-pass", "cp-pass-pass", "cp-uncommitted", "cp-open"}, src)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,13 +193,60 @@ func TestEvalEvidenceSeparatesAcceptedFromLaterChanges(t *testing.T) {
 	assertEvidenceMatch(t, got[2], wantEv{true, "140 ms", "80 ms", "missed"})
 	assertEvidenceMatch(t, got[3], wantEv{true, "80 ms", "150 ms", "met"})
 	assertEvidenceMatch(t, got[4], wantEv{false, "", "140 ms", "met"})
+	if len(got[5].Evidence) != 0 {
+		t.Errorf("open item should not show historical evidence: %+v", got[5].Evidence)
+	}
+	if got[0].Evidence[0].Accepted.Proof != "p1" || got[0].Evidence[0].Now.Proof != "p3" {
+		t.Errorf("proof omitted from evidence: %+v", got[0].Evidence[0])
+	}
 
-	noGit, err := ReadinessOf(x, preset.V1, []string{"cp1", "cp-pass-pass"}, HistorySource{})
+	noGit, err := ReadinessOf(x, preset.V1, []string{"cp1", "cp-pass-pass", "cp-open"}, HistorySource{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	assertEvidenceMatch(t, noGit[0], wantEv{false, "", "140 ms", "met"})
-	if len(noGit[1].Evidence) != 0 {
-		t.Errorf("consistent non-git pass emitted changed evidence: %+v", noGit[1].Evidence)
+	if len(noGit[1].Evidence) != 1 || noGit[1].Evidence[0].Available || noGit[1].Evidence[0].Changed {
+		t.Errorf("verified non-git pass should disclose unavailable history: %+v", noGit[1].Evidence)
+	}
+	if len(noGit[2].Evidence) != 0 {
+		t.Errorf("open non-git item should emit no historical evidence: %+v", noGit[2].Evidence)
+	}
+}
+
+func TestHoldResumeAndReopenEvidence(t *testing.T) {
+	c1 := baseEvidenceModel()
+	c1.Put(&store.Item{ID: "lat", Kind: "eval", Title: "Latency", Parent: "obj", Class: "threshold", Target: "< 100 ms", Value: "50 ms", Result: "met", Proof: "p1", Rank: "b"})
+	c1.Put(&store.Item{ID: "cp-held", Kind: "checkpoint", Title: "Held", Parent: "app", Status: "verified", Proof: "T1", Rank: "c"})
+
+	cur := baseEvidenceModel()
+	cur.Put(&store.Item{ID: "lat", Kind: "eval", Title: "Latency", Parent: "obj", Class: "threshold", Target: "< 100 ms", Value: "95 ms", Result: "met", Proof: "p3", Rank: "b"})
+	cur.Put(&store.Item{ID: "ts-hold", Kind: "taskset", Title: "Added during hold", Parent: "app", On: []string{"checkpoint"}, Rank: "z"})
+	held := &store.Item{ID: "cp-held", Kind: "checkpoint", Title: "Held", Parent: "app", Status: "verified", Proof: "T1", Rank: "c", Links: []store.Link{{Type: "must-pass", Target: "lat"}}}
+	held.SetLinkValue(store.Link{Type: "must-pass", Target: "lat"}, store.ResultKey, "met")
+	cur.Put(held)
+	cur.Put(&store.Item{ID: "cp-reopened", Kind: "checkpoint", Title: "Reopened", Parent: "app", Status: "building", Rank: "d", Links: []store.Link{{Type: "must-pass", Target: "lat"}}})
+
+	times := map[string]*history.Times{
+		"cp-held": {Moves: []history.Move{
+			{Status: "verified", At: 100, Commit: "c1"},
+			{Status: "on-hold", At: 200, Commit: "c2"},
+			{Status: "verified", At: 300, Commit: "c3"},
+		}},
+		"cp-reopened": {Moves: []history.Move{{Status: "verified", At: 100, Commit: "c1"}, {Status: "building", At: 250, Commit: "c2"}}},
+	}
+	src := HistorySource{
+		Times:  func() map[string]*history.Times { return times },
+		Stores: func(_ []string) map[string]*store.Model { return map[string]*store.Model{"c1": c1} },
+	}
+	got, err := ReadinessOf(buildIndex(t, cur), preset.V1, []string{"cp-held", "cp-reopened"}, src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertEvidenceMatch(t, got[0], wantEv{true, "50 ms", "95 ms", "met"})
+	if len(got[0].Gaps) != 1 || got[0].Gaps[0].Why != string(DutyAfterAcceptance) {
+		t.Errorf("hold resume standing gap = %+v, want after-acceptance", got[0].Gaps)
+	}
+	if len(got[1].Evidence) != 0 {
+		t.Errorf("reopened item leaked historical accepted evidence: %+v", got[1].Evidence)
 	}
 }

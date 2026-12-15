@@ -302,7 +302,7 @@ func (r *road) edgeAccepted(l index.LinkRow, ev *evidenceCache) *EvalEvidence {
 	if !ok || !isEvalKind(r.p, dst.Kind) {
 		return nil
 	}
-	if itemEv := ev.evalEvidenceFor(r.byID[l.Src], l.Result, dst); itemEv.Changed {
+	if itemEv := ev.evalEvidenceFor(r.byID[l.Src], l.Result, dst); itemEv.Show() {
 		return &itemEv
 	}
 	return nil

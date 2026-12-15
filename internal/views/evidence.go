@@ -46,6 +46,9 @@ type EvalEvidence struct {
 	Now       EvalObs  `json:"now"`
 }
 
+// Show reports whether the UI or CLI must disclose this evidence instead of staying silent.
+func (ev EvalEvidence) Show() bool { return ev.Changed || !ev.Available }
+
 type evalSnap struct {
 	obs EvalObs
 	sat bool
@@ -102,21 +105,55 @@ func (c *evidenceCache) ensureTimes() map[string]*history.Times {
 	return c.times
 }
 
+func isAcceptedRow(p *preset.Preset, r index.Row) bool {
+	return r.Status == p.DoneStatus || (p.IsSide(r.Status) && r.From == p.DoneStatus)
+}
+
+func acceptanceMoveIn(p *preset.Preset, t *history.Times) (history.Move, bool) {
+	if t == nil {
+		return history.Move{}, false
+	}
+	idx := -1
+	for i, m := range slices.Backward(t.Moves) {
+		if m.Status == p.DoneStatus {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		return history.Move{}, false
+	}
+	for idx > 1 {
+		prev := prevDoneBeforeSide(p, t.Moves, idx)
+		if prev < 0 {
+			break
+		}
+		idx = prev
+	}
+	return t.Moves[idx], true
+}
+
+func prevDoneBeforeSide(p *preset.Preset, moves []history.Move, idx int) int {
+	j := idx - 1
+	for j >= 0 && p.IsSide(moves[j].Status) {
+		j--
+	}
+	if j < idx-1 && j >= 0 && moves[j].Status == p.DoneStatus {
+		return j
+	}
+	return -1
+}
+
 func (c *evidenceCache) acceptanceMove(id string) (*history.Move, bool) {
 	times := c.ensureTimes()
 	if times == nil {
 		return nil, false
 	}
-	t := times[id]
-	if t == nil {
+	m, ok := acceptanceMoveIn(c.p, times[id])
+	if !ok {
 		return nil, true
 	}
-	for _, m := range slices.Backward(t.Moves) {
-		if m.Status == c.p.DoneStatus {
-			return &m, true
-		}
-	}
-	return nil, true
+	return &m, true
 }
 
 func (c *evidenceCache) storeAt(commit string) *store.Model {
@@ -198,12 +235,11 @@ func (c *evidenceCache) needsCommit(row index.Row) bool {
 	if row.Status == c.p.DoneStatus && c.hasUnpassedStanding(row) {
 		return true
 	}
+	if !isAcceptedRow(c.p, row) {
+		return false
+	}
 	for _, dst := range c.r.pass[row.ID] {
-		target, ok := c.r.byID[dst]
-		if !ok || !isEvalKind(c.p, target.Kind) {
-			continue
-		}
-		if c.r.passRes[[2]string{row.ID, dst}] != "" || row.Status == c.p.DoneStatus {
+		if target, ok := c.r.byID[dst]; ok && isEvalKind(c.p, target.Kind) {
 			return true
 		}
 	}
@@ -227,10 +263,7 @@ func (c *evidenceCache) pageLinkCommit(l index.LinkRow, seenSrc map[string]bool)
 	}
 	src, okSrc := c.r.byID[l.Src]
 	dst, okDst := c.r.byID[l.Dst]
-	if !okSrc || !okDst || !isEvalKind(c.p, dst.Kind) {
-		return ""
-	}
-	if l.Result == "" && src.Status != c.p.DoneStatus {
+	if !okSrc || !okDst || !isEvalKind(c.p, dst.Kind) || !isAcceptedRow(c.p, src) {
 		return ""
 	}
 	seenSrc[l.Src] = true
@@ -336,12 +369,19 @@ func moduleInModel(m *store.Model, it *store.Item) string {
 func (c *evidenceCache) evalEvidenceFor(src index.Row, linkRes string, eval index.Row) EvalEvidence {
 	now := snapOfRow(c.p, eval)
 	ev := EvalEvidence{ID: eval.ID, Title: eval.Title, Result: linkRes, Now: now.obs}
-	if linkRes == "" && src.Status != c.p.DoneStatus {
+	if !isAcceptedRow(c.p, src) {
+		ev.Available = linkRes == "" || c.p.Passes(linkRes) == now.sat
+		ev.Changed = !ev.Available
 		return ev
 	}
 	acc, hasGit := c.acceptanceMove(src.ID)
-	if !hasGit || acc == nil || acc.Commit == "" {
+	if !hasGit || acc == nil {
 		return c.unresolvedEvidence(ev, linkRes, now)
+	}
+	if acc.Commit == "" {
+		ev.Available = linkRes == "" || c.p.Passes(linkRes) == now.sat
+		ev.Changed = !ev.Available
+		return ev
 	}
 	evalAt := c.findInModel(c.storeAt(acc.Commit), eval.ID)
 	if evalAt == nil {

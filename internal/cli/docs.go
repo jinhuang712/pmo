@@ -286,10 +286,14 @@ func formatEvidence(ev engine.EvalEvidence) string {
 }
 
 func unavailableLabel(res string) string {
-	if res == "missed" {
+	switch res {
+	case "missed":
 		return "missed at acceptance, original value unavailable"
+	case "":
+		return "acceptance evidence unavailable"
+	default:
+		return "passed at acceptance, original value unavailable"
 	}
-	return "passed at acceptance, original value unavailable"
 }
 
 func formatObs(obs, other engine.EvalObs) string {
@@ -306,7 +310,7 @@ func formatObs(obs, other engine.EvalObs) string {
 	if obs.Target != "" && obs.Target != other.Target {
 		parts = append(parts, "[target "+obs.Target+"]")
 	}
-	if obs.Proof != "" && obs.Proof != other.Proof && (len(parts) == 0 || (obs.Value == other.Value && obs.Result == other.Result && obs.Target == other.Target)) {
+	if obs.Proof != "" {
 		parts = append(parts, "[proof "+obs.Proof+"]")
 	}
 	if len(parts) == 0 {

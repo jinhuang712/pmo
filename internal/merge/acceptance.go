@@ -39,6 +39,11 @@ func mergeAcceptanceConflicts(base, ours, theirs, out *store.Model) []Conflict {
 	return conflicts
 }
 
+type clearPlan struct {
+	clearEval bool
+	accepting []string
+}
+
 func acceptanceConflict(id string, base, ours, theirs, out *store.Model) (Conflict, bool) {
 	ac, ok := classifyAcceptanceCase(id, base, ours, theirs, out)
 	if !ok {
@@ -49,8 +54,13 @@ func acceptanceConflict(id string, base, ours, theirs, out *store.Model) (Confli
 	if !measured && len(accepting) == 0 {
 		return Conflict{}, false
 	}
-	clearStaleAcceptance(ac.outEval, ac.outModel, id, accepting)
-	return buildAcceptanceConflict(ac, accepting), true
+	critMeasured := evalRunRecorded(ac.b, ac.critEval)
+	plan := clearPlan{
+		clearEval: !critMeasured || (measured && ac.runModel == ac.ours),
+		accepting: accepting,
+	}
+	clearStaleAcceptance(ac.outEval, ac.outModel, id, plan)
+	return buildAcceptanceConflict(ac, plan), true
 }
 
 func classifyAcceptanceCase(id string, base, ours, theirs, out *store.Model) (acceptanceCase, bool) {
@@ -108,22 +118,27 @@ func hasLink(it *store.Item, typ, target string) bool {
 	return slices.Contains(it.Links, store.Link{Type: typ, Target: target})
 }
 
-func clearStaleAcceptance(outEval *store.Item, out *store.Model, evalID string, accepting []string) {
-	outEval.Result = ""
+func clearStaleAcceptance(outEval *store.Item, out *store.Model, evalID string, plan clearPlan) {
+	if plan.clearEval {
+		outEval.Result = ""
+		if outEval.Class == "measure" {
+			outEval.Proof = ""
+		}
+	}
 	link := store.Link{Type: mustPassLink, Target: evalID}
-	for _, itemID := range accepting {
+	for _, itemID := range plan.accepting {
 		if it := out.Items[itemID]; it != nil {
 			it.SetLinkValue(link, store.ResultKey, "")
 		}
 	}
 }
 
-func buildAcceptanceConflict(ac acceptanceCase, accepting []string) Conflict {
+func buildAcceptanceConflict(ac acceptanceCase, plan clearPlan) Conflict {
 	var oursAcc, theirsAcc []string
 	if ac.runModel == ac.ours {
-		oursAcc = accepting
+		oursAcc = plan.accepting
 	} else {
-		theirsAcc = accepting
+		theirsAcc = plan.accepting
 	}
 	return Conflict{
 		ID:     ac.id,
@@ -131,7 +146,7 @@ func buildAcceptanceConflict(ac acceptanceCase, accepting []string) Conflict {
 		Base:   describeSide(ac.b, nil),
 		Ours:   describeSide(ac.o, oursAcc),
 		Theirs: describeSide(ac.t, theirsAcc),
-		Note:   acceptanceNote(ac, accepting),
+		Note:   acceptanceNote(ac, plan),
 	}
 }
 
@@ -147,7 +162,7 @@ func describeSide(it *store.Item, accepting []string) string {
 	return strings.Join(parts, "; ")
 }
 
-func acceptanceNote(ac acceptanceCase, accepting []string) string {
+func acceptanceNote(ac acceptanceCase, plan clearPlan) string {
 	parts := []string{
 		fmt.Sprintf("%s criterion changed (%s -> %s) while the other side", ac.id, quote(ac.b.Target), quote(ac.critEval.Target)),
 	}
@@ -155,11 +170,32 @@ func acceptanceNote(ac acceptanceCase, accepting []string) string {
 	if evalRunRecorded(ac.b, ac.runEval) {
 		actions = append(actions, fmt.Sprintf("recorded run %s (%s, proof %s)", quote(ac.runEval.Value), orNone(ac.runEval.Result), quote(ac.runEval.Proof)))
 	}
-	if len(accepting) > 0 {
-		actions = append(actions, "accepted "+strings.Join(accepting, ", "))
+	if len(plan.accepting) > 0 {
+		actions = append(actions, "accepted "+strings.Join(plan.accepting, ", "))
 	}
-	parts = append(parts, strings.Join(actions, " and ")+" against the old criterion; result and new acceptances were cleared until reviewed or run again")
+	parts = append(parts, strings.Join(actions, " and ")+" against the old criterion; "+clearedOutcomeText(ac.outEval, plan)+" were cleared until reviewed or run again")
 	return strings.Join(parts, " ")
+}
+
+func clearedOutcomeText(outEval *store.Item, plan clearPlan) string {
+	var cleared []string
+	if plan.clearEval {
+		if outEval.Class == "measure" {
+			cleared = append(cleared, "result and proof")
+		} else {
+			cleared = append(cleared, "result")
+		}
+	}
+	if len(plan.accepting) > 0 {
+		cleared = append(cleared, "new acceptances")
+	}
+	if len(cleared) == 2 {
+		return cleared[0] + " and " + cleared[1]
+	}
+	if len(cleared) == 1 {
+		return cleared[0]
+	}
+	return "stale state"
 }
 
 func orNone(v string) string {

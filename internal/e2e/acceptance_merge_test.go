@@ -106,3 +106,65 @@ func assertAcceptanceConflictAndResolution(t *testing.T, m *project) {
 		t.Errorf("cp1 must remain unsupported after merge resolution without re-run: %+v", r)
 	}
 }
+
+func TestMeasureEvalTargetChangeClearsProofInSetAndMerge(t *testing.T) {
+	t.Parallel()
+	m, main := newAcceptanceMergeFixture(t)
+	m.pmoOK("add", "eval", "Memory", "--id", "mem", "--class", "measure", "--target", "under 100 MB")
+	m.pmoOK("link", "cp2", "must-pass", "mem")
+	m.pmoOK("set", "mem", "value=80 MB", "proof=mem-1")
+	m.git("add", "-A")
+	m.git("commit", "-qm", "add measure eval")
+
+	m.git("checkout", "-q", "-b", "tight-mem")
+	m.pmoOK("set", "mem", "target=under 40 MB")
+	if r := m.pmo("check", "cp2"); r.code != 4 || !strings.Contains(r.out, "eval  mem") {
+		t.Fatalf("set target on measure eval should leave cp2 not ready: %+v", r)
+	}
+	m.git("commit", "-qam", "tighten measure target")
+
+	m.git("checkout", "-q", main)
+	m.pmoOK("set", "mem", "value=60 MB", "proof=mem-2")
+	m.pmoOK("set", "cp2", "proof=cp2-done")
+	m.git("commit", "-qam", "measure 60 MB under old target")
+
+	mergeBranchStops(t, m, "tight-mem")
+	if r := m.pmo("check", "cp2"); r.code != 4 || !strings.Contains(r.out, "eval  mem") {
+		t.Errorf("measure merge must leave cp2 not ready after clearing proof: %+v", r)
+	}
+}
+
+func TestGitMergeCritSideKeepsValidNewRun(t *testing.T) {
+	t.Parallel()
+	for _, into := range []string{"crit-into-acc", "acc-into-crit"} {
+		t.Run(into, func(t *testing.T) {
+			t.Parallel()
+			m, main := newAcceptanceMergeFixture(t)
+			m.git("checkout", "-q", "-b", "crit-run")
+			m.pmoOK("set", "speed", "target=200 ms", "value=150 ms", "result=met", "proof=new-150")
+			m.git("commit", "-qam", "new target and valid run")
+
+			m.git("checkout", "-q", main)
+			m.pmoOK("set", "cp1", "status=verified", "proof=ship-cp1")
+			m.git("commit", "-qam", "accept under old target")
+
+			if into == "acc-into-crit" {
+				m.git("checkout", "-q", "crit-run")
+				mergeBranchStops(t, m, main)
+			} else {
+				mergeBranchStops(t, m, "crit-run")
+			}
+			if strings.Contains(m.storeText(), "result=met") {
+				// Confirm speed itself holds met while cp1's must-pass link snapshot was cleared.
+				for line := range strings.Lines(m.storeText()) {
+					if strings.Contains(line, "cp1") && strings.Contains(line, "result=met") {
+						t.Errorf("stale cp1 link result not cleared: %s", line)
+					}
+				}
+			}
+			if show := m.pmoOK("show", "speed", "--select", "result,proof"); !strings.Contains(show, "met") || !strings.Contains(show, "new-150") {
+				t.Errorf("crit side valid new run lost on merge:\n%s", show)
+			}
+		})
+	}
+}

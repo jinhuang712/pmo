@@ -47,7 +47,7 @@
     return base + fork + (rp.loop ? t("tie.replaced_loops", ", and a chain of it loops") : "");
   }
   function refEvidence(it, r, owner, e) {
-    if (!e || !e.accepted || !e.accepted.changed || !PMO.acceptedText) {
+    if (!PMO.showEvidence || !PMO.showEvidence(e)) {
       return null;
     }
     const evalItem = r.name === "must-pass" ? it : owner;
@@ -73,10 +73,11 @@
   function refRow(it, r, owner) {
     const e = r.edges && r.edges.get(it.id),
       quote = r.quote && r.quote(it);
+    const leadRes = (PMO.savedResult && PMO.savedResult(e)) || (e && e.result);
     return h(
       "a",
       refRowAttrs(it, r, owner),
-      tieLead(it, e && e.result, r.name),
+      tieLead(it, leadRes, r.name),
       h(
         "span",
         { class: "tie-title" },
@@ -172,7 +173,7 @@
   }
   function peekEvidence(ctx) {
     const ed = ctx && ctx.ed;
-    if (!ed || !ed.accepted || !ed.accepted.changed || !PMO.acceptedText) {
+    if (!PMO.showEvidence || !PMO.showEvidence(ed)) {
       return null;
     }
     return h(
@@ -181,7 +182,7 @@
       h(
         "span",
         { class: "peek-ev-row" },
-        PMO.tasksetGateMark(ed.result),
+        PMO.tasksetGateMark(PMO.savedResult(ed)),
         h("span", { text: PMO.acceptedText(ed.accepted, ed.result) }),
       ),
       h(

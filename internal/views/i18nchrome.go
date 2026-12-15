@@ -125,6 +125,7 @@ var defaultChromeCatalog = []i18nEntry{
 	{"gate.cleared", "cleared"},
 	{"gate.not_cleared", "not cleared yet"},
 	{"goal.accepted_obs", "accepted: {obs}"},
+	{"goal.evidence_unavailable", "acceptance evidence unavailable"},
 	{"goal.missed_unavailable", "missed at acceptance, original value unavailable"},
 	{"goal.no_objective", "No objective"},
 	{"goal.no_taskset", "No taskset"},

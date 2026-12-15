@@ -104,14 +104,8 @@
     }
     return obs.result ? obs.value + " (" + obs.result + ")" : obs.value;
   }
-  function sameCoreObs(obs, ref) {
-    return obs.value === ref.value && obs.result === ref.result && obs.target === ref.target;
-  }
-  function obsProofPart(obs, ref, hasBase) {
-    if (!obs.proof || obs.proof === ref.proof || (hasBase && !sameCoreObs(obs, ref))) {
-      return "";
-    }
-    return t("goal.proof_obs", "[proof {proof}]", { proof: obs.proof });
+  function obsProofPart(obs) {
+    return obs.proof ? t("goal.proof_obs", "[proof {proof}]", { proof: obs.proof }) : "";
   }
   function formatObs(obs, other) {
     if (!obs) {
@@ -123,20 +117,30 @@
     if (obs.target && obs.target !== ref.target) {
       parts.push(t("goal.target_obs", "[target {target}]", { target: obs.target }));
     }
-    const proofPart = obsProofPart(obs, ref, parts.length > 0);
+    const proofPart = obsProofPart(obs);
     if (proofPart) {
       parts.push(proofPart);
     }
     return parts.length ? parts.join(" ") : "-";
   }
+  function showEvidence(ed) {
+    return Boolean(ed && ed.accepted && (ed.accepted.changed || !ed.accepted.available));
+  }
+  function savedResult(ed) {
+    return (ed && (ed.result || (showEvidence(ed) && ed.accepted.result))) || "";
+  }
   function acceptedText(acc, fallbackResult) {
     if (acc.available && acc.accepted) {
       return t("goal.accepted_obs", "accepted: {obs}", { obs: formatObs(acc.accepted, acc.now) });
     }
-    if ((acc.result || fallbackResult) === "missed") {
+    const res = acc.result || fallbackResult;
+    if (res === "missed") {
       return t("goal.missed_unavailable", "missed at acceptance, original value unavailable");
     }
-    return t("goal.passed_unavailable", "passed at acceptance, original value unavailable");
+    if (res) {
+      return t("goal.passed_unavailable", "passed at acceptance, original value unavailable");
+    }
+    return t("goal.evidence_unavailable", "acceptance evidence unavailable");
   }
   function nowBadge(evalItem, acc) {
     const text = t("goal.now_obs", "now: {obs}", { obs: formatObs(acc.now, acc.accepted) });
@@ -153,13 +157,13 @@
     if (ed.item.kind === "taskset") {
       return "";
     }
-    if (ed.accepted && ed.accepted.changed) {
+    if (showEvidence(ed)) {
       return acceptedText(ed.accepted, ed.result);
     }
     return ed.item.value;
   }
   function gateCue(ed) {
-    if (ed.accepted && ed.accepted.changed) {
+    if (showEvidence(ed)) {
       return nowBadge(ed.item, ed.accepted);
     }
     return ed.item.kind === "taskset" && ed.standing && !ed.result
@@ -167,7 +171,10 @@
       : null;
   }
   function gateLead(ed) {
-    if (ed.item.kind === "taskset" || ed.result) { return tasksetGateMark(ed.result); }
+    const res = savedResult(ed);
+    if (ed.item.kind === "taskset" || res) {
+      return tasksetGateMark(res);
+    }
     return evalMark(ed.item);
   }
   /* ---- what a checkpoint says of the goals and required tasksets ---- */
@@ -229,6 +236,8 @@
     formatObs,
     acceptedText,
     nowBadge,
+    showEvidence,
+    savedResult,
   });
   PMO.panels.goals = {
     render: goals,

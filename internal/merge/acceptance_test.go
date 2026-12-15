@@ -14,6 +14,8 @@ func TestAcceptanceMergeConflictAndControls(t *testing.T) {
 			testAcceptanceDirections(t, form)
 			testAcceptanceAlreadyAcceptedInBase(t, form)
 			testAcceptanceUnrelatedWordingClean(t, form)
+			testAcceptanceMeasureClearsProof(t, form)
+			testAcceptanceCritSideKeepsValidRun(t, form)
 		})
 	}
 }
@@ -107,6 +109,59 @@ func testAcceptanceUnrelatedWordingClean(t *testing.T, form string) {
 	}
 	if out.Items["ev"].Target != "50 ms" || out.Items["ev"].Summary != "Measures checkout latency" {
 		t.Errorf("control merge lost change: %+v", out.Items["ev"])
+	}
+}
+
+func testAcceptanceMeasureClearsProof(t *testing.T, form string) {
+	t.Helper()
+	b := makeAcceptanceModel(form)
+	b.Items["ev"].Class = "measure"
+	tight := b.Copy()
+	tight.Items["ev"].Target = "below 10 ms"
+
+	runSide := b.Copy()
+	runSide.Items["ev"].Value = "50 ms"
+	runSide.Items["ev"].Proof = "measure-run"
+	runSide.Items["cp1"].Status = verifiedStatus
+	runSide.Items["cp1"].SetLinkValue(store.Link{Type: mustPassLink, Target: "ev"}, store.ResultKey, passedResult)
+
+	out, cs := runModelMerge(t, b, runSide, tight, form)
+	if len(cs) != 1 || cs[0].Field != "acceptance" {
+		t.Fatalf("measure conflicts = %+v, want acceptance conflict", cs)
+	}
+	if out.Items["ev"].Proof != "" || out.Items["ev"].Result != "" {
+		t.Errorf("measure merge kept stale proof/result: %+v", out.Items["ev"])
+	}
+	if res := out.Items["cp1"].LinkValue(store.Link{Type: mustPassLink, Target: "ev"}, store.ResultKey); res != "" {
+		t.Errorf("measure merge kept cp1 link result %q", res)
+	}
+}
+
+func testAcceptanceCritSideKeepsValidRun(t *testing.T, form string) {
+	t.Helper()
+	b := makeAcceptanceModel(form)
+	critRun := b.Copy()
+	critRun.Items["ev"].Target = "< 200 ms"
+	critRun.Items["ev"].Value = "150 ms"
+	critRun.Items["ev"].Result = passedResult
+	critRun.Items["ev"].Proof = "new-bench"
+
+	accSide := b.Copy()
+	accSide.Items["cp1"].Status = verifiedStatus
+	accSide.Items["cp1"].Proof = "done-cp1"
+	accSide.Items["cp1"].SetLinkValue(store.Link{Type: mustPassLink, Target: "ev"}, store.ResultKey, passedResult)
+
+	for _, dir := range []struct{ ours, theirs *store.Model }{{critRun, accSide}, {accSide, critRun}} {
+		out, cs := runModelMerge(t, b, dir.ours, dir.theirs, form)
+		if len(cs) != 1 || cs[0].Field != "acceptance" {
+			t.Fatalf("conflicts = %+v, want acceptance conflict", cs)
+		}
+		if out.Items["ev"].Result != passedResult || out.Items["ev"].Proof != "new-bench" {
+			t.Errorf("crit side lost its new valid run: %+v", out.Items["ev"])
+		}
+		if res := out.Items["cp1"].LinkValue(store.Link{Type: mustPassLink, Target: "ev"}, store.ResultKey); res != "" {
+			t.Errorf("stale cp1 acceptance not cleared: %q", res)
+		}
 	}
 }
 

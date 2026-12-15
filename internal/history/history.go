@@ -88,6 +88,9 @@ func (p place) walk(w *walk, commits string) (last string, err error) {
 	if err != nil || len(versions) == 0 {
 		return "", err
 	}
+	if w.first && p.shallow {
+		whole = false
+	}
 	err = readAll(p.git, versions, func(v version, data []byte) {
 		m, sums, err := parse(data, w.last, w.sums)
 		if err != nil {

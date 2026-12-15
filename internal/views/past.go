@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/jinhuang712/pmo/internal/history"
+	"github.com/jinhuang712/pmo/internal/preset"
 )
 
 // Past reads the times of the items from git. It is asked only when a reminder depends on them, since git takes its time.
@@ -13,11 +14,12 @@ type Past func() map[string]*history.Times
 
 // past answers what was so at an earlier moment. With no times, as outside git, it knows nothing and says no.
 type past struct {
-	times func() map[string]*history.Times
+	preset *preset.Preset
+	times  func() map[string]*history.Times
 }
 
-func newPast(read Past) past {
-	return past{times: sync.OnceValue(read)}
+func newPast(p *preset.Preset, read Past) past {
+	return past{preset: p, times: sync.OnceValue(read)}
 }
 
 // asFirstCommitted reports whether an item is as the first commit of the store left it. Its moment is the day the
@@ -54,14 +56,25 @@ func (p past) changed(id string) int64 {
 	return 0
 }
 
-// since is when the item last came to the status, or 0.
+// since is when the item last came to the status, tracing back across contiguous side holds, or 0.
 func (p past) since(id, status string) int64 {
+	if p.times == nil {
+		return 0
+	}
+	t := p.times()[id]
+	if t == nil {
+		return 0
+	}
+	if p.preset != nil && status == p.preset.DoneStatus {
+		if m, ok := acceptanceMoveIn(p.preset, t); ok {
+			return m.At
+		}
+		return 0
+	}
 	var at int64
-	if t := p.times()[id]; t != nil {
-		for _, m := range t.Moves {
-			if m.Status == status {
-				at = m.At
-			}
+	for _, m := range t.Moves {
+		if m.Status == status {
+			at = m.At
 		}
 	}
 	return at

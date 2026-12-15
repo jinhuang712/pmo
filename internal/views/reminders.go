@@ -71,7 +71,7 @@ func Reminders(x *index.Index, p *preset.Preset, at Folder, src HistorySource) (
 	r := newRoad(p, rows, links)
 	f := newFiles(p, x, rows, dir, bodies)
 	memoSrc := MemoHistory(src)
-	was := newPast(memoSrc.Times)
+	was := newPast(p, memoSrc.Times)
 	ev := newEvidenceCache(x, p, r, memoSrc)
 	var out []Reminder
 	others := r.others()

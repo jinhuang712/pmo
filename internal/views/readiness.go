@@ -104,7 +104,7 @@ func (g *GateFinder) evalEvidence(id string, ev *evidenceCache) []EvalEvidence {
 		if !ok || !isEvalKind(r.p, target.Kind) {
 			continue
 		}
-		if itemEv := ev.evalEvidenceFor(row, r.passRes[[2]string{id, dst}], target); itemEv.Changed {
+		if itemEv := ev.evalEvidenceFor(row, r.passRes[[2]string{id, dst}], target); itemEv.Show() {
 			out = append(out, itemEv)
 		}
 	}

@@ -246,7 +246,8 @@ func followValue(it *store.Item, was store.Item, assigns []Field) {
 	if (it.Value != was.Value || it.Target != was.Target) && !fieldGiven(assigns, "result") {
 		it.Result = ""
 	}
-	if it.Value != was.Value && !fieldGiven(assigns, "proof") {
+	clearedMeasure := it.Target != was.Target && it.Class == "measure" && !fieldGiven(assigns, "value")
+	if (it.Value != was.Value || clearedMeasure) && !fieldGiven(assigns, "proof") {
 		it.Proof = ""
 	}
 }
@@ -257,7 +258,7 @@ func snapshotMustPassEvals(p *preset.Preset, m *store.Model, x *index.Index, it 
 		forEachMustPassEval(p, m, x, it, func(l store.Link, _ *store.Item) {
 			it.SetLinkValue(l, store.ResultKey, "")
 		})
-	case it.Status == p.DoneStatus && was.Status != p.DoneStatus:
+	case it.Status == p.DoneStatus && !wasVerified(p, was):
 		forEachMustPassEval(p, m, x, it, func(l store.Link, dst *store.Item) {
 			if it.LinkValue(l, store.ResultKey) == "" && p.EvalSatisfied(dst.Class, dst.Value, dst.Result, dst.Proof) {
 				it.SetLinkValue(l, store.ResultKey, p.Results[0])

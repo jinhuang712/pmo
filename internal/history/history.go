@@ -22,6 +22,7 @@ import (
 type Move struct {
 	Status string
 	At     int64
+	Commit string `json:",omitempty"` // the full name of the commit, or "" for the working tree
 }
 
 // Times are the moments of one item, in seconds since 1970. Added is 0 when the item is older than what was read.
@@ -57,7 +58,7 @@ func Read(git Git, path string, cur *store.Model, now time.Time) map[string]*Tim
 	if w == nil {
 		return nil
 	}
-	w.step(cur, now.Unix())
+	w.step(cur, now.Unix(), "")
 	return w.times
 }
 
@@ -93,7 +94,8 @@ func (p place) walk(w *walk, commits string) (last string, err error) {
 			return
 		}
 		last = v.blob
-		w.step(m, v.at)
+		sha, _, _ := strings.Cut(v.blob, ":")
+		w.step(m, v.at, sha)
 		w.sums = sums
 		if !whole {
 			w.forgetAdded()
@@ -127,27 +129,47 @@ func newest(git Git, all []version) (kept []version, whole bool, err error) {
 	if len(all) == 0 {
 		return nil, true, nil
 	}
-	cmd := git("cat-file", "--batch-check=%(objectsize)")
-	cmd.Stdin = strings.NewReader(names(all))
-	out, err := cmd.Output()
+	existing, err := sizedBlobs(git, all)
 	if err != nil {
 		return nil, false, err
 	}
-	sizes := strings.Split(string(out), "\n")
 	total := 0
-	for i, v := range all {
-		// A commit that removed the store has no version of it, and git says so in place of a size.
-		size, err := strconv.Atoi(sizes[i])
-		if err != nil {
-			continue
-		}
-		if total += size; total > maxBytes {
+	for _, v := range existing {
+		if total += v.size; total > maxBytes {
 			return kept, false, nil
 		}
-		v.size = size
 		kept = append([]version{v}, kept...)
 	}
 	return kept, true, nil
+}
+
+// sizedBlobs keeps the versions with a store blob and records their sizes.
+func sizedBlobs(git Git, versions []version) ([]version, error) {
+	if len(versions) == 0 {
+		return nil, nil
+	}
+	cmd := git("cat-file", "--batch-check=%(objectsize) %(objecttype)")
+	cmd.Stdin = strings.NewReader(names(versions))
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, err
+	}
+	lines := strings.Split(strings.TrimSuffix(string(out), "\n"), "\n")
+	if len(lines) != len(versions) {
+		return nil, fmt.Errorf("git cat-file returned %d sizes for %d versions", len(lines), len(versions))
+	}
+	var existing []version
+	for i, line := range lines {
+		size, kind, _ := strings.Cut(line, " ")
+		n, err := strconv.Atoi(size)
+		// In place of a size and type, git prints the name and "missing" for a missing store.
+		if err == nil && kind == "blob" {
+			v := versions[i]
+			v.size = n
+			existing = append(existing, v)
+		}
+	}
+	return existing, nil
 }
 
 func names(versions []version) string {
@@ -208,7 +230,7 @@ type walk struct {
 	first bool // the next version is the first one of the store
 }
 
-func (w *walk) step(m *store.Model, at int64) {
+func (w *walk) step(m *store.Model, at int64, commit string) {
 	next := make(map[string]*Times, len(m.Items))
 	for id, it := range m.Items {
 		was, old := w.before(it)
@@ -221,7 +243,7 @@ func (w *walk) step(m *store.Model, at int64) {
 			t.Changed = at
 		}
 		if it.Status != "" && it.Status != old.Status {
-			t.Moves = append(t.Moves, Move{it.Status, at})
+			t.Moves = append(t.Moves, Move{it.Status, at, commit})
 		}
 		next[id] = t
 	}

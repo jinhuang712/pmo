@@ -12,18 +12,24 @@ func TestTheItemsOfTheFirstVersionAreInitial(t *testing.T) {
 	first := modelOf(t, "pmo 2\n\n== old\nkind: feature\n\nstatus: building\n")
 	later := modelOf(t, "pmo 2\n\n== old\nkind: feature\n\nstatus: building\n\n== new\nkind: feature\n\nstatus: idea\n")
 	w := &walk{times: map[string]*Times{}, last: store.New(), first: true}
-	w.step(first, 100)
-	w.step(later, 200)
+	w.step(first, 100, "first")
+	w.step(later, 200, "later")
 	if old, nw := w.times["old"], w.times["new"]; !old.Initial || old.Added != 100 || nw.Initial || nw.Added != 200 {
 		t.Errorf("old %+v, new %+v", old, nw)
+	}
+	if got := w.times["old"].Moves; len(got) != 1 || got[0].Commit != "first" {
+		t.Errorf("old moves = %+v, want commit first", got)
 	}
 	w.forgetAdded()
 	if w.times["old"].Initial {
 		t.Error("a walk that left the oldest versions out does not know the first one")
 	}
 	inc := &walk{times: map[string]*Times{}, last: first}
-	inc.step(later, 200)
+	inc.step(later, 200, "later")
 	if inc.times["new"].Initial {
 		t.Error("a walk that goes on from a kept past starts after the first version")
+	}
+	if got := inc.times["new"].Moves; len(got) != 1 || got[0].Commit != "later" {
+		t.Errorf("new moves = %+v, want commit later", got)
 	}
 }

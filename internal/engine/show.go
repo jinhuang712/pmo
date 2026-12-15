@@ -4,8 +4,10 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/jinhuang712/pmo/internal/history"
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/store"
+	"github.com/jinhuang712/pmo/internal/views"
 )
 
 // Item is an item in full: its row, its body and what stands around it.
@@ -81,6 +83,92 @@ func (e *Engine) Show(ref string) (*Item, error) {
 		return err
 	})
 	return it, err
+}
+
+// ShowRequest selects items to show in full, optionally at a git commit and with unbounded context.
+type ShowRequest struct {
+	Refs  []string
+	At    string
+	Whole bool
+}
+
+// ShowItems gives the items in full, with their facts and context, from the working store or a single git commit.
+func (e *Engine) ShowItems(q ShowRequest) ([]*Item, error) {
+	var items []*Item
+	if q.At == "" {
+		err := e.read(func(path string, x *index.Index) error {
+			var err error
+			items, err = e.showItems(x, q, factSource(path))
+			return err
+		})
+		return items, err
+	}
+	path, err := e.storePath()
+	if err != nil {
+		return nil, err
+	}
+	m, err := history.StoreAt(gitAt(path), path, q.At)
+	if err != nil {
+		return nil, gitFailure(path, err)
+	}
+	x, err := index.Build(m, e.p)
+	if err != nil {
+		return nil, err
+	}
+	defer x.Close()
+	return e.showItems(x, q, views.FactSource{})
+}
+
+func (e *Engine) showItems(x *index.Index, q ShowRequest, src views.FactSource) ([]*Item, error) {
+	items, err := e.gatherUniqueItems(x, q.Refs)
+	if err != nil {
+		return nil, err
+	}
+	if err := e.deriveShown(x, items, src); err != nil {
+		return nil, err
+	}
+	if err := e.attachContexts(x, items, q); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+func (e *Engine) gatherUniqueItems(x *index.Index, refs []string) ([]*Item, error) {
+	var items []*Item
+	seen := map[string]*Item{}
+	for _, ref := range refs {
+		id, byTitle, err := resolveOrTitle(x, ref)
+		if err != nil {
+			return nil, fail("%w", err)
+		}
+		it := seen[id]
+		if it == nil {
+			it, err = e.gatherShow(x, id)
+			if err != nil {
+				return nil, err
+			}
+			seen[id] = it
+			items = append(items, it)
+		}
+		if byTitle && it.ByTitle == "" {
+			it.ByTitle = strings.TrimSpace(ref)
+		}
+	}
+	return items, nil
+}
+
+func (e *Engine) attachContexts(x *index.Index, items []*Item, q ShowRequest) error {
+	for _, it := range items {
+		ctx, err := views.ContextOf(x, e.p, it.ID)
+		if err != nil {
+			return err
+		}
+		if !q.Whole {
+			ctx.Bound()
+		}
+		it.Context = &ctx
+	}
+	return nil
 }
 
 // resolveOrTitle resolves a reference as an ID, and else as the title of one item. A title that several items have is

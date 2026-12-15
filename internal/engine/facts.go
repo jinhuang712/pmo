@@ -152,21 +152,25 @@ var ParseAge = views.ParseAge
 // DeriveShown gives each item every derived fact that applies to it, as a list derives them, so that show and a list
 // that selects a fact never disagree.
 func (e *Engine) DeriveShown(items []*Item) error {
+	return e.read(func(path string, x *index.Index) error {
+		return e.deriveShown(x, items, factSource(path))
+	})
+}
+
+func (e *Engine) deriveShown(x *index.Index, items []*Item, src views.FactSource) error {
 	names := make([]string, len(views.FactDefs))
 	for i, d := range views.FactDefs {
 		names[i] = d.Name
 	}
-	return e.read(func(path string, x *index.Index) error {
-		rows := make([]index.Row, len(items))
-		for i, it := range items {
-			rows[i] = it.Row
-		}
-		if err := views.Derive(x, e.p, rows, names, factSource(path)); err != nil {
-			return err
-		}
-		for i, it := range items {
-			it.Facts = rows[i].Facts
-		}
-		return nil
-	})
+	rows := make([]index.Row, len(items))
+	for i, it := range items {
+		rows[i] = it.Row
+	}
+	if err := views.Derive(x, e.p, rows, names, src); err != nil {
+		return err
+	}
+	for i, it := range items {
+		it.Facts = rows[i].Facts
+	}
+	return nil
 }

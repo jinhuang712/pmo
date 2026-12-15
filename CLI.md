@@ -355,6 +355,8 @@ proof:    TestKeepContext
 
 With `body`, the body prints after an empty line, as in `show`.
 
+`--at <commit>` reads the store as that git commit left it, derives facts without live working-tree git times, and builds each item's context from that snapshot.
+
 A checkpoint that delivers something has a hint on stderr that names `pmo list --from <id> --follow owns --depth 1 --select owner_via`, which lists what it delivers and, after each delivered item, the work under it with what it comes through, with the status of each item and the module of an item from another module, both of which the lines of its links leave out.
 
 Attached files print their role in parentheses when set (`file (role)`), and `--json` includes `file_roles` when present. A link that holds values prints them after the title, as the store writes them. In a store of version 2 that is the `step` on a `delivers` or `covers` link, the `trigger` on a `leads-to` link, or the `result` of a `must-pass` link, and both ends of the link print it:

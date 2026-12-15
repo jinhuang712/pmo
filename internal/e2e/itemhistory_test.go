@@ -236,3 +236,27 @@ func TestHistoryAndDiffReadPackedStores(t *testing.T) {
 	)
 	wantExactly(t, p.pmoOK("diff", "HEAD~2", "HEAD"), "~ one  status idea → claimed")
 }
+
+func TestHistoryAndDiffShowWhereATasksetApplies(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.add("taskset", "Suite", "--on", "feature", "--scope", "internal")
+	p.commitAt(day(1))
+	p.pmoOK("set", "suite", "on=task,checkpoint", "scope=cmd,specs")
+	p.commitAt(day(2))
+	wantExactly(t, p.historyOf("suite"),
+		"1970-01-03  #  scope − internal",
+		"1970-01-03  #  scope + cmd, specs",
+		"1970-01-03  #  on − feature",
+		"1970-01-03  #  on + checkpoint, task",
+		"1970-01-02  #  added",
+	)
+	wantExactly(t, p.pmoOK("diff", "HEAD~", "HEAD"),
+		"~ suite  scope − internal",
+		"~ suite  scope + cmd",
+		"~ suite  scope + specs",
+		"~ suite  on − feature",
+		"~ suite  on + checkpoint",
+		"~ suite  on + task",
+	)
+}

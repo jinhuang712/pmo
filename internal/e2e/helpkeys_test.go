@@ -58,6 +58,7 @@ var keyCases = map[string][]keyCase{
 	"show": {
 		{args: []string{"show", "tt"}},
 		{args: []string{"show", "tt", "t2"}},
+		{args: []string{"show", "tt", "--at", "HEAD"}},
 	},
 	"list": {
 		{args: []string{"list"}},

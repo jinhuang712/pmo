@@ -23,8 +23,12 @@ const (
 	FieldPlan   = history.FieldPlan
 )
 
-// FieldTag is the field of a change that puts a tag on an item, or takes one off.
-const FieldTag = history.FieldTag
+// The list fields of a change that adds or removes a tag, scope or standing kind.
+const (
+	FieldTag   = history.FieldTag
+	FieldScope = history.FieldScope
+	FieldOn    = history.FieldOn
+)
 
 // HistoryLine is one change of an item, as `pmo history` prints it.
 type HistoryLine struct {

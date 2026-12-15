@@ -35,7 +35,9 @@ func newEvidence(p *preset.Preset, rows []index.Row, links []index.LinkRow, r *r
 			e.watched[l.Src] = append(e.watched[l.Src], l.Dst)
 		}
 	}
-	ps.prefetch(rows)
+	if ps != nil {
+		ps.prefetch(rows)
+	}
 	return e
 }
 
@@ -46,7 +48,7 @@ func (e *evidence) of(row index.Row) []string {
 	for _, g := range e.r.gates(row.ID, AllGates) {
 		out = append(out, g.ID)
 	}
-	if proofCovers(row.Proof, e.ps) {
+	if e.ps != nil && proofCovers(row.Proof, e.ps) {
 		out = append(out, EvidenceProof)
 	}
 	return uniq(out)

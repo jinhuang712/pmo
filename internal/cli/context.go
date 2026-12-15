@@ -7,21 +7,9 @@ import (
 	"github.com/jinhuang712/pmo/internal/engine"
 )
 
-// readContexts reads the context of each item that show prints, every part whole when whole is set.
-func (c *call) readContexts(items []*engine.Item, o cutOptions) error {
-	for _, it := range items {
-		ctx, err := c.engine().Context(engine.ContextRequest{Ref: it.ID, Whole: o.whole})
-		if err != nil {
-			return err
-		}
-		it.Context = &ctx
-	}
-	return nil
-}
-
 // printContext prints the context of an item: each part under its heading, "none" for a part with nothing, and what
 // the parts left out with the command that prints them whole.
-func (c *call) printContext(id string, x *engine.ItemContext) {
+func (c *call) printContext(id string, x *engine.ItemContext, at string) {
 	c.printf("context:\n")
 	c.part("work", len(x.Work), func() { c.work(x.Work) }, map[bool]string{true: "no checkpoint delivers it or an item above it"}[x.Unplanned])
 	c.part("decisions", len(x.Decisions), func() { c.guides(x.Decisions, "shapes ") }, "")
@@ -39,7 +27,11 @@ func (c *call) printContext(id string, x *engine.ItemContext) {
 		for _, o := range x.Omitted {
 			left = append(left, fmt.Sprintf("%d %s", o.Count, o.Part))
 		}
-		c.printf("  left out: %s; pmo show %s --whole prints every part\n", strings.Join(left, ", "), c.named(id))
+		show := "pmo show " + c.named(id)
+		if at != "" {
+			show += " --at " + quoteWord(at)
+		}
+		c.printf("  left out: %s; %s --whole prints every part\n", strings.Join(left, ", "), show)
 	}
 }
 

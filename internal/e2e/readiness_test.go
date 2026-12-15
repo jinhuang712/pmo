@@ -204,6 +204,47 @@ add feature "Claimed noted" --id claimed-noted --status claimed
 	}
 }
 
+func TestVerifiedProofOnHoldAndAfterResuming(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	for _, tc := range []struct {
+		id, next, newProof, wantProof string
+		hold                          bool
+	}{
+		{id: "direct", next: "building"},
+		{id: "resume", next: "building", hold: true},
+		{id: "run-again", next: "building", newProof: "Second run", wantProof: "Second run", hold: true},
+		{id: "return", next: "verified", wantProof: "First run", hold: true},
+	} {
+		p.add("feature", tc.id, "--id", tc.id, "--status", "verified", "--proof", "First run")
+		if tc.hold {
+			p.pmoOK("set", tc.id, "status=on-hold")
+			if got := p.pmoOK("show", tc.id, "--json", "--select", "status,from,proof"); !strings.Contains(got, `"from":"verified"`) || !strings.Contains(got, `"proof":"First run"`) {
+				t.Errorf("%s on hold: %s", tc.id, got)
+			}
+		}
+		args := []string{"set", tc.id, "status=" + tc.next}
+		if tc.newProof != "" {
+			args = append(args, "proof="+tc.newProof)
+		}
+		r := p.pmo(args...)
+		if r.code != 0 || strings.Contains(r.err, "reopened verified item") != (tc.next == "building") {
+			t.Fatalf("%s: %+v", tc.id, r)
+		}
+		var shown map[string]string
+		got := p.pmoOK("show", tc.id, "--json", "--select", "status,from,proof")
+		if err := json.Unmarshal([]byte(got), &shown); err != nil {
+			t.Fatal(err)
+		}
+		if shown["status"] != tc.next || shown["from"] != "" || shown["proof"] != tc.wantProof {
+			t.Errorf("%s: %s", tc.id, got)
+		}
+	}
+	if r := p.pmo("check", "resume"); r.code != 4 || !strings.Contains(r.out, "no proof yet") {
+		t.Errorf("reopened work needs new proof: %+v", r)
+	}
+}
+
 func TestReopenNoteReachesTheListOfNotesAndShow(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)

@@ -126,27 +126,63 @@ func StoreAt(git Git, path, ref string) (*store.Model, error) {
 	if _, err := git("rev-parse", "--is-inside-work-tree").Output(); err != nil {
 		return nil, ErrNoGit
 	}
-	if err := git("rev-parse", "--verify", "--quiet", ref+"^{commit}").Run(); err != nil {
+	commit, err := git("rev-parse", "--verify", "--quiet", "--end-of-options", ref+"^{commit}").Output()
+	if err != nil {
 		return nil, &UnknownRef{ref}
 	}
+	sha := strings.TrimSpace(string(commit))
 	prefix, err := git("rev-parse", "--show-prefix").Output()
 	if err != nil {
 		return nil, err
 	}
-	file := strings.TrimSpace(string(prefix)) + filepath.Base(path)
-	listed, err := git("ls-tree", "--name-only", ref, "--", ":/"+file).Output()
+	file := strings.TrimSuffix(string(prefix), "\n") + filepath.Base(path)
+	listed, err := git("ls-tree", "--name-only", sha, "--", ":(top,literal)"+file).Output()
 	if err != nil {
 		return nil, err
 	}
 	if len(listed) == 0 {
 		return store.New(), nil
 	}
-	data, err := git("cat-file", "blob", ref+":"+file).Output()
+	data, err := git("cat-file", "blob", sha+":"+file).Output()
 	if err != nil {
 		return nil, err
 	}
-	m, _, err := parse(data, nil, nil)
-	return m, err
+	return store.Parse(data)
+}
+
+// StoresAt reads the stores at the commits named, skipping commits with no readable store.
+// It gives nil when git cannot answer.
+func StoresAt(git Git, path string, commits []string) map[string]*store.Model {
+	p, err := find(git, filepath.Base(path))
+	if err != nil {
+		return nil
+	}
+	var versions []version
+	seen := map[string]bool{}
+	for _, commit := range commits {
+		if commit == "" || strings.ContainsAny(commit, ":\r\n") || seen[commit] {
+			continue
+		}
+		seen[commit] = true
+		versions = append(versions, version{blob: commit + ":" + p.store})
+	}
+	existing, err := sizedBlobs(p.git, versions)
+	if err != nil {
+		return nil
+	}
+	stores := make(map[string]*store.Model, len(existing))
+	if len(existing) == 0 {
+		return stores
+	}
+	if err := readAll(p.git, existing, func(v version, data []byte) {
+		if m, _, err := parse(data, nil, nil); err == nil {
+			commit, _, _ := strings.Cut(v.blob, ":")
+			stores[commit] = m
+		}
+	}); err != nil {
+		return nil
+	}
+	return stores
 }
 
 // UnknownRef is the failure of a ref that git does not know.

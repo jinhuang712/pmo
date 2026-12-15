@@ -63,7 +63,7 @@ func foldsInto(last, l engine.HistoryLine) bool {
 	switch l.Field {
 	case engine.FieldLink:
 		return linkType(last) == linkType(l)
-	case engine.FieldPlan, engine.FieldTag:
+	case engine.FieldPlan, engine.FieldTag, engine.FieldScope, engine.FieldOn:
 		return true
 	}
 	return false

@@ -44,7 +44,7 @@ func (s *session) applySet(m *store.Model, x *index.Index, sp Set) (string, erro
 			return "", err
 		}
 	}
-	followStatus(e.p, it, was)
+	followStatus(e.p, it, was, sp.Fields)
 	followValue(it, was, sp.Fields)
 	if m.Version >= store.FormatVersion {
 		snapshotMustPassEvals(e.p, m, x, it, was)
@@ -60,11 +60,15 @@ func (s *session) applySet(m *store.Model, x *index.Index, sp Set) (string, erro
 
 func (s *session) recordSetHintMeta(it *store.Item, was store.Item) {
 	p := s.e.p
-	if sentBack(p, was.Status, it.Status) {
+	prev := was.Status
+	if p.IsSide(prev) && was.From != "" {
+		prev = was.From
+	}
+	if sentBack(p, prev, it.Status) {
 		if s.applied.Reopened == nil {
 			s.applied.Reopened = map[string]string{}
 		}
-		s.applied.Reopened[it.ID] = was.Status
+		s.applied.Reopened[it.ID] = prev
 	}
 	if it.Status == "claimed" || it.Status == p.DoneStatus {
 		if s.checkGates == nil {
@@ -219,29 +223,30 @@ func (s *session) collectReadyCheckpointGates(gf *views.GateFinder) {
 
 // followStatus keeps the fields that depend on the status in step with it. An item that goes beside the main line keeps
 // the stage it left, and one that comes back drops it. Work that is taken up again is no longer proven, so its old proof goes.
-func followStatus(p *preset.Preset, it *store.Item, was store.Item) {
+func followStatus(p *preset.Preset, it *store.Item, was store.Item, assigns []Field) {
 	switch {
 	case !p.IsSide(it.Status):
 		it.From = ""
 	case it.From == "" && !p.IsSide(was.Status):
 		it.From = was.Status
 	}
-	reopened := was.Status == p.DoneStatus && it.Status != p.DoneStatus && !p.IsSide(it.Status)
-	if reopened && it.Proof == was.Proof {
+	reopened := wasVerified(p, was) && it.Status != p.DoneStatus && !p.IsSide(it.Status)
+	if reopened && !fieldGiven(assigns, "proof") {
 		it.Proof = ""
 	}
+}
+
+func fieldGiven(assigns []Field, name string) bool {
+	return slices.ContainsFunc(assigns, func(a Field) bool { return a.Name == name })
 }
 
 // followValue drops what a new value or a new target leaves behind. The old result judged the old value against the old target,
 // and the old proof names the run that gave the old value, so each goes unless the same command gives it anew.
 func followValue(it *store.Item, was store.Item, assigns []Field) {
-	given := func(field string) bool {
-		return slices.ContainsFunc(assigns, func(a Field) bool { return a.Name == field })
-	}
-	if (it.Value != was.Value || it.Target != was.Target) && !given("result") {
+	if (it.Value != was.Value || it.Target != was.Target) && !fieldGiven(assigns, "result") {
 		it.Result = ""
 	}
-	if it.Value != was.Value && !given("proof") {
+	if it.Value != was.Value && !fieldGiven(assigns, "proof") {
 		it.Proof = ""
 	}
 }

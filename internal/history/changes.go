@@ -13,6 +13,8 @@ const (
 	FieldID     = "id"     // the item was renamed
 	FieldParent = "parent" // the item moved under another, or to the top
 	FieldTag    = "tag"    // a tag was added (To) or taken off (From)
+	FieldScope  = "scope"  // a scope was added (To) or taken off (From)
+	FieldOn     = "on"     // a standing taskset gained (To) or lost (From) a kind
 	FieldLink   = "link"   // a link was added (To) or removed (From), as "<type> <other-id>"
 	FieldPlan   = "plan"   // a checkpoint came to deliver the item (To) or no longer does (From)
 )
@@ -57,7 +59,7 @@ func (c Change) Words() string {
 func (c Change) listWords() string {
 	added := c.To != ""
 	switch c.Field {
-	case FieldTag, FieldLink:
+	case FieldTag, FieldLink, FieldScope, FieldOn:
 		if added {
 			return c.Field + " + " + c.To
 		}
@@ -217,6 +219,8 @@ func (p *Pair) fields(a, b *store.Item) []Change {
 	add("proof", a.Proof, b.Proof)
 	add("note", a.Note, b.Note)
 	out = append(out, setChanges(b.ID, FieldTag, a.Tags, b.Tags)...)
+	out = append(out, setChanges(b.ID, FieldScope, a.Scopes, b.Scopes)...)
+	out = append(out, setChanges(b.ID, FieldOn, a.On, b.On)...)
 	return append(out, setChanges(b.ID, FieldLink, p.links(a, p.newID), p.links(b, nil))...)
 }
 

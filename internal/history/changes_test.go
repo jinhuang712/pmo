@@ -69,6 +69,15 @@ func TestEveryChangeHasItsWords(t *testing.T) {
 	}
 }
 
+func TestAPairSaysWhereATasksetApplies(t *testing.T) {
+	a := modelOf(t, "pmo 1\n\n== suite\nkind: taskset\n\nscope: old\nscope: shared\non: feature\non: task\n")
+	b := modelOf(t, "pmo 1\n\n== suite\nkind: taskset\n\nscope: new\nscope: shared\non: checkpoint\non: task\n")
+	want := "scope − old; scope + new; on − feature; on + checkpoint"
+	if got := wordsOf(NewPair(a, b, "delivers").Item("suite")); got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
 // An item that comes with its links has them in its history, after its being added, as a link made later would be.
 func TestAnItemAddedWithLinksHasThemInItsHistory(t *testing.T) {
 	a := modelOf(t, "pmo 2\n\n== cp\nkind: checkpoint\n\n== two\nkind: feature\n")

@@ -13,8 +13,10 @@ import (
 
 func (c *call) show() error {
 	var o cutOptions
+	var at string
 	c.flags()
 	c.cutFlags(&o.whole, &o.page)
+	c.fs.StringVar(&at, "at", "", "show the item as this git commit left it")
 	pos, err := c.parse()
 	if err != nil {
 		return err
@@ -22,20 +24,21 @@ func (c *call) show() error {
 	if err := c.need(pos, 1, -1, "<id>..."); err != nil {
 		return err
 	}
-	items, err := c.showAll(pos)
+	items, err := c.engine().ShowItems(engine.ShowRequest{Refs: pos, At: at, Whole: o.whole})
 	if err != nil {
 		return err
 	}
-	if err := c.engine().DeriveShown(items); err != nil {
+	for _, it := range items {
+		if it.ByTitle != "" && !c.refs.Hides() {
+			_, _ = fmt.Fprintf(c.env.Stderr, "pmo: note: %q is the title of %s; its ID names it for certain\n", it.ByTitle, c.named(it.ID))
+		}
+	}
+	if err := c.writeShown(items, at, o); err != nil {
 		return err
 	}
-	if err := c.readContexts(items, o); err != nil {
-		return err
+	if at == "" {
+		c.emitDeliversHint(items)
 	}
-	if err := c.writeShown(items, o); err != nil {
-		return err
-	}
-	c.emitDeliversHint(items)
 	return nil
 }
 
@@ -55,7 +58,7 @@ func (c *call) emitDeliversHint(items []*engine.Item) {
 
 // writeShown prints the items: one object or an array of them as JSON, or each in full as text. With --select the
 // text keeps the first line of each item, which names it, and the lines of the keys named.
-func (c *call) writeShown(items []*engine.Item, o cutOptions) error {
+func (c *call) writeShown(items []*engine.Item, at string, o cutOptions) error {
 	if c.json {
 		if len(items) == 1 {
 			return c.printJSON(items[0])
@@ -75,7 +78,7 @@ func (c *call) writeShown(items []*engine.Item, o cutOptions) error {
 			if i > 0 {
 				c.printf("\n")
 			}
-			c.printShow(it, keep)
+			c.printShow(it, keep, at)
 		}
 	})
 }
@@ -88,28 +91,7 @@ func (s keySet) has(keys ...string) bool {
 	return s == nil || slices.ContainsFunc(keys, func(k string) bool { return slices.Contains(s, k) })
 }
 
-// showAll reads every item before anything is printed, so that one ID that fails prints nothing.
-// An item that two of the IDs name is read once, where it first stands.
-func (c *call) showAll(ids []string) ([]*engine.Item, error) {
-	var items []*engine.Item
-	seen := map[string]bool{}
-	for _, id := range ids {
-		it, err := c.engine().Show(id)
-		if err != nil {
-			return nil, err
-		}
-		if it.ByTitle != "" && !c.refs.Hides() {
-			_, _ = fmt.Fprintf(c.env.Stderr, "pmo: note: %q is the title of %s; its ID names it for certain\n", it.ByTitle, c.named(it.ID))
-		}
-		if !seen[it.ID] {
-			seen[it.ID] = true
-			items = append(items, it)
-		}
-	}
-	return items, nil
-}
-
-func (c *call) printShow(it *engine.Item, keep keySet) {
+func (c *call) printShow(it *engine.Item, keep keySet, at string) {
 	c.printf("%s\n", engine.Cols(c.ref(it.ID), c.num(it.Number), it.Kind))
 	c.printFields(it, keep)
 	c.printFacts(it, keep)
@@ -122,7 +104,7 @@ func (c *call) printShow(it *engine.Item, keep keySet) {
 	}
 	c.printRelations(it, keep)
 	if it.Context != nil && keep.has("context") {
-		c.printContext(it.ID, it.Context)
+		c.printContext(it.ID, it.Context, at)
 	}
 	if it.Body != "" && keep.has("body") {
 		c.printf("\n%s\n", c.body(it.Body))

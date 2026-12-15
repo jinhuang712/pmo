@@ -47,12 +47,32 @@ func (c *call) printJSONKnown(v any, known []string) error {
 // printJSONNested writes one JSON value as printJSONKnown does, and cuts the objects under the key nest the same way,
 // at every depth, such as the children of a tree.
 func (c *call) printJSONNested(v any, known []string, nest string) error {
+	return c.printJSONFields(v, c.selected, known, nest)
+}
+
+// printRowsJSON writes rows of a list or a tree as printJSONNested does, and keeps the ID of each row beside the keys
+// that --select names, since a row is known by its ID.
+func (c *call) printRowsJSON(v any, known []string, nest string) error {
+	return c.printJSONFields(v, rowFields(c.selected), known, nest)
+}
+
+// rowFields gives the keys that --select names for a row, with its ID first when they leave it out.
+func rowFields(selected []string) []string {
+	if slices.Contains(selected, "id") {
+		return selected
+	}
+	return append([]string{"id"}, selected...)
+}
+
+// printJSONFields writes one JSON value, cut down to fields when --select is given, and the objects under the key
+// nest the same way at every depth.
+func (c *call) printJSONFields(v any, fields, known []string, nest string) error {
 	out, err := json.Marshal(v)
 	if err != nil {
 		return err
 	}
 	if c.selectSet {
-		if out, err = selectNested(out, c.selected, known, nest); err != nil {
+		if out, err = selectNested(out, fields, known, nest); err != nil {
 			return err
 		}
 	}

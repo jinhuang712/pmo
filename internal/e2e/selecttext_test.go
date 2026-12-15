@@ -79,3 +79,33 @@ add task "Bare" --id bare --in parent
 		t.Errorf("tree without body in the select gives bodies")
 	}
 }
+
+// A row in JSON keeps its ID beside the keys that --select names, since a row is known by its ID: on list, on tree
+// at every depth and on the items of groups. A count, and show, keep only what is named.
+func TestARowInJSONKeepsItsIDBesideTheSelectedKeys(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add feature "Parent" --id parent
+add task "Child" --id child --in parent
+`, "batch")
+	if got := p.pmoOK("list", "--json", "--select", "status"); got != `[{"id":"parent","status":"idea"},{"id":"child","status":"idea"}]`+"\n" {
+		t.Errorf("list:\n%s", got)
+	}
+	if got := p.pmoOK("list", "--json", "--select", "status,id"); got != `[{"status":"idea","id":"parent"},{"status":"idea","id":"child"}]`+"\n" {
+		t.Errorf("list that names the ID:\n%s", got)
+	}
+	if got := p.pmoOK("tree", "--json", "--select", "status,children"); got != `[{"id":"parent","status":"idea","children":[{"id":"child","status":"idea","children":[]}]}]`+"\n" {
+		t.Errorf("tree:\n%s", got)
+	}
+	want := `{"by":["status"],"groups":[{"value":"idea","count":2,"items":[{"id":"parent","kind":"feature"},{"id":"child","kind":"task"}]}]}` + "\n"
+	if got := p.pmoOK("list", "--by", "status", "--json", "--select", "kind"); got != want {
+		t.Errorf("groups:\n%s\nwant:\n%s", got, want)
+	}
+	if got := p.pmoOK("list", "--count", "--json", "--select", "count"); got != `{"count":2}`+"\n" {
+		t.Errorf("count:\n%s", got)
+	}
+	if got := p.pmoOK("show", "parent", "--json", "--select", "status"); got != `{"status":"idea"}`+"\n" {
+		t.Errorf("show:\n%s", got)
+	}
+}

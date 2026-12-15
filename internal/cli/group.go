@@ -129,8 +129,8 @@ func (c *call) writeGroupedJSON(rows []engine.Row, keys []engine.RowKey, groups 
 	return c.writeJSONBytes(raw)
 }
 
-// selectedRows writes each row as JSON, cut to the keys that --select names. The keys of the grouping itself always
-// stay, and naming them leaves the rows whole.
+// selectedRows writes each row as JSON, cut to its ID and the keys that --select names. The keys of the grouping
+// itself always stay, and naming them leaves the rows whole.
 func (c *call) selectedRows(rows []engine.Row) ([]json.RawMessage, error) {
 	raw, err := json.Marshal(nonNil(rows))
 	if err != nil {
@@ -139,7 +139,7 @@ func (c *call) selectedRows(rows []engine.Row) ([]json.RawMessage, error) {
 	grouping := jsonKeys(reflect.TypeFor[groupedJSON]())
 	fields := slices.DeleteFunc(slices.Clone(c.selected), func(k string) bool { return slices.Contains(grouping, k) })
 	if len(fields) > 0 {
-		if raw, err = selectKeys(raw, fields, jsonKeys(reflect.TypeFor[engine.Row]())); err != nil {
+		if raw, err = selectKeys(raw, rowFields(fields), jsonKeys(reflect.TypeFor[engine.Row]())); err != nil {
 			return nil, err
 		}
 	}

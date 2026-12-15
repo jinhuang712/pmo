@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"reflect"
 	"slices"
 	"strings"
 
@@ -169,10 +170,7 @@ func (c *call) writeList(rows []engine.Row, mode granularity, num func(engine.Ro
 			}
 			return nil
 		}
-		if err := c.printJSON(rows); err != nil {
-			return err
-		}
-		return nil
+		return c.printRowsJSON(rows, jsonKeys(reflect.TypeOf(rows)), "")
 	}
 	if mode == granCount {
 		c.printf("%d\n", len(rows))

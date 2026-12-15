@@ -122,3 +122,46 @@ set export status=verified "proof=round-trip run"
 		}
 	}
 }
+
+// The cards and the flags of the queries say what they do: owns and its inverse lead to one card, the command that
+// the card of unplanned names lists the screens and the groups of features, and the flags --evidence and --missing
+// say the words and the items they keep.
+func TestTheHelpOfTheQueriesSaysWhatTheyDo(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint Ship --id ship
+add feature Group --id grp
+add feature Leaf --id leaf --in grp
+add screen Main --id main
+add task Work --id work
+add milestone Mile --id mile
+`, "batch")
+	for _, word := range []string{"owns", "owned-by"} {
+		card := p.pmoOK("help", "terms", word)
+		for _, want := range []string{"owns  (derived:", "the fact owner is this relation read one step", "pmo list --from <id> --follow owned-by"} {
+			if !strings.Contains(card, want) {
+				t.Errorf("help terms %s lacks %q:\n%s", word, want, card)
+			}
+		}
+	}
+	if card := p.pmoOK("help", "terms", "unplanned"); !strings.Contains(card, "pmo list screen feature --open --schedulable false --owner :none lists those") {
+		t.Errorf("the card of unplanned:\n%s", card)
+	}
+	const want = "grp  1  idea  -  feature  Group\nmain  1  idea  -  screen  Main\n"
+	if got := p.pmoOK("list", "screen", "feature", "--open", "--schedulable", "false", "--owner", ":none"); got != want {
+		t.Errorf("the screens and groups of features that no checkpoint delivers:\n%s", got)
+	}
+	if all := p.pmoOK("list", "--open", "--schedulable", "false", "--owner", ":none", "--select", "kind"); !strings.Contains(all, "kind=checkpoint") || !strings.Contains(all, "kind=milestone") {
+		t.Errorf("the same list of every kind gives the stops too:\n%s", all)
+	}
+	if card := p.pmoOK("help", "terms", "screen"); !strings.Contains(card, "the walk along owns lists a screen under delivered work") || strings.Contains(card, "the lists say what they leave out") {
+		t.Errorf("the card of screen:\n%s", card)
+	}
+	help := p.pmoOK("list", "--help")
+	for _, want := range []string{"takes an ID, proof, :none for none or :any for any", "keep the open work items that lack this field"} {
+		if !strings.Contains(help, want) {
+			t.Errorf("list --help lacks %q", want)
+		}
+	}
+}

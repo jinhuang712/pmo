@@ -156,7 +156,7 @@ func (c *call) fieldFilterFlags() func(f *engine.FieldFilter) ([]engine.KeyFilte
 	c.fs.Var(&priorities, "priority", "keep items with this priority")
 	c.fs.Var(&classes, "class", "keep items that count as this class: their own, or else the default of their kind")
 	c.fs.Var(&efforts, "effort", "keep items with this effort")
-	c.fs.Var(&missing, "missing", "keep items that lack this field: priority, class, effort, tags or proof")
+	c.fs.Var(&missing, "missing", "keep the open work items that lack this field: priority, class, effort or tags; proof keeps the verified items of the board kinds that have none")
 	fields := c.fieldFlags()
 	return func(f *engine.FieldFilter) ([]engine.KeyFilter, error) {
 		var open bool

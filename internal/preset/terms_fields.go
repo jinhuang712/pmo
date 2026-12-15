@@ -218,7 +218,7 @@ var derivedTerms = []Term{
 	{
 		Name: "unplanned", Group: "derived", Fact: Derived, Source: "the delivers links of every checkpoint",
 		Means:    "work that no checkpoint delivers, directly or through the item it sits under",
-		Not:      "on hold, a status someone chose; unplanned is where an item stands, worked out each time; a screen or a group of features, which is no work of its own: pmo list --open --schedulable false --owner :none lists those",
+		Not:      "on hold, a status someone chose; unplanned is where an item stands, worked out each time; a screen or a group of features, which is no work of its own: pmo list screen feature --open --schedulable false --owner :none lists those, where the same list of every kind gives the open checkpoints, milestones and releases too",
 		Commands: []string{"pmo list --open --schedulable true --owner :none", "pmo plan <id> --in <checkpoint>"},
 		Stored:   "nothing: pmo reads it from the delivers links",
 	},
@@ -277,6 +277,13 @@ var derivedTerms = []Term{
 		Not:      "the parent, which may be no delivered item; it does not apply to an item that no checkpoint owns",
 		Commands: []string{"pmo list --owner <checkpoint> --select owner_via", "pmo list --owner-via :any"},
 		Stored:   "nothing: a filter or --select of list asks for it, and JSON gives it under its name",
+	},
+	{
+		Name: "owns", Group: "derived", Fact: Derived, Source: "the parents, and the delivers links of every checkpoint",
+		Means:    "the relation that a walk follows from a checkpoint to what it owns, and back with owned-by: from a checkpoint, each item it delivers in the order of its work, and at once after it the items under that item in tree order; from an item, the checkpoints that own it",
+		Not:      "delivers, which leads to the items a checkpoint delivers itself and nothing under them; nor the parent, which is where an item sits; the fact owner is this relation read one step, owned-by without the walk",
+		Commands: []string{"pmo list --from <checkpoint> --follow owns --depth 1 --select owner_via", "pmo list --from <id> --follow owned-by", "pmo tree --from <checkpoint> --follow owns", "pmo list --owner <checkpoint>"},
+		Stored:   "nothing: a walk reads it from the parents and the delivers links, each time",
 	},
 	{
 		Name: "schedulable", Group: "derived", Fact: Derived, Source: "the kinds of the preset, and the parents",

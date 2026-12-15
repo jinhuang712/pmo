@@ -141,7 +141,7 @@ Three views, each apart from the others, show how a store runs from day to day:
 
 - **Main line**: `idea` → `agreed` → `specced` (by a person) → `building` → `claimed` (by an agent) → the gate of **`proof`, `eval` and `taskset`** → `verified`.
 - **Side states**: `on-hold`; `halted`, which must have a `blocks` link; `not-planned`, which keeps its reason so that a fresh agent never proposes it again; and `archived`.
-- **Breaker signals**: a `halted` item with no open blocker, a broken `scope` path and a `missed` eval come first in `summary` and in the lists it names. A `verified` item or checkpoint also shows any `must-pass` or standing `taskset` it has not passed.
+- **Breaker signals**: a `halted` item and a `missed` eval come first in the attention line of `summary` and in the lists it names, and `pmo check` reminds of a `halted` item with no open blocker and of a broken `scope` path. A `verified` item or checkpoint also shows any `must-pass` or standing `taskset` it has not passed.
 - **The phase of a checkpoint**: `planning` → `implementation` → `testing` → `delivery` → `delivered`. It is computed from the work and never reported by hand.
 
 <a id="philosophy-loops"></a>

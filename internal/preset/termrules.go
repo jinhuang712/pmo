@@ -35,6 +35,8 @@ func (p *Preset) valueOf(word string) string {
 		return "result"
 	case slices.Contains(p.FileRoles, word):
 		return "file"
+	case word == "owned-by":
+		return "owns"
 	case slices.ContainsFunc(p.LinkTypes, func(l LinkType) bool { return l.Name == word || l.Inverse == word }):
 		return "link"
 	}

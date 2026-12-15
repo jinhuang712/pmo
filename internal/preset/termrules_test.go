@@ -60,3 +60,11 @@ func TestTheRulesComeFromThePreset(t *testing.T) {
 		t.Errorf("note keeps no rule: %q", got)
 	}
 }
+
+// The relation owned-by, which has no link type, leads to the card of owns, as the inverse of a link leads to its link.
+func TestTheInverseOfOwnsLeadsToItsTerm(t *testing.T) {
+	got, of, ok := preset.V1.TermOf("owned-by")
+	if !ok || got.Name != "owns" || of != "owns" {
+		t.Errorf("owned-by: term %q of %q, found %v", got.Name, of, ok)
+	}
+}

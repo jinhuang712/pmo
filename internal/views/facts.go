@@ -35,7 +35,12 @@ const (
 )
 
 // Values says what a filter of the fact takes.
-func (d FactDef) Values() string { return factKey(d).Takes(nil) }
+func (d FactDef) Values() string {
+	if d.Type == FactIDs && len(d.Words) > 0 {
+		return "an ID, " + strings.Join(d.Words, ", ") + ", " + FactNone + " for none or " + FactAny + " for any"
+	}
+	return factKey(d).Takes(nil)
+}
 
 // value gives the value of the fact from the facts of an item, as text, and false when it does not apply.
 func (d FactDef) value(f *index.Facts) (string, bool) {

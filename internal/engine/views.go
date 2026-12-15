@@ -143,7 +143,9 @@ type summaryList struct {
 func nameAttention(sc *views.Scope, cmd string) { sc.AttentionLists = append(sc.AttentionLists, cmd) }
 
 // summaryLists are the lists of the attention line, in its order, then the list of the unplanned and that of the
-// uncovered.
+// uncovered. The stops, halted and claimed, need a person whatever the kind of the item, a checkpoint or a group of
+// features too, while the work that is building is schedulable work alone, since a group or a checkpoint builds
+// through its work.
 func (e *Engine) summaryLists() []summaryList {
 	schedulable := KeyFilter{Name: "schedulable", Want: []string{"true"}}
 	var evals []string
@@ -155,8 +157,13 @@ func (e *Engine) summaryLists() []summaryList {
 	missed := e.p.Results[1:]
 	return []summaryList{
 		{
-			"--status halted,building,claimed --schedulable true --by status --sort stage_since,priority --select stage_since,note",
-			ListRequest{Statuses: []string{stageHalted, stageStarted, stageClaimed}, Facts: []KeyFilter{schedulable}},
+			"--status halted,claimed --by status --sort stage_since,priority --select stage_since,note",
+			ListRequest{Statuses: []string{stageHalted, stageClaimed}},
+			countStages, nameAttention,
+		},
+		{
+			"--status building --schedulable true --sort stage_since,priority --select stage_since,note",
+			ListRequest{Statuses: []string{stageStarted}, Facts: []KeyFilter{schedulable}},
 			countStages, nameAttention,
 		},
 		{
@@ -224,7 +231,7 @@ func attention(sc *views.Scope) *views.AttentionSummary {
 	return sc.Attention
 }
 
-// countStages counts the work at each stage of the stage list.
+// countStages counts the items at each stage of a list of stops or of building work.
 func countStages(sc *views.Scope, rows []Row) {
 	a := attention(sc)
 	for _, r := range rows {

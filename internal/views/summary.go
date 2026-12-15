@@ -65,7 +65,8 @@ var wholeProjectKeys = []string{"attention", "unplanned", "uncovered"}
 // Whole says that the attention, unplanned and uncovered lines of the scope count the whole project.
 func (sc Scope) Whole() bool { return len(sc.WholeProject) > 0 }
 
-// AttentionSummary counts the schedulable work that is halted, building or claimed, the evals that missed, and the items that carry a note, as the lists that the attention line names keep them.
+// AttentionSummary counts the items of any kind that are halted or claimed, the schedulable work that is building,
+// the evals that missed, and the items that carry a note, as the lists that the attention line names keep them.
 type AttentionSummary struct {
 	Halted      int `json:"halted,omitempty"`
 	MissedEvals int `json:"missed_evals,omitempty"`

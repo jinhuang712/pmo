@@ -9,9 +9,11 @@ import (
 	"time"
 )
 
-// The commands that the attention line of the summary names, one for each part that is not zero.
+// The commands that the attention line of the summary names, one for each part that is not zero: the stops, halted
+// and claimed, of any kind, and the schedulable work that is building.
 const (
-	stageList = "pmo list --status halted,building,claimed --schedulable true --by status --sort stage_since,priority --select stage_since,note"
+	stopList  = "pmo list --status halted,claimed --by status --sort stage_since,priority --select stage_since,note"
+	buildList = "pmo list --status building --schedulable true --sort stage_since,priority --select stage_since,note"
 	evalList  = "pmo list eval --result missed"
 	noteList  = "pmo list --note :any --sort priority --select note"
 )
@@ -69,19 +71,20 @@ func runLine(t *testing.T, p *project, line string) result {
 
 // TestTheAttentionLineNamesTheListsOfWhatItCounts pins the counts of the attention line and the one line of commands
 // that it names, with only the parts that are not zero: the line of the project for the whole project, and the line of
-// a module with --in. A halted checkpoint is no schedulable work, and a note on a closed item counts.
+// a module with --in. A halted checkpoint needs a person as halted work does, and a note on a closed item counts.
 func TestTheAttentionLineNamesTheListsOfWhatItCounts(t *testing.T) {
 	t.Parallel()
 	p := setupAttentionProject(t)
 	sum := p.pmoOK("summary")
 	wantAll(t, sum,
-		"  attention in the whole project: 1 halted, 1 missed eval, 1 claimed, 4 noted (run "+stageList+" && "+evalList+" && "+noteList+")\n",
-		"  attention: 1 claimed, 2 noted (run "+stageList+" --in core && "+noteList+" --in core)\n")
+		"  attention in the whole project: 2 halted, 1 missed eval, 1 claimed, 4 noted (run "+stopList+" && "+evalList+" && "+noteList+")\n",
+		"  attention: 1 claimed, 2 noted (run "+stopList+" --in core && "+noteList+" --in core)\n")
 	today := time.Now().Format(time.DateOnly)
 	stages := "status: claimed (1)\n" +
 		"  ready-feat  2  claimed  -  feature  Ready feature  stage_since=" + today + "  note=benchmark looks good\n" +
-		"status: halted (1)\n" +
-		"  halted-one  3  halted  -  feature  Halted one  stage_since=" + today + "  note=-\n"
+		"status: halted (2)\n" +
+		"  halted-one  3  halted  -  feature  Halted one  stage_since=" + today + "  note=-\n" +
+		"  stalled  1  halted  -  checkpoint  Stalled  stage_since=" + today + "  note=-\n"
 	notes := "pick-cache  1  idea  P0  issue  Pick cache policy  note=need owner verdict\n" +
 		"review-wording  1  idea  P1  task  Review wording  note=check CN copy\n" +
 		"ready-feat  2  claimed  -  feature  Ready feature  note=benchmark looks good\n" +
@@ -106,8 +109,8 @@ var (
 )
 
 // wantCountsAreTheRowsOfTheirLists runs, for every attention and unplanned line of a summary, each command the line
-// names, as printed, and wants as many rows as the line counts for it: the stage list the halted, building and
-// claimed, the evals the missed, the notes the noted, and the unplanned list the open.
+// names, as printed, and wants as many rows as the line counts for it: the list of stops the halted and claimed, the
+// list of building work the building, the evals the missed, the notes the noted, and the unplanned list the open.
 func wantCountsAreTheRowsOfTheirLists(t *testing.T, p *project, summary string) {
 	t.Helper()
 	for _, m := range countLine.FindAllStringSubmatch(summary, -1) {
@@ -118,8 +121,10 @@ func wantCountsAreTheRowsOfTheirLists(t *testing.T, p *project, summary string) 
 		for cmd := range strings.SplitSeq(m[3], " && ") {
 			want := counts["open"]
 			switch {
-			case strings.Contains(cmd, "--status"):
-				want = counts["halted"] + counts["building"] + counts["claimed"]
+			case strings.Contains(cmd, "--status halted,claimed"):
+				want = counts["halted"] + counts["claimed"]
+			case strings.Contains(cmd, "--status building"):
+				want = counts["building"]
 			case strings.Contains(cmd, "--result"):
 				want = counts["missed eval"]
 			case strings.Contains(cmd, "--note"):
@@ -149,7 +154,7 @@ func TestTheSummaryScopesItsCommandsToTheModule(t *testing.T) {
 	t.Parallel()
 	p := setupAttentionProject(t)
 	in := p.pmoOK("summary", "--in", "core")
-	wantAll(t, in, "  attention: 1 claimed, 2 noted (run "+stageList+" --in core && "+noteList+" --in core)\n",
+	wantAll(t, in, "  attention: 1 claimed, 2 noted (run "+stopList+" --in core && "+noteList+" --in core)\n",
 		"  unplanned: 2 open (run pmo list --open --schedulable true --owner :none --in core)\n")
 	if r := p.pmo("summary", "--in", "core"); !strings.Contains(r.err, "2 unplanned open — run pmo list --open --schedulable true --owner :none --in core") {
 		t.Errorf("the hint of summary --in: %q", r.err)
@@ -160,9 +165,10 @@ func TestTheSummaryScopesItsCommandsToTheModule(t *testing.T) {
 	wantCountsAreTheRowsOfTheirLists(t, p, in)
 }
 
-// TestTheStageListLeavesOutGroupsOfFeatures keeps the rule of the count: a group of features that is building is no
-// work of its own, so neither the attention line nor the list it names holds it.
-func TestTheStageListLeavesOutGroupsOfFeatures(t *testing.T) {
+// TestTheBuildingListLeavesOutGroupsAndTheStopsKeepEveryKind keeps the rule of the count: a group of features that is
+// building is no work of its own, so neither the attention line nor the list it names holds it, while a claimed
+// checkpoint and a halted screen need a person, so the list of stops holds them.
+func TestTheBuildingListLeavesOutGroupsAndTheStopsKeepEveryKind(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
 	p.pmoInOK(`
@@ -177,11 +183,24 @@ add feature "Leaf Work" --id leaf-work --status building
 plan leaf-work --in alpha
 `, "batch")
 	sum := p.pmoOK("summary")
-	wantAll(t, sum, "1 of 2 must-pass evals met", "  attention: 1 building (run "+stageList+")\n")
+	wantAll(t, sum, "1 of 2 must-pass evals met", "  attention: 1 building (run "+buildList+")\n")
 	got := runLine(t, p, attentionCommands(t, sum)[0]).out
 	if strings.Contains(got, "container-group") || !strings.Contains(got, "leaf-work") {
 		t.Errorf("expected container-group left out and leaf-work kept:\n%s", got)
 	}
+	p.pmoInOK(`
+add checkpoint "Beta" --id beta --status claimed
+add screen "Login" --id login --status halted
+`, "batch")
+	sum = p.pmoOK("summary")
+	wantAll(t, sum, "  attention: 1 halted, 1 building, 1 claimed (run "+stopList+" && "+buildList+")\n")
+	got = runLine(t, p, attentionCommands(t, sum)[0]).out
+	for _, id := range []string{"beta", "login", "leaf-work"} {
+		if !strings.Contains(got, id) {
+			t.Errorf("the stops and the building work lack %s:\n%s", id, got)
+		}
+	}
+	wantCountsAreTheRowsOfTheirLists(t, p, sum)
 }
 
 // TestTheInboxIsGone pins the usage error of the inbox, which names the summary, whose attention line names the lists.

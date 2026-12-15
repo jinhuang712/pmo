@@ -87,7 +87,7 @@ plan stuck-work active-build ready-task noted-task --in ship
 func assertHaltedAndMissedSummary(t *testing.T, p *project) {
 	t.Helper()
 	sum := p.pmoOK("summary")
-	if !strings.Contains(sum, "attention: 1 halted, 1 missed eval, 1 building, 1 claimed, 2 noted (run "+stageList+" && "+evalList+" && "+noteList+")") {
+	if !strings.Contains(sum, "attention: 1 halted, 1 missed eval, 1 building, 1 claimed, 2 noted (run "+stopList+" && "+buildList+" && "+evalList+" && "+noteList+")") {
 		t.Fatalf("summary attention line unexpected:\n%s", sum)
 	}
 	var sumJSON struct {
@@ -113,12 +113,11 @@ func assertHaltedAndMissedSummary(t *testing.T, p *project) {
 func assertHaltedAndMissedLists(t *testing.T, p *project) {
 	t.Helper()
 	today := time.Now().Format(time.DateOnly)
-	want := "status: building (1)\n" +
-		"  active-build  2  building  -  feature  Active build  stage_since=" + today + "  note=-\n" +
-		"status: claimed (1)\n" +
+	want := "status: claimed (1)\n" +
 		"  ready-task  1  claimed  -  task  Ready task  stage_since=" + today + "  note=-\n" +
 		"status: halted (1)\n" +
 		"  stuck-work  1  halted  -  feature  Stuck work  stage_since=" + today + "  note=binary hit 11 MB\n" +
+		"active-build  2  building  -  feature  Active build  stage_since=" + today + "  note=-\n" +
 		"size-eval  -  -  -  eval  Archive under 3 MiB\n" +
 		"stuck-work  1  halted  -  feature  Stuck work  note=binary hit 11 MB\n" +
 		"noted-task  2  idea  -  task  Noted task  note=check copy\n"

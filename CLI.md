@@ -20,8 +20,8 @@ Status: ✅ built · ⬜ planned.
 - Nothing turns hints or reminders off. `-q`, `--quiet` and `PMO_QUIET=1` are still accepted, so that scripts and the habits of agents keep working, and they silence nothing. Hints stay on stderr, so stdout and `--json` stay clean for scripts and CI.
 - `--no-ids` prints a read without internal references: titles, fields and words only. A link is named by the title of the item it leads to, a `[[id]]` in a body becomes that title, a list of items that a line names becomes their count, and the note of a cut names the items left out by title. The output then holds nothing that an agent could pass on to a person, so it carries no plain-language hint. `show`, `list`, `tree`, `find`, `board`, `summary`, `inbox` and `tags` take it, and so do the commands that print no reference anyway (`version`, `render`, `dashboard`, `skills`, `uiux`, `init`, `upgrade`, `docs`). The others refuse it with exit code `2` and say why: `history` and `diff`, whose changes name items by ID and an item that is gone has no title left; `matrix`, whose cells are IDs; `check` and `conflicts`, which name an item so that it can be mended; `text`, which prints the store; and every command that changes the store, which prints the ID of the item it changed. `--no-ids` with `--json` is refused too, since a script reads the IDs. `pmo help <command>` and `pmo help --json` offer `--no-ids` only on the commands that take it.
 - `--json` prints the result as one JSON value. Without it, the output is plain text made to be short.
-- Every date pmo prints, such as those of `history`, `inbox` and `summary`, is a day in the local time zone of the machine that runs pmo, which `TZ` sets as it does for git, and the dashboard shows its dates in the local time of the browser. A date is read by a person where pmo runs, and a commit made just after that person's midnight belongs to their new day, so every command puts one commit on one day. Two people in two zones may see two days for it; the moment itself, a count of seconds where JSON gives one, is the same everywhere.
-- The text of `pmo show`, `pmo tree`, `pmo summary` and `pmo inbox` is cut at 8 KB, at the end of a line, since the hosts of agents cut a longer output in the middle, where neither the agent nor anyone else sees what it missed: in the sessions of a real project, Antigravity cut every output over about 10 KB. 8 KB leaves room under that for the hints on stderr and for one last line on stdout, which says what was left out and how to read it: ``pmo: cut at 8 KB; left out: <n> lines (<size>), the rest of <id> and <n> items: <id>, <id> and <n> others; `<command> --page 2` prints the next 8 KB, and `<command> --whole` all of it``. The command in it is the one that was run, so it can be run as it stands. `--page <n>` prints the n-th piece of 8 KB, cut in the same way, and a page past the end is a usage error. `--whole` prints all of it, and cannot go with `--page`. `--json` is never cut, since a script reads all of it.
+- Every date pmo prints, such as those of `history`, `list` and `summary`, is a day in the local time zone of the machine that runs pmo, which `TZ` sets as it does for git, and the dashboard shows its dates in the local time of the browser. A date is read by a person where pmo runs, and a commit made just after that person's midnight belongs to their new day, so every command puts one commit on one day. Two people in two zones may see two days for it; the moment itself, a count of seconds where JSON gives one, is the same everywhere.
+- The text of `pmo show`, `pmo tree` and `pmo summary` is cut at 8 KB, at the end of a line, since the hosts of agents cut a longer output in the middle, where neither the agent nor anyone else sees what it missed: in the sessions of a real project, Antigravity cut every output over about 10 KB. 8 KB leaves room under that for the hints on stderr and for one last line on stdout, which says what was left out and how to read it: ``pmo: cut at 8 KB; left out: <n> lines (<size>), the rest of <id> and <n> items: <id>, <id> and <n> others; `<command> --page 2` prints the next 8 KB, and `<command> --whole` all of it``. The command in it is the one that was run, so it can be run as it stands. `--page <n>` prints the n-th piece of 8 KB, cut in the same way, and a page past the end is a usage error. `--whole` prints all of it, and cannot go with `--page`. `--json` is never cut, since a script reads all of it.
 - Every command takes `--select <field>,<field>...` with `--json`, and `pmo show` takes it without `--json` too (see there); any other command without `--json` refuses it with a usage error. It keeps only the named top-level keys of the JSON result: of the object when the result is an object, of each object when it is an array of objects. Where the objects of a result hold more of them, it keeps the same keys in those too, at every depth: the items under the groups of `pmo list --by`, and the `children` of `pmo tree`. The keys come out in the order they are named, and a named key that an object lacks is left out of that object, so `--select status,proof` on an item with no proof prints `{"status":"idea"}`, and with only keys the item lacks, `{}`. A named key that no object of the result has and that no object of its kind can have, such as a misspelt one, is a usage error that lists the keys there are. A command that changes the store checks the keys before it writes, so the usage error leaves the store and every file as they were; its result may also name `kept_links` and `broken_links`, which it has only when the write kept or broke a link in a body. A result with no object, such as `[]`, prints as it is, once the named keys are checked against the keys that an object of its kind can have: a key that a full list refuses, an empty one refuses too. The flag may repeat. `pmo dashboard --i18n-keys` prints its own JSON and ignores `--select`.
 - A command that changes the store takes a lock on it, reads it, changes it and writes it back whole in one step. Two commands at once never lose each other's change.
 - The store is in text form or packed, and every command reads either: the first bytes of the file say which. A store is written in the form it has, and only `pmo upgrade` packs it. A packed store is written on the file it was read from, so the bytes of its base stay. A packed file that is damaged is refused, and the error names the part, such as `pmo: /work/project.pmo: pack: segment 0: checksum does not match`.
@@ -506,7 +506,7 @@ The lines come in this order:
 - **For a module, its incoming work**: its items that a checkpoint of another module delivers, `incoming: 1 open · 6 done, delivered by checkpoints of other modules`, and under it each open one with the checkpoint that delivers it, named by its module, number and title: `shared-notebooks  agreed  Notebooks shared with a team  by server 10 Teams and sharing [teams-and-sharing]`. An item that is put away is left out, and so is one that is never done, such as a decision, which is a reference and no work; an eval counts as done when its result passes, as the checkpoint counts it, and the page's block of incoming work reads them the same. The text shows the first 5, as for the open `P0` and `P1` items, and `--json` has `incoming` with `open`, an array of `{"id", "status", "title", "by": {"id", "module", "number", "title"}}`, and `done`, the count.
 - **How many design rules there are to follow**, plus available tags, scoped rule count, and `--titles` / `--tag` / `--for <path>` cues when a rule set is tagged, scoped, or larger than 12. A rule that another replaces is a record and is left out of the count, which says how many it left out, `1 replaced, left out`, and `--json` gives the count `replaced`; the cue reads only the rules to follow, so 13 rules with one replaced are still best read in full.
 - **The questions that hold up work.**
-- **A terse `attention:` count**: `halted` items and `missed` evals first, then active `building` items (excluding pure container feature groups), and `claimed` or `noted` items awaiting review (`pmo inbox`).
+- **A terse `attention:` count**: `halted` items and `missed` evals first, then active `building` items (excluding checkpoints and pure container feature groups), and `claimed` items and open items that carry a `note`. After the counts, in parentheses, it names one line of commands, joined with `&&`, that lists every part that is not zero, ready to run as it stands; an empty list exits 0, so the shell runs each of them. The work at a stage is `pmo list --status halted,building,claimed --schedulable true --by status --sort stage_since,priority --select stage_since,note`, the evals that missed `pmo list eval --result missed`, and the notes `pmo list --note :any --sort priority --select note`, which also lists a note left on a closed item, to be cleared. The lists cover the whole project. `attention: 1 halted, 2 noted (run pmo list --status … && pmo list --note :any --sort priority --select note)`.
 - **The count of items** of each kind at each status.
 - **How many unplanned open work items remain.**
 - **A calm `missing:` line** counting open leaf items lacking `effort` (features), `priority`, `class` (issues), or `tags`.
@@ -524,7 +524,7 @@ $ pmo summary
 tides
   checkpoint: 💭 1 A first tide table [first-table] — planning, 0 of 1 delivered items verified
   no next: 1 open item has no place in the order of its work; pmo plan <id> --in <checkpoint> --first puts one first
-  attention: 1 building (run pmo inbox)
+  attention: 1 building (run pmo list --status halted,building,claimed --schedulable true --by status --sort stage_since,priority --select stage_since,note)
   feature: 1 idea
   checkpoint: 1 idea
   task: 1 building
@@ -548,35 +548,6 @@ The phase of a checkpoint is read from its work, so nobody has to keep it up to 
 | `delivered` | a `verified` release ships it |
 
 An item that is `not-planned` or `archived` is not owed and does not count. One that is `on-hold` or `halted` counts by the stage it left.
-
-<a id="cli-pmo-inbox"></a>
-### ✅ `pmo inbox`
-
-Collects what needs attention or review. It reports raw tempo distributions instead of guessed cutoffs. Its sections are:
-
-- **`activity:`**, a store gradient across fixed disjoint age buckets (`≤3d`, `4–7d`, `8–14d`, `15–30d`, `>30d`) of when each item last changed.
-- **Blocking `discussion` questions.**
-- **`halted` items**, sorted oldest-first with age buckets and `(since YYYY-MM-DD)` timestamps, and **`missed` evals**. Both are placed above the next two.
-- **Active non-checkpoint `building` items** (excluding pure container feature groups) and **`claimed` items**.
-- **Non-closed items carrying an explicit `note`.**
-- **Unplanned open work items.**
-- **`recent`**, git-backed changes, showing the newest items by default, or filtered by optional `--since <dur>` such as `7d` or `48h`.
-
-The age of a `halted`, `building` or `claimed` item is the time it came to that status, as git saw it.
-
-A time is the time of a commit that changed the store, and the first commit of the store changes nothing: it records what was there when the project came to pmo, or began. A project that moves to pmo brings hundreds of items along in that commit, and they did not all happen on that day. So an item that is as the first commit left it is not counted in an age bucket but apart, as `N since the first commit (YYYY-MM-DD)` (`first_commit` and `first_commit_at` in JSON). An item in a stage that it has had since the first commit says `(since the first commit)` (`since_first_commit` in JSON), and such an item is not `recent`. An item that changed after the first commit counts by that change. A store that was committed empty first has no such items.
-
-`--in <id>` filters to one module. Prints `nothing needs attention` when all sections are empty.
-
-The text shows the first 10 items of each section in its order, which puts first what matters most there: the work stuck longest in `halted`, `building` and `claimed`, which list the oldest first, and the newest change in `recent`. The heading of a section still counts all of them. When it leaves any out, its last line says so: ``pmo: left out: 49 of 59 building and 224 of 234 recent; `pmo inbox --whole` prints them all``, with the command as it was run. `--whole` prints every item, and `--json` always holds them all. The text is cut at 8 KB besides, and `--page <n>` prints past it; see *Global rules*.
-
-After the same steps, before any commit:
-
-<!-- cli-json-test: TestCLIExamplesRun runs each command of this block and compares what it prints with the lines shown -->
-```console
-$ pmo inbox --json
-{"questions":[],"halted":[],"missed_evals":[],"building":[{"id":"read-feed","kind":"task","status":"building","title":"Read the heights from the public feed"}],"claimed":[],"noted":[],"unplanned":[],"unplanned_total":0,"recent":[]}
-```
 
 <a id="cli-pmo-matrix"></a>
 ### ✅ `pmo matrix`
@@ -949,7 +920,7 @@ The risk of a command says how far it can reach, so a harness can decide what to
 
 | Risk | Meaning | Commands |
 |---|---|---|
-| `read` | writes nothing | `show` `list` `tree` `find` `board` `summary` `inbox` `matrix` `tags` `check` `conflicts` `text` `version` |
+| `read` | writes nothing | `show` `list` `tree` `find` `board` `summary` `matrix` `tags` `check` `conflicts` `text` `version` |
 | `write` | changes the store or writes files, and git can undo it | `init` `add` `set` `edit` `import` `rename` `move` `order` `plan` `link` `unlink` `tag` `untag` `attach` `detach` `dashboard` `render` `docs` `uiux` |
 | `destructive` | removes items, or puts a whole store in place of another; `batch` is here since a batch may run `rm` and `merge` | `rm` `merge` `replace` `upgrade` `batch` |
 | `git` | git calls it | `merge-file` `merge-doc` `merge-attrs` |

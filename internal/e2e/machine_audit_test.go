@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestDeadScopeAndUnlinkedHaltedReminders(t *testing.T) {
@@ -58,7 +59,7 @@ add issue "Upstream blocker" --id blocker-issue --status agreed
 	}
 }
 
-func TestSummaryAndInboxSurfaceHaltedAndMissedEvals(t *testing.T) {
+func TestSummaryAndItsListsSurfaceHaltedAndMissedEvals(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
 	// the store begins empty, so that the items below are work and not what a move brought in
@@ -80,13 +81,13 @@ plan stuck-work active-build ready-task noted-task --in ship
 	p.git("commit", "-q", "-m", "initial store")
 
 	assertHaltedAndMissedSummary(t, p)
-	assertHaltedAndMissedInbox(t, p)
+	assertHaltedAndMissedLists(t, p)
 }
 
 func assertHaltedAndMissedSummary(t *testing.T, p *project) {
 	t.Helper()
 	sum := p.pmoOK("summary")
-	if !strings.Contains(sum, "attention: 1 halted, 1 missed eval, 1 building, 1 claimed, 2 noted (run pmo inbox)") {
+	if !strings.Contains(sum, "attention: 1 halted, 1 missed eval, 1 building, 1 claimed, 2 noted (run "+stageList+" && "+evalList+" && "+noteList+")") {
 		t.Fatalf("summary attention line unexpected:\n%s", sum)
 	}
 	var sumJSON struct {
@@ -109,44 +110,19 @@ func assertHaltedAndMissedSummary(t *testing.T, p *project) {
 	}
 }
 
-func assertHaltedAndMissedInbox(t *testing.T, p *project) {
+func assertHaltedAndMissedLists(t *testing.T, p *project) {
 	t.Helper()
-	inbox := p.pmoOK("inbox")
-	wantAll(t, inbox,
-		"halted (1: 1 ≤3d):", "stuck-work", "note: binary hit 11 MB", "(since ",
-		"missed evals (1):", "size-eval", "Archive under 3 MiB",
-		"building (1: 1 ≤3d):", "active-build",
-		"claimed (1: 1 ≤3d):", "ready-task",
-		"noted (1):", "noted-task",
-	)
-	haltedIdx := strings.Index(inbox, "halted (1:")
-	missedIdx := strings.Index(inbox, "missed evals (1):")
-	buildIdx := strings.Index(inbox, "building (1:")
-	if haltedIdx < 0 || missedIdx <= haltedIdx || buildIdx <= missedIdx {
-		t.Fatalf("halted and missed evals must precede building:\n%s", inbox)
-	}
-	notedStart := strings.Index(inbox, "noted (1):")
-	notedEnd := strings.Index(inbox, "unplanned (")
-	if strings.Contains(inbox[notedStart:notedEnd], "stuck-work") {
-		t.Fatalf("halted item should not be duplicated in noted:\n%s", inbox)
-	}
-
-	var ibJSON struct {
-		Halted      []struct{ ID, Note string } `json:"halted"`
-		HaltedAge   *struct{ D3 int }           `json:"halted_age"`
-		MissedEvals []struct{ ID string }       `json:"missed_evals"`
-		Noted       []struct{ ID string }       `json:"noted"`
-	}
-	if err := json.Unmarshal([]byte(p.pmoOK("inbox", "--json")), &ibJSON); err != nil {
-		t.Fatal(err)
-	}
-	if len(ibJSON.Halted) != 1 || ibJSON.Halted[0].ID != "stuck-work" || ibJSON.HaltedAge == nil || ibJSON.HaltedAge.D3 != 1 {
-		t.Fatalf("inbox --json halted = %+v, age = %+v", ibJSON.Halted, ibJSON.HaltedAge)
-	}
-	if len(ibJSON.MissedEvals) != 1 || ibJSON.MissedEvals[0].ID != "size-eval" {
-		t.Fatalf("inbox --json missed_evals = %+v", ibJSON.MissedEvals)
-	}
-	if len(ibJSON.Noted) != 1 || ibJSON.Noted[0].ID != "noted-task" {
-		t.Fatalf("inbox --json noted = %+v", ibJSON.Noted)
+	today := time.Now().Format(time.DateOnly)
+	want := "status: building (1)\n" +
+		"  active-build  2  building  -  feature  Active build  stage_since=" + today + "  note=-\n" +
+		"status: claimed (1)\n" +
+		"  ready-task  1  claimed  -  task  Ready task  stage_since=" + today + "  note=-\n" +
+		"status: halted (1)\n" +
+		"  stuck-work  1  halted  -  feature  Stuck work  stage_since=" + today + "  note=binary hit 11 MB\n" +
+		"size-eval  -  -  -  eval  Archive under 3 MiB\n" +
+		"stuck-work  1  halted  -  feature  Stuck work  note=binary hit 11 MB\n" +
+		"noted-task  2  idea  -  task  Noted task  note=check copy\n"
+	if got := runLine(t, p, attentionCommands(t, p.pmoOK("summary"))[0]).out; got != want {
+		t.Fatalf("the lists of the attention line:\n%s\nwant:\n%s", got, want)
 	}
 }

@@ -212,7 +212,6 @@ func queryCommands() []command {
 		plain(readOnly, "diff", "[<from>] [<to>]", "print what changed in the plan between two commits", (*call).diff).withKeys(typeKeys[engine.DiffLine]()),
 		plain(readOnly, "board", "[<kind>...]", "print the items by stage", (*call).board).withKeys(typeKeys[engine.Board]()),
 		plain(readOnly, "summary", "", "print where the project stands", (*call).summary).withKeys(typeKeys[engine.Summary]()),
-		plain(readOnly, "inbox", "", "list items needing attention or carrying notes", (*call).inbox).withKeys(typeKeys[engine.Inbox]()),
 		plain(readOnly, "matrix", "", "print the open features by class and effort", (*call).matrix).withKeys(typeKeys[engine.Matrix]()),
 		plain(readOnly, "tags", "", "list tags with counts and drift/overlap audit", (*call).tags).withKeys(typeKeys[engine.TagInventory]()),
 	}
@@ -347,10 +346,14 @@ func (a *app) dispatch(args []string) error {
 	return a.unknownCommand(name, rest)
 }
 
-// unknownCommand answers a first word that names no command. A term of the project asked for help prints the term,
+// unknownCommand answers a first word that names no command. A command that pmo no longer has is refused with the
+// command that asks it now. A term of the project asked for help prints the term,
 // as `pmo help <term>` does, so that the usual form works for a word of a project too; a term alone is refused with
 // the way to ask for it, and any other word with the way to the commands.
 func (a *app) unknownCommand(name string, rest []string) error {
+	if gone, ok := commandGone[name]; ok {
+		return usageErr("%s is no longer a command; %s", name, gone)
+	}
 	if _, _, ok := a.p.TermOf(name); ok {
 		if slices.ContainsFunc(rest, isHelpArg) {
 			return a.help(append([]string{name}, helpFlags(rest)...))

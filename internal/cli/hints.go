@@ -77,7 +77,8 @@ func (c *call) emitSummaryHint(s *engine.Summary) {
 	c.emitHint(`spotted a gap? log it with pmo add bug|issue|feature "<title>"; pmo help terms tells them apart`)
 }
 
-func (c *call) emitInboxHint() {
+// emitNoteHint is the hint of a list that keeps items by their note: a note is a scratchpad, and one that is settled goes.
+func (c *call) emitNoteHint() {
 	c.emitHint("clear resolved notes with pmo set <id> note=")
 }
 

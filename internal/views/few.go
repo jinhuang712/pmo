@@ -28,14 +28,7 @@ func (f *Few) take(group string, total int) int {
 	return f.N
 }
 
-// leading keeps the first items of a group, in the order the group has them, since a group puts first what matters
-// most there: the work stuck longest in halted, building and claimed, which list the oldest first, and the newest
-// change in recent.
-func leading(f *Few, group string, items []InboxItem) []InboxItem {
-	return items[:f.take(group, len(items))]
-}
-
-// String says what was left out, such as "49 of 59 building and 5 of 15 recent".
+// String says what was left out, such as "24 of 29 open P0/P1 and 3 of 8 incoming".
 func (f *Few) String() string {
 	if f == nil {
 		return ""

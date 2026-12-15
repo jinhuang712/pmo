@@ -204,7 +204,7 @@ add feature "Claimed noted" --id claimed-noted --status claimed
 	}
 }
 
-func TestReopenNoteReachesInboxAndShow(t *testing.T) {
+func TestReopenNoteReachesTheListOfNotesAndShow(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
 	p.pmoInOK(`
@@ -214,7 +214,7 @@ add feature "Sent back" --id sent-back --status claimed
 	if got := p.pmoOK("show", "sent-back"); !strings.Contains(got, "missed the empty-store case") {
 		t.Errorf("show lacks the note:\n%s", got)
 	}
-	if got := p.pmoOK("inbox"); !strings.Contains(got, "sent-back") || !strings.Contains(got, "missed the empty-store case") {
-		t.Errorf("inbox lacks the note:\n%s", got)
+	if got, want := p.pmoOK("list", "--note", ":any", "--select", "note", "--titles"), "sent-back  Sent back  note=missed the empty-store case\n"; got != want {
+		t.Errorf("the list of notes = %q, want %q", got, want)
 	}
 }

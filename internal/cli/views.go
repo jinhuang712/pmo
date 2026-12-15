@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/jinhuang712/pmo/internal/engine"
 )
@@ -133,47 +132,6 @@ func (c *call) summary() error {
 	err = c.printFew(o, summaryFew, func(f *engine.Few) string { return s.TextFew(c.p, c.refs, f) })
 	c.emitSummaryHint(s)
 	return err
-}
-
-func (c *call) inbox() error {
-	var in, sinceStr string
-	var o cutOptions
-	c.flags()
-	c.fewFlags(&o)
-	c.fs.StringVar(&in, "in", "", "keep items under this module only")
-	c.fs.StringVar(&sinceStr, "since", "", "filter recent changes to a window, such as 7d or 48h")
-	if err := c.parseNoArgs(); err != nil {
-		return err
-	}
-	since, err := parseSince(sinceStr)
-	if err != nil {
-		return err
-	}
-	ib, err := c.engine().Inbox(engine.InboxRequest{In: in, Since: since, SinceLabel: sinceStr})
-	if err != nil {
-		return err
-	}
-	if c.json {
-		if err := c.printJSON(ib); err != nil {
-			return err
-		}
-		c.emitInboxHint()
-		return nil
-	}
-	err = c.printFew(o, inboxFew, func(f *engine.Few) string { return ib.TextFew(c.refs, f) })
-	c.emitInboxHint()
-	return err
-}
-
-func parseSince(raw string) (time.Duration, error) {
-	if raw == "" {
-		return 0, nil
-	}
-	d, err := engine.ParseAge(raw)
-	if err != nil {
-		return 0, usageErr("--since takes %v, not %q", err, raw)
-	}
-	return d, nil
 }
 
 func (c *call) matrix() error {

@@ -364,7 +364,7 @@ pmo gives raw counts, times and ages, so an agent judges the pace itself instead
 
 Measures of pace depend on a team's own rhythm: the commits since the store was last changed, how long `building` or `claimed` work has stayed open, or how busy the repository is. They must never be judged against numbers fixed in the code, such as `14 days` or `5 commits`.
 
-`pmo summary` and `pmo inbox` show raw counts, times, and ages in five fixed buckets that do not overlap (`≤3d`, `4–7d`, `8–14d`, `15–30d`, `>30d`). They neither filter nor lecture, so the agent at work judges in context what is unusual.
+`pmo summary` shows raw counts, and the lists show times and group them by age in five fixed buckets that do not overlap (`≤3d`, `4–7d`, `8–14d`, `15–30d`, `>30d`). They neither filter nor lecture, so the agent at work judges in context what is unusual.
 
 **Shaped by** (2):
 
@@ -386,7 +386,7 @@ work is handled in talk with an agent, so the page has no inbox; it marks an ite
 
 It follows *Notes are for agents, and people handle work in conversation*, *A note that needs attention stays on its item, not in a dashboard panel* and *The dashboard has no mark for what waits for the owner*:
 
-- A model's `note`s stay scratchpads that last across sessions, and agents read them through `pmo inbox`. They are never a queue of tasks for people in `pmo.html`.
+- A model's `note`s stay scratchpads that last across sessions, and agents read them through `pmo list --note :any`, which the attention line of `pmo summary` names. They are never a queue of tasks for people in `pmo.html`.
 - A row that carries a `note` shows only a quiet note icon in one colour. The opened item shows `Note` and `Scope` as facts that can only be read, and the search bar of the dashboard finds their text.
 - Never add buttons that act, a control that clears a note, or a tab for what needs attention.
 

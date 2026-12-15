@@ -68,9 +68,7 @@ type (
 	Board = views.Board
 	// Summary is where the project stands.
 	Summary = views.Summary
-	// Inbox holds items needing attention or carrying notes.
-	Inbox = views.Inbox
-	// Few says how many items of each group a text of the summary or the inbox shows.
+	// Few says how many items of each group a text of the summary shows.
 	Few = views.Few
 	// Matrix is the open features by class and effort.
 	Matrix = views.Matrix

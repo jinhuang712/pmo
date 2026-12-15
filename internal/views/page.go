@@ -139,7 +139,7 @@ type pageTime struct {
 	Changed int64    `json:"changed"`
 	Moves   [][2]any `json:"moves"`
 	// Initial says that the first commit of the store brought the item in: that commit is the day the project came
-	// to pmo, and not the day the item was added or came to its first status, as the inbox and history read it.
+	// to pmo, and not the day the item was added or came to its first status, as history and the facts of a list read it.
 	Initial bool `json:"initial,omitempty"`
 }
 

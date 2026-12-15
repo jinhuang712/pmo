@@ -174,7 +174,7 @@ var itemFieldTerms = []Term{
 		Name: "note", Group: "fields", Fact: Recorded, Source: "the field note of one item",
 		Means:    "context left on one item for whoever picks it up next, with no duty in it",
 		Not:      "a design, a rule later work must follow; a decision, a choice made with its reason",
-		Commands: []string{"pmo set <id> note=<text>", "pmo inbox"},
+		Commands: []string{"pmo set <id> note=<text>", "pmo list --note :any --select note"},
 		Stored:   "note: stopped at the packed run; the text run passes",
 	},
 }

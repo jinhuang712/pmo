@@ -31,8 +31,11 @@ func checkReadHints(t *testing.T) {
 	if !strings.Contains(sumUnp.err, "1 unplanned open") || !strings.Contains(sumUnp.err, "pmo list --unplanned --open") {
 		t.Errorf("summary unplanned hint = %q", sumUnp.err)
 	}
-	if ib := p.pmo("inbox"); !strings.Contains(ib.err, "pmo: hint:") || !strings.Contains(ib.err, "note=") {
-		t.Errorf("inbox hint = %q", ib.err)
+	if ib := p.pmo("list", "--note", ":any"); !strings.Contains(ib.err, "pmo: hint:") || !strings.Contains(ib.err, "clear resolved notes with pmo set <id> note=") {
+		t.Errorf("list --note hint = %q", ib.err)
+	}
+	if ib := p.pmo("list", "--note", ":none"); strings.Contains(ib.err, "note=") {
+		t.Errorf("list --note :none hint = %q", ib.err)
 	}
 	for _, cmd := range [][]string{{"list"}, {"tree"}, {"board"}, {"show", "loose-feat"}, {"find", "Loose"}} {
 		r := p.pmo(cmd...)
@@ -183,31 +186,47 @@ func TestTheVoiceHintFollowsTheIDsAnOutputShows(t *testing.T) {
 		{"show", "loose", "--json"},
 		{"board"},
 		{"summary"},
-		{"inbox"},
+		{"list", "--note", ":none"},
 		{"find", "Loose"},
 		{"matrix"},
 		{"set", "loose", "summary=s"},
 		{"link", "ship-1", "delivers", "loose"},
 	}
-	for _, args := range shows {
-		if r := p.pmo(args...); r.code != 0 || strings.Count(r.err, voiceHint) != 1 {
-			t.Errorf("%v: exit %d, want the hint once: %q", args, r.code, r.err)
-		}
-	}
+	wantVoiceHint(t, p, shows)
 	hidden := [][]string{
 		{"list", "--no-ids"},
 		{"tree", "--no-ids"},
 		{"show", "loose", "--no-ids"},
 		{"board", "--no-ids"},
 		{"summary", "--no-ids"},
-		{"inbox", "--no-ids"},
+		{"list", "--note", ":none", "--no-ids"},
 		{"find", "Loose", "--no-ids"},
 		{"tags"},
 		{"tags", "--no-ids"},
 		{"version"},
 		{"find", "nothing-like-it"},
 	}
-	for _, args := range hidden {
+	wantNoVoiceHint(t, p, hidden)
+	if r := p.pmo("summary", "--no-ids"); !strings.HasPrefix(r.err, "pmo: hint: spotted a gap?") {
+		t.Errorf("summary --no-ids lost its own hint: %q", r.err)
+	}
+	wantVoiceHintInHistory(t, p)
+}
+
+// wantVoiceHint runs each command and wants the plain-language hint once.
+func wantVoiceHint(t *testing.T, p *project, cmds [][]string) {
+	t.Helper()
+	for _, args := range cmds {
+		if r := p.pmo(args...); r.code != 0 || strings.Count(r.err, voiceHint) != 1 {
+			t.Errorf("%v: exit %d, want the hint once: %q", args, r.code, r.err)
+		}
+	}
+}
+
+// wantNoVoiceHint runs each command and wants neither the plain-language hint nor an ID in the output.
+func wantNoVoiceHint(t *testing.T, p *project, cmds [][]string) {
+	t.Helper()
+	for _, args := range cmds {
 		r := p.pmo(args...)
 		if r.code != 0 || strings.Contains(r.err, "plain language") {
 			t.Errorf("%v: exit %d, want no plain-language hint: %q", args, r.code, r.err)
@@ -216,9 +235,11 @@ func TestTheVoiceHintFollowsTheIDsAnOutputShows(t *testing.T) {
 			t.Errorf("%v shows an ID:\n%s", args, r.out)
 		}
 	}
-	if r := p.pmo("summary", "--no-ids"); !strings.HasPrefix(r.err, "pmo: hint: spotted a gap?") {
-		t.Errorf("summary --no-ids lost its own hint: %q", r.err)
-	}
+}
+
+// wantVoiceHintInHistory wants the hint of diff and history to follow the items their changes name.
+func wantVoiceHintInHistory(t *testing.T, p *project) {
+	t.Helper()
 	// a change of an item names its ID; the history of one item names none unless a change names another item
 	p.commitAt(int(time.Now().Unix()) - 100)
 	p.pmoOK("set", "loose", "summary=other")

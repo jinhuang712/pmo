@@ -83,22 +83,13 @@ func readChangeGuides() map[string]guide {
 func readStandGuides() map[string]guide {
 	return map[string]guide{
 		"summary": {
-			prints: "where the project stands, in a few lines for each module: the current checkpoint, the item that comes next, the counts of items, what is missing, and the open P0 and P1 items; the text is cut at 8 KB, and --page and --whole print past it",
+			prints: "where the project stands, in a few lines for each module: the current checkpoint, the item that comes next, what needs attention with one line of commands that lists it, the counts of items, what is missing, and the open P0 and P1 items; the text is cut at 8 KB, and --page and --whole print past it",
 			examples: []example{
 				{line: "pmo summary", does: "where the project stands"},
 				{line: "pmo summary --in <module>", does: "where one module stands"},
 				{line: "pmo summary --whole", does: "every open P0 and P1 item, not the first 5 of each module"},
 			},
-			see: []string{"pmo inbox", "pmo tree --help", "pmo help next"},
-		},
-		"inbox": {
-			prints: "what needs attention, in sections: blocking questions, halted items and missed evals, items building or claimed, notes, unplanned work and recent changes; nothing needs attention when all are empty",
-			examples: []example{
-				{line: "pmo inbox", does: "what needs attention or review"},
-				{line: "pmo inbox --since 7d", does: "the recent changes of the last 7 days"},
-				{line: "pmo inbox --in <module>", does: "the inbox of one module"},
-			},
-			see: []string{"pmo summary", "pmo check --help"},
+			see: []string{"pmo list --help", "pmo tree --help", "pmo help next"},
 		},
 	}
 }

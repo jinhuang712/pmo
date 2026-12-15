@@ -111,7 +111,7 @@ Project management in the AI era is not a ticket queue. It is five bridges betwe
 - **Memory that outlasts forgetting**: store the *what* (the road), the *why* (decisions), the *rules* (designs) and the *looks* (screens). Every fresh agent then loads the whole context instead of guessing from chats that are gone.
 - **A home for passing ideas**: catch a passing thought as an `idea` item in seconds, without breaking off today's work. Any later agent can pick it up and build it.
 - **Proof against confident claims**: `claimed` ("the agent says it is done") is kept apart from `verified` ("a named test, eval or review proved it"). A person can then own the outcome without reading every line.
-- **Two faces of one truth**: agents get short, quiet answers from the CLI, where the model's scratch `note`s and `pmo inbox` live. People get a read-only dashboard that shows the work and asks them to fill in nothing. Decisions and follow-ups are handled only in conversation between agent and person.
+- **Two faces of one truth**: agents get short, quiet answers from the CLI, where the model's scratch `note`s live and `pmo summary` counts what needs attention, naming the lists that hold it. People get a read-only dashboard that shows the work and asks them to fill in nothing. Decisions and follow-ups are handled only in conversation between agent and person.
 - **Parallel work, serial attention**: agents merge item by item through git, and only blockers, halts and open decisions reach the person.
 
 <a id="philosophy-how-it-runs"></a>
@@ -141,7 +141,7 @@ Three views, each apart from the others, show how a store runs from day to day:
 
 - **Main line**: `idea` → `agreed` → `specced` (by a person) → `building` → `claimed` (by an agent) → the gate of **`proof`, `eval` and `taskset`** → `verified`.
 - **Side states**: `on-hold`; `halted`, which must have a `blocks` link; `not-planned`, which keeps its reason so that a fresh agent never proposes it again; and `archived`.
-- **Breaker signals**: a `halted` item with no open blocker, a broken `scope` path and a `missed` eval come first in `summary` and `inbox`. A `verified` item or checkpoint also shows any `must-pass` or standing `taskset` it has not passed.
+- **Breaker signals**: a `halted` item with no open blocker, a broken `scope` path and a `missed` eval come first in `summary` and in the lists it names. A `verified` item or checkpoint also shows any `must-pass` or standing `taskset` it has not passed.
 - **The phase of a checkpoint**: `planning` → `implementation` → `testing` → `delivery` → `delivered`. It is computed from the work and never reported by hand.
 
 <a id="philosophy-loops"></a>
@@ -204,18 +204,18 @@ Pair `pmo` with a harness that drives a loop, and autonomy grows in two stages w
 |---|---|---|---|
 | **0. Charter and budget** | The vision, the gates for acceptance, the rules, and how far autonomy goes (such as a target checkpoint) | Turning intent into linked items, and pointing out missing gates or contradictions | `objective`, `eval`, `design`, `decision`, `checkpoint` |
 | **1. Carrying out the roadmap** | Stays out unless a circuit breaker trips | Looking up the rules in scope, choosing how to build, tests, `proof`, and catching side findings without losing the thread | `list --for`, `set verified --proof`, `add bug/issue/idea` |
-| **2. Finding the next work** | Reviews blockers, proposals and key trade-offs when it suits them | Sorting `unplanned` debt and bugs within the agreed scope into the next checkpoint | `list --unplanned`, `check`, `inbox`, `note` |
+| **2. Finding the next work** | Reviews blockers, proposals and key trade-offs when it suits them | Sorting `unplanned` debt and bugs within the agreed scope into the next checkpoint | `list --unplanned`, `check`, `summary`, `note` |
 
 Four responsibilities stay with the human even in Stage 2:
 
 - **Direction and scope**: an agent may write down an `idea` or a `discussion` item. It never approves a change of product direction or a new core `objective` by itself.
 - **Rules and evals**: an agent may propose a change to a `design` rule or an `eval` target. It never weakens a gate in order to pass it, which is what stops reward hacking.
 - **Taste and kill**: humans judge how the UX feels, mark items `not-planned` with a reason, and stop branches that are overbuilt or off course.
-- **Release and accountability**: humans own tags, pushes and promises made outside the project. They check `proof`, `eval` and `pmo inbox` instead of reading every diff ([Claimed work is not verified without proof](DESIGNS.md#claimed-is-not-verified)).
+- **Release and accountability**: humans own tags, pushes and promises made outside the project. They check `proof`, `eval` and what `pmo summary` counts as needing attention instead of reading every diff ([Claimed work is not verified without proof](DESIGNS.md#claimed-is-not-verified)).
 
 ### Four circuit breakers
 
-A reliable autonomous loop does not run forever. When it reaches one of four lines, it stops cleanly, writes what it knows in a `note` (or marks the item `halted`, or opens a `discussion`), and waits for the human through `pmo inbox`:
+A reliable autonomous loop does not run forever. When it reaches one of four lines, it stops cleanly, writes what it knows in a `note` (or marks the item `halted`, or opens a `discussion`), and waits for the human, whom `pmo summary` and the lists it names tell what needs attention:
 
 - **Product ambiguity**: two reasonable behaviours would change what users see, not only how it is built inside.
 - **Conflict with a guardrail**: finishing a task would break a `design` rule or regress an `eval`.
@@ -228,7 +228,7 @@ A reliable autonomous loop does not run forever. When it reaches one of four lin
 
 > **Case 2. Stage 2 at the boundary:** during an indexing pass, the agent notices a regression in memory allocation (a `bug`) and a suggestion for a shortcut palette in the UI (an `idea`). It records each as `unplanned` with one command. After it verifies the current checkpoint, it schedules the regression into the next patch checkpoint and fixes it, with a benchmark as `proof`. It leaves the new UI feature in `unplanned`, with a `note` for the human.
 
-> **Case 3. A circuit breaker against reward hacking:** a feature pulls in a dependency that takes the program to 11 MB and breaks an `eval` of `< 10 MB`. The agent does not raise the `eval` threshold to call itself done. It sets the item `halted`, attaches a `note` that weighs a slim hand-written version of 200 lines against raising the ceiling, and waits for a one-line answer through `pmo inbox`.
+> **Case 3. A circuit breaker against reward hacking:** a feature pulls in a dependency that takes the program to 11 MB and breaks an `eval` of `< 10 MB`. The agent does not raise the `eval` threshold to call itself done. It sets the item `halted`, attaches a `note` that weighs a slim hand-written version of 200 lines against raising the ceiling, and waits for a one-line answer, which the human finds through `pmo summary`.
 
 > **Case 4. Ten minutes of review a day:** the human does not read dozens of commits line by line. They glance at the read-only offline dashboard to see the shape of the work, and ask the agent to catch them up in plain words. They trust green `verified` checkpoints that real `proof` and `eval` runs back, and settle paused trade-offs in conversation. They never sort model `note`s or fill in forms on the page.
 
@@ -256,4 +256,4 @@ These principles anchor every other document in the repository:
 - [CLI.md](CLI.md) defines the command contract for agents, git hooks and CI.
 - [specs/FORMAT.md](specs/FORMAT.md) defines the single-file format and item-by-item merge rules that outlive every version.
 
-<!-- pmo-doc: 0.1.13 -->
+<!-- pmo-doc: 0.1.17 -->

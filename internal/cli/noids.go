@@ -16,7 +16,7 @@ const noIDsFlag = "no-ids"
 // The commands that take --no-ids: the reads that can say an item by its title, and the commands that print no
 // reference at all, which the flag leaves as they are.
 var (
-	noIDsReads   = []string{"show", "list", "tree", "find", "board", "summary", "inbox", "tags"}
+	noIDsReads   = []string{"show", "list", "tree", "find", "board", "summary", "tags"}
 	noIDsAnyway  = []string{"version", "render", "dashboard", "skills", "uiux", "init", "upgrade", "docs"}
 	noIDsRefused = map[string]string{
 		"history":   "the changes it lists name the items they moved, linked or renamed by ID, and an item that is gone has no title left",

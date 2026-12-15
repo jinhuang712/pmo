@@ -119,7 +119,7 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset, r *Refs, f *Fe
 		sc.writeRule(out, r)
 	}
 	sc.writeQuestions(out, r, f)
-	sc.writeAttention(out)
+	sc.writeAttention(out, p)
 	for _, k := range sc.Kinds {
 		parts := make([]string, len(k.Counts))
 		for i, c := range k.Counts {
@@ -167,7 +167,7 @@ func (sc Scope) writeRule(out *strings.Builder, r RuleCount) {
 	fmt.Fprintf(out, "  %s: %d to follow (%s): pmo tree %s --full\n", r.Kind, r.Count, strings.Join(notes, "; "), r.Kind)
 }
 
-func (sc Scope) writeAttention(out *strings.Builder) {
+func (sc Scope) writeAttention(out *strings.Builder, p *preset.Preset) {
 	if sc.Attention == nil {
 		return
 	}
@@ -177,7 +177,41 @@ func (sc Scope) writeAttention(out *strings.Builder) {
 	parts = appendAttentionCount(parts, sc.Attention.Building, "building", "building")
 	parts = appendAttentionCount(parts, sc.Attention.Claimed, "claimed", "claimed")
 	parts = appendAttentionCount(parts, sc.Attention.Noted, "noted", "noted")
-	fmt.Fprintf(out, "  attention: %s (run pmo inbox)\n", strings.Join(parts, ", "))
+	fmt.Fprintf(out, "  attention: %s (run %s)\n", strings.Join(parts, ", "), sc.Attention.commands(p))
+}
+
+// The commands that list each part of what needs attention: the work that stands at a stage, the evals that missed,
+// and the notes.
+const (
+	stageListCommand = "pmo list --status halted,building,claimed --schedulable true --by status --sort stage_since,priority --select stage_since,note"
+	noteListCommand  = "pmo list --note :any --sort priority --select note"
+)
+
+// commands names one line of commands, joined with &&, that lists every part of what needs attention that is not
+// zero. An empty list exits 0, so the shell runs each of them.
+func (a *AttentionSummary) commands(p *preset.Preset) string {
+	var cmds []string
+	if a.Halted+a.Building+a.Claimed > 0 {
+		cmds = append(cmds, stageListCommand)
+	}
+	if a.MissedEvals > 0 {
+		cmds = append(cmds, "pmo list "+strings.Join(evalKinds(p), ",")+" --result "+strings.Join(p.Results[1:], ","))
+	}
+	if a.Noted > 0 {
+		cmds = append(cmds, noteListCommand)
+	}
+	return strings.Join(cmds, " && ")
+}
+
+// evalKinds names the kinds that are evals, whose result says whether they passed.
+func evalKinds(p *preset.Preset) []string {
+	var out []string
+	for _, k := range p.Kinds {
+		if k.Eval {
+			out = append(out, k.Name)
+		}
+	}
+	return out
 }
 
 func (sc Scope) writeMissing(out *strings.Builder) {

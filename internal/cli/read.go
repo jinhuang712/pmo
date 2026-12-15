@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
@@ -91,6 +92,13 @@ func (c *call) list() error {
 	return c.runList(q, ins, mode, limit)
 }
 
+// listsNotes says whether a list keeps items by their note, which is where an agent reads the notes.
+func listsNotes(filters []engine.KeyFilter) bool {
+	return slices.ContainsFunc(filters, func(f engine.KeyFilter) bool {
+		return f.Name == "note" && !slices.Equal(f.Want, []string{engine.FactNone})
+	})
+}
+
 // listModeFlags adds the flags that say how much of each item a list prints, and gives the granularity they pick
 // once they are parsed. full is set by --full, which also asks the engine for the bodies.
 func (c *call) listModeFlags(full *bool) func() (granularity, error) {
@@ -125,6 +133,9 @@ func (c *call) runList(q engine.ListRequest, ins []string, mode granularity, lim
 	}
 	if err := c.noteLeftOut(q, ins, rows); err != nil {
 		return err
+	}
+	if listsNotes(q.Facts) {
+		c.emitNoteHint()
 	}
 	if mode != granCount {
 		rows = c.cut(rows, n)

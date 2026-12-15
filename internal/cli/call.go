@@ -109,6 +109,12 @@ var flagGone = map[[2]string]string{
 	{"show", "context"}: "the context is part of show now: pmo show <id>",
 }
 
+// commandGone says, of a command that pmo had and no longer has, the command of general flags that asks it now. No
+// alias stays, so that there is one way to ask.
+var commandGone = map[string]string{
+	"inbox": "pmo summary counts what needs attention, and its attention line names the commands that list it",
+}
+
 // setFlag sets the flag that arg names and returns the arguments left.
 func (c *call) setFlag(arg string, args []string) ([]string, error) {
 	name, value, hasValue := strings.Cut(strings.TrimLeft(arg, "-"), "=")

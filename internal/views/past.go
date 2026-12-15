@@ -1,7 +1,9 @@
 package views
 
 import (
+	"slices"
 	"sync"
+	"time"
 
 	"github.com/jinhuang712/pmo/internal/history"
 )
@@ -84,4 +86,41 @@ func (p past) had(id, status string, at int64) bool {
 		}
 	}
 	return was == status
+}
+
+const (
+	hoursPerDay = 24
+	ageDays3    = 3
+	ageDays7    = 7
+	ageDays14   = 14
+	ageDays30   = 30
+)
+
+// AgeLabels name the five age buckets, from the newest to the oldest, which do not overlap and fix no cutoff of
+// their own: a reader judges what is old.
+var AgeLabels = []string{"≤3d", "4–7d", "8–14d", "15–30d", ">30d"}
+
+// ageBucket gives the place in AgeLabels of the bucket of a moment, by its age at now.
+func ageBucket(at int64, now time.Time) int {
+	day := hoursPerDay * time.Hour
+	age := now.Sub(time.Unix(at, 0))
+	for i, days := range []int{ageDays3, ageDays7, ageDays14, ageDays30} {
+		if age <= time.Duration(days)*day {
+			return i
+		}
+	}
+	return len(AgeLabels) - 1
+}
+
+// stageAt is when an item last came to its status, as git saw it, or when it last changed when git saw no move.
+func stageAt(t *history.Times, status string) int64 {
+	if t == nil {
+		return 0
+	}
+	for _, m := range slices.Backward(t.Moves) {
+		if m.Status == status {
+			return m.At
+		}
+	}
+	return t.Changed
 }

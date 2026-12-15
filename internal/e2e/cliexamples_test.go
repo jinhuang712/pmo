@@ -58,8 +58,8 @@ func TestCLIExamplesRun(t *testing.T) {
 	t.Parallel()
 	skipIfPacked(t, "the examples are taken from a store in text form, as a newcomer makes it")
 	blocks := markedBlocks(t, "CLI.md", cliExampleMarker)
-	if len(blocks) < 2 {
-		t.Fatalf("CLI.md marks %d examples to run, want the summary and the inbox", len(blocks))
+	if len(blocks) < 1 {
+		t.Fatalf("CLI.md marks %d examples to run, want the summary", len(blocks))
 	}
 	dir := filepath.Join(t.TempDir(), "tides")
 	if err := os.Mkdir(dir, 0o750); err != nil {

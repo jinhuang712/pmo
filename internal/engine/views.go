@@ -4,7 +4,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
@@ -204,31 +203,4 @@ func (e *Engine) Tags(q TagInventoryRequest) (*TagInventory, error) {
 		return err
 	})
 	return inv, err
-}
-
-// InboxRequest configures the conversational attention inbox query.
-type InboxRequest struct {
-	In         string
-	Since      time.Duration
-	SinceLabel string
-}
-
-// Inbox collects activity gradients, questions, active building/claimed items, noted items, unplanned work, and recent changes.
-func (e *Engine) Inbox(q InboxRequest) (*Inbox, error) {
-	var out *Inbox
-	err := e.read(func(path string, x *index.Index) error {
-		id, err := e.moduleIn(x, q.In)
-		if err != nil {
-			return err
-		}
-		out, err = views.MakeInbox(x, e.p, views.InboxOpts{
-			ModuleID:   id,
-			Now:        time.Now(),
-			Since:      q.Since,
-			SinceLabel: q.SinceLabel,
-			Times:      timesOf(path),
-		})
-		return err
-	})
-	return out, err
 }

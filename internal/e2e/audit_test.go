@@ -33,8 +33,7 @@ func checkHonestAgeGradients(t *testing.T) {
 	if tight := runEnv(p.dir, []string{"PMO_ZOMBIE_DAYS=1"}, pmoBin, "check"); tight.code != 0 || strings.Contains(tight.err, "untouched") {
 		t.Errorf("PMO_ZOMBIE_DAYS must not trigger reminders: %+v", tight)
 	}
-	verifyInboxAgeText(t, p, ts)
-	verifyInboxAgeJSON(t, p, ts[0])
+	verifyStageAges(t, p, ts)
 }
 
 // seedStagedAgeProject makes a store whose first commit brings in one item, as a project that moves to pmo does, and
@@ -74,59 +73,34 @@ add feature "Old done" --id old-done --status verified --proof "verified before"
 	return p, ts
 }
 
-func verifyInboxAgeText(t *testing.T, p *project, ts [5]int) {
+// verifyStageAges reads the ages that the inbox gave in five buckets from the general reads: the items at a stage by the
+// time they came to it, and every item by the time it last changed. An item as the first commit of the store left it
+// has no such time, and stands in the last group.
+func verifyStageAges(t *testing.T, p *project, ts [5]int) {
 	t.Helper()
-	txt := p.pmoOK("inbox")
+	grid := p.pmoOK("list", "--status", "building,claimed", "--by", "status,stage_since", "--count")
+	wantGrid := "          ≤3d  4–7d  8–14d  15–30d  >30d  -\n" +
+		"--------  ---  ----  -----  ------  ----  -\n" +
+		"building  1    ·     1      ·       1     1\n" +
+		"claimed   ·    1     ·      1       ·     ·\n"
+	if grid != wantGrid {
+		t.Errorf("stage ages:\n%s\nwant:\n%s", grid, wantGrid)
+	}
+	activity := p.pmoOK("list", "--by", "changed", "--count")
+	if want := "changed: ≤3d (1)\nchanged: 4–7d (1)\nchanged: 8–14d (1)\nchanged: 15–30d (1)\nchanged: >30d (3)\nchanged: - (1)\n"; activity != want {
+		t.Errorf("activity:\n%s\nwant:\n%s", activity, want)
+	}
 	d := make([]string, len(ts))
 	for i, unix := range ts {
 		d[i] = time.Unix(int64(unix), 0).Local().Format(time.DateOnly)
 	}
-	began := time.Unix(int64(ts[0]-bucket7Days*secondsPerDay), 0).Local().Format(time.DateOnly)
-	wantAll(t, txt,
-		"activity: 1 ≤3d · 1 4–7d · 1 8–14d · 1 15–30d · 3 >30d · 1 since the first commit ("+began+")",
-		"building (4: 1 ≤3d · 1 8–14d · 1 >30d · 1 since the first commit ("+began+")):",
-		"moved-in  -  building  feature  Moved in  (since the first commit)",
-		"old-build  -  building  feature  Old build  (since "+d[0]+")",
-		"ten-day-build  -  building  task  Ten day build  (since "+d[2]+")",
-		"fresh-build  -  building  feature  Fresh build  (since "+d[4]+")",
-		"claimed (2: 1 4–7d · 1 15–30d):",
-		"mid-claim  -  claimed  task  Mid claim  (since "+d[1]+")",
-		"week-claim  -  claimed  task  Week claim  (since "+d[3]+")",
-	)
-	if strings.Contains(txt, "Moved in (added") {
-		t.Errorf("an item as the first commit left it is no recent work:\n%s", txt)
-	}
-	if strings.Index(txt, "moved-in") > strings.Index(txt, "old-build") || strings.Index(txt, "old-build") > strings.Index(txt, "ten-day-build") || strings.Index(txt, "ten-day-build") > strings.Index(txt, "fresh-build") {
-		t.Errorf("building items should be sorted oldest-first:\n%s", txt)
-	}
-}
-
-func verifyInboxAgeJSON(t *testing.T, p *project, oldest int) {
-	t.Helper()
-	var ib struct {
-		Activity struct {
-			D3, D7, D14, D30, Over30 int
-			FirstCommit              int `json:"first_commit"`
-		}
-		BuildingAge struct{ D3, D7, D14, D30, Over30 int } `json:"building_age"`
-		ClaimedAge  struct{ D3, D7, D14, D30, Over30 int } `json:"claimed_age"`
-		Building    []struct {
-			ID        string
-			ChangedAt int64 `json:"changed_at"`
-		}
-	}
-	raw := p.pmoOK("inbox", "--json")
-	if err := json.Unmarshal([]byte(raw), &ib); err != nil {
-		t.Fatalf("inbox --json: %v\n%s", err, raw)
-	}
-	if ib.Activity.D3 != 1 || ib.Activity.D7 != 1 || ib.Activity.D14 != 1 || ib.Activity.D30 != 1 || ib.Activity.Over30 != 3 || ib.Activity.FirstCommit != 1 {
-		t.Errorf("activity buckets = %+v", ib.Activity)
-	}
-	if ib.BuildingAge.D3 != 1 || ib.BuildingAge.D14 != 1 || ib.BuildingAge.Over30 != 1 || ib.ClaimedAge.D7 != 1 || ib.ClaimedAge.D30 != 1 {
-		t.Errorf("stage buckets building=%+v claimed=%+v", ib.BuildingAge, ib.ClaimedAge)
-	}
-	if len(ib.Building) != 4 || ib.Building[0].ID != "moved-in" || ib.Building[1].ID != "old-build" || ib.Building[1].ChangedAt != int64(oldest) {
-		t.Errorf("building slice = %+v", ib.Building)
+	oldest := p.pmoOK("list", "--status", "building", "--sort", "stage_since", "--select", "stage_since", "--titles")
+	want := "old-build  Old build  stage_since=" + d[0] + "\n" +
+		"ten-day-build  Ten day build  stage_since=" + d[2] + "\n" +
+		"fresh-build  Fresh build  stage_since=" + d[4] + "\n" +
+		"moved-in  Moved in  stage_since=-\n"
+	if oldest != want {
+		t.Errorf("building, oldest first:\n%s\nwant:\n%s", oldest, want)
 	}
 }
 
@@ -176,7 +150,7 @@ add eval "Latency" --id perf-eval --in qual --target "10 ms" --value "8 ms" --re
 	}
 }
 
-func TestInboxAgeDatesFollowLocalZone(t *testing.T) {
+func TestStageDatesFollowLocalZone(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
 	firstAt := int(time.Date(2026, 10, 29, 18, 30, 0, 0, time.UTC).Unix())
@@ -186,36 +160,10 @@ func TestInboxAgeDatesFollowLocalZone(t *testing.T) {
 	p.add("task", "Next day work", "--id", "next-day", "--status", "claimed")
 	p.commitAt(laterAt)
 
-	for _, zone := range []struct {
-		tz, began, later string
-	}{
-		{"UTC", "2026-10-29", "2026-10-30"},
-		{"Asia/Singapore", "2026-10-30", "2026-10-31"},
-	} {
-		env := []string{"TZ=" + zone.tz}
-		txt := runEnv(p.dir, env, pmoBin, "inbox")
-		if txt.code != 0 {
-			t.Fatalf("TZ=%s inbox: exit %d: %s", zone.tz, txt.code, txt.err)
-		}
-		wantAll(t, txt.out,
-			"since the first commit ("+zone.began+")",
-			"next-day  -  claimed  task  Next day work  (since "+zone.later+")",
-		)
-		raw := runEnv(p.dir, env, pmoBin, "inbox", "--json")
-		if raw.code != 0 {
-			t.Fatalf("TZ=%s inbox --json: exit %d: %s", zone.tz, raw.code, raw.err)
-		}
-		var ib struct {
-			Claimed []struct {
-				ID        string
-				ChangedAt int64 `json:"changed_at"`
-			}
-		}
-		if err := json.Unmarshal([]byte(raw.out), &ib); err != nil {
-			t.Fatalf("TZ=%s inbox --json unmarshal: %v\n%s", zone.tz, err, raw.out)
-		}
-		if len(ib.Claimed) != 1 || ib.Claimed[0].ID != "next-day" || ib.Claimed[0].ChangedAt != int64(laterAt) {
-			t.Errorf("TZ=%s claimed = %+v, want next-day at %d", zone.tz, ib.Claimed, laterAt)
+	for _, zone := range []struct{ tz, later string }{{"UTC", "2026-10-30"}, {"Asia/Singapore", "2026-10-31"}} {
+		txt := runEnv(p.dir, []string{"TZ=" + zone.tz}, pmoBin, "list", "--status", "claimed", "--select", "stage_since", "--titles")
+		if want := "next-day  Next day work  stage_since=" + zone.later + "\n"; txt.code != 0 || txt.out != want {
+			t.Errorf("TZ=%s: exit %d: %q, want %q", zone.tz, txt.code, txt.out, want)
 		}
 	}
 }

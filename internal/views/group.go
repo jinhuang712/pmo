@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jinhuang712/pmo/internal/index"
@@ -16,6 +17,10 @@ const GroupNone = "-"
 // GroupFirstCommit is the group of the times since the first commit of the store, which comes after the oldest age
 // bucket and before GroupNone.
 const GroupFirstCommit = "since the first commit"
+
+// SortCount is the word of --sort that orders the groups of --by by their number of items, from the most down with
+// a - before it. It is no key of a row, so a read without groups refuses it.
+const SortCount = "count"
 
 // maxBy is the most keys a grouping takes: one gives groups, two a grid.
 const maxBy = 2
@@ -81,11 +86,8 @@ func groupAt(p *preset.Preset, keys []RowKey, rows []index.Row, at []int) []Grou
 
 // compareGroups orders the values of groups as a sort does, with GroupNone last.
 func (k RowKey) compareGroups(p *preset.Preset, a, b string) int {
-	if (a == GroupNone) != (b == GroupNone) {
-		if a == GroupNone {
-			return 1
-		}
-		return -1
+	if c := noneLast(a, b); c != 0 {
+		return c
 	}
 	if k.typ == keyTime {
 		return cmp.Compare(timeGroupAt(a), timeGroupAt(b))
@@ -122,6 +124,51 @@ func uniq(vals []string) []string {
 		}
 	}
 	return out
+}
+
+// SplitCountSort takes the word count, with or without its -, out of the words of --sort, and gives the other words
+// and the word taken, or "" when there is none. It fails when count is given twice.
+func SplitCountSort(words []string) ([]string, string, error) {
+	var rest []string
+	order := ""
+	for _, w := range words {
+		if strings.TrimPrefix(w, "-") != SortCount {
+			rest = append(rest, w)
+			continue
+		}
+		if order != "" {
+			return nil, "", fmt.Errorf("--sort: give %s once, with or without its -", SortCount)
+		}
+		order = w
+	}
+	return rest, order, nil
+}
+
+// OrderGroupsByCount orders groups by their number of items, the fewest first, or the most first when the word is
+// -count. Groups of one number keep the order of their values, and GroupNone stays last. With two keys it orders the
+// groups of the first key, which are the rows of a grid, by their totals.
+func OrderGroupsByCount(groups []Group, word string) {
+	slices.SortStableFunc(groups, func(a, b Group) int {
+		if c := noneLast(a.Value, b.Value); c != 0 {
+			return c
+		}
+		c := cmp.Compare(len(a.Rows), len(b.Rows))
+		if strings.HasPrefix(word, "-") {
+			return -c
+		}
+		return c
+	})
+}
+
+// noneLast orders two values of groups so that GroupNone comes last, and gives 0 when neither or both are it.
+func noneLast(a, b string) int {
+	switch {
+	case (a == GroupNone) == (b == GroupNone):
+		return 0
+	case a == GroupNone:
+		return 1
+	}
+	return -1
 }
 
 // GroupGrid lays out groups of two keys as a grid: rows by the values of the first key, columns by the values of the

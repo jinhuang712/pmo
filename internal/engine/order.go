@@ -75,5 +75,12 @@ const GroupNone = views.GroupNone
 // GroupRows groups rows by one key or two, as views does.
 var GroupRows = views.GroupRows
 
+// SplitCountSort takes the word count out of the words of --sort, and OrderGroupsByCount orders groups by it, as
+// views does.
+var (
+	SplitCountSort     = views.SplitCountSort
+	OrderGroupsByCount = views.OrderGroupsByCount
+)
+
 // GroupGrid lays groups of two keys out as a grid, as views does.
 var GroupGrid = views.GroupGrid

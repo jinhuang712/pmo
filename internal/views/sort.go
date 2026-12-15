@@ -32,6 +32,10 @@ func ParseSort(words []string) ([]SortKey, error) {
 // keyNamed finds a key that a flag names, and fails with the names of every key when there is none.
 func keyNamed(flag, name string) (RowKey, error) {
 	k, ok := RowKeyOf(name)
+	if !ok && flag == "--sort" && name == SortCount {
+		return RowKey{}, fmt.Errorf("--sort: %s is no key of a row: it orders the groups of --by by their number of items, "+
+			"as in pmo list --by tag --count --sort -%s", SortCount, SortCount)
+	}
 	if !ok {
 		return RowKey{}, fmt.Errorf("%s: no row has the key %q; the keys are %s", flag, name, strings.Join(KeyNames(), ", "))
 	}

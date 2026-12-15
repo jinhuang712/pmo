@@ -103,3 +103,42 @@ func TestAGroupingThatCannotBeMadeIsRefused(t *testing.T) {
 		}
 	}
 }
+
+// --sort count orders the groups of --by by their number of items, and -count from the most down; groups of one
+// number keep the order of their values, - stays last, the other keys of --sort order the items in each group, a grid
+// orders its rows by their totals, and with no groups count is no key.
+func TestTheGroupsOrderByTheirNumberOfItems(t *testing.T) {
+	t.Parallel()
+	p := sortProject(t)
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"--by", "status", "--sort", "count", "--count"}, "status: building (1)\nstatus: idea (3)\n"},
+		{[]string{"--by", "status", "--sort", "-count", "--count"}, "status: idea (3)\nstatus: building (1)\n"},
+		{[]string{"--by", "priority", "--sort", "count", "--count"}, "priority: P2 (1)\npriority: P0 (2)\npriority: - (1)\n"},
+		{[]string{"--by", "status", "--sort", "count,priority", "--titles"}, "status: building (1)\n  delta  Delta\nstatus: idea (3)\n  beta  Beta\n  alpha  Alpha\n  gamma  Gamma\n"},
+		{[]string{"--by", "priority", "--sort", "-count", "--count", "--json"}, `{"by":["priority"],"groups":[{"value":"P0","count":2},{"value":"P2","count":1},{"value":"-","count":1}]}` + "\n"},
+	} {
+		if got := p.pmoOK(append([]string{"list", "feature"}, c.args...)...); got != c.want {
+			t.Errorf("%v:\n%s\nwant:\n%s", c.args, got, c.want)
+		}
+	}
+	grid := "            P0           P1  P2     -\n" +
+		"----------  -----------  --  -----  -------------\n" +
+		"feature     beta, delta  ·   alpha  gamma\n" +
+		"checkpoint  ·            ·   ·      first, second\n" +
+		"task        ·            d2  d1     ·\n" +
+		"module      ·            ·   ·      app\n"
+	if got := p.pmoOK("list", "--by", "kind,priority", "--sort", "-count"); got != grid {
+		t.Errorf("a grid by its totals:\n%s\nwant:\n%s", got, grid)
+	}
+	for _, args := range [][]string{{"list", "--sort", "-count"}, {"tree", "--sort", "count"}} {
+		if r := p.pmo(args...); r.code != 2 || !strings.Contains(r.err, "--sort: count is no key of a row: it orders the groups of --by by their number of items") {
+			t.Errorf("%v: exit %d\n%s", args, r.code, r.err)
+		}
+	}
+	if r := p.pmo("list", "--by", "status", "--sort", "count,-count"); r.code != 2 || !strings.Contains(r.err, "give count once") {
+		t.Errorf("count twice: exit %d\n%s", r.code, r.err)
+	}
+}

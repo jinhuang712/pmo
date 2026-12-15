@@ -74,7 +74,10 @@ func (c *call) list() error {
 	if err != nil {
 		return err
 	}
-	q.Sort, q.By, q.Derive, q.Walk = sorts, by, qs.derive, qs.walk
+	q.By, q.Derive, q.Walk = by, qs.derive, qs.walk
+	if q.Sort, c.groupOrder, err = groupSort(sorts, by); err != nil {
+		return err
+	}
 	if err := c.readListWords(&q, pos, kinds); err != nil {
 		return err
 	}
@@ -85,6 +88,19 @@ func (c *call) list() error {
 	q.Tags, q.Facts = c.keyFilters(tags, qs.facts, kept)
 	q.Full = q.Full || c.selectsBody()
 	return c.runList(q, ins, mode, limit)
+}
+
+// groupSort takes the word count out of the words of --sort, which orders the groups of --by, and refuses it with no
+// --by, where there are no groups to order.
+func groupSort(sorts, by []string) ([]string, string, error) {
+	if len(by) == 0 {
+		return sorts, "", nil
+	}
+	rest, order, err := engine.SplitCountSort(sorts)
+	if err != nil {
+		return nil, "", usageErr("list: %v", err)
+	}
+	return rest, order, nil
 }
 
 // listsNotes says whether a list keeps items by their note, which is where an agent reads the notes.

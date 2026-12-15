@@ -11,7 +11,7 @@ import (
 
 // byUsage says what --by takes.
 const byUsage = "group by one key, any field or derived fact of a row, or by two, a comma between them, into a grid; " +
-	"an item with no value goes under -, and one with several, such as tags, under each"
+	"an item with no value goes under -, and one with several, such as tags, under each; --sort count or -count orders the groups by their number of items"
 
 // groupedJSON is a list grouped by its keys.
 type groupedJSON struct {
@@ -35,6 +35,9 @@ func (c *call) writeGrouped(rows []engine.Row, by []string, mode granularity, nu
 		return err
 	}
 	groups := engine.GroupRows(c.p, keys, rows)
+	if c.groupOrder != "" {
+		engine.OrderGroupsByCount(groups, c.groupOrder)
+	}
 	switch {
 	case c.json:
 		return c.writeGroupedJSON(rows, keys, groups, mode)

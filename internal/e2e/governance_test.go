@@ -156,7 +156,7 @@ func TestTheTagsCommandIsGone(t *testing.T) {
 	p := newProject(t)
 	for _, args := range [][]string{{"tags"}, {"tags", "--audit"}, {"tags", "--kind", "task", "--open"}, {"help", "tags"}} {
 		r := p.pmo(args...)
-		if want := "pmo: tags is no longer a command; the tags with their counts are pmo list --by tag,kind --count, the count of open work with no tag is pmo list --missing tags --count, and pmo check reminds of a tag close to another\n"; r.code != 2 || r.err != want {
+		if want := "pmo: tags is no longer a command; the tags with their counts, the most used first, are pmo list --by tag,kind --count --sort -count, the count of open work with no tag is pmo list --missing tags --count, and pmo check reminds of a tag close to another\n"; r.code != 2 || r.err != want {
 			t.Errorf("%v: exit %d, stderr %q", args, r.code, r.err)
 		}
 	}

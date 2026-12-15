@@ -31,6 +31,8 @@ type call struct {
 	// collects the files that a real run would write or remove.
 	dry     bool
 	preview *engine.Preview
+	// groupOrder is count or -count when --sort orders the groups of --by by their number of items.
+	groupOrder string
 	// links is what the last write did to the links of the bodies, for a command whose engine result has no room for it.
 	links engine.Links
 }
@@ -120,7 +122,7 @@ var commandGone = map[string]string{
 	"board":  "the items by stage are pmo list --open --by status --sort priority, each stage split by a field is --by status,<field>, and with the closed stages too it is the list without --open",
 	"inbox":  "pmo summary counts what needs attention, and its attention line names the commands that list it; the recent changes are pmo list --changed 7d --sort -changed --select changed",
 	"matrix": "the open features by class and effort are pmo list feature --open --schedulable true --by class,effort",
-	"tags":   "the tags with their counts are pmo list --by tag,kind --count, the count of open work with no tag is pmo list --missing tags --count, and pmo check reminds of a tag close to another",
+	"tags":   "the tags with their counts, the most used first, are pmo list --by tag,kind --count --sort -count, the count of open work with no tag is pmo list --missing tags --count, and pmo check reminds of a tag close to another",
 }
 
 // setFlag sets the flag that arg names and returns the arguments left.

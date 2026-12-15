@@ -5,7 +5,18 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/store"
+)
+
+var (
+	mustPassLink   = preset.V1.PassLink
+	verifiedStatus = preset.V1.DoneStatus
+)
+
+const (
+	passedResult = "met"
+	missedResult = "missed"
 )
 
 func TestAcceptanceMergeConflictAndControls(t *testing.T) {
@@ -216,18 +227,62 @@ func testAcceptanceBothChangedTarget(t *testing.T, form string) {
 	sideB.Items["cp1"].Status = verifiedStatus
 	sideB.Items["cp1"].SetLinkValue(store.Link{Type: mustPassLink, Target: "ev"}, store.ResultKey, passedResult)
 
-	out, cs := runModelMerge(t, b, sideA, sideB, form)
-	hasAcc := false
-	for _, c := range cs {
-		if c.Field == "acceptance" && strings.Contains(c.Note, "cp1") {
-			hasAcc = true
+	for _, dir := range []struct {
+		name         string
+		ours, theirs *store.Model
+	}{
+		{"tight-into-run", sideB, sideA},
+		{"run-into-tight", sideA, sideB},
+	} {
+		t.Run(dir.name, func(t *testing.T) {
+			out, cs := runModelMerge(t, b, dir.ours, dir.theirs, form)
+			assertDualTargetConflict(t, out, cs, "cp1")
+		})
+	}
+
+	sideC := b.Copy()
+	sideC.Items["ev"].Target = "50 ms"
+	sideC.Items["ev"].Value = "45 ms"
+	sideC.Items["ev"].Result = passedResult
+	sideC.Items["ev"].Proof = "run-45"
+	sideC.Items["cp2"].Status = verifiedStatus
+	sideC.Items["cp2"].SetLinkValue(store.Link{Type: mustPassLink, Target: "ev"}, store.ResultKey, passedResult)
+	outBoth, csBoth := runModelMerge(t, b, sideB, sideC, form)
+	assertDualTargetConflict(t, outBoth, csBoth, "cp1", "cp2")
+
+	sideClean := b.Copy()
+	sideClean.Items["ev"].Target = "80 ms"
+	outCtrl, csCtrl := runModelMerge(t, b, sideA, sideClean, form)
+	if len(csCtrl) != 1 || csCtrl[0].Field != "target" {
+		t.Fatalf("both-changed-target control without runs = %+v, want single target conflict", csCtrl)
+	}
+	if outCtrl.Items["ev"].Target != "50 ms" {
+		t.Errorf("control target = %q, want 50 ms", outCtrl.Items["ev"].Target)
+	}
+}
+
+func assertDualTargetConflict(t *testing.T, out *store.Model, cs []Conflict, clearedIDs ...string) {
+	t.Helper()
+	var hasTarget bool
+	var acc *Conflict
+	for i := range cs {
+		switch cs[i].Field {
+		case "target":
+			hasTarget = true
+		case "acceptance":
+			acc = &cs[i]
 		}
 	}
-	if !hasAcc {
-		t.Fatalf("both-changed-target missing acceptance conflict naming cp1: %+v", cs)
+	if !hasTarget || acc == nil {
+		t.Fatalf("dual-target merge missing target or acceptance conflict: %+v", cs)
 	}
-	if res := out.Items["cp1"].LinkValue(store.Link{Type: mustPassLink, Target: "ev"}, store.ResultKey); res != "" {
-		t.Errorf("both-changed-target left cp1 link result %q", res)
+	for _, id := range clearedIDs {
+		if !strings.Contains(acc.Note, id) {
+			t.Errorf("acceptance conflict note missing %s: %s", id, acc.Note)
+		}
+		if res := out.Items[id].LinkValue(store.Link{Type: mustPassLink, Target: "ev"}, store.ResultKey); res != "" {
+			t.Errorf("both-changed-target left %s link result %q", id, res)
+		}
 	}
 	if out.Items["ev"].Result != "" {
 		t.Errorf("both-changed-target left eval result %q", out.Items["ev"].Result)

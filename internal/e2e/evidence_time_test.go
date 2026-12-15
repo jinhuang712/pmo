@@ -202,7 +202,8 @@ func TestHoldResumeShallowAndNonGitEvidence(t *testing.T) {
 	p.pmoOK("add", "taskset", "During hold two", "--id", "ts-hold-two", "--on", "checkpoint")
 	p.commitAt(day(8))
 	p.pmoOK("set", "cp-hold", "status=verified")
-	assertCheckGaps(t, p, "cp-hold", map[string]string{"ts-hold-two": "after-acceptance"})
+	assertCheckGaps(t, p, "cp-hold", map[string]string{"ts-during-hold": "after-acceptance", "ts-hold-two": "after-acceptance"})
+	verifyEvalCLI(t, p, evalExpect{"cp-hold", 4, "accepted: 50 ms (met) [proof p-base]", "now: 95 ms (met) [proof p-resumed]"})
 
 	verifyNonGitAndLateLinkCases(t)
 }
@@ -294,6 +295,77 @@ set cp status=verified proof=T2
 	p2.commitAt(day(2))
 	p2.pmoOK("set", "ev", "value=120 ms", "result=missed", "proof=p3")
 	verifyEvalCLI(t, p2, evalExpect{"cp", 0, "accepted: 95 ms (met) [proof p2]", "now: 120 ms (missed) [proof p3]"})
+}
+
+func TestProofWordingAndCommitOrderEvidence(t *testing.T) {
+	t.Parallel()
+	t.Run("proof-wording-keeps-acceptance", verifyProofWordingKeepsAcceptance)
+	t.Run("commit-order-same-second", func(t *testing.T) {
+		t.Parallel()
+		verifyCommitOrderOverridesAuthorDate(t, day(1), day(1), day(1), day(1))
+	})
+	t.Run("commit-order-reordered-author-date", func(t *testing.T) {
+		t.Parallel()
+		verifyCommitOrderOverridesAuthorDate(t, day(10), day(3), day(4), day(11))
+	})
+}
+
+func verifyProofWordingKeepsAcceptance(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("upgrade")
+	p.pmoInOK(`
+add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "50 ms" --result met --proof p1
+add checkpoint "Edited" --id cp --status verified --proof T1
+add checkpoint "Control" --id cp-ctrl --status verified --proof TC
+link cp must-pass ev result=met
+link cp-ctrl must-pass ev result=met
+`, "batch")
+	p.commitAt(day(1))
+
+	p.pmoOK("set", "ev", "value=95 ms", "result=met", "proof=p2")
+	p.pmoOK("add", "taskset", "Later duty", "--id", "ts-later", "--on", "checkpoint")
+	p.commitAt(day(2))
+	p.pmoOK("set", "cp", "proof=T1-worded")
+	p.commitAt(day(3))
+	for _, id := range []string{"cp", "cp-ctrl"} {
+		assertCheckGaps(t, p, id, map[string]string{"ts-later": "after-acceptance"})
+		verifyEvalCLI(t, p, evalExpect{id, 4, "accepted: 50 ms (met) [proof p1]", "now: 95 ms (met) [proof p2]"})
+	}
+
+	p.pmoOK("set", "ev", "value=140 ms", "result=missed", "proof=p3")
+	p.commitAt(day(4))
+	p.pmoOK("set", "cp", "proof=T1-worded-again")
+	p.commitAt(day(5))
+	for _, id := range []string{"cp", "cp-ctrl"} {
+		assertCheckGaps(t, p, id, map[string]string{"ts-later": "after-acceptance"})
+		verifyEvalCLI(t, p, evalExpect{id, 4, "accepted: 50 ms (met) [proof p1]", "now: 140 ms (missed) [proof p3]"})
+	}
+}
+
+func verifyCommitOrderOverridesAuthorDate(t *testing.T, editDay, reopenDay, reverifyDay, failDay int) {
+	p := newProject(t)
+	p.pmoOK("upgrade")
+	p.pmoInOK(`
+add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "50 ms" --result met --proof p1
+add checkpoint "Ship" --id cp --status verified --proof T1
+link cp must-pass ev result=met
+`, "batch")
+	p.commitAt(day(1))
+
+	p.pmoOK("set", "cp", "proof=T1-worded")
+	p.commitAt(editDay)
+	p.pmoOK("set", "cp", "status=building")
+	p.commitAt(reopenDay)
+	p.pmoInOK(`
+set ev value="95 ms" result=met proof=p2
+set cp status=verified proof=T2
+`, "batch")
+	p.commitAt(reverifyDay)
+	p.pmoOK("set", "ev", "value=120 ms", "result=missed", "proof=p3")
+	p.commitAt(failDay)
+
+	verifyEvalCLI(t, p, evalExpect{"cp", 0, "accepted: 95 ms (met) [proof p2]", "now: 120 ms (missed) [proof p3]"})
 }
 
 func setupHoldResumeRepo(t *testing.T) *project {

@@ -15,7 +15,7 @@ import (
 const pastFile = "pmo-times.json"
 
 // pastForm is the form of pastFile. It goes up when the form or the way that times are read changes.
-const pastForm = 6
+const pastForm = 7
 
 // past is what the commits up to one say about the items.
 type past struct {
@@ -25,6 +25,7 @@ type past struct {
 	Blob       string // the last version of the store up to it, by the name that git has for it
 	Shallow    bool   `json:"shallow,omitempty"`
 	ShallowCut string `json:"shallow_cut,omitempty"`
+	Steps      int    `json:"steps,omitempty"`
 	Times      map[string]*Times
 }
 
@@ -106,7 +107,8 @@ func (p place) remember() (*past, *walk) {
 	if err != nil {
 		return nil, nil
 	}
-	return old, &walk{times: old.Times, last: last, sums: sums}
+	lastCommit, _, _ := strings.Cut(old.Blob, ":")
+	return old, &walk{times: old.Times, last: last, sums: sums, steps: old.Steps, lastCommit: lastCommit}
 }
 
 // leadsOnFrom reports whether the line of first parents from the commit that is checked out runs through this one.
@@ -131,7 +133,7 @@ func (p place) version(blob string) (*store.Model, sums, error) {
 
 // keep writes down what the walk knows. Nothing is lost when that fails: the next read is only slower.
 func (p place) keep(w *walk, blob string) {
-	data, err := json.Marshal(past{Form: pastForm, Store: p.store, Commit: p.head, Blob: blob, Shallow: p.shallow, ShallowCut: p.shallowCut, Times: w.times})
+	data, err := json.Marshal(past{Form: pastForm, Store: p.store, Commit: p.head, Blob: blob, Shallow: p.shallow, ShallowCut: p.shallowCut, Steps: w.steps, Times: w.times})
 	if err == nil {
 		_ = store.WriteAtomic(filepath.Join(p.dir, pastFile), data)
 	}

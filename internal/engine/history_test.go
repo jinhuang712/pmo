@@ -43,13 +43,13 @@ func testMovesAndStoresForm(t *testing.T, form string) {
 	}
 	first := commitFeatureStage(t, sub, path, m, form, "agreed", "@1000000000 +0000")
 	now := time.Unix(1000000200, 0)
-	firstMoves := []history.Move{{Status: "agreed", At: 1000000000, Commit: first}}
+	firstMoves := []history.Move{{Status: "agreed", At: 1000000000, Commit: first, Step: 1}}
 	if ts := history.Read(git, path, m, now)["feature"]; ts == nil || !slices.Equal(ts.Moves, firstMoves) {
 		t.Fatalf("first read: %+v", ts)
 	}
 	second := commitFeatureStage(t, sub, path, m, form, "building", "@1000000100 +0000")
 	m.Items["feature"].Status = "claimed"
-	want := append(slices.Clone(firstMoves), history.Move{Status: "building", At: 1000000100, Commit: second}, history.Move{Status: "claimed", At: now.Unix()})
+	want := append(slices.Clone(firstMoves), history.Move{Status: "building", At: 1000000100, Commit: second, Step: 2}, history.Move{Status: "claimed", At: now.Unix(), Step: 3})
 	for range 2 {
 		if ts := history.Read(git, path, m, now)["feature"]; ts == nil || !slices.Equal(ts.Moves, want) {
 			t.Fatalf("moves: %+v, want %+v", ts, want)

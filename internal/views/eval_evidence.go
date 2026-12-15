@@ -3,10 +3,133 @@ package views
 import (
 	"slices"
 
+	"github.com/jinhuang712/pmo/internal/history"
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/store"
 )
+
+func holdProofBefore(p *preset.Preset, t *history.Times, idx int) string {
+	proof := t.Moves[idx-1].Proof
+	for _, pm := range t.ProofMoves {
+		if p.IsSide(pm.Status) && moveAfter(pm, t.Moves[idx-1]) && moveAfter(t.Moves[idx], pm) {
+			proof = pm.Proof
+		}
+	}
+	return proof
+}
+
+func moveAfter(a, b history.Move) bool {
+	if a.Step > 0 || b.Step > 0 {
+		return a.Step > b.Step
+	}
+	return a.At > b.At
+}
+
+func latestDoneProofMove(p *preset.Preset, t *history.Times, since history.Move, acceptProof func(history.Move) bool) (history.Move, bool) {
+	if acceptProof == nil {
+		return history.Move{}, false
+	}
+	hasSince := since.Step != 0 || since.At != 0
+	for _, pm := range slices.Backward(t.ProofMoves) {
+		if pm.Status == p.DoneStatus && (!hasSince || moveAfter(pm, since)) && acceptProof(pm) {
+			return pm, true
+		}
+	}
+	return history.Move{}, false
+}
+
+func (c *evidenceCache) preloadProofCommits(t *history.Times) {
+	if t == nil || len(t.ProofMoves) == 0 {
+		return
+	}
+	var commits []string
+	for _, pm := range t.ProofMoves {
+		if pm.Status == c.p.DoneStatus {
+			commits = append(commits, pm.PrevCommit, pm.Commit)
+		}
+	}
+	c.loadCommits(commits)
+}
+
+func (c *evidenceCache) isReacceptanceProofMove(id string, pm history.Move) bool {
+	if pm.PrevCommit == "" {
+		return false
+	}
+	mPrev := c.storeAt(pm.PrevCommit)
+	srcPrev := c.findInModel(mPrev, id)
+	if mPrev == nil || srcPrev == nil {
+		return false
+	}
+	if pm.Commit == "" {
+		return c.workingTreeReaccepted(id, mPrev, srcPrev)
+	}
+	mCur := c.storeAt(pm.Commit)
+	srcCur := c.findInModel(mCur, id)
+	if mCur == nil || srcCur == nil {
+		return false
+	}
+	return c.modelReaccepted(mPrev, srcPrev, mCur, srcCur)
+}
+
+type evalTarget struct {
+	dst     string
+	res     string
+	cur     evalSnap
+	hasEval bool
+}
+
+func (c *evidenceCache) targetReaccepted(srcPrev, evPrev *store.Item, tgt evalTarget) bool {
+	if tgt.res != "" && c.p.Passes(tgt.res) && tgt.res != prevLinkResult(srcPrev, c.p.PassLink, tgt.dst, evPrev) {
+		return true
+	}
+	if tgt.hasEval && tgt.cur.sat {
+		return evPrev == nil || snapOfItem(c.p, evPrev).obs != tgt.cur.obs
+	}
+	return false
+}
+
+func (c *evidenceCache) modelReaccepted(mPrev *store.Model, srcPrev *store.Item, mCur *store.Model, srcCur *store.Item) bool {
+	for _, l := range srcCur.Links {
+		if l.Type != c.p.PassLink {
+			continue
+		}
+		tgt := evalTarget{dst: l.Target, res: srcCur.LinkValue(l, store.ResultKey)}
+		if evCur := c.findInModel(mCur, l.Target); evCur != nil && isEvalKind(c.p, evCur.Kind) {
+			tgt.cur, tgt.hasEval = snapOfItem(c.p, evCur), true
+		}
+		if c.targetReaccepted(srcPrev, c.findInModel(mPrev, l.Target), tgt) {
+			return true
+		}
+	}
+	return false
+}
+
+func (c *evidenceCache) workingTreeReaccepted(id string, mPrev *store.Model, srcPrev *store.Item) bool {
+	if c.r == nil {
+		return false
+	}
+	for _, dst := range c.r.pass[id] {
+		tgt := evalTarget{dst: dst, res: c.r.passRes[[2]string{id, dst}]}
+		if row, ok := c.r.byID[dst]; ok && isEvalKind(c.p, row.Kind) {
+			tgt.cur, tgt.hasEval = snapOfRow(c.p, row), true
+		}
+		if c.targetReaccepted(srcPrev, c.findInModel(mPrev, dst), tgt) {
+			return true
+		}
+	}
+	return false
+}
+
+func prevLinkResult(srcPrev *store.Item, linkType, dstID string, evPrev *store.Item) string {
+	if res := srcPrev.LinkValue(store.Link{Type: linkType, Target: dstID}, store.ResultKey); res != "" {
+		return res
+	}
+	if evPrev != nil && evPrev.ID != dstID {
+		return srcPrev.LinkValue(store.Link{Type: linkType, Target: evPrev.ID}, store.ResultKey)
+	}
+	return ""
+}
 
 func (c *evidenceCache) evalEvidenceFor(src index.Row, linkRes string, eval index.Row) EvalEvidence {
 	now := snapOfRow(c.p, eval)

@@ -205,22 +205,33 @@ func TestGitMergeCritSideKeepsValidNewRun(t *testing.T) {
 
 func TestGitMergeBothChangedTargetClearsAcceptingCheckpoint(t *testing.T) {
 	t.Parallel()
-	m, main := newAcceptanceMergeFixture(t)
-	m.git("checkout", "-q", "-b", "tight-50")
-	m.pmoOK("set", "speed", "target=50 ms")
-	m.git("commit", "-qam", "target 50 ms")
+	for _, into := range []string{"run-into-tight", "tight-into-run"} {
+		t.Run(into, func(t *testing.T) {
+			t.Parallel()
+			m, main := newAcceptanceMergeFixture(t)
+			m.git("checkout", "-q", "-b", "tight-50")
+			m.pmoOK("set", "speed", "target=50 ms")
+			m.git("commit", "-qam", "target 50 ms")
 
-	m.git("checkout", "-q", main)
-	m.pmoOK("set", "speed", "target=80 ms", "value=70 ms", "result=met", "proof=run-70")
-	m.pmoOK("set", "cp1", "status=verified", "proof=done-cp1")
-	m.git("commit", "-qam", "target 80 ms and accept cp1")
+			m.git("checkout", "-q", main)
+			m.pmoOK("set", "speed", "target=80 ms", "value=70 ms", "result=met", "proof=run-70")
+			m.pmoOK("set", "cp1", "status=verified", "proof=done-cp1")
+			m.git("commit", "-qam", "target 80 ms and accept cp1")
 
-	m.git("checkout", "-q", "tight-50")
-	mergeBranchStops(t, m, main)
-	if !strings.Contains(m.pmoOK("conflicts"), "cp1") {
-		t.Errorf("conflicts did not name cp1:\n%s", m.pmoOK("conflicts"))
-	}
-	if r := m.pmo("check", "cp1"); r.code != 4 || !strings.Contains(r.out, "eval  speed") {
-		t.Errorf("cp1 must not remain ready after dual target conflict: %+v", r)
+			if into == "run-into-tight" {
+				m.git("checkout", "-q", "tight-50")
+				mergeBranchStops(t, m, main)
+			} else {
+				mergeBranchStops(t, m, "tight-50")
+				m.pmoOK("set", "speed", "target=50 ms")
+			}
+			conflicts := m.pmoOK("conflicts")
+			if !strings.Contains(conflicts, "acceptance") || !strings.Contains(conflicts, "cp1") {
+				t.Errorf("conflicts missing acceptance naming cp1:\n%s", conflicts)
+			}
+			if r := m.pmo("check", "cp1"); r.code != 4 || !strings.Contains(r.out, "eval  speed") {
+				t.Errorf("cp1 must not remain ready after dual target conflict: %+v", r)
+			}
+		})
 	}
 }

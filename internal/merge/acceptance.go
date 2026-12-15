@@ -5,34 +5,32 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
-const (
-	mustPassLink   = "must-pass"
-	verifiedStatus = "verified"
-	passedResult   = "met"
-	missedResult   = "missed"
-)
+type mergeContext struct {
+	p                       *preset.Preset
+	base, ours, theirs, out *store.Model
+}
 
 type acceptanceCase struct {
 	id               string
 	b, o, t, outEval *store.Item
 	critEval         *store.Item
 	runEval          *store.Item
-	base, runModel   *store.Model
-	ours, theirs     *store.Model
-	outModel         *store.Model
+	runModel         *store.Model
+	dualTarget       bool
 }
 
 // mergeAcceptanceConflicts catches when one branch changes an eval's criterion
-// while the other records a run or accepts an item against the old criterion.
-// It clears stale results and newly recorded must-pass acceptances so keeping
-// the changed criterion leaves them unsupported until reviewed or run again.
+// while the other records a run or accepts an item against the old criterion,
+// or when both branches change the criterion differently alongside new runs/acceptances.
 func mergeAcceptanceConflicts(base, ours, theirs, out *store.Model) []Conflict {
+	mc := mergeContext{p: preset.V1, base: base, ours: ours, theirs: theirs, out: out}
 	var conflicts []Conflict
 	for _, id := range out.IDs() {
-		if c, ok := acceptanceConflict(id, base, ours, theirs, out); ok {
+		if c, ok := mc.acceptanceConflict(id); ok {
 			conflicts = append(conflicts, c)
 		}
 	}
@@ -45,13 +43,16 @@ type clearPlan struct {
 	accepting    []string
 }
 
-func acceptanceConflict(id string, base, ours, theirs, out *store.Model) (Conflict, bool) {
-	ac, ok := classifyAcceptanceCase(id, base, ours, theirs, out)
+func (mc mergeContext) acceptanceConflict(id string) (Conflict, bool) {
+	ac, ok := mc.classify(id)
 	if !ok {
 		return Conflict{}, false
 	}
+	if ac.dualTarget {
+		return mc.dualTargetConflict(ac)
+	}
 	measured := evalRecordedNewRun(ac.b, ac.runEval)
-	accepting := newlyAcceptingItems(id, ac.base, ac.runModel, ac.outModel)
+	accepting := mc.newlyAcceptingItems(id, ac.runModel)
 	if !measured && len(accepting) == 0 {
 		return Conflict{}, false
 	}
@@ -61,25 +62,46 @@ func acceptanceConflict(id string, base, ours, theirs, out *store.Model) (Confli
 		critMeasured: critMeasured,
 		accepting:    accepting,
 	}
-	clearStaleAcceptance(ac.critEval, ac.outEval, ac.outModel, id, plan)
-	return buildAcceptanceConflict(ac, plan), true
+	mc.clearSingleAcceptance(ac, plan)
+	return mc.buildSingleConflict(ac, plan), true
 }
 
-func classifyAcceptanceCase(id string, base, ours, theirs, out *store.Model) (acceptanceCase, bool) {
-	b, o, t, outEval := base.Items[id], ours.Items[id], theirs.Items[id], out.Items[id]
+func (mc mergeContext) classify(id string) (acceptanceCase, bool) {
+	b, o, t, outEval := mc.base.Items[id], mc.ours.Items[id], mc.theirs.Items[id], mc.out.Items[id]
 	if b == nil || o == nil || t == nil || outEval == nil || o.Target == t.Target {
 		return acceptanceCase{}, false
 	}
-	ac := acceptanceCase{id: id, b: b, o: o, t: t, outEval: outEval, base: base, ours: ours, theirs: theirs, outModel: out}
+	ac := acceptanceCase{id: id, b: b, o: o, t: t, outEval: outEval}
 	switch {
 	case o.Target != b.Target && t.Target == b.Target:
-		ac.critEval, ac.runEval, ac.runModel = o, t, theirs
+		ac.critEval, ac.runEval, ac.runModel = o, t, mc.theirs
 	case t.Target != b.Target && o.Target == b.Target:
-		ac.critEval, ac.runEval, ac.runModel = t, o, ours
+		ac.critEval, ac.runEval, ac.runModel = t, o, mc.ours
 	default:
-		ac.critEval, ac.runEval, ac.runModel = o, t, theirs
+		ac.dualTarget = true
 	}
 	return ac, true
+}
+
+func (mc mergeContext) dualTargetConflict(ac acceptanceCase) (Conflict, bool) {
+	oursMeasured := evalRecordedNewRun(ac.b, ac.o)
+	theirsMeasured := evalRecordedNewRun(ac.b, ac.t)
+	oursAcc := mc.newlyAcceptingItems(ac.id, mc.ours)
+	theirsAcc := mc.newlyAcceptingItems(ac.id, mc.theirs)
+	if !oursMeasured && !theirsMeasured && len(oursAcc) == 0 && len(theirsAcc) == 0 {
+		return Conflict{}, false
+	}
+	mc.clearEvalResult(ac.outEval)
+	mc.clearLinkResults(ac.id, oursAcc)
+	mc.clearLinkResults(ac.id, theirsAcc)
+	return Conflict{
+		ID:     ac.id,
+		Field:  "acceptance",
+		Base:   describeSide(ac.b, nil),
+		Ours:   describeSide(ac.o, oursAcc),
+		Theirs: describeSide(ac.t, theirsAcc),
+		Note:   mc.dualAcceptanceNote(ac, oursAcc, theirsAcc),
+	}, true
 }
 
 func evalRecordedNewRun(b, run *store.Item) bool {
@@ -88,60 +110,68 @@ func evalRecordedNewRun(b, run *store.Item) bool {
 		(run.Proof != "" && run.Proof != b.Proof)
 }
 
-func newlyAcceptingItems(evalID string, base, runModel, out *store.Model) []string {
+func (mc mergeContext) newlyAcceptingItems(evalID string, runModel *store.Model) []string {
 	var ids []string
-	link := store.Link{Type: mustPassLink, Target: evalID}
-	for _, aID := range out.IDs() {
-		outItem, runItem := out.Items[aID], runModel.Items[aID]
-		if outItem == nil || runItem == nil || !hasLink(outItem, mustPassLink, evalID) || !hasLink(runItem, mustPassLink, evalID) {
+	link := store.Link{Type: mc.p.PassLink, Target: evalID}
+	for _, aID := range mc.out.IDs() {
+		outItem, runItem := mc.out.Items[aID], runModel.Items[aID]
+		if outItem == nil || runItem == nil || !hasLink(outItem, mc.p.PassLink, evalID) || !hasLink(runItem, mc.p.PassLink, evalID) {
 			continue
 		}
-		if acceptedAgainstOld(base.Items[aID], runItem, link) {
+		if mc.acceptedAgainstOld(mc.base.Items[aID], runItem, link) {
 			ids = append(ids, aID)
 		}
 	}
 	return ids
 }
 
-func acceptedAgainstOld(baseItem, runItem *store.Item, link store.Link) bool {
+func (mc mergeContext) acceptedAgainstOld(baseItem, runItem *store.Item, link store.Link) bool {
 	runRes := runItem.LinkValue(link, store.ResultKey)
-	if runRes != "" && runRes != missedResult {
+	if runRes != "" && mc.p.Passes(runRes) {
 		if baseItem == nil || runRes != baseItem.LinkValue(link, store.ResultKey) {
 			return true
 		}
 	}
-	if runItem.Status != verifiedStatus {
+	if runItem.Status != mc.p.DoneStatus {
 		return false
 	}
-	return baseItem == nil || baseItem.Status != verifiedStatus || !hasLink(baseItem, link.Type, link.Target)
+	return baseItem == nil || baseItem.Status != mc.p.DoneStatus || !hasLink(baseItem, link.Type, link.Target)
 }
 
 func hasLink(it *store.Item, typ, target string) bool {
 	return slices.Contains(it.Links, store.Link{Type: typ, Target: target})
 }
 
-func clearStaleAcceptance(critEval, outEval *store.Item, out *store.Model, evalID string, plan clearPlan) {
-	if plan.critMeasured {
-		outEval.Value = critEval.Value
-		outEval.Result = critEval.Result
-		outEval.Proof = critEval.Proof
-	} else if plan.clearEval {
-		outEval.Result = ""
-		if outEval.Class == "measure" {
-			outEval.Proof = ""
-		}
+func (mc mergeContext) clearEvalResult(outEval *store.Item) {
+	outEval.Result = ""
+	if outEval.Class == "measure" {
+		outEval.Proof = ""
 	}
-	link := store.Link{Type: mustPassLink, Target: evalID}
-	for _, itemID := range plan.accepting {
-		if it := out.Items[itemID]; it != nil {
+}
+
+func (mc mergeContext) clearLinkResults(evalID string, itemIDs []string) {
+	link := store.Link{Type: mc.p.PassLink, Target: evalID}
+	for _, itemID := range itemIDs {
+		if it := mc.out.Items[itemID]; it != nil {
 			it.SetLinkValue(link, store.ResultKey, "")
 		}
 	}
 }
 
-func buildAcceptanceConflict(ac acceptanceCase, plan clearPlan) Conflict {
+func (mc mergeContext) clearSingleAcceptance(ac acceptanceCase, plan clearPlan) {
+	if plan.critMeasured {
+		ac.outEval.Value = ac.critEval.Value
+		ac.outEval.Result = ac.critEval.Result
+		ac.outEval.Proof = ac.critEval.Proof
+	} else if plan.clearEval {
+		mc.clearEvalResult(ac.outEval)
+	}
+	mc.clearLinkResults(ac.id, plan.accepting)
+}
+
+func (mc mergeContext) buildSingleConflict(ac acceptanceCase, plan clearPlan) Conflict {
 	var oursAcc, theirsAcc []string
-	if ac.runModel == ac.ours {
+	if ac.runModel == mc.ours {
 		oursAcc = plan.accepting
 	} else {
 		theirsAcc = plan.accepting
@@ -152,7 +182,7 @@ func buildAcceptanceConflict(ac acceptanceCase, plan clearPlan) Conflict {
 		Base:   describeSide(ac.b, nil),
 		Ours:   describeSide(ac.o, oursAcc),
 		Theirs: describeSide(ac.t, theirsAcc),
-		Note:   acceptanceNote(ac, plan),
+		Note:   singleAcceptanceNote(ac, plan),
 	}
 }
 
@@ -168,19 +198,42 @@ func describeSide(it *store.Item, accepting []string) string {
 	return strings.Join(parts, "; ")
 }
 
-func acceptanceNote(ac acceptanceCase, plan clearPlan) string {
+func sideActionSummary(base, side *store.Item, accepting []string) string {
+	var actions []string
+	if evalRecordedNewRun(base, side) {
+		actions = append(actions, fmt.Sprintf("recorded run %s (%s, proof %s)", quote(side.Value), orNone(side.Result), quote(side.Proof)))
+	}
+	if len(accepting) > 0 {
+		actions = append(actions, "accepted "+strings.Join(accepting, ", "))
+	}
+	return strings.Join(actions, " and ")
+}
+
+func singleAcceptanceNote(ac acceptanceCase, plan clearPlan) string {
 	parts := []string{
 		fmt.Sprintf("%s criterion changed (%s -> %s) while the other side", ac.id, quote(ac.runEval.Target), quote(ac.critEval.Target)),
+		sideActionSummary(ac.b, ac.runEval, plan.accepting) + " against the old criterion; " + outcomeSentence(ac.outEval, plan),
 	}
-	var actions []string
-	if evalRecordedNewRun(ac.b, ac.runEval) {
-		actions = append(actions, fmt.Sprintf("recorded run %s (%s, proof %s)", quote(ac.runEval.Value), orNone(ac.runEval.Result), quote(ac.runEval.Proof)))
-	}
-	if len(plan.accepting) > 0 {
-		actions = append(actions, "accepted "+strings.Join(plan.accepting, ", "))
-	}
-	parts = append(parts, strings.Join(actions, " and ")+" against the old criterion; "+outcomeSentence(ac.outEval, plan))
 	return strings.Join(parts, " ")
+}
+
+func (mc mergeContext) dualAcceptanceNote(ac acceptanceCase, oursAcc, theirsAcc []string) string {
+	var sideNotes []string
+	if s := sideActionSummary(ac.b, ac.o, oursAcc); s != "" {
+		sideNotes = append(sideNotes, "ours "+s)
+	}
+	if s := sideActionSummary(ac.b, ac.t, theirsAcc); s != "" {
+		sideNotes = append(sideNotes, "theirs "+s)
+	}
+	plan := clearPlan{
+		clearEval: true,
+		accepting: append(slices.Clone(oursAcc), theirsAcc...),
+	}
+	return fmt.Sprintf(
+		"%s criteria changed differently on both sides (base %s, ours %s, theirs %s) while %s; %s",
+		ac.id, quote(ac.b.Target), quote(ac.o.Target), quote(ac.t.Target),
+		strings.Join(sideNotes, " and "), outcomeSentence(ac.outEval, plan),
+	)
 }
 
 func outcomeSentence(outEval *store.Item, plan clearPlan) string {

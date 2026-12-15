@@ -66,7 +66,7 @@ func (p past) since(id, status string) int64 {
 		return 0
 	}
 	if p.preset != nil && status == p.preset.DoneStatus {
-		if m, ok := acceptanceMoveIn(p.preset, t); ok {
+		if m, ok := acceptanceMoveIn(p.preset, t, nil); ok {
 			return m.At
 		}
 		return 0

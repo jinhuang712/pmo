@@ -45,7 +45,7 @@ func pickGranularity(cmd string, opts []struct {
 
 func (c *call) list() error {
 	var q engine.ListRequest
-	var kinds, statuses, priorities, classes, efforts, tags, ins, missing stringList
+	var kinds, statuses, priorities, classes, efforts, tags, ins, missing, sorts stringList
 	var limit string
 	c.flags()
 	c.fs.Var(&ins, "module", "the same as --in")
@@ -65,6 +65,7 @@ func (c *call) list() error {
 	c.fs.BoolVar(&q.Uncovered, "uncovered", false, "keep must-have features that carry no evidence")
 	c.fs.BoolVar(&q.Open, "open", false, "keep the items that are not done and not put away")
 	c.fs.Var(&missing, "missing", "keep items that lack this field: priority, class, effort, tags or proof")
+	c.fs.Var(&sorts, "sort", sortUsage)
 	pickMode := c.listModeFlags(&q.Full)
 	pos, err := c.parse()
 	if err != nil {
@@ -79,6 +80,7 @@ func (c *call) list() error {
 		return err
 	}
 	q.Classes, q.Efforts, q.Tags, q.Missing, q.Facts, q.Derive, q.Walk = classes, efforts, tags, missingFields(missing), qs.facts, qs.derive, qs.walk
+	q.Sort = sorts
 	if err := c.readListWords(&q, pos, kinds, statuses, priorities); err != nil {
 		return err
 	}

@@ -9,12 +9,13 @@ import (
 
 func (c *call) tree() error {
 	var q engine.TreeRequest
-	var tags, kinds stringList
+	var tags, kinds, sorts stringList
 	var countOnly, titlesOnly bool
 	var o cutOptions
 	var by string
 	c.treeFlags(&q, &tags, &kinds, &o)
 	queries := c.queryFlags("draw the tree along these relations instead of under the parents, from --from or else from each item that no kept item leads to")
+	c.fs.Var(&sorts, "sort", sortUsage+"; a tree sorts the roots and the children of each item")
 	c.fs.StringVar(&by, "by", "", "with the kind checkpoint: module, the outline, or sequence, every checkpoint in one order with now and next")
 	c.fs.BoolVar(&countOnly, "count", false, "print only the count of matched items")
 	c.fs.BoolVar(&titlesOnly, "titles", false, "print only titles and IDs without summaries")
@@ -29,7 +30,7 @@ func (c *call) tree() error {
 	if err != nil {
 		return err
 	}
-	q.Facts, q.Derive, q.Walk = qs.facts, qs.derive, qs.walk
+	q.Facts, q.Derive, q.Walk, q.Sort = qs.facts, qs.derive, qs.walk, sorts
 	mode, err := pickGranularity("tree", []struct {
 		on   bool
 		flag string

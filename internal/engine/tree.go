@@ -44,6 +44,8 @@ type TreeRequest struct {
 	Derive []string
 	// Walk draws the tree along relations instead of the parents.
 	Walk Walk
+	// Sort orders the roots and the children of every item by these keys, as a list sorts its rows.
+	Sort []string
 }
 
 // Tree is the items under their parents. When one kind was asked for, Groups holds the roots again, the
@@ -70,12 +72,17 @@ func (e *Engine) Tree(q TreeRequest) (*Tree, error) {
 	if err := e.checkQueries(q.Facts, q.Derive, q.Walk); err != nil {
 		return nil, err
 	}
+	keys, err := parseSort(q.Sort)
+	if err != nil {
+		return nil, err
+	}
 	var t *Tree
-	err := e.read(func(_ string, x *index.Index) error {
+	err = e.read(func(_ string, x *index.Index) error {
 		roots, err := e.gatherTree(x, q)
 		if err != nil {
 			return err
 		}
+		e.sortTree(keys, roots)
 		t = &Tree{Roots: nonNil(roots)}
 		if len(q.Kinds) > 0 && !q.Walk.on() {
 			t.Groups, err = byModule(x, roots)
@@ -94,7 +101,7 @@ func (e *Engine) gatherTree(x *index.Index, q TreeRequest) ([]*TreeNode, error) 
 	if rows, err = e.filterTreeRows(x, rows, q); err != nil {
 		return nil, err
 	}
-	if rows, err = e.filterFacts(x, rows, q.Facts, (ListRequest{Facts: q.Facts, Derive: q.Derive}).factNames()); err != nil {
+	if rows, err = e.filterFacts(x, rows, q.Facts, (ListRequest{Facts: q.Facts, Derive: q.Derive, Sort: q.Sort}).factNames()); err != nil {
 		return nil, err
 	}
 	if err := e.markReplaced(x, rows); err != nil {

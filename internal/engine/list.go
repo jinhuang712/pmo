@@ -49,6 +49,11 @@ type ListRequest struct {
 	Derive []string
 	// Walk keeps the items that a walk along relations reaches, in the order it reaches them.
 	Walk Walk
+	// Sort orders the rows by these keys, each with a - before it to sort from the highest value down; rows equal on
+	// every key keep the order of the read.
+	Sort []string
+	// By names the keys that the rows are grouped by, which the read derives when they are facts.
+	By []string
 }
 
 // factNames are the derived facts that a request reads: those its filters name, then those it asks to give.
@@ -57,11 +62,26 @@ func (q ListRequest) factNames() []string {
 	for _, f := range q.Facts {
 		names = append(names, f.Name)
 	}
-	return slices.Compact(append(names, q.Derive...))
+	keyed, _ := keyFacts(q.Sort, q.By) // validate has refused keys that no row has
+	return uniqNames(append(append(names, q.Derive...), keyed...))
+}
+
+// uniqNames gives each name once, in the order first given.
+func uniqNames(names []string) []string {
+	var out []string
+	for _, n := range names {
+		if !slices.Contains(out, n) {
+			out = append(out, n)
+		}
+	}
+	return out
 }
 
 func (q ListRequest) validate(e *Engine) error {
 	if err := e.checkQueries(q.Facts, q.Derive, q.Walk); err != nil {
+		return err
+	}
+	if _, err := keyFacts(q.Sort, q.By); err != nil {
 		return err
 	}
 	if q.Unplanned && q.Checkpoint != "" {
@@ -127,7 +147,12 @@ func (e *Engine) list(x *index.Index, q ListRequest, dir string) ([]Row, error) 
 			return nil, err
 		}
 	}
-	return nonNil(rows), e.markReplaced(x, rows)
+	if err := e.markReplaced(x, rows); err != nil {
+		return nil, err
+	}
+	keys, _ := parseSort(q.Sort) // validate has refused keys that no row has
+	views.SortRows(e.p, keys, rows)
+	return nonNil(rows), nil
 }
 
 func (e *Engine) filterListRows(x *index.Index, rows []index.Row, q ListRequest, dir string) ([]index.Row, error) {

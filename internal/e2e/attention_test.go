@@ -190,7 +190,7 @@ func TestTheInboxIsGone(t *testing.T) {
 	p := newProject(t)
 	for _, args := range [][]string{{"inbox"}, {"inbox", "--in", "core"}, {"help", "inbox"}} {
 		r := p.pmo(args...)
-		if want := "pmo: inbox is no longer a command; pmo summary counts what needs attention, and its attention line names the commands that list it\n"; r.code != 2 || r.err != want {
+		if want := "pmo: inbox is no longer a command; pmo summary counts what needs attention, and its attention line names the commands that list it; the recent changes are pmo list --changed 7d --sort -changed --select changed\n"; r.code != 2 || r.err != want {
 			t.Errorf("%v: exit %d, stderr %q", args, r.code, r.err)
 		}
 	}

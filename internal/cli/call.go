@@ -114,6 +114,7 @@ var flagGone = map[[2]string]string{
 var commandGone = map[string]string{
 	"inbox":  "pmo summary counts what needs attention, and its attention line names the commands that list it",
 	"matrix": "the open features by class and effort are pmo list feature --open --schedulable true --by class,effort",
+	"tags":   "the tags with their counts are pmo list --by tag,kind --count, and pmo check reminds of a tag close to another and of one that is a word of the preset",
 }
 
 // setFlag sets the flag that arg names and returns the arguments left.

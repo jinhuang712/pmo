@@ -111,7 +111,7 @@ var itemFieldTerms = []Term{
 		Name: "tag", Group: "fields", Fact: Recorded, Source: "the field tag, which may repeat",
 		Means:    "a free label that groups items across modules and kinds",
 		Not:      "a module, which holds its items; a class, whose values the preset fixes",
-		Commands: []string{"pmo tag <id> <tag>", "pmo tags", "pmo list --tag <tag>"},
+		Commands: []string{"pmo tag <id> <tag>", "pmo list --by tag,kind --count", "pmo list --tag <tag>"},
 		Stored:   "tag: cli",
 	},
 	{

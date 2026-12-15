@@ -2,7 +2,6 @@ package views
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/jinhuang712/pmo/internal/index"
 )
@@ -83,21 +82,6 @@ func (r *road) deliverers(row index.Row) []string {
 		out = append(out, cpID)
 	}
 	return out
-}
-
-func (r *road) redundantTag(row index.Row) bool {
-	if len(row.Tags) == 0 {
-		return false
-	}
-	own := []string{row.Kind, row.Status, row.Class, row.Priority, row.Effort, row.Result}
-	for _, tag := range row.Tags {
-		for _, val := range own {
-			if val != "" && strings.EqualFold(tag, val) {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 func (r *road) orphanScreenRule(links []index.LinkRow) rule {

@@ -3,6 +3,7 @@ package views
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -72,7 +73,9 @@ func Reminders(x *index.Index, p *preset.Preset, at Folder, read Past) ([]Remind
 	was := newPast(read)
 	var out []Reminder
 	others := r.others()
-	for _, rule := range append(r.rules(rows, f, was), r.orphanScreenRule(links)) {
+	tagRules, tagOthers := newTagWords(p, rows).tagRules()
+	maps.Copy(others, tagOthers)
+	for _, rule := range slices.Concat(r.rules(rows, f, was), tagRules, []rule{r.orphanScreenRule(links)}) {
 		if ids := matchingIDs(rows, rule.test); len(ids) > 0 {
 			out = append(out, Reminder{Text: rule.text, IDs: ids, Others: othersOf(others[rule.text], ids, r.byID)})
 		}
@@ -363,7 +366,6 @@ func (r *road) rules(rows []index.Row, f files, was past) []rule {
 		{"a file that hangs on the item is missing", func(row index.Row) bool { return fileGone(f.dir, row.Files) }},
 		{"the body links to a file that is missing", func(row index.Row) bool { return f.linkGone(row.ID) }},
 		{"the body links to a heading or anchor that is missing", func(row index.Row) bool { return f.anchorGone(row.ID) }},
-		{"tag duplicates the item's own field value", r.redundantTag},
 		{"an open checkpoint's text names items it delivers, which its delivers links already hold", func(row index.Row) bool { return r.restatesWork(row, f) }},
 	}
 }

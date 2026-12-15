@@ -7,7 +7,7 @@ import "maps"
 // help runs every one. The git merge drivers have none, since git calls them.
 var guides = joinGuides(
 	changeItemGuides(), changeWhereGuides(), changeLinkGuides(), changeLabelGuides(), changeBulkGuides(),
-	readShowGuides(), readChangeGuides(), readStandGuides(), readCountGuides(),
+	readShowGuides(), readChangeGuides(), readStandGuides(),
 	pageGuides(), storeCheckGuides(), storeFileGuides(), storeToolGuides(),
 )
 

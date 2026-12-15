@@ -133,7 +133,7 @@ set ship-1 status=verified proof=release-1
 	}
 }
 
-func TestTagsInventoryAuditRenameAndReminder(t *testing.T) {
+func TestTagCountsRemindersAndRename(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
 	p.pmoInOK(`
@@ -149,43 +149,40 @@ add issue "No tags" --id no-tags
 	checkTagRenameMergeAndReminder(t, p)
 }
 
+// TestTheTagsCommandIsGone pins the usage error of tags, with or without --audit, which names the list that counts the
+// tags and the check that reminds of them.
+func TestTheTagsCommandIsGone(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	for _, args := range [][]string{{"tags"}, {"tags", "--audit"}, {"tags", "--kind", "task", "--open"}, {"help", "tags"}} {
+		r := p.pmo(args...)
+		if want := "pmo: tags is no longer a command; the tags with their counts are pmo list --by tag,kind --count, and pmo check reminds of a tag close to another and of one that is a word of the preset\n"; r.code != 2 || r.err != want {
+			t.Errorf("%v: exit %d, stderr %q", args, r.code, r.err)
+		}
+	}
+}
+
 func checkTagsInventoryAndAudit(t *testing.T, p *project) {
 	t.Helper()
-	out := p.pmoOK("tags")
-	wantAll(t, out,
-		"file-form", "(bug:1, feature:1)",
-		"file-format", "[near: file-form]",
-		"bug", "[matches kind]",
-		"doc", "[matches kind]",
-		"6 tags (5 single-use, 1 near pair, 2 built-in overlaps); 1 open work item untagged",
-	)
-	if strings.Contains(out, "[near: cp2]") || strings.Contains(out, "[near: cp1]") {
-		t.Fatalf("numbered sibling tags should not be marked near:\n%s", out)
+	if got, want := p.pmoOK("list", "--by", "tag,kind", "--count"), "             module  feature  issue  bug\n"+
+		"-----------  ------  -------  -----  ---\n"+
+		"bug          ·       ·        ·      1\n"+
+		"cp1          ·       1        ·      ·\n"+
+		"cp2          ·       1        ·      ·\n"+
+		"doc          ·       1        ·      ·\n"+
+		"file-form    ·       1        ·      1\n"+
+		"file-format  ·       1        ·      ·\n"+
+		"-            1       1        1      ·\n"; got != want {
+		t.Errorf("tags by kind:\n%s\nwant:\n%s", got, want)
 	}
-	auditOut := p.pmoOK("tags", "--audit", "--open")
-	if strings.Contains(auditOut, "file-format") || !strings.Contains(auditOut, "bug") {
-		t.Fatalf("tags --audit --open unexpected:\n%s", auditOut)
+	if got, want := p.pmoOK("list", "--open", "--by", "tag", "--count"), "tags: bug (1)\ntags: cp1 (1)\ntags: doc (1)\ntags: file-form (2)\ntags: - (2)\n"; got != want {
+		t.Errorf("tags of the open items:\n%s\nwant:\n%s", got, want)
 	}
-	var inv struct {
-		Tags  []struct{ Tag string } `json:"tags"`
-		Audit struct {
-			Distinct     int `json:"distinct"`
-			SingleUse    int `json:"single_use"`
-			NearPairs    int `json:"near_pairs"`
-			OverlapCount int `json:"overlap_count"`
-			UntaggedOpen int `json:"untagged_open"`
-		} `json:"audit"`
-	}
-	if err := json.Unmarshal([]byte(p.pmoOK("tags", "--json")), &inv); err != nil {
-		t.Fatal(err)
-	}
-	if inv.Audit.Distinct != 6 || inv.Audit.NearPairs != 1 || inv.Audit.OverlapCount != 2 || inv.Audit.UntaggedOpen != 1 {
-		t.Fatalf("tags --json audit unexpected: %+v", inv.Audit)
-	}
-	// Same-item redundancy triggers check reminder only on crash-1 (bug tagged bug), not fmt-a (feature tagged doc).
-	rem := p.reminders()
-	if !strings.Contains(rem, "tag duplicates the item's own field value (1): crash-1") || strings.Contains(rem, "fmt-a") {
-		t.Fatalf("redundant tag reminder unexpected:\n%s", rem)
+	// near tags and tags that are words of the preset are reminders of check, across the project; numbered siblings
+	// such as cp1 and cp2 are not near
+	if got, want := p.reminders(), "a tag is a word of the preset, which a field or the kind already says: pmo tag --rename <tag> <new> gives it a word of its own (2): fmt-a (doc, a kind), crash-1 (bug, a kind)\n"+
+		"a tag is close to another tag of the project, likely one word spelt two ways: pmo tag --into <tag> <other> merges them (3): fmt-a (file-form near file-format), fmt-b (file-format near file-form), crash-1 (file-form near file-format)\n"; got != want {
+		t.Errorf("reminders:\n%s\nwant:\n%s", got, want)
 	}
 }
 
@@ -195,8 +192,8 @@ func checkTagRenameMergeAndReminder(t *testing.T, p *project) {
 	wantLines(t, ren, "crash-1  file-form stability")
 	merged := p.pmoOK("tag", "--into", "file-format", "file-form")
 	wantAll(t, merged, "crash-1  file-format stability", "fmt-a  cp1 doc file-format")
-	if rem := p.reminders(); strings.Contains(rem, "duplicates the item's own field value") {
-		t.Fatalf("renaming overlapping tag should clear reminder, got:\n%s", rem)
+	if rem, want := p.reminders(), "a tag is a word of the preset, which a field or the kind already says: pmo tag --rename <tag> <new> gives it a word of its own (1): fmt-a (doc, a kind)\n"; rem != want {
+		t.Fatalf("renaming and merging the tags should clear their reminders, got:\n%s", rem)
 	}
 	var res struct {
 		From  []string `json:"from"`

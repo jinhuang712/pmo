@@ -160,33 +160,3 @@ func hasOpenCheckpoint(x *index.Index, p *preset.Preset) bool {
 	}
 	return slices.ContainsFunc(rows, func(r index.Row) bool { return !p.IsClosed(r.Status) })
 }
-
-// TagInventoryRequest configures the tag inventory and drift audit query.
-type TagInventoryRequest struct {
-	Kinds     []string
-	In        string
-	Open      bool
-	AuditOnly bool
-}
-
-// Tags returns the project's tag counts by kind alongside drift and overlap audit signals.
-func (e *Engine) Tags(q TagInventoryRequest) (*TagInventory, error) {
-	if err := checkValues("kind", q.Kinds, e.p.KindNames()); err != nil {
-		return nil, err
-	}
-	var inv *TagInventory
-	err := e.read(func(_ string, x *index.Index) error {
-		in, err := resolveIn(x, q.In)
-		if err != nil {
-			return err
-		}
-		inv, err = views.MakeTagInventory(x, e.p, views.TagOpts{
-			Kinds:     q.Kinds,
-			In:        in,
-			Open:      q.Open,
-			AuditOnly: q.AuditOnly,
-		})
-		return err
-	})
-	return inv, err
-}

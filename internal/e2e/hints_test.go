@@ -200,8 +200,8 @@ func TestTheVoiceHintFollowsTheIDsAnOutputShows(t *testing.T) {
 		{"summary", "--no-ids"},
 		{"list", "--note", ":none", "--no-ids"},
 		{"find", "Loose", "--no-ids"},
-		{"tags"},
-		{"tags", "--no-ids"},
+		{"list", "--by", "tag,kind", "--count"},
+		{"list", "--by", "tag,kind", "--count", "--no-ids"},
 		{"version"},
 		{"find", "nothing-like-it"},
 	}

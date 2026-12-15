@@ -93,18 +93,3 @@ func readStandGuides() map[string]guide {
 		},
 	}
 }
-
-// readCountGuides are the guides of the commands that count and group.
-func readCountGuides() map[string]guide {
-	return map[string]guide{
-		"tags": {
-			prints: "every tag, most used first, with its count by kind, the tags of the preset it overlaps and the ones it is near; a last line counts the single-use tags, the near pairs and the open work with no tag",
-			examples: []example{
-				{line: "pmo tags", does: "every tag with its counts"},
-				{line: "pmo tags --audit", does: "only the tags to look at: single-use, near-duplicate or overlapping"},
-				{line: "pmo tags --kind task --open", does: "count the tags of the open tasks"},
-			},
-			see: []string{"pmo tag --help", "pmo untag --help", "pmo help tag"},
-		},
-	}
-}

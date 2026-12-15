@@ -88,8 +88,8 @@ func TestRemindersGatesUnitChecks(t *testing.T) {
 	if !r.multiDelivered(r.byID["f1"]) {
 		t.Error("expected f1 delivered by multiple checkpoints in app")
 	}
-	if !r.redundantTag(r.byID["f1"]) {
-		t.Error("expected redundantTag true when feature has tag feature")
+	if got := newTagWords(preset.V1, rows).presetOf(r.byID["f1"]); !slices.Equal(got, []string{"feature, a kind"}) {
+		t.Errorf("a feature tagged feature: %v", got)
 	}
 	if got := r.classifyEvalLink(r.byID["cp1"], "e1", past{}); got != evalGateRegressed {
 		t.Errorf("expected evalGateRegressed, got %v", got)

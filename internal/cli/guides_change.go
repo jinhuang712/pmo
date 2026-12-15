@@ -135,7 +135,7 @@ func changeLabelGuides() map[string]guide {
 				{line: "pmo tag --rename <tag> synced", does: "rename a tag in every item"},
 				{line: "pmo tag --into merged <tag>", does: "merge one or more tags into a new one"},
 			},
-			see: []string{"pmo untag --help", "pmo tags --audit"},
+			see: []string{"pmo untag --help", "pmo list --by tag,kind --count", "pmo check"},
 		},
 		"untag": {
 			args:   "<id> is the item and <tag>... are the tags to take off; --all clears every tag of the item, and --everywhere takes the named tags off every item",
@@ -145,7 +145,7 @@ func changeLabelGuides() map[string]guide {
 				{line: "pmo untag <id> --all", does: "clear every tag of an item"},
 				{line: "pmo untag --everywhere <tag>", does: "drop a tag from every item"},
 			},
-			see: []string{"pmo tag --help", "pmo tags --audit"},
+			see: []string{"pmo tag --help", "pmo list --by tag,kind --count"},
 		},
 		"attach": {
 			args:   "<id> is the item and <file>... are existing files, named from the folder the command runs in; each must lie under the folder of the store",

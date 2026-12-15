@@ -31,7 +31,7 @@ func TestHoldsRefReadsTheKeysOfTheJSON(t *testing.T) {
 func TestCheckNoIDs(t *testing.T) {
 	t.Parallel()
 	hidden := &app{refs: &engine.Refs{Hidden: true}}
-	for _, name := range []string{"show", "list", "summary", "tags", "version"} {
+	for _, name := range []string{"show", "list", "summary", "version"} {
 		if err := hidden.checkNoIDs(name); err != nil {
 			t.Errorf("%s: %v", name, err)
 		}

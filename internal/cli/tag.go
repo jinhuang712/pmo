@@ -154,29 +154,3 @@ func formatTaggedLines(items []engine.Tagged) string {
 	}
 	return out.String()
 }
-
-func (c *call) tags() error {
-	var kinds stringList
-	var in string
-	var open, audit bool
-	c.flags()
-	c.fs.Var(&kinds, "kind", "count tags on items of this kind")
-	c.fs.StringVar(&in, "in", "", "keep the descendants of this item")
-	c.fs.BoolVar(&open, "open", false, "include only open items")
-	c.fs.BoolVar(&audit, "audit", false, "show only single-use, near-duplicate, or field-overlapping tags")
-	if err := c.parseNoArgs(); err != nil {
-		return err
-	}
-	inv, err := c.engine().Tags(engine.TagInventoryRequest{Kinds: kinds, In: in, Open: open, AuditOnly: audit})
-	if err != nil {
-		return err
-	}
-	if c.json {
-		if err := c.printJSON(inv); err != nil {
-			return err
-		}
-		return nil
-	}
-	c.printf("%s", inv.Text())
-	return nil
-}

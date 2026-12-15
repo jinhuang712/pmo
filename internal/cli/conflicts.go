@@ -68,7 +68,11 @@ func (c *call) printConflict(cf engine.Conflict) {
 	case "body":
 		c.printBody(cf)
 	default:
-		c.printf("  %s\n", cf.Field)
+		if cf.Note != "" {
+			c.printf("  %s: %s\n", cf.Field, cf.Note)
+		} else {
+			c.printf("  %s\n", cf.Field)
+		}
 		for _, v := range [][2]string{{"started from", cf.Base}, {"ours", cf.Ours}, {"theirs", cf.Theirs}} {
 			c.printf("    %-12s %s\n", v[0], quoted(v[1]))
 		}

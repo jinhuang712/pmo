@@ -93,6 +93,7 @@ func Models(base, ours, theirs *store.Model) (*store.Model, []Conflict, error) {
 		}
 		conflicts = append(conflicts, cs...)
 	}
+	conflicts = append(conflicts, mergeAcceptanceConflicts(base, ours, theirs, out)...)
 	packedLike(out, ours, theirs, base)
 	for i, c := range conflicts {
 		if it := out.Items[c.ID]; it != nil {

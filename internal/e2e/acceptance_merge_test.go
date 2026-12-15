@@ -1,0 +1,108 @@
+package e2e
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestGitMergeChangedCriterionAndOldResultConflicts(t *testing.T) {
+	t.Parallel()
+	for _, into := range []string{"tight-into-run", "run-into-tight"} {
+		t.Run(into, func(t *testing.T) {
+			t.Parallel()
+			m, main := newAcceptanceMergeFixture(t)
+			m.git("checkout", "-q", "-b", "tight")
+			m.pmoOK("set", "speed", "target=50 ms")
+			m.git("commit", "-qam", "tighten target to 50 ms")
+
+			m.git("checkout", "-q", main)
+			m.pmoOK("set", "speed", "value=80 ms", "result=met", "proof=run-80")
+			m.pmoOK("set", "cp1", "status=verified", "proof=ship-cp1")
+			m.git("commit", "-qam", "pass 80 ms against 100 ms and verify cp1")
+
+			if into == "run-into-tight" {
+				m.git("checkout", "-q", "tight")
+				mergeBranchStops(t, m, main)
+			} else {
+				mergeBranchStops(t, m, "tight")
+			}
+			assertAcceptanceConflictAndResolution(t, m)
+		})
+	}
+}
+
+func TestGitMergeChangedCriterionAndUnrelatedWordingIsClean(t *testing.T) {
+	t.Parallel()
+	m, main := newAcceptanceMergeFixture(t)
+	m.git("checkout", "-q", "-b", "tight")
+	m.pmoOK("set", "speed", "target=50 ms")
+	m.git("commit", "-qam", "tighten target to 50 ms")
+
+	m.git("checkout", "-q", main)
+	m.pmoOK("set", "speed", "summary=Clarify measurement unit")
+	m.git("commit", "-qam", "reword summary only")
+
+	m.git("merge", "--no-edit", "tight")
+	if show := m.pmoOK("show", "speed"); !strings.Contains(show, "50 ms") || !strings.Contains(show, "Clarify measurement unit") {
+		t.Fatalf("control merge lost change:\n%s", show)
+	}
+	if got := m.pmoOK("conflicts"); !strings.Contains(got, "not unmerged") {
+		t.Fatalf("expected clean merge, got:\n%s", got)
+	}
+}
+
+func newAcceptanceMergeFixture(t *testing.T) (*project, string) {
+	t.Helper()
+	m := newProject(t)
+	m.pmoInOK(`
+add eval "Speed" --id speed --class threshold --target "100 ms"
+add checkpoint "CP 1" --id cp1 --status agreed
+add checkpoint "CP 2" --id cp2 --status agreed
+add feature "F1" --id f1 --status verified --proof TestF1
+add feature "F2" --id f2 --status verified --proof TestF2
+link cp1 delivers f1
+link cp2 delivers f2
+link cp1 must-pass speed
+link cp2 must-pass speed
+`, "batch")
+	m.git("add", "-A")
+	m.git("commit", "-qm", "base")
+	return m, strings.TrimSpace(m.git("branch", "--show-current"))
+}
+
+func mergeBranchStops(t *testing.T, m *project, branch string) {
+	t.Helper()
+	r := run(m.dir, "", "git", "merge", "--no-edit", branch)
+	if r.code == 0 {
+		t.Fatalf("git merge %s should have stopped on conflict:\n%s", branch, r.out)
+	}
+	if !strings.Contains(m.git("ls-files", "-u"), "project.pmo") {
+		t.Fatalf("project.pmo should be unmerged")
+	}
+}
+
+func assertAcceptanceConflictAndResolution(t *testing.T, m *project) {
+	t.Helper()
+	conflicts := m.pmoOK("conflicts")
+	for _, want := range []string{"acceptance", "100 ms", "50 ms", "80 ms", "cp1"} {
+		if !strings.Contains(conflicts, want) {
+			t.Errorf("conflicts lacks %q:\n%s", want, conflicts)
+		}
+	}
+	for _, target := range []string{"cp1", "cp2"} {
+		r := m.pmo("check", target)
+		if r.code != 4 || !strings.Contains(r.out, "eval  speed") {
+			t.Errorf("check %s should report unsupported speed eval after keeping tighter target: %+v", target, r)
+		}
+	}
+	rem := m.reminders()
+	if !strings.Contains(rem, "verified while an eval that must pass has not (1): cp1") {
+		t.Errorf("check reminders should flag unsupported cp1:\n%s", rem)
+	}
+	// Resolve conflict keeping the tighter target and settle git merge; cp1 and cp2 stay unsupported until re-run.
+	m.git("add", "project.pmo")
+	m.git("commit", "-qm", "keep 50 ms target pending re-run")
+	if r := m.pmo("check", "cp1"); r.code != 4 {
+		t.Errorf("cp1 must remain unsupported after merge resolution without re-run: %+v", r)
+	}
+}

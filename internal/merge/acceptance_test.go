@@ -1,0 +1,168 @@
+package merge
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/jinhuang712/pmo/internal/store"
+)
+
+func TestAcceptanceMergeConflictAndControls(t *testing.T) {
+	for _, form := range []string{"text", "packed"} {
+		t.Run(form, func(t *testing.T) {
+			testAcceptanceDirections(t, form)
+			testAcceptanceAlreadyAcceptedInBase(t, form)
+			testAcceptanceUnrelatedWordingClean(t, form)
+		})
+	}
+}
+
+func testAcceptanceDirections(t *testing.T, form string) {
+	t.Helper()
+	b := makeAcceptanceModel(form)
+	tight := b.Copy()
+	tight.Items["ev"].Target = "50 ms"
+
+	runSide := b.Copy()
+	evRun := runSide.Items["ev"]
+	evRun.Value, evRun.Result, evRun.Proof = "80 ms", passedResult, "bench-80"
+	cp1 := runSide.Items["cp1"]
+	cp1.Status, cp1.Proof = verifiedStatus, "done-cp1"
+	cp1.SetLinkValue(store.Link{Type: mustPassLink, Target: "ev"}, store.ResultKey, passedResult)
+
+	for _, dir := range []struct {
+		name         string
+		ours, theirs *store.Model
+	}{
+		{"tight-into-run", runSide, tight},
+		{"run-into-tight", tight, runSide},
+	} {
+		t.Run(dir.name, func(t *testing.T) {
+			out, cs := runModelMerge(t, b, dir.ours, dir.theirs, form)
+			if len(cs) != 1 || cs[0].ID != "ev" || cs[0].Field != "acceptance" {
+				t.Fatalf("conflicts = %+v, want single acceptance conflict on ev", cs)
+			}
+			for _, want := range []string{"100 ms", "50 ms", "80 ms", "cp1"} {
+				if !strings.Contains(cs[0].Note, want) {
+					t.Errorf("conflict note lacks %q: %s", want, cs[0].Note)
+				}
+			}
+			assertMergedAcceptanceState(t, out)
+		})
+	}
+}
+
+func assertMergedAcceptanceState(t *testing.T, out *store.Model) {
+	t.Helper()
+	ev := out.Items["ev"]
+	if ev.Target != "50 ms" || ev.Value != "80 ms" || ev.Proof != "bench-80" || ev.Result != "" {
+		t.Errorf("merged ev = %+v, want target=50ms value=80ms proof=bench-80 result empty", ev)
+	}
+	if res := out.Items["cp1"].LinkValue(store.Link{Type: mustPassLink, Target: "ev"}, store.ResultKey); res != "" {
+		t.Errorf("cp1 must-pass result = %q, want empty", res)
+	}
+	if out.Items["cp2"].Status != "agreed" {
+		t.Errorf("unrelated cp2 status = %q, want agreed", out.Items["cp2"].Status)
+	}
+}
+
+func testAcceptanceAlreadyAcceptedInBase(t *testing.T, form string) {
+	t.Helper()
+	b := makeAcceptedAcceptanceModel(form)
+	tight := b.Copy()
+	tight.Items["ev"].Target = "50 ms"
+	tight.Items["ev"].Result = ""
+
+	acc := b.Copy()
+	cp2 := acc.Items["cp2"]
+	cp2.Status, cp2.Proof = verifiedStatus, "done-cp2"
+	cp2.SetLinkValue(store.Link{Type: mustPassLink, Target: "ev"}, store.ResultKey, passedResult)
+
+	out, cs := runModelMerge(t, b, tight, acc, form)
+	if len(cs) != 1 || cs[0].Field != "acceptance" {
+		t.Fatalf("conflicts = %+v, want acceptance conflict", cs)
+	}
+	if res := out.Items["cp1"].LinkValue(store.Link{Type: mustPassLink, Target: "ev"}, store.ResultKey); res != passedResult {
+		t.Errorf("historical cp1 link result = %q, want %q", res, passedResult)
+	}
+	if res := out.Items["cp2"].LinkValue(store.Link{Type: mustPassLink, Target: "ev"}, store.ResultKey); res != "" {
+		t.Errorf("new cp2 link result = %q, want empty", res)
+	}
+}
+
+func testAcceptanceUnrelatedWordingClean(t *testing.T, form string) {
+	t.Helper()
+	b := makeAcceptanceModel(form)
+	tight := b.Copy()
+	tight.Items["ev"].Target = "50 ms"
+
+	wording := b.Copy()
+	wording.Items["ev"].Summary = "Measures checkout latency"
+	wording.Items["cp2"].Body = "Clarified wording only."
+
+	out, cs := runModelMerge(t, b, tight, wording, form)
+	if len(cs) != 0 {
+		t.Fatalf("control merge should be clean, got %+v", cs)
+	}
+	if out.Items["ev"].Target != "50 ms" || out.Items["ev"].Summary != "Measures checkout latency" {
+		t.Errorf("control merge lost change: %+v", out.Items["ev"])
+	}
+}
+
+func makeAcceptanceModel(form string) *store.Model {
+	m := store.New()
+	m.Version = store.FormatVersion
+	ev := &store.Item{ID: "ev", Kind: "eval", Title: "Latency", Class: "threshold", Target: "100 ms", Rank: "a0"}
+	cp1 := &store.Item{ID: "cp1", Kind: "checkpoint", Title: "CP 1", Status: "agreed", Rank: "a1", Links: []store.Link{{Type: mustPassLink, Target: "ev"}}}
+	cp2 := &store.Item{ID: "cp2", Kind: "checkpoint", Title: "CP 2", Status: "agreed", Rank: "a2", Links: []store.Link{{Type: mustPassLink, Target: "ev"}}}
+	m.Put(ev)
+	m.Put(cp1)
+	m.Put(cp2)
+	if form == "packed" {
+		m.Pack()
+	}
+	return m
+}
+
+func makeAcceptedAcceptanceModel(form string) *store.Model {
+	m := makeAcceptanceModel("text")
+	ev := m.Items["ev"]
+	ev.Value, ev.Result, ev.Proof = "80 ms", passedResult, "base-run"
+	cp1 := m.Items["cp1"]
+	cp1.Status, cp1.Proof = verifiedStatus, "done-cp1"
+	cp1.SetLinkValue(store.Link{Type: mustPassLink, Target: "ev"}, store.ResultKey, passedResult)
+	if form == "packed" {
+		m.Pack()
+	}
+	return m
+}
+
+func runModelMerge(t *testing.T, b, o, th *store.Model, form string) (*store.Model, []Conflict) {
+	t.Helper()
+	bb, err := b.File()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ob, err := o.File()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tb, err := th.File()
+	if err != nil {
+		t.Fatal(err)
+	}
+	outBytes, cs, err := Merge(bb, ob, tb)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := store.Parse(outBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotPacked := store.IsPacked(outBytes); gotPacked != (form == "packed") {
+		t.Errorf("packed = %v, want %v", gotPacked, form == "packed")
+	}
+	slices.SortFunc(cs, func(a, b Conflict) int { return strings.Compare(a.ID+a.Field, b.ID+b.Field) })
+	return out, cs
+}

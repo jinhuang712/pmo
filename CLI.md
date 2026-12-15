@@ -776,6 +776,7 @@ The first lines say which side is which, in words, beside git's own `ours` and `
 | an item that both sides added with one ID | the whole item as each side has it |
 | an item that one side removed and the other changed | the whole item as it was, and as the side that kept it has it. The side that removed it shows `(no such item)` |
 | an item that both sides renamed to different IDs | the ID both started from, and the ID of each side (field `id`) |
+| an eval criterion changed beside a run or acceptance against the old criterion | the note explaining the conflict, what both started from, and each side's criterion, run and accepting items (field `acceptance`) |
 
 Where a side has no store file, such as one that removed it, the lines say so, and what it removed shows as items that it removed.
 
@@ -792,7 +793,7 @@ alpha  Alpha on main
     theirs       "Alpha on the feature"
 ```
 
-`--json` prints one object: `store` (the path from the top of the repository), `unmerged`, `operation` (`rebase`, `merge`, `cherry-pick`, `revert` or an empty string), `ours` and `theirs` (each with `word`, `role`, `branch`, `commit` and `subject`), `missing` (`ours` or `theirs`, when that side has no store file) and `conflicts`. Each conflict has `id`, `title`, `field`, `base`, `ours`, `theirs`, and for a body `hunks`, each with the `base`, `ours` and `theirs` lines. `note` says what happened to a whole item.
+`--json` prints one object: `store` (the path from the top of the repository), `unmerged`, `operation` (`rebase`, `merge`, `cherry-pick`, `revert` or an empty string), `ours` and `theirs` (each with `word`, `role`, `branch`, `commit` and `subject`), `missing` (`ours` or `theirs`, when that side has no store file) and `conflicts`. Each conflict has `id`, `title`, `field`, `base`, `ours`, `theirs`, and for a body `hunks`, each with the `base`, `ours` and `theirs` lines. `note` says what happened to a whole item or to a field conflict such as `id` or `acceptance`.
 
 When git does not hold the store as unmerged, or there is no git, it prints one line that says so. When git does, and the three versions show no conflict any more, it prints one line that says so and names the `git add` that marks the store as merged. The exit code is `0` in each case, and also when it lists conflicts, since listing is no failure. It fails with `1` only when it cannot read: no store, or a version that git holds that is no store. Where the store lies in a folder of the repository, the command works on the store that is found from the current folder, like every other command.
 

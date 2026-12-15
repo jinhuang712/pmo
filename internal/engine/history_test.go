@@ -41,13 +41,14 @@ func testMovesAndStoresForm(t *testing.T, form string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	first := commitFeatureStage(t, sub, path, m, form, "agreed", "@1000000000 +0000")
+	repo := featureHistoryRepo{t: t, sub: sub, path: path, m: m, form: form}
+	first := repo.commit("agreed", "@1000000000 +0000")
 	now := time.Unix(1000000200, 0)
 	firstMoves := []history.Move{{Status: "agreed", At: 1000000000, Commit: first, Step: 1}}
 	if ts := history.Read(git, path, m, now)["feature"]; ts == nil || !slices.Equal(ts.Moves, firstMoves) {
 		t.Fatalf("first read: %+v", ts)
 	}
-	second := commitFeatureStage(t, sub, path, m, form, "building", "@1000000100 +0000")
+	second := repo.commit("building", "@1000000100 +0000")
 	m.Items["feature"].Status = "claimed"
 	want := append(slices.Clone(firstMoves), history.Move{Status: "building", At: 1000000100, Commit: second, Step: 2}, history.Move{Status: "claimed", At: now.Unix(), Step: 3})
 	for range 2 {
@@ -58,18 +59,24 @@ func testMovesAndStoresForm(t *testing.T, form string) {
 	assertHistorySnapshots(t, git, path, map[string]string{first: "agreed", second: "building"}, []string{first, "", noStore, "no-such-commit", second, first})
 }
 
-func commitFeatureStage(t *testing.T, sub, path string, m *store.Model, form, status, date string) string {
-	t.Helper()
-	m.Items["feature"].Status = status
-	if form == "packed" {
-		m.Pack()
+type featureHistoryRepo struct {
+	t               *testing.T
+	sub, path, form string
+	m               *store.Model
+}
+
+func (r featureHistoryRepo) commit(status, date string) string {
+	r.t.Helper()
+	r.m.Items["feature"].Status = status
+	if r.form == "packed" {
+		r.m.Pack()
 	}
-	if err := os.WriteFile(path, m.Bytes(), 0o600); err != nil {
-		t.Fatal(err)
+	if err := os.WriteFile(r.path, r.m.Bytes(), 0o600); err != nil {
+		r.t.Fatal(err)
 	}
-	gitIn(t, sub, "add", "project.pmo")
-	gitIn(t, sub, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--date="+date, "-m", status)
-	return strings.TrimSpace(gitIn(t, sub, "rev-parse", "HEAD"))
+	gitIn(r.t, r.sub, "add", "project.pmo")
+	gitIn(r.t, r.sub, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--date="+date, "-m", status)
+	return strings.TrimSpace(gitIn(r.t, r.sub, "rev-parse", "HEAD"))
 }
 
 func assertHistorySnapshots(t *testing.T, git history.Git, path string, want map[string]string, query []string) {

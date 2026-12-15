@@ -79,3 +79,82 @@ func TestMergeMovesResolvesSideBranchVerificationCommit(t *testing.T) {
 		t.Fatalf("merged ship Moves = %+v, want Commit=%s Origin=%s", moves, mergeCommit, verifyCommit)
 	}
 }
+
+func TestMergeOriginCollapsesIntactHold(t *testing.T) {
+	r := newMergeTestRepo(t)
+	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: building\n")
+	r.run(exec.CommandContext(t.Context(), "git", "checkout", "-q", "-b", "hold"))
+	verifyCommit := r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: TestMain\n")
+	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: on-hold\n\nfrom: verified\n\nproof: TestMain\n")
+	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: TestMain\n")
+
+	r.run(exec.CommandContext(t.Context(), "git", "checkout", "-q", "main"))
+	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: building\n\nsummary: main summary\n")
+	mergeCmd := exec.CommandContext(t.Context(), "git", "merge", "--no-commit", "hold")
+	mergeCmd.Dir = r.dir
+	_ = mergeCmd.Run()
+	curBody := "pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: TestMain\n\nsummary: main summary\n"
+	mergeCommit := r.commit(curBody)
+
+	cur, err := store.Parse([]byte(curBody))
+	if err != nil {
+		t.Fatal(err)
+	}
+	moves := Read(r.readGit, r.path, cur, time.Unix(1000, 0))["ship"].Moves
+	if len(moves) != 2 || moves[1].Commit != mergeCommit || moves[1].Origin != verifyCommit {
+		t.Fatalf("merged intact-hold Moves = %+v, want Commit=%s Origin=%s", moves, mergeCommit, verifyCommit)
+	}
+}
+
+func TestMissingStoreBlobMarksNextMoveUnresolved(t *testing.T) {
+	r := newMergeTestRepo(t)
+	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: agreed\n")
+	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: T1\n")
+	blobSHA := r.run(exec.CommandContext(t.Context(), "git", "rev-parse", "HEAD:project.pmo"))
+	curBody := "pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: T1\n\nsummary: later\n"
+	laterCommit := r.commit(curBody)
+
+	objPath := filepath.Join(r.dir, ".git", "objects", blobSHA[:2], blobSHA[2:])
+	if err := os.Chmod(objPath, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(objPath); err != nil {
+		t.Fatal(err)
+	}
+	cur, err := store.Parse([]byte(curBody))
+	if err != nil {
+		t.Fatal(err)
+	}
+	moves := Read(r.readGit, r.path, cur, time.Unix(1000, 0))["ship"].Moves
+	if len(moves) != 2 || moves[1].Commit != laterCommit || !moves[1].Unresolved {
+		t.Fatalf("moves across deleted blob = %+v, want laterCommit=%s Unresolved=true", moves, laterCommit)
+	}
+}
+
+func TestShallowMergeWithoutOriginMarksMoveUnresolved(t *testing.T) {
+	src := newMergeTestRepo(t)
+	src.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: building\n")
+	src.run(exec.CommandContext(t.Context(), "git", "checkout", "-q", "-b", "tight"))
+	src.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: building\n\nsummary: tight\n")
+	src.run(exec.CommandContext(t.Context(), "git", "checkout", "-q", "main"))
+	src.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: TestMain\n")
+	src.run(exec.CommandContext(t.Context(), "git", "checkout", "-q", "tight"))
+	mergeCmd := exec.CommandContext(t.Context(), "git", "merge", "--no-commit", "main")
+	mergeCmd.Dir = src.dir
+	_ = mergeCmd.Run()
+	src.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: TestMain\n\nsummary: tight\n")
+	curBody := "pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: TestMain\n\nsummary: tight later\n"
+	src.commit(curBody)
+
+	shDir := filepath.Join(t.TempDir(), "sh")
+	sh := &mergeTestRepo{t: t, dir: shDir, path: filepath.Join(shDir, "project.pmo")}
+	src.run(src.readGit("clone", "-q", "--depth=3", "file://"+src.dir, shDir))
+	cur, err := store.Parse([]byte(curBody))
+	if err != nil {
+		t.Fatal(err)
+	}
+	moves := Read(sh.readGit, sh.path, cur, time.Unix(1000, 0))["ship"].Moves
+	if len(moves) != 1 || !moves[0].Unresolved {
+		t.Fatalf("depth-3 merge moves = %+v, want 1 Unresolved merge move", moves)
+	}
+}

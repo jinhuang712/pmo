@@ -91,7 +91,7 @@ func TestRemindersGatesUnitChecks(t *testing.T) {
 	if !ownFieldTag(r.byID["f1"]) {
 		t.Error("expected a feature tagged feature to repeat its own field")
 	}
-	if got := r.classifyEvalLink(r.byID["cp1"], "e1", past{}); got != evalGateRegressed {
+	if got := r.classifyEvalLink(r.byID["cp1"], "e1", past{}, nil); got != evalGateRegressed {
 		t.Errorf("expected evalGateRegressed, got %v", got)
 	}
 }

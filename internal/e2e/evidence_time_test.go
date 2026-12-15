@@ -162,7 +162,7 @@ func TestEvalEvidenceCLIAndDashboard(t *testing.T) {
 	p.pmoOK("add", "checkpoint", "Before commit", "--id", "cp-uncomm", "--status", "verified", "--proof", "TestUncomm")
 	p.pmoOK("link", "cp-uncomm", "must-pass", "ev-fast", "result=met")
 	p.pmoOK("set", "ev-fast", "value=Slow on Friday", "result=missed", "proof=bench-5")
-	verifyEvalCLI(t, p, evalExpect{"cp-uncomm", 0, "passed at acceptance, original value unavailable", "now: Slow on Friday (missed)"})
+	verifyEvalCLI(t, p, evalExpect{"cp-uncomm", 0, "acceptance evidence unavailable", "now: Slow on Friday (missed)"})
 
 	p.pmoOK("dashboard")
 	pageHTML := p.read("pmo.html")
@@ -171,16 +171,35 @@ func TestEvalEvidenceCLIAndDashboard(t *testing.T) {
 			t.Errorf("pmo.html payload missing %s", want)
 		}
 	}
-	if packedRun() {
-		return
+	if !packedRun() {
+		_, rest := splitPage(t, pageHTML)
+		checkPageCode(t, rest)
+		p.write("check-evidence.html", strings.Replace(pageHTML, "</body>", evidenceDashboardChecks+"</body>", 1))
+		dom := runDashboardDOMSized(t, filepath.Join(p.dir, "check-evidence.html"), "panel=roadmap&id=cp-one", "1280,900", `!!document.getElementById("ev-result")`)
+		mark := regexp.MustCompile(`<output id="ev-result">([^<]*)</output>`).FindStringSubmatch(dom)
+		if len(mark) != 2 || mark[1] != "passed" {
+			t.Fatalf("browser evidence check failed: %q\n%s", mark, dom)
+		}
 	}
-	_, rest := splitPage(t, pageHTML)
-	checkPageCode(t, rest)
-	p.write("check-evidence.html", strings.Replace(pageHTML, "</body>", evidenceDashboardChecks+"</body>", 1))
-	dom := runDashboardDOMSized(t, filepath.Join(p.dir, "check-evidence.html"), "panel=roadmap&id=cp-one", "1280,900", `!!document.getElementById("ev-result")`)
-	mark := regexp.MustCompile(`<output id="ev-result">([^<]*)</output>`).FindStringSubmatch(dom)
-	if len(mark) != 2 || mark[1] != "passed" {
-		t.Fatalf("browser evidence check failed: %q\n%s", mark, dom)
+	verifyLiveLinkEditsAfterEvidence(t, p)
+}
+
+func verifyLiveLinkEditsAfterEvidence(t *testing.T, p *project) {
+	t.Helper()
+	p.pmoOK("link", "cp-uncomm", "must-pass", "ev-fast", "result=missed")
+	verifyEvalCLI(t, p, evalExpect{"cp-uncomm", 4, "acceptance evidence unavailable", "now: Slow on Friday (missed)"})
+	if !packedRun() {
+		p.pmoOK("dashboard")
+		p.write("check-uncomm-edit.html", strings.Replace(p.read("pmo.html"), "</body>", uncommLinkEditDOMCheck+"</body>", 1))
+		dom := runDashboardDOMSized(t, filepath.Join(p.dir, "check-uncomm-edit.html"), "panel=roadmap&id=cp-uncomm", "1280,900", `!!document.getElementById("ev-result")`)
+		if !strings.Contains(dom, `<output id="ev-result">passed</output>`) {
+			t.Fatalf("uncommitted edited link Chrome DOM check failed:\n%s", dom)
+		}
+	}
+	p.pmoOK("link", "cp-one", "must-pass", "ev-fast", "result=missed")
+	verifyEvalCLI(t, p, evalExpect{"cp-one", 4, "accepted: Fast on Monday (met)", "now: Slow on Friday (missed)"})
+	if chk := p.pmo("check", "cp-one").out; strings.Contains(chk, "verified while an eval that must pass has not") {
+		t.Errorf("committed pass got contradictory unmet reminder after live link edit:\n%s", chk)
 	}
 }
 
@@ -272,7 +291,7 @@ link cp must-pass ev result=met
 link cp-open must-pass ev result=met
 set ev value="95 ms" result=met proof=p2
 `, "batch")
-	verifyEvalCLI(t, nonGit, evalExpect{"cp", 0, "passed at acceptance, original value unavailable", "now: 95 ms (met) [target < 100 ms] [proof p2]"})
+	verifyEvalCLI(t, nonGit, evalExpect{"cp", 0, "saved as passed, original value unavailable", "now: 95 ms (met) [target < 100 ms] [proof p2]"})
 	nonGit.pmoOK("set", "ev", "value=140 ms", "result=missed", "proof=p3")
 	verifyEvalCLI(t, nonGit, evalExpect{"cp-open", 0, "saved as passed, original value unavailable", "now: 140 ms (missed) [target < 100 ms] [proof p3]"})
 	nonGit.pmoOK("dashboard")
@@ -346,6 +365,7 @@ func TestProofWordingAndCommitOrderEvidence(t *testing.T) {
 	t.Run("uncommitted-passing-run", verifyUncommittedPassingRunUnavailable)
 	t.Run("shallow-committed-link-edits", verifyShallowCommittedLinkEditsStayNeutral)
 	t.Run("hold-clear-proof-resume", verifyHoldClearProofResume)
+	t.Run("hold-intact-control", verifyHoldIntactControl)
 	t.Run("commit-order-same-second", func(t *testing.T) {
 		t.Parallel()
 		verifyCommitOrderOverridesAuthorDate(t, day(1), day(1), day(1), day(1))
@@ -529,7 +549,7 @@ add checkpoint "Ship" --id cp --status verified --proof T1
 link cp must-pass ev result=met
 set ev value="95 ms" result=met proof=run-2
 `, "batch")
-	verifyEvalCLI(t, p, evalExpect{"cp", 0, "passed at acceptance, original value unavailable", "now: 95 ms (met) [target < 100 ms] [proof run-2]"})
+	verifyEvalCLI(t, p, evalExpect{"cp", 0, "saved as passed, original value unavailable", "now: 95 ms (met) [target < 100 ms] [proof run-2]"})
 	p.pmoOK("dashboard")
 	dataJSON, _ := splitPage(t, p.read("pmo.html"))
 	if !strings.Contains(dataJSON, `"available":false`) || !strings.Contains(dataJSON, `"value":"95 ms"`) {
@@ -599,12 +619,61 @@ func verifyHoldClearProofResume(t *testing.T) {
 	p.commitAt(day(1))
 	p.pmoOK("set", "cp", "status=on-hold")
 	p.commitAt(day(2))
-	p.pmoInOK("set cp proof=\nset ev value=\"95 ms\" result=met proof=run-2\nadd taskset \"Hold duty\" --id ts-hold --on checkpoint\n", "batch")
+	p.pmoInOK("set cp proof=\nset ev value=\"140 ms\" result=missed proof=run-2\nadd taskset \"Hold duty\" --id ts-hold --on checkpoint\n", "batch")
+	p.commitAt(day(3))
+	p.pmoOK("set", "cp", "status=verified")
+	p.commitAt(day(4))
+	assertCheckGaps(t, p, "cp", map[string]string{"ts-hold": "at-acceptance"})
+	r := p.pmo("check", "cp")
+	if r.code != 4 || strings.Contains(r.out, "80 ms") || strings.Contains(r.out, "run-1") || !strings.Contains(r.out, "eval  ev") {
+		t.Fatalf("cleared-proof hold resume leaked pre-hold acceptance: %+v", r)
+	}
+	p.pmoOK("set", "ev", "value=95 ms", "result=met", "proof=run-3")
+	verifyEvalCLI(t, p, evalExpect{"cp", 4, "accepted: 140 ms (missed) [proof run-2]", "now: 95 ms (met) [proof run-3]"})
+	if !packedRun() {
+		p.pmoOK("dashboard")
+		p.write("check-hold-clear.html", strings.Replace(p.read("pmo.html"), "</body>", holdClearDOMCheck+"</body>", 1))
+		dom := runDashboardDOMSized(t, filepath.Join(p.dir, "check-hold-clear.html"), "panel=roadmap&id=cp", "1280,900", `!!document.getElementById("ev-result")`)
+		if !strings.Contains(dom, `<output id="ev-result">passed</output>`) {
+			t.Fatalf("hold-clear Chrome DOM leaked green mark or old value:\n%s", dom)
+		}
+	}
+}
+
+const holdClearDOMCheck = `<script>
+(async () => {
+  const one = (s) => document.querySelector(s);
+  const check = (ok, msg) => { if (!ok) throw new Error(msg); };
+  await new Promise((r) => setTimeout(r, 40));
+  const row = one('#mid .row[data-id="ev"][data-peek-from="cp"]');
+  const icon = row && row.querySelector(":scope > svg.icon");
+  check(icon && icon.classList.contains("st-halted") && row.textContent.includes("accepted: 140 ms (missed)"), "hold-clear row: " + (row && row.outerHTML));
+  const out = document.createElement("output");
+  out.id = "ev-result";
+  out.textContent = "passed";
+  document.body.appendChild(out);
+})().catch((err) => {
+  const out = document.createElement("output");
+  out.id = "ev-result";
+  out.textContent = String(err && err.stack || err);
+  document.body.appendChild(out);
+});
+</script>`
+
+func verifyHoldIntactControl(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("upgrade")
+	p.pmoInOK("add eval \"Speed\" --id ev --class threshold --target \"< 100 ms\" --value \"80 ms\" --result met --proof run-1\nadd checkpoint \"Ship\" --id cp --status verified --proof T1\nlink cp must-pass ev result=met\n", "batch")
+	p.commitAt(day(1))
+	p.pmoOK("set", "cp", "status=on-hold")
+	p.commitAt(day(2))
+	p.pmoInOK("set ev value=\"140 ms\" result=missed proof=run-2\nadd taskset \"Hold duty\" --id ts-hold --on checkpoint\n", "batch")
 	p.commitAt(day(3))
 	p.pmoOK("set", "cp", "status=verified")
 	p.commitAt(day(4))
 	assertCheckGaps(t, p, "cp", map[string]string{"ts-hold": "after-acceptance"})
-	verifyEvalCLI(t, p, evalExpect{"cp", 4, "accepted: 80 ms (met) [proof run-1]", "now: 95 ms (met) [proof run-2]"})
+	verifyEvalCLI(t, p, evalExpect{"cp", 4, "accepted: 80 ms (met) [proof run-1]", "now: 140 ms (missed) [proof run-2]"})
 }
 
 const shallowDOMCheck = `<script>
@@ -741,14 +810,34 @@ const evidenceDashboardChecks = `<script>
   ueTie.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }));
 
   await goto("panel=roadmap&id=cp-uncomm");
-  const unRow = one('#mid .row[data-id="ev-fast"]');
-  check(unRow && unRow.textContent.includes("passed at acceptance, original value unavailable"), "unavailable road text: " + (unRow && unRow.textContent));
+  const unRow = one('#mid .row[data-id="ev-fast"][data-peek-from="cp-uncomm"]');
+  check(unRow && unRow.querySelector(":scope > svg.icon.st-idea") && unRow.textContent.includes("acceptance evidence unavailable"), "unavailable road text: " + (unRow && unRow.outerHTML));
   check(unRow.textContent.includes("now: Slow on Friday (missed)"), "unavailable road now missing: " + unRow.textContent);
 
   await goto("panel=roadmap&id=ev-fix");
   const failTie = one('#side .tie[data-peek="cp-fail"][data-peek-from="ev-fix"]');
   check(failTie && failTie.textContent.includes("accepted: Slow before (missed)") && failTie.textContent.includes("now: Fast on Tuesday (met)"), "eval must-pass-for detail: " + (failTie && failTie.textContent));
 
+  const out = document.createElement("output");
+  out.id = "ev-result";
+  out.textContent = "passed";
+  document.body.appendChild(out);
+})().catch((err) => {
+  const out = document.createElement("output");
+  out.id = "ev-result";
+  out.textContent = String(err && err.stack || err);
+  document.body.appendChild(out);
+});
+</script>`
+
+const uncommLinkEditDOMCheck = `<script>
+(async () => {
+  const one = (s) => document.querySelector(s);
+  const check = (ok, msg) => { if (!ok) throw new Error(msg); };
+  await new Promise((r) => setTimeout(r, 40));
+  const row = one('#mid .row[data-id="ev-fast"][data-peek-from="cp-uncomm"]');
+  const icon = row && row.querySelector(":scope > svg.icon");
+  check(icon && icon.classList.contains("st-idea") && row.textContent.includes("acceptance evidence unavailable"), "uncomm edit row: " + (row && row.outerHTML));
   const out = document.createElement("output");
   out.id = "ev-result";
   out.textContent = "passed";

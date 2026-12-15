@@ -15,7 +15,11 @@ const remindReference = "a delivers, ships or blocks link names an item that is 
 // decision or a design rule, is never done, so a link that asks for it to be done is a reference and holds nothing
 // back. An item of a kind that the preset does not know is taken to complete, as before.
 func (r *road) completes(row index.Row) bool {
-	k, ok := r.p.Kind(row.Kind)
+	return kindCompletes(r.p, row.Kind)
+}
+
+func kindCompletes(p *preset.Preset, kind string) bool {
+	k, ok := p.Kind(kind)
 	return !ok || k.Status || k.Eval
 }
 

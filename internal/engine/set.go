@@ -253,17 +253,28 @@ func followValue(it *store.Item, was store.Item, assigns []Field) {
 }
 
 func snapshotMustPassEvals(p *preset.Preset, m *store.Model, x *index.Index, it *store.Item, was store.Item) {
-	switch {
-	case wasVerified(p, was) && it.Status != p.DoneStatus && !p.IsSide(it.Status):
+	clearLinks := func() {
 		forEachMustPassEval(p, m, x, it, func(l store.Link, _ *store.Item) {
 			it.SetLinkValue(l, store.ResultKey, "")
 		})
-	case it.Status == p.DoneStatus && !wasVerified(p, was):
+	}
+	stampLinks := func() {
 		forEachMustPassEval(p, m, x, it, func(l store.Link, dst *store.Item) {
 			if it.LinkValue(l, store.ResultKey) == "" && p.EvalSatisfied(dst.Class, dst.Value, dst.Result, dst.Proof) {
 				it.SetLinkValue(l, store.ResultKey, p.Results[0])
 			}
 		})
+	}
+	switch {
+	case wasVerified(p, was) && it.Status != p.DoneStatus && !p.IsSide(it.Status):
+		clearLinks()
+	case wasVerified(p, was) && p.IsSide(it.Status) && it.Proof != was.Proof:
+		clearLinks()
+	case p.IsSide(was.Status) && wasVerified(p, was) && it.Status == p.DoneStatus && it.Proof != was.Proof:
+		clearLinks()
+		stampLinks()
+	case it.Status == p.DoneStatus && !wasVerified(p, was):
+		stampLinks()
 	}
 }
 

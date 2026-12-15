@@ -9,14 +9,32 @@ import (
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
-func holdProofBefore(p *preset.Preset, t *history.Times, idx int) string {
-	proof := t.Moves[idx-1].Proof
+func proofBeforeHold(t *history.Times, j int) string {
+	proof := t.Moves[j].Proof
 	for _, pm := range t.ProofMoves {
-		if p.IsSide(pm.Status) && moveAfter(pm, t.Moves[idx-1]) && moveAfter(t.Moves[idx], pm) {
+		if moveAfter(pm, t.Moves[j]) && moveAfter(t.Moves[j+1], pm) {
 			proof = pm.Proof
 		}
 	}
 	return proof
+}
+
+func holdProofUnchanged(t *history.Times, j, idx int) bool {
+	want := proofBeforeHold(t, j)
+	if t.Moves[idx].Proof != want {
+		return false
+	}
+	for k := j + 1; k < idx; k++ {
+		if t.Moves[k].Proof != want {
+			return false
+		}
+	}
+	for _, pm := range t.ProofMoves {
+		if moveAfter(pm, t.Moves[j+1]) && moveAfter(t.Moves[idx], pm) && pm.Proof != want {
+			return false
+		}
+	}
+	return true
 }
 
 func moveAfter(a, b history.Move) bool {
@@ -33,19 +51,42 @@ func (c *evidenceCache) evalEvidenceFor(src index.Row, linkRes string, eval inde
 		return c.unacceptedEvidence(ev, linkRes, now)
 	}
 	acc, hasGit := c.acceptanceMove(src.ID)
+	if !hasGit {
+		return c.noGitEvidence(ev, linkRes, now)
+	}
 	commit := moveCommit(acc)
-	if !hasGit || acc == nil || commit == "" {
-		if hasGit && acc == nil {
-			return c.shallowCutEvidence(ev, src.ID, linkRes, now)
-		}
-		return c.unresolvedEvidence(ev, linkRes, now)
+	if commit == "" {
+		return c.unavailableGitEvidence(ev, src.ID, acc, linkRes, now)
 	}
 	return c.historicalEvidence(ev, src.ID, linkRes, commit, now)
 }
 
-func (c *evidenceCache) shallowCutEvidence(ev EvalEvidence, srcID, linkRes string, now evalSnap) EvalEvidence {
-	if t := c.ensureTimes()[srcID]; t != nil && t.CutCommit != "" {
-		mCut := c.storeAt(t.CutCommit)
+func (c *evidenceCache) noGitEvidence(ev EvalEvidence, linkRes string, now evalSnap) EvalEvidence {
+	if linkRes != "" {
+		ev.Context = "saved"
+	} else {
+		ev.Result = ""
+	}
+	ev.Changed = linkRes != "" && c.p.Passes(linkRes) != now.sat
+	return ev
+}
+
+func (c *evidenceCache) boundaryCommit(srcID string, acc *history.Move) string {
+	if acc == nil {
+		if t := c.ensureTimes()[srcID]; t != nil {
+			return t.CutCommit
+		}
+		return ""
+	}
+	if acc.Unresolved {
+		return acc.Commit
+	}
+	return ""
+}
+
+func (c *evidenceCache) unavailableGitEvidence(ev EvalEvidence, srcID string, acc *history.Move, linkRes string, now evalSnap) EvalEvidence {
+	if boundary := c.boundaryCommit(srcID, acc); boundary != "" {
+		mCut := c.storeAt(boundary)
 		if srcCut := c.findInModel(mCut, srcID); mCut != nil && srcCut != nil {
 			evalCut := c.findInModel(mCut, ev.ID)
 			if evalCut == nil || !hasLinkInModel(srcCut, c.p.PassLink, evalCut.ID) {

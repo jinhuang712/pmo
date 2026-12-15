@@ -151,7 +151,7 @@ func prevDoneBeforeSide(p *preset.Preset, t *history.Times, idx int) int {
 	for j >= 0 && p.IsSide(t.Moves[j].Status) {
 		j--
 	}
-	if j < idx-1 && j >= 0 && t.Moves[j].Status == p.DoneStatus && t.Moves[idx].Proof == holdProofBefore(p, t, idx) {
+	if j < idx-1 && j >= 0 && t.Moves[j].Status == p.DoneStatus && holdProofUnchanged(t, j, idx) {
 		return j
 	}
 	return -1
@@ -218,7 +218,7 @@ func (c *evidenceCache) loadCommits(commits []string) {
 }
 
 func moveCommit(m *history.Move) string {
-	if m == nil {
+	if m == nil || m.Unresolved {
 		return ""
 	}
 	return cmp.Or(m.Origin, m.Commit)
@@ -230,6 +230,9 @@ func (c *evidenceCache) evidenceCommit(id string) string {
 		return ""
 	}
 	if acc != nil {
+		if acc.Unresolved {
+			return acc.Commit
+		}
 		return moveCommit(acc)
 	}
 	if t := c.ensureTimes()[id]; t != nil {
@@ -372,31 +375,27 @@ func (c *evidenceCache) standingDuty(target, ts index.Row) DutyStatus {
 	return DutyAtAcceptance
 }
 
-func standingAppliesInModel(p *preset.Preset, m *store.Model, ts, target *store.Item) bool {
-	if ts.Kind != p.TasksetKind() || !slices.Contains(ts.On, target.Kind) {
-		return false
+func rowFromItem(m *store.Model, it *store.Item) index.Row {
+	return index.Row{
+		ID:     it.ID,
+		Kind:   it.Kind,
+		Status: it.Status,
+		Module: moduleInModel(m, it),
+		Scopes: it.Scopes,
+		On:     it.On,
 	}
-	if tsMod := moduleInModel(m, ts); tsMod != "" && moduleInModel(m, target) != tsMod {
-		return false
-	}
-	if len(ts.Scopes) == 0 || scopesOverlap(ts.Scopes, target.Scopes) {
-		return true
-	}
-	return deliveredScopeOverlap(p, m, ts, target)
 }
 
-func deliveredScopeOverlap(p *preset.Preset, m *store.Model, ts, target *store.Item) bool {
-	if target.Kind != p.CheckpointKind() || len(target.Scopes) > 0 {
-		return false
-	}
+func standingAppliesInModel(p *preset.Preset, m *store.Model, ts, target *store.Item) bool {
+	var work []index.Row
 	for _, l := range target.Links {
 		if l.Type == p.DeliveryLink {
-			if w := m.Items[l.Target]; w != nil && !p.IsAway(w.Status) && scopesOverlap(ts.Scopes, w.Scopes) {
-				return true
+			if w := m.Items[l.Target]; w != nil && kindCompletes(p, w.Kind) {
+				work = append(work, rowFromItem(m, w))
 			}
 		}
 	}
-	return false
+	return StandingApplies(p, rowFromItem(m, ts), rowFromItem(m, target), work)
 }
 
 func moduleInModel(m *store.Model, it *store.Item) string {

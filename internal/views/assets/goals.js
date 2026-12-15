@@ -35,8 +35,12 @@
   function scopeMatch(a, b) { return a === b || b.startsWith(a + "/") || a.startsWith(b + "/"); }
   function scopesOverlap(a, b) { return (a || []).some((sa) => (b || []).some((sb) => scopeMatch(sa, sb))); }
   function checkpointWorkMatches(ts, target) {
-    if (target.kind !== "checkpoint" || (target.scopes && target.scopes.length)) { return false; }
-    return out(target, "delivers").some((w) => !isAway(w) && scopesOverlap(ts.scopes, w.scopes));
+    if (target.kind !== "checkpoint" || (target.scopes && target.scopes.length)) {
+      return false;
+    }
+    return out(target, "delivers").some(
+      (w) => !isAway(w) && !w.never && scopesOverlap(ts.scopes, w.scopes),
+    );
   }
   function standingApplies(ts, target) {
     if (ts.kind !== "taskset" || !(ts.on || []).includes(target.kind)) { return false; }
@@ -133,7 +137,10 @@
     return showEvidence(ed) ? ed.accepted.result || "" : ed.result || "";
   }
   function unavailableText(context, res) {
-    if (context === "open") {
+    if (context === "open" || context === "saved") {
+      if (!res) {
+        return t("goal.evidence_unavailable", "acceptance evidence unavailable");
+      }
       return res === "missed"
         ? t("goal.saved_missed_unavailable", "saved as missed, original value unavailable")
         : t("goal.saved_passed_unavailable", "saved as passed, original value unavailable");

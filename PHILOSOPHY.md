@@ -154,7 +154,7 @@ No two-week sprints and no daily standups. Five loops run apart from each other,
 - **Spark** (`seconds`): catch a passing thought as an `idea`, and go straight back to the work at hand.
 - **Decide** (`minutes`): glance at red blockers, open discussions and screens drawn as three options, and pick a direction in plain words.
 - **Hydrate** (`ms`): a fresh agent loads every design rule, and asks only for the item and the decisions it needs.
-- **Parallel & merge** (`continuous`): branches are built in parallel and merge field by field in git. Only a clash on the same field asks a person.
+- **Parallel & merge** (`continuous`): branches are built in parallel and merge field by field in git. Only a clash on the same field, or an eval criterion changed beside a run or acceptance against the old one, asks a person.
 - **Check & sync** (`every commit`): a broken store is refused; missing proof or a stale doc brings a gentle reminder.
 
 <a id="philosophy-three-layers"></a>

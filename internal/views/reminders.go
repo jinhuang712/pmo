@@ -352,8 +352,8 @@ func (r *road) rules(rows []index.Row, f files, was past, ev *evidenceCache) []r
 	return []rule{
 		{"verified with no proof", func(row index.Row) bool { return r.unproven(row) && !was.cameIn(row.ID, r.p.DoneStatus) }},
 		{"a checkpoint is verified and something it delivers is not", func(row index.Row) bool { return r.early(row, was) }},
-		{"verified while an eval that must pass has not", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.unmetEvalAtClosure(row, was) }},
-		{"an eval that must pass regressed after verification", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.regressedEval(row, was) }},
+		{"verified while an eval that must pass has not", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.unmetEvalAtClosure(row, was, ev) }},
+		{"an eval that must pass regressed after verification", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.regressedEval(row, was, ev) }},
 		{"verified while a required taskset has not passed", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.unpassedTaskset(row, was, ev) }},
 		{"verified while something it waits for is not", r.ahead},
 		{"waits-for forms a cycle", r.waitCycle},

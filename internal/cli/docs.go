@@ -287,7 +287,10 @@ func formatEvidence(ev engine.EvalEvidence) string {
 
 func unavailableLabel(ev engine.EvalEvidence) string {
 	switch ev.Context {
-	case "open":
+	case "open", "saved":
+		if ev.Result == "" {
+			return "acceptance evidence unavailable"
+		}
 		if ev.Result == "missed" {
 			return "saved as missed, original value unavailable"
 		}

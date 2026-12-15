@@ -14,21 +14,21 @@ const (
 	evalGateRegressed
 )
 
-func (r *road) unmetEvalAtClosure(row index.Row, was past) bool {
-	return r.hasEvalGateStatus(row, was, evalGateUnmetAtClosure)
+func (r *road) unmetEvalAtClosure(row index.Row, was past, ev *evidenceCache) bool {
+	return r.hasEvalGateStatus(row, was, ev, evalGateUnmetAtClosure)
 }
 
-func (r *road) regressedEval(row index.Row, was past) bool {
-	return r.hasEvalGateStatus(row, was, evalGateRegressed)
+func (r *road) regressedEval(row index.Row, was past, ev *evidenceCache) bool {
+	return r.hasEvalGateStatus(row, was, ev, evalGateRegressed)
 }
 
-func (r *road) hasEvalGateStatus(row index.Row, was past, want evalGateStatus) bool {
+func (r *road) hasEvalGateStatus(row index.Row, was past, ev *evidenceCache, want evalGateStatus) bool {
 	return slices.ContainsFunc(r.pass[row.ID], func(dst string) bool {
-		return r.classifyEvalLink(row, dst, was) == want
+		return r.classifyEvalLink(row, dst, was, ev) == want
 	})
 }
 
-func (r *road) classifyEvalLink(row index.Row, dst string, was past) evalGateStatus {
+func (r *road) classifyEvalLink(row index.Row, dst string, was past, ev *evidenceCache) evalGateStatus {
 	target, ok := r.byID[dst]
 	if !ok {
 		return evalGateOK
@@ -36,10 +36,31 @@ func (r *road) classifyEvalLink(row index.Row, dst string, was past) evalGateSta
 	if k, ok := r.p.Kind(target.Kind); !ok || !k.Eval {
 		return evalGateOK
 	}
-	if linkRes := r.passRes[[2]string{row.ID, dst}]; linkRes != "" {
+	linkRes := r.passRes[[2]string{row.ID, dst}]
+	if status, handled := r.evalGateFromHistory(row, target, linkRes, ev); handled {
+		return status
+	}
+	if linkRes != "" {
 		return r.snapshotEvalStatus(linkRes, target)
 	}
 	return r.legacyEvalStatus(row, target, was)
+}
+
+func (r *road) evalGateFromHistory(row, target index.Row, linkRes string, ev *evidenceCache) (evalGateStatus, bool) {
+	if ev == nil || ev.src.Times == nil {
+		return evalGateOK, false
+	}
+	e := ev.evalEvidenceFor(row, linkRes, target)
+	if e.Context == "late-link" {
+		return evalGateOK, true
+	}
+	if e.Available && linkRes != "" {
+		return r.snapshotEvalStatus(e.Result, target), true
+	}
+	if acc, hasGit := ev.acceptanceMove(row.ID); hasGit && (acc == nil || acc.Unresolved) {
+		return evalGateOK, true
+	}
+	return evalGateOK, false
 }
 
 func (r *road) snapshotEvalStatus(linkRes string, target index.Row) evalGateStatus {

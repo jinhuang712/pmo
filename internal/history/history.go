@@ -20,12 +20,14 @@ import (
 
 // Move is the moment at which an item came to a status.
 type Move struct {
-	Status string
-	At     int64
-	Commit string `json:",omitempty"` // the full name of the commit, or "" for the working tree
-	Origin string `json:",omitempty"` // originating side-branch commit for merged moves, if any
-	Proof  string `json:",omitempty"` // proof recorded at that status change, if any
-	Step   int    `json:",omitempty"` // monotonic walk step across git commits and working tree
+	Status     string
+	From       string `json:",omitempty"` // stage left when moving to a side status
+	At         int64
+	Commit     string `json:",omitempty"` // the full name of the commit, or "" for the working tree
+	Origin     string `json:",omitempty"` // originating side-branch commit for merged moves, if any
+	Proof      string `json:",omitempty"` // proof recorded at that status change, if any
+	Step       int    `json:",omitempty"` // monotonic walk step across git commits and working tree
+	Unresolved bool   `json:",omitempty"` // merge origin or prior store history unavailable across a gap
 }
 
 // Times are the moments of one item, in seconds since 1970. Added is 0 when the item is older than what was read.
@@ -45,10 +47,11 @@ const maxBytes = 256 * 1024 * 1024
 
 // version is the store as one commit left it.
 type version struct {
-	blob    string // the name that git has for it: <commit>:<path>
-	at      int64
-	size    int
-	parents []string
+	blob     string // the name that git has for it: <commit>:<path>
+	at       int64
+	size     int
+	parents  []string
+	afterGap bool
 }
 
 // Git makes a git command that runs in the folder of the store.
@@ -89,33 +92,47 @@ func (p place) walked() *walk {
 	return w
 }
 
+type mainWalker struct {
+	p          place
+	w          *walk
+	last       string
+	whole, gap bool
+}
+
+func (mw *mainWalker) step(v version, data []byte) {
+	if v.afterGap {
+		mw.gap = true
+	}
+	m, sums, parseErr := parse(data, mw.w.last, mw.w.sums)
+	if parseErr != nil {
+		mw.gap = true
+		return
+	}
+	mw.last = v.blob
+	sha, _, _ := strings.Cut(v.blob, ":")
+	moved := mw.w.step(m, v.at, sha)
+	mw.w.sums = sums
+	if mw.gap || !mw.whole {
+		markUnresolved(mw.w, moved)
+	} else if len(v.parents) > 1 && len(moved) > 0 {
+		mw.p.resolveMergeMoves(mw.w, v, moved, 0)
+	}
+	mw.gap = false
+	if !mw.whole {
+		mw.w.forgetAdded(sha)
+		mw.whole = true
+	}
+}
+
 // walk takes the walk through the versions of the store in a range of commits, and names the last one.
 func (p place) walk(w *walk, commits string) (last string, err error) {
 	versions, whole, err := p.list(commits)
 	if err != nil || len(versions) == 0 {
 		return "", err
 	}
-	if w.first && p.shallow {
-		whole = false
-	}
-	err = readAll(p.git, versions, func(v version, data []byte) {
-		m, sums, err := parse(data, w.last, w.sums)
-		if err != nil {
-			return
-		}
-		last = v.blob
-		sha, _, _ := strings.Cut(v.blob, ":")
-		moved := w.step(m, v.at, sha)
-		w.sums = sums
-		if len(v.parents) > 1 && len(moved) > 0 && whole {
-			p.resolveMergeMoves(w, v, moved, 0)
-		}
-		if !whole {
-			w.forgetAdded(sha)
-			whole = true
-		}
-	})
-	return last, err
+	mw := mainWalker{p: p, w: w, whole: whole && (!w.first || !p.shallow)}
+	err = readAll(p.git, versions, mw.step)
+	return mw.last, err
 }
 
 // list names the versions of the store in a range of commits, the oldest first, and says whether they are all of them.
@@ -149,6 +166,9 @@ func newest(git Git, all []version) (kept []version, whole bool, err error) {
 	if err != nil {
 		return nil, false, err
 	}
+	if len(all) > 0 && len(existing) == 0 {
+		return nil, false, nil
+	}
 	total := 0
 	for _, v := range existing {
 		if total += v.size; total > maxBytes {
@@ -157,6 +177,17 @@ func newest(git Git, all []version) (kept []version, whole bool, err error) {
 		kept = append([]version{v}, kept...)
 	}
 	return kept, true, nil
+}
+
+func parseSizedVersion(v version, line string) (version, bool) {
+	size, kind, _ := strings.Cut(line, " ")
+	n, err := strconv.Atoi(size)
+	// In place of a size and type, git prints the name and "missing" for a missing store.
+	if err != nil || kind != "blob" {
+		return version{}, false
+	}
+	v.size = n
+	return v, true
 }
 
 // sizedBlobs keeps the versions with a store blob and records their sizes.
@@ -175,15 +206,21 @@ func sizedBlobs(git Git, versions []version) ([]version, error) {
 		return nil, fmt.Errorf("git cat-file returned %d sizes for %d versions", len(lines), len(versions))
 	}
 	var existing []version
+	sawGap := false
 	for i, line := range lines {
-		size, kind, _ := strings.Cut(line, " ")
-		n, err := strconv.Atoi(size)
-		// In place of a size and type, git prints the name and "missing" for a missing store.
-		if err == nil && kind == "blob" {
-			v := versions[i]
-			v.size = n
-			existing = append(existing, v)
+		v, ok := parseSizedVersion(versions[i], line)
+		if !ok {
+			sawGap = true
+			continue
 		}
+		if sawGap && len(existing) > 0 {
+			existing[len(existing)-1].afterGap = true
+		}
+		sawGap = false
+		existing = append(existing, v)
+	}
+	if sawGap && len(existing) > 0 {
+		existing[len(existing)-1].afterGap = true
 	}
 	return existing, nil
 }
@@ -263,10 +300,10 @@ func (w *walk) step(m *store.Model, at int64, commit string) []string {
 		}
 		switch {
 		case it.Status != "" && it.Status != old.Status:
-			t.Moves = append(t.Moves, Move{Status: it.Status, At: at, Commit: commit, Proof: it.Proof, Step: w.steps})
+			t.Moves = append(t.Moves, Move{Status: it.Status, From: it.From, At: at, Commit: commit, Proof: it.Proof, Step: w.steps})
 			moved = append(moved, id)
 		case it.Status != "" && it.Proof != old.Proof:
-			t.ProofMoves = append(t.ProofMoves, Move{Status: it.Status, At: at, Commit: commit, Proof: it.Proof, Step: w.steps})
+			t.ProofMoves = append(t.ProofMoves, Move{Status: it.Status, From: it.From, At: at, Commit: commit, Proof: it.Proof, Step: w.steps})
 		}
 		next[id] = t
 	}

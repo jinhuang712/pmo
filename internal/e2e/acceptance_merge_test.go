@@ -302,6 +302,108 @@ func verifyMergeProvenance(t *testing.T, tc mergeProvCase) {
 	}
 }
 
+func TestGitMergeIntactHoldSymmetric(t *testing.T) {
+	t.Parallel()
+	for _, into := range []string{"hold-into-other", "other-into-hold"} {
+		t.Run(into, func(t *testing.T) {
+			t.Parallel()
+			verifyMergedIntactHold(t, into)
+		})
+	}
+}
+
+func verifyMergedIntactHold(t *testing.T, into string) {
+	t.Helper()
+	m, main := newAcceptanceMergeFixture(t)
+	m.git("checkout", "-q", "-b", "other")
+	m.pmoOK("set", "cp1", "summary=Unrelated wording")
+	m.git("commit", "-qam", "unrelated edit on cp1")
+
+	m.git("checkout", "-q", main)
+	m.pmoOK("set", "speed", "value=80 ms", "result=met", "proof=main-run")
+	m.pmoOK("set", "cp1", "status=verified", "proof=ship-cp1")
+	m.git("commit", "-qam", "verify cp1 at 80 ms")
+	m.pmoOK("set", "cp1", "status=on-hold")
+	m.git("commit", "-qam", "pause cp1")
+	m.pmoOK("set", "speed", "value=140 ms", "result=missed", "proof=hold-miss")
+	m.git("commit", "-qam", "miss during hold")
+	m.pmoOK("set", "cp1", "status=verified")
+	m.git("commit", "-qam", "resume cp1 with proof intact")
+
+	if into == "hold-into-other" {
+		m.git("checkout", "-q", "other")
+		m.git("merge", "--no-edit", main)
+	} else {
+		m.git("merge", "--no-edit", "other")
+	}
+	wantCode := 4
+	if packedRun() {
+		wantCode = 0
+	}
+	verifyEvalCLI(t, m, evalExpect{"cp1", wantCode, "accepted: 80 ms (met) [proof main-run]", "now: 140 ms (missed) [proof hold-miss]"})
+}
+
+func TestGitMergeShallowUnresolvedHidesLaterRun(t *testing.T) {
+	t.Parallel()
+	m, main := newAcceptanceMergeFixture(t)
+	m.git("checkout", "-q", "-b", "tight")
+	m.pmoOK("set", "speed", "value=40 ms", "result=met", "proof=tight-run")
+	m.git("commit", "-qam", "independent 40 ms on tight")
+
+	m.git("checkout", "-q", main)
+	m.pmoOK("set", "speed", "value=80 ms", "result=met", "proof=main-run")
+	m.pmoOK("set", "cp1", "status=verified", "proof=ship-cp1")
+	m.git("commit", "-qam", "verify cp1 at 80 ms on main")
+
+	m.git("checkout", "-q", "tight")
+	mergeBranchStops(t, m, main)
+	m.pmoOK("set", "speed", "value=40 ms", "result=met", "proof=tight-run")
+	m.git("add", "project.pmo")
+	m.git("commit", "-qm", "merge retaining 40 ms")
+	m.pmoOK("set", "speed", "value=165 ms", "result=missed", "proof=later-run")
+	m.git("commit", "-qam", "later 165 ms miss")
+
+	sh := &project{t: t, dir: t.TempDir()}
+	m.git("clone", "-q", "--depth=3", "file://"+m.dir, sh.dir)
+	wantCode := 4
+	if packedRun() {
+		wantCode = 0
+	}
+	verifyEvalCLI(t, sh, evalExpect{"cp1", wantCode, "acceptance evidence unavailable", "now: 165 ms (missed) [target 100 ms] [proof later-run]"})
+	var r engine.Readiness
+	if err := json.Unmarshal([]byte(sh.pmo("check", "cp1", "--json").out), &r); err != nil || len(r.Evidence) != 1 || r.Evidence[0].Available || r.Evidence[0].Result != "" {
+		t.Fatalf("depth-3 shallow merge leaked outcome: %v %+v", err, r.Evidence)
+	}
+	if !packedRun() {
+		sh.pmoOK("dashboard")
+		sh.write("check-shallow-merge.html", strings.Replace(sh.read("pmo.html"), "</body>", shallowMergeDOMCheck+"</body>", 1))
+		dom := runDashboardDOMSized(t, filepath.Join(sh.dir, "check-shallow-merge.html"), "panel=roadmap&id=cp1", "1280,900", `!!document.getElementById("ev-result")`)
+		if !strings.Contains(dom, `<output id="ev-result">passed</output>`) {
+			t.Fatalf("depth-3 shallow merge DOM check failed:\n%s", dom)
+		}
+	}
+}
+
+const shallowMergeDOMCheck = `<script>
+(async () => {
+  const one = (s) => document.querySelector(s);
+  const check = (ok, msg) => { if (!ok) throw new Error(msg); };
+  await new Promise((r) => setTimeout(r, 40));
+  const row = one('#mid .row[data-id="speed"][data-peek-from="cp1"]');
+  const icon = row && row.querySelector(":scope > svg.icon");
+  check(icon && icon.classList.contains("st-idea") && row.textContent.includes("acceptance evidence unavailable"), "shallow merge row: " + (row && row.outerHTML));
+  const out = document.createElement("output");
+  out.id = "ev-result";
+  out.textContent = "passed";
+  document.body.appendChild(out);
+})().catch((err) => {
+  const out = document.createElement("output");
+  out.id = "ev-result";
+  out.textContent = String(err && err.stack || err);
+  document.body.appendChild(out);
+});
+</script>`
+
 func assertMergedChromeVerified(t *testing.T, m *project) {
 	t.Helper()
 	m.pmoOK("dashboard")

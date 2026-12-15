@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/jinhuang712/pmo/internal/history"
+	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/store"
 )
@@ -87,7 +88,9 @@ func TestEvalEvidenceSeparatesAcceptedFromLaterChanges(t *testing.T) {
 	assertEvidenceMatch(t, got[1], wantEv{true, "99 ms", "140 ms", "met"})
 	assertEvidenceMatch(t, got[2], wantEv{true, "140 ms", "80 ms", "missed"})
 	assertEvidenceMatch(t, got[3], wantEv{true, "80 ms", "150 ms", "met"})
-	assertEvidenceMatch(t, got[4], wantEv{false, "", "140 ms", "met"})
+	if len(got[4].Evidence) != 1 || got[4].Evidence[0].Available || got[4].Evidence[0].Changed || got[4].Evidence[0].Result != "" || got[4].Evidence[0].Now.Value != "140 ms" {
+		t.Errorf("uncommitted acceptance = %+v, want unavailable without outcome", got[4].Evidence)
+	}
 	if len(got[5].Evidence) != 0 {
 		t.Errorf("open item should not show historical evidence: %+v", got[5].Evidence)
 	}
@@ -100,6 +103,9 @@ func TestEvalEvidenceSeparatesAcceptedFromLaterChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertEvidenceMatch(t, noGit[0], wantEv{false, "", "140 ms", "met"})
+	if noGit[0].Evidence[0].Context != "saved" {
+		t.Errorf("non-git context = %q, want saved", noGit[0].Evidence[0].Context)
+	}
 	if len(noGit[1].Evidence) != 1 || noGit[1].Evidence[0].Available || noGit[1].Evidence[0].Changed {
 		t.Errorf("verified non-git pass should disclose unavailable history: %+v", noGit[1].Evidence)
 	}
@@ -132,8 +138,8 @@ func TestUncommittedPassAndUnavailableEditedLink(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got[0].Evidence) != 1 || got[0].Evidence[0].Available || got[0].Evidence[0].Changed || got[0].Evidence[0].Result != "met" || got[0].Evidence[0].Now.Value != "95 ms" {
-		t.Errorf("uncommitted passing run = %+v, want available=false result=met now=95ms", got[0].Evidence)
+	if len(got[0].Evidence) != 1 || got[0].Evidence[0].Available || got[0].Evidence[0].Changed || got[0].Evidence[0].Result != "" || got[0].Evidence[0].Now.Value != "95 ms" {
+		t.Errorf("uncommitted passing run = %+v, want available=false result='' now=95ms", got[0].Evidence)
 	}
 	if len(got[1].Evidence) != 1 || got[1].Evidence[0].Available || !got[1].Evidence[0].Changed || got[1].Evidence[0].Result != "met" {
 		t.Errorf("contradictory unavailable edited link = %+v, want available=false changed=true result=met", got[1].Evidence)
@@ -558,30 +564,40 @@ func TestHoldClearProofAndUnmeasuredEvalOutcome(t *testing.T) {
 	c1.Put(&store.Item{ID: "cp", Kind: "checkpoint", Title: "CP", Parent: "app", Status: "verified", Proof: "T1", Rank: "c", Links: []store.Link{{Type: "must-pass", Target: "lat"}}})
 	c1.Items["cp"].SetLinkValue(store.Link{Type: "must-pass", Target: "lat"}, store.ResultKey, "met")
 
-	cur := c1.Copy()
-	cur.Put(&store.Item{ID: "ts-hold", Kind: "taskset", Title: "During hold", Parent: "app", On: []string{"checkpoint"}, Rank: "z"})
-	cur.Items["lat"].Value, cur.Items["lat"].Proof = "95 ms", "p2"
-	cur.Items["cp"].Proof = ""
+	c4 := c1.Copy()
+	c4.Put(&store.Item{ID: "ts-hold", Kind: "taskset", Title: "During hold", Parent: "app", On: []string{"checkpoint"}, Rank: "z"})
+	c4.Items["lat"].Value, c4.Items["lat"].Result, c4.Items["lat"].Proof = "140 ms", "missed", "p2"
+	c4.Items["cp"].Proof = ""
+	c4.Items["cp"].SetLinkValue(store.Link{Type: "must-pass", Target: "lat"}, store.ResultKey, "")
+
+	cur := c4.Copy()
+	cur.Items["lat"].Value, cur.Items["lat"].Result, cur.Items["lat"].Proof = "95 ms", "met", "p3"
 
 	times := map[string]*history.Times{
 		"cp": {
-			Moves:      []history.Move{{Status: "verified", At: 100, Commit: "c1", Proof: "T1", Step: 1}, {Status: "on-hold", At: 200, Commit: "c2", Proof: "T1", Step: 2}, {Status: "verified", At: 400, Commit: "c4", Proof: "", Step: 4}},
-			ProofMoves: []history.Move{{Status: "on-hold", At: 300, Commit: "c3", Proof: "", Step: 3}},
+			Moves:      []history.Move{{Status: "verified", At: 100, Commit: "c1", Proof: "T1", Step: 1}, {Status: "on-hold", From: "verified", At: 200, Commit: "c2", Proof: "T1", Step: 2}, {Status: "verified", At: 400, Commit: "c4", Proof: "", Step: 4}},
+			ProofMoves: []history.Move{{Status: "on-hold", From: "verified", At: 300, Commit: "c3", Proof: "", Step: 3}},
 		},
 	}
 	src := HistorySource{
 		Times:  func() map[string]*history.Times { return times },
-		Stores: func(_ []string) map[string]*store.Model { return map[string]*store.Model{"c1": c1} },
+		Stores: func(_ []string) map[string]*store.Model { return map[string]*store.Model{"c1": c1, "c4": c4} },
 	}
 	got, err := ReadinessOf(buildIndex(t, cur), preset.V1, []string{"cp"}, src)
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertEvidenceMatch(t, got[0], wantEv{true, "80 ms", "95 ms", "met"})
-	if len(got[0].Gaps) != 1 || got[0].Gaps[0].Why != string(DutyAfterAcceptance) {
-		t.Errorf("hold clear proof resume gaps = %+v, want after-acceptance", got[0].Gaps)
+	if len(got[0].Evidence) != 1 || !got[0].Evidence[0].Available || got[0].Evidence[0].Result != "missed" || got[0].Evidence[0].Accepted == nil || got[0].Evidence[0].Accepted.Value != "140 ms" {
+		t.Errorf("cleared proof hold resume = %+v, want accepted c4 140ms (not pre-hold 80ms)", got[0].Evidence)
 	}
+	if len(got[0].Gaps) != 1 || got[0].Gaps[0].ID != "ts-hold" || got[0].Gaps[0].Why != string(DutyAtAcceptance) {
+		t.Errorf("hold clear proof resume gaps = %+v, want ts-hold at-acceptance", got[0].Gaps)
+	}
+	verifyUnmeasuredEvalOutcome(t, c1)
+}
 
+func verifyUnmeasuredEvalOutcome(t *testing.T, c1 *store.Model) {
+	t.Helper()
 	cUnmeas := c1.Copy()
 	cUnmeas.Items["lat"].Target, cUnmeas.Items["lat"].Result = "< 50 ms", ""
 	cUnmeas.Items["cp"].SetLinkValue(store.Link{Type: "must-pass", Target: "lat"}, store.ResultKey, "")
@@ -599,5 +615,53 @@ func TestHoldClearProofAndUnmeasuredEvalOutcome(t *testing.T) {
 	}
 	if len(gotUnmeas[0].Evidence) != 1 || gotUnmeas[0].Evidence[0].Available || gotUnmeas[0].Evidence[0].Result != "" {
 		t.Errorf("unmeasured cleared eval at acceptance should not report missed: %+v", gotUnmeas[0].Evidence)
+	}
+}
+
+func TestStandingAppliesExcludesReferencedDecisionInHistory(t *testing.T) {
+	c1 := baseEvidenceModel()
+	c1.Put(&store.Item{ID: "ts", Kind: "taskset", Title: "Code rule", Parent: "app", On: []string{"checkpoint"}, Scopes: []string{"internal/engine"}, Rank: "a"})
+	c1.Put(&store.Item{ID: "dec", Kind: "decision", Title: "Engine choice", Parent: "app", Scopes: []string{"internal/engine"}, Rank: "b"})
+	c1.Put(&store.Item{ID: "cp", Kind: "checkpoint", Title: "CP", Parent: "app", Status: "verified", Proof: "T1", Rank: "c", Links: []store.Link{{Type: "delivers", Target: "dec"}}})
+
+	cur := c1.Copy()
+	cur.Put(&store.Item{ID: "f1", Kind: "feature", Title: "Work", Parent: "app", Status: "verified", Proof: "T2", Scopes: []string{"internal/engine"}, Rank: "d"})
+	cur.Items["cp"].Links = append(cur.Items["cp"].Links, store.Link{Type: "delivers", Target: "f1"})
+
+	times := map[string]*history.Times{"cp": {Moves: []history.Move{{Status: "verified", At: 100, Commit: "c1", Proof: "T1", Step: 1}}}}
+	src := HistorySource{
+		Times:  func() map[string]*history.Times { return times },
+		Stores: func(_ []string) map[string]*store.Model { return map[string]*store.Model{"c1": c1} },
+	}
+	got, err := ReadinessOf(buildIndex(t, cur), preset.V1, []string{"cp"}, src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got[0].Gaps) != 1 || got[0].Gaps[0].ID != "ts" || got[0].Gaps[0].Why != string(DutyAfterAcceptance) {
+		t.Errorf("decision reference falsely matched historical duty: %+v", got[0].Gaps)
+	}
+}
+
+func TestCommittedAcceptanceIgnoresEditedLinkReminder(t *testing.T) {
+	c1 := baseEvidenceModel()
+	c1.Put(&store.Item{ID: "lat", Kind: "eval", Title: "Latency", Parent: "obj", Class: "threshold", Target: "< 100 ms", Value: "80 ms", Result: "met", Proof: "p1", Rank: "b"})
+	c1.Put(&store.Item{ID: "cp", Kind: "checkpoint", Title: "CP", Parent: "app", Status: "verified", Proof: "T1", Rank: "c", Links: []store.Link{{Type: "must-pass", Target: "lat"}}})
+	c1.Items["cp"].SetLinkValue(store.Link{Type: "must-pass", Target: "lat"}, store.ResultKey, "met")
+
+	cur := c1.Copy()
+	cur.Items["cp"].SetLinkValue(store.Link{Type: "must-pass", Target: "lat"}, store.ResultKey, "missed")
+
+	x := buildIndex(t, cur)
+	rows, _ := x.List(index.Filter{})
+	links, _ := x.Links()
+	r := newRoad(preset.V1, rows, links)
+	ev := newEvidenceCache(x, preset.V1, r, HistorySource{
+		Times: func() map[string]*history.Times {
+			return map[string]*history.Times{"cp": {Moves: []history.Move{{Status: "verified", At: 100, Commit: "c1", Step: 1}}}}
+		},
+		Stores: func(_ []string) map[string]*store.Model { return map[string]*store.Model{"c1": c1} },
+	})
+	if got := r.classifyEvalLink(r.byID["cp"], "lat", past{}, ev); got != evalGateOK {
+		t.Errorf("live link edit on committed pass = %v, want evalGateOK", got)
 	}
 }

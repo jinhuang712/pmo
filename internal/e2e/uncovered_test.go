@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -50,10 +51,16 @@ set gone status=not-planned
 	return p
 }
 
+// uncoveredList is the read that replaces list --uncovered: the must-have features, not put away, with no evidence.
+var uncoveredList = []string{"list", "feature", "--class", "must-have", "--away", "false", "--evidence", ":none"}
+
+// uncoveredWith is uncoveredList with more arguments.
+func uncoveredWith(args ...string) []string { return append(slices.Clone(uncoveredList), args...) }
+
 func (p *project) uncovered(args ...string) []string {
 	p.t.Helper()
 	var ids []string
-	for line := range strings.SplitSeq(strings.TrimSpace(p.pmoOK(append([]string{"list", "--uncovered", "--titles"}, args...)...)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(p.pmoOK(uncoveredWith(append([]string{"--titles"}, args...)...)...)), "\n") {
 		if f := strings.Fields(line); len(f) > 0 {
 			ids = append(ids, f[0])
 		}
@@ -111,27 +118,37 @@ link other-child must-pass ev
 func TestListUncoveredComposesWithOtherFlags(t *testing.T) {
 	t.Parallel()
 	p := coverageProject(t)
-	if got := strings.TrimSpace(p.pmoOK("list", "--uncovered", "--count")); got != "4" {
+	if got := strings.TrimSpace(p.pmoOK(uncoveredWith("--count")...)); got != "4" {
 		t.Fatalf("--count: want 4, got %q", got)
 	}
-	if got := strings.TrimSpace(p.pmoOK("list", "--uncovered", "--kind", "design", "--count")); got != "0" {
+	if got := strings.TrimSpace(p.pmoOK("list", "design", "--class", "must-have", "--away", "false", "--evidence", ":none", "--count")); got != "0" {
 		t.Fatalf("--kind design --count: want 0, got %q", got)
 	}
-	if got := strings.Join(p.uncovered("--kind", "feature", "--limit", "1"), " "); got != "bare" {
+	if got := strings.Join(p.uncovered("--limit", "1"), " "); got != "bare" {
 		t.Fatalf("--kind feature --limit 1: got %q", got)
 	}
 	var count map[string]int
-	if err := json.Unmarshal([]byte(p.pmoOK("list", "--uncovered", "--kind", "feature", "--count", "--json")), &count); err != nil || count["count"] != 4 {
+	if err := json.Unmarshal([]byte(p.pmoOK(uncoveredWith("--count", "--json")...)), &count); err != nil || count["count"] != 4 {
 		t.Fatalf("--json --count: %v %v", count, err)
 	}
 	var rows []struct {
 		ID string `json:"id"`
 	}
-	if err := json.Unmarshal([]byte(p.pmoOK("list", "--uncovered", "--json", "--select", "id")), &rows); err != nil || len(rows) != 4 {
+	if err := json.Unmarshal([]byte(p.pmoOK(uncoveredWith("--json", "--select", "id")...)), &rows); err != nil || len(rows) != 4 {
 		t.Fatalf("--json --select: %v %v", rows, err)
 	}
-	if got := strings.TrimSpace(p.pmoOK("list", "--uncovered", "--tag", "nonesuch", "--count")); got != "0" {
+	if got := strings.TrimSpace(p.pmoOK(uncoveredWith("--tag", "nonesuch", "--count")...)); got != "0" {
 		t.Fatalf("--tag with no match: got %q", got)
+	}
+}
+
+// TestListUncoveredIsGone pins the usage error of --uncovered, which names the list of general flags that replaces it.
+func TestListUncoveredIsGone(t *testing.T) {
+	t.Parallel()
+	p := coverageProject(t)
+	r := p.pmo("list", "--uncovered", "--count")
+	if want := "pmo: list: --uncovered is no longer a flag; the must-have features with no evidence are pmo list feature --class must-have --away false --evidence :none\n"; r.code != 2 || r.err != want {
+		t.Errorf("exit %d, stderr %q", r.code, r.err)
 	}
 }
 
@@ -175,7 +192,7 @@ add feature "A must-have" --id must --class must-have
 	if got := strings.Join(p.uncovered(), " "); got != "must" {
 		t.Fatalf("only the feature lacks evidence, got %q", got)
 	}
-	if got := strings.TrimSpace(p.pmoOK("list", "--uncovered", "--kind", "design", "--count")); got != "0" {
+	if got := strings.TrimSpace(p.pmoOK("list", "design", "--class", "must-have", "--away", "false", "--evidence", ":none", "--count")); got != "0" {
 		t.Fatalf("--kind design --count: want 0, got %q", got)
 	}
 	if out := p.pmoOK("summary"); !strings.Contains(out, "  uncovered: 1 must-have feature\n") || strings.Contains(out, "design rule") {

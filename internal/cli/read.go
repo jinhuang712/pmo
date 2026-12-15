@@ -64,7 +64,6 @@ func (c *call) list() error {
 	c.fs.StringVar(&q.Checkpoint, "checkpoint", "", "keep what this checkpoint delivers, in the order of its work")
 	c.fs.BoolVar(&q.Subwork, "subwork", false, "with --checkpoint, add the subwork it covers through what it delivers, each after the item it comes through")
 	c.fs.BoolVar(&q.Unplanned, "unplanned", false, "keep work items that no checkpoint delivers")
-	c.fs.BoolVar(&q.Uncovered, "uncovered", false, "keep must-have features that carry no evidence")
 	c.fs.BoolVar(&q.Open, "open", false, "keep the items that are not done and not put away")
 	c.fs.Var(&missing, "missing", "keep items that lack this field: priority, class, effort, tags or proof")
 	c.fs.Var(&sorts, "sort", sortUsage)

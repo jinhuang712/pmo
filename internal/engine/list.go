@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -35,8 +34,6 @@ type ListRequest struct {
 	Unplanned bool
 	// Open keeps the items that are not done and not put away.
 	Open bool
-	// Uncovered keeps the must-have features that carry no evidence. A design rule never owes evidence.
-	Uncovered bool
 	// Missing keeps the items that lack any of these fields, as views.MissingSet says.
 	Missing []string
 	// For keeps items matching this relative path prefix (plus global unscoped items).
@@ -130,7 +127,7 @@ func (e *Engine) list(x *index.Index, q ListRequest, path string) ([]Row, error)
 	if err != nil {
 		return nil, err
 	}
-	if rows, err = e.filterListRows(x, rows, q, filepath.Dir(path)); err != nil {
+	if rows, err = e.filterListRows(x, rows, q); err != nil {
 		return nil, err
 	}
 	if rows, err = e.filterFacts(x, path, rows, q.Facts, q.factNames()); err != nil {
@@ -152,7 +149,7 @@ func (e *Engine) list(x *index.Index, q ListRequest, path string) ([]Row, error)
 	return nonNil(rows), nil
 }
 
-func (e *Engine) filterListRows(x *index.Index, rows []index.Row, q ListRequest, dir string) ([]index.Row, error) {
+func (e *Engine) filterListRows(x *index.Index, rows []index.Row, q ListRequest) ([]index.Row, error) {
 	if q.Open {
 		rows = slices.DeleteFunc(rows, func(r index.Row) bool { return r.Status == "" || e.p.IsClosed(r.Status) })
 	}
@@ -163,7 +160,6 @@ func (e *Engine) filterListRows(x *index.Index, rows []index.Row, q ListRequest,
 	}{
 		{q.Checkpoint != "", func(rows []index.Row) ([]index.Row, error) { return e.workAmong(x, rows, q) }},
 		{q.Unplanned, func(rows []index.Row) ([]index.Row, error) { return e.listUnplanned(x, rows) }},
-		{q.Uncovered, func(rows []index.Row) ([]index.Row, error) { return listUncovered(x, e.p, rows, dir) }},
 		{len(q.Missing) > 0, func(rows []index.Row) ([]index.Row, error) { return e.listMissing(x, rows, q.Missing) }},
 	} {
 		if !f.on {
@@ -183,14 +179,6 @@ func (e *Engine) listMissing(x *index.Index, rows []index.Row, fields []string) 
 		return nil, err
 	}
 	return slices.DeleteFunc(rows, func(r index.Row) bool { return !missing[r.ID] }), nil
-}
-
-func listUncovered(x *index.Index, p *preset.Preset, rows []index.Row, dir string) ([]index.Row, error) {
-	uncovered, err := views.UncoveredSet(x, p, folderOf(dir))
-	if err != nil {
-		return nil, err
-	}
-	return slices.DeleteFunc(rows, func(r index.Row) bool { return !uncovered[r.ID] }), nil
 }
 
 func listFilter(x *index.Index, q ListRequest) (index.Filter, error) {

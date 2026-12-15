@@ -106,7 +106,8 @@ var flagElsewhere = map[[2]string]string{
 // flagGone says, of a flag that a command took and no longer takes, what asks it now. No alias stays, so that there
 // is one way to ask.
 var flagGone = map[[2]string]string{
-	{"show", "context"}: "the context is part of show now: pmo show <id>",
+	{"show", "context"}:   "the context is part of show now: pmo show <id>",
+	{"list", "uncovered"}: "the must-have features with no evidence are pmo list feature --class must-have --away false --evidence :none",
 }
 
 // commandGone says, of a command that pmo had and no longer has, the command of general flags that asks it now. No

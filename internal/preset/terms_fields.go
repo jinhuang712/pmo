@@ -139,7 +139,7 @@ var itemFieldTerms = []Term{
 		Name: "proof", Group: "fields", Fact: Recorded, Source: "the field proof",
 		Means:    "what proved an item: the name of a test, a file, a run or a review",
 		Not:      "a claim: an item said to be done is claimed until a proof is named",
-		Commands: []string{"pmo set <id> status=verified proof=<test>", "pmo list --uncovered"},
+		Commands: []string{"pmo set <id> status=verified proof=<test>", "pmo list feature --class must-have --away false --evidence :none"},
 		Stored:   "proof: TestRenameOntoAnIDTheOtherSideAddedKeepsBoth in the text run and in the packed run",
 	},
 	{

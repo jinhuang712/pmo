@@ -201,10 +201,17 @@ func TestEvidenceNamesItsSourcesAsTheUncoveredReadThem(t *testing.T) {
 	if got := p.pmoOK("list", "--evidence", ":none", "--kind", "design,eval", "--titles"); got != "ev  Latency\nbare-rule  Bare rule\n" {
 		t.Errorf("every kind has evidence or none:\n%s", got)
 	}
-	for _, q := range []*project{p, coverageProject(t), waitsProject(t), unplannedSample(t)} {
-		got := q.pmoOK("list", "feature", "--class", "must-have", "--away", "false", "--evidence", ":none")
-		if want := q.pmoOK("list", "--uncovered"); got != want {
-			t.Errorf("the uncovered:\n%s\nwant:\n%s", got, want)
+	// the rows that list --uncovered gave on these projects before it went
+	uncovered := "bare  1  idea  -  feature  Bare\n" +
+		"missing-proof  7  idea  -  feature  Missing proof\n" +
+		"prose-proof  8  idea  -  feature  Prose proof\n" +
+		"missing-file  10  idea  -  feature  Missing file\n"
+	for i, c := range []struct {
+		p    *project
+		want string
+	}{{p, uncovered}, {coverageProject(t), uncovered}, {waitsProject(t), ""}, {unplannedSample(t), ""}} {
+		if got := c.p.pmoOK(uncoveredList...); got != c.want {
+			t.Errorf("project %d, the uncovered:\n%s\nwant:\n%s", i, got, c.want)
 		}
 	}
 }

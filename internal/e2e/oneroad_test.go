@@ -112,7 +112,7 @@ func TestTheWorkOfACheckpointNamesTheModuleOfAnItemFromAnother(t *testing.T) {
 	if got := p.pmoOK("--no-ids", "list", "--from", "events", "--follow", "delivers", "--depth", "1"); got != "Runtime  idea  -  feature  The cache\nidea  -  feature  Notices\n" {
 		t.Errorf("delivers one step --no-ids:\n%s", got)
 	}
-	if r := p.pmo("show", "events"); !strings.Contains(r.err, "pmo list --from events --follow delivers --depth 1\n") {
+	if r := p.pmo("show", "events"); !strings.Contains(r.err, "pmo list --from events --follow owns --depth 1 --select owner_via\n") {
 		t.Errorf("show of a checkpoint does not point at its work: %s", r.err)
 	}
 	if r := p.pmo("show", "cache"); strings.Contains(r.err, "--follow delivers") {

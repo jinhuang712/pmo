@@ -39,14 +39,15 @@ func (c *call) show() error {
 	return nil
 }
 
-// emitDeliversHint names, for a checkpoint that delivers something, the list of its work: one line for each item,
-// with its status and the module of an item from another module, which the links of show do not say.
+// emitDeliversHint names, for a checkpoint that delivers something, the walk along owns that lists its work: the
+// delivered items, each followed by the work under it and what that work comes through, with the status of each and
+// the module of an item from another module, which the links of show do not say.
 func (c *call) emitDeliversHint(items []*engine.Item) {
 	for _, it := range items {
 		if it.Kind == c.p.CheckpointKind() && slices.ContainsFunc(it.Links, func(l engine.ItemLink) bool {
 			return l.Type == c.p.DeliveryLink && l.Direction == "out"
 		}) {
-			c.emitHint("what it delivers, each item with its status and its module: pmo list --from " + it.ID + " --follow delivers --depth 1")
+			c.emitHint("what it delivers and the work under each item, with its status, its module and what it comes through: pmo list --from " + it.ID + " --follow owns --depth 1 --select owner_via")
 			return
 		}
 	}

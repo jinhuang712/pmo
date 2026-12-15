@@ -258,3 +258,24 @@ func TestAnEmptyWalkSaysWhyItIsEmpty(t *testing.T) {
 		}
 	}
 }
+
+// The hint of show for a checkpoint names the walk along owns, which gives the delivered work and, after each
+// delivered item, the work under it with what it comes through, and not the delivered work alone, which a reader
+// takes for all that is left.
+func TestTheHintOfACheckpointNamesTheWalkThatGivesItsSubworkToo(t *testing.T) {
+	t.Parallel()
+	p := ownsProject(t)
+	const walk = "pmo list --from prepare --follow owns --depth 1 --select owner_via"
+	r := p.pmo("show", "prepare")
+	want := "; what it delivers and the work under each item, with its status, its module and what it comes through: " + walk + "\n"
+	if !strings.Contains(r.err, want) {
+		t.Errorf("show of a checkpoint with subwork:\n%s\nwant the line:\n%s", r.err, want)
+	}
+	if strings.Contains(r.err, "--follow delivers") {
+		t.Errorf("the hint still names the direct work alone: %s", r.err)
+	}
+	got := p.pmoOK("list", "--from", "prepare", "--follow", "owns", "--depth", "1", "--select", "owner_via")
+	if !strings.Contains(got, "quote  1.1  building  -  task  Quote titles  owner_via=export\n") {
+		t.Errorf("the walk the hint names leaves out the subwork:\n%s", got)
+	}
+}

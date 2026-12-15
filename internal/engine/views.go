@@ -157,7 +157,7 @@ func (e *Engine) summaryLists() []summaryList {
 	missed := e.p.Results[1:]
 	return []summaryList{
 		{
-			"--status halted,claimed --by status --sort stage_since,priority --select stage_since,note",
+			"--status halted,claimed --by status --sort -status,stage_since,priority --select stage_since,note",
 			ListRequest{Statuses: []string{stageHalted, stageClaimed}},
 			countStages, nameAttention,
 		},

@@ -28,13 +28,19 @@ type groupJSON struct {
 }
 
 // writeGrouped prints rows grouped by the keys that --by names: under a heading for each value of one key, or as a
-// grid of two, with the IDs or, under --count, the counts in its cells.
-func (c *call) writeGrouped(rows []engine.Row, by []string, mode granularity, num func(engine.Row) string) error {
+// grid of two, with the IDs or, under --count, the counts in its cells. The values of a key that sorts from the
+// highest down, with a - in --sort, come in that order.
+func (c *call) writeGrouped(rows []engine.Row, by, sorts []string, mode granularity, num func(engine.Row) string) error {
 	keys, err := engine.ParseBy(by)
 	if err != nil {
 		return err
 	}
-	groups := engine.GroupRows(c.p, keys, rows)
+	sortKeys, err := engine.ParseSort(sorts)
+	if err != nil {
+		return err
+	}
+	order := engine.Grouping(keys, sortKeys)
+	groups := engine.GroupRows(c.p, order, rows)
 	if c.groupOrder != "" {
 		engine.OrderGroupsByCount(groups, c.groupOrder)
 	}
@@ -47,7 +53,7 @@ func (c *call) writeGrouped(rows []engine.Row, by []string, mode granularity, nu
 	case mode != granDefault && mode != granCount:
 		return usageErr("list: --by with two keys draws a grid of IDs, and takes no --titles, --summary or --full")
 	}
-	c.writeGrid(rows, keys, groups, mode)
+	c.writeGrid(rows, keys, order, groups, mode)
 	return nil
 }
 
@@ -65,7 +71,7 @@ func (c *call) writeHeadings(rows []engine.Row, key engine.RowKey, groups []engi
 }
 
 // writeGrid prints groups of two keys as a grid: a row for each value of the first key, a column for each of the second.
-func (c *call) writeGrid(rows []engine.Row, keys []engine.RowKey, groups []engine.Group, mode granularity) {
+func (c *call) writeGrid(rows []engine.Row, keys []engine.RowKey, order []engine.SortKey, groups []engine.Group, mode granularity) {
 	titles := map[string]string{}
 	cell := func(at []int) []string {
 		if mode == granCount {
@@ -77,7 +83,7 @@ func (c *call) writeGrid(rows []engine.Row, keys []engine.RowKey, groups []engin
 		}
 		return out
 	}
-	g := engine.GroupGrid(c.p, keys[1], groups, cell)
+	g := engine.GroupGrid(c.p, order[1], groups, cell)
 	for i, v := range g.Rows {
 		g.Rows[i] = c.groupLabel(keys[0], v)
 	}

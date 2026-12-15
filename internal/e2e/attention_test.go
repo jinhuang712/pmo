@@ -12,7 +12,7 @@ import (
 // The commands that the attention line of the summary names, one for each part that is not zero: the stops, halted
 // and claimed, of any kind, and the schedulable work that is building.
 const (
-	stopList  = "pmo list --status halted,claimed --by status --sort stage_since,priority --select stage_since,note"
+	stopList  = "pmo list --status halted,claimed --by status --sort -status,stage_since,priority --select stage_since,note"
 	buildList = "pmo list --status building --schedulable true --sort stage_since,priority --select stage_since,note"
 	evalList  = "pmo list eval --result missed"
 	noteList  = "pmo list --note :any --sort priority --select note"
@@ -80,11 +80,11 @@ func TestTheAttentionLineNamesTheListsOfWhatItCounts(t *testing.T) {
 		"  attention in the whole project: 2 halted, 1 missed eval, 1 claimed, 4 noted (run "+stopList+" && "+evalList+" && "+noteList+")\n",
 		"  attention: 1 claimed, 2 noted (run "+stopList+" --in core && "+noteList+" --in core)\n")
 	today := time.Now().Format(time.DateOnly)
-	stages := "status: claimed (1)\n" +
-		"  ready-feat  2  claimed  -  feature  Ready feature  stage_since=" + today + "  note=benchmark looks good\n" +
-		"status: halted (2)\n" +
+	stages := "status: halted (2)\n" +
 		"  halted-one  3  halted  -  feature  Halted one  stage_since=" + today + "  note=-\n" +
-		"  stalled  1  halted  -  checkpoint  Stalled  stage_since=" + today + "  note=-\n"
+		"  stalled  1  halted  -  checkpoint  Stalled  stage_since=" + today + "  note=-\n" +
+		"status: claimed (1)\n" +
+		"  ready-feat  2  claimed  -  feature  Ready feature  stage_since=" + today + "  note=benchmark looks good\n"
 	notes := "pick-cache  1  idea  P0  issue  Pick cache policy  note=need owner verdict\n" +
 		"review-wording  1  idea  P1  task  Review wording  note=check CN copy\n" +
 		"ready-feat  2  claimed  -  feature  Ready feature  note=benchmark looks good\n" +

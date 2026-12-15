@@ -49,10 +49,24 @@ func ParseBy(words []string) ([]RowKey, error) {
 	return out, nil
 }
 
+// Grouping gives the keys of --by with the direction that --sort gives each: a key that --sort names with a - before
+// it, the first time it names it, has its groups from the highest value down.
+func Grouping(keys []RowKey, sorts []SortKey) []SortKey {
+	out := make([]SortKey, len(keys))
+	for i, k := range keys {
+		out[i] = SortKey{Key: k}
+		if at := slices.IndexFunc(sorts, func(s SortKey) bool { return s.Key.Name == k.Name }); at >= 0 {
+			out[i].Desc = sorts[at].Desc
+		}
+	}
+	return out
+}
+
 // GroupRows puts the rows under each value of the first key, and splits each group by the second key when there is
 // one. A row goes under each of its values, and under GroupNone when it has none. The groups are in the order of
-// their values, GroupNone last, and the rows of a group keep the order of the list.
-func GroupRows(p *preset.Preset, keys []RowKey, rows []index.Row) []Group {
+// their values, from the highest down for a key that sorts so, GroupNone last, and the rows of a group keep the
+// order of the list.
+func GroupRows(p *preset.Preset, keys []SortKey, rows []index.Row) []Group {
 	all := make([]int, len(rows))
 	for i := range rows {
 		all[i] = i
@@ -60,11 +74,11 @@ func GroupRows(p *preset.Preset, keys []RowKey, rows []index.Row) []Group {
 	return groupAt(p, keys, rows, all)
 }
 
-func groupAt(p *preset.Preset, keys []RowKey, rows []index.Row, at []int) []Group {
+func groupAt(p *preset.Preset, keys []SortKey, rows []index.Row, at []int) []Group {
 	if len(keys) == 0 {
 		return nil
 	}
-	k, now := keys[0], time.Now()
+	k, now := keys[0].Key, time.Now()
 	byValue := map[string][]int{}
 	var values []string
 	for _, i := range at {
@@ -76,7 +90,7 @@ func groupAt(p *preset.Preset, keys []RowKey, rows []index.Row, at []int) []Grou
 			byValue[v] = append(byValue[v], i)
 		}
 	}
-	slices.SortStableFunc(values, func(a, b string) int { return k.compareGroups(p, a, b) })
+	slices.SortStableFunc(values, func(a, b string) int { return keys[0].compareGroups(p, a, b) })
 	out := make([]Group, len(values))
 	for j, v := range values {
 		out[j] = Group{Value: v, Rows: byValue[v], Groups: groupAt(p, keys[1:], rows, byValue[v])}
@@ -84,15 +98,20 @@ func groupAt(p *preset.Preset, keys []RowKey, rows []index.Row, at []int) []Grou
 	return out
 }
 
-// compareGroups orders the values of groups as a sort does, with GroupNone last.
-func (k RowKey) compareGroups(p *preset.Preset, a, b string) int {
+// compareGroups orders the values of groups as a sort does, with GroupNone last whichever way the key sorts. The
+// groups of a time key stay from the newest, since the newest is the highest.
+func (k SortKey) compareGroups(p *preset.Preset, a, b string) int {
 	if c := noneLast(a, b); c != 0 {
 		return c
 	}
-	if k.typ == keyTime {
+	if k.Key.typ == keyTime {
 		return cmp.Compare(timeGroupAt(a), timeGroupAt(b))
 	}
-	return k.compareValue(p, a, b)
+	c := k.Key.compareValue(p, a, b)
+	if k.Desc {
+		return -c
+	}
+	return c
 }
 
 // timeGroupAt gives the place of a group of a time: an age bucket from the newest, then GroupFirstCommit.
@@ -173,7 +192,7 @@ func noneLast(a, b string) int {
 
 // GroupGrid lays out groups of two keys as a grid: rows by the values of the first key, columns by the values of the
 // second that any row has, in their order, and in each cell what cell gives for the rows of the list that are there.
-func GroupGrid(p *preset.Preset, second RowKey, groups []Group, cell func(rows []int) []string) Grid {
+func GroupGrid(p *preset.Preset, second SortKey, groups []Group, cell func(rows []int) []string) Grid {
 	cols := innerValues(groups)
 	slices.SortStableFunc(cols, func(a, b string) int { return second.compareGroups(p, a, b) })
 	gr := Grid{Cols: cols, Cells: make([][][]string, len(groups))}

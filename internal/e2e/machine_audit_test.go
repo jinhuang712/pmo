@@ -113,10 +113,10 @@ func assertHaltedAndMissedSummary(t *testing.T, p *project) {
 func assertHaltedAndMissedLists(t *testing.T, p *project) {
 	t.Helper()
 	today := time.Now().Format(time.DateOnly)
-	want := "status: claimed (1)\n" +
-		"  ready-task  1  claimed  -  task  Ready task  stage_since=" + today + "  note=-\n" +
-		"status: halted (1)\n" +
+	want := "status: halted (1)\n" +
 		"  stuck-work  1  halted  -  feature  Stuck work  stage_since=" + today + "  note=binary hit 11 MB\n" +
+		"status: claimed (1)\n" +
+		"  ready-task  1  claimed  -  task  Ready task  stage_since=" + today + "  note=-\n" +
 		"active-build  2  building  -  feature  Active build  stage_since=" + today + "  note=-\n" +
 		"size-eval  -  -  -  eval  Archive under 3 MiB\n" +
 		"stuck-work  1  halted  -  feature  Stuck work  note=binary hit 11 MB\n" +

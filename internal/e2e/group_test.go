@@ -142,3 +142,24 @@ func TestTheGroupsOrderByTheirNumberOfItems(t *testing.T) {
 		t.Errorf("count twice: exit %d\n%s", r.code, r.err)
 	}
 }
+
+// A key that --sort names with a - has its groups from the highest value down, as the rows of a list sort, and - stays
+// last; the second key of a grid orders its columns the same way, and a key that --sort does not name keeps its order.
+func TestTheGroupsOfAKeySortedDownComeFromTheHighest(t *testing.T) {
+	t.Parallel()
+	p := sortProject(t)
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"--by", "status", "--sort", "-status"}, "status: building (1)\nstatus: idea (3)\n"},
+		{[]string{"--by", "status", "--sort", "status"}, "status: idea (3)\nstatus: building (1)\n"},
+		{[]string{"--by", "priority", "--sort", "-priority"}, "priority: P2 (1)\npriority: P0 (2)\npriority: - (1)\n"},
+		{[]string{"--by", "priority", "--sort", "-status"}, "priority: P0 (2)\npriority: P2 (1)\npriority: - (1)\n"},
+		{[]string{"--by", "priority", "--sort", "-priority", "--json"}, `{"by":["priority"],"groups":[{"value":"P2","count":1},{"value":"P0","count":2},{"value":"-","count":1}]}` + "\n"},
+	} {
+		if got := p.pmoOK(append([]string{"list", "feature", "--count"}, c.args...)...); got != c.want {
+			t.Errorf("%v:\n%s\nwant:\n%s", c.args, got, c.want)
+		}
+	}
+}

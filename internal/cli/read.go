@@ -156,7 +156,7 @@ func (c *call) runList(q engine.ListRequest, ins []string, mode granularity, lim
 		return err
 	}
 	if len(q.By) > 0 {
-		return c.writeGrouped(rows, q.By, mode, num)
+		return c.writeGrouped(rows, q.By, q.Sort, mode, num)
 	}
 	return c.writeList(rows, mode, num)
 }

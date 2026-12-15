@@ -72,8 +72,13 @@ type (
 // GroupNone is the value of the group of the rows that have no value of a key.
 const GroupNone = views.GroupNone
 
-// GroupRows groups rows by one key or two, as views does.
-var GroupRows = views.GroupRows
+// GroupRows groups rows by one key or two, and Grouping gives the keys of --by the direction that --sort gives them,
+// as views does.
+var (
+	GroupRows = views.GroupRows
+	Grouping  = views.Grouping
+	ParseSort = views.ParseSort
+)
 
 // SplitCountSort takes the word count out of the words of --sort, and OrderGroupsByCount orders groups by it, as
 // views does.

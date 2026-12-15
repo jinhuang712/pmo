@@ -66,6 +66,19 @@ func TestStandingDutiesInPastAssessments(t *testing.T) {
 	if ng := nonGit.pmo("check", "cp"); ng.code != 4 || !strings.Contains(ng.out, "(history unavailable)") {
 		t.Errorf("non-git check cp (code=%d) missing history unavailable note:\n%s", ng.code, ng.out)
 	}
+
+	uncommGit := newProject(t)
+	uncommGit.pmoInOK("add checkpoint \"Base\" --id base --status building\n", "batch")
+	uncommGit.commitAt(day(1))
+	uncommGit.pmoOK("add", "checkpoint", "Agree", "--id", "cp-uncomm", "--status", "verified", "--proof", "TestUncomm")
+	if r := uncommGit.pmo("check", "cp-uncomm"); r.code != 0 || r.out != "cp-uncomm  ready\n" {
+		t.Fatalf("uncommitted verified check = %+v, want ready", r)
+	}
+	uncommGit.pmoOK("add", "taskset", "Added uncommitted", "--id", "ts-uncomm", "--on", "checkpoint")
+	assertCheckGaps(t, uncommGit, "cp-uncomm", map[string]string{"ts-uncomm": "history-unavailable"})
+	if r := uncommGit.pmo("check", "cp-uncomm"); r.code != 4 || !strings.Contains(r.out, "(history unavailable)") {
+		t.Errorf("uncommitted standing check (code=%d) missing history unavailable:\n%s", r.code, r.out)
+	}
 }
 
 func assertCheckGaps(t *testing.T, p *project, id string, wantWhy map[string]string) {
@@ -330,6 +343,7 @@ func TestProofWordingAndCommitOrderEvidence(t *testing.T) {
 	t.Run("eval-run-and-proof-edit-standing-duty", verifyEvalRunAndProofEditStandingDuty)
 	t.Run("edited-link-result-keeps-historical-pass", verifyEditedLinkResultKeepsHistoricalPass)
 	t.Run("uncommitted-passing-run", verifyUncommittedPassingRunUnavailable)
+	t.Run("shallow-edited-link", verifyShallowEditedLinkPreservesPass)
 	t.Run("commit-order-same-second", func(t *testing.T) {
 		t.Parallel()
 		verifyCommitOrderOverridesAuthorDate(t, day(1), day(1), day(1), day(1))
@@ -532,6 +546,63 @@ set ev value="95 ms" result=met proof=run-2
 		t.Errorf("committed unchanged control leaked evidence: %+v", committed.Evidence)
 	}
 }
+
+func verifyShallowEditedLinkPreservesPass(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("upgrade")
+	p.pmoInOK(`
+add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "80 ms" --result met --proof run-1
+add checkpoint "Ship" --id cp --status verified --proof T1
+link cp must-pass ev result=met
+`, "batch")
+	p.commitAt(day(1))
+	p.pmoOK("set", "ev", "value=95 ms", "result=met", "proof=run-2")
+	p.commitAt(day(2))
+
+	sh := &project{t: t, dir: t.TempDir()}
+	p.git("clone", "-q", "--depth=1", "file://"+p.dir, sh.dir)
+	sh.pmoOK("link", "cp", "must-pass", "ev", "result=missed")
+	verifyEvalCLI(t, sh, evalExpect{"cp", 4, "passed at acceptance, original value unavailable", "now: 95 ms (met) [target < 100 ms] [proof run-2]"})
+	sh.pmoOK("dashboard")
+	dataJSON, _ := splitPage(t, sh.read("pmo.html"))
+	if !strings.Contains(dataJSON, `"available":false`) || !strings.Contains(dataJSON, `"result":"met"`) {
+		t.Errorf("shallow edited link payload lost historical pass")
+	}
+	if !packedRun() {
+		sh.write("check-shallow.html", strings.Replace(sh.read("pmo.html"), "</body>", shallowDOMCheck+"</body>", 1))
+		dom := runDashboardDOMSized(t, filepath.Join(sh.dir, "check-shallow.html"), "panel=roadmap&id=cp", "1280,900", `!!document.getElementById("ev-result")`)
+		if !strings.Contains(dom, `<output id="ev-result">passed</output>`) {
+			t.Fatalf("shallow dashboard DOM check failed:\n%s", dom)
+		}
+	}
+}
+
+const shallowDOMCheck = `<script>
+(async () => {
+  const one = (s) => document.querySelector(s);
+  const check = (ok, msg) => { if (!ok) throw new Error(msg); };
+  const tick = () => new Promise((r) => setTimeout(r, 40));
+  await tick();
+  const row = one('#mid .row[data-id="ev"]');
+  check(row && row.querySelector(".st-verified") && !row.querySelector(".st-halted"), "row: " + (row && row.outerHTML));
+  const tie = one('#side .tie[data-peek="ev"][data-peek-from="cp"]');
+  check(tie && tie.querySelector(".st-verified") && !tie.querySelector(".st-halted"), "tie: " + (tie && tie.outerHTML));
+  tie.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body }));
+  await tick();
+  const peek = one(".peek:not([hidden]) .peek-ev-row");
+  check(peek && peek.querySelector(".st-verified") && !peek.querySelector(".st-halted"), "peek: " + (peek && peek.outerHTML));
+  const out = document.createElement("output");
+  out.id = "ev-result";
+  out.textContent = "passed";
+  document.body.appendChild(out);
+})().catch((err) => {
+  const out = document.createElement("output");
+  out.id = "ev-result";
+  out.textContent = String(err && err.stack || err);
+  document.body.appendChild(out);
+});
+</script>`
 
 func verifyCommitOrderOverridesAuthorDate(t *testing.T, editDay, reopenDay, reverifyDay, failDay int) {
 	p := newProject(t)

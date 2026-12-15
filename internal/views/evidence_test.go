@@ -99,6 +99,21 @@ func TestStandingDutyRemindersIgnoreAfterAcceptanceAndMarkUnavailable(t *testing
 			t.Errorf("non-git verified gap %s why = %q, want %s", g.ID, g.Why, DutyHistoryUnavailable)
 		}
 	}
+
+	uncommSrc := HistorySource{
+		Times: func() map[string]*history.Times {
+			return map[string]*history.Times{"cp-verified": {Moves: []history.Move{{Status: "verified", At: 200, Commit: ""}}}}
+		},
+	}
+	uncomm, err := ReadinessOf(xOnlyLater, preset.V1, []string{"cp-verified"}, uncommSrc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, g := range uncomm[0].Gaps {
+		if g.Gap == GapTaskset && g.Why != string(DutyHistoryUnavailable) {
+			t.Errorf("uncommitted verified gap %s why = %q, want %s", g.ID, g.Why, DutyHistoryUnavailable)
+		}
+	}
 }
 
 func unpassedReminderIDs(t *testing.T, x *index.Index, src HistorySource) []string {

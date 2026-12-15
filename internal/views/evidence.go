@@ -216,6 +216,20 @@ func (c *evidenceCache) loadCommits(commits []string) {
 	}
 }
 
+func (c *evidenceCache) evidenceCommit(id string) string {
+	acc, hasGit := c.acceptanceMove(id)
+	if !hasGit {
+		return ""
+	}
+	if acc != nil {
+		return acc.Commit
+	}
+	if t := c.ensureTimes()[id]; t != nil {
+		return t.CutCommit
+	}
+	return ""
+}
+
 func (c *evidenceCache) preloadItems(ids []string) {
 	var commits []string
 	for _, id := range ids {
@@ -223,8 +237,8 @@ func (c *evidenceCache) preloadItems(ids []string) {
 		if !ok || !c.needsCommit(row) {
 			continue
 		}
-		if acc, hasGit := c.acceptanceMove(id); hasGit && acc != nil && acc.Commit != "" {
-			commits = append(commits, acc.Commit)
+		if sha := c.evidenceCommit(id); sha != "" {
+			commits = append(commits, sha)
 		}
 	}
 	c.loadCommits(commits)
@@ -292,10 +306,7 @@ func (c *evidenceCache) pageLinkCommit(l index.LinkRow, seenSrc map[string]bool)
 		return ""
 	}
 	seenSrc[l.Src] = true
-	if acc, hasGit := c.acceptanceMove(l.Src); hasGit && acc != nil {
-		return acc.Commit
-	}
-	return ""
+	return c.evidenceCommit(l.Src)
 }
 
 func isEvalKind(p *preset.Preset, kind string) bool {
@@ -335,11 +346,8 @@ func (c *evidenceCache) standingDuty(target, ts index.Row) DutyStatus {
 		return ""
 	}
 	acc, hasGit := c.acceptanceMove(target.ID)
-	if !hasGit || acc == nil {
+	if !hasGit || acc == nil || acc.Commit == "" {
 		return DutyHistoryUnavailable
-	}
-	if acc.Commit == "" {
-		return DutyAtAcceptance
 	}
 	mAt := c.storeAt(acc.Commit)
 	targetAt := c.findInModel(mAt, target.ID)

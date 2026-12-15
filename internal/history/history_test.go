@@ -20,8 +20,8 @@ func TestTheItemsOfTheFirstVersionAreInitial(t *testing.T) {
 	if got := w.times["old"].Moves; len(got) != 1 || got[0].Commit != "first" {
 		t.Errorf("old moves = %+v, want commit first", got)
 	}
-	w.forgetAdded()
-	if w.times["old"].Initial {
+	w.forgetAdded("later")
+	if w.times["old"].Initial || w.times["old"].CutCommit != "later" {
 		t.Error("a walk that left the oldest versions out does not know the first one")
 	}
 	inc := &walk{times: map[string]*Times{}, last: first}

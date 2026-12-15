@@ -31,8 +31,9 @@ type Move struct {
 type Times struct {
 	Added, Changed     int64
 	Moves              []Move
-	ProofMoves         []Move `json:",omitempty"` // proof changes while status stayed unchanged (e.g. same-commit re-verification)
+	ProofMoves         []Move `json:",omitempty"` // proof changes while status stayed unchanged
 	CutStatus, CutFrom string `json:",omitempty"` // status and From at a truncated/shallow cut boundary
+	CutCommit          string `json:",omitempty"` // oldest visible store commit SHA at a truncated/shallow cut boundary
 	// Initial says that the item stands in the first version of the store. Its Added, and the first of its Moves,
 	// are then the day the project came to pmo, or began, and not a moment of work on it.
 	Initial bool `json:",omitempty"`
@@ -105,7 +106,7 @@ func (p place) walk(w *walk, commits string) (last string, err error) {
 		w.step(m, v.at, sha)
 		w.sums = sums
 		if !whole {
-			w.forgetAdded()
+			w.forgetAdded(sha)
 			whole = true
 		}
 	})
@@ -305,11 +306,11 @@ func withoutSteps(vals map[store.Link][]store.KV) map[store.Link][]store.KV {
 }
 
 // forgetAdded drops what the first version says when older ones were left out: an item in it may be older than it.
-func (w *walk) forgetAdded() {
+func (w *walk) forgetAdded(commit string) {
 	for id, t := range w.times {
 		t.Added, t.Moves, t.ProofMoves, t.Initial = 0, nil, nil, false
 		if it := w.last.Items[id]; it != nil {
-			t.CutStatus, t.CutFrom = it.Status, it.From
+			t.CutStatus, t.CutFrom, t.CutCommit = it.Status, it.From, commit
 		}
 	}
 }

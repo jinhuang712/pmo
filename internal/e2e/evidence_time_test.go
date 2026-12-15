@@ -118,6 +118,8 @@ link cp-fail must-pass ev-fix result=missed
 	p.pmoOK("set", "cp-fail", "status=verified", "proof=TestFail")
 	p.pmoOK("add", "checkpoint", "Legacy v1", "--id", "cp-v1", "--status", "verified", "--proof", "TestV1")
 	p.pmoOK("link", "cp-v1", "must-pass", "ev-fast")
+	p.pmoOK("add", "checkpoint", "Unavail edit", "--id", "cp-unavail-edit", "--status", "verified", "--proof", "TestUnavail")
+	p.pmoOK("link", "cp-unavail-edit", "must-pass", "ev-fix", "result=met")
 	p.commitAt(day(2))
 
 	p.pmoOK("set", "ev-fast", "value=99 ms", "result=met", "proof=bench-2")
@@ -140,6 +142,8 @@ func TestEvalEvidenceCLIAndDashboard(t *testing.T) {
 	} {
 		verifyEvalCLI(t, p, w)
 	}
+	p.pmoOK("link", "cp-unavail-edit", "must-pass", "ev-fix", "result=missed")
+	verifyEvalCLI(t, p, evalExpect{"cp-unavail-edit", 4, "passed at acceptance, original value unavailable", "now: Fast on Tuesday (met)"})
 
 	p.pmoOK("set", "ev-fast", "value=80 ms", "result=met", "proof=bench-4")
 	p.pmoOK("add", "checkpoint", "Before commit", "--id", "cp-uncomm", "--status", "verified", "--proof", "TestUncomm")
@@ -325,6 +329,7 @@ func TestProofWordingAndCommitOrderEvidence(t *testing.T) {
 	t.Run("loosened-eval-with-other-remeasure", verifyLoosenedEvalWithOtherRemeasureKeepsAcceptance)
 	t.Run("eval-run-and-proof-edit-standing-duty", verifyEvalRunAndProofEditStandingDuty)
 	t.Run("edited-link-result-keeps-historical-pass", verifyEditedLinkResultKeepsHistoricalPass)
+	t.Run("uncommitted-passing-run", verifyUncommittedPassingRunUnavailable)
 	t.Run("commit-order-same-second", func(t *testing.T) {
 		t.Parallel()
 		verifyCommitOrderOverridesAuthorDate(t, day(1), day(1), day(1), day(1))
@@ -498,6 +503,36 @@ link cp must-pass ev result=met
 	}
 }
 
+func verifyUncommittedPassingRunUnavailable(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("upgrade")
+	p.pmoInOK(`
+add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "80 ms" --result met --proof run-1
+add checkpoint "Ship" --id cp --status verified --proof T1
+link cp must-pass ev result=met
+set ev value="95 ms" result=met proof=run-2
+`, "batch")
+	verifyEvalCLI(t, p, evalExpect{"cp", 0, "passed at acceptance, original value unavailable", "now: 95 ms (met) [target < 100 ms] [proof run-2]"})
+	p.pmoOK("dashboard")
+	dataJSON, _ := splitPage(t, p.read("pmo.html"))
+	if !strings.Contains(dataJSON, `"available":false`) || !strings.Contains(dataJSON, `"value":"95 ms"`) {
+		t.Errorf("uncommitted passing run missing unavailable disclosure in pmo.html")
+	}
+
+	p.commitAt(day(1))
+	if r := p.pmo("check", "cp"); r.code != 0 || r.out != "cp  ready\n" {
+		t.Errorf("committed unchanged control = %+v, want only ready", r)
+	}
+	var committed engine.Readiness
+	if err := json.Unmarshal([]byte(p.pmoOK("check", "cp", "--json")), &committed); err != nil {
+		t.Fatal(err)
+	}
+	if len(committed.Evidence) != 0 {
+		t.Errorf("committed unchanged control leaked evidence: %+v", committed.Evidence)
+	}
+}
+
 func verifyCommitOrderOverridesAuthorDate(t *testing.T, editDay, reopenDay, reverifyDay, failDay int) {
 	p := newProject(t)
 	p.pmoOK("upgrade")
@@ -590,6 +625,17 @@ const evidenceDashboardChecks = `<script>
   const v1Peek = one(".peek:not([hidden]) .peek-ev-row .st-verified");
   check(v1Peek, "legacy v1 peek card must render passing mark matching accepted result");
   v1Tie.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }));
+
+  await goto("panel=roadmap&id=cp-unavail-edit");
+  const ueRow = one('#mid .row[data-id="ev-fix"]');
+  check(ueRow && ueRow.querySelector(".st-verified") && ueRow.textContent.includes("passed at acceptance, original value unavailable"), "unavailable edited-link road row: " + (ueRow && ueRow.outerHTML));
+  const ueTie = one('#side .tie[data-peek="ev-fix"][data-peek-from="cp-unavail-edit"]');
+  check(ueTie && ueTie.querySelector(".st-verified"), "unavailable edited-link tie missing passing mark: " + (ueTie && ueTie.outerHTML));
+  ueTie.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body }));
+  await tick();
+  const uePeek = one(".peek:not([hidden]) .peek-ev-row .st-verified");
+  check(uePeek, "unavailable edited-link peek card missing passing mark");
+  ueTie.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }));
 
   await goto("panel=roadmap&id=cp-uncomm");
   const unRow = one('#mid .row[data-id="ev-fast"]');

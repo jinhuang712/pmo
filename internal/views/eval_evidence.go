@@ -33,13 +33,8 @@ func (c *evidenceCache) evalEvidenceFor(src index.Row, linkRes string, eval inde
 		return c.unacceptedEvidence(ev, linkRes, now)
 	}
 	acc, hasGit := c.acceptanceMove(src.ID)
-	if !hasGit || acc == nil {
+	if !hasGit || acc == nil || acc.Commit == "" {
 		return c.unresolvedEvidence(ev, linkRes, now)
-	}
-	if acc.Commit == "" {
-		ev.Available = linkRes == "" || c.p.Passes(linkRes) == now.sat
-		ev.Changed = !ev.Available
-		return ev
 	}
 	return c.historicalEvidence(ev, src.ID, linkRes, acc.Commit, now)
 }

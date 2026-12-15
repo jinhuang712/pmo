@@ -127,13 +127,7 @@
     return Boolean(ed && ed.accepted && (ed.accepted.changed || !ed.accepted.available));
   }
   function savedResult(ed) {
-    return (
-      (ed &&
-        ((showEvidence(ed) && ed.accepted.available && ed.accepted.result) ||
-          ed.result ||
-          (showEvidence(ed) && ed.accepted.result))) ||
-      ""
-    );
+    return (ed && ((showEvidence(ed) && ed.accepted.result) || ed.result)) || "";
   }
   function unavailableText(context, res) {
     if (context === "open") {

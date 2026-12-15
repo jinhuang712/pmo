@@ -108,6 +108,38 @@ func TestEvalEvidenceSeparatesAcceptedFromLaterChanges(t *testing.T) {
 	}
 }
 
+func TestUncommittedPassAndUnavailableEditedLink(t *testing.T) {
+	c1 := baseEvidenceModel()
+	c1.Put(&store.Item{ID: "crit", Kind: "eval", Title: "Crit", Parent: "obj", Class: "threshold", Target: "< 100 ms", Value: "140 ms", Result: "missed", Proof: "p1", Rank: "b"})
+	c1.Put(&store.Item{ID: "cp-badlink", Kind: "checkpoint", Title: "BadLink", Parent: "app", Status: "verified", Proof: "T1", Rank: "c", Links: []store.Link{{Type: "must-pass", Target: "crit"}}})
+	c1.Items["cp-badlink"].SetLinkValue(store.Link{Type: "must-pass", Target: "crit"}, store.ResultKey, "met")
+
+	cur := c1.Copy()
+	cur.Put(&store.Item{ID: "lat", Kind: "eval", Title: "Lat", Parent: "obj", Class: "threshold", Target: "< 100 ms", Value: "95 ms", Result: "met", Proof: "p2", Rank: "d"})
+	cur.Put(&store.Item{ID: "cp-uncomm", Kind: "checkpoint", Title: "Uncomm", Parent: "app", Status: "verified", Proof: "T2", Rank: "e", Links: []store.Link{{Type: "must-pass", Target: "lat"}}})
+	cur.Items["cp-uncomm"].SetLinkValue(store.Link{Type: "must-pass", Target: "lat"}, store.ResultKey, "met")
+	cur.Items["cp-badlink"].SetLinkValue(store.Link{Type: "must-pass", Target: "crit"}, store.ResultKey, "missed")
+
+	times := map[string]*history.Times{
+		"cp-badlink": {Moves: []history.Move{{Status: "verified", At: 100, Commit: "c1", Proof: "T1", Step: 1}}},
+		"cp-uncomm":  {Moves: []history.Move{{Status: "verified", At: 200, Commit: "", Proof: "T2", Step: 2}}},
+	}
+	src := HistorySource{
+		Times:  func() map[string]*history.Times { return times },
+		Stores: func(_ []string) map[string]*store.Model { return map[string]*store.Model{"c1": c1} },
+	}
+	got, err := ReadinessOf(buildIndex(t, cur), preset.V1, []string{"cp-uncomm", "cp-badlink"}, src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got[0].Evidence) != 1 || got[0].Evidence[0].Available || got[0].Evidence[0].Changed || got[0].Evidence[0].Result != "met" || got[0].Evidence[0].Now.Value != "95 ms" {
+		t.Errorf("uncommitted passing run = %+v, want available=false result=met now=95ms", got[0].Evidence)
+	}
+	if len(got[1].Evidence) != 1 || got[1].Evidence[0].Available || !got[1].Evidence[0].Changed || got[1].Evidence[0].Result != "met" {
+		t.Errorf("contradictory unavailable edited link = %+v, want available=false changed=true result=met", got[1].Evidence)
+	}
+}
+
 func TestHoldResumeReopenAndLateLinkEvidence(t *testing.T) {
 	c1 := baseEvidenceModel()
 	c1.Put(&store.Item{ID: "lat", Kind: "eval", Title: "Latency", Parent: "obj", Class: "threshold", Target: "< 100 ms", Value: "50 ms", Result: "met", Proof: "p1", Rank: "b"})

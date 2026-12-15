@@ -227,6 +227,8 @@ func followStatus(p *preset.Preset, it *store.Item, was store.Item, assigns []Fi
 	switch {
 	case !p.IsSide(it.Status):
 		it.From = ""
+	case wasVerified(p, was) && it.Proof != was.Proof:
+		it.From = ""
 	case it.From == "" && !p.IsSide(was.Status):
 		it.From = was.Status
 	}

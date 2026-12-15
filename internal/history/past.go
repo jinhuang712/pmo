@@ -15,7 +15,7 @@ import (
 const pastFile = "pmo-times.json"
 
 // pastForm is the form of pastFile. It goes up when the form or the way that times are read changes.
-const pastForm = 11
+const pastForm = 12
 
 // past is what the commits up to one say about the items.
 type past struct {
@@ -38,6 +38,11 @@ type place struct {
 	shallowCut string
 	noCache    bool
 	head       string // the commit that is checked out
+}
+
+// InGit reports whether git recognizes a work tree containing the store.
+func InGit(git Git) bool {
+	return git("rev-parse", "--is-inside-work-tree").Run() == nil
 }
 
 func find(git Git, file string) (place, error) {

@@ -56,6 +56,12 @@ attach tt notes.md
 
 var termPlaceholder = regexp.MustCompile(`<[a-z][a-z-]*>`)
 
+type helpTerm struct {
+	Name                       string
+	Source, Means, Not, Stored string
+	Commands                   []string
+}
+
 // Every command that a term names works as it is written, with its placeholders filled, on a project with an item of
 // each kind: a term must not teach a command that a run refuses. In a store of version 1 a command may be refused
 // for a value on a link only when its term says that such a value needs version 2.
@@ -67,35 +73,39 @@ func TestEveryCommandOfTheTermsRuns(t *testing.T) {
 	}
 	p.pmoInOK(termFixture, "batch")
 	p.pmoInOK("hello\n", "set", "ss", "--body", "-")
-	var terms []struct {
-		Name                       string
-		Source, Means, Not, Stored string
-		Commands                   []string
-	}
+	var terms []helpTerm
 	if err := json.Unmarshal([]byte(p.pmoOK("help", "terms", "--json")), &terms); err != nil {
 		t.Fatal(err)
 	}
 	for _, term := range terms {
-		for _, command := range term.Commands {
-			line, left := fillTermCommand(command)
-			if left != "" {
-				t.Errorf("term %s: %q has the placeholder %s, which no item stands for", term.Name, command, left)
-				continue
-			}
-			w := &project{t: t, dir: filepath.Join(t.TempDir(), "w")}
-			if err := os.CopyFS(w.dir, os.DirFS(p.dir)); err != nil {
-				t.Fatal(err)
-			}
-			r := w.pmo(strings.Fields(line)[1:]...)
-			if r.code == 0 || r.code == 4 {
-				continue
-			}
-			says := term.Source + term.Means + term.Not + term.Stored
-			if strings.Contains(r.err, "require format 2") && strings.Contains(says, "version 2") {
-				continue
-			}
-			t.Errorf("term %s: %q exits %d: %s", term.Name, line, r.code, strings.TrimSpace(r.err))
+		t.Run(term.Name, func(t *testing.T) {
+			t.Parallel()
+			checkTermCommands(t, p, term)
+		})
+	}
+}
+
+func checkTermCommands(t *testing.T, p *project, term helpTerm) {
+	t.Helper()
+	says := term.Source + term.Means + term.Not + term.Stored
+	for _, command := range term.Commands {
+		line, left := fillTermCommand(command)
+		if left != "" {
+			t.Errorf("term %s: %q has the placeholder %s, which no item stands for", term.Name, command, left)
+			continue
 		}
+		w := &project{t: t, dir: filepath.Join(t.TempDir(), "w")}
+		if err := os.CopyFS(w.dir, os.DirFS(p.dir)); err != nil {
+			t.Fatal(err)
+		}
+		r := w.pmo(strings.Fields(line)[1:]...)
+		if r.code == 0 || r.code == 4 {
+			continue
+		}
+		if strings.Contains(r.err, "require format 2") && strings.Contains(says, "version 2") {
+			continue
+		}
+		t.Errorf("term %s: %q exits %d: %s", term.Name, line, r.code, strings.TrimSpace(r.err))
 	}
 }
 

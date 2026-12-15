@@ -125,6 +125,10 @@ func (mc mergeContext) newlyAcceptingItems(evalID string, runModel *store.Model)
 	return ids
 }
 
+func itemAccepted(p *preset.Preset, it *store.Item) bool {
+	return it != nil && (it.Status == p.DoneStatus || (p.IsSide(it.Status) && it.From == p.DoneStatus))
+}
+
 func (mc mergeContext) acceptedAgainstOld(baseItem, runItem *store.Item, link store.Link) bool {
 	runRes := runItem.LinkValue(link, store.ResultKey)
 	if runRes != "" && mc.p.Passes(runRes) {
@@ -132,10 +136,10 @@ func (mc mergeContext) acceptedAgainstOld(baseItem, runItem *store.Item, link st
 			return true
 		}
 	}
-	if runItem.Status != mc.p.DoneStatus {
+	if !itemAccepted(mc.p, runItem) {
 		return false
 	}
-	return baseItem == nil || baseItem.Status != mc.p.DoneStatus || !hasLink(baseItem, link.Type, link.Target)
+	return !itemAccepted(mc.p, baseItem) || !hasLink(baseItem, link.Type, link.Target)
 }
 
 func hasLink(it *store.Item, typ, target string) bool {

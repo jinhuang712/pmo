@@ -32,6 +32,7 @@ type PageInput struct {
 	Stamp   string                                 // what the page shows, as Stamp names it
 	Times   map[string]*history.Times              // when each item changed, by ID; nil outside git
 	Stores  func([]string) map[string]*store.Model // commit snapshot loader; nil outside git
+	InGit   func() bool                            // optional check when Times is nil due to an unborn HEAD
 	I18n    *PageI18n                              // optional dashboard translation catalog baked into the page
 }
 
@@ -218,6 +219,7 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 	ev := newEvidenceCache(x, p, road, MemoHistory(HistorySource{
 		Times:  func() map[string]*history.Times { return in.Times },
 		Stores: in.Stores,
+		InGit:  in.InGit,
 	}))
 	ev.preloadPage(links)
 	edges, seq := road.pageEdges(links, ev), road.stepsOf(rows)

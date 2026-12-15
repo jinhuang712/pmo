@@ -29,6 +29,9 @@ func historySource(path string, preloaded map[string]*history.Times) views.Histo
 		Stores: func(commits []string) map[string]*store.Model {
 			return history.StoresAt(gitAt(path), path, commits)
 		},
+		InGit: func() bool {
+			return history.InGit(gitAt(path))
+		},
 	}
 }
 

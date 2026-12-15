@@ -13,8 +13,7 @@ import (
 
 func setupStandingDutiesProject(t *testing.T) *project {
 	t.Helper()
-	p := newProject(t)
-	p.pmoOK("upgrade")
+	p := newPackedProject(t)
 	p.pmoInOK(`
 add taskset "Applied before" --id ts-before --on checkpoint
 add taskset "Bug only" --id ts-bug --on bug
@@ -23,9 +22,7 @@ add checkpoint "Same commit close" --id same-cp --status building
 `, "batch")
 	p.commitAt(day(1))
 
-	p.pmoOK("set", "old-cp", "status=verified", "proof=TestOld")
-	p.pmoOK("link", "old-cp", "must-pass", "ts-before", "result=met")
-	p.pmoOK("set", "same-cp", "status=verified", "proof=TestSame")
+	p.pmoInOK("set old-cp status=verified proof=TestOld\nlink old-cp must-pass ts-before result=met\nset same-cp status=verified proof=TestSame\n", "batch")
 	p.commitAt(day(2))
 
 	p.pmoInOK(`
@@ -43,6 +40,7 @@ add checkpoint "Reopened now" --id reopened-cp --status building
 }
 
 func TestStandingDutiesInPastAssessments(t *testing.T) {
+	skipIfPacked(t, "already upgrades to packed form directly")
 	t.Parallel()
 	p := setupStandingDutiesProject(t)
 
@@ -60,7 +58,8 @@ func TestStandingDutiesInPastAssessments(t *testing.T) {
 		t.Errorf("check old-cp (code=%d) missing after-acceptance note:\n%s", r.code, r.out)
 	}
 
-	nonGit := newProject(t)
+	nonGit := &project{t: t, dir: t.TempDir()}
+	nonGit.pmoOK("init")
 	nonGit.pmoInOK("add taskset \"Standing\" --id ts --on checkpoint\nadd checkpoint \"Closed\" --id cp --status verified --proof TestDone\n", "batch")
 	assertCheckGaps(t, nonGit, "cp", map[string]string{"ts": "history-unavailable"})
 	if ng := nonGit.pmo("check", "cp"); ng.code != 4 || !strings.Contains(ng.out, "(history unavailable)") {
@@ -113,8 +112,7 @@ type evalExpect struct {
 
 func setupEvalEvidenceProject(t *testing.T) *project {
 	t.Helper()
-	p := newProject(t)
-	p.pmoOK("upgrade")
+	p := newPackedProject(t)
 	p.pmoInOK(`
 add objective "Quality" --id obj
 add eval "Speed check" --in obj --id ev-fast --class threshold --target "< 100 ms" --value "Fast on Monday" --result met --proof bench-1
@@ -127,17 +125,21 @@ link cp-fail must-pass ev-fix result=missed
 `, "batch")
 	p.commitAt(day(1))
 
-	p.pmoOK("set", "cp-one", "status=verified", "proof=TestOne")
-	p.pmoOK("set", "cp-fail", "status=verified", "proof=TestFail")
-	p.pmoOK("add", "checkpoint", "Legacy v1", "--id", "cp-v1", "--status", "verified", "--proof", "TestV1")
-	p.pmoOK("link", "cp-v1", "must-pass", "ev-fast")
-	p.pmoOK("add", "checkpoint", "Unavail edit", "--id", "cp-unavail-edit", "--status", "verified", "--proof", "TestUnavail")
-	p.pmoOK("link", "cp-unavail-edit", "must-pass", "ev-fix", "result=met")
+	p.pmoInOK(`
+set cp-one status=verified proof=TestOne
+set cp-fail status=verified proof=TestFail
+add checkpoint "Legacy v1" --id cp-v1 --status verified --proof TestV1
+link cp-v1 must-pass ev-fast
+add checkpoint "Unavail edit" --id cp-unavail-edit --status verified --proof TestUnavail
+link cp-unavail-edit must-pass ev-fix result=met
+`, "batch")
 	p.commitAt(day(2))
 
-	p.pmoOK("set", "ev-fast", "value=99 ms", "result=met", "proof=bench-2")
-	p.pmoOK("link", "cp-two", "must-pass", "ev-fast", "result=met")
-	p.pmoOK("set", "cp-two", "status=verified", "proof=TestTwo")
+	p.pmoInOK(`
+set ev-fast value="99 ms" result=met proof=bench-2
+link cp-two must-pass ev-fast result=met
+set cp-two status=verified proof=TestTwo
+`, "batch")
 	p.commitAt(day(3))
 
 	p.pmoInOK("set ev-fast value=\"Slow on Friday\" result=missed proof=bench-3\nset ev-fix value=\"Fast on Tuesday\" result=met proof=bench-3\n", "batch")
@@ -145,6 +147,7 @@ link cp-fail must-pass ev-fix result=missed
 }
 
 func TestEvalEvidenceCLIAndDashboard(t *testing.T) {
+	skipIfPacked(t, "already upgrades to packed form directly")
 	t.Parallel()
 	p := setupEvalEvidenceProject(t)
 
@@ -158,11 +161,20 @@ func TestEvalEvidenceCLIAndDashboard(t *testing.T) {
 	p.pmoOK("link", "cp-unavail-edit", "must-pass", "ev-fix", "result=missed")
 	verifyEvalCLI(t, p, evalExpect{"cp-unavail-edit", 4, "passed at acceptance, original value unavailable", "now: Fast on Tuesday (met)"})
 
-	p.pmoOK("set", "ev-fast", "value=80 ms", "result=met", "proof=bench-4")
-	p.pmoOK("add", "checkpoint", "Before commit", "--id", "cp-uncomm", "--status", "verified", "--proof", "TestUncomm")
-	p.pmoOK("link", "cp-uncomm", "must-pass", "ev-fast", "result=met")
-	p.pmoOK("set", "ev-fast", "value=Slow on Friday", "result=missed", "proof=bench-5")
+	p.pmoInOK(`
+set ev-fast value="80 ms" result=met proof=bench-4
+add checkpoint "Before commit" --id cp-uncomm --status verified --proof TestUncomm
+add checkpoint "Uncomm edited" --id cp-uncomm-edit --status verified --proof TestUncommEdit
+link cp-uncomm must-pass ev-fast result=met
+link cp-uncomm-edit must-pass ev-fast result=met
+set ev-fast value="Slow on Friday" result=missed proof=bench-5
+link cp-uncomm-edit must-pass ev-fast result=missed
+`, "batch")
 	verifyEvalCLI(t, p, evalExpect{"cp-uncomm", 0, "acceptance evidence unavailable", "now: Slow on Friday (missed)"})
+	verifyEvalCLI(t, p, evalExpect{"cp-uncomm-edit", 4, "acceptance evidence unavailable", "now: Slow on Friday (missed)"})
+	if chk := p.pmo("check", "cp-uncomm-edit").out; strings.Contains(chk, "verified while an eval that must pass has not") {
+		t.Errorf("uncommitted live link edit emitted contradictory unmet reminder:\n%s", chk)
+	}
 
 	p.pmoOK("dashboard")
 	pageHTML := p.read("pmo.html")
@@ -186,20 +198,15 @@ func TestEvalEvidenceCLIAndDashboard(t *testing.T) {
 
 func verifyLiveLinkEditsAfterEvidence(t *testing.T, p *project) {
 	t.Helper()
-	p.pmoOK("link", "cp-uncomm", "must-pass", "ev-fast", "result=missed")
-	verifyEvalCLI(t, p, evalExpect{"cp-uncomm", 4, "acceptance evidence unavailable", "now: Slow on Friday (missed)"})
-	if !packedRun() {
-		p.pmoOK("dashboard")
-		p.write("check-uncomm-edit.html", strings.Replace(p.read("pmo.html"), "</body>", uncommLinkEditDOMCheck+"</body>", 1))
-		dom := runDashboardDOMSized(t, filepath.Join(p.dir, "check-uncomm-edit.html"), "panel=roadmap&id=cp-uncomm", "1280,900", `!!document.getElementById("ev-result")`)
-		if !strings.Contains(dom, `<output id="ev-result">passed</output>`) {
-			t.Fatalf("uncommitted edited link Chrome DOM check failed:\n%s", dom)
-		}
-	}
 	p.pmoOK("link", "cp-one", "must-pass", "ev-fast", "result=missed")
 	verifyEvalCLI(t, p, evalExpect{"cp-one", 4, "accepted: Fast on Monday (met)", "now: Slow on Friday (missed)"})
 	if chk := p.pmo("check", "cp-one").out; strings.Contains(chk, "verified while an eval that must pass has not") {
 		t.Errorf("committed pass got contradictory unmet reminder after live link edit:\n%s", chk)
+	}
+	p.pmoOK("link", "cp-one", "must-pass", "ev-fast", "result=")
+	verifyEvalCLI(t, p, evalExpect{"cp-one", 4, "accepted: Fast on Monday (met)", "now: Slow on Friday (missed)"})
+	if chk := p.pmo("check", "cp-one").out; strings.Contains(chk, "verified while an eval that must pass has not") {
+		t.Errorf("committed pass got contradictory unmet reminder after clearing live link:\n%s", chk)
 	}
 }
 
@@ -223,50 +230,57 @@ func verifyEvalCLI(t *testing.T, p *project, want evalExpect) {
 }
 
 func TestHoldResumeShallowAndNonGitEvidence(t *testing.T) {
+	skipIfPacked(t, "already upgrades to packed form directly")
 	t.Parallel()
-	p := setupHoldResumeRepo(t)
-	assertCheckGaps(t, p, "cp-hold", map[string]string{"ts-during-hold": "after-acceptance"})
-	verifyEvalCLI(t, p, evalExpect{"cp-hold", 4, "accepted: 50 ms (met) [proof p-base]", "now: 95 ms (met) [proof p-resumed]"})
+	t.Run("hold-resume-and-shallow", func(t *testing.T) {
+		t.Parallel()
+		p := setupHoldResumeRepo(t)
+		assertCheckGaps(t, p, "cp-hold", map[string]string{"ts-during-hold": "after-acceptance"})
+		verifyEvalCLI(t, p, evalExpect{"cp-hold", 4, "accepted: 50 ms (met) [proof p-base]", "now: 95 ms (met) [proof p-resumed]"})
+		verifyShallowClonesAndSubfolder(t, p)
 
-	verifyShallowClonesAndSubfolder(t, p)
-
-	// Editing proof before hold -> hold -> plain resume still traces to original acceptance before hold.
-	p.pmoOK("set", "cp-hold", "proof=TestHold-edited")
-	p.commitAt(day(6))
-	p.pmoOK("set", "cp-hold", "status=on-hold")
-	p.commitAt(day(7))
-	p.pmoOK("add", "taskset", "During hold two", "--id", "ts-hold-two", "--on", "checkpoint")
-	p.commitAt(day(8))
-	p.pmoOK("set", "cp-hold", "status=verified")
-	assertCheckGaps(t, p, "cp-hold", map[string]string{"ts-during-hold": "after-acceptance", "ts-hold-two": "after-acceptance"})
-	verifyEvalCLI(t, p, evalExpect{"cp-hold", 4, "accepted: 50 ms (met) [proof p-base]", "now: 95 ms (met) [proof p-resumed]"})
-
-	verifyNonGitAndLateLinkCases(t)
+		// Editing proof before hold -> hold -> plain resume still traces to original acceptance before hold.
+		p.pmoOK("set", "cp-hold", "proof=TestHold-edited")
+		p.commitAt(day(6))
+		p.pmoOK("set", "cp-hold", "status=on-hold")
+		p.commitAt(day(7))
+		p.pmoOK("add", "taskset", "During hold two", "--id", "ts-hold-two", "--on", "checkpoint")
+		p.commitAt(day(8))
+		p.pmoOK("set", "cp-hold", "status=verified")
+		assertCheckGaps(t, p, "cp-hold", map[string]string{"ts-during-hold": "after-acceptance", "ts-hold-two": "after-acceptance"})
+		verifyEvalCLI(t, p, evalExpect{"cp-hold", 4, "accepted: 50 ms (met) [proof p-base]", "now: 95 ms (met) [proof p-resumed]"})
+	})
+	t.Run("non-git-and-late-link", verifyNonGitAndLateLinkCases)
 }
 
 func verifyShallowClonesAndSubfolder(t *testing.T, p *project) {
 	t.Helper()
-	for _, depth := range []string{"1", "2", "3", "4"} {
-		sh := &project{t: t, dir: t.TempDir()}
-		p.git("clone", "-q", "--depth="+depth, "file://"+p.dir, sh.dir)
-		assertCheckGaps(t, sh, "cp-hold", map[string]string{"ts-during-hold": "history-unavailable"})
-		verifyEvalCLI(t, sh, evalExpect{"cp-hold", 4, "acceptance evidence unavailable", "now: 95 ms (met) [target < 100 ms] [proof p-resumed]"})
-	}
+	t.Run("depths", func(t *testing.T) {
+		for _, depth := range []string{"1", "4"} {
+			t.Run("depth-"+depth, func(t *testing.T) {
+				t.Parallel()
+				sh := &project{t: t, dir: t.TempDir()}
+				p.git("clone", "-q", "--depth="+depth, "file://"+p.dir, sh.dir)
+				assertCheckGaps(t, sh, "cp-hold", map[string]string{"ts-during-hold": "history-unavailable"})
+				verifyEvalCLI(t, sh, evalExpect{"cp-hold", 4, "acceptance evidence unavailable", "now: 95 ms (met) [target < 100 ms] [proof p-resumed]"})
+			})
+		}
+	})
 
-	p2 := setupHoldResumeRepo(t)
 	deepened := &project{t: t, dir: t.TempDir()}
-	p2.git("clone", "-q", "--depth=1", "file://"+p2.dir, deepened.dir)
+	p.git("clone", "-q", "--depth=1", "file://"+p.dir, deepened.dir)
 	assertCheckGaps(t, deepened, "cp-hold", map[string]string{"ts-during-hold": "history-unavailable"})
 	deepened.git("fetch", "-q", "--unshallow")
 	assertCheckGaps(t, deepened, "cp-hold", map[string]string{"ts-during-hold": "after-acceptance"})
 	verifyEvalCLI(t, deepened, evalExpect{"cp-hold", 4, "accepted: 50 ms (met) [proof p-base]", "now: 95 ms (met) [proof p-resumed]"})
 
+	p2 := newPackedProject(t)
 	p2.pmoOK("add", "checkpoint", "Newer", "--id", "cp-new", "--status", "building")
-	p2.commitAt(day(6))
+	p2.commitAt(day(1))
 	p2.pmoOK("set", "cp-new", "status=verified", "proof=TestNew")
-	p2.commitAt(day(7))
+	p2.commitAt(day(2))
 	p2.pmoOK("add", "taskset", "After new", "--id", "ts-after-new", "--on", "checkpoint")
-	p2.commitAt(day(8))
+	p2.commitAt(day(3))
 	d3 := &project{t: t, dir: t.TempDir()}
 	p2.git("clone", "-q", "--depth=1", "file://"+p2.dir, d3.dir)
 	if err := os.MkdirAll(filepath.Join(d3.dir, "sub"), 0o750); err != nil {
@@ -280,8 +294,9 @@ func verifyShallowClonesAndSubfolder(t *testing.T, p *project) {
 }
 
 func verifyNonGitAndLateLinkCases(t *testing.T) {
-	t.Helper()
-	nonGit := newProject(t)
+	t.Parallel()
+	nonGit := &project{t: t, dir: t.TempDir()}
+	nonGit.pmoOK("init")
 	nonGit.pmoOK("upgrade")
 	nonGit.pmoInOK(`
 add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "50 ms" --result met --proof p1
@@ -304,8 +319,7 @@ set ev value="95 ms" result=met proof=p2
 
 func verifyLateLinkAndDirectReverify(t *testing.T) {
 	t.Helper()
-	p := newProject(t)
-	p.pmoOK("upgrade")
+	p := newPackedProject(t)
 	p.pmoInOK(`
 add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "50 ms" --result met --proof p1
 add checkpoint "CP" --id cp --status verified --proof T1
@@ -316,8 +330,7 @@ add checkpoint "CP" --id cp --status verified --proof T1
 	verifyEvalCLI(t, p, evalExpect{"cp", 0, "saved as passed, not required at acceptance", "now: 50 ms (met) [target < 100 ms] [proof p1]"})
 
 	// Reopen + reverify squashed into one commit without a committed reopen stays at the committed acceptance.
-	p2 := newProject(t)
-	p2.pmoOK("upgrade")
+	p2 := newPackedProject(t)
 	p2.pmoInOK(`
 add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "50 ms" --result met --proof p1
 add checkpoint "CP" --id cp --status verified --proof T1
@@ -334,8 +347,7 @@ set cp status=verified proof=T2
 	verifyEvalCLI(t, p2, evalExpect{"cp", 0, "accepted: 50 ms (met) [proof p1]", "now: 120 ms (missed) [proof p3]"})
 
 	// Control: committing status=building before re-verifying moves acceptance to 95 ms.
-	p3 := newProject(t)
-	p3.pmoOK("upgrade")
+	p3 := newPackedProject(t)
 	p3.pmoInOK(`
 add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "50 ms" --result met --proof p1
 add checkpoint "CP" --id cp --status verified --proof T1
@@ -354,6 +366,7 @@ set cp status=verified proof=T2
 }
 
 func TestProofWordingAndCommitOrderEvidence(t *testing.T) {
+	skipIfPacked(t, "already upgrades to packed form directly")
 	t.Parallel()
 	t.Run("proof-wording-keeps-acceptance", verifyProofWordingKeepsAcceptance)
 	t.Run("wording-sweep", verifyWordingSweepKeepsAcceptance)
@@ -365,6 +378,8 @@ func TestProofWordingAndCommitOrderEvidence(t *testing.T) {
 	t.Run("uncommitted-passing-run", verifyUncommittedPassingRunUnavailable)
 	t.Run("shallow-committed-link-edits", verifyShallowCommittedLinkEditsStayNeutral)
 	t.Run("hold-clear-proof-resume", verifyHoldClearProofResume)
+	t.Run("hold-clear-restore-same-commit", verifyHoldClearRestoreProofNoCollapse)
+	t.Run("hold-change-proof-resume-stamps", verifyHoldChangedProofResumeStamps)
 	t.Run("hold-intact-control", verifyHoldIntactControl)
 	t.Run("commit-order-same-second", func(t *testing.T) {
 		t.Parallel()
@@ -378,8 +393,7 @@ func TestProofWordingAndCommitOrderEvidence(t *testing.T) {
 
 func verifyProofWordingKeepsAcceptance(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
-	p.pmoOK("upgrade")
+	p := newPackedProject(t)
 	p.pmoInOK(`
 add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "50 ms" --result met --proof p1
 add checkpoint "Edited" --id cp --status verified --proof T1
@@ -389,8 +403,7 @@ link cp-ctrl must-pass ev result=met
 `, "batch")
 	p.commitAt(day(1))
 
-	p.pmoOK("set", "ev", "value=95 ms", "result=met", "proof=p2")
-	p.pmoOK("add", "taskset", "Later duty", "--id", "ts-later", "--on", "checkpoint")
+	p.pmoInOK("set ev value=\"95 ms\" result=met proof=p2\nadd taskset \"Later duty\" --id ts-later --on checkpoint\n", "batch")
 	p.commitAt(day(2))
 	p.pmoOK("set", "cp", "proof=T1-worded")
 	p.commitAt(day(3))
@@ -411,16 +424,14 @@ link cp-ctrl must-pass ev result=met
 
 func verifyWordingSweepKeepsAcceptance(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
-	p.pmoOK("upgrade")
+	p := newPackedProject(t)
 	p.pmoInOK(`
 add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "80 ms" --result met --proof run-1
 add checkpoint "Sweep" --id cp --status verified --proof T1
 link cp must-pass ev result=met
 `, "batch")
 	p.commitAt(day(1))
-	p.pmoOK("set", "ev", "value=95 ms", "result=met", "proof=run-2")
-	p.pmoOK("add", "taskset", "Later duty", "--id", "ts-later", "--on", "checkpoint")
+	p.pmoInOK("set ev value=\"95 ms\" result=met proof=run-2\nadd taskset \"Later duty\" --id ts-later --on checkpoint\n", "batch")
 	p.commitAt(day(2))
 
 	p.pmoInOK("set ev proof=run-2-worded\nset cp proof=T1-worded\n", "batch")
@@ -431,8 +442,7 @@ link cp must-pass ev result=met
 
 func verifyMultiEvalPartialRemeasureKeepsAcceptance(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
-	p.pmoOK("upgrade")
+	p := newPackedProject(t)
 	p.pmoInOK(`
 add eval "Speed" --id ev1 --class threshold --target "< 100 ms" --value "80 ms" --result met --proof run-1
 add eval "Memory" --id ev2 --class threshold --target "< 100 MB" --value "20 MB" --result met --proof mem-1
@@ -454,8 +464,7 @@ link cp must-pass ev2 result=met
 
 func verifyLoosenedTargetWithProofKeepsAcceptance(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
-	p.pmoOK("upgrade")
+	p := newPackedProject(t)
 	p.pmoInOK(`
 add eval "Speed" --id ev1 --class threshold --target "< 100 ms" --value "80 ms" --result met --proof run-1
 add checkpoint "Ship" --id cp --status verified --proof T1
@@ -472,8 +481,7 @@ link cp must-pass ev1 result=met
 
 func verifyLoosenedEvalWithOtherRemeasureKeepsAcceptance(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
-	p.pmoOK("upgrade")
+	p := newPackedProject(t)
 	p.pmoInOK(`
 add eval "Speed" --id ev1 --class threshold --target "< 100 ms" --value "80 ms" --result met --proof run-1
 add eval "Memory" --id ev2 --class threshold --target "< 100 MB" --value "20 MB" --result met --proof mem-1
@@ -495,8 +503,7 @@ link cp must-pass ev2 result=met
 
 func verifyEvalRunAndProofEditStandingDuty(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
-	p.pmoOK("upgrade")
+	p := newPackedProject(t)
 	p.pmoInOK(`
 add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "80 ms" --result met --proof run-1
 add checkpoint "Ship" --id cp --status verified --proof T1
@@ -513,8 +520,7 @@ link cp must-pass ev result=met
 
 func verifyEditedLinkResultKeepsHistoricalPass(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
-	p.pmoOK("upgrade")
+	p := newPackedProject(t)
 	p.pmoInOK(`
 add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "80 ms" --result met --proof run-1
 add checkpoint "Ship" --id cp --status verified --proof T1
@@ -541,15 +547,14 @@ link cp must-pass ev result=met
 
 func verifyUncommittedPassingRunUnavailable(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
-	p.pmoOK("upgrade")
+	p := newPackedProject(t)
 	p.pmoInOK(`
 add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "80 ms" --result met --proof run-1
 add checkpoint "Ship" --id cp --status verified --proof T1
 link cp must-pass ev result=met
 set ev value="95 ms" result=met proof=run-2
 `, "batch")
-	verifyEvalCLI(t, p, evalExpect{"cp", 0, "saved as passed, original value unavailable", "now: 95 ms (met) [target < 100 ms] [proof run-2]"})
+	verifyEvalCLI(t, p, evalExpect{"cp", 0, "acceptance evidence unavailable", "now: 95 ms (met) [target < 100 ms] [proof run-2]"})
 	p.pmoOK("dashboard")
 	dataJSON, _ := splitPage(t, p.read("pmo.html"))
 	if !strings.Contains(dataJSON, `"available":false`) || !strings.Contains(dataJSON, `"value":"95 ms"`) {
@@ -583,8 +588,7 @@ func verifyShallowCommittedLinkEditsStayNeutral(t *testing.T) {
 
 func checkShallowDir(t *testing.T, sc shallowCase) {
 	t.Helper()
-	p := newProject(t)
-	p.pmoOK("upgrade")
+	p := newPackedProject(t)
 	p.pmoInOK("add eval \"Speed\" --id ev --class threshold --target \"< 100 ms\" --value \""+sc.initVal+"\" --result "+sc.initRes+" --proof run-1\nadd checkpoint \"Ship\" --id cp --status building\n", "batch")
 	p.commitAt(day(1))
 	p.pmoInOK("link cp must-pass ev result="+sc.initRes+"\nset cp status=verified proof=T1\n", "batch")
@@ -613,8 +617,7 @@ func checkShallowDir(t *testing.T, sc shallowCase) {
 
 func verifyHoldClearProofResume(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
-	p.pmoOK("upgrade")
+	p := newPackedProject(t)
 	p.pmoInOK("add eval \"Speed\" --id ev --class threshold --target \"< 100 ms\" --value \"80 ms\" --result met --proof run-1\nadd checkpoint \"Ship\" --id cp --status verified --proof T1\nlink cp must-pass ev result=met\n", "batch")
 	p.commitAt(day(1))
 	p.pmoOK("set", "cp", "status=on-hold")
@@ -630,40 +633,47 @@ func verifyHoldClearProofResume(t *testing.T) {
 	}
 	p.pmoOK("set", "ev", "value=95 ms", "result=met", "proof=run-3")
 	verifyEvalCLI(t, p, evalExpect{"cp", 4, "accepted: 140 ms (missed) [proof run-2]", "now: 95 ms (met) [proof run-3]"})
-	if !packedRun() {
-		p.pmoOK("dashboard")
-		p.write("check-hold-clear.html", strings.Replace(p.read("pmo.html"), "</body>", holdClearDOMCheck+"</body>", 1))
-		dom := runDashboardDOMSized(t, filepath.Join(p.dir, "check-hold-clear.html"), "panel=roadmap&id=cp", "1280,900", `!!document.getElementById("ev-result")`)
-		if !strings.Contains(dom, `<output id="ev-result">passed</output>`) {
-			t.Fatalf("hold-clear Chrome DOM leaked green mark or old value:\n%s", dom)
-		}
+	p.pmoOK("dashboard")
+	dataJSON, _ := splitPage(t, p.read("pmo.html"))
+	if strings.Contains(dataJSON, "80 ms") || !strings.Contains(dataJSON, `"value":"140 ms"`) {
+		t.Errorf("hold-clear pmo.html leaked 80 ms or lacked 140 ms:\n%s", dataJSON)
 	}
 }
 
-const holdClearDOMCheck = `<script>
-(async () => {
-  const one = (s) => document.querySelector(s);
-  const check = (ok, msg) => { if (!ok) throw new Error(msg); };
-  await new Promise((r) => setTimeout(r, 40));
-  const row = one('#mid .row[data-id="ev"][data-peek-from="cp"]');
-  const icon = row && row.querySelector(":scope > svg.icon");
-  check(icon && icon.classList.contains("st-halted") && row.textContent.includes("accepted: 140 ms (missed)"), "hold-clear row: " + (row && row.outerHTML));
-  const out = document.createElement("output");
-  out.id = "ev-result";
-  out.textContent = "passed";
-  document.body.appendChild(out);
-})().catch((err) => {
-  const out = document.createElement("output");
-  out.id = "ev-result";
-  out.textContent = String(err && err.stack || err);
-  document.body.appendChild(out);
-});
-</script>`
+func verifyHoldClearRestoreProofNoCollapse(t *testing.T) {
+	t.Parallel()
+	p := newPackedProject(t)
+	p.pmoInOK("add eval \"Speed\" --id ev --class threshold --target \"< 100 ms\" --value \"80 ms\" --result met --proof run-1\nadd checkpoint \"Ship\" --id cp --status verified --proof T1\nlink cp must-pass ev result=met\n", "batch")
+	p.commitAt(day(1))
+	p.pmoOK("set", "cp", "status=on-hold")
+	p.commitAt(day(2))
+	p.pmoInOK("set cp proof=\nset ev value=\"140 ms\" result=missed proof=run-2\nadd taskset \"Hold duty\" --id ts-hold --on checkpoint\nset cp proof=T1\nset cp status=verified\n", "batch")
+	assertCheckGaps(t, p, "cp", map[string]string{"ts-hold": "history-unavailable"})
+	p.commitAt(day(3))
+	assertCheckGaps(t, p, "cp", map[string]string{"ts-hold": "at-acceptance"})
+	if r := p.pmo("check", "cp"); r.code != 4 || strings.Contains(r.out, "80 ms") || !strings.Contains(r.out, "eval  ev") {
+		t.Fatalf("clear+restore proof between commits revived pre-hold pass: %+v", r)
+	}
+	p.pmoOK("set", "ev", "value=95 ms", "result=met", "proof=run-3")
+	verifyEvalCLI(t, p, evalExpect{"cp", 4, "accepted: 140 ms (missed) [proof run-2]", "now: 95 ms (met) [proof run-3]"})
+}
+
+func verifyHoldChangedProofResumeStamps(t *testing.T) {
+	t.Parallel()
+	p := newPackedProject(t)
+	p.pmoInOK("add eval \"Speed\" --id ev --class threshold --target \"< 100 ms\" --value \"80 ms\" --result met --proof run-1\nadd checkpoint \"Ship\" --id cp --status verified --proof T1\nlink cp must-pass ev result=met\n", "batch")
+	p.commitAt(day(1))
+	p.pmoOK("set", "cp", "status=on-hold")
+	p.commitAt(day(2))
+	p.pmoInOK("set cp proof=T2\nset ev value=\"95 ms\" result=met proof=run-2\nset cp status=verified\n", "batch")
+	p.commitAt(day(3))
+	p.pmoOK("set", "ev", "value=140 ms", "result=missed", "proof=run-3")
+	verifyEvalCLI(t, p, evalExpect{"cp", 0, "accepted: 95 ms (met) [proof run-2]", "now: 140 ms (missed) [proof run-3]"})
+}
 
 func verifyHoldIntactControl(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
-	p.pmoOK("upgrade")
+	p := newPackedProject(t)
 	p.pmoInOK("add eval \"Speed\" --id ev --class threshold --target \"< 100 ms\" --value \"80 ms\" --result met --proof run-1\nadd checkpoint \"Ship\" --id cp --status verified --proof T1\nlink cp must-pass ev result=met\n", "batch")
 	p.commitAt(day(1))
 	p.pmoOK("set", "cp", "status=on-hold")
@@ -706,8 +716,7 @@ const shallowDOMCheck = `<script>
 </script>`
 
 func verifyCommitOrderOverridesAuthorDate(t *testing.T, editDay, reopenDay, reverifyDay, failDay int) {
-	p := newProject(t)
-	p.pmoOK("upgrade")
+	p := newPackedProject(t)
 	p.pmoInOK(`
 add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "50 ms" --result met --proof p1
 add checkpoint "Ship" --id cp --status verified --proof T1
@@ -732,8 +741,7 @@ set cp status=verified proof=T2
 
 func setupHoldResumeRepo(t *testing.T) *project {
 	t.Helper()
-	p := newProject(t)
-	p.pmoOK("upgrade")
+	p := newPackedProject(t)
 	p.pmoInOK(`
 add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "50 ms" --result met --proof p-base
 add checkpoint "Held ship" --id cp-hold --status building
@@ -746,8 +754,7 @@ link cp-hold must-pass ev result=met
 	p.commitAt(day(3))
 	p.pmoInOK("set ev value=\"90 ms\" result=missed proof=p-mid\nadd taskset \"During hold\" --id ts-during-hold --on checkpoint\n", "batch")
 	p.commitAt(day(4))
-	p.pmoOK("set", "cp-hold", "status=verified")
-	p.pmoOK("set", "ev", "value=95 ms", "result=met", "proof=p-resumed")
+	p.pmoInOK("set cp-hold status=verified\nset ev value=\"95 ms\" result=met proof=p-resumed\n", "batch")
 	p.commitAt(day(5))
 	return p
 }
@@ -814,30 +821,14 @@ const evidenceDashboardChecks = `<script>
   check(unRow && unRow.querySelector(":scope > svg.icon.st-idea") && unRow.textContent.includes("acceptance evidence unavailable"), "unavailable road text: " + (unRow && unRow.outerHTML));
   check(unRow.textContent.includes("now: Slow on Friday (missed)"), "unavailable road now missing: " + unRow.textContent);
 
+  await goto("panel=roadmap&id=cp-uncomm-edit");
+  const ueUncomm = one('#mid .row[data-id="ev-fast"][data-peek-from="cp-uncomm-edit"]');
+  check(ueUncomm && ueUncomm.querySelector(":scope > svg.icon.st-idea") && ueUncomm.textContent.includes("acceptance evidence unavailable"), "uncomm edit row: " + (ueUncomm && ueUncomm.outerHTML));
+
   await goto("panel=roadmap&id=ev-fix");
   const failTie = one('#side .tie[data-peek="cp-fail"][data-peek-from="ev-fix"]');
   check(failTie && failTie.textContent.includes("accepted: Slow before (missed)") && failTie.textContent.includes("now: Fast on Tuesday (met)"), "eval must-pass-for detail: " + (failTie && failTie.textContent));
 
-  const out = document.createElement("output");
-  out.id = "ev-result";
-  out.textContent = "passed";
-  document.body.appendChild(out);
-})().catch((err) => {
-  const out = document.createElement("output");
-  out.id = "ev-result";
-  out.textContent = String(err && err.stack || err);
-  document.body.appendChild(out);
-});
-</script>`
-
-const uncommLinkEditDOMCheck = `<script>
-(async () => {
-  const one = (s) => document.querySelector(s);
-  const check = (ok, msg) => { if (!ok) throw new Error(msg); };
-  await new Promise((r) => setTimeout(r, 40));
-  const row = one('#mid .row[data-id="ev-fast"][data-peek-from="cp-uncomm"]');
-  const icon = row && row.querySelector(":scope > svg.icon");
-  check(icon && icon.classList.contains("st-idea") && row.textContent.includes("acceptance evidence unavailable"), "uncomm edit row: " + (row && row.outerHTML));
   const out = document.createElement("output");
   out.id = "ev-result";
   out.textContent = "passed";

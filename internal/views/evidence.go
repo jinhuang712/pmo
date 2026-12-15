@@ -26,6 +26,7 @@ const (
 type HistorySource struct {
 	Times  func() map[string]*history.Times
 	Stores func(commits []string) map[string]*store.Model
+	InGit  func() bool
 }
 
 // EvalObs is the criterion, measurement, outcome, and proof observed on an eval at one point in time.
@@ -70,7 +71,7 @@ type evidenceCache struct {
 
 // MemoHistory caches Times once so callers sharing one HistorySource avoid repeated git log walks.
 func MemoHistory(src HistorySource) HistorySource {
-	var done bool
+	var done, gitDone, gitVal bool
 	var cached map[string]*history.Times
 	return HistorySource{
 		Times: func() map[string]*history.Times {
@@ -83,6 +84,15 @@ func MemoHistory(src HistorySource) HistorySource {
 			return cached
 		},
 		Stores: src.Stores,
+		InGit: func() bool {
+			if !gitDone {
+				gitDone = true
+				if src.InGit != nil {
+					gitVal = src.InGit()
+				}
+			}
+			return gitVal
+		},
 	}
 }
 
@@ -151,7 +161,7 @@ func prevDoneBeforeSide(p *preset.Preset, t *history.Times, idx int) int {
 	for j >= 0 && p.IsSide(t.Moves[j].Status) {
 		j--
 	}
-	if j < idx-1 && j >= 0 && t.Moves[j].Status == p.DoneStatus && holdProofUnchanged(t, j, idx) {
+	if j < idx-1 && j >= 0 && t.Moves[j].Status == p.DoneStatus && history.HoldProofUnchanged(t, j, idx) {
 		return j
 	}
 	return -1
@@ -224,21 +234,16 @@ func moveCommit(m *history.Move) string {
 	return cmp.Or(m.Origin, m.Commit)
 }
 
+func (c *evidenceCache) inGit() bool {
+	return c.src.InGit != nil && c.src.InGit()
+}
+
 func (c *evidenceCache) evidenceCommit(id string) string {
 	acc, hasGit := c.acceptanceMove(id)
-	if !hasGit {
+	if !hasGit || acc == nil {
 		return ""
 	}
-	if acc != nil {
-		if acc.Unresolved {
-			return acc.Commit
-		}
-		return moveCommit(acc)
-	}
-	if t := c.ensureTimes()[id]; t != nil {
-		return t.CutCommit
-	}
-	return ""
+	return moveCommit(acc)
 }
 
 func (c *evidenceCache) preloadItems(ids []string) {

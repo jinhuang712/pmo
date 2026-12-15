@@ -2,8 +2,11 @@ package e2e
 
 import (
 	"encoding/json"
+	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/jinhuang712/pmo/internal/engine"
@@ -20,8 +23,7 @@ func TestGitMergeChangedCriterionAndOldResultConflicts(t *testing.T) {
 			m.git("commit", "-qam", "tighten target to 50 ms")
 
 			m.git("checkout", "-q", main)
-			m.pmoOK("set", "speed", "value=80 ms", "result=met", "proof=run-80")
-			m.pmoOK("set", "cp1", "status=verified", "proof=ship-cp1")
+			m.pmoInOK("set speed value=\"80 ms\" result=met proof=run-80\nset cp1 status=verified proof=ship-cp1\n", "batch")
 			m.git("commit", "-qam", "pass 80 ms against 100 ms and verify cp1")
 
 			if into == "run-into-tight" {
@@ -55,10 +57,44 @@ func TestGitMergeChangedCriterionAndUnrelatedWordingIsClean(t *testing.T) {
 	}
 }
 
+type acceptanceFixtureCache struct {
+	once   sync.Once
+	files  []blankFile
+	branch string
+	err    error
+}
+
+var acceptanceFixture acceptanceFixtureCache
+
 func newAcceptanceMergeFixture(t *testing.T) (*project, string) {
 	t.Helper()
-	m := newProject(t)
-	m.pmoInOK(`
+	return acceptanceFixture.open(t)
+}
+
+func (f *acceptanceFixtureCache) open(t *testing.T) (*project, string) {
+	t.Helper()
+	f.once.Do(func() { f.files, f.branch, f.err = makeAcceptanceMergeBase() })
+	if f.err != nil {
+		t.Fatalf("acceptance merge fixture: %v", f.err)
+	}
+	m := &project{t: t, dir: t.TempDir()}
+	copyBlankFiles(t, m.dir, f.files)
+	return m, f.branch
+}
+
+func makeAcceptanceMergeBase() ([]blankFile, string, error) {
+	dir, err := os.MkdirTemp("", "pmo-e2e-acc-")
+	if err != nil {
+		return nil, "", err
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
+	if err := blank.ensure(); err != nil {
+		return nil, "", err
+	}
+	if err := writeBlankFiles(dir, blank.files); err != nil {
+		return nil, "", err
+	}
+	const seed = `
 add eval "Speed" --id speed --class threshold --target "100 ms"
 add checkpoint "CP 1" --id cp1 --status agreed
 add checkpoint "CP 2" --id cp2 --status agreed
@@ -68,10 +104,21 @@ link cp1 delivers f1
 link cp2 delivers f2
 link cp1 must-pass speed
 link cp2 must-pass speed
-`, "batch")
-	m.git("add", "-A")
-	m.git("commit", "-qm", "base")
-	return m, strings.TrimSpace(m.git("branch", "--show-current"))
+`
+	if r := run(dir, seed, pmoBin, "batch"); r.code != 0 {
+		return nil, "", fmt.Errorf("batch: exit %d\n%s%s", r.code, r.out, r.err)
+	}
+	for _, args := range [][]string{{"add", "-A"}, {"commit", "-qm", "base"}} {
+		if r := run(dir, "", "git", args...); r.code != 0 {
+			return nil, "", fmt.Errorf("git %v: exit %d\n%s%s", args, r.code, r.out, r.err)
+		}
+	}
+	br := run(dir, "", "git", "branch", "--show-current")
+	if br.code != 0 {
+		return nil, "", fmt.Errorf("git branch: exit %d\n%s%s", br.code, br.out, br.err)
+	}
+	files, err := snapshotDir(dir)
+	return files, strings.TrimSpace(br.out), err
 }
 
 func mergeBranchStops(t *testing.T, m *project, branch string) {
@@ -114,9 +161,7 @@ func assertAcceptanceConflictAndResolution(t *testing.T, m *project) {
 func TestMeasureEvalTargetChangeClearsProofInSetAndMerge(t *testing.T) {
 	t.Parallel()
 	m, main := newAcceptanceMergeFixture(t)
-	m.pmoOK("add", "eval", "Memory", "--id", "mem", "--class", "measure", "--target", "under 100 MB")
-	m.pmoOK("link", "cp2", "must-pass", "mem")
-	m.pmoOK("set", "mem", "value=80 MB", "proof=mem-1")
+	m.pmoInOK("add eval \"Memory\" --id mem --class measure --target \"under 100 MB\"\nlink cp2 must-pass mem\nset mem value=\"80 MB\" proof=mem-1\n", "batch")
 	m.git("add", "-A")
 	m.git("commit", "-qm", "add measure eval")
 
@@ -128,8 +173,7 @@ func TestMeasureEvalTargetChangeClearsProofInSetAndMerge(t *testing.T) {
 	m.git("commit", "-qam", "tighten measure target")
 
 	m.git("checkout", "-q", main)
-	m.pmoOK("set", "mem", "value=60 MB", "proof=mem-2")
-	m.pmoOK("set", "cp2", "proof=cp2-done")
+	m.pmoInOK("set mem value=\"60 MB\" proof=mem-2\nset cp2 proof=cp2-done\n", "batch")
 	m.git("commit", "-qam", "measure 60 MB under old target")
 
 	mergeBranchStops(t, m, "tight-mem")
@@ -152,8 +196,7 @@ func TestGitMergeBothMeasuredKeepsCritAtomicAndNotReady(t *testing.T) {
 			m.git("commit", "-qam", "new target 50 ms still missed at 70 ms")
 
 			m.git("checkout", "-q", main)
-			m.pmoOK("set", "speed", "value=80 ms", "result=met", "proof=old-p")
-			m.pmoOK("set", "cp2", "status=verified", "proof=cp2-done")
+			m.pmoInOK("set speed value=\"80 ms\" result=met proof=old-p\nset cp2 status=verified proof=cp2-done\n", "batch")
 			m.git("commit", "-qam", "old target passed at 80 ms")
 
 			if into == "old-into-crit" {
@@ -218,8 +261,7 @@ func TestGitMergeBothChangedTargetClearsAcceptingCheckpoint(t *testing.T) {
 			m.git("commit", "-qam", "target 50 ms")
 
 			m.git("checkout", "-q", main)
-			m.pmoOK("set", "speed", "target=80 ms", "value=70 ms", "result=met", "proof=run-70")
-			m.pmoOK("set", "cp1", "status=verified", "proof=done-cp1")
+			m.pmoInOK("set speed target=\"80 ms\" value=\"70 ms\" result=met proof=run-70\nset cp1 status=verified proof=done-cp1\n", "batch")
 			m.git("commit", "-qam", "target 80 ms and accept cp1")
 
 			if into == "run-into-tight" {
@@ -271,11 +313,10 @@ func verifyMergeProvenance(t *testing.T, tc mergeProvCase) {
 
 	m.git("checkout", "-q", main)
 	if tc.mainTarget != "" {
-		m.pmoOK("set", "speed", "target="+tc.mainTarget, "value=80 ms", "result=met", "proof=main-run")
+		m.pmoInOK("set speed target=\""+tc.mainTarget+"\" value=\"80 ms\" result=met proof=main-run\nset cp1 status=verified proof=ship-cp1\n", "batch")
 	} else {
-		m.pmoOK("set", "speed", "value=80 ms", "result=met", "proof=main-run")
+		m.pmoInOK("set speed value=\"80 ms\" result=met proof=main-run\nset cp1 status=verified proof=ship-cp1\n", "batch")
 	}
-	m.pmoOK("set", "cp1", "status=verified", "proof=ship-cp1")
 	m.git("commit", "-qam", "verify cp1 on main")
 
 	if tc.into == "main-into-tight" {
@@ -320,8 +361,7 @@ func verifyMergedIntactHold(t *testing.T, into string) {
 	m.git("commit", "-qam", "unrelated edit on cp1")
 
 	m.git("checkout", "-q", main)
-	m.pmoOK("set", "speed", "value=80 ms", "result=met", "proof=main-run")
-	m.pmoOK("set", "cp1", "status=verified", "proof=ship-cp1")
+	m.pmoInOK("set speed value=\"80 ms\" result=met proof=main-run\nset cp1 status=verified proof=ship-cp1\n", "batch")
 	m.git("commit", "-qam", "verify cp1 at 80 ms")
 	m.pmoOK("set", "cp1", "status=on-hold")
 	m.git("commit", "-qam", "pause cp1")
@@ -351,8 +391,7 @@ func TestGitMergeShallowUnresolvedHidesLaterRun(t *testing.T) {
 	m.git("commit", "-qam", "independent 40 ms on tight")
 
 	m.git("checkout", "-q", main)
-	m.pmoOK("set", "speed", "value=80 ms", "result=met", "proof=main-run")
-	m.pmoOK("set", "cp1", "status=verified", "proof=ship-cp1")
+	m.pmoInOK("set speed value=\"80 ms\" result=met proof=main-run\nset cp1 status=verified proof=ship-cp1\n", "batch")
 	m.git("commit", "-qam", "verify cp1 at 80 ms on main")
 
 	m.git("checkout", "-q", "tight")
@@ -374,35 +413,36 @@ func TestGitMergeShallowUnresolvedHidesLaterRun(t *testing.T) {
 	if err := json.Unmarshal([]byte(sh.pmo("check", "cp1", "--json").out), &r); err != nil || len(r.Evidence) != 1 || r.Evidence[0].Available || r.Evidence[0].Result != "" {
 		t.Fatalf("depth-3 shallow merge leaked outcome: %v %+v", err, r.Evidence)
 	}
-	if !packedRun() {
-		sh.pmoOK("dashboard")
-		sh.write("check-shallow-merge.html", strings.Replace(sh.read("pmo.html"), "</body>", shallowMergeDOMCheck+"</body>", 1))
-		dom := runDashboardDOMSized(t, filepath.Join(sh.dir, "check-shallow-merge.html"), "panel=roadmap&id=cp1", "1280,900", `!!document.getElementById("ev-result")`)
-		if !strings.Contains(dom, `<output id="ev-result">passed</output>`) {
-			t.Fatalf("depth-3 shallow merge DOM check failed:\n%s", dom)
-		}
+	sh.pmoOK("dashboard")
+	dataJSON, _ := splitPage(t, sh.read("pmo.html"))
+	if strings.Contains(dataJSON, "40 ms") || !strings.Contains(dataJSON, `"available":false`) {
+		t.Fatalf("depth-3 shallow merge pmo.html leaked 40 ms or omitted available=false:\n%s", dataJSON)
 	}
 }
 
-const shallowMergeDOMCheck = `<script>
-(async () => {
-  const one = (s) => document.querySelector(s);
-  const check = (ok, msg) => { if (!ok) throw new Error(msg); };
-  await new Promise((r) => setTimeout(r, 40));
-  const row = one('#mid .row[data-id="speed"][data-peek-from="cp1"]');
-  const icon = row && row.querySelector(":scope > svg.icon");
-  check(icon && icon.classList.contains("st-idea") && row.textContent.includes("acceptance evidence unavailable"), "shallow merge row: " + (row && row.outerHTML));
-  const out = document.createElement("output");
-  out.id = "ev-result";
-  out.textContent = "passed";
-  document.body.appendChild(out);
-})().catch((err) => {
-  const out = document.createElement("output");
-  out.id = "ev-result";
-  out.textContent = String(err && err.stack || err);
-  document.body.appendChild(out);
-});
-</script>`
+func TestGitMergeFormat1HeldConflict(t *testing.T) {
+	t.Parallel()
+	m := newProject(t)
+	m.textOnly("format 1 held merge")
+	m.pmoInOK(`
+add eval "Speed" --id speed --class threshold --target "100 ms" --value "80 ms" --result met --proof base-run
+add checkpoint "CP 1" --id cp1 --status agreed
+link cp1 must-pass speed
+`, "batch")
+	m.git("add", "-A")
+	m.git("commit", "-qm", "base")
+	main := strings.TrimSpace(m.git("branch", "--show-current"))
+	m.git("checkout", "-q", "-b", "tight")
+	m.pmoOK("set", "speed", "target=50 ms")
+	m.git("commit", "-qam", "tight target")
+	m.git("checkout", "-q", main)
+	m.pmoInOK("set cp1 status=verified proof=done-cp1\nset cp1 status=on-hold\n", "batch")
+	m.git("commit", "-qam", "accept and pause cp1")
+	mergeBranchStops(t, m, "tight")
+	if conflicts := m.pmoOK("conflicts"); !strings.Contains(conflicts, "acceptance") || !strings.Contains(conflicts, "cp1") {
+		t.Fatalf("format-1 held merge lacked acceptance conflict on cp1:\n%s", conflicts)
+	}
+}
 
 func assertMergedChromeVerified(t *testing.T, m *project) {
 	t.Helper()

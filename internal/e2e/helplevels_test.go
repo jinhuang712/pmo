@@ -40,6 +40,7 @@ func helpWords(t *testing.T, p *project) (commands, words []string) {
 // with the flag anywhere on the line, also where a flag waits for its value; each word of a project that is no
 // command, a term, a status or a link type, as pmo help <word> prints it; and help itself.
 func TestEveryLevelAnswersHelp(t *testing.T) {
+	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
 	p := newProject(t)
 	commands, words := helpWords(t, p)
@@ -84,6 +85,7 @@ func TestEveryLevelAnswersHelp(t *testing.T) {
 // Help is answered before any word of the line is read, so no word takes it as its value and nothing is changed: a
 // field of set followed by --help gives the help of set and leaves the store as it was.
 func TestHelpChangesNothingWhereAWordWaitsForAValue(t *testing.T) {
+	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
 	p := newProject(t)
 	p.pmoOK("add", "feature", "F", "--id", "ff")
@@ -114,6 +116,7 @@ func TestHelpChangesNothingWhereAWordWaitsForAValue(t *testing.T) {
 // A word that is no command is refused, and a term among them with the way to ask for it; a line of a batch that
 // asks for help is refused with the command that gives it.
 func TestAWordThatAsksNoHelpSaysWhereHelpIs(t *testing.T) {
+	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
 	p := newProject(t)
 	if r := p.pmo("feature"); r.code != 2 || !strings.Contains(r.err, "feature is a term of the project, and `pmo feature --help` says what it means") {

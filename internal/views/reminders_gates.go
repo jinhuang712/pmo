@@ -47,20 +47,29 @@ func (r *road) classifyEvalLink(row index.Row, dst string, was past, ev *evidenc
 }
 
 func (r *road) evalGateFromHistory(row, target index.Row, linkRes string, ev *evidenceCache) (evalGateStatus, bool) {
-	if ev == nil || ev.src.Times == nil {
+	if ev == nil || (ev.src.Times == nil && ev.src.InGit == nil) {
 		return evalGateOK, false
 	}
 	e := ev.evalEvidenceFor(row, linkRes, target)
 	if e.Context == "late-link" {
 		return evalGateOK, true
 	}
-	if e.Available && linkRes != "" {
+	if e.Available && (linkRes != "" || (e.Accepted != nil && e.Accepted.Target == e.Now.Target)) {
 		return r.snapshotEvalStatus(e.Result, target), true
 	}
-	if acc, hasGit := ev.acceptanceMove(row.ID); hasGit && (acc == nil || acc.Unresolved) {
+	if r.withholdEvalGateReminder(ev, row.ID, linkRes) {
 		return evalGateOK, true
 	}
 	return evalGateOK, false
+}
+
+func (r *road) withholdEvalGateReminder(ev *evidenceCache, id, linkRes string) bool {
+	acc, hasGit := ev.acceptanceMove(id)
+	missedLink := linkRes != "" && !r.p.Passes(linkRes)
+	if !hasGit {
+		return ev.inGit() && missedLink
+	}
+	return acc == nil || acc.Unresolved || (acc.Commit == "" && missedLink)
 }
 
 func (r *road) snapshotEvalStatus(linkRes string, target index.Row) evalGateStatus {

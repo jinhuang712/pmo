@@ -553,8 +553,8 @@ func TestShallowCutWithholdsUnverifiedAcceptanceOutcome(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(gotLate[0].Evidence) != 1 || gotLate[0].Evidence[0].Context != "late-link" {
-		t.Errorf("shallow unlinked evidence = %+v, want context=late-link", gotLate[0].Evidence)
+	if len(gotLate[0].Evidence) != 1 || gotLate[0].Evidence[0].Available || gotLate[0].Evidence[0].Context != "" || gotLate[0].Evidence[0].Result != "" {
+		t.Errorf("shallow unlinked evidence = %+v, want unavailable without late-link guess", gotLate[0].Evidence)
 	}
 }
 
@@ -664,4 +664,45 @@ func TestCommittedAcceptanceIgnoresEditedLinkReminder(t *testing.T) {
 	if got := r.classifyEvalLink(r.byID["cp"], "lat", past{}, ev); got != evalGateOK {
 		t.Errorf("live link edit on committed pass = %v, want evalGateOK", got)
 	}
+
+	curCleared := cur.Copy()
+	curCleared.Items["cp"].SetLinkValue(store.Link{Type: "must-pass", Target: "lat"}, store.ResultKey, "")
+	rCleared, evCleared := roadAndCache(t, curCleared, map[string]*history.Times{"cp": {Moves: []history.Move{{Status: "verified", At: 100, Commit: "c1", Step: 1}}}}, map[string]*store.Model{"c1": c1})
+	if got := rCleared.classifyEvalLink(rCleared.byID["cp"], "lat", past{}, evCleared); got != evalGateOK {
+		t.Errorf("cleared live link on committed pass (same target) = %v, want evalGateOK", got)
+	}
+
+	curTight := curCleared.Copy()
+	curTight.Items["lat"].Target = "< 50 ms"
+	curTight.Items["lat"].Result = ""
+	rTight, evTight := roadAndCache(t, curTight, map[string]*history.Times{"cp": {Moves: []history.Move{{Status: "verified", At: 100, Commit: "c1", Step: 1}}}}, map[string]*store.Model{"c1": c1})
+	if got := rTight.classifyEvalLink(rTight.byID["cp"], "lat", past{}, evTight); got != evalGateUnmetAtClosure {
+		t.Errorf("cleared link on criterion change = %v, want evalGateUnmetAtClosure", got)
+	}
+
+	curSameSec := c1.Copy()
+	curSameSec.Items["cp"].SetLinkValue(store.Link{Type: "must-pass", Target: "lat"}, store.ResultKey, "")
+	curSameSec.Items["lat"].Value, curSameSec.Items["lat"].Result = "140 ms", "missed"
+	rSameSec, evSameSec := roadAndCache(t, curSameSec, map[string]*history.Times{"cp": {Moves: []history.Move{{Status: "verified", At: 100, Commit: "c1", Step: 1}}}}, map[string]*store.Model{"c1": c1})
+	if got := rSameSec.classifyEvalLink(rSameSec.byID["cp"], "lat", past{}, evSameSec); got != evalGateRegressed {
+		t.Errorf("v1 same-second regression = %v, want evalGateRegressed", got)
+	}
+
+	curUncomm := cur.Copy()
+	rUncomm, evUncomm := roadAndCache(t, curUncomm, map[string]*history.Times{"cp": {Moves: []history.Move{{Status: "verified", At: 100, Step: 1}}}}, nil)
+	if got := rUncomm.classifyEvalLink(rUncomm.byID["cp"], "lat", past{}, evUncomm); got != evalGateOK {
+		t.Errorf("uncommitted live link edit = %v, want evalGateOK", got)
+	}
+}
+
+func roadAndCache(t *testing.T, m *store.Model, times map[string]*history.Times, stores map[string]*store.Model) (*road, *evidenceCache) {
+	t.Helper()
+	x := buildIndex(t, m)
+	rows, _ := x.List(index.Filter{})
+	links, _ := x.Links()
+	r := newRoad(preset.V1, rows, links)
+	return r, newEvidenceCache(x, preset.V1, r, HistorySource{
+		Times:  func() map[string]*history.Times { return times },
+		Stores: func(_ []string) map[string]*store.Model { return stores },
+	})
 }

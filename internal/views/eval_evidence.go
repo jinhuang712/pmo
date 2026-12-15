@@ -3,46 +3,10 @@ package views
 import (
 	"slices"
 
-	"github.com/jinhuang712/pmo/internal/history"
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/store"
 )
-
-func proofBeforeHold(t *history.Times, j int) string {
-	proof := t.Moves[j].Proof
-	for _, pm := range t.ProofMoves {
-		if moveAfter(pm, t.Moves[j]) && moveAfter(t.Moves[j+1], pm) {
-			proof = pm.Proof
-		}
-	}
-	return proof
-}
-
-func holdProofUnchanged(t *history.Times, j, idx int) bool {
-	want := proofBeforeHold(t, j)
-	if t.Moves[idx].Proof != want {
-		return false
-	}
-	for k := j + 1; k < idx; k++ {
-		if t.Moves[k].Proof != want {
-			return false
-		}
-	}
-	for _, pm := range t.ProofMoves {
-		if moveAfter(pm, t.Moves[j+1]) && moveAfter(t.Moves[idx], pm) && pm.Proof != want {
-			return false
-		}
-	}
-	return true
-}
-
-func moveAfter(a, b history.Move) bool {
-	if a.Step > 0 || b.Step > 0 {
-		return a.Step > b.Step
-	}
-	return a.At > b.At
-}
 
 func (c *evidenceCache) evalEvidenceFor(src index.Row, linkRes string, eval index.Row) EvalEvidence {
 	now := snapOfRow(c.p, eval)
@@ -52,11 +16,16 @@ func (c *evidenceCache) evalEvidenceFor(src index.Row, linkRes string, eval inde
 	}
 	acc, hasGit := c.acceptanceMove(src.ID)
 	if !hasGit {
+		if c.inGit() {
+			ev.Result = ""
+			return ev
+		}
 		return c.noGitEvidence(ev, linkRes, now)
 	}
 	commit := moveCommit(acc)
 	if commit == "" {
-		return c.unavailableGitEvidence(ev, src.ID, acc, linkRes, now)
+		ev.Result = ""
+		return ev
 	}
 	return c.historicalEvidence(ev, src.ID, linkRes, commit, now)
 }
@@ -68,34 +37,6 @@ func (c *evidenceCache) noGitEvidence(ev EvalEvidence, linkRes string, now evalS
 		ev.Result = ""
 	}
 	ev.Changed = linkRes != "" && c.p.Passes(linkRes) != now.sat
-	return ev
-}
-
-func (c *evidenceCache) boundaryCommit(srcID string, acc *history.Move) string {
-	if acc == nil {
-		if t := c.ensureTimes()[srcID]; t != nil {
-			return t.CutCommit
-		}
-		return ""
-	}
-	if acc.Unresolved {
-		return acc.Commit
-	}
-	return ""
-}
-
-func (c *evidenceCache) unavailableGitEvidence(ev EvalEvidence, srcID string, acc *history.Move, linkRes string, now evalSnap) EvalEvidence {
-	if boundary := c.boundaryCommit(srcID, acc); boundary != "" {
-		mCut := c.storeAt(boundary)
-		if srcCut := c.findInModel(mCut, srcID); mCut != nil && srcCut != nil {
-			evalCut := c.findInModel(mCut, ev.ID)
-			if evalCut == nil || !hasLinkInModel(srcCut, c.p.PassLink, evalCut.ID) {
-				ev.Context = "late-link"
-				return c.unresolvedEvidence(ev, linkRes, now)
-			}
-		}
-	}
-	ev.Result = ""
 	return ev
 }
 

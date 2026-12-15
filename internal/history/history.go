@@ -20,14 +20,15 @@ import (
 
 // Move is the moment at which an item came to a status.
 type Move struct {
-	Status     string
-	From       string `json:",omitempty"` // stage left when moving to a side status
-	At         int64
-	Commit     string `json:",omitempty"` // the full name of the commit, or "" for the working tree
-	Origin     string `json:",omitempty"` // originating side-branch commit for merged moves, if any
-	Proof      string `json:",omitempty"` // proof recorded at that status change, if any
-	Step       int    `json:",omitempty"` // monotonic walk step across git commits and working tree
-	Unresolved bool   `json:",omitempty"` // merge origin or prior store history unavailable across a gap
+	Status        string
+	From          string `json:",omitempty"` // stage left when moving to a side status
+	At            int64
+	Commit        string `json:",omitempty"` // the full name of the commit, or "" for the working tree
+	Origin        string `json:",omitempty"` // originating side-branch commit for merged moves, if any
+	Proof         string `json:",omitempty"` // proof recorded at that status change, if any
+	Step          int    `json:",omitempty"` // monotonic walk step across git commits and working tree
+	Unresolved    bool   `json:",omitempty"` // merge origin or prior store history unavailable across a gap
+	ClearedResult bool   `json:",omitempty"` // committed transition cleared an existing must-pass link result
 }
 
 // Times are the moments of one item, in seconds since 1970. Added is 0 when the item is older than what was read.
@@ -112,9 +113,12 @@ func (mw *mainWalker) step(v version, data []byte) {
 	sha, _, _ := strings.Cut(v.blob, ":")
 	moved := mw.w.step(m, v.at, sha)
 	mw.w.sums = sums
-	if mw.gap || !mw.whole {
+	switch {
+	case mw.gap:
+		markAllUnresolved(mw.w, m)
+	case !mw.whole:
 		markUnresolved(mw.w, moved)
-	} else if len(v.parents) > 1 && len(moved) > 0 {
+	case len(v.parents) > 1 && len(moved) > 0:
 		mw.p.resolveMergeMoves(mw.w, v, moved, 0)
 	}
 	mw.gap = false
@@ -298,17 +302,29 @@ func (w *walk) step(m *store.Model, at int64, commit string) []string {
 		case !SameItem(old, it):
 			t.Changed = at
 		}
+		cleared := hasClearedLinkResult(old, it)
 		switch {
 		case it.Status != "" && it.Status != old.Status:
-			t.Moves = append(t.Moves, Move{Status: it.Status, From: it.From, At: at, Commit: commit, Proof: it.Proof, Step: w.steps})
+			t.Moves = append(t.Moves, Move{Status: it.Status, From: it.From, At: at, Commit: commit, Proof: it.Proof, Step: w.steps, ClearedResult: cleared})
 			moved = append(moved, id)
-		case it.Status != "" && it.Proof != old.Proof:
-			t.ProofMoves = append(t.ProofMoves, Move{Status: it.Status, From: it.From, At: at, Commit: commit, Proof: it.Proof, Step: w.steps})
+		case it.Status != "" && (it.Proof != old.Proof || cleared):
+			t.ProofMoves = append(t.ProofMoves, Move{Status: it.Status, From: it.From, At: at, Commit: commit, Proof: it.Proof, Step: w.steps, ClearedResult: cleared})
 		}
 		next[id] = t
 	}
 	w.times, w.last, w.first = next, m, false
 	return moved
+}
+
+func hasClearedLinkResult(old, cur *store.Item) bool {
+	for link, kvs := range old.LinkValues {
+		for _, kv := range kvs {
+			if kv.Key == store.ResultKey && kv.Value != "" && cur.LinkValue(link, store.ResultKey) == "" {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // before finds an item in the version before, also under an ID that it had then.

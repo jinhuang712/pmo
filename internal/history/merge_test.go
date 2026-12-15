@@ -158,3 +158,78 @@ func TestShallowMergeWithoutOriginMarksMoveUnresolved(t *testing.T) {
 		t.Fatalf("depth-3 merge moves = %+v, want 1 Unresolved merge move", moves)
 	}
 }
+
+func TestFromBaseHoldDoesNotBorrowPostSplitVerificationOnFirstParent(t *testing.T) {
+	r := newMergeTestRepo(t)
+	v1 := r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: ship-80\n")
+	r.run(exec.CommandContext(t.Context(), "git", "checkout", "-q", "-b", "side"))
+	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: on-hold\n\nfrom: verified\n\nproof: ship-80\n")
+	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: ship-80\n")
+
+	r.run(exec.CommandContext(t.Context(), "git", "checkout", "-q", "main"))
+	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: building\n")
+	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: ship-95\n")
+	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: building\n")
+	mergeCmd := exec.CommandContext(t.Context(), "git", "merge", "--no-commit", "side")
+	mergeCmd.Dir = r.dir
+	_ = mergeCmd.Run()
+	curBody := "pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: ship-80\n"
+	mergeCommit := r.commit(curBody)
+
+	cur, err := store.Parse([]byte(curBody))
+	if err != nil {
+		t.Fatal(err)
+	}
+	moves := Read(r.readGit, r.path, cur, time.Unix(1000, 0))["ship"].Moves
+	last := moves[len(moves)-1]
+	if last.Commit != mergeCommit || last.Origin != v1 {
+		t.Fatalf("merged from-base hold Origin = %+v, want Commit=%s Origin=%s (v1)", last, mergeCommit, v1)
+	}
+}
+
+func TestMissingIntermediateReopenBlobMarksPreGapVerifiedUnresolved(t *testing.T) {
+	r := newMergeTestRepo(t)
+	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: ship-80\n")
+	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: building\n")
+	blobSHA := r.run(exec.CommandContext(t.Context(), "git", "rev-parse", "HEAD:project.pmo"))
+	curBody := "pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: ship-95\n"
+	r.commit(curBody)
+
+	objPath := filepath.Join(r.dir, ".git", "objects", blobSHA[:2], blobSHA[2:])
+	if err := os.Chmod(objPath, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(objPath); err != nil {
+		t.Fatal(err)
+	}
+	cur, err := store.Parse([]byte(curBody))
+	if err != nil {
+		t.Fatal(err)
+	}
+	moves := Read(r.readGit, r.path, cur, time.Unix(1000, 0))["ship"].Moves
+	if len(moves) == 0 || !moves[len(moves)-1].Unresolved {
+		t.Fatalf("missing intermediate reopen blob moves = %+v, want Unresolved=true", moves)
+	}
+}
+
+func TestUnbornGitRepoReturnsNilHistoryAndInGitTrue(t *testing.T) {
+	r := newMergeTestRepo(t)
+	curBody := "pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: T1\n"
+	if err := os.WriteFile(r.path, []byte(curBody), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cur, err := store.Parse([]byte(curBody))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if times := Read(r.readGit, r.path, cur, time.Unix(1000, 0)); times != nil {
+		t.Fatalf("unborn git repo Read = %+v, want nil", times)
+	}
+	if !InGit(r.readGit) {
+		t.Fatal("InGit(unborn repo) = false, want true")
+	}
+	plain := &mergeTestRepo{t: t, dir: t.TempDir()}
+	if InGit(plain.readGit) {
+		t.Fatal("InGit(plain temp dir) = true, want false")
+	}
+}

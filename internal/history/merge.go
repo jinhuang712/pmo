@@ -15,8 +15,23 @@ type originPick struct {
 	fromBase bool
 }
 
+type sideResult struct {
+	sw      *walk
+	baseSHA string
+	base    *store.Model
+	ok      bool
+}
+
 func markUnresolved(w *walk, ids []string) {
 	for _, id := range ids {
+		if t := w.times[id]; t != nil && len(t.Moves) > 0 {
+			t.Moves[len(t.Moves)-1].Unresolved = true
+		}
+	}
+}
+
+func markAllUnresolved(w *walk, m *store.Model) {
+	for id := range m.Items {
 		if t := w.times[id]; t != nil && len(t.Moves) > 0 {
 			t.Moves[len(t.Moves)-1].Unresolved = true
 		}
@@ -63,43 +78,43 @@ func (p place) walkSideParents(w *walk, v version, unresolved map[string]bool, d
 }
 
 func (p place) applySideBranch(w *walk, p1, sp string, unresolved map[string]bool, depth int) bool {
-	sw, baseModel, ok := p.walkSideBranch(p1, sp, depth)
-	if !ok {
+	res := p.walkSideBranch(p1, sp, depth)
+	if !res.ok {
 		return false
 	}
-	if sw == nil {
+	if res.sw == nil {
 		return true
 	}
 	for id := range unresolved {
-		if resolveOneMergedItem(w, sw, baseModel, id) {
+		if p.resolveOneMergedItem(w, res, id) {
 			delete(unresolved, id)
 		}
 	}
 	return true
 }
 
-func resolveOneMergedItem(w, sw *walk, baseModel *store.Model, id string) bool {
+func (p place) resolveOneMergedItem(w *walk, res sideResult, id string) bool {
 	t := w.times[id]
 	if t == nil || len(t.Moves) == 0 {
 		return true
 	}
 	last := t.Moves[len(t.Moves)-1]
-	spItem := findSideItem(sw.last, w.last.Items[id])
+	spItem := findSideItem(res.sw.last, w.last.Items[id])
 	if spItem == nil || spItem.Status != last.Status {
 		return false
 	}
-	pick := originMove(sw.times[spItem.ID], last.Status)
+	pick := originMove(res.sw.times[spItem.ID], last.Status)
 	if pick.move == nil {
 		return false
 	}
-	applyOriginMove(t, pick, findSideItem(baseModel, w.last.Items[id]))
+	p.applyOriginMove(t, pick, findSideItem(res.base, w.last.Items[id]), res.baseSHA)
 	return true
 }
 
-func applyOriginMove(t *Times, pick originPick, baseItem *store.Item) {
+func (p place) applyOriginMove(t *Times, pick originPick, baseItem *store.Item, baseSHA string) {
 	dst := &t.Moves[len(t.Moves)-1]
 	if pick.fromBase && canReuseBaseOrigin(baseItem, pick.move) {
-		setOriginFromPrior(t, dst, pick.move.Status)
+		p.setOriginFromPrior(t, dst, pick.move.Status, baseSHA)
 		return
 	}
 	if pick.move.Unresolved {
@@ -110,19 +125,24 @@ func applyOriginMove(t *Times, pick originPick, baseItem *store.Item) {
 }
 
 func canReuseBaseOrigin(baseItem *store.Item, orig *Move) bool {
-	return baseItem != nil && baseItem.Status == orig.Status && orig.Proof == baseItem.Proof && !orig.Unresolved
+	return baseItem != nil && baseItem.Status == orig.Status && orig.Proof == baseItem.Proof && !orig.Unresolved && !orig.ClearedResult
 }
 
-func setOriginFromPrior(t *Times, dst *Move, status string) {
+func (p place) setOriginFromPrior(t *Times, dst *Move, status, baseSHA string) {
 	for i := len(t.Moves) - 2; i >= 0; i-- {
-		if t.Moves[i].Status == status {
-			if t.Moves[i].Unresolved {
-				dst.Unresolved = true
-			} else {
-				dst.Origin = cmp.Or(t.Moves[i].Origin, t.Moves[i].Commit)
-			}
-			return
+		m := t.Moves[i]
+		if m.Status != status || m.Commit == "" || baseSHA == "" {
+			continue
 		}
+		if p.git("merge-base", "--is-ancestor", m.Commit, baseSHA).Run() != nil {
+			continue
+		}
+		if m.Unresolved {
+			dst.Unresolved = true
+		} else {
+			dst.Origin = cmp.Or(m.Origin, m.Commit)
+		}
+		return
 	}
 	dst.Unresolved = true
 }
@@ -147,24 +167,24 @@ func (s *sideWalker) step(sv version, data []byte) {
 	smoved := s.sw.step(m, sv.at, sha)
 	s.sw.sums = sums
 	if s.gap {
-		markUnresolved(s.sw, smoved)
+		markAllUnresolved(s.sw, m)
 	} else if len(sv.parents) > 1 && len(smoved) > 0 {
 		s.p.resolveMergeMoves(s.sw, sv, smoved, s.depth+1)
 	}
 	s.gap = false
 }
 
-func (p place) walkSideBranch(p1, sp string, depth int) (*walk, *store.Model, bool) {
+func (p place) walkSideBranch(p1, sp string, depth int) sideResult {
 	versions, whole, err := p.list(p1 + ".." + sp)
 	if err != nil || !whole {
-		return nil, nil, false
+		return sideResult{}
 	}
 	if len(versions) == 0 {
-		return nil, nil, true
+		return sideResult{ok: true}
 	}
-	baseModel, baseSums, ok := p.mergeBaseModel(p1, sp)
+	baseSHA, baseModel, baseSums, ok := p.mergeBaseModel(p1, sp)
 	if !ok {
-		return nil, nil, false
+		return sideResult{}
 	}
 	sw := &walk{times: make(map[string]*Times, len(baseModel.Items)), last: baseModel, sums: baseSums}
 	for id := range baseModel.Items {
@@ -172,27 +192,27 @@ func (p place) walkSideBranch(p1, sp string, depth int) (*walk, *store.Model, bo
 	}
 	walker := sideWalker{p: p, sw: sw, depth: depth}
 	err = readAll(p.git, versions, walker.step)
-	return sw, baseModel, err == nil && !walker.gap
+	return sideResult{sw: sw, baseSHA: baseSHA, base: baseModel, ok: err == nil && !walker.gap}
 }
 
-func (p place) mergeBaseModel(p1, sp string) (*store.Model, sums, bool) {
+func (p place) mergeBaseModel(p1, sp string) (string, *store.Model, sums, bool) {
 	out, err := p.git("merge-base", p1, sp).Output()
 	if err != nil {
-		return nil, nil, false
+		return "", nil, nil, false
 	}
 	baseSHA := strings.TrimSpace(string(out))
 	if baseSHA == "" || p.git("cat-file", "-e", baseSHA+"^{commit}").Run() != nil {
-		return nil, nil, false
+		return "", nil, nil, false
 	}
 	m, s, err := p.version(baseSHA + ":" + p.store)
 	if err != nil {
 		out, lsErr := p.git("ls-tree", "--name-only", baseSHA, "--", ":(top,literal)"+p.store).Output()
 		if lsErr != nil || strings.TrimSpace(string(out)) != "" {
-			return nil, nil, false
+			return "", nil, nil, false
 		}
-		return store.New(), nil, true
+		return baseSHA, store.New(), nil, true
 	}
-	return m, s, true
+	return baseSHA, m, s, true
 }
 
 func findSideItem(side *store.Model, cur *store.Item) *store.Item {
@@ -236,7 +256,7 @@ func rewindSideHolds(st *Times, idx int, status string) originPick {
 		for j >= 0 && st.Moves[j].From == status {
 			j--
 		}
-		if j < idx-1 && j >= 0 && st.Moves[j].Status == status && sideHoldProofUnchanged(st, j, idx) {
+		if j < idx-1 && j >= 0 && st.Moves[j].Status == status && HoldProofUnchanged(st, j, idx) {
 			idx = j
 			continue
 		}
@@ -248,52 +268,18 @@ func rewindSideHolds(st *Times, idx int, status string) originPick {
 	return originPick{move: &st.Moves[idx]}
 }
 
-func sideProofBeforeHold(st *Times, j int) string {
-	proof := st.Moves[j].Proof
-	for _, pm := range st.ProofMoves {
-		if sideMoveAfter(pm, st.Moves[j]) && sideMoveAfter(st.Moves[j+1], pm) {
-			proof = pm.Proof
-		}
-	}
-	return proof
-}
-
-func sideHoldProofUnchanged(st *Times, j, idx int) bool {
-	want := sideProofBeforeHold(st, j)
-	if st.Moves[idx].Proof != want || st.Moves[idx].Unresolved {
-		return false
-	}
-	for k := j + 1; k < idx; k++ {
-		if st.Moves[k].Proof != want || st.Moves[k].Unresolved {
-			return false
-		}
-	}
-	for _, pm := range st.ProofMoves {
-		if sideMoveAfter(pm, st.Moves[j+1]) && sideMoveAfter(st.Moves[idx], pm) && pm.Proof != want {
-			return false
-		}
-	}
-	return true
-}
-
 func sideBaseSliceProofUnchanged(st *Times, idx int) bool {
 	want := st.Moves[idx].Proof
 	for k := range idx {
-		if st.Moves[k].Proof != want || st.Moves[k].Unresolved {
+		m := st.Moves[k]
+		if m.Proof != want || m.Unresolved || m.ClearedResult {
 			return false
 		}
 	}
 	for _, pm := range st.ProofMoves {
-		if sideMoveAfter(st.Moves[idx], pm) && pm.Proof != want {
+		if moveAfter(st.Moves[idx], pm) && (pm.Proof != want || pm.ClearedResult) {
 			return false
 		}
 	}
 	return true
-}
-
-func sideMoveAfter(a, b Move) bool {
-	if a.Step > 0 || b.Step > 0 {
-		return a.Step > b.Step
-	}
-	return a.At > b.At
 }

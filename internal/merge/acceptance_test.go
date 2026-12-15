@@ -345,3 +345,32 @@ func runModelMerge(t *testing.T, b, o, th *store.Model, form string) (*store.Mod
 	slices.SortFunc(cs, func(a, b Conflict) int { return strings.Compare(a.ID+a.Field, b.ID+b.Field) })
 	return out, cs
 }
+
+func TestFormat1HeldAcceptanceConflictsWithChangedCriterion(t *testing.T) {
+	base := makeAcceptanceModel("text")
+	base.Version = 1
+	base.Items["ev"].Value, base.Items["ev"].Result, base.Items["ev"].Proof = "80 ms", passedResult, "base-run"
+
+	tight := base.Copy()
+	tight.Items["ev"].Target = "50 ms"
+
+	held := base.Copy()
+	held.Items["cp1"].Status = "on-hold"
+	held.Items["cp1"].From = verifiedStatus
+	held.Items["cp1"].Proof = "done-cp1"
+
+	for _, tc := range []struct {
+		name         string
+		ours, theirs *store.Model
+	}{
+		{"tight-into-held", held, tight},
+		{"held-into-tight", tight, held},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, cs := runModelMerge(t, base, tc.ours, tc.theirs, "text")
+			if len(cs) != 1 || cs[0].ID != "ev" || cs[0].Field != "acceptance" || !strings.Contains(cs[0].Note, "cp1") {
+				t.Fatalf("format-1 held acceptance conflicts = %+v, want acceptance naming cp1", cs)
+			}
+		})
+	}
+}

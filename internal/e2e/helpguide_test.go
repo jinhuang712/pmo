@@ -60,20 +60,28 @@ func TestTheHelpOfEveryCommandGuidesItsUse(t *testing.T) {
 		if strings.HasPrefix(cmd.Name, "merge-") {
 			continue
 		}
-		if cmd.Prints == "" || len(cmd.Examples) == 0 || len(cmd.See) == 0 || (cmd.Args != "" && cmd.Arguments == "") {
-			t.Errorf("%s: the help says no prints, examples, see or arguments: %+v", cmd.Name, cmd)
-			continue
+		t.Run(cmd.Name, func(t *testing.T) {
+			t.Parallel()
+			checkGuidedCommand(t, p, cmd)
+		})
+	}
+}
+
+func checkGuidedCommand(t *testing.T, p *project, cmd guidedCommand) {
+	t.Helper()
+	if cmd.Prints == "" || len(cmd.Examples) == 0 || len(cmd.See) == 0 || (cmd.Args != "" && cmd.Arguments == "") {
+		t.Errorf("%s: the help says no prints, examples, see or arguments: %+v", cmd.Name, cmd)
+		return
+	}
+	for _, ex := range cmd.Examples {
+		if !strings.HasPrefix(ex.Command, "pmo "+cmd.Name) || ex.Does == "" {
+			t.Errorf("%s: an example of another command, or one that says nothing: %+v", cmd.Name, ex)
 		}
-		for _, ex := range cmd.Examples {
-			if !strings.HasPrefix(ex.Command, "pmo "+cmd.Name) || ex.Does == "" {
-				t.Errorf("%s: an example of another command, or one that says nothing: %+v", cmd.Name, ex)
-			}
-			checkHelpLine(t, p, cmd.Name, ex.Command, ex.Stdin)
-		}
-		for _, see := range cmd.See {
-			if strings.HasPrefix(see, "pmo ") {
-				checkHelpLine(t, p, cmd.Name, see, "")
-			}
+		checkHelpLine(t, p, cmd.Name, ex.Command, ex.Stdin)
+	}
+	for _, see := range cmd.See {
+		if strings.HasPrefix(see, "pmo ") {
+			checkHelpLine(t, p, cmd.Name, see, "")
 		}
 	}
 }

@@ -48,7 +48,7 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 
 - Any coding agent that runs shell commands can use pmo: **Claude Code**, **Antigravity**, **Cursor**, **Codex**, **Gemini CLI** and others.
 - You talk in plain words, and the agent keeps `project.pmo`. You read the plan on the dashboard: the roadmap, the boards, the goals, the user stories and the screens. For a checkpoint, a milestone or a release, it draws what still stands before it and marks what can start now.
-- An agent's notes are for the next agent, and decisions are made in talk with you. An agent that takes up an item reads it first with `pmo show <id>`: the checkpoint it serves, the decisions and rules that bind it, with a replaced one marked as replaced, what it waits on, and its checks. Work counts as verified only when a named test or review proves it. Checks that must pass show as gaps until they pass (and stay separated from later regressions after acceptance), while halted work and failed checks show first.
+- An agent's notes are for the next agent, and decisions are made in talk with you. An agent that takes up an item reads it first with `pmo show <id>`: the checkpoint it serves, the decisions and rules that bind it, with a replaced one marked as replaced, what it waits on, and its checks. Work counts as verified only when a named test or review proves it. Checks that must pass show as gaps until they pass (and committed acceptance evidence stays separate from later changes), while halted work and failed checks show first.
 
 ![Item lifecycle and proof gate](assets/lifecycle.svg)
 

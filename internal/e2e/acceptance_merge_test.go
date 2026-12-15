@@ -117,9 +117,9 @@ func TestMeasureEvalTargetChangeClearsProofInSetAndMerge(t *testing.T) {
 	m.git("commit", "-qm", "add measure eval")
 
 	m.git("checkout", "-q", "-b", "tight-mem")
-	m.pmoOK("set", "mem", "target=under 40 MB")
+	m.pmoOK("set", "mem", "target=under 40 MB", "value=80 MB")
 	if r := m.pmo("check", "cp2"); r.code != 4 || !strings.Contains(r.out, "eval  mem") {
-		t.Fatalf("set target on measure eval should leave cp2 not ready: %+v", r)
+		t.Fatalf("set target+same value without proof on measure eval should leave cp2 not ready: %+v", r)
 	}
 	m.git("commit", "-qam", "tighten measure target")
 
@@ -131,6 +131,40 @@ func TestMeasureEvalTargetChangeClearsProofInSetAndMerge(t *testing.T) {
 	mergeBranchStops(t, m, "tight-mem")
 	if r := m.pmo("check", "cp2"); r.code != 4 || !strings.Contains(r.out, "eval  mem") {
 		t.Errorf("measure merge must leave cp2 not ready after clearing proof: %+v", r)
+	}
+}
+
+func TestGitMergeBothMeasuredKeepsCritAtomicAndNotReady(t *testing.T) {
+	t.Parallel()
+	for _, into := range []string{"crit-into-old", "old-into-crit"} {
+		t.Run(into, func(t *testing.T) {
+			t.Parallel()
+			m, main := newAcceptanceMergeFixture(t)
+			m.pmoOK("set", "speed", "value=120 ms", "result=missed", "proof=base-p")
+			m.git("commit", "-qam", "base missed 120")
+
+			m.git("checkout", "-q", "-b", "crit-new")
+			m.pmoOK("set", "speed", "target=50 ms", "value=70 ms", "result=missed", "proof=new-p")
+			m.git("commit", "-qam", "new target 50 ms still missed at 70 ms")
+
+			m.git("checkout", "-q", main)
+			m.pmoOK("set", "speed", "value=80 ms", "result=met", "proof=old-p")
+			m.pmoOK("set", "cp2", "status=verified", "proof=cp2-done")
+			m.git("commit", "-qam", "old target passed at 80 ms")
+
+			if into == "old-into-crit" {
+				m.git("checkout", "-q", "crit-new")
+				mergeBranchStops(t, m, main)
+			} else {
+				mergeBranchStops(t, m, "crit-new")
+			}
+			if show := m.pmoOK("show", "speed", "--select", "value,result,proof"); !strings.Contains(show, "70 ms") || !strings.Contains(show, "missed") || !strings.Contains(show, "new-p") {
+				t.Fatalf("crit side atomic observation corrupted:\n%s", show)
+			}
+			if r := m.pmo("check", "cp2"); r.code != 4 || !strings.Contains(r.out, "eval  speed") {
+				t.Errorf("cp2 must not stay ready after stale met cleared: %+v", r)
+			}
+		})
 	}
 }
 

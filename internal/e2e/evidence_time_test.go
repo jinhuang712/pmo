@@ -191,22 +191,50 @@ func TestHoldResumeShallowAndNonGitEvidence(t *testing.T) {
 	assertCheckGaps(t, p, "cp-hold", map[string]string{"ts-during-hold": "after-acceptance"})
 	verifyEvalCLI(t, p, evalExpect{"cp-hold", 4, "accepted: 50 ms (met) [proof p-base]", "now: 95 ms (met) [proof p-resumed]"})
 
-	// Shallow clone cuts before cp-hold was originally verified: must disclose unavailable history instead of fabricating.
-	shallow := &project{t: t, dir: t.TempDir()}
-	p.git("clone", "-q", "--depth=1", "file://"+p.dir, shallow.dir)
-	assertCheckGaps(t, shallow, "cp-hold", map[string]string{"ts-during-hold": "history-unavailable"})
-	verifyEvalCLI(t, shallow, evalExpect{"cp-hold", 4, "passed at acceptance, original value unavailable", "now: 95 ms (met) [target < 100 ms] [proof p-resumed]"})
+	// Shallow clones of depths 1..4 all cut before or at cp-hold's original verification -> history-unavailable.
+	for _, depth := range []string{"1", "2", "3", "4"} {
+		sh := &project{t: t, dir: t.TempDir()}
+		p.git("clone", "-q", "--depth="+depth, "file://"+p.dir, sh.dir)
+		assertCheckGaps(t, sh, "cp-hold", map[string]string{"ts-during-hold": "history-unavailable"})
+		verifyEvalCLI(t, sh, evalExpect{"cp-hold", 4, "passed at acceptance, original value unavailable", "now: 95 ms (met) [target < 100 ms] [proof p-resumed]"})
+	}
 
-	// Non-git project where both accepted and current runs passed still discloses unavailable original value.
+	// Deepening from depth=1 -> depth=3 (and unshallow) must invalidate pmo-times.json cache cleanly.
+	p2 := setupHoldResumeRepo(t)
+	deepened := &project{t: t, dir: t.TempDir()}
+	p2.git("clone", "-q", "--depth=1", "file://"+p2.dir, deepened.dir)
+	assertCheckGaps(t, deepened, "cp-hold", map[string]string{"ts-during-hold": "history-unavailable"})
+	deepened.git("fetch", "-q", "--depth=3")
+	assertCheckGaps(t, deepened, "cp-hold", map[string]string{"ts-during-hold": "history-unavailable"})
+	deepened.git("fetch", "-q", "--unshallow")
+	assertCheckGaps(t, deepened, "cp-hold", map[string]string{"ts-during-hold": "after-acceptance"})
+	// Verify ShallowCut invalidation while remaining shallow on a newer commit above the deepened cut:
+	p2.pmoOK("add", "checkpoint", "Newer", "--id", "cp-new", "--status", "building")
+	p2.commitAt(day(6))
+	p2.pmoOK("set", "cp-new", "status=verified", "proof=TestNew")
+	p2.commitAt(day(7))
+	p2.pmoOK("add", "taskset", "After new", "--id", "ts-after-new", "--on", "checkpoint")
+	p2.commitAt(day(8))
+	d2 := &project{t: t, dir: t.TempDir()}
+	p2.git("clone", "-q", "--depth=1", "file://"+p2.dir, d2.dir)
+	assertCheckGaps(t, d2, "cp-new", map[string]string{"ts-after-new": "history-unavailable"})
+	d2.git("fetch", "-q", "--depth=3") // includes day(6) building -> day(7) verified above cut day(6)
+	assertCheckGaps(t, d2, "cp-new", map[string]string{"ts-after-new": "after-acceptance"})
+
+	// Non-git project: verified discloses unavailable original value, while open item says "saved as passed".
 	nonGit := newProject(t)
 	nonGit.pmoOK("upgrade")
 	nonGit.pmoInOK(`
 add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "50 ms" --result met --proof p1
 add checkpoint "Ship" --id cp --status verified --proof TestShip
+add checkpoint "Open" --id cp-open --status building
 link cp must-pass ev result=met
+link cp-open must-pass ev result=met
 set ev value="95 ms" result=met proof=p2
 `, "batch")
 	verifyEvalCLI(t, nonGit, evalExpect{"cp", 0, "passed at acceptance, original value unavailable", "now: 95 ms (met) [target < 100 ms] [proof p2]"})
+	nonGit.pmoOK("set", "ev", "value=140 ms", "result=missed", "proof=p3")
+	verifyEvalCLI(t, nonGit, evalExpect{"cp-open", 0, "saved as passed, original value unavailable", "now: 140 ms (missed) [target < 100 ms] [proof p3]"})
 	nonGit.pmoOK("dashboard")
 	if !strings.Contains(nonGit.read("pmo.html"), `"available":false`) {
 		t.Error("non-git pmo.html missing available=false disclosure")

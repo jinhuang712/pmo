@@ -23,12 +23,14 @@ type Move struct {
 	Status string
 	At     int64
 	Commit string `json:",omitempty"` // the full name of the commit, or "" for the working tree
+	Proof  string `json:",omitempty"` // proof recorded at that status change, if any
 }
 
 // Times are the moments of one item, in seconds since 1970. Added is 0 when the item is older than what was read.
 type Times struct {
-	Added, Changed int64
-	Moves          []Move
+	Added, Changed     int64
+	Moves              []Move
+	CutStatus, CutFrom string `json:",omitempty"` // status and From at a truncated/shallow cut boundary
 	// Initial says that the item stands in the first version of the store. Its Added, and the first of its Moves,
 	// are then the day the project came to pmo, or began, and not a moment of work on it.
 	Initial bool `json:",omitempty"`
@@ -246,7 +248,7 @@ func (w *walk) step(m *store.Model, at int64, commit string) {
 			t.Changed = at
 		}
 		if it.Status != "" && it.Status != old.Status {
-			t.Moves = append(t.Moves, Move{it.Status, at, commit})
+			t.Moves = append(t.Moves, Move{it.Status, at, commit, it.Proof})
 		}
 		next[id] = t
 	}
@@ -297,7 +299,10 @@ func withoutSteps(vals map[store.Link][]store.KV) map[store.Link][]store.KV {
 
 // forgetAdded drops what the first version says when older ones were left out: an item in it may be older than it.
 func (w *walk) forgetAdded() {
-	for _, t := range w.times {
+	for id, t := range w.times {
 		t.Added, t.Moves, t.Initial = 0, nil, false
+		if it := w.last.Items[id]; it != nil {
+			t.CutStatus, t.CutFrom = it.Status, it.From
+		}
 	}
 }

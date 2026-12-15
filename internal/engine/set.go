@@ -246,7 +246,7 @@ func followValue(it *store.Item, was store.Item, assigns []Field) {
 	if (it.Value != was.Value || it.Target != was.Target) && !fieldGiven(assigns, "result") {
 		it.Result = ""
 	}
-	clearedMeasure := it.Target != was.Target && it.Class == "measure" && !fieldGiven(assigns, "value")
+	clearedMeasure := it.Target != was.Target && it.Class == "measure"
 	if (it.Value != was.Value || clearedMeasure) && !fieldGiven(assigns, "proof") {
 		it.Proof = ""
 	}

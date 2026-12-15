@@ -133,6 +133,8 @@ var defaultChromeCatalog = []i18nEntry{
 	{"goal.objectives", "Objectives"},
 	{"goal.passed_unavailable", "passed at acceptance, original value unavailable"},
 	{"goal.proof_obs", "[proof {proof}]"},
+	{"goal.saved_missed_unavailable", "saved as missed, original value unavailable"},
+	{"goal.saved_passed_unavailable", "saved as passed, original value unavailable"},
 	{"goal.standing_cue", "standing"},
 	{"goal.standing_on", "on {kinds}"},
 	{"goal.target_obs", "[target {target}]"},

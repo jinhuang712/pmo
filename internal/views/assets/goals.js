@@ -134,6 +134,12 @@
       return t("goal.accepted_obs", "accepted: {obs}", { obs: formatObs(acc.accepted, acc.now) });
     }
     const res = acc.result || fallbackResult;
+    if (acc.context === "open") {
+      if (res === "missed") {
+        return t("goal.saved_missed_unavailable", "saved as missed, original value unavailable");
+      }
+      return t("goal.saved_passed_unavailable", "saved as passed, original value unavailable");
+    }
     if (res === "missed") {
       return t("goal.missed_unavailable", "missed at acceptance, original value unavailable");
     }

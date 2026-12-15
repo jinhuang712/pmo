@@ -15,38 +15,47 @@ import (
 const pastFile = "pmo-times.json"
 
 // pastForm is the form of pastFile. It goes up when the form or the way that times are read changes.
-const pastForm = 4
+const pastForm = 5
 
 // past is what the commits up to one say about the items.
 type past struct {
-	Form    int
-	Store   string // the store, by its path from the top of the repository
-	Commit  string // the commit that was checked out
-	Blob    string // the last version of the store up to it, by the name that git has for it
-	Shallow bool   `json:"shallow,omitempty"`
-	Times   map[string]*Times
+	Form       int
+	Store      string // the store, by its path from the top of the repository
+	Commit     string // the commit that was checked out
+	Blob       string // the last version of the store up to it, by the name that git has for it
+	Shallow    bool   `json:"shallow,omitempty"`
+	ShallowCut string `json:"shallow_cut,omitempty"`
+	Times      map[string]*Times
 }
 
 // place is where the history of a store is read.
 type place struct {
-	git     Git
-	store   string // the path of the store from the top of the repository
-	dir     string // the git folder of the working tree
-	shallow bool
-	head    string // the commit that is checked out
+	git        Git
+	store      string // the path of the store from the top of the repository
+	dir        string // the git folder of the working tree
+	shallow    bool
+	shallowCut string
+	head       string // the commit that is checked out
 }
 
 func find(git Git, file string) (place, error) {
-	out, err := git("rev-parse", "--show-prefix", "--absolute-git-dir", "--is-shallow-repository", "HEAD").Output()
+	out, err := git("rev-parse", "--show-prefix", "--absolute-git-dir", "--git-common-dir", "--is-shallow-repository", "HEAD").Output()
 	if err != nil {
 		return place{}, err
 	}
-	const revParseLines = 4
+	const revParseLines = 5
 	lines := strings.Split(string(out), "\n")
 	if len(lines) < revParseLines {
 		return place{}, errors.New("git rev-parse said too little")
 	}
-	return place{git: git, store: lines[0] + file, dir: lines[1], shallow: lines[2] == "true", head: lines[3]}, nil
+	shallow := lines[3] == "true"
+	cut := ""
+	if shallow {
+		if b, err := os.ReadFile(filepath.Join(lines[2], "shallow")); err == nil {
+			cut = strings.TrimSpace(string(b))
+		}
+	}
+	return place{git: git, store: lines[0] + file, dir: lines[1], shallow: shallow, shallowCut: cut, head: lines[4]}, nil
 }
 
 // remember gives the past that was kept, and the walk that goes on from it. It gives nothing when the branch no
@@ -57,7 +66,7 @@ func (p place) remember() (*past, *walk) {
 		return nil, nil
 	}
 	old := &past{}
-	if json.Unmarshal(data, old) != nil || old.Form != pastForm || old.Store != p.store || old.Shallow != p.shallow || !p.leadsOnFrom(old.Commit) {
+	if json.Unmarshal(data, old) != nil || old.Form != pastForm || old.Store != p.store || old.Shallow != p.shallow || old.ShallowCut != p.shallowCut || !p.leadsOnFrom(old.Commit) {
 		return nil, nil
 	}
 	last, sums, err := p.version(old.Blob)
@@ -89,7 +98,7 @@ func (p place) version(blob string) (*store.Model, sums, error) {
 
 // keep writes down what the walk knows. Nothing is lost when that fails: the next read is only slower.
 func (p place) keep(w *walk, blob string) {
-	data, err := json.Marshal(past{Form: pastForm, Store: p.store, Commit: p.head, Blob: blob, Shallow: p.shallow, Times: w.times})
+	data, err := json.Marshal(past{Form: pastForm, Store: p.store, Commit: p.head, Blob: blob, Shallow: p.shallow, ShallowCut: p.shallowCut, Times: w.times})
 	if err == nil {
 		_ = store.WriteAtomic(filepath.Join(p.dir, pastFile), data)
 	}

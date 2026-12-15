@@ -280,13 +280,19 @@ func formatEvidence(ev engine.EvalEvidence) string {
 		other = *ev.Accepted
 		head = "accepted: " + formatObs(*ev.Accepted, ev.Now)
 	} else {
-		head = unavailableLabel(ev.Result)
+		head = unavailableLabel(ev)
 	}
 	return fmt.Sprintf("%s — %s; now: %s", ev.Title, head, formatObs(ev.Now, other))
 }
 
-func unavailableLabel(res string) string {
-	switch res {
+func unavailableLabel(ev engine.EvalEvidence) string {
+	if ev.Context == "open" {
+		if ev.Result == "missed" {
+			return "saved as missed, original value unavailable"
+		}
+		return "saved as passed, original value unavailable"
+	}
+	switch ev.Result {
 	case "missed":
 		return "missed at acceptance, original value unavailable"
 	case "":

@@ -40,8 +40,9 @@ func mergeAcceptanceConflicts(base, ours, theirs, out *store.Model) []Conflict {
 }
 
 type clearPlan struct {
-	clearEval bool
-	accepting []string
+	clearEval    bool
+	critMeasured bool
+	accepting    []string
 }
 
 func acceptanceConflict(id string, base, ours, theirs, out *store.Model) (Conflict, bool) {
@@ -49,17 +50,18 @@ func acceptanceConflict(id string, base, ours, theirs, out *store.Model) (Confli
 	if !ok {
 		return Conflict{}, false
 	}
-	measured := evalRunRecorded(ac.b, ac.runEval)
+	measured := evalRecordedNewRun(ac.b, ac.runEval)
 	accepting := newlyAcceptingItems(id, ac.base, ac.runModel, ac.outModel)
 	if !measured && len(accepting) == 0 {
 		return Conflict{}, false
 	}
-	critMeasured := evalRunRecorded(ac.b, ac.critEval)
+	critMeasured := evalRecordedNewRun(ac.b, ac.critEval)
 	plan := clearPlan{
-		clearEval: !critMeasured || (measured && ac.runModel == ac.ours),
-		accepting: accepting,
+		clearEval:    !critMeasured,
+		critMeasured: critMeasured,
+		accepting:    accepting,
 	}
-	clearStaleAcceptance(ac.outEval, ac.outModel, id, plan)
+	clearStaleAcceptance(ac.critEval, ac.outEval, ac.outModel, id, plan)
 	return buildAcceptanceConflict(ac, plan), true
 }
 
@@ -80,10 +82,10 @@ func classifyAcceptanceCase(id string, base, ours, theirs, out *store.Model) (ac
 	return ac, true
 }
 
-func evalRunRecorded(b, run *store.Item) bool {
-	changed := run.Value != b.Value || run.Result != b.Result || run.Proof != b.Proof
-	hasRun := run.Value != "" || run.Result != "" || run.Proof != ""
-	return changed && hasRun
+func evalRecordedNewRun(b, run *store.Item) bool {
+	return (run.Value != "" && run.Value != b.Value) ||
+		(run.Result != "" && run.Result != b.Result) ||
+		(run.Proof != "" && run.Proof != b.Proof)
 }
 
 func newlyAcceptingItems(evalID string, base, runModel, out *store.Model) []string {
@@ -118,8 +120,12 @@ func hasLink(it *store.Item, typ, target string) bool {
 	return slices.Contains(it.Links, store.Link{Type: typ, Target: target})
 }
 
-func clearStaleAcceptance(outEval *store.Item, out *store.Model, evalID string, plan clearPlan) {
-	if plan.clearEval {
+func clearStaleAcceptance(critEval, outEval *store.Item, out *store.Model, evalID string, plan clearPlan) {
+	if plan.critMeasured {
+		outEval.Value = critEval.Value
+		outEval.Result = critEval.Result
+		outEval.Proof = critEval.Proof
+	} else if plan.clearEval {
 		outEval.Result = ""
 		if outEval.Class == "measure" {
 			outEval.Proof = ""
@@ -167,35 +173,36 @@ func acceptanceNote(ac acceptanceCase, plan clearPlan) string {
 		fmt.Sprintf("%s criterion changed (%s -> %s) while the other side", ac.id, quote(ac.b.Target), quote(ac.critEval.Target)),
 	}
 	var actions []string
-	if evalRunRecorded(ac.b, ac.runEval) {
+	if evalRecordedNewRun(ac.b, ac.runEval) {
 		actions = append(actions, fmt.Sprintf("recorded run %s (%s, proof %s)", quote(ac.runEval.Value), orNone(ac.runEval.Result), quote(ac.runEval.Proof)))
 	}
 	if len(plan.accepting) > 0 {
 		actions = append(actions, "accepted "+strings.Join(plan.accepting, ", "))
 	}
-	parts = append(parts, strings.Join(actions, " and ")+" against the old criterion; "+clearedOutcomeText(ac.outEval, plan)+" were cleared until reviewed or run again")
+	parts = append(parts, strings.Join(actions, " and ")+" against the old criterion; "+outcomeSentence(ac.outEval, plan))
 	return strings.Join(parts, " ")
 }
 
-func clearedOutcomeText(outEval *store.Item, plan clearPlan) string {
-	var cleared []string
-	if plan.clearEval {
-		if outEval.Class == "measure" {
-			cleared = append(cleared, "result and proof")
-		} else {
-			cleared = append(cleared, "result")
+func outcomeSentence(outEval *store.Item, plan clearPlan) string {
+	if !plan.clearEval {
+		if len(plan.accepting) > 0 {
+			return "the merged eval kept the new criterion's run and new acceptances were cleared until reviewed or run again"
 		}
+		return "the merged eval kept the new criterion's run until reviewed"
+	}
+	var cleared []string
+	if outEval.Class == "measure" {
+		cleared = append(cleared, "result and proof")
+	} else {
+		cleared = append(cleared, "result")
 	}
 	if len(plan.accepting) > 0 {
 		cleared = append(cleared, "new acceptances")
 	}
 	if len(cleared) == 2 {
-		return cleared[0] + " and " + cleared[1]
+		return cleared[0] + " and " + cleared[1] + " were cleared until reviewed or run again"
 	}
-	if len(cleared) == 1 {
-		return cleared[0]
-	}
-	return "stale state"
+	return cleared[0] + " were cleared until reviewed or run again"
 }
 
 func orNone(v string) string {

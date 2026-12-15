@@ -247,7 +247,9 @@ func timesProject(t *testing.T) (*project, map[string]int) {
 }
 
 // changed and stage_since are times from git: a filter keeps what is within a duration before now, a time prints as
-// its day and sorts by its time, and --by groups times into the five age buckets, newest first and none last.
+// its day and sorts by its time, and --by groups times into the five age buckets, newest first and none last. An item
+// as the first commit left it has the time of that commit for both, the latest it can have changed or come to its
+// status, so the oldest work sorts first.
 func TestChangedAndStageSinceAreTimesFromGit(t *testing.T) {
 	t.Parallel()
 	p, at := timesProject(t)
@@ -255,30 +257,37 @@ func TestChangedAndStageSinceAreTimesFromGit(t *testing.T) {
 	today := time.Now().Local().Format(time.DateOnly)
 	want := "added  Added  changed=" + today + "  stage_since=" + day("added") + "\n" +
 		"moved  Moved  changed=" + day("moved") + "  stage_since=" + day("moved") + "\n" +
-		"first  As first committed  changed=-  stage_since=-\n"
+		"first  As first committed  changed=" + day("first") + "  stage_since=" + day("first") + "\n"
 	if got := p.pmoOK("list", "--sort", "-changed", "--titles", "--select", "changed,stage_since"); got != want {
 		t.Errorf("text:\n%s\nwant:\n%s", got, want)
 	}
 	for _, c := range []struct{ args, want []string }{
 		{[]string{"--changed", "7d"}, []string{"added", "moved"}},
 		{[]string{"--changed", "48h"}, []string{"added"}},
-		{[]string{"--changed", ":none"}, []string{"first"}},
+		{[]string{"--changed", ":none"}, nil},
 		{[]string{"--stage-since", "7d"}, []string{"moved"}},
 		{[]string{"--stage-since", "30d"}, []string{"added", "moved"}},
-		{[]string{"--stage-since", ":any"}, []string{"added", "moved"}},
+		{[]string{"--stage-since", ":any"}, []string{"added", "first", "moved"}},
 	} {
 		if got := firstWords(p.pmoOK(append([]string{"list", "--titles", "--sort", "id"}, c.args...)...)); !slices.Equal(got, c.want) {
 			t.Errorf("%v: %v, want %v", c.args, got, c.want)
 		}
 	}
-	if got := p.pmoOK("list", "--by", "changed", "--titles"); got != "changed: ≤3d (1)\n  added  Added\nchanged: 4–7d (1)\n  moved  Moved\nchanged: - (1)\n  first  As first committed\n" {
+	if got := p.pmoOK("list", "--by", "changed", "--titles"); got != "changed: ≤3d (1)\n  added  Added\nchanged: 4–7d (1)\n  moved  Moved\nchanged: >30d (1)\n  first  As first committed\n" {
 		t.Errorf("--by changed:\n%s", got)
 	}
-	if got := p.pmoOK("list", "--by", "stage_since", "--count"); got != "stage_since: 4–7d (1)\nstage_since: 15–30d (1)\nstage_since: - (1)\n" {
+	if got := p.pmoOK("list", "--by", "stage_since", "--count"); got != "stage_since: 4–7d (1)\nstage_since: 15–30d (1)\nstage_since: >30d (1)\n" {
 		t.Errorf("--by stage_since:\n%s", got)
 	}
 	if got := p.pmoOK("list", "--changed", "7d", "--sort", "id", "--json", "--select", "id,stage_since"); got != fmt.Sprintf(`[{"id":"added","stage_since":%d},{"id":"moved","stage_since":%d}]`+"\n", at["added"], at["moved"]) {
 		t.Errorf("JSON: %s", got)
+	}
+	// outside git pmo has no times at all, and both facts are absent
+	p = &project{t: t, dir: t.TempDir()}
+	p.pmoOK("init")
+	p.add("feature", "One")
+	if got := p.pmoOK("list", "--titles", "--select", "changed,stage_since"); got != "one  One  changed=-  stage_since=-\n" {
+		t.Errorf("outside git:\n%s", got)
 	}
 	for _, w := range []string{"0d", "-3h", "week", "soon"} {
 		if r := p.pmo("list", "--changed", w); r.code != 2 || !strings.Contains(r.err, "positive duration") {

@@ -7,8 +7,8 @@ import (
 	"github.com/jinhuang712/pmo/internal/index"
 )
 
-// The times of an item come from git: none for an item as the first commit left it, and the time of the last move
-// to its status, or of its last change when git saw no move.
+// The times of an item come from git: the time of the first commit for an item as that commit left it, the time of
+// the last move to its status, or of its last change when git saw no move, and none with no history.
 func TestTheTimesOfAnItemComeFromItsHistory(t *testing.T) {
 	times := map[string]*history.Times{
 		"first": {Added: 100, Changed: 100, Moves: []history.Move{{Status: "idea", At: 100}}, Initial: true},
@@ -21,7 +21,7 @@ func TestTheTimesOfAnItemComeFromItsHistory(t *testing.T) {
 		row            index.Row
 		changed, stage int64
 	}{
-		{index.Row{ID: "first", Status: "idea"}, 0, 0},
+		{index.Row{ID: "first", Status: "idea"}, 100, 100},
 		{index.Row{ID: "moved", Status: "building"}, 300, 200},
 		{index.Row{ID: "none", Status: "idea"}, 250, 250},
 		{index.Row{ID: "gone", Status: "idea"}, 0, 0},

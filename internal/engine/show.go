@@ -19,7 +19,7 @@ type Item struct {
 	ReferredBy []Ref      `json:"referred_by"`
 	// ByTitle is the title that named the item, when show was given a title in place of an ID.
 	ByTitle string `json:"-"`
-	// Context is filled by show --context: what a session that takes the item up needs first.
+	// Context is filled by show: what a session that takes the item up needs first.
 	Context *ItemContext `json:"context,omitempty"`
 }
 

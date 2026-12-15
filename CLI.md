@@ -300,7 +300,7 @@ Prints `removed <id>  <title>`.
 <a id="cli-pmo-show-id"></a>
 ### ✅ `pmo show <id>...`
 
-Takes one or more IDs and prints each item in full, in the order given, with one empty line between two items. Every ID is read before anything is printed, so one that fails (the error is the same as for one ID, exit 1) prints nothing. An item that two of the IDs name is printed once, where it first stands. With `--json`, one ID prints one object, and two or more IDs print one array of those objects. Each item has: its ID, its former IDs, number, kind, title, summary, status and priority, its parent and children, its links in both directions with the title of the other item, the items that refer to it, and its body.
+Takes one or more IDs and prints each item in full, in the order given, with one empty line between two items. Every ID is read before anything is printed, so one that fails (the error is the same as for one ID, exit 1) prints nothing. An item that two of the IDs name is printed once, where it first stands. With `--json`, one ID prints one object, and two or more IDs print one array of those objects. Each item has: its ID, its former IDs, number, kind, title, summary, status and priority, its parent and children, its links in both directions with the title of the other item, the items that refer to it, the derived facts that apply to it, its context, and its body.
 
 The text is cut at 8 KB, and `--page <n>` and `--whole` print past it; see *Global rules*.
 
@@ -314,7 +314,20 @@ pmo: titled "Write the file":
 "Write the file" is the title of 2 items; name one by its ID
 ```
 
-`--context` adds the first read of an item, for a session that takes it up, after its links and before its body. Its note stays its own line: a local word, and no rule. Each part has a heading, and says `none` when it is empty:
+The derived facts of the item, the facts of `pmo help terms` that `pmo list --select` gives, come on one line after its fields and before its parent, in the order that help lists them:
+
+```
+$ pmo show write
+write  1.1  task
+title:    Write the file
+status:   🟨 building
+facts:    open_blockers=0  owner=c1  owner_via=export  schedulable=true  evidence=-  away=false  changed=2026-12-15  stage_since=2026-12-15
+parent:   export  1  Export
+```
+
+A fact that does not apply to the item is left out, such as `phase` of an item that is no checkpoint, and one that applies with no value prints `-`. A value is written as `pmo list --select` writes it: the values of a list joined by commas, a time as its day, and with `--no-ids` an ID by the title of its item. `show` derives them as `list` does, so the two never disagree. With `--json` they are keys of the item beside its fields, a time as seconds since 1970.
+
+After its links and before its body comes its context, the first read of an item for a session that takes it up: one call names what owns it, binds it and holds it back, and its checks. Its note stays its own line: a local word, and no rule. Each part has a heading, and says `none` when it is empty:
 
 | Part | What it holds |
 |---|---|
@@ -325,9 +338,9 @@ pmo: titled "Write the file":
 | `checks` | the evals and tasksets it must pass, by its own `must-pass` links (`must-pass`) or standing (`standing`); the evals that measure it (`checks it`) and those it only watches (`watched`), which gate nothing; and those that its checkpoint must pass and has not (`for c1`); each passed or not, with its result |
 | `named in its text` | the items its body names, in the order of the text |
 
-A decision or a rule that another replaces stays in its part with `replaced by`, after the current ones; a premise lives in the body of the decision that rests on it. Each part holds 5 entries, and a last line says what was left out: `left out: 2 mentions; pmo show write-2 --context --whole prints every part`. `--json` gives the item `context`, with `work`, `decisions`, `rules`, `rules_for_all`, `scoped_unread`, `waits`, `holds`, `checks`, `mentions` and `omitted`; each item in it has `id`, `kind`, `class`, `status`, `title` and `replaced`, a chain has `items` with `loop` or `cut`, and a check has `source`, `result` and `passed`.
+A decision or a rule that another replaces stays in its part with `replaced by`, after the current ones; a premise lives in the body of the decision that rests on it. Each part holds 5 entries, and a last line says what was left out: `left out: 2 mentions; pmo show write-2 --whole prints every part`. `--json` always gives the item `context`, with `work`, `decisions`, `rules`, `rules_for_all`, `scoped_unread`, `waits`, `holds`, `checks`, `mentions` and `omitted`; each item in it has `id`, `kind`, `class`, `status`, `title` and `replaced`, a chain has `items` with `loop` or `cut`, and a check has `source`, `result` and `passed`. The flag that once added the context is gone, since `show` always gives it: given, it is a usage error, exit 2, that names `pmo show <id>`.
 
-`--select <field>,...` reads a few fields of many items in one call, in text as with `--json`. The fields are the keys of the JSON. The text keeps the first line of each item, which names it, and under it the lines of the named fields, as `show` prints them, in the order of `show`; the rank, the step and the module, which `show` leaves out, print as `rank:`, `step:` and `module:`. A field the item lacks prints no line, and a field that no item can have is a usage error, as in JSON:
+`--select <field>,...` reads a few fields of many items in one call, in text as with `--json`. The fields are the keys of the JSON, the derived facts among them. The text keeps the first line of each item, which names it, and under it the lines of the named fields, as `show` prints them, in the order of `show`; the rank, the step and the module, which `show` leaves out, print as `rank:`, `step:` and `module:`, and the derived facts named print on the line `facts:`. A field the item lacks prints no line, and a field that no item can have is a usage error, as in JSON:
 
 ```
 $ pmo show push-back keep-context --select status,proof

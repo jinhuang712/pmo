@@ -57,7 +57,7 @@ func (c *call) flags() {
 	c.fs.Bool("quiet", false, "accepted and ignored: nothing turns hints or reminders off")
 	c.fs.Bool("q", false, "short for --quiet")
 	c.fs.Bool(noIDsFlag, false, "print titles and words, and no ID or number of an item; no plain-language hint comes with it")
-	c.fs.Var(&c.selected, "select", "keep only these keys of the JSON result (with --json), at every depth of the children of a tree, these fields of show, or add these keys of a row to each line of list and tree")
+	c.fs.Var(&c.selected, "select", "keep only these keys of the JSON result (with --json), at every depth of the children of a tree, these fields and facts of show, or add these keys of a row to each line of list and tree")
 	c.fs.StringVar(&c.dir, "C", c.dir, "start the search for project.pmo in this directory")
 	if c.takesDryRun() {
 		c.fs.BoolVar(&c.dry, "dry-run", false, dryRunScope[c.name]+"make every check of a real run, print what it would print, and write nothing")
@@ -103,11 +103,20 @@ var flagElsewhere = map[[2]string]string{
 	{"add", "checkpoint"}: "; add puts the item in no checkpoint: run pmo plan <id> --in <checkpoint> after it, or both in one pmo batch",
 }
 
+// flagGone says, of a flag that a command took and no longer takes, what asks it now. No alias stays, so that there
+// is one way to ask.
+var flagGone = map[[2]string]string{
+	{"show", "context"}: "the context is part of show now: pmo show <id>",
+}
+
 // setFlag sets the flag that arg names and returns the arguments left.
 func (c *call) setFlag(arg string, args []string) ([]string, error) {
 	name, value, hasValue := strings.Cut(strings.TrimLeft(arg, "-"), "=")
 	f := c.fs.Lookup(name)
 	if f == nil {
+		if gone, ok := flagGone[[2]string{c.name, name}]; ok {
+			return nil, usageErr("%s: %s is no longer a flag; %s", c.name, arg, gone)
+		}
 		return nil, usageErr("%s: unknown flag %s%s", c.name, arg, flagElsewhere[[2]string{c.name, name}])
 	}
 	if bf, ok := f.Value.(interface{ IsBoolFlag() bool }); ok && bf.IsBoolFlag() {

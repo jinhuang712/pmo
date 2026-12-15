@@ -198,3 +198,9 @@ func Derive(x *index.Index, p *preset.Preset, rows []index.Row, names []string, 
 	}
 	return nil
 }
+
+// Applies says whether the fact applies to a row whose facts are derived.
+func (d FactDef) Applies(r index.Row) bool {
+	_, ok := d.value(r.Facts)
+	return ok
+}

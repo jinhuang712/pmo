@@ -244,7 +244,12 @@ func TestNoIDsSaysItemsByTheirTitles(t *testing.T) {
 	p.add("feature", "Loose feature", "--id", "loose")
 	p.pmoOK("link", "ship-1", "delivers", "loose")
 	p.pmoIn("Needs [[ship-1]] first.", "set", "loose", "--body", "-")
-	want := "feature\ntitle:    Loose feature\nstatus:   💭 idea\nlinks:\n  delivered-by  Ship one\n\nNeeds Ship one first.\n"
+	want := "feature\ntitle:    Loose feature\nstatus:   💭 idea\n" +
+		"facts:    open_blockers=0  owner=Ship one  owner_via=-  schedulable=true  evidence=-  away=false\n" +
+		"links:\n  delivered-by  Ship one\n" +
+		"context:\n  work:\n    checkpoint  💭 idea  Ship one  phase planning\n  decisions: none\n  rules: none\n  waits on: none\n" +
+		"  holds back: none\n  checks: none\n  named in its text:\n    checkpoint  💭 idea  Ship one\n" +
+		"\nNeeds Ship one first.\n"
 	if got := p.pmoOK("show", "loose", "--no-ids"); got != want {
 		t.Errorf("show --no-ids:\n%s\nwant:\n%s", got, want)
 	}

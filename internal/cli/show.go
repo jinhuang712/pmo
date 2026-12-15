@@ -15,7 +15,6 @@ func (c *call) show() error {
 	var o cutOptions
 	c.flags()
 	c.cutFlags(&o.whole, &o.page)
-	withContext := c.fs.Bool("context", false, "add what a session that takes the item up needs first: the checkpoint that owns it, the decisions and rules that bind it, what it waits on and holds back, its checks and the items its text names; --whole reads every part whole")
 	pos, err := c.parse()
 	if err != nil {
 		return err
@@ -27,10 +26,11 @@ func (c *call) show() error {
 	if err != nil {
 		return err
 	}
-	if *withContext {
-		if err := c.readContexts(items, o); err != nil {
-			return err
-		}
+	if err := c.engine().DeriveShown(items); err != nil {
+		return err
+	}
+	if err := c.readContexts(items, o); err != nil {
+		return err
 	}
 	if err := c.writeShown(items, o); err != nil {
 		return err
@@ -111,6 +111,7 @@ func (c *call) showAll(ids []string) ([]*engine.Item, error) {
 func (c *call) printShow(it *engine.Item, keep keySet) {
 	c.printf("%s\n", engine.Cols(c.ref(it.ID), c.num(it.Number), it.Kind))
 	c.printFields(it, keep)
+	c.printFacts(it, keep)
 	switch {
 	case !keep.has("parent", "parent_item"):
 	case it.ParentItem != nil:
@@ -194,6 +195,21 @@ func (c *call) printFields(it *engine.Item, keep keySet) {
 		if f.value != "" && keep.has(f.keys...) {
 			c.printf("%s%s\n", f.label, f.value)
 		}
+	}
+}
+
+// printFacts prints the derived facts that apply to the item and are kept, on one line as key=value, in the order
+// that help lists them, with - for a fact that applies and has no value.
+func (c *call) printFacts(it *engine.Item, keep keySet) {
+	var cols []string
+	for _, d := range engine.FactDefs {
+		if d.Applies(it.Row) && keep.has(d.Name) {
+			k, _ := engine.RowKeyOf(d.Name)
+			cols = append(cols, d.Name+"="+c.keyText(k, it.Row))
+		}
+	}
+	if len(cols) > 0 {
+		c.printf("facts:    %s\n", engine.Cols(cols...))
 	}
 }
 

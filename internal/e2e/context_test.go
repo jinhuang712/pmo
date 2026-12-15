@@ -64,7 +64,7 @@ link write watches latency
 func TestTheFirstReadOfAnItemSaysWhatBindsIt(t *testing.T) {
 	t.Parallel()
 	p := contextProject(t)
-	got := p.pmoOK("show", "write", "--context")
+	got := p.pmoOK("show", "write")
 	if !strings.Contains(got, "note:     the old writer must keep working until c1 closes\n") {
 		t.Errorf("the note is not its own line:\n%s", got)
 	}
@@ -95,7 +95,7 @@ func TestTheFirstReadOfAnItemSaysWhatBindsIt(t *testing.T) {
     temp-files  design  Temporary files are allowed  replaced by memory-only
 `
 	if !strings.Contains(got, want) {
-		t.Errorf("show --context:\n%s\nwant within it:\n%s", got, want)
+		t.Errorf("show:\n%s\nwant within it:\n%s", got, want)
 	}
 	var shown struct {
 		Context struct {
@@ -116,7 +116,7 @@ func TestTheFirstReadOfAnItemSaysWhatBindsIt(t *testing.T) {
 			} `json:"waits"`
 		} `json:"context"`
 	}
-	if err := json.Unmarshal([]byte(p.pmoOK("show", "write", "--context", "--json")), &shown); err != nil {
+	if err := json.Unmarshal([]byte(p.pmoOK("show", "write", "--json")), &shown); err != nil {
 		t.Fatal(err)
 	}
 	c := shown.Context
@@ -124,7 +124,7 @@ func TestTheFirstReadOfAnItemSaysWhatBindsIt(t *testing.T) {
 		c.Rules[1].Replaced == nil || c.Rules[1].Replaced.Current[0] != "memory-only" || c.RulesForAll != 1 || len(c.Waits) != 2 || !c.Waits[0].Loop {
 		t.Errorf("JSON: %+v", c)
 	}
-	if got := p.pmoOK("--no-ids", "show", "write", "--context"); !strings.Contains(got, "    checkpoint  ⬜ agreed  First stop  phase planning  through Export\n") ||
+	if got := p.pmoOK("--no-ids", "show", "write"); !strings.Contains(got, "    checkpoint  ⬜ agreed  First stop  phase planning  through Export\n") ||
 		strings.Contains(got, "c1  checkpoint") || strings.Contains(got, "which-format") {
 		t.Errorf("--no-ids:\n%s", got)
 	}
@@ -136,7 +136,7 @@ func TestTheFirstReadOfAnItemSaysWhatBindsIt(t *testing.T) {
 func TestTheFirstReadSaysWhatIsMissingAndWhatItLeftOut(t *testing.T) {
 	t.Parallel()
 	p := contextProject(t)
-	got := p.pmoOK("show", "write-2", "--context")
+	got := p.pmoOK("show", "write-2")
 	for _, want := range []string{
 		"  work: none  no checkpoint delivers it or an item above it\n",
 		"  decisions: none\n",
@@ -146,7 +146,7 @@ func TestTheFirstReadSaysWhatIsMissingAndWhatItLeftOut(t *testing.T) {
 		"  named in its text: none\n",
 	} {
 		if !strings.Contains(got, want) {
-			t.Errorf("show write-2 --context has no %q:\n%s", want, got)
+			t.Errorf("show write-2 has no %q:\n%s", want, got)
 		}
 	}
 	var refs []string
@@ -156,14 +156,14 @@ func TestTheFirstReadSaysWhatIsMissingAndWhatItLeftOut(t *testing.T) {
 		refs = append(refs, "[["+id+"]]")
 	}
 	p.pmoInOK("See "+strings.Join(refs, " "), "set", "write-2", "--body", "-")
-	if got := p.pmoOK("show", "write-2", "--context"); !strings.Contains(got, "  left out: 2 mentions; pmo show write-2 --context --whole prints every part\n") ||
+	if got := p.pmoOK("show", "write-2"); !strings.Contains(got, "  left out: 2 mentions; pmo show write-2 --whole prints every part\n") ||
 		strings.Contains(got, "Mention mf") {
 		t.Errorf("a cut part:\n%s", got)
 	}
-	if got := p.pmoOK("show", "c1", "--context"); !strings.Contains(got, "  work: none\n") {
+	if got := p.pmoOK("show", "c1"); !strings.Contains(got, "  work: none\n") {
 		t.Errorf("a checkpoint is said to lack a checkpoint:\n%s", got)
 	}
-	if got := p.pmoOK("show", "write-2", "--context", "--whole"); !strings.Contains(got, "Mention mg") || strings.Contains(got, "left out") {
+	if got := p.pmoOK("show", "write-2", "--whole"); !strings.Contains(got, "Mention mg") || strings.Contains(got, "left out") {
 		t.Errorf("--whole:\n%s", got)
 	}
 }
@@ -176,18 +176,18 @@ func TestTheFirstReadFollowsARenameAndAReopenedQuestion(t *testing.T) {
 	p.pmoOK("rename", "keep-files", "files-on-disk")
 	p.pmoOK("rename", "write", "write-export")
 	for _, ref := range []string{"write-export", "write"} {
-		got := p.pmoOK("show", ref, "--context")
+		got := p.pmoOK("show", ref)
 		if !strings.Contains(got, "write-export  1.1  task") || !strings.Contains(got, "    files-on-disk  decision  Keep files on disk  replaced by keep-memory  shapes export\n") ||
 			!strings.Contains(got, "  named in its text:\n    files-on-disk  decision") {
-			t.Errorf("show %s --context after a rename:\n%s", ref, got)
+			t.Errorf("show %s after a rename:\n%s", ref, got)
 		}
 	}
 	p.pmoOK("set", "which-format", "status=verified", "proof=asked the owner")
-	if got := p.pmoOK("show", "write-export", "--context"); strings.Contains(got, "Which format to write?  ←") || strings.Contains(got, "    which-format") {
+	if got := p.pmoOK("show", "write-export"); strings.Contains(got, "Which format to write?  ←") || strings.Contains(got, "    which-format") {
 		t.Errorf("a resolved question still waits:\n%s", got)
 	}
 	p.pmoOK("set", "which-format", "status=idea")
-	if got := p.pmoOK("show", "write-export", "--context"); !strings.Contains(got, "    which-format  issue discussion  💭 idea  Which format to write?  ←  ask") {
+	if got := p.pmoOK("show", "write-export"); !strings.Contains(got, "    which-format  issue discussion  💭 idea  Which format to write?  ←  ask") {
 		t.Errorf("a reopened question does not wait again:\n%s", got)
 	}
 }

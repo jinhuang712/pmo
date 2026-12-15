@@ -7,7 +7,7 @@ import (
 	"github.com/jinhuang712/pmo/internal/engine"
 )
 
-// readContexts reads the context of each item for show --context, every part whole when whole is set.
+// readContexts reads the context of each item that show prints, every part whole when whole is set.
 func (c *call) readContexts(items []*engine.Item, o cutOptions) error {
 	for _, it := range items {
 		ctx, err := c.engine().Context(engine.ContextRequest{Ref: it.ID, Whole: o.whole})
@@ -39,7 +39,7 @@ func (c *call) printContext(id string, x *engine.ItemContext) {
 		for _, o := range x.Omitted {
 			left = append(left, fmt.Sprintf("%d %s", o.Count, o.Part))
 		}
-		c.printf("  left out: %s; pmo show %s --context --whole prints every part\n", strings.Join(left, ", "), c.named(id))
+		c.printf("  left out: %s; pmo show %s --whole prints every part\n", strings.Join(left, ", "), c.named(id))
 	}
 }
 

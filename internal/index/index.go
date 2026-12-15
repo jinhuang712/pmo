@@ -214,6 +214,12 @@ func (f Filter) keeps(r Row, under, class string) bool {
 	return true
 }
 
+// Keeps reports whether a row passes the filter by its own fields, whatever it is under.
+func (x *Index) Keeps(f Filter, r Row) bool {
+	f.In = ""
+	return f.keeps(r, "", x.p.ClassOf(r.Kind, r.Class))
+}
+
 // List returns the items that pass the filter, in tree order.
 func (x *Index) List(f Filter) ([]Row, error) {
 	under := ""

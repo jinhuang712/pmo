@@ -14,6 +14,7 @@ func (c *call) tree() error {
 	var countOnly, titlesOnly bool
 	var o cutOptions
 	c.treeFlags(&q, &tags, &kinds, &o)
+	fields := c.fieldFilterFlags()
 	queries := c.queryFlags("draw the tree along these relations instead of under the parents, from --from or else from each item that no kept item leads to")
 	c.fs.Var(&sorts, "sort", sortUsage+"; a tree sorts the roots and the children of each item")
 	c.fs.BoolVar(&q.Walk.Reduce, "reduce", false, "with --follow, draw only the steps that no other path through the kept items gives, such as a wait by place that a chain of waits gives already")
@@ -45,7 +46,11 @@ func (c *call) tree() error {
 	if err != nil {
 		return err
 	}
-	q.Tags, q.Facts = c.keyFilters(tags, q.Facts)
+	kept, err := fields(&q.FieldFilter)
+	if err != nil {
+		return err
+	}
+	q.Tags, q.Facts = c.keyFilters(tags, q.Facts, kept)
 	q.Full = q.Full || c.selectsBody()
 	return c.drawTree(q, mode, o)
 }

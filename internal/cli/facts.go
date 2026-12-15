@@ -147,6 +147,32 @@ func (c *call) fieldFlags() func() []engine.KeyFilter {
 	}
 }
 
+// fieldFilterFlags adds the flags that keep items by their fields, which list and tree both take: --status,
+// --priority, --class, --effort and --missing, and those of fieldFlags. Once the flags are parsed, the function it
+// gives fills the filter and gives the filters of keys.
+func (c *call) fieldFilterFlags() func(f *engine.FieldFilter) ([]engine.KeyFilter, error) {
+	var statuses, priorities, classes, efforts, missing stringList
+	c.fs.Var(&statuses, "status", "keep items with this status")
+	c.fs.Var(&priorities, "priority", "keep items with this priority")
+	c.fs.Var(&classes, "class", "keep items that count as this class: their own, or else the default of their kind")
+	c.fs.Var(&efforts, "effort", "keep items with this effort")
+	c.fs.Var(&missing, "missing", "keep items that lack this field: priority, class, effort, tags or proof")
+	fields := c.fieldFlags()
+	return func(f *engine.FieldFilter) ([]engine.KeyFilter, error) {
+		var open bool
+		var err error
+		if f.Statuses, open, err = c.statusesOf(statuses); err != nil {
+			return nil, err
+		}
+		f.Open = f.Open || open
+		for _, p := range priorities {
+			f.Priorities = append(f.Priorities, c.priorityOf(p))
+		}
+		f.Classes, f.Efforts, f.Missing = classes, efforts, missingFields(missing)
+		return fields(), nil
+	}
+}
+
 // keyFilters gives the tags of --tag that the index keeps, and the filters of keys: those given, and, when a tag is
 // :none or :any, a filter of the key tags that takes every word of --tag in place of the index.
 func (c *call) keyFilters(tags []string, filters ...[]engine.KeyFilter) ([]string, []engine.KeyFilter) {

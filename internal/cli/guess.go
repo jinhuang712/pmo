@@ -130,24 +130,14 @@ func assignsOf(args []string) []string {
 	return out
 }
 
-// readListWords reads the kinds that a list names as words, as `pmo list decision` does, and the words of other
-// tools for a status or a priority.
-func (c *call) readListWords(q *engine.ListRequest, pos, kinds, statuses, priorities []string) error {
+// readListWords reads the kinds that a list names as words, as `pmo list decision` does, and those of --kind.
+func (c *call) readListWords(q *engine.ListRequest, pos, kinds []string) error {
 	named, rest := c.kindsOf(pos)
 	if len(rest) > 0 {
 		return usageErr("list: %q is not a kind; list takes no other word, and --in <id> keeps what is under an item", rest[0])
 	}
 	flagged, unknown := c.kindsOf(kinds)
 	q.Kinds = slices.Concat(flagged, unknown, named) // an unknown kind is refused with the kinds there are
-	var open bool
-	var err error
-	if q.Statuses, open, err = c.statusesOf(statuses); err != nil {
-		return err
-	}
-	q.Open = q.Open || open
-	for _, p := range priorities {
-		q.Priorities = append(q.Priorities, c.priorityOf(p))
-	}
 	return nil
 }
 

@@ -26,14 +26,8 @@ type TreeNode struct {
 
 // TreeRequest says which items to arrange as a tree.
 type TreeRequest struct {
-	// Kinds holds the kinds to keep, or none for every kind.
-	Kinds []string
-	// Open keeps the items that are not done and not put away, as a list does.
-	Open bool
-	// Tags keeps items carrying any of these tags.
-	Tags []string
-	// For keeps items matching this relative path prefix (plus global unscoped items).
-	For string
+	// FieldFilter keeps the items by their fields, as a list does; a kept item whose parent is not kept is a root.
+	FieldFilter
 	// In keeps only this item and what is under it.
 	In string
 	// Full gives each item its body.
@@ -63,10 +57,7 @@ type TreeGroup struct {
 
 // Tree arranges the items that the request asks for under their parents.
 func (e *Engine) Tree(q TreeRequest) (*Tree, error) {
-	if err := checkValues("kind", q.Kinds, e.p.KindNames()); err != nil {
-		return nil, err
-	}
-	if _, err := cleanForPath(q.For); err != nil {
+	if err := q.validate(e.p); err != nil {
 		return nil, err
 	}
 	if err := e.checkQueries(q.Facts, q.Derive, q.Walk); err != nil {
@@ -94,11 +85,11 @@ func (e *Engine) Tree(q TreeRequest) (*Tree, error) {
 
 // gatherTree arranges the items that were asked for under their parents.
 func (e *Engine) gatherTree(x *index.Index, path string, q TreeRequest) ([]*TreeNode, error) {
-	rows, err := treeRows(x, index.Filter{Kinds: q.Kinds}, q.In)
+	rows, err := treeRows(x, q.index(""), q.In)
 	if err != nil {
 		return nil, err
 	}
-	if rows, err = e.filterTreeRows(x, rows, q); err != nil {
+	if rows, err = e.keepFields(x, rows, q.FieldFilter); err != nil {
 		return nil, err
 	}
 	if rows, err = e.filterFacts(x, path, rows, q.Facts, (ListRequest{Facts: q.Facts, Derive: q.Derive, Sort: q.Sort}).factNames()); err != nil {
@@ -191,7 +182,7 @@ func treeRows(x *index.Index, f index.Filter, in string) ([]index.Row, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(f.Kinds) == 0 || slices.Contains(f.Kinds, top.Kind) {
+	if x.Keeps(f, top) {
 		rows = append([]index.Row{top}, rows...)
 	}
 	return rows, nil
@@ -221,16 +212,4 @@ func buildTree(rows []index.Row) []*TreeNode {
 		}
 	}
 	return roots
-}
-
-func (e *Engine) filterTreeRows(x *index.Index, rows []index.Row, q TreeRequest) ([]index.Row, error) {
-	if q.Open {
-		rows = slices.DeleteFunc(rows, func(r index.Row) bool { return r.Status == "" || e.p.IsClosed(r.Status) })
-	}
-	if len(q.Tags) > 0 {
-		rows = slices.DeleteFunc(rows, func(r index.Row) bool {
-			return !slices.ContainsFunc(r.Tags, func(t string) bool { return slices.Contains(q.Tags, t) })
-		})
-	}
-	return e.filterByFor(x, rows, q.For)
 }

@@ -46,23 +46,18 @@ func pickGranularity(cmd string, opts []struct {
 
 func (c *call) list() error {
 	var q engine.ListRequest
-	var kinds, statuses, priorities, classes, efforts, tags, ins, missing, sorts, by stringList
+	var kinds, tags, ins, sorts, by stringList
 	var limit string
 	c.flags()
 	c.fs.Var(&ins, "module", "the same as --in")
 	c.fs.StringVar(&limit, "limit", "", "print at most this many items; --count ignores it")
 	queries := c.queryFlags("keep the items that the relations lead to from --from, in the order a walk reaches them, nearest first")
-	fields := c.fieldFlags()
+	fields := c.fieldFilterFlags()
 	c.fs.Var(&kinds, "kind", "keep items of this kind")
-	c.fs.Var(&statuses, "status", "keep items with this status")
-	c.fs.Var(&priorities, "priority", "keep items with this priority")
-	c.fs.Var(&classes, "class", "keep items with this class")
-	c.fs.Var(&efforts, "effort", "keep items with this effort")
 	c.fs.Var(&tags, "tag", "keep items with this tag, :none for no tag or :any for any")
 	c.fs.StringVar(&q.For, "for", "", "keep items matching this path prefix (plus global items)")
 	c.fs.Var(&ins, "in", "keep the descendants of this item; a comma separates several")
 	c.fs.BoolVar(&q.Open, "open", false, "keep the items that are not done and not put away")
-	c.fs.Var(&missing, "missing", "keep items that lack this field: priority, class, effort, tags or proof")
 	c.fs.Var(&sorts, "sort", sortUsage)
 	c.fs.Var(&by, "by", byUsage)
 	pickMode := c.listModeFlags(&q.Full)
@@ -78,13 +73,16 @@ func (c *call) list() error {
 	if err != nil {
 		return err
 	}
-	q.Classes, q.Efforts, q.Missing, q.Sort, q.By = classes, efforts, missingFields(missing), sorts, by
-	q.Derive, q.Walk = qs.derive, qs.walk
-	q.Tags, q.Facts = c.keyFilters(tags, qs.facts, fields())
-	q.Full = q.Full || c.selectsBody()
-	if err := c.readListWords(&q, pos, kinds, statuses, priorities); err != nil {
+	q.Sort, q.By, q.Derive, q.Walk = sorts, by, qs.derive, qs.walk
+	if err := c.readListWords(&q, pos, kinds); err != nil {
 		return err
 	}
+	kept, err := fields(&q.FieldFilter)
+	if err != nil {
+		return err
+	}
+	q.Tags, q.Facts = c.keyFilters(tags, qs.facts, kept)
+	q.Full = q.Full || c.selectsBody()
 	return c.runList(q, ins, mode, limit)
 }
 

@@ -20,18 +20,67 @@ func checkValues(what string, vals, known []string) error {
 	return nil
 }
 
-// ListRequest says which items to list. An empty field keeps every item.
-type ListRequest struct {
+// FieldFilter keeps items by the fields they store, as a list and a tree both take them, so that the two cannot
+// differ. An empty field keeps every item.
+type FieldFilter struct {
 	Kinds, Statuses, Priorities []string
-	Classes, Efforts, Tags      []string
-	// In keeps the descendants of this item.
-	In string
+	// Classes keeps the items that count as any of these classes: their own, or else the default of their kind.
+	Classes, Efforts []string
+	// Tags keeps the items that carry any of these tags.
+	Tags []string
 	// Open keeps the items that are not done and not put away.
 	Open bool
 	// Missing keeps the items that lack any of these fields, as views.MissingSet says.
 	Missing []string
 	// For keeps items matching this relative path prefix (plus global unscoped items).
 	For string
+}
+
+// validate refuses a value of a field that the preset does not know, and a path that leaves the project.
+func (f FieldFilter) validate(p *preset.Preset) error {
+	if _, err := cleanForPath(f.For); err != nil {
+		return err
+	}
+	for _, chk := range []error{
+		checkValues("kind", f.Kinds, p.KindNames()),
+		checkValues("status", f.Statuses, p.StatusNames()),
+		checkValues("priority", f.Priorities, p.Priorities),
+		checkValues("class", f.Classes, p.AllClasses()),
+		checkValues("effort", f.Efforts, p.Efforts),
+		checkValues("--missing: field", f.Missing, views.MissingFields),
+	} {
+		if chk != nil {
+			return chk
+		}
+	}
+	return nil
+}
+
+// index gives the part of the filter that the index applies as it lists, under the item of the full ID in.
+func (f FieldFilter) index(in string) index.Filter {
+	return index.Filter{Kinds: f.Kinds, Statuses: f.Statuses, Priorities: f.Priorities, Classes: f.Classes, Efforts: f.Efforts, Tags: f.Tags, In: in}
+}
+
+// keepFields keeps the rows that pass the part of the filter that reads more than the index applies: open, missing
+// and the path.
+func (e *Engine) keepFields(x *index.Index, rows []index.Row, f FieldFilter) ([]index.Row, error) {
+	if f.Open {
+		rows = slices.DeleteFunc(rows, func(r index.Row) bool { return r.Status == "" || e.p.IsClosed(r.Status) })
+	}
+	if len(f.Missing) > 0 {
+		var err error
+		if rows, err = e.listMissing(x, rows, f.Missing); err != nil {
+			return nil, err
+		}
+	}
+	return e.filterByFor(x, rows, f.For)
+}
+
+// ListRequest says which items to list. An empty field keeps every item.
+type ListRequest struct {
+	FieldFilter
+	// In keeps the descendants of this item.
+	In string
 	// Full fills each returned row's Body.
 	Full bool
 	// Facts keeps the items whose derived facts pass every one of these filters.
@@ -72,24 +121,10 @@ func (q ListRequest) validate(e *Engine) error {
 	if _, err := keyFacts(q.Sort, q.By); err != nil {
 		return err
 	}
-	if _, err := cleanForPath(q.For); err != nil {
+	if err := q.FieldFilter.validate(e.p); err != nil {
 		return err
 	}
-	p := e.p
-	for _, chk := range []error{
-		checkValues("kind", q.Kinds, p.KindNames()),
-		checkValues("status", q.Statuses, p.StatusNames()),
-		checkValues("priority", q.Priorities, p.Priorities),
-		checkValues("class", q.Classes, p.AllClasses()),
-		checkValues("effort", q.Efforts, p.Efforts),
-		checkValues("--missing: field", q.Missing, views.MissingFields),
-		q.Walk.startless("list"),
-	} {
-		if chk != nil {
-			return chk
-		}
-	}
-	return nil
+	return q.Walk.startless("list")
 }
 
 // List gives one row for each item that the request keeps, in tree order.
@@ -115,7 +150,7 @@ func (e *Engine) list(x *index.Index, q ListRequest, path string) ([]Row, error)
 	if err != nil {
 		return nil, err
 	}
-	if rows, err = e.filterListRows(x, rows, q); err != nil {
+	if rows, err = e.keepFields(x, rows, q.FieldFilter); err != nil {
 		return nil, err
 	}
 	if rows, err = e.filterFacts(x, path, rows, q.Facts, q.factNames()); err != nil {
@@ -137,28 +172,6 @@ func (e *Engine) list(x *index.Index, q ListRequest, path string) ([]Row, error)
 	return nonNil(rows), nil
 }
 
-func (e *Engine) filterListRows(x *index.Index, rows []index.Row, q ListRequest) ([]index.Row, error) {
-	if q.Open {
-		rows = slices.DeleteFunc(rows, func(r index.Row) bool { return r.Status == "" || e.p.IsClosed(r.Status) })
-	}
-	// each filter that reads more of the store than a row, in turn, when it is asked for
-	for _, f := range []struct {
-		on   bool
-		keep func([]index.Row) ([]index.Row, error)
-	}{
-		{len(q.Missing) > 0, func(rows []index.Row) ([]index.Row, error) { return e.listMissing(x, rows, q.Missing) }},
-	} {
-		if !f.on {
-			continue
-		}
-		var err error
-		if rows, err = f.keep(rows); err != nil {
-			return nil, err
-		}
-	}
-	return e.filterByFor(x, rows, q.For)
-}
-
 func (e *Engine) listMissing(x *index.Index, rows []index.Row, fields []string) ([]index.Row, error) {
 	missing, err := views.MissingSet(x, e.p, fields)
 	if err != nil {
@@ -168,15 +181,14 @@ func (e *Engine) listMissing(x *index.Index, rows []index.Row, fields []string) 
 }
 
 func listFilter(x *index.Index, q ListRequest) (index.Filter, error) {
-	f := index.Filter{Kinds: q.Kinds, Statuses: q.Statuses, Priorities: q.Priorities, Classes: q.Classes, Efforts: q.Efforts, Tags: q.Tags}
-	if q.In != "" {
-		id, err := x.Resolve(q.In)
-		if err != nil {
-			return f, fail("--in: %w", err)
-		}
-		f.In = id
+	if q.In == "" {
+		return q.index(""), nil
 	}
-	return f, nil
+	id, err := x.Resolve(q.In)
+	if err != nil {
+		return index.Filter{}, fail("--in: %w", err)
+	}
+	return q.index(id), nil
 }
 
 // CheckKinds fails when a name is not a kind of the preset.

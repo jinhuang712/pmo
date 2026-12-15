@@ -38,7 +38,7 @@ var workTerms = []Term{
 		Name: "feature", Group: "work", Fact: Recorded, Source: "the kind feature",
 		Means:    "a capability the product offers, or a group of them",
 		Not:      "putting a misleading help line right gives back what was meant and adds no capability: an issue, or a bug",
-		Commands: []string{"pmo add feature <title> --class must-have --effort M", "pmo list --kind feature --open", "pmo matrix"},
+		Commands: []string{"pmo add feature <title> --class must-have --effort M", "pmo list --kind feature --open", "pmo list feature --open --schedulable true --by class,effort"},
 		Stored:   "== offline-drafts\nkind: feature\ntitle: Offline drafts\nstatus: agreed\nclass: must-have\neffort: M\nrank: c",
 	},
 	{

@@ -212,7 +212,6 @@ func queryCommands() []command {
 		plain(readOnly, "diff", "[<from>] [<to>]", "print what changed in the plan between two commits", (*call).diff).withKeys(typeKeys[engine.DiffLine]()),
 		plain(readOnly, "board", "[<kind>...]", "print the items by stage", (*call).board).withKeys(typeKeys[engine.Board]()),
 		plain(readOnly, "summary", "", "print where the project stands", (*call).summary).withKeys(typeKeys[engine.Summary]()),
-		plain(readOnly, "matrix", "", "print the open features by class and effort", (*call).matrix).withKeys(typeKeys[engine.Matrix]()),
 		plain(readOnly, "tags", "", "list tags with counts and drift/overlap audit", (*call).tags).withKeys(typeKeys[engine.TagInventory]()),
 	}
 }

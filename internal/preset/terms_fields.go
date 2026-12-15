@@ -83,14 +83,14 @@ var itemFieldTerms = []Term{
 		Name: "class", Group: "fields", Fact: Recorded, Source: "the field class; its kind gives its values",
 		Means:    "the sort of an item within its kind: what a feature is worth to its users, who an issue waits for, the part a screen is, how an eval is judged",
 		Not:      "priority, the order someone chose: a must-have feature may still wait for a later checkpoint",
-		Commands: []string{"pmo set <feature> class=must-have", "pmo matrix"},
+		Commands: []string{"pmo set <feature> class=must-have", "pmo list feature --open --schedulable true --by class,effort"},
 		Stored:   "class: must-have",
 	},
 	{
 		Name: "effort", Group: "fields", Fact: Recorded, Source: "the field effort: S, M, L or XL",
 		Means:    "how large the work is",
 		Not:      "its cost, of which effort is one part",
-		Commands: []string{"pmo set <id> effort=M", "pmo matrix"},
+		Commands: []string{"pmo set <id> effort=M", "pmo list feature --open --schedulable true --by class,effort"},
 		Stored:   "effort: M",
 	},
 	{

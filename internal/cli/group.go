@@ -62,7 +62,7 @@ func (c *call) writeHeadings(rows []engine.Row, key engine.RowKey, groups []engi
 	}
 }
 
-// writeGrid prints groups of two keys as a grid, as the matrix draws it.
+// writeGrid prints groups of two keys as a grid: a row for each value of the first key, a column for each of the second.
 func (c *call) writeGrid(rows []engine.Row, keys []engine.RowKey, groups []engine.Group, mode granularity) {
 	titles := map[string]string{}
 	cell := func(at []int) []string {

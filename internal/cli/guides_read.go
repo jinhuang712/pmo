@@ -97,14 +97,6 @@ func readStandGuides() map[string]guide {
 // readCountGuides are the guides of the commands that count and group.
 func readCountGuides() map[string]guide {
 	return map[string]guide{
-		"matrix": {
-			prints: "the open leaf features as a grid of class against effort, the IDs in each cell; a feature with no effort stands in a last column",
-			examples: []example{
-				{line: "pmo matrix", does: "what is worth much and costs little, at a glance"},
-				{line: "pmo matrix --in <module>", does: "the grid of one module"},
-			},
-			see: []string{"pmo help class", "pmo help effort"},
-		},
 		"tags": {
 			prints: "every tag, most used first, with its count by kind, the tags of the preset it overlaps and the ones it is near; a last line counts the single-use tags, the near pairs and the open work with no tag",
 			examples: []example{

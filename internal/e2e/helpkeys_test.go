@@ -75,7 +75,6 @@ var keyCases = map[string][]keyCase{
 	"diff":    {{args: []string{"diff"}}},
 	"board":   {{args: []string{"board"}}},
 	"summary": {{args: []string{"summary"}}},
-	"matrix":  {{args: []string{"matrix"}}},
 	"tags":    {{args: []string{"tags"}}},
 	// dashboard --i18n-keys prints the catalog of words, whose keys are the words and no part of the result. It
 	// ignores --json, so it has no case.

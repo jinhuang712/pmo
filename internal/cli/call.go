@@ -112,7 +112,8 @@ var flagGone = map[[2]string]string{
 // commandGone says, of a command that pmo had and no longer has, the command of general flags that asks it now. No
 // alias stays, so that there is one way to ask.
 var commandGone = map[string]string{
-	"inbox": "pmo summary counts what needs attention, and its attention line names the commands that list it",
+	"inbox":  "pmo summary counts what needs attention, and its attention line names the commands that list it",
+	"matrix": "the open features by class and effort are pmo list feature --open --schedulable true --by class,effort",
 }
 
 // setFlag sets the flag that arg names and returns the arguments left.

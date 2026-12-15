@@ -36,7 +36,7 @@ func TestCheckNoIDs(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	for _, name := range []string{"matrix", "history", "set", "batch"} {
+	for _, name := range []string{"history", "set", "batch"} {
 		if err := hidden.checkNoIDs(name); err == nil {
 			t.Errorf("%s took --no-ids", name)
 		}
@@ -44,7 +44,7 @@ func TestCheckNoIDs(t *testing.T) {
 	if err := (&app{refs: &engine.Refs{Hidden: true}, json: true}).checkNoIDs("list"); err == nil {
 		t.Error("--no-ids went with --json")
 	}
-	if err := (&app{refs: &engine.Refs{}}).checkNoIDs("matrix"); err != nil {
+	if err := (&app{refs: &engine.Refs{}}).checkNoIDs("history"); err != nil {
 		t.Errorf("without --no-ids: %v", err)
 	}
 }

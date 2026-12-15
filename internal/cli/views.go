@@ -133,25 +133,3 @@ func (c *call) summary() error {
 	c.emitSummaryHint(s)
 	return err
 }
-
-func (c *call) matrix() error {
-	var in string
-	c.flags()
-	c.fs.StringVar(&in, "in", "", "keep the descendants of this item")
-	pos, err := c.parse()
-	if err != nil {
-		return err
-	}
-	if err := c.need(pos, 0, 0, "no arguments"); err != nil {
-		return err
-	}
-	m, err := c.engine().Matrix(in)
-	if err != nil {
-		return err
-	}
-	if c.json {
-		return c.printJSON(m)
-	}
-	c.printf("%s", m.Text(c.refs))
-	return nil
-}

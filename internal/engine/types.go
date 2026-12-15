@@ -70,8 +70,6 @@ type (
 	Summary = views.Summary
 	// Few says how many items of each group a text of the summary shows.
 	Few = views.Few
-	// Matrix is the open features by class and effort.
-	Matrix = views.Matrix
 	// Conflict is a place where a merge could not choose.
 	Conflict = merge.Conflict
 )

@@ -147,7 +147,4 @@ func TestViewsAnswer(t *testing.T) {
 	if _, err := e.Summary("loose"); err == nil {
 		t.Error("a summary of an item that is not a module")
 	}
-	if _, err := e.Matrix(""); err != nil {
-		t.Errorf("matrix %v", err)
-	}
 }

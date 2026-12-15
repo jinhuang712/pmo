@@ -21,7 +21,6 @@ var (
 	noIDsRefused = map[string]string{
 		"history":   "the changes it lists name the items they moved, linked or renamed by ID, and an item that is gone has no title left",
 		"diff":      "the changes it lists name the items they moved, linked or renamed by ID, and an item that is gone has no title left",
-		"matrix":    "its cells are the IDs of the items, and their titles do not fit in a cell",
 		"check":     "a problem names the item that breaks a rule by its ID, so that it can be fixed",
 		"conflicts": "a conflict names the item it is in by its ID, so that it can be settled",
 		"text":      "it prints the store itself, which is made of IDs",

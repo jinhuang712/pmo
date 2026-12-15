@@ -188,7 +188,6 @@ func TestTheVoiceHintFollowsTheIDsAnOutputShows(t *testing.T) {
 		{"summary"},
 		{"list", "--note", ":none"},
 		{"find", "Loose"},
-		{"matrix"},
 		{"set", "loose", "summary=s"},
 		{"link", "ship-1", "delivers", "loose"},
 	}
@@ -290,7 +289,6 @@ func TestNoIDsIsRefusedWhereIDsCannotGo(t *testing.T) {
 	for _, args := range [][]string{
 		{"history", "loose"},
 		{"diff"},
-		{"matrix"},
 		{"check"},
 		{"conflicts"},
 		{"text"},

@@ -141,32 +141,48 @@ func TestSummary(t *testing.T) {
 	}
 }
 
-func TestMatrix(t *testing.T) {
+// matrixList is the read that replaces the matrix: the open features that a checkpoint plans, by class and effort.
+var matrixList = []string{"list", "feature", "--open", "--schedulable", "true", "--by", "class,effort"}
+
+func TestTheGridOfOpenFeaturesByClassAndEffort(t *testing.T) {
 	t.Parallel()
 	p := viewsProject(t)
-	want := "              S           M                 L  XL           (none)\n" +
-		"------------  ----------  ----------------  -  -----------  -------\n" +
-		"magical       merge-docs  keep-the-context  ·  ·            ·\n" +
-		"must-have     push-back   ·                 ·  ·            ·\n" +
-		"good-to-have  ·           ·                 ·  lib-feature  ·\n" +
-		"normal        ·           ·                 ·  ·            unrated\n" +
-		"5 open features, 4 with an effort\n"
-	if got := p.pmoOK("matrix"); got != want {
-		t.Errorf("matrix:\n%s\nwant:\n%s", got, want)
+	// a feature with no class or no effort stands in the last row or column, -, and a value no feature has makes none
+	want := "              S           M                 XL           -\n" +
+		"------------  ----------  ----------------  -----------  -------\n" +
+		"magical       merge-docs  keep-the-context  ·            ·\n" +
+		"must-have     push-back   ·                 ·            ·\n" +
+		"good-to-have  ·           ·                 lib-feature  ·\n" +
+		"-             ·           ·                 ·            unrated\n"
+	if got := p.pmoOK(matrixList...); got != want {
+		t.Errorf("grid:\n%s\nwant:\n%s", got, want)
 	}
-	if got := p.pmoOK("matrix", "--in", "app"); !strings.HasSuffix(got, "3 open features, 3 with an effort\n") || strings.Contains(got, "lib-feature") {
-		t.Errorf("matrix --in app:\n%s", got)
+	if got := p.pmoOK(append(matrixList, "--in", "app")...); strings.Contains(got, "lib-feature") || !strings.Contains(got, "keep-the-context") {
+		t.Errorf("grid --in app:\n%s", got)
 	}
-	var m struct {
-		Open, Rated int
-		Cells       map[string]map[string][]string
-	}
-	if err := json.Unmarshal([]byte(p.pmoOK("matrix", "--json")), &m); err != nil || m.Open != 5 || m.Rated != 4 || m.Cells["magical"]["M"][0] != "keep-the-context" {
-		t.Errorf("matrix --json: %v %+v", err, m)
+	if got, want := p.pmoOK(append(matrixList, "--count")...), "              S  M  XL  -\n"+
+		"------------  -  -  --  -\n"+
+		"magical       1  1  ·   ·\n"+
+		"must-have     1  ·  ·   ·\n"+
+		"good-to-have  ·  ·  1   ·\n"+
+		"-             ·  ·  ·   1\n"; got != want {
+		t.Errorf("grid --count:\n%s\nwant:\n%s", got, want)
 	}
 }
 
-func TestMatrixAndSummaryExcludeParentFeatureGroups(t *testing.T) {
+// TestTheMatrixIsGone pins the usage error of the matrix, which names the list that draws the same grid.
+func TestTheMatrixIsGone(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	for _, args := range [][]string{{"matrix"}, {"matrix", "--in", "app"}, {"help", "matrix"}} {
+		r := p.pmo(args...)
+		if want := "pmo: matrix is no longer a command; the open features by class and effort are pmo list feature --open --schedulable true --by class,effort\n"; r.code != 2 || r.err != want {
+			t.Errorf("%v: exit %d, stderr %q", args, r.code, r.err)
+		}
+	}
+}
+
+func TestTheGridAndSummaryExcludeParentFeatureGroups(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
 	p.pmoInOK(`
@@ -176,12 +192,14 @@ add feature "Line" --id line-feat --in elements --effort S --priority P1 --tag u
 add feature "Box" --id box-feat --in elements --effort M --priority P2 --tag ui
 add feature "Done group" --id done-feat --in app --status verified --proof TestDone
 `, "batch")
-	got := p.pmoOK("matrix")
-	if !strings.HasSuffix(got, "2 open features, 2 with an effort\n") || strings.Contains(got, "elements") {
-		t.Errorf("matrix included parent group:\n%s", got)
+	want := "   S          M\n" +
+		"-  ---------  --------\n" +
+		"-  line-feat  box-feat\n"
+	if got := p.pmoOK(matrixList...); got != want {
+		t.Errorf("the grid included a parent group:\n%s\nwant:\n%s", got, want)
 	}
-	if sub := p.pmoOK("matrix", "--in", "elements"); !strings.HasSuffix(sub, "2 open features, 2 with an effort\n") || strings.Contains(sub, "elements") {
-		t.Errorf("matrix --in elements:\n%s", sub)
+	if sub := p.pmoOK(append(matrixList, "--in", "elements")...); sub != want {
+		t.Errorf("the grid --in elements:\n%s\nwant:\n%s", sub, want)
 	}
 	if sum := p.pmoOK("summary"); strings.Contains(sum, "missing:") {
 		t.Errorf("summary counted parent group or closed item as missing metadata:\n%s", sum)
@@ -196,33 +214,22 @@ add feature "Done group" --id done-feat --in app --status verified --proof TestD
 	}
 }
 
-func TestMatrixWrapsAWideCellAndLinesUp(t *testing.T) {
+func TestTheGridWrapsAWideCellAndLinesUp(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
 	for i := 1; i <= 5; i++ {
 		p.add("feature", "Feature "+string(rune('0'+i)), "--id", "aaaaaaaaaaaa-"+string(rune('0'+i)), "--class", "magical", "--effort", "M")
 	}
 	p.add("feature", "Other", "--class", "magical", "--effort", "S")
-	got := p.pmoOK("matrix")
-	wantRows := []string{
-		"magical       other  aaaaaaaaaaaa-1, aaaaaaaaaaaa-2,  ·  ·   ·",
-		"                     aaaaaaaaaaaa-3, aaaaaaaaaaaa-4,",
-		"                     aaaaaaaaaaaa-5",
-	}
-	for _, w := range wantRows {
-		if !strings.Contains(got, w+"\n") {
-			t.Errorf("matrix lacks the row %q:\n%s", w, got)
-		}
-	}
-	// every line is as wide as the grid, and the columns start where the header says
-	lines := strings.Split(strings.TrimSpace(got), "\n")
-	for _, l := range lines[:len(lines)-1] {
-		if len([]rune(l)) > 18+2+5+2+31+2+1+2+2+2+6 {
-			t.Errorf("a line is wider than the grid: %q", l)
-		}
-	}
-	if !strings.HasSuffix(got, "6 open features, 6 with an effort\n") {
-		t.Errorf("last line:\n%s", got)
+	got := p.pmoOK(matrixList...)
+	// a wide cell wraps after a comma, and every line keeps to the columns the header sets
+	want := "         S      M\n" +
+		"-------  -----  -------------------------------\n" +
+		"magical  other  aaaaaaaaaaaa-1, aaaaaaaaaaaa-2,\n" +
+		"                aaaaaaaaaaaa-3, aaaaaaaaaaaa-4,\n" +
+		"                aaaaaaaaaaaa-5\n"
+	if got != want {
+		t.Errorf("grid:\n%s\nwant:\n%s", got, want)
 	}
 }
 

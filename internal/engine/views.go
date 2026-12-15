@@ -161,20 +161,6 @@ func hasOpenCheckpoint(x *index.Index, p *preset.Preset) bool {
 	return slices.ContainsFunc(rows, func(r index.Row) bool { return !p.IsClosed(r.Status) })
 }
 
-// Matrix gives the open features by class and effort, of the descendants of in when it is given.
-func (e *Engine) Matrix(in string) (*Matrix, error) {
-	var m *Matrix
-	err := e.read(func(_ string, x *index.Index) error {
-		id, err := resolveIn(x, in)
-		if err != nil {
-			return err
-		}
-		m, err = views.MakeMatrix(x, e.p, id)
-		return err
-	})
-	return m, err
-}
-
 // TagInventoryRequest configures the tag inventory and drift audit query.
 type TagInventoryRequest struct {
 	Kinds     []string

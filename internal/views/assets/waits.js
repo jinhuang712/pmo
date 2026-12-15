@@ -74,9 +74,12 @@
     return pts;
   }
 
+  // The phase of a checkpoint, so that what is under way or awaits its proof reads apart from what has not started.
+  function phaseOf(it) { return it && it.kind === "checkpoint" && it.phase ? it.phase : ""; }
   function node(n, target, ready) {
-    const cls = "wg-node" + (n.id === target ? " is-target" : "") + (ready ? " is-ready" : "");
-    return h("a", { class: cls, href: hashFor({ id: n.id }), "data-peek": n.id, "data-id": n.id }, markFor(byId[n.id]));
+    const cls = "wg-node" + (n.id === target ? " is-target" : "") + (ready ? " is-ready" : ""), it = byId[n.id], phase = phaseOf(it);
+    return h("a", { class: cls, href: hashFor({ id: n.id }), "data-peek": n.id, "data-id": n.id }, markFor(it),
+      phase ? h("span", { class: "wg-pips" }, PMO.phasePips(phase)) : null);
   }
 
   // A small quiet mark just above a stop for each stop it waits for across a segment, leading to that stop.
@@ -134,7 +137,12 @@
     const ready = ctx.ready.has(b.id);
     return h("a", { class: "wg-row" + (cls || "") + (ready ? " is-ready" : ""), href: hashFor({ id: b.id }), "data-peek": b.id, "data-id": b.id,
       title: ready ? t("waits.can_start", "Waits for nothing open: it can be acted on now") : null },
-    viaLabel(b), markFor(it), h("span", { class: "wg-name" }, PMO.ticks(it.title)), after(ctx.outside[b.id]));
+    viaLabel(b), markFor(it), h("span", { class: "wg-name" }, PMO.ticks(it.title)), phaseWord(it), after(ctx.outside[b.id]));
+  }
+  // At the end of a row, the phase of a checkpoint in pips and in a word.
+  function phaseWord(it) {
+    const phase = phaseOf(it);
+    return phase ? h("span", { class: "wg-phase" }, PMO.phasePips(phase), h("span", { text: tk("phase", phase, phase) })) : null;
   }
   function branchRow(b, ctx) {
     const it = byId[b.id];

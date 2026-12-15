@@ -25,6 +25,7 @@
 .wg-node.is-target { width: 40px; height: 40px; border: 1.5px solid var(--verified); border-radius: 9px; }
 /* what can be acted on now stands on a soft green ground, in the graph and in the tree */
 .wg-node.is-ready::before { content: ""; position: absolute; inset: -8px; z-index: -1; border-radius: 10px; background: color-mix(in srgb, var(--verified) 12%, transparent); }
+.wg-node.is-ready:has(.wg-pips)::before { inset: -8px -8px -14px; }
 .wg-node.is-hot .twig-node, .wg-node:hover .twig-node { border-color: var(--ink); color: var(--ink); }
 .wg-tree, .wg-tree ul { list-style: none; margin: 0; padding: 0; }
 .wg-tree ul { margin-left: 13px; padding-left: 20px; }
@@ -61,6 +62,9 @@
 .wg-end { margin-left: -22px; }
 .wg-end .wg-name { font-weight: 600; }
 .wg-end.is-target > .twig-node, .wg-end.is-target > .icon { border-radius: 6px; box-shadow: 0 0 0 1.5px var(--verified); }
+.wg-phase { display: inline-flex; align-items: center; gap: 6px; flex: none; margin-left: 10px; color: var(--ink-3); font-size: 11px; }
+/* under a node of the graph, the phase of its checkpoint, small, clear of the lines that leave the node level */
+.wg-pips { position: absolute; top: 100%; left: 50%; display: flex; transform: translate(-50%, 4px) scale(0.75); transform-origin: top center; pointer-events: none; }
 .wg-after { display: inline-flex; align-items: center; gap: 3px; flex: none; color: var(--ink-3); font-size: 11px; }
 .wg-node > .icon { width: 26px; height: 26px; }
 .wg-row > .icon { width: 20px; height: 20px; flex: none; }

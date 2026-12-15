@@ -47,6 +47,9 @@ func TestPagePrereqGraph(t *testing.T) {
 	if !strings.Contains(dom, `class="wg-node is-target" href="#id=v1"`) || count(dom, `class="wg-node is-ready"`) != 2 || count(dom, `class="wg-row is-ready"`) != 2 {
 		t.Errorf("the target or the stops that can be acted on now are not marked")
 	}
+	if count(dom, `class="wg-pips"`) != 3 || count(dom, `class="wg-phase"`) != 3 {
+		t.Errorf("the phase of each checkpoint is not under its node and at the end of its row")
+	}
 	if dom := dumpDOM(t, page, "id=prepare"); strings.Contains(dom, `class="wait-graph"`) {
 		t.Errorf("a stop that waits for nothing open draws a graph")
 	}

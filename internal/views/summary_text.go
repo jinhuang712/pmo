@@ -86,17 +86,18 @@ func (sc Scope) writeCheckpoint(out *strings.Builder, r *Refs) {
 		}
 		head := strings.Join(slices.DeleteFunc([]string{c.Mark, r.ID(c.Number), c.Title}, func(s string) bool { return s == "" }), " ")
 		fmt.Fprintf(out, "  checkpoint: %s%s — %s, %d of %d delivered items verified%s%s\n", head, r.Bracket(c.ID), c.Phase, c.Done, c.Delivered, evalInfo, tsInfo)
-		if n := c.Next; n != nil {
+		switch n := c.Next; {
+		case n != nil:
 			fmt.Fprintf(out, "  next: %s\n", Cols(r.ID(n.ID), cmp.Or(n.Priority, "-"), n.Status, n.Title))
-		} else if c.Unordered > 0 {
+		case c.Unordered > 0:
 			fmt.Fprintf(out, "  no next: %s no place in the order of its work; pmo plan <id> --in <checkpoint> --first puts one first\n",
 				plural(c.Unordered, "open item has", "open items have"))
-		} else if c.Blocked > 0 {
+		case c.Blocked > 0:
 			fmt.Fprintf(out, "  no next: %s blocked; pmo show <id> names what blocks it\n", plural(c.Blocked, "open item is", "open items are"))
-		} else if c.Unmet > 0 {
+		case c.Unmet > 0:
 			fmt.Fprintf(out, "  no next: nothing open can be taken up, and %s not passed, which a run measures; pmo set <id> value=<value> result=<result> proof=<run> records one\n",
 				plural(c.Unmet, "eval has", "evals have"))
-		} else if c.Paused > 0 {
+		case c.Paused > 0:
 			fmt.Fprintf(out, "  no next: %s on hold or halted; pmo set <id> status=<status> takes one up again\n", plural(c.Paused, "open item is", "open items are"))
 		}
 	case sc.State == "none open":

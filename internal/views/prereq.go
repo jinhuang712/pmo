@@ -187,8 +187,10 @@ type layout struct {
 
 // newLayout lays out the stops, which come in the order of the road, one to a column, with the waits it draws.
 func newLayout(target string, ids []string, before map[string][]string) *layout {
-	l := &layout{target: target, ids: ids, before: before, col: map[string]int{}, row: map[string]int{}, taken: map[[2]int]bool{},
-		runs: map[[2]string]map[int]int{}, chain: map[string]int{}}
+	l := &layout{
+		target: target, ids: ids, before: before, col: map[string]int{}, row: map[string]int{}, taken: map[[2]int]bool{},
+		runs: map[[2]string]map[int]int{}, chain: map[string]int{},
+	}
 	for c, n := range ids {
 		l.col[n] = c
 	}

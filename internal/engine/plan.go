@@ -117,8 +117,10 @@ func (e *Engine) showWork(x *index.Index, checkpoint string, ids []string, befor
 			return Planned{}, err
 		}
 		out.Rows = append(out.Rows, r)
-		out.Moves = append(out.Moves, PlanMove{ID: id, Title: r.Title, Was: nonNil(before[i].checkpoints), Checkpoint: checkpoint,
-			Changed: now.places != before[i].places})
+		out.Moves = append(out.Moves, PlanMove{
+			ID: id, Title: r.Title, Was: nonNil(before[i].checkpoints), Checkpoint: checkpoint,
+			Changed: now.places != before[i].places,
+		})
 	}
 	return out, nil
 }

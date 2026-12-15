@@ -76,6 +76,9 @@ func (c *call) statusesOf(words []string) (statuses []string, open bool, err err
 		}
 		statuses = append(statuses, s)
 	}
+	if open && len(words) > 1 {
+		return nil, false, usageErr("--status: open is no status, and beside another status it keeps nothing; give --open on its own")
+	}
 	return statuses, open, nil
 }
 

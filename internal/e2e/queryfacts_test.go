@@ -71,6 +71,24 @@ func TestTheFiltersOfFieldsKeepByAWordOrByHavingAValue(t *testing.T) {
 	}
 }
 
+// A status list that names open beside another status is refused and says to give --open on its own, where it once
+// kept nothing; open alone still keeps the open items.
+func TestOpenBesideAnotherStatusIsAUsageError(t *testing.T) {
+	t.Parallel()
+	p := fieldsProject(t)
+	p.pmoOK("set", "plain", "status=verified", "proof=a run")
+	r := p.pmo("list", "--status", "open,verified")
+	if r.code != 2 || !strings.Contains(r.err, "give --open on its own") {
+		t.Errorf("open beside verified: %+v", r)
+	}
+	if got := p.pmoOK("list", "--kind", "feature", "--status", "open", "--titles"); got != "noted  Noted\n" {
+		t.Errorf("open alone:\n%s", got)
+	}
+	if got := p.pmoOK("list", "--kind", "feature", "--open", "--status", "idea", "--titles"); got != "noted  Noted\n" {
+		t.Errorf("--open beside --status:\n%s", got)
+	}
+}
+
 // schedulable is the rule of the plan: work of a work kind and no group of features. owner_via is the item that an
 // owned item is owned through, none when a checkpoint delivers it itself, and it does not apply to what no checkpoint
 // owns. Open schedulable work with no owner is exactly the unplanned.

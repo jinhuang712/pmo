@@ -18,6 +18,7 @@ type factBuilder struct {
 	cycle map[string]bool
 	// depth are the depths of the open stops that are neither in nor behind a cycle.
 	depth map[string]int
+	factSources
 }
 
 func newFactBuilder(r *road, rows []index.Row, groups map[string]bool) *factBuilder {

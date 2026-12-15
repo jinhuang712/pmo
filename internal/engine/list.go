@@ -44,7 +44,7 @@ type ListRequest struct {
 	// Full fills each returned row's Body.
 	Full bool
 	// Facts keeps the items whose derived facts pass every one of these filters.
-	Facts []views.FactFilter
+	Facts []views.KeyFilter
 	// Derive names more derived facts to give each row, beside those that the filters name.
 	Derive []string
 	// Walk keeps the items that a walk along relations reaches, in the order it reaches them.
@@ -58,10 +58,7 @@ type ListRequest struct {
 
 // factNames are the derived facts that a request reads: those its filters name, then those it asks to give.
 func (q ListRequest) factNames() []string {
-	var names []string
-	for _, f := range q.Facts {
-		names = append(names, f.Name)
-	}
+	names := factNamesOf(q.Facts)
 	keyed, _ := keyFacts(q.Sort, q.By) // validate has refused keys that no row has
 	return uniqNames(append(append(names, q.Derive...), keyed...))
 }
@@ -118,13 +115,13 @@ func (e *Engine) List(q ListRequest) ([]Row, error) {
 	var rows []Row
 	err := e.read(func(path string, x *index.Index) error {
 		var err error
-		rows, err = e.list(x, q, filepath.Dir(path))
+		rows, err = e.list(x, q, path)
 		return err
 	})
 	return rows, err
 }
 
-func (e *Engine) list(x *index.Index, q ListRequest, dir string) ([]Row, error) {
+func (e *Engine) list(x *index.Index, q ListRequest, path string) ([]Row, error) {
 	f, err := listFilter(x, q)
 	if err != nil {
 		return nil, err
@@ -133,10 +130,10 @@ func (e *Engine) list(x *index.Index, q ListRequest, dir string) ([]Row, error) 
 	if err != nil {
 		return nil, err
 	}
-	if rows, err = e.filterListRows(x, rows, q, dir); err != nil {
+	if rows, err = e.filterListRows(x, rows, q, filepath.Dir(path)); err != nil {
 		return nil, err
 	}
-	if rows, err = e.filterFacts(x, rows, q.Facts, q.factNames()); err != nil {
+	if rows, err = e.filterFacts(x, path, rows, q.Facts, q.factNames()); err != nil {
 		return nil, err
 	}
 	if rows, err = e.walkList(x, rows, q.Walk); err != nil {

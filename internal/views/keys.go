@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
@@ -18,8 +19,7 @@ const (
 	keyCount         // a whole number, by value
 	keyNumber        // a measure that starts with a number, by that number, and one that does not after them, by bytes
 	keyDotted        // a number in the tree, such as 2.10, by each of its parts as a number
-	// A time key, such as the time of the last change, will compare by its time and group into the five age buckets
-	// of honest-facts-no-thresholds; it comes with the time facts, as a type of its own here and a case in groupValue.
+	keyTime          // a moment in seconds since 1970, by its time, grouped into the five age buckets
 )
 
 // RowKey is a key that a row has, which a read can sort and group by: a field of the row, or a fact that pmo
@@ -31,10 +31,16 @@ type RowKey struct {
 	Fact bool
 	// IDs says its values are IDs of items, which a text without IDs names by their titles.
 	IDs bool
-	typ int
+	// list says its values are words of a list, such as tags, which a filter takes one by one.
+	list bool
+	// strictNone says that FactNone keeps only the rows the key applies to.
+	strictNone bool
+	typ        int
 	// order gives the words of an enum key in the order of the preset.
 	order func(p *preset.Preset) []string
 	get   func(r index.Row) []string
+	// applies reports whether the key applies to a row; a field applies to every row.
+	applies func(r index.Row) bool
 }
 
 // one gives a value as a list of one, and an empty value as none.
@@ -62,11 +68,11 @@ var rowKeys = []RowKey{
 	{Name: "target", typ: keyNumber, get: func(r index.Row) []string { return one(r.Target) }},
 	{Name: "value", typ: keyNumber, get: func(r index.Row) []string { return one(r.Value) }},
 	{Name: "result", typ: keyEnum, order: func(p *preset.Preset) []string { return p.Results }, get: func(r index.Row) []string { return one(r.Result) }},
-	{Name: "tags", get: func(r index.Row) []string { return r.Tags }},
-	{Name: "scopes", get: func(r index.Row) []string { return r.Scopes }},
+	{Name: "tags", list: true, get: func(r index.Row) []string { return r.Tags }},
+	{Name: "scopes", list: true, get: func(r index.Row) []string { return r.Scopes }},
 	{Name: "on", typ: keyEnum, order: (*preset.Preset).KindNames, get: func(r index.Row) []string { return r.On }},
 	{Name: "body", get: func(r index.Row) []string { return one(r.Body) }},
-	{Name: "files", get: func(r index.Row) []string { return r.Files }},
+	{Name: "files", list: true, get: func(r index.Row) []string { return r.Files }},
 	{Name: "file_roles", typ: keyEnum, order: func(p *preset.Preset) []string { return p.FileRoles }, get: fileRoles},
 	{Name: "parent", IDs: true, get: func(r index.Row) []string { return one(r.Parent) }},
 	{Name: "rank", get: func(r index.Row) []string { return one(r.Rank) }},
@@ -100,7 +106,7 @@ var keyAliases = map[string]string{"tag": "tags"}
 
 // factKey makes the key of a derived fact.
 func factKey(d FactDef) RowKey {
-	k := RowKey{Name: d.Name, Fact: true, typ: keyText}
+	k := RowKey{Name: d.Name, Fact: true, typ: keyText, strictNone: d.StrictNone}
 	switch d.Type {
 	case FactCount:
 		k.typ = keyCount
@@ -108,15 +114,18 @@ func factKey(d FactDef) RowKey {
 		k.typ, k.order = keyEnum, func(*preset.Preset) []string { return []string{"false", "true"} }
 	case FactWord:
 		k.typ, k.order = keyEnum, func(*preset.Preset) []string { return d.Words }
+	case FactTime:
+		k.typ = keyTime
 	case FactIDs:
 		k.IDs = true
 	}
+	k.applies = func(r index.Row) bool {
+		_, ok := d.value(r.Facts)
+		return ok
+	}
 	k.get = func(r index.Row) []string {
-		if r.Facts == nil {
-			return nil
-		}
-		v, ok := d.get(r.Facts)
-		if !ok || v == "" {
+		v, _ := d.value(r.Facts)
+		if v == "" {
 			return nil
 		}
 		if d.Type == FactIDs {
@@ -156,7 +165,9 @@ func RowKeyOf(name string) (RowKey, bool) {
 	if i < 0 {
 		return RowKey{}, false
 	}
-	return rowKeys[i], true
+	k := rowKeys[i]
+	k.applies = func(index.Row) bool { return true }
+	return k, true
 }
 
 // Values gives the values of the key for a row, none when it has no value.
@@ -168,9 +179,9 @@ func (k RowKey) compareValue(p *preset.Preset, a, b string) int {
 	case keyEnum:
 		order := k.order(p)
 		return cmp.Or(compareAt(slices.Index(order, a), slices.Index(order, b)), strings.Compare(a, b))
-	case keyCount:
-		x, _ := strconv.Atoi(a)
-		y, _ := strconv.Atoi(b)
+	case keyCount, keyTime:
+		x, _ := strconv.ParseInt(a, 10, 64)
+		y, _ := strconv.ParseInt(b, 10, 64)
 		return cmp.Compare(x, y)
 	case keyNumber:
 		return compareMeasure(a, b)
@@ -244,4 +255,23 @@ func (k RowKey) compareValues(p *preset.Preset, a, b []string) int {
 		}
 	}
 	return cmp.Compare(len(a), len(b))
+}
+
+// Text gives a value of the key as a line of text prints it: a time as its day, and any other value as it is.
+func (k RowKey) Text(v string) string {
+	if k.typ != keyTime {
+		return v
+	}
+	at, _ := strconv.ParseInt(v, 10, 64)
+	return Day(at)
+}
+
+// groupOf gives the group that a value of the key falls in at the moment now: a time its age bucket, and any other
+// value itself.
+func (k RowKey) groupOf(v string, now time.Time) string {
+	if k.typ != keyTime {
+		return v
+	}
+	at, _ := strconv.ParseInt(v, 10, 64)
+	return AgeLabels[ageBucket(at, now)]
 }

@@ -1,6 +1,8 @@
 package views
 
 import (
+	"slices"
+
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
 )
@@ -30,28 +32,60 @@ func UncoveredSet(x *index.Index, p *preset.Preset, at Folder) (map[string]bool,
 }
 
 func uncoveredSet(p *preset.Preset, rows []index.Row, links []index.LinkRow, r *road, ps *proofScanner) map[string]bool {
-	linked := map[string]bool{}
-	for _, l := range links {
-		switch l.Type {
-		case linkChecks:
-			linked[l.Dst] = true
-		case linkWatches, p.PassLink:
-			linked[l.Src] = true
-		}
-	}
-	ps.prefetch(rows)
+	ev := newEvidence(p, rows, links, r, ps)
 	out := map[string]bool{}
 	for _, row := range rows {
-		if !owesEvidence(p, row) || linked[row.ID] {
-			continue
+		if owesEvidence(p, row) && len(ev.of(row)) == 0 {
+			out[row.ID] = true
 		}
-		if len(r.gates(row.ID, AllGates)) > 0 || proofCovers(row.Proof, ps) {
-			continue
-		}
-		out[row.ID] = true
 	}
 	return out
 }
+
+// evidence reads the sources of evidence of the items: the links that bear on them, the gates that apply, and the
+// proof scanner that says whether a proof covers.
+type evidence struct {
+	p *preset.Preset
+	r *road
+	// checkedBy are the evals that check an item, and watched the evals and tasksets an item watches.
+	checkedBy, watched map[string][]string
+	ps                 *proofScanner
+}
+
+func newEvidence(p *preset.Preset, rows []index.Row, links []index.LinkRow, r *road, ps *proofScanner) *evidence {
+	e := &evidence{p: p, r: r, checkedBy: map[string][]string{}, watched: map[string][]string{}, ps: ps}
+	for _, l := range links {
+		switch l.Type {
+		case linkChecks:
+			e.checkedBy[l.Dst] = append(e.checkedBy[l.Dst], l.Src)
+		case linkWatches:
+			e.watched[l.Src] = append(e.watched[l.Src], l.Dst)
+		}
+	}
+	ps.prefetch(rows)
+	return e
+}
+
+// applies reports whether an item has evidence to speak of: an item of the board that is not put away.
+func (e *evidence) applies(row index.Row) bool {
+	return slices.Contains(e.p.BoardKinds(), row.Kind) && !e.p.IsAway(row.Status)
+}
+
+// of gives the sources of evidence of an item, each once: the evals that check it, the evals and tasksets it watches,
+// those it must pass and the standing tasksets that apply to it, and the word proof when its proof covers it.
+func (e *evidence) of(row index.Row) []string {
+	out := slices.Concat(e.checkedBy[row.ID], e.watched[row.ID])
+	for _, g := range e.r.gates(row.ID, AllGates) {
+		out = append(out, g.ID)
+	}
+	if proofCovers(row.Proof, e.ps) {
+		out = append(out, EvidenceProof)
+	}
+	return uniq(out)
+}
+
+// EvidenceProof is the source of evidence that a proof which covers its item gives.
+const EvidenceProof = "proof"
 
 // owesEvidence reports whether an item of this kind and class should carry evidence while it is not put away. Only a must-have
 // feature does. A design rule binds every later change and is never proven once, so it never owes evidence: a count of rules

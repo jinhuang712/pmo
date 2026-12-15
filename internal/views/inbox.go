@@ -49,20 +49,23 @@ func (b *AgeBuckets) add(changedAt int64, now time.Time) {
 	if changedAt <= 0 {
 		return
 	}
+	*[]*int{&b.D3, &b.D7, &b.D14, &b.D30, &b.Over30}[ageBucket(changedAt, now)]++
+}
+
+// AgeLabels name the five age buckets, from the newest to the oldest, which do not overlap and fix no cutoff of
+// their own: a reader judges what is old.
+var AgeLabels = []string{"≤3d", "4–7d", "8–14d", "15–30d", ">30d"}
+
+// ageBucket gives the place in AgeLabels of the bucket of a moment, by its age at now.
+func ageBucket(at int64, now time.Time) int {
 	day := hoursPerDay * time.Hour
-	age := now.Sub(time.Unix(changedAt, 0))
-	switch {
-	case age <= ageDays3*day:
-		b.D3++
-	case age <= ageDays7*day:
-		b.D7++
-	case age <= ageDays14*day:
-		b.D14++
-	case age <= ageDays30*day:
-		b.D30++
-	default:
-		b.Over30++
+	age := now.Sub(time.Unix(at, 0))
+	for i, days := range []int{ageDays3, ageDays7, ageDays14, ageDays30} {
+		if age <= time.Duration(days)*day {
+			return i
+		}
 	}
+	return len(AgeLabels) - 1
 }
 
 func (b AgeBuckets) total() int {
@@ -70,20 +73,10 @@ func (b AgeBuckets) total() int {
 }
 
 func (b AgeBuckets) String() string {
-	entries := []struct {
-		count int
-		label string
-	}{
-		{b.D3, "≤3d"},
-		{b.D7, "4–7d"},
-		{b.D14, "8–14d"},
-		{b.D30, "15–30d"},
-		{b.Over30, ">30d"},
-	}
 	var parts []string
-	for _, e := range entries {
-		if e.count > 0 {
-			parts = append(parts, fmt.Sprintf("%d %s", e.count, e.label))
+	for i, count := range []int{b.D3, b.D7, b.D14, b.D30, b.Over30} {
+		if count > 0 {
+			parts = append(parts, fmt.Sprintf("%d %s", count, AgeLabels[i]))
 		}
 	}
 	if b.FirstCommit > 0 {

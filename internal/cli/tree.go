@@ -48,7 +48,8 @@ func (c *call) tree() error {
 	} else if seq {
 		return c.writeSequence(q, mode, o)
 	}
-	q.Tags = tags
+	q.Tags, q.Facts = c.keyFilters(tags, q.Facts)
+	q.Full = q.Full || c.selectsBody()
 	t, err := c.engine().Tree(q)
 	if err != nil {
 		return err
@@ -160,7 +161,7 @@ func (c *call) treeLine(r *engine.TreeNode, mode granularity) string {
 	if id := c.ref(r.ID); id != "" {
 		s += "  [" + id + "]"
 	}
-	if cols := c.factCols(r.Row); cols != "" {
+	if cols := c.keyCols(r.Row); cols != "" {
 		s += "  " + cols
 	}
 	return s + walkNotes(r)

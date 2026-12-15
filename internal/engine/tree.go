@@ -39,7 +39,7 @@ type TreeRequest struct {
 	// Full gives each item its body.
 	Full bool
 	// Facts keeps the items whose derived facts pass every one of these filters.
-	Facts []views.FactFilter
+	Facts []views.KeyFilter
 	// Derive names more derived facts to give each item, beside those that the filters name.
 	Derive []string
 	// Walk draws the tree along relations instead of the parents.
@@ -77,8 +77,8 @@ func (e *Engine) Tree(q TreeRequest) (*Tree, error) {
 		return nil, err
 	}
 	var t *Tree
-	err = e.read(func(_ string, x *index.Index) error {
-		roots, err := e.gatherTree(x, q)
+	err = e.read(func(path string, x *index.Index) error {
+		roots, err := e.gatherTree(x, path, q)
 		if err != nil {
 			return err
 		}
@@ -93,7 +93,7 @@ func (e *Engine) Tree(q TreeRequest) (*Tree, error) {
 }
 
 // gatherTree arranges the items that were asked for under their parents.
-func (e *Engine) gatherTree(x *index.Index, q TreeRequest) ([]*TreeNode, error) {
+func (e *Engine) gatherTree(x *index.Index, path string, q TreeRequest) ([]*TreeNode, error) {
 	rows, err := treeRows(x, index.Filter{Kinds: q.Kinds}, q.In)
 	if err != nil {
 		return nil, err
@@ -101,7 +101,7 @@ func (e *Engine) gatherTree(x *index.Index, q TreeRequest) ([]*TreeNode, error) 
 	if rows, err = e.filterTreeRows(x, rows, q); err != nil {
 		return nil, err
 	}
-	if rows, err = e.filterFacts(x, rows, q.Facts, (ListRequest{Facts: q.Facts, Derive: q.Derive, Sort: q.Sort}).factNames()); err != nil {
+	if rows, err = e.filterFacts(x, path, rows, q.Facts, (ListRequest{Facts: q.Facts, Derive: q.Derive, Sort: q.Sort}).factNames()); err != nil {
 		return nil, err
 	}
 	if err := e.markReplaced(x, rows); err != nil {

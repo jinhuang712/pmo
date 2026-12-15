@@ -1,8 +1,10 @@
 package views
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
@@ -53,15 +55,12 @@ func groupAt(p *preset.Preset, keys []RowKey, rows []index.Row, at []int) []Grou
 	if len(keys) == 0 {
 		return nil
 	}
-	k := keys[0]
+	k, now := keys[0], time.Now()
 	byValue := map[string][]int{}
 	var values []string
 	for _, i := range at {
 		vals := k.Values(rows[i])
-		if len(vals) == 0 {
-			vals = []string{GroupNone}
-		}
-		for _, v := range uniq(vals) {
+		for _, v := range uniq(k.groupsOf(vals, now)) {
 			if _, ok := byValue[v]; !ok {
 				values = append(values, v)
 			}
@@ -84,7 +83,22 @@ func (k RowKey) compareGroups(p *preset.Preset, a, b string) int {
 		}
 		return -1
 	}
+	if k.typ == keyTime {
+		return cmp.Compare(slices.Index(AgeLabels, a), slices.Index(AgeLabels, b))
+	}
 	return k.compareValue(p, a, b)
+}
+
+// groupsOf gives the groups that values of the key fall in at the moment now, GroupNone for none.
+func (k RowKey) groupsOf(vals []string, now time.Time) []string {
+	if len(vals) == 0 {
+		return []string{GroupNone}
+	}
+	out := make([]string, len(vals))
+	for i, v := range vals {
+		out[i] = k.groupOf(v, now)
+	}
+	return out
 }
 
 // uniq gives each value once, in the order first given.

@@ -51,12 +51,13 @@ func (c *call) list() error {
 	c.fs.Var(&ins, "module", "the same as --in")
 	c.fs.StringVar(&limit, "limit", "", "print at most this many items; --count ignores it")
 	queries := c.queryFlags("keep the items that the relations lead to from --from, in the order a walk reaches them, nearest first")
+	fields := c.fieldFlags()
 	c.fs.Var(&kinds, "kind", "keep items of this kind")
 	c.fs.Var(&statuses, "status", "keep items with this status")
 	c.fs.Var(&priorities, "priority", "keep items with this priority")
 	c.fs.Var(&classes, "class", "keep items with this class")
 	c.fs.Var(&efforts, "effort", "keep items with this effort")
-	c.fs.Var(&tags, "tag", "keep items with this tag")
+	c.fs.Var(&tags, "tag", "keep items with this tag, :none for no tag or :any for any")
 	c.fs.StringVar(&q.For, "for", "", "keep items matching this path prefix (plus global items)")
 	c.fs.Var(&ins, "in", "keep the descendants of this item; a comma separates several")
 	c.fs.StringVar(&q.Checkpoint, "checkpoint", "", "keep what this checkpoint delivers, in the order of its work")
@@ -80,8 +81,10 @@ func (c *call) list() error {
 	if err != nil {
 		return err
 	}
-	q.Classes, q.Efforts, q.Tags, q.Missing, q.Facts, q.Derive, q.Walk = classes, efforts, tags, missingFields(missing), qs.facts, qs.derive, qs.walk
-	q.Sort, q.By = sorts, by
+	q.Classes, q.Efforts, q.Missing, q.Sort, q.By = classes, efforts, missingFields(missing), sorts, by
+	q.Derive, q.Walk = qs.derive, qs.walk
+	q.Tags, q.Facts = c.keyFilters(tags, qs.facts, fields())
+	q.Full = q.Full || c.selectsBody()
 	if err := c.readListWords(&q, pos, kinds, statuses, priorities); err != nil {
 		return err
 	}
@@ -177,10 +180,10 @@ func (c *call) writeList(rows []engine.Row, mode granularity, num func(engine.Ro
 // writeListRow prints the line of a row, after indent, and under it its summary and body when the mode asks for them.
 func (c *call) writeListRow(r engine.Row, mode granularity, num func(engine.Row) string, subwork, indent string) {
 	if mode == granTitles {
-		c.printf("%s%s\n", indent, engine.Cols(c.ref(r.ID), r.Title, subwork, c.replacedNote(r.Replaced), c.factCols(r)))
+		c.printf("%s%s\n", indent, engine.Cols(c.ref(r.ID), r.Title, subwork, c.replacedNote(r.Replaced), c.keyCols(r)))
 		return
 	}
-	c.printf("%s%s\n", indent, engine.Cols(c.ref(r.ID), num(r), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title, subwork, c.replacedNote(r.Replaced), c.factCols(r)))
+	c.printf("%s%s\n", indent, engine.Cols(c.ref(r.ID), num(r), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title, subwork, c.replacedNote(r.Replaced), c.keyCols(r)))
 	if (mode == granSummary || mode == granFull) && r.Summary != "" {
 		c.printf("%s  %s\n", indent, r.Summary)
 	}

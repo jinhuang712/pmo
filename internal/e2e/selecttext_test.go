@@ -43,8 +43,8 @@ func TestSelectSeveralItemsInText(t *testing.T) {
 			t.Errorf("%v: exit %d err %q", args, r.code, r.err)
 		}
 	}
-	// a command other than show still needs --json
-	if r := p.pmo("list", "--select", "id"); r.code != 2 || !strings.Contains(r.err, "--json, or with show") {
+	// a command other than show, list and tree still needs --json
+	if r := p.pmo("find", "thing", "--select", "id"); r.code != 2 || !strings.Contains(r.err, "--json, or with show") {
 		t.Errorf("list without --json: exit %d err %q", r.code, r.err)
 	}
 }

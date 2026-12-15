@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"path/filepath"
 	"slices"
 
 	"github.com/jinhuang712/pmo/internal/index"
@@ -32,7 +31,7 @@ func (e *Engine) NoWork(q ListRequest) ([]NoWork, error) {
 		}
 		scope := q
 		scope.Checkpoint, scope.Subwork, scope.Unplanned = "", false, false
-		rows, err := e.list(x, scope, filepath.Dir(path))
+		rows, err := e.list(x, scope, path)
 		for _, r := range rows {
 			if group, ok := left[r.ID]; ok {
 				out = append(out, NoWork{ID: r.ID, Kind: r.Kind, Group: group})

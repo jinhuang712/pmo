@@ -52,7 +52,7 @@ func (c *call) writeGrouped(rows []engine.Row, by []string, mode granularity, nu
 func (c *call) writeHeadings(rows []engine.Row, key engine.RowKey, groups []engine.Group, mode granularity, num func(engine.Row) string) {
 	titles := map[string]string{}
 	for _, g := range groups {
-		c.printf("%s: %s (%d)\n", key.Name, c.groupLabel(key, g.Value, titles), len(g.Rows))
+		c.printf("%s: %s (%d)\n", key.Name, c.groupLabel(key, g.Value), len(g.Rows))
 		if mode == granCount {
 			continue
 		}
@@ -77,10 +77,10 @@ func (c *call) writeGrid(rows []engine.Row, keys []engine.RowKey, groups []engin
 	}
 	g := engine.GroupGrid(c.p, keys[1], groups, cell)
 	for i, v := range g.Rows {
-		g.Rows[i] = c.groupLabel(keys[0], v, titles)
+		g.Rows[i] = c.groupLabel(keys[0], v)
 	}
 	for j, v := range g.Cols {
-		g.Cols[j] = c.groupLabel(keys[1], v, titles)
+		g.Cols[j] = c.groupLabel(keys[1], v)
 	}
 	c.printf("%s", g.Text())
 }
@@ -103,14 +103,11 @@ func (c *call) nameOf(r engine.Row, titles map[string]string) string {
 }
 
 // groupLabel writes the value of a group: an ID by its title under --no-ids, and any other value as it is.
-func (c *call) groupLabel(key engine.RowKey, v string, titles map[string]string) string {
+func (c *call) groupLabel(key engine.RowKey, v string) string {
 	if !key.IDs || v == "" || v == engine.GroupNone {
 		return v
 	}
-	if id := c.ref(v); id != "" {
-		return id
-	}
-	return c.titleOnce(titles, v)
+	return c.idText(v)
 }
 
 // writeGroupedJSON prints the groups as JSON, each row cut to the keys that --select names, and no rows under --count.

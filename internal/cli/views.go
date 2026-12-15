@@ -169,16 +169,9 @@ func parseSince(raw string) (time.Duration, error) {
 	if raw == "" {
 		return 0, nil
 	}
-	if daysStr, ok := strings.CutSuffix(raw, "d"); ok {
-		days, err := strconv.Atoi(daysStr)
-		if err != nil || days < 1 {
-			return 0, usageErr("--since takes a positive duration such as 7d or 48h, not %q", raw)
-		}
-		return time.Duration(days) * 24 * time.Hour, nil
-	}
-	d, err := time.ParseDuration(raw)
-	if err != nil || d <= 0 {
-		return 0, usageErr("--since takes a positive duration such as 7d or 48h, not %q", raw)
+	d, err := engine.ParseAge(raw)
+	if err != nil {
+		return 0, usageErr("--since takes %v, not %q", err, raw)
 	}
 	return d, nil
 }

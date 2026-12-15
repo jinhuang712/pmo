@@ -152,8 +152,8 @@ func TestSelect(t *testing.T) {
 	if r.code != 2 || r.out != "" || !strings.Contains(r.err, `"code":"usage"`) || !strings.Contains(r.err, `nope`) || !strings.Contains(r.err, "title") {
 		t.Errorf("unknown key: exit %d out %q err %q", r.code, r.out, r.err)
 	}
-	// without --json it is a usage error
-	if r := p.pmo("--quiet", "list", "--select", "id"); r.code != 2 || !failedOnly(r.out, "--json") || !strings.Contains(r.err, "--json") {
+	// without --json it is a usage error, but on show, list and tree
+	if r := p.pmo("--quiet", "find", "thing", "--select", "id"); r.code != 2 || !failedOnly(r.out, "--json") || !strings.Contains(r.err, "--json") {
 		t.Errorf("no --json: exit %d out %q err %q", r.code, r.out, r.err)
 	}
 	// an empty result prints as it is, even with a key that nothing has

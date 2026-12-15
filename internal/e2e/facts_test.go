@@ -102,7 +102,7 @@ func TestDerivedFactsOfWork(t *testing.T) {
 		{"list", "--open-waits", "some"},
 		{"list", "--wait-cycle", ":none"},
 		{"list", "--phase", "done"},
-		{"list", "--select", "title,open_waits"},
+		{"list", "--select", "title,open_wait"},
 	} {
 		if r := p.pmo(args...); r.code != 2 {
 			t.Errorf("%v is not refused: %+v", args, r)

@@ -433,4 +433,18 @@ type Facts struct {
 	Owner *[]string `json:"owner,omitempty"`
 	// Phase is the phase of a checkpoint, read from its work.
 	Phase string `json:"phase,omitempty"`
+	// Schedulable says that an item is work a checkpoint plans: of a work kind, and no group of features.
+	Schedulable *bool `json:"schedulable,omitempty"`
+	// Evidence are the sources of evidence of an item of the board that is not put away: the evals that check it,
+	// the evals and tasksets it watches or must pass, the standing tasksets that apply to it, and the word proof when
+	// its proof covers it.
+	Evidence *[]string `json:"evidence,omitempty"`
+	// Changed is when the item last changed, in seconds since 1970, as git saw it, or now when the change is not
+	// committed yet. It is unset with no history and for an item as the first commit of the store left it.
+	Changed *int64 `json:"changed,omitempty"`
+	// StageSince is when the item came to its status, as git saw it, or when it last changed when git saw no move.
+	StageSince *int64 `json:"stage_since,omitempty"`
+	// OwnerVia is the item that a checkpoint delivers and that an owned item is owned through: empty when a
+	// checkpoint delivers the item itself.
+	OwnerVia *string `json:"owner_via,omitempty"`
 }

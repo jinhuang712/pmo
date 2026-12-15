@@ -9,12 +9,6 @@ import (
 	"github.com/jinhuang712/pmo/internal/preset"
 )
 
-// The words a filter of a derived fact takes besides a value: that the fact has no value, or has one.
-const (
-	FactNone = ":none"
-	FactAny  = ":any"
-)
-
 // FactDef defines a fact that pmo derives for an item, once for every read: its name in JSON and, with dashes, as a
 // flag, which the vocabulary of the preset says the meaning of; and how it reads its value from the facts of an item,
 // as text, with false when it does not apply to the item.
@@ -24,8 +18,10 @@ type FactDef struct {
 	Type string
 	// Words are the values of a fact of the type FactWord.
 	Words []string
-	get   func(f *index.Facts) (string, bool)
-	set   func(b *factBuilder, f *index.Facts, row index.Row)
+	// StrictNone says that FactNone keeps only the items the fact applies to, with no value.
+	StrictNone bool
+	get        func(f *index.Facts) (string, bool)
+	set        func(b *factBuilder, f *index.Facts, row index.Row)
 }
 
 // The types of the values of a derived fact.
@@ -34,35 +30,18 @@ const (
 	FactBool  = "bool"
 	FactWord  = "word"
 	FactIDs   = "ids"
+	FactTime  = "time"
 )
 
 // Values says what a filter of the fact takes.
-func (d FactDef) Values() string {
-	switch d.Type {
-	case FactCount:
-		return "a count, " + FactNone + " for 0 or " + FactAny + " for more than 0"
-	case FactBool:
-		return "true or false"
-	case FactWord:
-		return "one of " + strings.Join(d.Words, ", ")
-	}
-	return "an ID, " + FactNone + " for none or " + FactAny + " for any"
-}
+func (d FactDef) Values() string { return factKey(d).Takes(nil) }
 
-// Fits says whether a filter of the fact can take a value.
-func (d FactDef) Fits(w string) bool {
-	switch {
-	case w == FactNone || w == FactAny:
-		return d.Type == FactCount || d.Type == FactIDs
-	case d.Type == FactCount:
-		n, err := strconv.Atoi(w)
-		return err == nil && n >= 0
-	case d.Type == FactBool:
-		return w == "true" || w == "false"
-	case d.Type == FactWord:
-		return slices.Contains(d.Words, w)
+// value gives the value of the fact from the facts of an item, as text, and false when it does not apply.
+func (d FactDef) value(f *index.Facts) (string, bool) {
+	if f == nil {
+		return "", false
 	}
-	return w != ""
+	return d.get(f)
 }
 
 // Flag is the name of the fact as a flag.
@@ -82,12 +61,7 @@ var FactDefs = []FactDef{
 	},
 	{
 		Name: "wait_cycle", Type: FactBool,
-		get: func(f *index.Facts) (string, bool) {
-			if f.WaitCycle == nil {
-				return "", false
-			}
-			return strconv.FormatBool(*f.WaitCycle), true
-		},
+		get: func(f *index.Facts) (string, bool) { return boolText(f.WaitCycle) },
 		set: func(b *factBuilder, f *index.Facts, row index.Row) { f.WaitCycle = b.waitCycle(row) },
 	},
 	{
@@ -97,13 +71,13 @@ var FactDefs = []FactDef{
 	},
 	{
 		Name: "owner", Type: FactIDs,
-		get: func(f *index.Facts) (string, bool) {
-			if f.Owner == nil {
-				return "", false
-			}
-			return strings.Join(*f.Owner, ","), true
-		},
+		get: func(f *index.Facts) (string, bool) { return listText(f.Owner) },
 		set: func(b *factBuilder, f *index.Facts, row index.Row) { f.Owner = b.owner(row) },
+	},
+	{
+		Name: "owner_via", Type: FactIDs,
+		get: func(f *index.Facts) (string, bool) { return textOf(f.OwnerVia) },
+		set: func(b *factBuilder, f *index.Facts, row index.Row) { f.OwnerVia = b.ownerVia(row) },
 	},
 	{
 		Name: "phase", Type: FactWord, Words: Phases,
@@ -113,6 +87,29 @@ var FactDefs = []FactDef{
 				f.Phase = b.r.phase(row)
 			}
 		},
+	},
+	{
+		Name: "schedulable", Type: FactBool,
+		get: func(f *index.Facts) (string, bool) { return boolText(f.Schedulable) },
+		set: func(b *factBuilder, f *index.Facts, row index.Row) {
+			v := b.r.schedulable(row, b.groups)
+			f.Schedulable = &v
+		},
+	},
+	{
+		Name: "evidence", Type: FactIDs, StrictNone: true,
+		get: func(f *index.Facts) (string, bool) { return listText(f.Evidence) },
+		set: func(b *factBuilder, f *index.Facts, row index.Row) { f.Evidence = b.evidenceOf(row) },
+	},
+	{
+		Name: "changed", Type: FactTime,
+		get: func(f *index.Facts) (string, bool) { return timeText(f.Changed) },
+		set: func(b *factBuilder, f *index.Facts, row index.Row) { f.Changed = b.changed(row) },
+	},
+	{
+		Name: "stage_since", Type: FactTime,
+		get: func(f *index.Facts) (string, bool) { return timeText(f.StageSince) },
+		set: func(b *factBuilder, f *index.Facts, row index.Row) { f.StageSince = b.stageSince(row) },
 	},
 }
 
@@ -133,55 +130,57 @@ func countText(n *int) (string, bool) {
 	return strconv.Itoa(*n), true
 }
 
-// FactFilter keeps the items whose fact has a value: a count or a word that equals Want; for FactAny a count above 0
-// or an ID; for FactNone a count of 0, no ID, or a fact that does not apply to the item. Several wants keep an item
-// that meets any of them.
-type FactFilter struct {
-	Name string
-	Want []string
+func boolText(b *bool) (string, bool) {
+	if b == nil {
+		return "", false
+	}
+	return strconv.FormatBool(*b), true
 }
 
-// Keeps reports whether the facts of an item pass the filter.
-func (ff FactFilter) Keeps(f *index.Facts) bool {
-	d, _ := FactDefOf(ff.Name)
-	got, ok := "", false
-	if f != nil {
-		got, ok = d.get(f)
+func listText(l *[]string) (string, bool) {
+	if l == nil {
+		return "", false
 	}
-	return slices.ContainsFunc(ff.Want, func(w string) bool {
-		empty := !ok || got == "" || (d.Type == FactCount && got == "0")
-		switch w {
-		case FactNone:
-			return empty
-		case FactAny:
-			return !empty
-		}
-		return ok && (got == w || slices.Contains(strings.Split(got, ","), w))
-	})
+	return strings.Join(*l, ","), true
 }
 
-// FactText gives the value of a fact of an item as text, and "-" when it does not apply.
-func FactText(name string, f *index.Facts) string {
-	d, ok := FactDefOf(name)
-	if !ok || f == nil {
-		return "-"
+func textOf(s *string) (string, bool) {
+	if s == nil {
+		return "", false
 	}
-	if v, ok := d.get(f); ok {
-		return v
+	return *s, true
+}
+
+func timeText(t *int64) (string, bool) {
+	if t == nil {
+		return "", false
 	}
-	return "-"
+	return strconv.FormatInt(*t, 10), true
+}
+
+// FactSource is what facts read beyond the store: the folder of the project, where the files a proof names are, and
+// the times of the items, which git is asked for only when a fact needs them.
+type FactSource struct {
+	At    Folder
+	Times Past
 }
 
 // Derive gives each row the facts named, read from the whole project.
-func Derive(x *index.Index, p *preset.Preset, rows []index.Row, names []string) error {
+func Derive(x *index.Index, p *preset.Preset, rows []index.Row, names []string, src FactSource) error {
 	if len(names) == 0 {
 		return nil
 	}
-	r, all, groups, err := readRoad(x, p)
+	all, err := x.List(index.Filter{})
 	if err != nil {
 		return err
 	}
-	b := newFactBuilder(r, all, groups)
+	links, err := x.Links()
+	if err != nil {
+		return err
+	}
+	r := newRoad(p, all, links)
+	b := newFactBuilder(r, all, featureGroups(p, all))
+	b.source(all, links, src)
 	for i := range rows {
 		f := &index.Facts{}
 		for _, name := range names {

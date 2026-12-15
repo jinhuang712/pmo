@@ -80,10 +80,7 @@ func (c *call) body(text string) string {
 		return engine.MapRefs(text, func(id string) string { return "[[" + c.refs.ID(id) + "]]" })
 	}
 	return engine.MapRefs(text, func(id string) string {
-		if c.titles == nil {
-			c.titles, _ = c.engine().Titles()
-		}
-		if t, ok := c.titles[id]; ok {
+		if t, ok := c.itemTitle(id); ok {
 			return t
 		}
 		return "a missing item"

@@ -95,13 +95,37 @@ func SubworkOf(x *index.Index, p *preset.Preset, checkpoint string) (map[string]
 		return nil, err
 	}
 	out := map[string][]string{}
-	for _, row := range rows {
-		if !r.schedulable(row, groups) || p.IsAway(row.Status) {
+	for via, ids := range r.ownedThrough(rows) {
+		if !slices.Contains(r.in[via], checkpoint) {
 			continue
 		}
-		if via, cps := r.owner(row.ID); via != "" && via != row.ID && slices.Contains(cps, checkpoint) {
-			out[via] = append(out[via], row.ID)
+		for _, id := range ids {
+			if row := r.byID[id]; r.schedulable(row, groups) && !p.IsAway(row.Status) {
+				out[via] = append(out[via], id)
+			}
 		}
 	}
 	return out, nil
+}
+
+// ownedThrough gives, by each item that a checkpoint delivers, the items under it that its checkpoints own through
+// it: each item whose nearest delivered item above it is that one, and that no checkpoint delivers itself, in tree
+// order. A stop of the road is left out, since no checkpoint owns one.
+func (r *road) ownedThrough(rows []index.Row) map[string][]string {
+	out := map[string][]string{}
+	for _, row := range rows {
+		if !r.ownable(row.ID) {
+			continue
+		}
+		if via, _ := r.owner(row.ID); via != "" && via != row.ID {
+			out[via] = append(out[via], row.ID)
+		}
+	}
+	return out
+}
+
+// ownable reports whether a checkpoint can own an item: any item but a stop of the road, which the fact owner gives
+// no owner.
+func (r *road) ownable(id string) bool {
+	return !slices.Contains(r.stopKinds(), r.byID[id].Kind)
 }

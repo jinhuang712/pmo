@@ -10,22 +10,27 @@ import (
 	"github.com/jinhuang712/pmo/internal/engine"
 )
 
-// numberColumn gives the column of a list line that holds the number of an item. In the work of a checkpoint, an item
-// of another module has its module before its number, since every module numbers its items from 1: the same number
-// would name two items. The module and the number share the column, as in a tree, so that every line has the
-// same columns. A module is named by its ID, or by its title where IDs are hidden.
-func (c *call) numberColumn(checkpoint string) (func(engine.Row) string, error) {
+// numberColumn gives the column of a list line that holds the number of an item. In the work of a checkpoint, and in
+// a walk from one start, an item of another module than the anchor, the checkpoint or the start, has its module
+// before its number, since every module numbers its items from 1: the same number would name two items. The module
+// and the number share the column, as in a tree, so that every line has the same columns. A module is named by its
+// ID, or by its title where IDs are hidden.
+func (c *call) numberColumn(anchor string) (func(engine.Row) string, error) {
 	plain := func(r engine.Row) string { return c.num(r.Number) }
-	if checkpoint == "" {
+	if anchor == "" {
 		return plain, nil
 	}
-	cp, err := c.engine().Show(checkpoint)
+	at, err := c.engine().Show(anchor)
 	if err != nil {
 		return nil, err
 	}
+	home := at.Module
+	if at.Kind == c.p.KindOfRole(engine.RoleModule) {
+		home = at.ID
+	}
 	titles := map[string]string{}
 	return func(r engine.Row) string {
-		if r.Module == "" || r.Module == cp.Module {
+		if r.Module == "" || r.Module == home {
 			return plain(r)
 		}
 		name := c.ref(r.Module)
@@ -34,6 +39,18 @@ func (c *call) numberColumn(checkpoint string) (func(engine.Row) string, error) 
 		}
 		return moduleBeforeNumber(name, plain(r))
 	}, nil
+}
+
+// numberAnchor names the item whose module the numbers of a list are read from: the checkpoint of --checkpoint, or
+// the start of a walk from one start. It gives "" for any other list, whose numbers stand alone.
+func numberAnchor(checkpoint string, w engine.Walk) string {
+	if checkpoint != "" {
+		return checkpoint
+	}
+	if len(w.From) == 1 && len(w.Follow) > 0 {
+		return w.From[0]
+	}
+	return ""
 }
 
 // titleOnce reads the title of an item once.

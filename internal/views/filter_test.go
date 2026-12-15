@@ -29,9 +29,18 @@ func TestAFilterTakesWhatItsKeyCanHave(t *testing.T) {
 		key, w string
 		want   bool
 	}{
-		{"result", "met", true}, {"result", ":none", false}, {"note", ":any", true}, {"note", "scope", false},
-		{"value", "9", false}, {"tags", "ui", true}, {"tags", ":none", true}, {"changed", "7d", true},
-		{"changed", "7", false}, {"open_blockers", "0", true}, {"schedulable", ":any", false}, {"evidence", "proof", true},
+		{"result", "met", true},
+		{"result", ":none", false},
+		{"note", ":any", true},
+		{"note", "scope", false},
+		{"value", "9", false},
+		{"tags", "ui", true},
+		{"tags", ":none", true},
+		{"changed", "7d", true},
+		{"changed", "7", false},
+		{"open_blockers", "0", true},
+		{"schedulable", ":any", false},
+		{"evidence", "proof", true},
 	} {
 		k, _ := RowKeyOf(c.key)
 		if got := k.Fits(p, c.w); got != c.want {

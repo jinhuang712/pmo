@@ -123,6 +123,25 @@ func (c *call) runList(q engine.ListRequest, ins []string, mode granularity, lim
 	if err != nil {
 		return err
 	}
+	if err := c.noteLeftOut(q, ins, rows); err != nil {
+		return err
+	}
+	if mode != granCount {
+		rows = c.cut(rows, n)
+	}
+	num, err := c.numberColumn(numberAnchor(q.Checkpoint, q.Walk))
+	if err != nil {
+		return err
+	}
+	if len(q.By) > 0 {
+		return c.writeGrouped(rows, q.By, mode, num)
+	}
+	return c.writeList(rows, mode, num)
+}
+
+// noteLeftOut says on stderr what a list leaves out and why: why the work of a checkpoint or a walk from one start
+// kept nothing, and what a list of road work leaves out as no work of its own.
+func (c *call) noteLeftOut(q engine.ListRequest, ins []string, rows []engine.Row) error {
 	if len(rows) == 0 && q.Checkpoint != "" {
 		if err := c.noteEmptyWork(q); err != nil {
 			return err
@@ -131,17 +150,10 @@ func (c *call) runList(q engine.ListRequest, ins []string, mode granularity, lim
 	if err := c.noteNoWork(q, ins); err != nil {
 		return err
 	}
-	if mode != granCount {
-		rows = c.cut(rows, n)
+	if len(rows) == 0 {
+		return c.noteEmptyWalk(q.Walk)
 	}
-	num, err := c.numberColumn(q.Checkpoint)
-	if err != nil {
-		return err
-	}
-	if len(q.By) > 0 {
-		return c.writeGrouped(rows, q.By, mode, num)
-	}
-	return c.writeList(rows, mode, num)
+	return nil
 }
 
 // cut keeps the first n rows, where n is 0 for no limit, and says on stderr that it cut some.

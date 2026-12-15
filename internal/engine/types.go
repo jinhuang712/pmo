@@ -15,6 +15,9 @@ const ValueResult = preset.ValueResult
 // TermGroups are the parts of the vocabulary, in the order help lists them.
 var TermGroups = preset.TermGroups
 
+// RoleModule is the role of the kind whose items are the modules of a project.
+const RoleModule = preset.RoleModule
+
 // Recorded is the fact of a term that someone wrote, as against one that pmo works out or a person weighs.
 const Recorded = preset.Recorded
 

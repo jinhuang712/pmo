@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
 )
@@ -12,7 +14,7 @@ func (c *call) walkFlags(follows string) func() (engine.Walk, error) {
 	var from, follow stringList
 	var depth string
 	c.fs.Var(&from, "from", "with --follow, the items to start from; a comma separates several")
-	c.fs.Var(&follow, "follow", follows+"; a relation is named as show names it, such as waits-for, awaited-by, delivers, children or parent, and a comma separates several")
+	c.fs.Var(&follow, "follow", follows+"; a relation is named as show names it, such as waits-for, awaited-by, delivers, owns, owned-by, children or parent, and a comma separates several")
 	c.fs.StringVar(&depth, "depth", "", "with --follow, follow at most this many steps; all, the default, follows as far as the relations lead")
 	return func() (engine.Walk, error) {
 		w := engine.Walk{From: from, Follow: follow}
@@ -47,3 +49,27 @@ func walkNotes(n *engine.TreeNode) string {
 
 // waitWhy says why a wait that no link records holds.
 var waitWhy = map[string]string{"place": "by place", "shipped": "shipped"}
+
+// noteEmptyWalk says on stderr why a walk from one start kept nothing: nothing follows the start along the relations,
+// or what follows matches none of the filters, so that an empty answer is not read as one or the other. The start is
+// named by its ID, or by its title under --no-ids.
+func (c *call) noteEmptyWalk(w engine.Walk) error {
+	if len(w.From) != 1 || len(w.Follow) == 0 {
+		return nil
+	}
+	all, err := c.engine().List(engine.ListRequest{Walk: w})
+	if err != nil {
+		return err
+	}
+	start, along := c.named(w.From[0]), strings.Join(w.Follow, ",")
+	if len(all) == 0 {
+		_, _ = fmt.Fprintf(c.env.Stderr, "pmo: note: nothing follows %s along %s\n", start, along)
+		return nil
+	}
+	verb := "follow"
+	if len(all) == 1 {
+		verb = "follows"
+	}
+	_, _ = fmt.Fprintf(c.env.Stderr, "pmo: note: %s %s %s along %s, and none matches the filters\n", plural(len(all), "item", "items"), verb, start, along)
+	return nil
+}

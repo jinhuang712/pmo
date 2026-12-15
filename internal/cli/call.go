@@ -17,6 +17,9 @@ type call struct {
 	json bool
 	// labelVia says that a tree follows several relations, so each line names the one it was reached by.
 	labelVia bool
+	// numOf gives the number of an item in a tree: in a walk from one start, with the module before it for an item
+	// of another module.
+	numOf func(engine.Row) string
 	// selected holds the keys that --select keeps; selectSet says the flag was given.
 	selected  stringList
 	selectSet bool

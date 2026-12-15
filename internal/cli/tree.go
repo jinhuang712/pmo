@@ -50,8 +50,22 @@ func (c *call) tree() error {
 	}
 	q.Tags, q.Facts = c.keyFilters(tags, q.Facts)
 	q.Full = q.Full || c.selectsBody()
+	return c.drawTree(q, mode, o)
+}
+
+// drawTree reads the tree that q asks for and prints it, and says on stderr why a walk from one start drew nothing
+// but the start.
+func (c *call) drawTree(q engine.TreeRequest, mode granularity, o cutOptions) error {
 	t, err := c.engine().Tree(q)
 	if err != nil {
+		return err
+	}
+	if len(q.Walk.From) == 1 && countTreeNodes(t.Roots) <= len(t.Roots) {
+		if err := c.noteEmptyWalk(q.Walk); err != nil {
+			return err
+		}
+	}
+	if c.numOf, err = c.numberColumn(numberAnchor("", q.Walk)); err != nil {
 		return err
 	}
 	return c.writeTree(q, t, mode, o)
@@ -139,10 +153,7 @@ func (c *call) printTree(k *cut, ns []*engine.TreeNode, level int, mode granular
 }
 
 func (c *call) treeLine(r *engine.TreeNode, mode granularity) string {
-	s := r.Title
-	if num := c.num(r.Number); num != "" && r.Number != engine.NoNumber {
-		s = num + " " + s
-	}
+	s := c.numberedTitle(r)
 	if mark := r.Mark(c.p); mark != "" {
 		s = mark + " " + s
 	}
@@ -165,6 +176,18 @@ func (c *call) treeLine(r *engine.TreeNode, mode granularity) string {
 		s += "  " + cols
 	}
 	return s + walkNotes(r)
+}
+
+// numberedTitle gives the title of an item in a tree, after its number when it has one to show.
+func (c *call) numberedTitle(r *engine.TreeNode) string {
+	num := c.num(r.Number)
+	if num == "" || r.Number == engine.NoNumber {
+		return r.Title
+	}
+	if c.numOf != nil {
+		num = c.numOf(r.Row)
+	}
+	return num + " " + r.Title
 }
 
 func nonNil[T any](s []T) []T {

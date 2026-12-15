@@ -268,7 +268,7 @@ var derivedTerms = []Term{
 		Name: "owner", Group: "derived", Fact: Derived, Source: "the parents, and the delivers links of every checkpoint",
 		Means:    "the checkpoints that own an item by the rule of the subwork: those that deliver it, or deliver the nearest item above it that one delivers",
 		Not:      "the parent, which is where an item sits; none means unplanned for open work",
-		Commands: []string{"pmo list --owner <checkpoint>", "pmo list --open --owner :none --kind task"},
+		Commands: []string{"pmo list --owner <checkpoint>", "pmo list --from <checkpoint> --follow owns --select owner_via", "pmo list --from <id> --follow owned-by", "pmo list --open --owner :none --kind task"},
 		Stored:   "nothing: a filter or --select of list asks for it, and JSON gives it under its name",
 	},
 	{

@@ -7,10 +7,13 @@ import (
 	"github.com/jinhuang712/pmo/internal/preset"
 )
 
-// The relations of containment, from the item above and from the item below.
+// The relations of containment, from the item above and from the item below, and of ownership, from a checkpoint
+// and from an item it owns.
 const (
 	RelChildren = "children"
 	RelParent   = "parent"
+	RelOwns     = "owns"
+	RelOwnedBy  = "owned-by"
 )
 
 // Relations are the relations of the items of a project, named from either end as show names them, such as
@@ -22,10 +25,10 @@ type Relations struct {
 	why map[[3]string]string
 }
 
-// RelationNames are the relations of a project that a walk can follow: children and parent, then each link and its
-// inverse.
+// RelationNames are the relations of a project that a walk can follow: children and parent, owns and owned-by, then
+// each link and its inverse.
 func RelationNames(p *preset.Preset) []string {
-	names := []string{RelChildren, RelParent}
+	names := []string{RelChildren, RelParent, RelOwns, RelOwnedBy}
 	for _, lt := range p.LinkTypes {
 		names = append(names, lt.Name)
 		if lt.Inverse != "" && lt.Inverse != lt.Name {
@@ -57,7 +60,9 @@ func ReadRelations(x *index.Index, p *preset.Preset) (Relations, map[string]inde
 	if err != nil {
 		return Relations{}, nil, err
 	}
-	rs.addWaits(p, rows, newRoad(p, rows, links))
+	r := newRoad(p, rows, links)
+	rs.addWaits(p, rows, r)
+	rs.addOwners(rows, r)
 	return rs, byID, nil
 }
 
@@ -79,6 +84,35 @@ func (rs Relations) addWaits(p *preset.Preset, rows []index.Row, r *road) {
 			rs.add(lt.Inverse, to, row.ID)
 			rs.why[[3]string{lt.Inverse, to, row.ID}] = why[0]
 		}
+	}
+}
+
+// addOwners adds ownership: from a checkpoint, each item it delivers, in the order of its work, followed at once by
+// the items it owns through that item, in tree order; from an item, the checkpoints that own it, as the fact owner
+// gives them. Both read road.owner, so the two ends and the fact never disagree, and a stop of the road, which the
+// fact gives no owner, is owned along neither.
+func (rs Relations) addOwners(rows []index.Row, r *road) {
+	through := r.ownedThrough(rows)
+	for _, row := range rows {
+		for _, d := range rs.next[r.p.DeliveryLink][row.ID] {
+			rs.addOwned(r, row.ID, d, through[d])
+		}
+		if r.ownable(row.ID) {
+			_, cps := r.owner(row.ID)
+			for _, cp := range cps {
+				rs.add(RelOwnedBy, row.ID, cp)
+			}
+		}
+	}
+}
+
+// addOwned adds what a checkpoint owns through an item it delivers: the item, then what stands under it.
+func (rs Relations) addOwned(r *road, checkpoint, delivered string, under []string) {
+	if r.ownable(delivered) {
+		rs.add(RelOwns, checkpoint, delivered)
+	}
+	for _, u := range under {
+		rs.add(RelOwns, checkpoint, u)
 	}
 }
 

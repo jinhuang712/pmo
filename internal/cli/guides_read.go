@@ -15,11 +15,11 @@ func readShowGuides() map[string]guide {
 		},
 		"list": {
 			args:   "<kind>... keep the items of these kinds, the same as --kind",
-			prints: "one line for each item, <id>  <number>  <status>  <priority>  <kind>  <title>, in tree order, or in the order of the work of a checkpoint",
+			prints: "one line for each item, <id>  <number>  <status>  <priority>  <kind>  <title>, in tree order, or in the order a walk reaches them",
 			examples: []example{
 				{line: "pmo list --open --kind task", does: "the tasks that are not done and not put away"},
-				{line: "pmo list --checkpoint <checkpoint> --subwork --open", does: "the open work of a checkpoint, with the subwork under what it delivers; pmo check <checkpoint> names all that stands between it and done, an eval that has not passed among it"},
-				{line: "pmo list --unplanned --open", does: "the open work that no checkpoint delivers, directly or through an item above it"},
+				{line: "pmo list --from <checkpoint> --follow owns --depth 1 --open --select owner_via", does: "the open work of a checkpoint, with the work under what it delivers; pmo check <checkpoint> names all that stands between it and done, an eval that has not passed among it"},
+				{line: "pmo list --open --schedulable true --owner :none", does: "the open work that no checkpoint delivers, directly or through an item above it"},
 			},
 			see: []string{"pmo tree --help", "pmo show --help", "pmo help subwork"},
 		},

@@ -10,10 +10,11 @@ import (
 	"testing"
 )
 
-// Grouped by checkpoint, the dashboard puts an item where list --checkpoint --subwork does: under the checkpoints that
+// Grouped by checkpoint, the dashboard puts an item where the fact owner does: under the checkpoints that
 // deliver it, else under those of the item it sits under. A child planned on its own leaves the group of its parent,
 // and the child of an item that two checkpoints deliver is in the group of each, so that neither hides the other. An
-// item that only blocks a checkpoint, and its child, are unplanned, as list --unplanned says, and stand under none.
+// item that only blocks a checkpoint, and its child, are unplanned, as the list of the open unplanned says, and stand
+// under none.
 func TestTheDashboardGroupsWorkUnderEveryCheckpointThatOwnsIt(t *testing.T) {
 	t.Parallel()
 	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
@@ -42,8 +43,8 @@ link c2 delivers ff
 			}
 		}
 	}
-	if got := p.pmoOK("list", "--unplanned", "--open", "--titles"); !strings.Contains(got, "bk  Blocker") || !strings.Contains(got, "ub  Under the blocker") {
-		t.Errorf("list --unplanned does not name what the page puts under no checkpoint:\n%s", got)
+	if got := p.pmoOK(append(unplannedList, "--titles")...); !strings.Contains(got, "bk  Blocker") || !strings.Contains(got, "ub  Under the blocker") {
+		t.Errorf("the open unplanned do not name what the page puts under no checkpoint:\n%s", got)
 	}
 }
 
@@ -102,7 +103,7 @@ link dec blocks c2
 	if !strings.HasPrefix(blockers, "<span>1 blocker</span>") || !strings.Contains(blockers, `data-id="sz"`) || strings.Contains(blockers, `data-id="dec"`) {
 		t.Errorf("the blockers of the checkpoint are not the unmet eval alone:\n%s", blockers)
 	}
-	// the decision is no work, yet it stands on the trunk of the checkpoint, as list --checkpoint names it
+	// the decision is no work, yet it stands on the trunk of the checkpoint, as delivers one step names it
 	if !regexp.MustCompile(`<a class="row on-trunk"[^>]*data-id="dec"`).MatchString(body) {
 		t.Error("the road does not list the decision that the first stop delivers")
 	}
@@ -132,7 +133,7 @@ func blockersOf(body string) string {
 	return block
 }
 
-// A group of features is no work on its own: list --unplanned and --subwork leave it out, so on the page it stands only
+// A group of features is no work on its own: the fact schedulable is false for it, so on the page it stands only
 // under the checkpoints that deliver it, and a group under planned work does not take the checkpoint of that work.
 func TestTheDashboardPutsAGroupOfFeaturesUnderItsOwnCheckpointsAlone(t *testing.T) {
 	t.Parallel()
@@ -155,7 +156,7 @@ add screen "Export menu" --id scm --class menu --in sc
 plan sc --in c1
 `, "batch")
 	p.pmoOK("dashboard")
-	// a part of a delivered screen is no work of its own, as list --subwork leaves it out, and stands under no checkpoint
+	// a part of a delivered screen is no work of its own, as the fact schedulable says, and stands under no checkpoint
 	if cps := pageCheckpoints(t, filepath.Join(p.dir, "pmo.html")); !slices.Equal(cps["sc"], []string{"c1"}) || len(cps["scm"]) > 0 {
 		t.Errorf("the page puts the screen under %v and its part under %v", cps["sc"], cps["scm"])
 	}

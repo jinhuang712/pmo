@@ -196,7 +196,7 @@ An **agent harness** is the program that runs around a model, which keeps no sta
 Pair `pmo` with a harness that drives a loop, and autonomy grows in two stages without sliding into drift or reward hacking:
 
 - **Stage 1, carry out an agreed roadmap**: before work starts, the human settles the goals, the `design` rules, the `eval` gates and how far the agent may go on its own, its autonomy budget. The agent reads the rules for its paths (`--for <path>`), decides the engineering details, writes code and tests, and records `proof`. It logs side findings as unplanned items (`pmo add issue`, `bug` or `idea`) and keeps its focus.
-- **Stage 2, find the next work and roll forward**: after it closes a checkpoint, the agent reviews `pmo list --unplanned` and `pmo check`. It groups bugs and technical debt that lie within bounds into the next checkpoint, records engineering `decision`s and starts the next cycle. Product proposals outside the bounds it leaves for the human to review.
+- **Stage 2, find the next work and roll forward**: after it closes a checkpoint, the agent reviews the unplanned work, `pmo list --open --schedulable true --owner :none`, and `pmo check`. It groups bugs and technical debt that lie within bounds into the next checkpoint, records engineering `decision`s and starts the next cycle. Product proposals outside the bounds it leaves for the human to review.
 
 ### What the human owns and what the agent owns
 
@@ -204,7 +204,7 @@ Pair `pmo` with a harness that drives a loop, and autonomy grows in two stages w
 |---|---|---|---|
 | **0. Charter and budget** | The vision, the gates for acceptance, the rules, and how far autonomy goes (such as a target checkpoint) | Turning intent into linked items, and pointing out missing gates or contradictions | `objective`, `eval`, `design`, `decision`, `checkpoint` |
 | **1. Carrying out the roadmap** | Stays out unless a circuit breaker trips | Looking up the rules in scope, choosing how to build, tests, `proof`, and catching side findings without losing the thread | `list --for`, `set verified --proof`, `add bug/issue/idea` |
-| **2. Finding the next work** | Reviews blockers, proposals and key trade-offs when it suits them | Sorting `unplanned` debt and bugs within the agreed scope into the next checkpoint | `list --unplanned`, `check`, `summary`, `note` |
+| **2. Finding the next work** | Reviews blockers, proposals and key trade-offs when it suits them | Sorting `unplanned` debt and bugs within the agreed scope into the next checkpoint | `list --owner :none`, `check`, `summary`, `note` |
 
 Four responsibilities stay with the human even in Stage 2:
 

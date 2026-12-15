@@ -46,7 +46,7 @@ func (c *call) emitDeliversHint(items []*engine.Item) {
 		if it.Kind == c.p.CheckpointKind() && slices.ContainsFunc(it.Links, func(l engine.ItemLink) bool {
 			return l.Type == c.p.DeliveryLink && l.Direction == "out"
 		}) {
-			c.emitHint("what it delivers, each item with its status and its module: pmo list --checkpoint " + it.ID)
+			c.emitHint("what it delivers, each item with its status and its module: pmo list --from " + it.ID + " --follow delivers --depth 1")
 			return
 		}
 	}

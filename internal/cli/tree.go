@@ -69,7 +69,7 @@ func (c *call) drawTree(q engine.TreeRequest, mode granularity, o cutOptions) er
 			return err
 		}
 	}
-	if c.numOf, err = c.numberColumn(numberAnchor("", q.Walk)); err != nil {
+	if c.numOf, err = c.numberColumn(numberAnchor(q.Walk)); err != nil {
 		return err
 	}
 	return c.writeTree(q, t, mode, o)

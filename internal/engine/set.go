@@ -112,7 +112,7 @@ func (s *session) finishHintMeta(after *index.Index) error {
 }
 
 // collectUnplanned records which of the items the run added no checkpoint delivers, directly or through an item above
-// them, so that the hint to plan one reads the store as the run left it, as pmo list --unplanned does.
+// them, so that the hint to plan one reads the store as the run left it, as pmo list --open --schedulable true --owner :none does.
 func (s *session) collectUnplanned(after *index.Index) error {
 	if len(s.added) == 0 || !s.applied.HasOpenCheckpoint {
 		return nil

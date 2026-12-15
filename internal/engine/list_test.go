@@ -35,9 +35,6 @@ func TestListFilters(t *testing.T) {
 	if _, err := e.List(engine.ListRequest{Kinds: []string{"nonsense"}}); err == nil {
 		t.Error("a kind the preset does not know")
 	}
-	if _, err := e.List(engine.ListRequest{Unplanned: true, Checkpoint: "cp"}); err == nil {
-		t.Error("--unplanned and --checkpoint should conflict")
-	}
 }
 
 func TestListUnplannedFiltersLeafWork(t *testing.T) {
@@ -56,14 +53,15 @@ func TestListUnplannedFiltersLeafWork(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	all, err := e.List(engine.ListRequest{Unplanned: true})
+	unplanned := []engine.KeyFilter{{Name: "schedulable", Want: []string{"true"}}, {Name: "owner", Want: []string{":none"}}}
+	all, err := e.List(engine.ListRequest{Facts: unplanned})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(all) != 3 || all[0].ID != "leaf-open" || all[1].ID != "done-unplanned" || all[2].ID != "open-gap" {
 		t.Fatalf("unplanned all = %v", all)
 	}
-	open, err := e.List(engine.ListRequest{Unplanned: true, Open: true})
+	open, err := e.List(engine.ListRequest{Facts: unplanned, Open: true})
 	if err != nil {
 		t.Fatal(err)
 	}

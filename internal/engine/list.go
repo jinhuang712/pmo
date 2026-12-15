@@ -26,12 +26,6 @@ type ListRequest struct {
 	Classes, Efforts, Tags      []string
 	// In keeps the descendants of this item.
 	In string
-	// Checkpoint keeps what this checkpoint delivers, in the order of its work.
-	Checkpoint string
-	// Subwork adds to what Checkpoint delivers its subwork, each item after the item it comes through.
-	Subwork bool
-	// Unplanned keeps schedulable leaf work items that no checkpoint delivers.
-	Unplanned bool
 	// Open keeps the items that are not done and not put away.
 	Open bool
 	// Missing keeps the items that lack any of these fields, as views.MissingSet says.
@@ -77,12 +71,6 @@ func (q ListRequest) validate(e *Engine) error {
 	}
 	if _, err := keyFacts(q.Sort, q.By); err != nil {
 		return err
-	}
-	if q.Unplanned && q.Checkpoint != "" {
-		return usageErr("--unplanned and --checkpoint cannot go together")
-	}
-	if q.Subwork && q.Checkpoint == "" {
-		return usageErr("--subwork goes with --checkpoint")
 	}
 	if _, err := cleanForPath(q.For); err != nil {
 		return err
@@ -158,8 +146,6 @@ func (e *Engine) filterListRows(x *index.Index, rows []index.Row, q ListRequest)
 		on   bool
 		keep func([]index.Row) ([]index.Row, error)
 	}{
-		{q.Checkpoint != "", func(rows []index.Row) ([]index.Row, error) { return e.workAmong(x, rows, q) }},
-		{q.Unplanned, func(rows []index.Row) ([]index.Row, error) { return e.listUnplanned(x, rows) }},
 		{len(q.Missing) > 0, func(rows []index.Row) ([]index.Row, error) { return e.listMissing(x, rows, q.Missing) }},
 	} {
 		if !f.on {

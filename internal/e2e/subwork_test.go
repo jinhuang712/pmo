@@ -1,14 +1,26 @@
 package e2e
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
 
 const (
-	subworkDirect = "export  1  idea  -  feature  Export"
-	subworkChild  = "quote-titles  1.1  building  -  task  Quote titles  subwork of export"
+	subworkDirect = "export  1  idea  -  feature  Export  owner_via=-"
+	subworkChild  = "quote-titles  1.1  building  -  task  Quote titles  owner_via=export"
 )
+
+// workOf is the read that replaces list --checkpoint: what a checkpoint delivers, in the order of its work.
+func workOf(cp string, more ...string) []string {
+	return append([]string{"list", "--from", cp, "--follow", "delivers", "--depth", "1"}, more...)
+}
+
+// ownedBy is the read that replaces list --checkpoint --subwork: what a checkpoint delivers, each item followed by
+// the items under it that no checkpoint delivers itself, with the item each comes through.
+func ownedBy(cp string, more ...string) []string {
+	return append([]string{"list", "--from", cp, "--follow", "owns", "--depth", "1", "--select", "owner_via"}, more...)
+}
 
 // subworkProject has two checkpoints, of which Prepare delivers the feature Export, with the task Quote titles under it.
 func subworkProject(t *testing.T) *project {
@@ -22,32 +34,28 @@ func subworkProject(t *testing.T) *project {
 	return p
 }
 
-// The subwork of a checkpoint is the work under what it delivers that no checkpoint delivers itself. list --checkpoint
-// counts only what the checkpoint delivers, --subwork adds each piece of subwork after the item it comes through, and
-// --unplanned leaves it out, so each open item is in one answer once. An empty answer says why it is empty.
+// The subwork of a checkpoint is the work under what it delivers that no checkpoint delivers itself. delivers one
+// step lists only what the checkpoint delivers, owns adds each piece of subwork after the item it comes through, and
+// the unplanned leave it out, so each open item is in one answer once. An empty answer says why it is empty.
 func TestTheSubworkOfACheckpointIsListedOnceWithWhereItComesFrom(t *testing.T) {
 	t.Parallel()
 	p := subworkProject(t)
-	wantLines(t, p.pmoOK("list", "--checkpoint", "prepare"), subworkDirect)
-	wantLines(t, p.pmoOK("list", "--checkpoint", "prepare", "--subwork"), subworkDirect, subworkChild)
-	wantLines(t, p.pmoOK("list", "--checkpoint", "prepare", "--count"), "1")
-	wantLines(t, p.pmoOK("list", "--checkpoint", "prepare", "--subwork", "--count"), "2")
-	wantLines(t, p.pmoOK("list", "--checkpoint", "prepare", "--subwork", "--no-ids"),
-		"idea  -  feature  Export", "building  -  task  Quote titles  subwork of Export")
-	if got := p.pmoOK("list", "--checkpoint", "prepare", "--subwork", "--json", "--select", "id,subwork_of"); got != `[{"id":"export"},{"id":"quote-titles","subwork_of":"export"}]`+"\n" {
+	wantLines(t, p.pmoOK(workOf("prepare")...), "export  1  idea  -  feature  Export")
+	wantLines(t, p.pmoOK(ownedBy("prepare")...), subworkDirect, subworkChild)
+	wantLines(t, p.pmoOK(workOf("prepare", "--count")...), "1")
+	wantLines(t, p.pmoOK(ownedBy("prepare", "--count")...), "2")
+	wantLines(t, p.pmoOK(ownedBy("prepare", "--no-ids")...), "idea  -  feature  Export  owner_via=-", "building  -  task  Quote titles  owner_via=Export")
+	if got := p.pmoOK("list", "--from", "prepare", "--follow", "owns", "--depth", "1", "--json", "--select", "id,owner_via"); got != `[{"id":"export","owner_via":""},{"id":"quote-titles","owner_via":"export"}]`+"\n" {
 		t.Errorf("JSON: %s", got)
 	}
-	if got := p.pmoOK("list", "--unplanned", "--open", "--json"); got != "[]\n" {
+	if got := p.pmoOK(append(unplannedList, "--json")...); got != "[]\n" {
 		t.Errorf("unplanned: %s", got)
 	}
-	if r := p.pmo("list", "--checkpoint", "review"); r.code != 0 || r.out != "" || !strings.Contains(r.err, "pmo: note: nothing is planned in review yet: pmo plan <id> --in <checkpoint> puts work in it") {
+	if r := p.pmo(workOf("review")...); r.code != 0 || r.out != "" || !strings.HasPrefix(r.err, "pmo: note: nothing follows review along delivers\n") {
 		t.Errorf("an empty checkpoint: %+v", r)
 	}
-	if r := p.pmo("list", "--checkpoint", "prepare", "--subwork", "--kind", "bug"); r.code != 0 || r.out != "" || !strings.Contains(r.err, "pmo: note: prepare holds 2 items, and none matches the filters") {
+	if r := p.pmo(ownedBy("prepare", "--kind", "bug")...); r.code != 0 || r.out != "" || !strings.HasPrefix(r.err, "pmo: note: 2 items follow prepare along owns, and none matches the filters\n") {
 		t.Errorf("no match: %+v", r)
-	}
-	if r := p.pmo("list", "--subwork"); r.code != 2 || !strings.Contains(r.err, "--subwork goes with --checkpoint") {
-		t.Errorf("--subwork alone: %+v", r)
 	}
 }
 
@@ -60,22 +68,22 @@ func TestTheSubworkOfACheckpointFollowsWhereEachItemIsPlaced(t *testing.T) {
 
 	// Moving the child alone, twice, makes it work of Review itself; taking the place away gives it back to Prepare.
 	p.pmoOK("plan", "quote-titles", "--in", "review", "--dry-run")
-	wantLines(t, p.pmoOK("list", "--checkpoint", "prepare", "--subwork"), subworkDirect, subworkChild)
+	wantLines(t, p.pmoOK(ownedBy("prepare")...), subworkDirect, subworkChild)
 	p.pmoOK("plan", "quote-titles", "--in", "review")
 	p.pmoOK("plan", "quote-titles", "--in", "review")
-	wantLines(t, p.pmoOK("list", "--checkpoint", "prepare", "--subwork"), subworkDirect)
-	wantLines(t, p.pmoOK("list", "--checkpoint", "review", "--subwork"), "quote-titles  1.1  building  -  task  Quote titles")
+	wantLines(t, p.pmoOK(ownedBy("prepare")...), subworkDirect)
+	wantLines(t, p.pmoOK(ownedBy("review")...), "quote-titles  1.1  building  -  task  Quote titles  owner_via=-")
 	p.pmoOK("unlink", "review", "delivers", "quote-titles")
-	wantLines(t, p.pmoOK("list", "--checkpoint", "prepare", "--subwork"), subworkDirect, subworkChild)
+	wantLines(t, p.pmoOK(ownedBy("prepare")...), subworkDirect, subworkChild)
 
 	// Two checkpoints that deliver the parent both show the child.
 	p.pmoOK("link", "review", "delivers", "export")
-	wantLines(t, p.pmoOK("list", "--checkpoint", "review", "--subwork"), subworkDirect, subworkChild)
+	wantLines(t, p.pmoOK(ownedBy("review")...), subworkDirect, subworkChild)
 	p.pmoOK("unlink", "review", "delivers", "export")
 
 	// A verified parent drops out of the open work; its open child stays, with where it comes from.
 	p.pmoOK("set", "export", "status=verified", "proof=a run")
-	wantLines(t, p.pmoOK("list", "--checkpoint", "prepare", "--subwork", "--open"), subworkChild)
+	wantLines(t, p.pmoOK(ownedBy("prepare", "--open")...), subworkChild)
 
 	// A checkpoint of one module covers the subwork of an item of another.
 	p.pmoOK("add", "module", "A", "--id", "ma", "--path", "a")
@@ -84,48 +92,17 @@ func TestTheSubworkOfACheckpointFollowsWhereEachItemIsPlaced(t *testing.T) {
 	p.pmoOK("add", "feature", "B feature", "--id", "bf", "--in", "mb")
 	p.pmoOK("add", "task", "B task", "--id", "bt", "--in", "bf")
 	p.pmoOK("plan", "bf", "--in", "a-one")
-	wantLines(t, p.pmoOK("list", "--checkpoint", "a-one", "--subwork"),
-		"bf  mb 1  idea  -  feature  B feature", "bt  mb 1.1  idea  -  task  B task  subwork of bf")
-	if got := p.pmoOK("list", "--unplanned", "--open", "--json"); got != "[]\n" {
+	wantLines(t, p.pmoOK(ownedBy("a-one")...),
+		"bf  mb 1  idea  -  feature  B feature  owner_via=-", "bt  mb 1.1  idea  -  task  B task  owner_via=bf")
+	if got := p.pmoOK(append(unplannedList, "--json")...); got != "[]\n" {
 		t.Errorf("unplanned after the modules: %s", got)
 	}
 }
 
-// The unplanned and the subwork of a checkpoint start from the full open set: what they leave out as no work of its
-// own, the open screens and the open groups of features, a note on stderr counts with the reason, and says nothing of
-// a kind that the filters leave out.
-func TestTheListsOfRoadWorkSayWhatTheyLeaveOut(t *testing.T) {
-	t.Parallel()
-	p := newProject(t)
-	p.pmoInOK(`
-add checkpoint First --id c1
-add feature Export --id ff --status agreed
-add screen "Export screen" --id sc --class screen
-add screen "Export menu" --id scm --class menu --in sc
-add screen "Lonely screen" --id ls --class screen
-add feature "Loose group" --id lg --status agreed
-add feature "Loose part" --id lp --in lg --status agreed
-add task "Loose task" --id lt
-plan ff sc --in c1
-`, "batch")
-	r := p.pmo("list", "--unplanned", "--open")
-	if want := "pmo: note: left out of the unplanned, as no work of their own: 1 open screen, which a checkpoint plans by delivering it; 1 open group of features, whose parts are the work\n"; r.code != 0 || !strings.Contains(r.err, want) {
-		t.Errorf("unplanned: %+v", r)
-	}
-	if r := p.pmo("list", "--checkpoint", "c1", "--subwork"); r.code != 0 || !strings.Contains(r.err, "pmo: note: left out of the subwork of c1, as no work of their own: 1 open screen, which a checkpoint plans by delivering it\n") {
-		t.Errorf("subwork: %+v", r)
-	}
-	if r := p.pmo("list", "--unplanned", "--kind", "task"); r.code != 0 || strings.Contains(r.err, "note") {
-		t.Errorf("a kind that names neither: %+v", r)
-	}
-	if r := p.pmo("list", "--checkpoint", "c1"); strings.Contains(r.err, "note") {
-		t.Errorf("the direct work of a checkpoint leaves nothing out: %+v", r)
-	}
-}
-
-// The note of what a list of road work leaves out counts only among what the other filters of the list keep: a module,
-// a status or a tag that keeps none of the left-out items gives no note, and one module gives its own count alone.
-func TestTheNoteOfWhatIsLeftOutFollowsTheFilters(t *testing.T) {
+// What is no work of its own, an open screen or an open group of features, is no longer left out with a note: under
+// the work of a checkpoint owns lists it with the item it comes through, and what no checkpoint owns of it is the open
+// items that are not schedulable and have no owner, which the filters narrow as they narrow any list.
+func TestNoWorkOfItsOwnIsListedWithTheFacts(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
 	p.pmoInOK(`
@@ -141,24 +118,38 @@ add screen "Under delivered" --id sd2 --in sd --status agreed
 add feature "Beta work" --id fb --in mb --status agreed
 plan sd fb --in cpa
 `, "batch")
-	noteOf := func(args ...string) string {
-		r := p.pmo(args...)
-		_, note, _ := strings.Cut(r.err, "pmo: note: ")
-		note, _, _ = strings.Cut(note, "\n")
-		return note
-	}
-	for args, want := range map[string]string{
-		"list --unplanned --open":                         "left out of the unplanned, as no work of their own: 2 open screens, which a checkpoint plans by delivering them; 1 open group of features, whose parts are the work",
-		"list --unplanned --open --module mb":             "left out of the unplanned, as no work of their own: 1 open screen, which a checkpoint plans by delivering it",
-		"list --unplanned --open --module ma --module mb": "left out of the unplanned, as no work of their own: 2 open screens, which a checkpoint plans by delivering them; 1 open group of features, whose parts are the work",
-		"list --unplanned --status verified":              "",
-		"list --unplanned --tag none":                     "",
-		"list --checkpoint cpa --subwork":                 "left out of the subwork of cpa, as no work of their own: 1 open screen, which a checkpoint plans by delivering it",
-		"list --checkpoint cpa --subwork --module mb":     "",
-		"list --checkpoint cp --subwork":                  "left out of the subwork of cpa, as no work of their own: 1 open screen, which a checkpoint plans by delivering it",
+	noWork := []string{"list", "--open", "--schedulable", "false", "--owner", ":none", "--titles"}
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{noWork, "cpa  Alpha one\nsa  Alpha screen\nga  Alpha group\nsb  Beta screen\n"},
+		{append(slices.Clone(noWork), "--module", "mb"), "sb  Beta screen\n"},
+		{append(slices.Clone(noWork), "--kind", "screen"), "sa  Alpha screen\nsb  Beta screen\n"},
+		{ownedBy("cpa"), "sd  2  agreed  -  screen  Delivered  owner_via=-\nsd2  2.1  agreed  -  screen  Under delivered  owner_via=sd\nfb  mb 1  agreed  -  feature  Beta work  owner_via=-\n"},
+		{ownedBy("cpa", "--schedulable", "false"), "sd  2  agreed  -  screen  Delivered  owner_via=-\nsd2  2.1  agreed  -  screen  Under delivered  owner_via=sd\n"},
 	} {
-		if got := noteOf(strings.Fields(args)...); got != want {
-			t.Errorf("pmo %s: %q, want %q", args, got, want)
+		if got := p.pmoOK(c.args...); got != c.want {
+			t.Errorf("pmo %v:\n%s\nwant:\n%s", c.args, got, c.want)
+		}
+	}
+}
+
+// TestListCheckpointAndSubworkAreGone pins the usage errors of --checkpoint and --subwork, which name the walks that
+// replace them.
+func TestListCheckpointAndSubworkAreGone(t *testing.T) {
+	t.Parallel()
+	p := subworkProject(t)
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"list", "--checkpoint", "prepare"}, "pmo: list: --checkpoint is no longer a flag; what a checkpoint delivers, in the order of its work, is pmo list --from <checkpoint> --follow delivers --depth 1, and with the work under it pmo list --from <checkpoint> --follow owns --depth 1 --select owner_via\n"},
+		{[]string{"list", "--checkpoint", "prepare", "--subwork"}, "pmo: list: --checkpoint is no longer a flag; what a checkpoint delivers, in the order of its work, is pmo list --from <checkpoint> --follow delivers --depth 1, and with the work under it pmo list --from <checkpoint> --follow owns --depth 1 --select owner_via\n"},
+		{[]string{"list", "--subwork"}, "pmo: list: --subwork is no longer a flag; the work of a checkpoint with the work under what it delivers is pmo list --from <checkpoint> --follow owns --depth 1 --select owner_via\n"},
+	} {
+		if r := p.pmo(c.args...); r.code != 2 || r.err != c.want {
+			t.Errorf("%v: exit %d, stderr %q", c.args, r.code, r.err)
 		}
 	}
 }

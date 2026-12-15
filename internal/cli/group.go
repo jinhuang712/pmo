@@ -50,14 +50,13 @@ func (c *call) writeGrouped(rows []engine.Row, by []string, mode granularity, nu
 
 // writeHeadings prints a heading `key: value (N)` for each group, and under it its rows unless only counts are asked.
 func (c *call) writeHeadings(rows []engine.Row, key engine.RowKey, groups []engine.Group, mode granularity, num func(engine.Row) string) {
-	titles := map[string]string{}
 	for _, g := range groups {
 		c.printf("%s: %s (%d)\n", key.Name, c.groupLabel(key, g.Value), len(g.Rows))
 		if mode == granCount {
 			continue
 		}
 		for _, i := range g.Rows {
-			c.writeListRow(rows[i], mode, num, c.subworkColumn(titles, rows[i]), "  ")
+			c.writeListRow(rows[i], mode, num, "  ")
 		}
 	}
 }

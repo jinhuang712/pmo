@@ -57,7 +57,7 @@ func changeWhereGuides() map[string]guide {
 				{line: "pmo plan <id> <id> --in <checkpoint> --first", does: "put two items first in the work of a checkpoint, in this order"},
 				{line: "pmo plan <id> --after <feature>", does: "put an item right after another, in the checkpoint that delivers that one"},
 			},
-			see: []string{"pmo help checkpoint", "pmo list --checkpoint <checkpoint> --subwork", "pmo unlink --help"},
+			see: []string{"pmo help checkpoint", "pmo list --from <checkpoint> --follow owns --depth 1 --select owner_via", "pmo unlink --help"},
 		},
 		"rename": {
 			args:   "<id> is the item; <new-id> is its new ID, a short phrase in lowercase",

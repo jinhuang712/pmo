@@ -121,7 +121,7 @@ func TestPlanPutsWorkInOrder(t *testing.T) {
 	if p.Checkpoint != "first-cut" || len(p.Rows) != 1 {
 		t.Fatalf("%+v", p)
 	}
-	rows, err := e.List(engine.ListRequest{Checkpoint: "first-cut"})
+	rows, err := e.List(engine.ListRequest{Walk: engine.Walk{From: []string{"first-cut"}, Follow: []string{"delivers"}, Depth: 1}})
 	if err != nil || len(rows) != 3 || rows[0].ID != "three" {
 		t.Errorf("work %v %v", rows, err)
 	}

@@ -71,7 +71,7 @@ func (c *call) emitSummaryHint(s *engine.Summary) {
 		unplanned += sc.Unplanned
 	}
 	if unplanned > 0 {
-		c.emitHint(fmt.Sprintf("%d unplanned open — run pmo list --unplanned --open", unplanned))
+		c.emitHint(fmt.Sprintf("%d unplanned open — run "+engine.UnplannedListCommand, unplanned))
 		return
 	}
 	c.emitHint(`spotted a gap? log it with pmo add bug|issue|feature "<title>"; pmo help terms tells them apart`)

@@ -28,7 +28,7 @@ func checkReadHints(t *testing.T) {
 	p.pmoOK("add", "feature", "Loose feature", "--id", "loose-feat", "--note", "needs check")
 
 	sumUnp := p.pmo("summary")
-	if !strings.Contains(sumUnp.err, "1 unplanned open") || !strings.Contains(sumUnp.err, "pmo list --unplanned --open") {
+	if !strings.Contains(sumUnp.err, "1 unplanned open") || !strings.Contains(sumUnp.err, "1 unplanned open — run pmo list --open --schedulable true --owner :none") {
 		t.Errorf("summary unplanned hint = %q", sumUnp.err)
 	}
 	if ib := p.pmo("list", "--note", ":any"); !strings.Contains(ib.err, "pmo: hint:") || !strings.Contains(ib.err, "clear resolved notes with pmo set <id> note=") {
@@ -307,7 +307,7 @@ func TestNoIDsIsRefusedWhereIDsCannotGo(t *testing.T) {
 }
 
 // A task added under a planned feature is covered by the feature's checkpoint, so the hint does not call it unplanned,
-// alone or in a batch that plans its parent, as pmo list --unplanned does not list it; a task under nothing still
+// alone or in a batch that plans its parent, as the list of the open unplanned does not list it; a task under nothing still
 // gets the hint.
 func TestAnAddedChildOfPlannedWorkIsNotCalledUnplanned(t *testing.T) {
 	t.Parallel()
@@ -321,8 +321,8 @@ func TestAnAddedChildOfPlannedWorkIsNotCalledUnplanned(t *testing.T) {
 	if r := p.pmoIn("add feature G --id gg\nplan gg --in cc\nadd task U --id uu --in gg\n", "batch"); r.code != 0 || strings.Contains(r.err, "unplanned") {
 		t.Errorf("a batch that plans the parent: %+v", r)
 	}
-	if got := p.pmoOK("list", "--unplanned", "--open"); strings.Contains(got, "tt") || strings.Contains(got, "uu") {
-		t.Errorf("list --unplanned:\n%s", got)
+	if got := p.pmoOK(unplannedList...); strings.Contains(got, "tt") || strings.Contains(got, "uu") {
+		t.Errorf("the open unplanned:\n%s", got)
 	}
 	if r := p.pmo("add", "task", "Loose", "--id", "loose"); !strings.Contains(r.err, "unplanned item — schedule with pmo plan loose --in <checkpoint>") {
 		t.Errorf("a task under nothing: %+v", r)
@@ -354,7 +354,7 @@ func TestAnItemPutUnderACheckpointIsToldHowToScheduleIt(t *testing.T) {
 	if r := p.pmo("move", "crash", "--in", "cc"); r.code != 1 || !strings.Contains(r.err, tell) {
 		t.Errorf("move under a checkpoint: %+v", r)
 	}
-	if got := p.pmoOK("list", "--checkpoint", "cc", "--json"); got != "[]\n" {
+	if got := p.pmoOK("list", "--from", "cc", "--follow", "delivers", "--depth", "1", "--json"); got != "[]\n" {
 		t.Errorf("a refusal scheduled something: %q", got)
 	}
 	if r := p.pmo("add", "task", "Under", "--in", "cc", "--id", "under"); r.code != 0 || !strings.Contains(r.err, "it sits under cc, which delivers only what it links; schedule it there with pmo plan under --in cc") {
@@ -364,5 +364,5 @@ func TestAnItemPutUnderACheckpointIsToldHowToScheduleIt(t *testing.T) {
 		t.Errorf("add --checkpoint: %+v", r)
 	}
 	p.pmoIn("add bug \"Crash two\" --id crash-two\nplan crash-two --in cc\n", "batch")
-	wantLines(t, p.pmoOK("list", "--checkpoint", "cc", "--titles"), "crash-two  Crash two")
+	wantLines(t, p.pmoOK("list", "--from", "cc", "--follow", "delivers", "--depth", "1", "--titles"), "crash-two  Crash two")
 }

@@ -47,13 +47,13 @@ func TestASelectOfAnEmptyListIsCheckedLikeAFullOne(t *testing.T) {
 	p := newProject(t)
 	p.add("feature", "One")
 	p.add("checkpoint", "Empty")
-	for _, args := range [][]string{{"list"}, {"list", "--checkpoint", "empty"}} {
+	for _, args := range [][]string{{"list"}, {"list", "--from", "empty", "--follow", "delivers", "--depth", "1"}} {
 		r := p.pmo(append(args, "--json", "--select", "links")...)
 		if r.code != 2 || !strings.Contains(r.out+r.err, `no result has the key \"links\"`) {
 			t.Errorf("%v: exit %d\n%s%s", args, r.code, r.out, r.err)
 		}
 	}
-	if got := p.pmoOK("list", "--checkpoint", "empty", "--json", "--select", "status"); got != "[]\n" {
+	if got := p.pmoOK("list", "--from", "empty", "--follow", "delivers", "--depth", "1", "--json", "--select", "status"); got != "[]\n" {
 		t.Errorf("got %q", got)
 	}
 }

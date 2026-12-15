@@ -33,9 +33,9 @@ func (r *road) schedulable(row index.Row, groups map[string]bool) bool {
 	return slices.Contains(r.p.WorkKinds(), row.Kind) && !groups[row.ID]
 }
 
-// standsUnder gives the checkpoints that an item stands under: those that own it by the rule of SubworkOf and of the
-// unplanned. What is no work of its own, such as a group of features or a screen, list --unplanned and --subwork
-// leave out, so it stands only under the checkpoints that deliver it.
+// standsUnder gives the checkpoints that an item stands under: those that own it, as the fact owner says, when it is
+// schedulable. What is no work of its own, such as a group of features or a screen, stands only under the
+// checkpoints that deliver it.
 func (r *road) standsUnder(row index.Row, groups map[string]bool) []string {
 	if !r.schedulable(row, groups) {
 		return r.in[row.ID]
@@ -55,57 +55,6 @@ func readRoad(x *index.Index, p *preset.Preset) (*road, []index.Row, map[string]
 		return nil, nil, nil, err
 	}
 	return newRoad(p, rows, links), rows, featureGroups(p, rows), nil
-}
-
-// NoWorkOf finds the open items of the board that a list of road work leaves out, since they are no work of their own,
-// each marked true when it is a group of features, whose parts are the work, and false when it is of a kind that a
-// checkpoint plans only by delivering it, such as a screen. With a checkpoint, it finds what stands under the work
-// that the checkpoint delivers, which its subwork leaves out; without one, what no checkpoint delivers, which the
-// unplanned leave out. An item that a checkpoint delivers itself is that checkpoint's work, and is never left out.
-func NoWorkOf(x *index.Index, p *preset.Preset, checkpoint string) (map[string]bool, error) {
-	r, rows, groups, err := readRoad(x, p)
-	if err != nil {
-		return nil, err
-	}
-	out := map[string]bool{}
-	for _, row := range rows {
-		if slices.Contains(p.BoardKinds(), row.Kind) && !r.schedulable(row, groups) && !p.IsClosed(row.Status) && r.leftOutOf(row.ID, checkpoint) {
-			out[row.ID] = groups[row.ID]
-		}
-	}
-	return out, nil
-}
-
-// leftOutOf reports whether an item that is no work of its own falls in the list of the checkpoint: under its work,
-// or, with no checkpoint, in the unplanned.
-func (r *road) leftOutOf(id, checkpoint string) bool {
-	via, cps := r.owner(id)
-	if checkpoint == "" {
-		return via == ""
-	}
-	return via != "" && via != id && slices.Contains(cps, checkpoint)
-}
-
-// SubworkOf gives the subwork of a checkpoint: each schedulable item, not put away, that the checkpoint covers through
-// an item above it that it delivers, and that no checkpoint delivers itself. It is keyed by the delivered item the
-// subwork comes through, in tree order under each.
-func SubworkOf(x *index.Index, p *preset.Preset, checkpoint string) (map[string][]string, error) {
-	r, rows, groups, err := readRoad(x, p)
-	if err != nil {
-		return nil, err
-	}
-	out := map[string][]string{}
-	for via, ids := range r.ownedThrough(rows) {
-		if !slices.Contains(r.in[via], checkpoint) {
-			continue
-		}
-		for _, id := range ids {
-			if row := r.byID[id]; r.schedulable(row, groups) && !p.IsAway(row.Status) {
-				out[via] = append(out[via], id)
-			}
-		}
-	}
-	return out, nil
 }
 
 // ownedThrough gives, by each item that a checkpoint delivers, the items under it that its checkpoints own through

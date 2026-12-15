@@ -98,12 +98,12 @@ func TestBoard(t *testing.T) {
 func TestSummary(t *testing.T) {
 	t.Parallel()
 	p := viewsProject(t)
-	want := filepath.Base(p.dir) + "\n  checkpoint: no checkpoints of its own; 3 in 2 modules, 1 open\n  road: 1 building at once: app 1; in one order: pmo tree checkpoint --by sequence\n  attention: 1 building (run " + stageList + ")\n  feature: 1 idea\n  bug: 1 building\n  task: 1 agreed\n  unplanned: 3 open\n  missing: 1 feature without effort · 1 without priority · 3 untagged\n  open P0/P1:\n    it-crashes  P1  building  It crashes\n\n" +
+	want := filepath.Base(p.dir) + "\n  checkpoint: no checkpoints of its own; 3 in 2 modules, 1 open\n  road: 1 building at once: app 1; in one order: pmo tree checkpoint --by sequence\n  attention: 1 building (run " + stageList + ")\n  feature: 1 idea\n  bug: 1 building\n  task: 1 agreed\n  unplanned: 3 open (run pmo list --open --schedulable true --owner :none)\n  missing: 1 feature without effort · 1 without priority · 3 untagged\n  open P0/P1:\n    it-crashes  P1  building  It crashes\n\n" +
 		"App [app]\n  checkpoint: 🟨 2 Second checkpoint [second-checkpoint] — implementation, 1 of 3 delivered items verified\n" +
 		"  no next: 2 open items have no place in the order of its work; pmo plan <id> --in <checkpoint> --first puts one first\n" +
-		"  attention: 1 building (run " + stageList + ")\n  feature: 1 idea · 1 agreed · 1 building · 1 verified\n  checkpoint: 1 building · 1 verified\n  issue: 1 idea\n  unplanned: 2 open\n  missing: 1 without priority · 1 issue without class · 3 untagged\n  uncovered: 2 must-have features\n  open P0/P1:\n" +
+		"  attention: 1 building (run " + stageList + ")\n  feature: 1 idea · 1 agreed · 1 building · 1 verified\n  checkpoint: 1 building · 1 verified\n  issue: 1 idea\n  unplanned: 2 open (run pmo list --open --schedulable true --owner :none)\n  missing: 1 without priority · 1 issue without class · 3 untagged\n  uncovered: 2 must-have features\n  open P0/P1:\n" +
 		"    push-back  P0  building  Push back\n    it-is-slow  P0  idea  It is slow\n    keep-the-context  P1  agreed  Keep the context\n\n" +
-		"Lib [lib]\n  checkpoint: none open\n  feature: 1 specced\n  checkpoint: 1 verified\n  unplanned: 1 open\n  missing: 1 untagged\n  open P0/P1:\n    lib-feature  P1  specced  Lib feature\n"
+		"Lib [lib]\n  checkpoint: none open\n  feature: 1 specced\n  checkpoint: 1 verified\n  unplanned: 1 open (run pmo list --open --schedulable true --owner :none)\n  missing: 1 untagged\n  open P0/P1:\n    lib-feature  P1  specced  Lib feature\n"
 	if got := p.pmoOK("summary"); got != want {
 		t.Errorf("summary:\n%s\nwant:\n%s", got, want)
 	}

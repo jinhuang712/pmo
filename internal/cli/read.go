@@ -61,9 +61,6 @@ func (c *call) list() error {
 	c.fs.Var(&tags, "tag", "keep items with this tag, :none for no tag or :any for any")
 	c.fs.StringVar(&q.For, "for", "", "keep items matching this path prefix (plus global items)")
 	c.fs.Var(&ins, "in", "keep the descendants of this item; a comma separates several")
-	c.fs.StringVar(&q.Checkpoint, "checkpoint", "", "keep what this checkpoint delivers, in the order of its work")
-	c.fs.BoolVar(&q.Subwork, "subwork", false, "with --checkpoint, add the subwork it covers through what it delivers, each after the item it comes through")
-	c.fs.BoolVar(&q.Unplanned, "unplanned", false, "keep work items that no checkpoint delivers")
 	c.fs.BoolVar(&q.Open, "open", false, "keep the items that are not done and not put away")
 	c.fs.Var(&missing, "missing", "keep items that lack this field: priority, class, effort, tags or proof")
 	c.fs.Var(&sorts, "sort", sortUsage)
@@ -130,7 +127,7 @@ func (c *call) runList(q engine.ListRequest, ins []string, mode granularity, lim
 	if err != nil {
 		return err
 	}
-	if err := c.noteLeftOut(q, ins, rows); err != nil {
+	if err := c.noteLeftOut(q, rows); err != nil {
 		return err
 	}
 	if listsNotes(q.Facts) {
@@ -139,7 +136,7 @@ func (c *call) runList(q engine.ListRequest, ins []string, mode granularity, lim
 	if mode != granCount {
 		rows = c.cut(rows, n)
 	}
-	num, err := c.numberColumn(numberAnchor(q.Checkpoint, q.Walk))
+	num, err := c.numberColumn(numberAnchor(q.Walk))
 	if err != nil {
 		return err
 	}
@@ -149,17 +146,8 @@ func (c *call) runList(q engine.ListRequest, ins []string, mode granularity, lim
 	return c.writeList(rows, mode, num)
 }
 
-// noteLeftOut says on stderr what a list leaves out and why: why the work of a checkpoint or a walk from one start
-// kept nothing, and what a list of road work leaves out as no work of its own.
-func (c *call) noteLeftOut(q engine.ListRequest, ins []string, rows []engine.Row) error {
-	if len(rows) == 0 && q.Checkpoint != "" {
-		if err := c.noteEmptyWork(q); err != nil {
-			return err
-		}
-	}
-	if err := c.noteNoWork(q, ins); err != nil {
-		return err
-	}
+// noteLeftOut says on stderr why a walk from one start kept nothing.
+func (c *call) noteLeftOut(q engine.ListRequest, rows []engine.Row) error {
 	if len(rows) == 0 {
 		return c.noteEmptyWalk(q.Walk)
 	}
@@ -192,20 +180,19 @@ func (c *call) writeList(rows []engine.Row, mode granularity, num func(engine.Ro
 		c.printf("%d\n", len(rows))
 		return nil
 	}
-	titles := map[string]string{}
 	for _, r := range rows {
-		c.writeListRow(r, mode, num, c.subworkColumn(titles, r), "")
+		c.writeListRow(r, mode, num, "")
 	}
 	return nil
 }
 
 // writeListRow prints the line of a row, after indent, and under it its summary and body when the mode asks for them.
-func (c *call) writeListRow(r engine.Row, mode granularity, num func(engine.Row) string, subwork, indent string) {
+func (c *call) writeListRow(r engine.Row, mode granularity, num func(engine.Row) string, indent string) {
 	if mode == granTitles {
-		c.printf("%s%s\n", indent, engine.Cols(c.ref(r.ID), r.Title, subwork, c.replacedNote(r.Replaced), c.keyCols(r)))
+		c.printf("%s%s\n", indent, engine.Cols(c.ref(r.ID), r.Title, c.replacedNote(r.Replaced), c.keyCols(r)))
 		return
 	}
-	c.printf("%s%s\n", indent, engine.Cols(c.ref(r.ID), num(r), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title, subwork, c.replacedNote(r.Replaced), c.keyCols(r)))
+	c.printf("%s%s\n", indent, engine.Cols(c.ref(r.ID), num(r), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title, c.replacedNote(r.Replaced), c.keyCols(r)))
 	if (mode == granSummary || mode == granFull) && r.Summary != "" {
 		c.printf("%s  %s\n", indent, r.Summary)
 	}

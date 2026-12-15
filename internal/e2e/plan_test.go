@@ -25,7 +25,7 @@ plan ant bee cat dog --in near
 func (p *project) work(checkpoint string, more ...string) string {
 	p.t.Helper()
 	var ids []string
-	for line := range strings.SplitSeq(strings.TrimSpace(p.pmoOK(append([]string{"list", "--checkpoint", checkpoint}, more...)...)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(p.pmoOK(append([]string{"list", "--from", checkpoint, "--follow", "delivers", "--depth", "1"}, more...)...)), "\n") {
 		id, _, _ := strings.Cut(line, " ")
 		ids = append(ids, id)
 	}
@@ -143,7 +143,6 @@ func TestPlanSaysWhatItCannotDo(t *testing.T) {
 		{[]string{"plan", "ant", "--in", "bee"}, 1, "--in: bee is a feature and not a checkpoint"},
 		{[]string{"plan", "elk", "--first"}, 1, "no checkpoint delivers elk"},
 		{[]string{"plan", "ant", "--in", "next-one", "--after", "bee"}, 1, "next-one does not deliver bee"},
-		{[]string{"list", "--checkpoint", "ant"}, 1, "--checkpoint: ant is a feature and not a checkpoint"},
 	} {
 		before := p.storeText()
 		if r := p.pmo(c.args...); r.code != c.code || !strings.Contains(r.err, c.says) {

@@ -104,54 +104,77 @@ footer  1.1  idea  -  screen  Dialog footer  owner_via=dialog
 	}
 }
 
-// The equalities that tie owns to the reads it replaces hold on each project, for each checkpoint: delivers one step
-// is the work of the checkpoint, text and JSON; owns one step narrowed to schedulable work not put away, with what the
-// checkpoint delivers itself, is its subwork in the same order, with owner_via for subwork_of; owns one step is the
-// set that the fact owner names; and owned-by one step is the fact owner of every item.
+// The equalities that tie owns to the reads it replaced hold on each project, for each checkpoint, against the rows
+// that list --checkpoint and --subwork gave before they went: delivers one step is the work of the checkpoint, text
+// and without IDs; owns one step narrowed to schedulable work not put away, with what the checkpoint delivers itself,
+// is its subwork in the same order, with owner_via for subwork_of; owns one step is the set that the fact owner
+// names; and owned-by one step is the fact owner of every item.
 func TestOwnsAgreesWithTheWorkTheSubworkAndTheOwnerOfACheckpoint(t *testing.T) {
 	t.Parallel()
 	for name, c := range map[string]struct {
 		p   *project
-		cps []string
+		cps []ownsCase
 	}{
-		"two modules": {ownsProject(t), []string{"prepare", "review"}},
-		"the root":    {rootOwnsProject(t), []string{"launch"}},
-		"subwork":     {subworkProject(t), []string{"prepare", "review"}},
-		"waits":       {waitsProject(t), []string{"prepare", "review", "publish"}},
+		"two modules": {ownsProject(t), []ownsCase{
+			{"prepare", "shared  editor 1  idea  -  feature  Shared\ncrash  1  idea  -  bug  Crash\nexport  1  agreed  -  feature  Export\ndialog  1  idea  -  screen  Export dialog\n",
+				"Editor  idea  -  feature  Shared\nidea  -  bug  Crash\nagreed  -  feature  Export\nidea  -  screen  Export dialog\n",
+				[]string{"shared ", "sharedpart shared", "crash ", "export ", "quote export", "csv export", "done export", "dialog "}},
+			{"review", "escape  1.2  idea  -  task  Escape commas\nshared  editor 1  idea  -  feature  Shared\n",
+				"idea  -  task  Escape commas\nEditor  idea  -  feature  Shared\n",
+				[]string{"escape ", "tabs escape", "shared ", "sharedpart shared"}},
+		}},
+		"the root": {rootOwnsProject(t), []ownsCase{
+			{"launch", "toolbar  editor 1  idea  -  feature  Toolbar\nupload  sync 1  idea  -  feature  Upload\n",
+				"Editor  idea  -  feature  Toolbar\nSync  idea  -  feature  Upload\n",
+				[]string{"toolbar ", "bold toolbar", "upload ", "retry upload"}},
+		}},
+		"subwork": {subworkProject(t), []ownsCase{
+			{"prepare", "export  1  idea  -  feature  Export\n", "idea  -  feature  Export\n", []string{"export ", "quote-titles export"}},
+			{"review", "", "", nil},
+		}},
+		"waits": {waitsProject(t), []ownsCase{
+			{"prepare", "export  1  agreed  -  feature  Export\n", "agreed  -  feature  Export\n", []string{"export ", "quote export"}},
+			{"review", "", "", nil},
+			{"publish", "", "", nil},
+		}},
 	} {
 		for _, cp := range c.cps {
-			checkOwnsEqualities(t, name+"/"+cp, c.p, cp)
+			checkOwnsEqualities(t, name+"/"+cp.id, c.p, cp)
 		}
 		checkOwnedByIsTheOwner(t, name, c.p)
 	}
 }
 
-func checkOwnsEqualities(t *testing.T, name string, p *project, cp string) {
+// ownsCase is a checkpoint with what list --checkpoint printed of it, in text and without IDs, and the IDs of its
+// subwork, each with the item it came through.
+type ownsCase struct {
+	id, work, noIDs string
+	subwork         []string
+}
+
+func checkOwnsEqualities(t *testing.T, name string, p *project, cp ownsCase) {
 	t.Helper()
-	walk := []string{"list", "--from", cp, "--follow", "delivers", "--depth", "1"}
-	for _, mode := range [][]string{nil, {"--json"}, {"--no-ids"}} {
-		if got, want := p.pmoOK(append(mode, walk...)...), p.pmoOK(append(mode, "list", "--checkpoint", cp)...); got != want {
-			t.Errorf("%s %v: delivers one step\n%s\nis not the work of the checkpoint\n%s", name, mode, got, want)
-		}
+	walk := []string{"list", "--from", cp.id, "--follow", "delivers", "--depth", "1"}
+	if got := p.pmoOK(walk...); got != cp.work {
+		t.Errorf("%s: delivers one step\n%s\nis not the work of the checkpoint\n%s", name, got, cp.work)
 	}
-	owns := []string{"list", "--from", cp, "--follow", "owns", "--depth", "1", "--json", "--select", "id,owner_via"}
+	if got := p.pmoOK(append([]string{"--no-ids"}, walk...)...); got != cp.noIDs {
+		t.Errorf("%s: delivers one step without IDs\n%s\nis not the work of the checkpoint\n%s", name, got, cp.noIDs)
+	}
+	owns := []string{"list", "--from", cp.id, "--follow", "owns", "--depth", "1", "--json", "--select", "id,owner_via"}
 	all := rowsOf(t, p.pmoOK(owns...))
 	narrow := idsOf(rowsOf(t, p.pmoOK(append(owns, "--schedulable", "true", "--away", "false")...)))
 	direct := idsOf(rowsOf(t, p.pmoOK(append(walk, "--json", "--select", "id")...)))
-	var want []string
+	var got []string
 	for _, r := range all {
 		if slices.Contains(narrow, r["id"]) || slices.Contains(direct, r["id"]) {
-			want = append(want, r["id"]+" "+r["owner_via"])
+			got = append(got, r["id"]+" "+r["owner_via"])
 		}
 	}
-	var got []string
-	for _, r := range rowsOf(t, p.pmoOK("list", "--checkpoint", cp, "--subwork", "--json", "--select", "id,subwork_of")) {
-		got = append(got, r["id"]+" "+r["subwork_of"])
+	if !slices.Equal(got, cp.subwork) {
+		t.Errorf("%s: owns narrowed %q is not the subwork %q", name, got, cp.subwork)
 	}
-	if !slices.Equal(got, want) {
-		t.Errorf("%s: the subwork %q is not owns narrowed %q", name, got, want)
-	}
-	owner := idsOf(rowsOf(t, p.pmoOK("list", "--owner", cp, "--json", "--select", "id")))
+	owner := idsOf(rowsOf(t, p.pmoOK("list", "--owner", cp.id, "--json", "--select", "id")))
 	ids := idsOf(all)
 	slices.Sort(owner)
 	slices.Sort(ids)

@@ -113,7 +113,7 @@ set export status=verified "proof=round-trip run"
 	if r := p.pmo("check", "export", "cut"); r.code != 0 || r.out != "export  ready\ncut  ready\n" {
 		t.Errorf("check of a verified parent with an open child: %+v", r)
 	}
-	if r := p.pmo("list", "--unplanned", "--open"); strings.Contains(r.out, "rehearse") {
+	if r := p.pmo(unplannedList...); strings.Contains(r.out, "rehearse") {
 		t.Errorf("a covered child reads as unplanned:\n%s", r.out)
 	}
 	for _, term := range []string{"card", "subwork"} {

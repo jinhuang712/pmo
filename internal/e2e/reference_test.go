@@ -38,7 +38,7 @@ func TestALinkToAnItemThatIsNeverDoneHoldsNothingBack(t *testing.T) {
 	if r := p.pmo("plan", "use-csv", "--in", "cut", "--first"); r.code != 0 || !strings.Contains(r.err, hint) {
 		t.Errorf("plan a decision: %+v", r)
 	}
-	wantLines(t, p.pmoOK("list", "--checkpoint", "cut", "--titles"), "use-csv  Use CSV", "export  Export", "speed  Speed")
+	wantLines(t, p.pmoOK("list", "--from", "cut", "--follow", "delivers", "--depth", "1", "--titles"), "use-csv  Use CSV", "export  Export", "speed  Speed")
 	sum := p.pmoOK("summary")
 	if !strings.Contains(sum, "— planning, 1 of 2 delivered items verified\n") || strings.Contains(sum, "next: use-csv") {
 		t.Errorf("summary:\n%s", sum)

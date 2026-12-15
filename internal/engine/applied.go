@@ -18,7 +18,7 @@ type Applied struct {
 	// HasOpenCheckpoint reports whether the resulting store has at least one open checkpoint.
 	HasOpenCheckpoint bool
 	// Unplanned holds the items the run added that no checkpoint delivers, directly or through an item above them, by
-	// the rule of pmo list --unplanned, as the store stands when the run ends. It is filled only when a checkpoint is open.
+	// the rule of pmo list --open --schedulable true --owner :none, as the store stands when the run ends. It is filled only when a checkpoint is open.
 	// Each names the checkpoint that the item sits under, which is not its work until that checkpoint delivers it, or
 	// "" when it sits under none.
 	Unplanned map[string]string

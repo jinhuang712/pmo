@@ -26,9 +26,9 @@ func TestListFollowsRelations(t *testing.T) {
 			t.Errorf("list %v:\n%s", c.args, got)
 		}
 	}
-	walk := p.pmoOK("list", "--from", "prepare", "--follow", "delivers", "--titles")
-	if own := p.pmoOK("list", "--checkpoint", "prepare", "--titles"); walk != own {
-		t.Errorf("delivers walks in another order than the checkpoint's list:\n%s\n%s", walk, own)
+	// delivers walks in the order of the work of the checkpoint, as list --checkpoint gave it
+	if walk := p.pmoOK("list", "--from", "prepare", "--follow", "delivers", "--titles"); walk != "export  Export\n" {
+		t.Errorf("delivers walks in another order than the work of the checkpoint:\n%s", walk)
 	}
 }
 

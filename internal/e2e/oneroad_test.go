@@ -107,16 +107,16 @@ func TestTheWorkOfACheckpointNamesTheModuleOfAnItemFromAnother(t *testing.T) {
 	p := newProject(t)
 	p.pmoInOK(crossDeliveryPlan, "batch")
 	want := "cache  runtime 1  idea  -  feature  The cache\nnotices  1  idea  -  feature  Notices\n"
-	if got := p.pmoOK("list", "--checkpoint", "events"); got != want {
-		t.Errorf("list --checkpoint:\n%s\nwant:\n%s", got, want)
+	if got := p.pmoOK("list", "--from", "events", "--follow", "delivers", "--depth", "1"); got != want {
+		t.Errorf("delivers one step:\n%s\nwant:\n%s", got, want)
 	}
-	if got := p.pmoOK("--no-ids", "list", "--checkpoint", "events"); got != "Runtime  idea  -  feature  The cache\nidea  -  feature  Notices\n" {
-		t.Errorf("list --checkpoint --no-ids:\n%s", got)
+	if got := p.pmoOK("--no-ids", "list", "--from", "events", "--follow", "delivers", "--depth", "1"); got != "Runtime  idea  -  feature  The cache\nidea  -  feature  Notices\n" {
+		t.Errorf("delivers one step --no-ids:\n%s", got)
 	}
-	if r := p.pmo("show", "events"); !strings.Contains(r.err, "pmo list --checkpoint events\n") {
+	if r := p.pmo("show", "events"); !strings.Contains(r.err, "pmo list --from events --follow delivers --depth 1\n") {
 		t.Errorf("show of a checkpoint does not point at its work: %s", r.err)
 	}
-	if r := p.pmo("show", "cache"); strings.Contains(r.err, "--checkpoint") {
+	if r := p.pmo("show", "cache"); strings.Contains(r.err, "--follow delivers") {
 		t.Errorf("show of a feature points at the work of a checkpoint: %s", r.err)
 	}
 }

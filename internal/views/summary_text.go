@@ -128,7 +128,7 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset, r *Refs, f *Fe
 		fmt.Fprintf(out, "  %s: %s\n", k.Kind, strings.Join(parts, " · "))
 	}
 	if sc.Unplanned > 0 {
-		fmt.Fprintf(out, "  unplanned: %d open\n", sc.Unplanned)
+		fmt.Fprintf(out, "  unplanned: %d open (run %s)\n", sc.Unplanned, UnplannedListCommand)
 	}
 	sc.writeMissing(out)
 	sc.writeUncovered(out)
@@ -186,6 +186,9 @@ const (
 	stageListCommand = "pmo list --status halted,building,claimed --schedulable true --by status --sort stage_since,priority --select stage_since,note"
 	noteListCommand  = "pmo list --note :any --sort priority --select note"
 )
+
+// UnplannedListCommand lists the open work that no checkpoint owns, which the summary counts as unplanned.
+const UnplannedListCommand = "pmo list --open --schedulable true --owner :none"
 
 // commands names one line of commands, joined with &&, that lists every part of what needs attention that is not
 // zero. An empty list exits 0, so the shell runs each of them.

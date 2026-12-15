@@ -122,7 +122,7 @@ func TestUpgradeMovesTheStepsToTheLinksAndChangesNothingElse(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
 	p.write("project.pmo", upgradeBefore)
-	before := p.pmoOK("list", "--checkpoint", "near")
+	before := p.pmoOK("list", "--from", "near", "--follow", "delivers", "--depth", "1")
 	r := p.pmo("upgrade")
 	if r.code != 0 {
 		t.Fatalf("upgrade: %+v", r)
@@ -144,7 +144,7 @@ func TestUpgradeMovesTheStepsToTheLinksAndChangesNothingElse(t *testing.T) {
 	if !strings.Contains(r.err, "every clone of this project needs a pmo that reads format 2") {
 		t.Errorf("upgrade did not remind of the clones: %q", r.err)
 	}
-	if after := p.pmoOK("list", "--checkpoint", "near"); after != before {
+	if after := p.pmoOK("list", "--from", "near", "--follow", "delivers", "--depth", "1"); after != before {
 		t.Errorf("the work of the checkpoint changed:\n%s\nwant:\n%s", after, before)
 	}
 	packed := p.read("project.pmo")
@@ -216,7 +216,7 @@ func TestAStoreOfVersion1StaysVersion1(t *testing.T) {
 	if !strings.HasPrefix(got, "pmo 1\n") || !strings.Contains(got, "\nstep: ") || strings.Contains(got, "step=") {
 		t.Errorf("a store of version 1 changed its form:\n%s", got)
 	}
-	if out := p.pmoOK("list", "--checkpoint", "near"); !strings.Contains(out, "ant") || strings.Index(out, "ant") > strings.Index(out, "bee") {
+	if out := p.pmoOK("list", "--from", "near", "--follow", "delivers", "--depth", "1"); !strings.Contains(out, "ant") || strings.Index(out, "ant") > strings.Index(out, "bee") {
 		t.Errorf("the work of near:\n%s", out)
 	}
 }

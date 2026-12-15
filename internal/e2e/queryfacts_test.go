@@ -150,13 +150,25 @@ plan scheduled-child --in alpha
 	return p
 }
 
-// Open schedulable work with no owner is the unplanned, on every project, read the same way.
+// Open schedulable work with no owner is the unplanned, on every project, read the same way: the rows that list
+// --unplanned --open gave on these projects before it went.
 func TestTheUnplannedAreOpenSchedulableWorkWithNoOwner(t *testing.T) {
 	t.Parallel()
-	for _, p := range []*project{unplannedSample(t), subworkProject(t), waitsProject(t), coverageProject(t)} {
-		got := p.pmoOK("list", "--open", "--schedulable", "true", "--owner", ":none")
-		if want := p.pmoOK("list", "--unplanned", "--open"); got != want {
-			t.Errorf("the unplanned:\n%s\nwant:\n%s", got, want)
+	coverage := ""
+	for i, title := range []string{"Bare", "Checked", "Passing", "Watching", "Standing", "Real proof", "Missing proof", "Prose proof", "File proof", "Missing file", "Nice"} {
+		coverage += fmt.Sprintf("%s  %d  idea  -  feature  %s\n", strings.ReplaceAll(strings.ToLower(title), " ", "-"), i+1, title)
+	}
+	for i, c := range []struct {
+		p    *project
+		want string
+	}{
+		{unplannedSample(t), "loose-child  1.2  idea  -  feature  Loose child\nfollow-task  1.2.1  idea  -  task  Follow-up task\nfloating-gap  1  idea  P1  issue  Floating gap\n"},
+		{subworkProject(t), ""},
+		{waitsProject(t), "format  1  idea  -  issue  Which format?\n"},
+		{coverageProject(t), coverage},
+	} {
+		if got := c.p.pmoOK(unplannedList...); got != c.want {
+			t.Errorf("project %d, the unplanned:\n%s\nwant:\n%s", i, got, c.want)
 		}
 	}
 }

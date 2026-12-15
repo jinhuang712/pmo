@@ -75,7 +75,6 @@ var rowKeys = []RowKey{
 	{Name: "step", get: func(r index.Row) []string { return one(r.Step) }},
 	{Name: "path", get: func(r index.Row) []string { return one(r.Path) }},
 	{Name: "module", IDs: true, get: func(r index.Row) []string { return one(r.Module) }},
-	{Name: "subwork_of", IDs: true, get: func(r index.Row) []string { return one(r.SubworkOf) }},
 	{Name: "replaced", IDs: true, get: replacedBy},
 }
 

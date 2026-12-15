@@ -161,20 +161,7 @@ func TestEvalEvidenceCLIAndDashboard(t *testing.T) {
 	p.pmoOK("link", "cp-unavail-edit", "must-pass", "ev-fix", "result=missed")
 	verifyEvalCLI(t, p, evalExpect{"cp-unavail-edit", 4, "passed at acceptance, original value unavailable", "now: Fast on Tuesday (met)"})
 
-	p.pmoInOK(`
-set ev-fast value="80 ms" result=met proof=bench-4
-add checkpoint "Before commit" --id cp-uncomm --status verified --proof TestUncomm
-add checkpoint "Uncomm edited" --id cp-uncomm-edit --status verified --proof TestUncommEdit
-link cp-uncomm must-pass ev-fast result=met
-link cp-uncomm-edit must-pass ev-fast result=met
-set ev-fast value="Slow on Friday" result=missed proof=bench-5
-link cp-uncomm-edit must-pass ev-fast result=missed
-`, "batch")
-	verifyEvalCLI(t, p, evalExpect{"cp-uncomm", 0, "acceptance evidence unavailable", "now: Slow on Friday (missed)"})
-	verifyEvalCLI(t, p, evalExpect{"cp-uncomm-edit", 4, "acceptance evidence unavailable", "now: Slow on Friday (missed)"})
-	if chk := p.pmo("check", "cp-uncomm-edit").out; strings.Contains(chk, "verified while an eval that must pass has not") {
-		t.Errorf("uncommitted live link edit emitted contradictory unmet reminder:\n%s", chk)
-	}
+	verifyUncommittedEvidenceChecks(t, p)
 
 	p.pmoOK("dashboard")
 	pageHTML := p.read("pmo.html")
@@ -194,6 +181,21 @@ link cp-uncomm-edit must-pass ev-fast result=missed
 		}
 	}
 	verifyLiveLinkEditsAfterEvidence(t, p)
+}
+
+func verifyUncommittedEvidenceChecks(t *testing.T, p *project) {
+	t.Helper()
+	p.pmoInOK("set ev-fast value=\"80 ms\" result=met proof=bench-4\nadd checkpoint \"Before commit\" --id cp-uncomm --status verified --proof TestUncomm\nadd checkpoint \"Uncomm edited\" --id cp-uncomm-edit --status verified --proof TestUncommEdit\nlink cp-uncomm must-pass ev-fast result=met\nlink cp-uncomm-edit must-pass ev-fast result=met\nset ev-fast value=\"Slow on Friday\" result=missed proof=bench-5\nlink cp-uncomm-edit must-pass ev-fast result=missed\n", "batch")
+	verifyEvalCLI(t, p, evalExpect{"cp-uncomm", 0, "acceptance evidence unavailable", "now: Slow on Friday (missed)"})
+	verifyEvalCLI(t, p, evalExpect{"cp-uncomm-edit", 4, "acceptance evidence unavailable", "now: Slow on Friday (missed)"})
+	if chk := p.pmo("check", "cp-uncomm-edit").out; strings.Contains(chk, "verified while an eval that must pass has not") {
+		t.Errorf("uncommitted live link edit emitted contradictory unmet reminder:\n%s", chk)
+	}
+	p.pmoOK("link", "cp-uncomm-edit", "must-pass", "ev-fast", "result=")
+	verifyEvalCLI(t, p, evalExpect{"cp-uncomm-edit", 4, "acceptance evidence unavailable", "now: Slow on Friday (missed)"})
+	if chk := p.pmo("check", "cp-uncomm-edit").out; strings.Contains(chk, "verified while an eval that must pass has not") {
+		t.Errorf("uncommitted cleared live link emitted contradictory unmet reminder:\n%s", chk)
+	}
 }
 
 func verifyLiveLinkEditsAfterEvidence(t *testing.T, p *project) {
@@ -381,6 +383,7 @@ func TestProofWordingAndCommitOrderEvidence(t *testing.T) {
 	t.Run("hold-clear-restore-same-commit", verifyHoldClearRestoreProofNoCollapse)
 	t.Run("hold-change-proof-resume-stamps", verifyHoldChangedProofResumeStamps)
 	t.Run("hold-intact-control", verifyHoldIntactControl)
+	t.Run("tightened-target-omits-unmet-reminder", verifyTightenedTargetOmitsUnmetReminder)
 	t.Run("commit-order-same-second", func(t *testing.T) {
 		t.Parallel()
 		verifyCommitOrderOverridesAuthorDate(t, day(1), day(1), day(1), day(1))
@@ -684,6 +687,32 @@ func verifyHoldIntactControl(t *testing.T) {
 	p.commitAt(day(4))
 	assertCheckGaps(t, p, "cp", map[string]string{"ts-hold": "after-acceptance"})
 	verifyEvalCLI(t, p, evalExpect{"cp", 4, "accepted: 80 ms (met) [proof run-1]", "now: 140 ms (missed) [proof run-2]"})
+}
+
+func verifyTightenedTargetOmitsUnmetReminder(t *testing.T) {
+	t.Parallel()
+	for _, packed := range []bool{false, true} {
+		var p *project
+		if packed {
+			p = newPackedProject(t)
+		} else {
+			p = newProject(t)
+		}
+		p.pmoInOK("add eval \"Speed\" --id ev --class threshold --target \"< 100 ms\" --value \"80 ms\" --result met --proof run-1\nadd checkpoint \"Ship\" --id cp --status verified --proof T1\nlink cp must-pass ev\n", "batch")
+		if packed {
+			p.pmoOK("link", "cp", "must-pass", "ev", "result=met")
+		}
+		p.commitAt(day(1))
+		p.pmoOK("set", "ev", "target=< 50 ms")
+		if packed {
+			p.pmoOK("link", "cp", "must-pass", "ev", "result=")
+		}
+		p.commitAt(day(2))
+		verifyEvalCLI(t, p, evalExpect{"cp", 4, "accepted: 80 ms (met) [target < 100 ms] [proof run-1]", "[target < 50 ms]"})
+		if chk := p.pmo("check", "cp").out; strings.Contains(chk, "verified while an eval that must pass has not") {
+			t.Errorf("packed=%v tightened criterion emitted false unmet-at-closure reminder:\n%s", packed, chk)
+		}
+	}
 }
 
 const shallowDOMCheck = `<script>

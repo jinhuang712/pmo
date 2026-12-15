@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -39,11 +40,19 @@ func runOnCopy(t *testing.T, p *project, line, stdin string) (result, string) {
 	if left != "" {
 		return result{code: -1}, left
 	}
+	args := strings.Fields(filled)[1:]
+	if isPureHelpArgs(args) {
+		return p.pmoIn(stdin, args...), ""
+	}
 	w := &project{t: t, dir: filepath.Join(t.TempDir(), "w")}
 	if err := os.CopyFS(w.dir, os.DirFS(p.dir)); err != nil {
 		t.Fatal(err)
 	}
-	return w.pmoIn(stdin, strings.Fields(filled)[1:]...), ""
+	return w.pmoIn(stdin, args...), ""
+}
+
+func isPureHelpArgs(args []string) bool {
+	return len(args) > 0 && (args[0] == "help" || args[0] == "version" || slices.Contains(args, "--help") || slices.Contains(args, "-h"))
 }
 
 // The help of every command but the git merge drivers says what its arguments are, what it prints, how it is used

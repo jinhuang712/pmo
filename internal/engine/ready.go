@@ -32,6 +32,9 @@ func historySource(path string, preloaded map[string]*history.Times) views.Histo
 		InGit: func() bool {
 			return history.InGit(gitAt(path))
 		},
+		Unmerged: func() bool {
+			return unmerged(path)
+		},
 	}
 }
 

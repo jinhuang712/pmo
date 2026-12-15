@@ -95,6 +95,7 @@ func helpJSON(t *testing.T, p *project, args ...string) helpAll {
 
 // The commands stand in four groups, in a fixed order, and the git merge drivers are not in the list.
 func TestHelpListsCommandsInGroups(t *testing.T) {
+	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
 	p := newProject(t)
 	out := p.pmoOK("help")
@@ -130,6 +131,7 @@ func TestHelpListsCommandsInGroups(t *testing.T) {
 
 // `pmo help <command>` says the risk on a line of its own, after the description.
 func TestHelpSaysTheRiskOfACommand(t *testing.T) {
+	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
 	p := newProject(t)
 	all := helpJSON(t, p, "help", "--json")
@@ -150,6 +152,7 @@ func TestHelpSaysTheRiskOfACommand(t *testing.T) {
 
 // Every command of the table has a group and a risk, so a new command cannot be left out.
 func TestEveryCommandHasAGroupAndARisk(t *testing.T) {
+	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
 	p := newProject(t)
 	all := helpJSON(t, p, "help", "--json")
@@ -179,6 +182,7 @@ func TestEveryCommandHasAGroupAndARisk(t *testing.T) {
 
 // help --json lists every command, with the flags that `pmo help <command>` prints.
 func TestHelpJSONListsEveryCommandWithItsFlags(t *testing.T) {
+	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
 	p := newProject(t)
 	all := helpJSON(t, p, "help", "--json")
@@ -243,6 +247,7 @@ func checkFlags(t *testing.T, c helpCommand, text string) {
 
 // The preset has every kind that add takes, and what each kind takes.
 func TestHelpJSONHoldsThePreset(t *testing.T) {
+	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
 	p := newProject(t)
 	all := helpJSON(t, p, "help", "--json")
@@ -271,11 +276,10 @@ func TestHelpJSONHoldsThePreset(t *testing.T) {
 		t.Errorf("classes of eval, feature and issue: %v", classes)
 	}
 	pr := all.Preset
-	counts := map[string]int{
+	for key, n := range map[string]int{
 		"statuses": len(pr.Statuses), "priorities": len(pr.Priorities), "efforts": len(pr.Efforts),
 		"classes": len(pr.Classes), "results": len(pr.Results), "file_roles": len(pr.FileRoles), "links": len(pr.Links),
-	}
-	for key, n := range counts {
+	} {
 		if n == 0 {
 			t.Errorf("preset has no %s", key)
 		}
@@ -296,6 +300,7 @@ func TestHelpJSONHoldsThePreset(t *testing.T) {
 
 // help needs no store, and --select cuts its JSON like any other.
 func TestHelpNeedsNoStoreAndTakesSelect(t *testing.T) {
+	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
 	dir := t.TempDir()
 	for _, args := range [][]string{{"help"}, {"help", "add"}, {"help", "--json"}, {"help", "add", "--json"}, {"help", "merge-file"}} {

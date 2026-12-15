@@ -7,6 +7,7 @@ import (
 
 // A project that has no copy of CLI.md can still learn what a command takes.
 func TestACommandSaysWhichFlagsItTakes(t *testing.T) {
+	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
 	p := newProject(t)
 	asked := p.pmoOK("help", "move")
@@ -30,6 +31,7 @@ func TestACommandSaysWhichFlagsItTakes(t *testing.T) {
 
 // Every command can be asked, so a new one cannot be left out.
 func TestEveryCommandCanBeAsked(t *testing.T) {
+	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
 	p := newProject(t)
 	for line := range strings.SplitSeq(p.pmoOK("help"), "\n") {

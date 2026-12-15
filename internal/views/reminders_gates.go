@@ -54,7 +54,10 @@ func (r *road) evalGateFromHistory(row, target index.Row, linkRes string, ev *ev
 	if e.Context == "late-link" {
 		return evalGateOK, true
 	}
-	if e.Available && (linkRes != "" || (e.Accepted != nil && e.Accepted.Target == e.Now.Target)) {
+	if linkRes == "" && !r.evalSatisfied(target) && ev.unmerged() {
+		return evalGateUnmetAtClosure, true
+	}
+	if e.Available {
 		return r.snapshotEvalStatus(e.Result, target), true
 	}
 	if r.withholdEvalGateReminder(ev, row.ID, linkRes) {
@@ -65,11 +68,10 @@ func (r *road) evalGateFromHistory(row, target index.Row, linkRes string, ev *ev
 
 func (r *road) withholdEvalGateReminder(ev *evidenceCache, id, linkRes string) bool {
 	acc, hasGit := ev.acceptanceMove(id)
-	missedLink := linkRes != "" && !r.p.Passes(linkRes)
 	if !hasGit {
-		return ev.inGit() && missedLink
+		return ev.inGit() && linkRes != "" && !r.p.Passes(linkRes)
 	}
-	return acc == nil || acc.Unresolved || (acc.Commit == "" && missedLink)
+	return acc == nil || acc.Unresolved || acc.Commit == ""
 }
 
 func (r *road) snapshotEvalStatus(linkRes string, target index.Row) evalGateStatus {

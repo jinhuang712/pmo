@@ -23,6 +23,7 @@ type helpWithTerms struct {
 
 // Each command a term names is a command of pmo, with flags that command offers: a card never teaches a call that fails.
 func TestTheCommandsOfTheTermsExist(t *testing.T) {
+	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
 	p := newProject(t)
 	var help helpWithTerms
@@ -58,6 +59,7 @@ func TestTheCommandsOfTheTermsExist(t *testing.T) {
 
 // The list of terms goes from the project down to one field, and a word that names no command shows its term.
 func TestHelpTermsReadsFromTheProjectDown(t *testing.T) {
+	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
 	p := newProject(t)
 	list := p.pmoOK("help", "terms")
@@ -83,6 +85,7 @@ func TestHelpTermsReadsFromTheProjectDown(t *testing.T) {
 
 // Help says what the exit codes mean, since an agent that meets a 4 takes it for an error otherwise.
 func TestHelpSaysTheExitCodes(t *testing.T) {
+	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
 	p := newProject(t)
 	if over := p.pmoOK("help"); !strings.Contains(over, "exit codes: 0 done, 1 failed, 2 called wrongly, 4 a report found something") {

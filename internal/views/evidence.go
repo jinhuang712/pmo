@@ -3,6 +3,7 @@ package views
 import (
 	"cmp"
 	"slices"
+	"sync"
 
 	"github.com/jinhuang712/pmo/internal/history"
 	"github.com/jinhuang712/pmo/internal/index"
@@ -24,9 +25,10 @@ const (
 
 // HistorySource reads item timestamps and historical store snapshots lazily from git.
 type HistorySource struct {
-	Times  func() map[string]*history.Times
-	Stores func(commits []string) map[string]*store.Model
-	InGit  func() bool
+	Times    func() map[string]*history.Times
+	Stores   func(commits []string) map[string]*store.Model
+	InGit    func() bool
+	Unmerged func() bool
 }
 
 // EvalObs is the criterion, measurement, outcome, and proof observed on an eval at one point in time.
@@ -64,6 +66,8 @@ type evidenceCache struct {
 	src            HistorySource
 	loaded         bool
 	standingLoaded bool
+	unmergedOnce   sync.Once
+	unmergedVal    bool
 	times          map[string]*history.Times
 	stores         map[string]*store.Model
 	former         map[string][]string
@@ -71,7 +75,7 @@ type evidenceCache struct {
 
 // MemoHistory caches Times once so callers sharing one HistorySource avoid repeated git log walks.
 func MemoHistory(src HistorySource) HistorySource {
-	var done, gitDone, gitVal bool
+	var done bool
 	var cached map[string]*history.Times
 	return HistorySource{
 		Times: func() map[string]*history.Times {
@@ -83,16 +87,21 @@ func MemoHistory(src HistorySource) HistorySource {
 			}
 			return cached
 		},
-		Stores: src.Stores,
-		InGit: func() bool {
-			if !gitDone {
-				gitDone = true
-				if src.InGit != nil {
-					gitVal = src.InGit()
-				}
-			}
-			return gitVal
-		},
+		Stores:   src.Stores,
+		InGit:    memoBool(src.InGit),
+		Unmerged: memoBool(src.Unmerged),
+	}
+}
+
+func memoBool(fn func() bool) func() bool {
+	if fn == nil {
+		return nil
+	}
+	var once sync.Once
+	var val bool
+	return func() bool {
+		once.Do(func() { val = fn() })
+		return val
 	}
 }
 
@@ -236,6 +245,15 @@ func moveCommit(m *history.Move) string {
 
 func (c *evidenceCache) inGit() bool {
 	return c.src.InGit != nil && c.src.InGit()
+}
+
+func (c *evidenceCache) unmerged() bool {
+	c.unmergedOnce.Do(func() {
+		if c.src.Unmerged != nil {
+			c.unmergedVal = c.src.Unmerged()
+		}
+	})
+	return c.unmergedVal
 }
 
 func (c *evidenceCache) evidenceCommit(id string) string {

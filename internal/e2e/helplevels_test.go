@@ -45,23 +45,43 @@ func TestEveryLevelAnswersHelp(t *testing.T) {
 	p := newProject(t)
 	commands, words := helpWords(t, p)
 	for _, name := range commands {
-		for _, ask := range []string{"--help", "-h"} {
-			if r := p.pmo(name, ask); r.code != 0 || !strings.HasPrefix(r.out, "usage: pmo "+name) {
-				t.Errorf("pmo %s %s: %+v", name, ask, r)
-			}
-		}
-		if got, want := p.pmoOK(name, "--help", "--json"), p.pmoOK("help", name, "--json"); got != want {
-			t.Errorf("pmo %s --help --json:\n%s\nwant:\n%s", name, got, want)
-		}
+		t.Run("cmd-"+name, func(t *testing.T) {
+			t.Parallel()
+			checkCommandHelpLevel(t, p, name)
+		})
 	}
 	if len(words) < 30 {
 		t.Fatalf("too few words: %v", words)
 	}
-	for _, w := range words {
-		if got, want := p.pmo(w, "--help"), p.pmoOK("help", w); got.code != 0 || got.out != want {
-			t.Errorf("pmo %s --help: %+v\nwant:\n%s", w, got, want)
+	const chunkSize = 10
+	for i := 0; i < len(words); i += chunkSize {
+		chunk := words[i:min(i+chunkSize, len(words))]
+		t.Run("word-"+chunk[0], func(t *testing.T) {
+			t.Parallel()
+			for _, w := range chunk {
+				if got, want := p.pmo(w, "--help"), p.pmoOK("help", w); got.code != 0 || got.out != want {
+					t.Errorf("pmo %s --help: %+v\nwant:\n%s", w, got, want)
+				}
+			}
+		})
+	}
+	checkHelpLevelFlagForms(t, p)
+}
+
+func checkCommandHelpLevel(t *testing.T, p *project, name string) {
+	t.Helper()
+	for _, ask := range []string{"--help", "-h"} {
+		if r := p.pmo(name, ask); r.code != 0 || !strings.HasPrefix(r.out, "usage: pmo "+name) {
+			t.Errorf("pmo %s %s: %+v", name, ask, r)
 		}
 	}
+	if got, want := p.pmoOK(name, "--help", "--json"), p.pmoOK("help", name, "--json"); got != want {
+		t.Errorf("pmo %s --help --json:\n%s\nwant:\n%s", name, got, want)
+	}
+}
+
+func checkHelpLevelFlagForms(t *testing.T, p *project) {
+	t.Helper()
 	for _, args := range [][]string{{"help", "--help"}, {"help", "terms", "--help"}, {"help", "plan", "-h"}} {
 		if r := p.pmo(args...); r.code != 0 || !strings.HasPrefix(r.out, "usage: pmo help [<command> | <term>]\n") {
 			t.Errorf("pmo %v: %+v", args, r)

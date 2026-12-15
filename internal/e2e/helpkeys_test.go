@@ -339,19 +339,28 @@ func TestHelpDeclaresEveryKeyThatSelectTakes(t *testing.T) {
 // `pmo help <command> --json` and `pmo help --json` give the same keys, and the text of help says them on one line
 // for a command that has keys, and says nothing for one that has none.
 func TestHelpSaysTheKeysOfACommandInEveryForm(t *testing.T) {
+	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
 	p := newProject(t)
 	for _, cmd := range helpedCommands(t, p) {
-		var one helpedCommand
-		if err := json.Unmarshal([]byte(p.pmoOK("help", cmd.Name, "--json")), &one); err != nil {
-			t.Fatal(err)
-		}
-		if one.Keys == nil || !slices.Equal(one.Keys, cmd.Keys) {
-			t.Errorf("%s: help --json gives %v and help %s --json gives %v", cmd.Name, cmd.Keys, cmd.Name, one.Keys)
-		}
-		line := "result keys, of all its shapes: " + strings.Join(cmd.Keys, ", ") + "\n"
-		if got := strings.Contains(p.pmoOK("help", cmd.Name), line); got != (len(cmd.Keys) > 0) {
-			t.Errorf("%s: the text of help has the line %q: %v, and it has %d keys", cmd.Name, line, got, len(cmd.Keys))
-		}
+		t.Run(cmd.Name, func(t *testing.T) {
+			t.Parallel()
+			checkCommandKeysHelp(t, p, cmd)
+		})
+	}
+}
+
+func checkCommandKeysHelp(t *testing.T, p *project, cmd helpedCommand) {
+	t.Helper()
+	var one helpedCommand
+	if err := json.Unmarshal([]byte(p.pmoOK("help", cmd.Name, "--json")), &one); err != nil {
+		t.Fatal(err)
+	}
+	if one.Keys == nil || !slices.Equal(one.Keys, cmd.Keys) {
+		t.Errorf("%s: help --json gives %v and help %s --json gives %v", cmd.Name, cmd.Keys, cmd.Name, one.Keys)
+	}
+	line := "result keys, of all its shapes: " + strings.Join(cmd.Keys, ", ") + "\n"
+	if got := strings.Contains(p.pmoOK("help", cmd.Name), line); got != (len(cmd.Keys) > 0) {
+		t.Errorf("%s: the text of help has the line %q: %v, and it has %d keys", cmd.Name, line, got, len(cmd.Keys))
 	}
 }

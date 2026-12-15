@@ -672,14 +672,6 @@ func TestCommittedAcceptanceIgnoresEditedLinkReminder(t *testing.T) {
 		t.Errorf("cleared live link on committed pass (same target) = %v, want evalGateOK", got)
 	}
 
-	curTight := curCleared.Copy()
-	curTight.Items["lat"].Target = "< 50 ms"
-	curTight.Items["lat"].Result = ""
-	rTight, evTight := roadAndCache(t, curTight, map[string]*history.Times{"cp": {Moves: []history.Move{{Status: "verified", At: 100, Commit: "c1", Step: 1}}}}, map[string]*store.Model{"c1": c1})
-	if got := rTight.classifyEvalLink(rTight.byID["cp"], "lat", past{}, evTight); got != evalGateUnmetAtClosure {
-		t.Errorf("cleared link on criterion change = %v, want evalGateUnmetAtClosure", got)
-	}
-
 	curSameSec := c1.Copy()
 	curSameSec.Items["cp"].SetLinkValue(store.Link{Type: "must-pass", Target: "lat"}, store.ResultKey, "")
 	curSameSec.Items["lat"].Value, curSameSec.Items["lat"].Result = "140 ms", "missed"
@@ -688,10 +680,40 @@ func TestCommittedAcceptanceIgnoresEditedLinkReminder(t *testing.T) {
 		t.Errorf("v1 same-second regression = %v, want evalGateRegressed", got)
 	}
 
+	verifyUnmergedAndUncommittedClearedReminders(t, cur, curCleared, c1)
+}
+
+func verifyUnmergedAndUncommittedClearedReminders(t *testing.T, cur, curCleared, c1 *store.Model) {
+	t.Helper()
+	curTight := curCleared.Copy()
+	curTight.Items["lat"].Target = "< 50 ms"
+	curTight.Items["lat"].Result = ""
+	rTight, evTight := roadAndCache(t, curTight, map[string]*history.Times{"cp": {Moves: []history.Move{{Status: "verified", At: 100, Commit: "c1", Step: 1}}}}, map[string]*store.Model{"c1": c1})
+	if got := rTight.classifyEvalLink(rTight.byID["cp"], "lat", past{}, evTight); got != evalGateRegressed {
+		t.Errorf("ordinary criterion change after pass = %v, want evalGateRegressed", got)
+	}
+	evTightUnmerged := newEvidenceCache(buildIndex(t, curTight), preset.V1, rTight, HistorySource{
+		Times: func() map[string]*history.Times {
+			return map[string]*history.Times{"cp": {Moves: []history.Move{{Status: "verified", At: 100, Commit: "c1", Step: 1}}}}
+		},
+		Stores:   func(_ []string) map[string]*store.Model { return map[string]*store.Model{"c1": c1} },
+		Unmerged: func() bool { return true },
+	})
+	if got := rTight.classifyEvalLink(rTight.byID["cp"], "lat", past{}, evTightUnmerged); got != evalGateUnmetAtClosure {
+		t.Errorf("unmerged criterion change with cleared link = %v, want evalGateUnmetAtClosure", got)
+	}
+
 	curUncomm := cur.Copy()
 	rUncomm, evUncomm := roadAndCache(t, curUncomm, map[string]*history.Times{"cp": {Moves: []history.Move{{Status: "verified", At: 100, Step: 1}}}}, nil)
 	if got := rUncomm.classifyEvalLink(rUncomm.byID["cp"], "lat", past{}, evUncomm); got != evalGateOK {
 		t.Errorf("uncommitted live link edit = %v, want evalGateOK", got)
+	}
+
+	curUncommCleared := curCleared.Copy()
+	curUncommCleared.Items["lat"].Value, curUncommCleared.Items["lat"].Result = "140 ms", "missed"
+	rUncommClr, evUncommClr := roadAndCache(t, curUncommCleared, map[string]*history.Times{"cp": {Moves: []history.Move{{Status: "verified", At: 100, Step: 1}}}}, nil)
+	if got := rUncommClr.classifyEvalLink(rUncommClr.byID["cp"], "lat", past{}, evUncommClr); got != evalGateOK {
+		t.Errorf("uncommitted cleared live link = %v, want evalGateOK", got)
 	}
 }
 

@@ -10,6 +10,7 @@ import (
 // Help offers --no-ids on a command exactly when a run of that command takes it, in text and in JSON, on the reads
 // and on the writes: an agent that picks its flags from help never learns a restriction by failing.
 func TestHelpOffersNoIDsExactlyWhereARunTakesIt(t *testing.T) {
+	skipIfPacked(t, "flag help and validation do not depend on packed store")
 	t.Parallel()
 	p := newProject(t)
 	p.add("feature", "One")

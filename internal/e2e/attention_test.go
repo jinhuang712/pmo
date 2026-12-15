@@ -95,6 +95,7 @@ func TestTheAttentionLineNamesTheListsOfWhatItCounts(t *testing.T) {
 	}
 	wantCountsAreTheRowsOfTheirLists(t, p, sum)
 	wantCountsAreTheRowsOfTheirLists(t, p, p.pmoOK("summary", "--in", "core"))
+	wantMissingCountsAreTheRowsOfTheirLists(t, p, sum)
 	// Clearing a note takes the item off the list of notes, and leaves the item as it was.
 	p.pmoOK("set", "review-wording", "note=")
 	if got := runLine(t, p, noteList).out; strings.Contains(got, "review-wording") || !strings.Contains(got, "pick-cache") {

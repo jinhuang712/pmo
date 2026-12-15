@@ -60,9 +60,9 @@ type Scope struct {
 }
 
 // wholeProjectKeys are the keys of the scope of the items under no module that count the whole project.
-var wholeProjectKeys = []string{"attention", "unplanned", "uncovered"}
+var wholeProjectKeys = []string{"attention", "unplanned", "missing", "uncovered"}
 
-// Whole says that the attention, unplanned and uncovered lines of the scope count the whole project.
+// Whole says that the attention, unplanned, missing and uncovered lines of the scope count the whole project.
 func (sc Scope) Whole() bool { return len(sc.WholeProject) > 0 }
 
 // AttentionSummary counts the items of any kind that are halted or claimed, the schedulable work that is building,
@@ -212,8 +212,17 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 	sc.Milestone = s.milestone(rows)
 	sc.Rules = s.rules(rows)
 	sc.Questions = s.questions(rows)
-	sc.Missing = missingSummary(s.p, rows, s.groups)
+	sc.Missing = s.missing(module, rows, all)
 	return sc
+}
+
+// missing counts the open work that lacks a field as pmo list --missing keeps it, scoped as the line's commands are:
+// the module for the line of a module, and the whole project for the line of the project.
+func (s *summarizer) missing(module string, rows, all []index.Row) *MissingSummary {
+	if module == "" {
+		rows = all
+	}
+	return missingSummary(s.p, rows, s.groups)
 }
 
 func (s *summarizer) scopeRows(module string, all []index.Row) []index.Row {

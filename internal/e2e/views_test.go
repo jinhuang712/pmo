@@ -3,6 +3,8 @@ package e2e
 import (
 	"encoding/json"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -79,7 +81,7 @@ func TestSummary(t *testing.T) {
 	// the line of the project counts what needs attention, the unplanned and the uncovered of the whole project and says
 	// so, since its other lines count the items under no module alone; a module's line counts those of the module, each
 	// as the command it names lists them
-	want := filepath.Base(p.dir) + "\n  checkpoint: no checkpoints of its own; 3 in 2 modules, 1 open\n  road: 1 building at once: app 1; in the order of their waits: pmo list checkpoint --open --by road_depth --select module\n  attention in the whole project: 2 building (run " + buildList + ")\n  feature: 1 idea\n  bug: 1 building\n  task: 1 agreed\n  unplanned in the whole project: 6 open (run pmo list --open --schedulable true --owner :none)\n  missing: 1 feature without effort · 1 without priority · 3 untagged\n  uncovered in the whole project: 2 must-have features (run pmo list feature --class must-have --away false --evidence :none)\n  open P0/P1:\n    it-crashes  P1  building  It crashes\n\n" +
+	want := filepath.Base(p.dir) + "\n  checkpoint: no checkpoints of its own; 3 in 2 modules, 1 open\n  road: 1 building at once: app 1; in the order of their waits: pmo list checkpoint --open --by road_depth --select module\n  attention in the whole project: 2 building (run " + buildList + ")\n  feature: 1 idea\n  bug: 1 building\n  task: 1 agreed\n  unplanned in the whole project: 6 open (run pmo list --open --schedulable true --owner :none)\n  missing in the whole project: 1 feature without effort · 2 without priority · 1 issue without class · 7 untagged\n  uncovered in the whole project: 2 must-have features (run pmo list feature --class must-have --away false --evidence :none)\n  open P0/P1:\n    it-crashes  P1  building  It crashes\n\n" +
 		"App [app]\n  checkpoint: 🟨 2 Second checkpoint [second-checkpoint] — implementation, 1 of 3 delivered items verified\n" +
 		"  no next: 2 open items have no place in the order of its work; pmo plan <id> --in <checkpoint> --first puts one first\n" +
 		"  attention: 1 building (run " + buildList + " --in app)\n  feature: 1 idea · 1 agreed · 1 building · 1 verified\n  checkpoint: 1 building · 1 verified\n  issue: 1 idea\n  unplanned: 2 open (run pmo list --open --schedulable true --owner :none --in app)\n  missing: 1 without priority · 1 issue without class · 3 untagged\n  uncovered: 2 must-have features (run pmo list feature --class must-have --away false --evidence :none --in app)\n  open P0/P1:\n" +
@@ -88,6 +90,7 @@ func TestSummary(t *testing.T) {
 	if got := p.pmoOK("summary"); got != want {
 		t.Errorf("summary:\n%s\nwant:\n%s", got, want)
 	}
+	wantMissingCountsAreTheRowsOfTheirLists(t, p, want)
 	_, lib, _ := strings.Cut(want, "\n\nLib [")
 	if got := p.pmoOK("summary", "--in", "lib"); got != "Lib ["+lib {
 		t.Errorf("summary --in lib:\n%s", got)
@@ -111,7 +114,7 @@ func TestSummary(t *testing.T) {
 		t.Errorf("app: %+v", app)
 	}
 	// the scope of the project names the keys that count the whole project, and a module's names none
-	if root, app := s.Scopes[0].Whole, s.Scopes[1].Whole; strings.Join(root, ",") != "attention,unplanned,uncovered" || app != nil {
+	if root, app := s.Scopes[0].Whole, s.Scopes[1].Whole; strings.Join(root, ",") != "attention,unplanned,missing,uncovered" || app != nil {
 		t.Errorf("whole_project: the project %v, app %v", root, app)
 	}
 	if appM := s.Scopes[1].Missing; appM == nil || appM.Effort != 0 || appM.Priority != 1 || appM.Class != 1 || appM.Tags != 3 {
@@ -124,6 +127,52 @@ func TestSummary(t *testing.T) {
 	p.add("module", "Empty", "--path", "docs/empty")
 	if got := p.pmoOK("summary"); strings.Contains(got, "Empty") {
 		t.Errorf("an empty module:\n%s", got)
+	}
+}
+
+var (
+	blockHead   = regexp.MustCompile(`(?m)^\S.*$`)
+	moduleHead  = regexp.MustCompile(`\[([^\]]+)\]$`)
+	missingLine = regexp.MustCompile(`(?m)^  missing(?: in the whole project)?: (.*)$`)
+	missingPart = regexp.MustCompile(`^(\d+) (features? without effort|without priority|issues? without class|untagged)$`)
+	// missingLists are the lists that count each part of the missing line, after pmo.
+	missingLists = map[string][]string{
+		"feature without effort": {"list", "feature", "--missing", "effort", "--count"},
+		"without priority":       {"list", "--missing", "priority", "--count"},
+		"issue without class":    {"list", "issue", "--missing", "class", "--count"},
+		"untagged":               {"list", "--missing", "tags", "--count"},
+	}
+)
+
+// wantMissingCountsAreTheRowsOfTheirLists wants each count of every missing line of a summary to be the count of its
+// list, scoped as the line is: the whole project for the line of the project, and --in <module> for a module's.
+func wantMissingCountsAreTheRowsOfTheirLists(t *testing.T, p *project, summary string) {
+	t.Helper()
+	seen := 0
+	for block := range strings.SplitSeq(summary, "\n\n") {
+		var in []string
+		if m := moduleHead.FindStringSubmatch(blockHead.FindString(block)); m != nil {
+			in = []string{"--in", m[1]}
+		}
+		line := missingLine.FindStringSubmatch(block)
+		if line == nil {
+			continue
+		}
+		for part := range strings.SplitSeq(line[1], " · ") {
+			m := missingPart.FindStringSubmatch(part)
+			if m == nil {
+				t.Fatalf("a part of the missing line that no list counts: %q", part)
+			}
+			key := strings.NewReplacer("features", "feature", "issues", "issue").Replace(m[2])
+			args := append(slices.Clone(missingLists[key]), in...)
+			if got := strings.TrimSpace(p.pmoOK(args...)); got != m[1] {
+				t.Errorf("pmo %s: %s, and the line %q counts %s", strings.Join(args, " "), got, line[0], m[1])
+			}
+			seen++
+		}
+	}
+	if seen == 0 {
+		t.Fatalf("no missing line:\n%s", summary)
 	}
 }
 

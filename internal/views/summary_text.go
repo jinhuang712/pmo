@@ -221,7 +221,7 @@ func (sc Scope) writeMissing(out *strings.Builder) {
 	parts = appendAttentionCount(parts, sc.Missing.Class, "issue without class", "issues without class")
 	parts = appendAttentionCount(parts, sc.Missing.Tags, "untagged", "untagged")
 	if len(parts) > 0 {
-		fmt.Fprintf(out, "  missing: %s\n", strings.Join(parts, " · "))
+		fmt.Fprintf(out, "  %s: %s\n", sc.label("missing"), strings.Join(parts, " · "))
 	}
 }
 

@@ -188,4 +188,4 @@ func (c *call) selectsBody() bool { return slices.Contains(c.selected, "body") }
 
 // sortUsage says what --sort takes, on every read that has it.
 const sortUsage = "sort by these keys, any field or derived fact of a row, a comma between them; a - before a key sorts it from the highest down; " +
-	"a missing value comes last either way, words of the preset in its order, counts by value, text and IDs by bytes, and ties keep the order of the read"
+	"a missing value comes last either way, words of the preset in its order, counts by value, times by time with a time since the first commit before every recorded one, text and IDs by bytes, and ties keep the order of the read"

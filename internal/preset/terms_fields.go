@@ -301,14 +301,14 @@ var derivedTerms = []Term{
 	},
 	{
 		Name: "changed", Group: "derived", Fact: Derived, Source: "the commits of the store in git",
-		Means:    "when an item last changed: the time of the last commit that changed it, or now when its change is not committed yet; the time of the first commit of the store for an item as that commit left it; none outside git",
+		Means:    "when an item last changed: the time of the last commit that changed it, or now when its change is not committed yet; since the first commit for an item as the first commit of the store left it, a time pmo cannot tell, which text prints as first commit, a sort puts before every recorded time and no window keeps; none outside git",
 		Not:      "when it was added, nor when it came to its status, which stage_since says",
 		Commands: []string{"pmo list --changed 7d --sort -changed --select changed", "pmo list --by changed --count"},
 		Stored:   "nothing: git has it, and a time in the store would conflict at every merge",
 	},
 	{
 		Name: "stage_since", Group: "derived", Fact: Derived, Source: "the commits of the store in git",
-		Means:    "when an item came to its status: the last commit that moved it there, or the last change when git saw no move; the time of the first commit of the store for an item in its status since that commit, the latest it can have come to it; none outside git",
+		Means:    "when an item came to its status: the last commit that moved it there, or the last change when git saw no move; since the first commit for an item in its status since the first commit of the store, a time pmo cannot tell, which text prints as first commit, a sort puts before every recorded time and no window keeps; none outside git",
 		Not:      "changed, which any change moves",
 		Commands: []string{"pmo list --status building --sort stage_since --select stage_since"},
 		Stored:   "nothing: git has it, and a time in the store would conflict at every merge",

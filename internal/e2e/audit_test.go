@@ -75,19 +75,19 @@ add feature "Old done" --id old-done --status verified --proof "verified before"
 
 // verifyStageAges reads the ages that the inbox gave in five buckets from the general reads: the items at a stage by the
 // time they came to it, and every item by the time it last changed. An item as the first commit of the store left it
-// has the time of that commit, the latest it can have come to its status, so it stands with the oldest, first.
+// has no time pmo can tell, and stands in a group of its own, since the first commit, which a sort puts with the oldest.
 func verifyStageAges(t *testing.T, p *project, ts [5]int) {
 	t.Helper()
 	grid := p.pmoOK("list", "--status", "building,claimed", "--by", "status,stage_since", "--count")
-	wantGrid := "          ≤3d  4–7d  8–14d  15–30d  >30d\n" +
-		"--------  ---  ----  -----  ------  ----\n" +
-		"building  1    ·     1      ·       2\n" +
-		"claimed   ·    1     ·      1       ·\n"
+	wantGrid := "          ≤3d  4–7d  8–14d  15–30d  >30d  since the first commit\n" +
+		"--------  ---  ----  -----  ------  ----  ----------------------\n" +
+		"building  1    ·     1      ·       1     1\n" +
+		"claimed   ·    1     ·      1       ·     ·\n"
 	if grid != wantGrid {
 		t.Errorf("stage ages:\n%s\nwant:\n%s", grid, wantGrid)
 	}
 	activity := p.pmoOK("list", "--by", "changed", "--count")
-	if want := "changed: ≤3d (1)\nchanged: 4–7d (1)\nchanged: 8–14d (1)\nchanged: 15–30d (1)\nchanged: >30d (4)\n"; activity != want {
+	if want := "changed: ≤3d (1)\nchanged: 4–7d (1)\nchanged: 8–14d (1)\nchanged: 15–30d (1)\nchanged: >30d (3)\nchanged: since the first commit (1)\n"; activity != want {
 		t.Errorf("activity:\n%s\nwant:\n%s", activity, want)
 	}
 	d := make([]string, len(ts))
@@ -95,8 +95,7 @@ func verifyStageAges(t *testing.T, p *project, ts [5]int) {
 		d[i] = time.Unix(int64(unix), 0).Local().Format(time.DateOnly)
 	}
 	oldest := p.pmoOK("list", "--status", "building", "--sort", "stage_since", "--select", "stage_since", "--titles")
-	movedIn := time.Unix(int64(ts[0]-bucket7Days*secondsPerDay), 0).Local().Format(time.DateOnly)
-	want := "moved-in  Moved in  stage_since=" + movedIn + "\n" +
+	want := "moved-in  Moved in  stage_since=first commit\n" +
 		"old-build  Old build  stage_since=" + d[0] + "\n" +
 		"ten-day-build  Ten day build  stage_since=" + d[2] + "\n" +
 		"fresh-build  Fresh build  stage_since=" + d[4] + "\n"

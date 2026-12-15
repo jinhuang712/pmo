@@ -183,7 +183,9 @@ func (k RowKey) compareValue(p *preset.Preset, a, b string) int {
 	case keyEnum:
 		order := k.order(p)
 		return cmp.Or(compareAt(slices.Index(order, a), slices.Index(order, b)), strings.Compare(a, b))
-	case keyCount, keyTime:
+	case keyTime:
+		return compareTimes(a, b)
+	case keyCount:
 		x, _ := strconv.ParseInt(a, 10, 64)
 		y, _ := strconv.ParseInt(b, 10, 64)
 		return cmp.Compare(x, y)
@@ -193,6 +195,19 @@ func (k RowKey) compareValue(p *preset.Preset, a, b string) int {
 		return compareDotted(a, b)
 	}
 	return strings.Compare(a, b)
+}
+
+// compareTimes compares two times by their seconds, where a time since the first commit is older than every other.
+func compareTimes(a, b string) int {
+	if (a == SinceFirstCommit) != (b == SinceFirstCommit) {
+		if a == SinceFirstCommit {
+			return -1
+		}
+		return 1
+	}
+	x, _ := strconv.ParseInt(a, 10, 64)
+	y, _ := strconv.ParseInt(b, 10, 64)
+	return cmp.Compare(x, y)
 }
 
 // compareAt compares two places in an order, where -1, a place outside it, comes after every place in it.
@@ -261,20 +276,24 @@ func (k RowKey) compareValues(p *preset.Preset, a, b []string) int {
 	return cmp.Compare(len(a), len(b))
 }
 
-// Text gives a value of the key as a line of text prints it: a time as its day, and any other value as it is.
+// Text gives a value of the key as a line of text prints it: a time as its day, and any other value, such as a time
+// since the first commit, as it is.
 func (k RowKey) Text(v string) string {
-	if k.typ != keyTime {
+	if k.typ != keyTime || v == SinceFirstCommit {
 		return v
 	}
 	at, _ := strconv.ParseInt(v, 10, 64)
 	return Day(at)
 }
 
-// groupOf gives the group that a value of the key falls in at the moment now: a time its age bucket, and any other
-// value itself.
+// groupOf gives the group that a value of the key falls in at the moment now: a time its age bucket, a time since
+// the first commit a bucket of its own, and any other value itself.
 func (k RowKey) groupOf(v string, now time.Time) string {
-	if k.typ != keyTime {
+	switch {
+	case k.typ != keyTime:
 		return v
+	case v == SinceFirstCommit:
+		return GroupFirstCommit
 	}
 	at, _ := strconv.ParseInt(v, 10, 64)
 	return AgeLabels[ageBucket(at, now)]

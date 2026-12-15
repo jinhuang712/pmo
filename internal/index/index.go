@@ -449,7 +449,12 @@ type Facts struct {
 	// committed yet. It is unset with no history and for an item as the first commit of the store left it.
 	Changed *int64 `json:"changed,omitempty"`
 	// StageSince is when the item came to its status, as git saw it, or when it last changed when git saw no move.
+	// It is unset with no history and for an item in its status since the first commit of the store.
 	StageSince *int64 `json:"stage_since,omitempty"`
+	// ChangedAtFirst and StageAtFirst say that Changed or StageSince is unset since the item is as the first commit
+	// of the store left it, a time pmo cannot tell: since that commit. JSON leaves them out, as it leaves the time.
+	ChangedAtFirst bool `json:"-"`
+	StageAtFirst   bool `json:"-"`
 	// OwnerVia is the item that a checkpoint delivers and that an owned item is owned through: empty when a
 	// checkpoint delivers the item itself.
 	OwnerVia *string `json:"owner_via,omitempty"`

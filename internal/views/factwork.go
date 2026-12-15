@@ -50,26 +50,32 @@ func (b *factBuilder) evidenceOf(row index.Row) *[]string {
 	return &out
 }
 
-// changed gives when an item last changed, the time of the first commit of the store for an item as that commit left
-// it, and nil with no history.
-func (b *factBuilder) changed(row index.Row) *int64 {
+// changed gives when an item last changed, and nil with no history; for an item as the first commit of the store left
+// it, nil and true, since that commit is no moment of work on it.
+func (b *factBuilder) changed(row index.Row) (*int64, bool) {
 	t := b.times()[row.ID]
-	if t == nil || t.Changed <= 0 {
-		return nil
+	switch {
+	case t == nil || t.Changed <= 0:
+		return nil, false
+	case asFirstCommitted(t):
+		return nil, true
 	}
-	return &t.Changed
+	return &t.Changed, false
 }
 
-// stageSince gives when an item came to its status, the time of the first commit of the store for an item in its
-// status since that commit, the latest it can have come to it, and nil for an item with no status or no history.
-func (b *factBuilder) stageSince(row index.Row) *int64 {
+// stageSince gives when an item came to its status, and nil for an item with no status or no history; for an item in
+// its status since the first commit of the store, nil and true.
+func (b *factBuilder) stageSince(row index.Row) (*int64, bool) {
 	t := b.times()[row.ID]
-	if row.Status == "" || t == nil {
-		return nil
+	switch {
+	case row.Status == "" || t == nil:
+		return nil, false
+	case inStatusSinceFirstCommit(t, row.Status):
+		return nil, true
 	}
 	at := stageAt(t, row.Status)
 	if at <= 0 {
-		return nil
+		return nil, false
 	}
-	return &at
+	return &at, false
 }

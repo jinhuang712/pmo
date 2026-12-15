@@ -13,6 +13,10 @@ import (
 // GroupNone is the value of the group of the items that have no value of the key, which comes last.
 const GroupNone = "-"
 
+// GroupFirstCommit is the group of the times since the first commit of the store, which comes after the oldest age
+// bucket and before GroupNone.
+const GroupFirstCommit = "since the first commit"
+
 // maxBy is the most keys a grouping takes: one gives groups, two a grid.
 const maxBy = 2
 
@@ -84,9 +88,17 @@ func (k RowKey) compareGroups(p *preset.Preset, a, b string) int {
 		return -1
 	}
 	if k.typ == keyTime {
-		return cmp.Compare(slices.Index(AgeLabels, a), slices.Index(AgeLabels, b))
+		return cmp.Compare(timeGroupAt(a), timeGroupAt(b))
 	}
 	return k.compareValue(p, a, b)
+}
+
+// timeGroupAt gives the place of a group of a time: an age bucket from the newest, then GroupFirstCommit.
+func timeGroupAt(g string) int {
+	if g == GroupFirstCommit {
+		return len(AgeLabels)
+	}
+	return slices.Index(AgeLabels, g)
 }
 
 // groupsOf gives the groups that values of the key fall in at the moment now, GroupNone for none.

@@ -109,13 +109,23 @@ var FactDefs = []FactDef{
 	},
 	{
 		Name: "changed", Type: FactTime,
-		get: func(f *index.Facts) (string, bool) { return timeText(f.Changed) },
-		set: func(b *factBuilder, f *index.Facts, row index.Row) { f.Changed = b.changed(row) },
+		get: func(f *index.Facts) (string, bool) {
+			if f.ChangedAtFirst {
+				return SinceFirstCommit, true
+			}
+			return timeText(f.Changed)
+		},
+		set: func(b *factBuilder, f *index.Facts, row index.Row) { f.Changed, f.ChangedAtFirst = b.changed(row) },
 	},
 	{
 		Name: "stage_since", Type: FactTime,
-		get: func(f *index.Facts) (string, bool) { return timeText(f.StageSince) },
-		set: func(b *factBuilder, f *index.Facts, row index.Row) { f.StageSince = b.stageSince(row) },
+		get: func(f *index.Facts) (string, bool) {
+			if f.StageAtFirst {
+				return SinceFirstCommit, true
+			}
+			return timeText(f.StageSince)
+		},
+		set: func(b *factBuilder, f *index.Facts, row index.Row) { f.StageSince, f.StageAtFirst = b.stageSince(row) },
 	},
 }
 
@@ -156,6 +166,10 @@ func textOf(s *string) (string, bool) {
 	}
 	return *s, true
 }
+
+// SinceFirstCommit is the value of a time that pmo cannot tell, since the item is as the first commit of the store
+// left it: since that commit, which is older than every time recorded after it.
+const SinceFirstCommit = "first commit"
 
 func timeText(t *int64) (string, bool) {
 	if t == nil {

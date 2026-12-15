@@ -38,8 +38,9 @@ func ParseAge(raw string) (time.Duration, error) {
 
 // KeyFilter keeps the rows whose key has one of the values wanted: a word of an enum, a count, or an ID or a word
 // that a list holds; for a time, a duration, which keeps a time within that long before now. FactNone keeps a row
-// with no value, or a count of 0, and FactAny one with a value, or a count above 0. FactNone also keeps a row that a
-// derived fact does not apply to. Several wants keep a row that meets any of them.
+// with no value, a count of 0 or a time since the first commit, and FactAny one with a value, a count above 0 or a
+// time recorded later. FactNone also keeps a row that a derived fact does not apply to. Several wants keep a row that
+// meets any of them.
 type KeyFilter struct {
 	Name string
 	Want []string
@@ -49,7 +50,7 @@ type KeyFilter struct {
 func (kf KeyFilter) Keeps(r index.Row, now time.Time) bool {
 	k, _ := RowKeyOf(kf.Name)
 	vals := k.Values(r)
-	empty := len(vals) == 0 || (k.typ == keyCount && vals[0] == "0")
+	empty := len(vals) == 0 || (k.typ == keyCount && vals[0] == "0") || (k.typ == keyTime && vals[0] == SinceFirstCommit)
 	return slices.ContainsFunc(kf.Want, func(w string) bool {
 		switch w {
 		case FactNone:
@@ -61,13 +62,14 @@ func (kf KeyFilter) Keeps(r index.Row, now time.Time) bool {
 	})
 }
 
-// matches reports whether values of the key meet one value wanted.
+// matches reports whether values of the key meet one value wanted. A time since the first commit is in no window
+// before now, since bringing an item in is no change of it.
 func (k RowKey) matches(w string, vals []string, now time.Time) bool {
 	if k.typ != keyTime {
 		return slices.Contains(vals, w)
 	}
 	d, err := ParseAge(w)
-	if err != nil || len(vals) == 0 {
+	if err != nil || len(vals) == 0 || vals[0] == SinceFirstCommit {
 		return false
 	}
 	at, _ := strconv.ParseInt(vals[0], 10, 64)
@@ -103,7 +105,7 @@ func (k RowKey) Takes(p *preset.Preset) string {
 	case k.typ == keyCount:
 		return "a count, " + FactNone + " for 0 or " + FactAny + " for more than 0"
 	case k.typ == keyTime:
-		return errAge.Error() + both
+		return errAge.Error() + ", " + FactNone + " for none or since the first commit, or " + FactAny + " for a time recorded after it"
 	case k.IDs:
 		return "an ID" + both
 	case k.list:

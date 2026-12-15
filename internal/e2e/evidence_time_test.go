@@ -300,6 +300,9 @@ set cp status=verified proof=T2
 func TestProofWordingAndCommitOrderEvidence(t *testing.T) {
 	t.Parallel()
 	t.Run("proof-wording-keeps-acceptance", verifyProofWordingKeepsAcceptance)
+	t.Run("wording-sweep", verifyWordingSweepKeepsAcceptance)
+	t.Run("multi-eval-partial-remeasure", verifyMultiEvalPartialRemeasureKeepsAcceptance)
+	t.Run("loosened-target-with-proof", verifyLoosenedTargetWithProofKeepsAcceptance)
 	t.Run("commit-order-same-second", func(t *testing.T) {
 		t.Parallel()
 		verifyCommitOrderOverridesAuthorDate(t, day(1), day(1), day(1), day(1))
@@ -341,6 +344,67 @@ link cp-ctrl must-pass ev result=met
 		assertCheckGaps(t, p, id, map[string]string{"ts-later": "after-acceptance"})
 		verifyEvalCLI(t, p, evalExpect{id, 4, "accepted: 50 ms (met) [proof p1]", "now: 140 ms (missed) [proof p3]"})
 	}
+}
+
+func verifyWordingSweepKeepsAcceptance(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("upgrade")
+	p.pmoInOK(`
+add eval "Speed" --id ev --class threshold --target "< 100 ms" --value "80 ms" --result met --proof run-1
+add checkpoint "Sweep" --id cp --status verified --proof T1
+link cp must-pass ev result=met
+`, "batch")
+	p.commitAt(day(1))
+	p.pmoOK("set", "ev", "value=95 ms", "result=met", "proof=run-2")
+	p.pmoOK("add", "taskset", "Later duty", "--id", "ts-later", "--on", "checkpoint")
+	p.commitAt(day(2))
+
+	p.pmoInOK("set ev proof=run-2-worded\nset cp proof=T1-worded\n", "batch")
+	p.commitAt(day(3))
+	assertCheckGaps(t, p, "cp", map[string]string{"ts-later": "after-acceptance"})
+	verifyEvalCLI(t, p, evalExpect{"cp", 4, "accepted: 80 ms (met) [proof run-1]", "now: 95 ms (met) [proof run-2-worded]"})
+}
+
+func verifyMultiEvalPartialRemeasureKeepsAcceptance(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("upgrade")
+	p.pmoInOK(`
+add eval "Speed" --id ev1 --class threshold --target "< 100 ms" --value "80 ms" --result met --proof run-1
+add eval "Memory" --id ev2 --class threshold --target "< 100 MB" --value "20 MB" --result met --proof mem-1
+add checkpoint "Ship" --id cp --status verified --proof T1
+link cp must-pass ev1 result=met
+link cp must-pass ev2 result=met
+`, "batch")
+	p.commitAt(day(1))
+	p.pmoOK("set", "ev1", "value=140 ms", "result=missed", "proof=run-2")
+	p.commitAt(day(2))
+	p.pmoInOK("set ev2 value=\"15 MB\" result=met proof=mem-2\nset cp proof=T1-worded\n", "batch")
+	p.commitAt(day(3))
+
+	txtRes := p.pmo("check", "cp")
+	if txtRes.code != 0 || !strings.Contains(txtRes.out, "accepted: 80 ms (met) [proof run-1]") || !strings.Contains(txtRes.out, "now: 140 ms (missed) [proof run-2]") {
+		t.Fatalf("multi-eval partial remeasure (code=%d) lost ev1 acceptance:\n%s", txtRes.code, txtRes.out)
+	}
+}
+
+func verifyLoosenedTargetWithProofKeepsAcceptance(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("upgrade")
+	p.pmoInOK(`
+add eval "Speed" --id ev1 --class threshold --target "< 100 ms" --value "80 ms" --result met --proof run-1
+add checkpoint "Ship" --id cp --status verified --proof T1
+link cp must-pass ev1 result=met
+`, "batch")
+	p.commitAt(day(1))
+	p.pmoOK("set", "ev1", "value=140 ms", "result=missed", "proof=run-2")
+	p.commitAt(day(2))
+	p.pmoInOK("set ev1 target=\"< 200 ms\" result=met\nset cp proof=T1-worded\n", "batch")
+	p.commitAt(day(3))
+
+	verifyEvalCLI(t, p, evalExpect{"cp", 0, "accepted: 80 ms (met) [target < 100 ms] [proof run-1]", "now: 140 ms (met) [target < 200 ms] [proof run-2]"})
 }
 
 func verifyCommitOrderOverridesAuthorDate(t *testing.T, editDay, reopenDay, reverifyDay, failDay int) {

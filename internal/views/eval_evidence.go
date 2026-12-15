@@ -79,17 +79,27 @@ type evalTarget struct {
 	hasEval bool
 }
 
-func (c *evidenceCache) targetReaccepted(srcPrev, evPrev *store.Item, tgt evalTarget) bool {
-	if tgt.res != "" && c.p.Passes(tgt.res) && tgt.res != prevLinkResult(srcPrev, c.p.PassLink, tgt.dst, evPrev) {
+func (c *evidenceCache) checkReacceptTarget(srcPrev, evPrev *store.Item, tgt evalTarget) (ok, changed bool) {
+	passingLink := tgt.res != "" && c.p.Passes(tgt.res)
+	linkChanged := passingLink && tgt.res != prevLinkResult(srcPrev, c.p.PassLink, tgt.dst, evPrev)
+	if !tgt.hasEval {
+		return passingLink, linkChanged
+	}
+	if !tgt.cur.sat || (tgt.res != "" && !passingLink) {
+		return false, false
+	}
+	return true, linkChanged || evalMeasurementChanged(evPrev, tgt.cur.obs)
+}
+
+func evalMeasurementChanged(evPrev *store.Item, obs EvalObs) bool {
+	if evPrev == nil {
 		return true
 	}
-	if tgt.hasEval && tgt.cur.sat {
-		return evPrev == nil || snapOfItem(c.p, evPrev).obs != tgt.cur.obs
-	}
-	return false
+	return evPrev.Target == obs.Target && (evPrev.Value != obs.Value || evPrev.Result != obs.Result)
 }
 
 func (c *evidenceCache) modelReaccepted(mPrev *store.Model, srcPrev *store.Item, mCur *store.Model, srcCur *store.Item) bool {
+	changed := false
 	for _, l := range srcCur.Links {
 		if l.Type != c.p.PassLink {
 			continue
@@ -98,27 +108,36 @@ func (c *evidenceCache) modelReaccepted(mPrev *store.Model, srcPrev *store.Item,
 		if evCur := c.findInModel(mCur, l.Target); evCur != nil && isEvalKind(c.p, evCur.Kind) {
 			tgt.cur, tgt.hasEval = snapOfItem(c.p, evCur), true
 		}
-		if c.targetReaccepted(srcPrev, c.findInModel(mPrev, l.Target), tgt) {
-			return true
+		ok, diff := c.checkReacceptTarget(srcPrev, c.findInModel(mPrev, l.Target), tgt)
+		if !ok {
+			return false
+		}
+		if diff {
+			changed = true
 		}
 	}
-	return false
+	return changed
 }
 
 func (c *evidenceCache) workingTreeReaccepted(id string, mPrev *store.Model, srcPrev *store.Item) bool {
 	if c.r == nil {
 		return false
 	}
+	changed := false
 	for _, dst := range c.r.pass[id] {
 		tgt := evalTarget{dst: dst, res: c.r.passRes[[2]string{id, dst}]}
 		if row, ok := c.r.byID[dst]; ok && isEvalKind(c.p, row.Kind) {
 			tgt.cur, tgt.hasEval = snapOfRow(c.p, row), true
 		}
-		if c.targetReaccepted(srcPrev, c.findInModel(mPrev, dst), tgt) {
-			return true
+		ok, diff := c.checkReacceptTarget(srcPrev, c.findInModel(mPrev, dst), tgt)
+		if !ok {
+			return false
+		}
+		if diff {
+			changed = true
 		}
 	}
-	return false
+	return changed
 }
 
 func prevLinkResult(srcPrev *store.Item, linkType, dstID string, evPrev *store.Item) string {

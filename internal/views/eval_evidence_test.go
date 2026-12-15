@@ -263,3 +263,109 @@ func TestAcceptanceUsesCommitOrderNotAuthorDate(t *testing.T) {
 		assertEvidenceMatch(t, got[0], wantEv{true, "95 ms", "120 ms", "met"})
 	}
 }
+
+func TestProofWordingSweepPreservesAcceptance(t *testing.T) {
+	c1 := baseEvidenceModel()
+	c1.Put(&store.Item{ID: "lat", Kind: "eval", Title: "Latency", Parent: "obj", Class: "threshold", Target: "< 100 ms", Value: "80 ms", Result: "met", Proof: "run-1", Rank: "b"})
+	c1.Put(&store.Item{ID: "cp", Kind: "checkpoint", Title: "CP", Parent: "app", Status: "verified", Proof: "T1", Rank: "c", Links: []store.Link{{Type: "must-pass", Target: "lat"}}})
+	c1.Items["cp"].SetLinkValue(store.Link{Type: "must-pass", Target: "lat"}, store.ResultKey, "met")
+
+	c2 := c1.Copy()
+	c2.Items["lat"].Value, c2.Items["lat"].Proof = "95 ms", "run-2"
+	c2.Put(&store.Item{ID: "ts-later", Kind: "taskset", Title: "Later duty", Parent: "app", On: []string{"checkpoint"}, Rank: "z"})
+
+	c3 := c2.Copy()
+	c3.Items["lat"].Proof = "run-2-worded"
+	c3.Items["cp"].Proof = "T1-worded"
+
+	for name, commit := range map[string]string{"committed": "c3", "working-tree": ""} {
+		t.Run(name, func(t *testing.T) {
+			src := HistorySource{
+				Times: func() map[string]*history.Times {
+					return map[string]*history.Times{
+						"cp": {
+							Moves:      []history.Move{{Status: "verified", At: 100, Commit: "c1", Proof: "T1", Step: 1}},
+							ProofMoves: []history.Move{{Status: "verified", At: 300, Commit: commit, Proof: "T1-worded", Step: 3, PrevCommit: "c2"}},
+						},
+					}
+				},
+				Stores: func(_ []string) map[string]*store.Model { return map[string]*store.Model{"c1": c1, "c2": c2, "c3": c3} },
+			}
+			got, err := ReadinessOf(buildIndex(t, c3.Copy()), preset.V1, []string{"cp"}, src)
+			if err != nil {
+				t.Fatal(err)
+			}
+			assertEvidenceMatch(t, got[0], wantEv{true, "80 ms", "95 ms", "met"})
+			if len(got[0].Gaps) != 1 || got[0].Gaps[0].ID != "ts-later" || got[0].Gaps[0].Why != string(DutyAfterAcceptance) {
+				t.Errorf("wording sweep gaps = %+v, want ts-later after-acceptance", got[0].Gaps)
+			}
+		})
+	}
+}
+
+func TestMultiEvalPartialRemeasurePreservesAcceptance(t *testing.T) {
+	c1 := baseEvidenceModel()
+	c1.Put(&store.Item{ID: "ev1", Kind: "eval", Title: "Latency", Parent: "obj", Class: "threshold", Target: "< 100 ms", Value: "80 ms", Result: "met", Proof: "run-1", Rank: "b"})
+	c1.Put(&store.Item{ID: "ev2", Kind: "eval", Title: "Memory", Parent: "obj", Class: "threshold", Target: "< 100 MB", Value: "20 MB", Result: "met", Proof: "mem-1", Rank: "c"})
+	c1.Put(&store.Item{ID: "cp", Kind: "checkpoint", Title: "CP", Parent: "app", Status: "verified", Proof: "T1", Rank: "d", Links: []store.Link{{Type: "must-pass", Target: "ev1"}, {Type: "must-pass", Target: "ev2"}}})
+	c1.Items["cp"].SetLinkValue(store.Link{Type: "must-pass", Target: "ev1"}, store.ResultKey, "met")
+	c1.Items["cp"].SetLinkValue(store.Link{Type: "must-pass", Target: "ev2"}, store.ResultKey, "met")
+
+	c2 := c1.Copy()
+	c2.Items["ev1"].Value, c2.Items["ev1"].Result, c2.Items["ev1"].Proof = "140 ms", "missed", "run-2"
+	c3 := c2.Copy()
+	c3.Items["ev2"].Value, c3.Items["ev2"].Proof = "15 MB", "mem-2"
+	c3.Items["cp"].Proof = "T1-worded"
+
+	src := HistorySource{
+		Times: func() map[string]*history.Times {
+			return map[string]*history.Times{
+				"cp": {
+					Moves:      []history.Move{{Status: "verified", At: 100, Commit: "c1", Proof: "T1", Step: 1}},
+					ProofMoves: []history.Move{{Status: "verified", At: 300, Commit: "c3", Proof: "T1-worded", Step: 3, PrevCommit: "c2"}},
+				},
+			}
+		},
+		Stores: func(_ []string) map[string]*store.Model { return map[string]*store.Model{"c1": c1, "c2": c2, "c3": c3} },
+	}
+	got, err := ReadinessOf(buildIndex(t, c3), preset.V1, []string{"cp"}, src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got[0].Evidence) != 2 || !got[0].Evidence[0].Available || got[0].Evidence[0].Accepted.Value != "80 ms" || got[0].Evidence[0].Now.Value != "140 ms" {
+		t.Errorf("multi-eval partial re-measure evidence = %+v", got[0].Evidence)
+	}
+}
+
+func TestLoosenedTargetWithProofEditPreservesAcceptance(t *testing.T) {
+	c1 := baseEvidenceModel()
+	c1.Put(&store.Item{ID: "ev1", Kind: "eval", Title: "Latency", Parent: "obj", Class: "threshold", Target: "< 100 ms", Value: "80 ms", Result: "met", Proof: "run-1", Rank: "b"})
+	c1.Put(&store.Item{ID: "cp", Kind: "checkpoint", Title: "CP", Parent: "app", Status: "verified", Proof: "T1", Rank: "c", Links: []store.Link{{Type: "must-pass", Target: "ev1"}}})
+	c1.Items["cp"].SetLinkValue(store.Link{Type: "must-pass", Target: "ev1"}, store.ResultKey, "met")
+
+	c2 := c1.Copy()
+	c2.Items["ev1"].Value, c2.Items["ev1"].Result, c2.Items["ev1"].Proof = "140 ms", "missed", "run-2"
+	c3 := c2.Copy()
+	c3.Items["ev1"].Target, c3.Items["ev1"].Result = "< 200 ms", "met"
+	c3.Items["cp"].Proof = "T1-worded"
+
+	src := HistorySource{
+		Times: func() map[string]*history.Times {
+			return map[string]*history.Times{
+				"cp": {
+					Moves:      []history.Move{{Status: "verified", At: 100, Commit: "c1", Proof: "T1", Step: 1}},
+					ProofMoves: []history.Move{{Status: "verified", At: 300, Commit: "c3", Proof: "T1-worded", Step: 3, PrevCommit: "c2"}},
+				},
+			}
+		},
+		Stores: func(_ []string) map[string]*store.Model { return map[string]*store.Model{"c1": c1, "c2": c2, "c3": c3} },
+	}
+	got, err := ReadinessOf(buildIndex(t, c3), preset.V1, []string{"cp"}, src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertEvidenceMatch(t, got[0], wantEv{true, "80 ms", "140 ms", "met"})
+	if got[0].Evidence[0].Accepted.Target != "< 100 ms" || got[0].Evidence[0].Now.Target != "< 200 ms" {
+		t.Errorf("loosened target evidence = %+v", got[0].Evidence[0])
+	}
+}

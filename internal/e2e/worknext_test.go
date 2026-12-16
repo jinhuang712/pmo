@@ -39,9 +39,8 @@ add issue Format --id format
 	if got := nextOf(); got != "  no next: 1 open item is blocked; pmo show <id> names what blocks it" {
 		t.Errorf("blocked: %q", got)
 	}
-	if got := p.pmoOK("summary", "--json", "--select", "scopes"); !strings.Contains(got, `"done":0,"blocked":1}`) {
-		t.Errorf("blocked, JSON: %s", got)
-	}
+	got := p.pmoOK("summary", "--json", "--select", "scopes")
+	wantAll(t, got, `"done":0`, `"blocked":1`, `"blocked_by":[{"id":"format"`)
 	p.pmoInOK(`
 add feature Import --id import --status agreed
 plan import --in prepare
@@ -50,6 +49,11 @@ link format blocks import
 	if got := nextOf(); got != "  no next: 2 open items are blocked; pmo show <id> names what blocks it" {
 		t.Errorf("two blocked: %q", got)
 	}
+	checkPausedWork(t, p, nextOf)
+}
+
+func checkPausedWork(t *testing.T, p *project, nextOf func() string) {
+	t.Helper()
 	p.pmoOK("set", "import", "status=on-hold")
 	p.pmoOK("set", "export", "status=on-hold")
 	paused := "  no next: 2 open items are on hold or halted; pmo set <id> status=<status> takes one up again"

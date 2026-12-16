@@ -296,6 +296,9 @@ func (c *call) printReady(r engine.Readiness) {
 		}
 		c.printf("%s  %s  %s  %s%s\n", r.ID, g.Gap, g.ID, g.Title, gapWhy(g))
 	}
+	for _, w := range r.Subwork {
+		c.printf("%s  subwork  %s\n", r.ID, w.Text(c.refs))
+	}
 	for _, ev := range r.Evidence {
 		c.printf("%s  evidence  %s  %s\n", r.ID, ev.ID, formatEvidence(ev))
 	}

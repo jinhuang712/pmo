@@ -32,6 +32,7 @@ type Readiness struct {
 	Ready    bool           `json:"ready"`
 	Gaps     []Gap          `json:"gaps"`
 	Evidence []EvalEvidence `json:"evidence,omitempty"`
+	Subwork  []Subwork      `json:"subwork,omitempty"`
 	// Reminders are what check reminds of about the item. They take nothing from its being ready.
 	Reminders []string            `json:"reminders,omitempty"`
 	Delivery  *DeliveryAssessment `json:"delivery,omitempty"`
@@ -40,15 +41,18 @@ type Readiness struct {
 // ReadinessOf says for each item what stands between it and its done status. It asks the same gates as the hints of
 // pmo set do, so that "passed" has one meaning.
 func ReadinessOf(x *index.Index, p *preset.Preset, ids []string, src HistorySource) ([]Readiness, error) {
-	g, err := NewGateFinder(x, p)
+	r, rows, groups, err := readRoad(x, p)
 	if err != nil {
 		return nil, err
 	}
+	g := GateFinder{r: r}
+	subwork := r.indexSubwork(rows, groups)
 	ev := newEvidenceCache(x, p, g.r, src)
 	ev.preloadItems(ids)
 	out := make([]Readiness, len(ids))
 	for i, id := range ids {
 		out[i] = g.readiness(id, ev)
+		out[i].Subwork = subwork.forItem(id)
 	}
 	return out, nil
 }

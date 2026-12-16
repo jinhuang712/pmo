@@ -32,6 +32,7 @@ type Scope struct {
 	Checkpoint *CheckpointState `json:"checkpoint,omitempty"`
 	// Incoming is the work of the module that checkpoints of other modules deliver.
 	Incoming *Incoming `json:"incoming,omitempty"`
+	Subwork  []Subwork `json:"subwork,omitempty"`
 	// Milestone is the next bar on the road that is not cleared.
 	Milestone        *MilestoneState `json:"milestone,omitempty"`
 	StandingOnly     int             `json:"standing_only,omitempty"`
@@ -90,7 +91,11 @@ type CheckpointState struct {
 	EvalsMet    int    `json:"evals_met,omitempty"`
 	Tasksets    int    `json:"tasksets,omitempty"`
 	TasksetsMet int    `json:"tasksets_met,omitempty"`
-	// Next is the open item that comes next in the order of its work, when the work has an order.
+	// Planned preserves the remaining order even when its first item cannot start.
+	Planned []PlannedItem `json:"planned,omitempty"`
+	// Verify lists unblocked claims separately from work to take up.
+	Verify []Claim `json:"verify,omitempty"`
+	// Next is the first unblocked, ordered item still needing work.
 	Next *OpenItem `json:"next,omitempty"`
 	// Unordered counts, when nothing is next since nobody has said the order, the open items that nothing stops and
 	// that have no place in the order of its work.
@@ -176,6 +181,7 @@ func newSummarizer(x *index.Index, p *preset.Preset, rows []index.Row) (*summari
 	s := &summarizer{p: p, byID: map[string]index.Row{}, road: newRoad(p, rows, links), replaced: Replacements(p, links)}
 	s.unplanned = s.road.unplannedSet(rows)
 	s.groups = s.road.featureGroupIDs(rows)
+	s.subwork = s.road.indexSubwork(rows, s.groups)
 	for _, r := range rows {
 		s.byID[r.ID] = r
 	}
@@ -194,6 +200,7 @@ type summarizer struct {
 	road      *road
 	unplanned map[string]bool
 	groups    map[string]bool
+	subwork   subworkIndex
 	// replaced are the decisions and design rules that another replaces, which are records and no longer to follow.
 	replaced map[string]Replacement
 }
@@ -206,6 +213,11 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 	}
 	sc := &Scope{Name: name, Module: module, Kinds: s.kindCounts(rows), Open: s.openItems(rows)}
 	sc.State, sc.Checkpoint = s.checkpoint(rows)
+	for _, row := range rows {
+		if row.Kind == s.p.CheckpointKind() {
+			sc.Subwork = s.subwork.inCheckpoint(sc.Subwork, row.ID)
+		}
+	}
 	s.countVerifiedGaps(sc, rows)
 	if module == "" {
 		sc.InModules = moduleCheckpoints(s.p, name, all)
@@ -359,11 +371,13 @@ func (s *summarizer) progress(r index.Row) *CheckpointState {
 			evalsMet++
 		}
 	}
-	return &CheckpointState{
+	state := &CheckpointState{
 		ID: r.ID, Number: r.NumberOrMark(), Mark: s.p.Mark(r.Status), Title: r.Title,
 		Phase: s.road.phase(r), Delivered: len(owed), Done: s.road.proven(owed), Evals: evals, EvalsMet: evalsMet,
-		Tasksets: tasksets, TasksetsMet: tasksetsMet, Next: s.road.next(r.ID), Unordered: s.road.unordered(r.ID), Blocked: s.road.allBlocked(r.ID), Unmet: s.road.evalsLeft(r.ID), Paused: s.road.paused(r.ID),
+		Tasksets: tasksets, TasksetsMet: tasksetsMet,
 	}
+	s.road.nextWork(state, owed)
+	return state
 }
 
 // evalCounts says how many checks are met, missed, recorded and not measured.
@@ -418,7 +432,7 @@ func (s *summarizer) openItems(rows []index.Row) []OpenItem {
 	sortRows(s.p, in)
 	out := []OpenItem{}
 	for _, r := range in {
-		out = append(out, OpenItem{ID: r.ID, Priority: r.Priority, Status: r.Status, Title: r.Title})
+		out = append(out, openItem(r))
 	}
 	return out
 }

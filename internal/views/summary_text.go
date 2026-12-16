@@ -86,20 +86,7 @@ func (sc Scope) writeCheckpoint(out *strings.Builder, r *Refs) {
 		}
 		head := strings.Join(slices.DeleteFunc([]string{c.Mark, r.ID(c.Number), c.Title}, func(s string) bool { return s == "" }), " ")
 		fmt.Fprintf(out, "  checkpoint: %s%s — %s, %d of %d delivered items verified%s%s\n", head, r.Bracket(c.ID), c.Phase, c.Done, c.Delivered, evalInfo, tsInfo)
-		switch n := c.Next; {
-		case n != nil:
-			fmt.Fprintf(out, "  next: %s\n", Cols(r.ID(n.ID), cmp.Or(n.Priority, "-"), n.Status, n.Title))
-		case c.Unordered > 0:
-			fmt.Fprintf(out, "  no next: %s no place in the order of its work; pmo plan <id> --in <checkpoint> --first puts one first\n",
-				plural(c.Unordered, "open item has", "open items have"))
-		case c.Blocked > 0:
-			fmt.Fprintf(out, "  no next: %s blocked; pmo show <id> names what blocks it\n", plural(c.Blocked, "open item is", "open items are"))
-		case c.Unmet > 0:
-			fmt.Fprintf(out, "  no next: nothing open can be taken up, and %s not passed, which a run measures; pmo set <id> value=<value> result=<result> proof=<run> records one\n",
-				plural(c.Unmet, "eval has", "evals have"))
-		case c.Paused > 0:
-			fmt.Fprintf(out, "  no next: %s on hold or halted; pmo set <id> status=<status> takes one up again\n", plural(c.Paused, "open item is", "open items are"))
-		}
+		c.writeNext(out, r)
 	case sc.State == "none open":
 		fmt.Fprintf(out, "  checkpoint: none open%s\n", sc.InModules.text())
 	default:
@@ -107,9 +94,34 @@ func (sc Scope) writeCheckpoint(out *strings.Builder, r *Refs) {
 	}
 }
 
+func (c *CheckpointState) writeNext(out *strings.Builder, r *Refs) {
+	switch n := c.Next; {
+	case n != nil:
+		fmt.Fprintf(out, "  next: %s\n", Cols(r.ID(n.ID), cmp.Or(n.Priority, "-"), n.Status, n.Title))
+	case c.Unordered > 0:
+		fmt.Fprintf(out, "  no next: %s no place in the order of its work; pmo plan <id> --in <checkpoint> --first puts one first\n",
+			plural(c.Unordered, "open item has", "open items have"))
+	case c.Blocked > 0:
+		if len(c.Verify) > 0 {
+			fmt.Fprintf(out, "  waiting: %s blocked\n", plural(c.Blocked, "open item is", "open items are"))
+		} else {
+			fmt.Fprintf(out, "  no next: %s blocked; pmo show <id> names what blocks it\n", plural(c.Blocked, "open item is", "open items are"))
+		}
+	case c.Unmet > 0:
+		fmt.Fprintf(out, "  no next: nothing open can be taken up, and %s not passed, which a run measures; pmo set <id> value=<value> result=<result> proof=<run> records one\n",
+			plural(c.Unmet, "eval has", "evals have"))
+	case c.Paused > 0:
+		fmt.Fprintf(out, "  no next: %s on hold or halted; pmo set <id> status=<status> takes one up again\n", plural(c.Paused, "open item is", "open items are"))
+	case len(c.Verify) == 0 && c.Done == c.Delivered:
+		out.WriteString("  no next: no open direct work remains\n")
+	}
+}
+
 func (sc Scope) writeText(out *strings.Builder, p *preset.Preset, r *Refs, f *Few) {
 	fmt.Fprintf(out, "%s%s\n", sc.Name, r.Bracket(sc.Module))
 	sc.writeCheckpoint(out, r)
+	sc.writeNextWork(out, r, f)
+	sc.writeSubwork(out, r, f)
 	sc.writeEvidence(out)
 	out.WriteString(sc.InModules.roadText(r))
 	if m := sc.Milestone; m != nil {

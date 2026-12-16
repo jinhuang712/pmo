@@ -15,6 +15,8 @@ type call struct {
 	args []string
 	fs   *flag.FlagSet
 	json bool
+	// literalArgs counts the trailing positional words after an explicit --.
+	literalArgs int
 	// labelVia says that a tree follows several relations, so each line names the one it was reached by.
 	labelVia bool
 	// numOf gives the number of an item in a tree: in a walk from one start, with the module before it for an item
@@ -81,6 +83,7 @@ func (c *call) parse() ([]string, error) {
 		a := args[0]
 		args = args[1:]
 		if a == "--" {
+			c.literalArgs = len(args)
 			pos = append(pos, args...)
 			break
 		}

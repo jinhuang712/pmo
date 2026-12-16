@@ -228,6 +228,38 @@ async function checkKnowledge(mode) {
   await visit("panel=search&q=" + expected.split(" ")[0]);
   eq(ids("#mid [data-id]"), "format", "search original body");
 }
+async function checkAssessment() {
+  await visit("id=edition&theme=dark");
+  const panel = find("#side"), direct = ".delivery-assessment > .delivery-group";
+  eq(textOf(direct + " h2"), "Unfinished checkpoints | Unfinished milestone | Pending checklist | Pending evaluation", "one heading per kind");
+  const rows = list(direct + " a");
+  eq(rows.length, 27, "all direct conditions");
+  eq(rows[23].dataset.peek, "cp-24", "tree order despite link sorting");
+  check(!find(".facts .delivery-assessment"), "requirements must use the full pane");
+  for (const row of rows) {
+    check(row.offsetHeight && !row.closest("details"), "hidden requirement");
+    check(!row.textContent.includes("checkpoint:"), "repeated kind");
+    eq(getComputedStyle(row).textDecorationLine, "none", "resting link");
+    check(row.scrollWidth <= row.clientWidth + 1, "title cut");
+  }
+  const more = find(".delivery-more");
+  more.querySelector("summary").click();
+  eq(list('.delivery-source h3 [data-peek="cp-24"]').length, 1, "shared heading");
+  const target = '.delivery-source [data-peek="language"]';
+  find(target).scrollIntoView({ block: "center" });
+  const top = panel.scrollTop;
+  check(top > 0, "expected a scrollable assessment");
+  await click(target);
+  eq(PMO.state.id, "language", "linked condition");
+  eq(panel.scrollTop, 0, "new item opens at top");
+  await new Promise((resolve) => {
+    window.addEventListener("hashchange", resolve, { once: true });
+    history.back();
+  });
+  check(find(".delivery-more").open, "related work stays open");
+  eq(document.activeElement, find(target), "focus on return");
+  eq(panel.scrollTop, top, "reading position on return");
+}
 async function checkProjectRoad(mode) {
   const output = document.body.appendChild(document.createElement("output"));
   output.id = "project-result";
@@ -242,6 +274,8 @@ async function checkProjectRoad(mode) {
       await checkClassicMenu();
     } else if (mode === "plan") {
       await checkPlannedSteps();
+    } else if (mode === "assessment") {
+      await checkAssessment();
     } else if (["knowledge", "revised", "flat"].includes(mode)) {
       await checkKnowledge(mode);
     } else {

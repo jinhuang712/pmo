@@ -27,66 +27,111 @@
     ratio(fact, name, items.filter((x) => x.done).length, items.length);
   }
 
-  function link(id) {
-    const it = byId[id];
-    if (!it) { return t("delivery.missing", "Missing item"); }
-    return h("a", { class: "ref", href: hashFor({ id }), "data-peek": id }, PMO.moduleWord(it), PMO.kindWord(it), ticks(it.title));
-  }
+  // Report failures and blockers first. Ordinary open work precedes
+  // pending checks, then evidence and historical requirements.
   const reasons = {
     failed: t("delivery.failed", "Failed"),
-    pending: t("delivery.pending", "Pending"),
-    later: t("delivery.later", "Added after acceptance"),
     blocked: t("delivery.blocked", "Blocked by"),
     open: t("delivery.open", "Unfinished"),
+    pending: t("delivery.pending", "Pending"),
     proof: t("delivery.proof", "Missing proof"),
     review: t("delivery.review", "Review evidence"),
     unknown: t("delivery.unknown", "Cannot verify"),
+    later: t("delivery.later", "Added after acceptance"),
   };
-  const expanded = new Map();
-  function disclosure(it, group, summary, lines) {
-    const key = it.id + "/" + group;
-    const open = expanded.get(key) ?? !["open", "pending", "related"].includes(group);
-    const details = h("details", { class: "delivery-more", open: open ? "" : null }, summary, lines);
-    details.addEventListener("toggle", () => expanded.set(key, details.open));
+  function gapMark(item, reason) {
+    if (item.kind === "checkpoint") { return PMO.cpSquare(item); }
+    if (reason === "failed") { return PMO.tasksetGateMark("missed"); }
+    if (reason === "pending") { return PMO.tasksetGateMark(""); }
+    return PMO.leadOf(item);
+  }
+  function gapLink(item, reason) {
+    if (!item) { return t("delivery.missing", "Missing item"); }
+    return h("a", { class: "delivery-link", href: hashFor({ id: item.id }), "data-peek": item.id },
+      gapMark(item, reason),
+      h("span", null, PMO.moduleWord(item), reason ? null : PMO.kindWord(item), ticks(item.title)));
+  }
+  function gapHeading(reason, items) {
+    const kind = items[0]?.kind;
+    if (!kind) { return reasons[reason]; }
+    const noun = groupNoun(kind, items.length);
+    const words = { reason: reasons[reason], kind: noun };
+    if (["proof", "later", "review"].includes(reason)) {
+      return t("delivery.subject", "{reason} · {kind}", words);
+    }
+    return t("delivery.heading", "{reason} {kind}", words);
+  }
+  function groupNoun(kind, n) {
+    if (kind === "eval") { return tp("delivery.evaluation", n, "evaluation", "evaluations"); }
+    if (kind === "taskset") { return tp("delivery.checklist", n, "checklist", "checklists"); }
+    return n === 1 ? tk("kind", kind) : tk("kind_many", kind, kind + "s");
+  }
+  function groupsOf(items, key) {
+    const groups = new Map();
+    for (const item of items) {
+      const value = key(item);
+      if (!groups.has(value)) { groups.set(value, []); }
+      groups.get(value).push(item);
+    }
+    return groups;
+  }
+  // Keep a heading with the rows it describes. A long title gets the
+  // whole line, and the order within a kind follows the project's tree.
+  function gapGroups(gaps, heading) {
+    const grouped = groupsOf(gaps, (g) => g.reason);
+    return Object.keys(reasons).filter((key) => grouped.has(key)).flatMap((reason) => {
+      const subjects = grouped.get(reason).map((g) => byId[g.id || g.on]);
+      const groups = groupsOf(subjects, (item) => item?.kind);
+      return Array.from(groups.values(), (items) => {
+        const rows = items.toSorted((a, b) => a.pos - b.pos);
+        return h("div", { class: "delivery-group" },
+          h(heading, { text: gapHeading(reason, rows) }),
+          h("ul", null, rows.map((item) => h("li", null, gapLink(item, reason)))));
+      });
+    });
+  }
+  // Deeper conditions belong to the affected item. Give its name once,
+  // even when several requirements below it are still open.
+  const expanded = new Set();
+  function related(it, gaps) {
+    if (!gaps.length) { return null; }
+    const label = tp("delivery.further", gaps.length, "{n} gap in related work", "{n} gaps in related work");
+    const owners = groupsOf(gaps, (g) => g.on);
+    const details = h("details", { class: "delivery-more", open: expanded.has(it.id) ? "" : null },
+      h("summary", null, PMO.icon("chevron"), label),
+      Array.from(owners, ([id, group]) => h("div", { class: "delivery-source" },
+        h("h3", null, gapLink(byId[id])),
+        group.filter((g) => !g.id).map((g) => h("p", { text: reasons[g.reason] })),
+        gapGroups(group.filter((g) => g.id), "h4"))));
+    details.addEventListener("toggle", () => {
+      if (!details.isConnected) { return; }
+      if (details.open) { expanded.add(it.id); } else { expanded.delete(it.id); }
+      PMO.legend(document.getElementById("app"));
+    });
     return details;
   }
-  function gapLine(gap, release, grouped) {
-    const showOwner = gap.on !== release.id && gap.id;
-    return h("div", { class: "delivery-gap" },
-      showOwner ? [link(gap.on), " · "] : null,
-      grouped ? null : [h("span", { class: "gap-reason", text: reasons[gap.reason] }), " "], link(gap.id || gap.on));
-  }
-  function directGaps(it, gaps) {
-    const groups = new Map();
-    gaps.forEach((g) => {
-      if (!groups.has(g.reason)) { groups.set(g.reason, []); }
-      groups.get(g.reason).push(g);
-    });
-    return Array.from(groups, ([reason, group]) => {
-      if (group.length === 1) { return gapLine(group[0], it); }
-      const label = reason === "pending" ? t("delivery.pending_checks", "Pending checks") : reasons[reason];
-      const summary = h("summary", null, label, " ", h("span", { class: "ties-count", text: group.length }));
-      return disclosure(it, reason, summary, group.map((g) => gapLine(g, it, true)));
-    });
+  function releaseAssessment(it) {
+    const { gaps = [], ready } = it.delivery;
+    if (ready) { return null; }
+    const direct = gaps.filter((g) => g.on === it.id), further = gaps.filter((g) => g.on !== it.id);
+    return h("section", { class: "delivery-assessment", "aria-label": t("fact.assessment", "Current assessment") },
+      gapGroups(direct, "h2"), related(it, further));
   }
   function releaseFacts(it, waits, fact) {
-    const { contents, checks, gaps = [], ready } = it.delivery;
+    const { contents, checks, ready } = it.delivery;
     const ships = new Set(PMO.out(it, "ships"));
     ratio(fact, t("fact.contents", "Contents verified"), contents.done, contents.of);
     count(fact, t("fact.other_waits", "Other prerequisites"), waits.filter((x) => !ships.has(x)));
     ratio(fact, t("fact.checks", "Checks passed"), checks.done, checks.of);
-    const direct = gaps.filter((g) => g.on === it.id), further = gaps.filter((g) => g.on !== it.id);
-    const lines = directGaps(it, direct);
-    if (further.length) {
-      const label = tp("delivery.further", further.length, "{n} gap in related work", "{n} gaps in related work");
-      lines.push(disclosure(it, "related", h("summary", { text: label }), further.map((g) => gapLine(g, it))));
-    }
-    fact(t("fact.assessment", "Current assessment"), ready ? t("delivery.clear", "No outstanding conditions") : h("div", { class: "delivery-gaps" }, lines));
+    if (ready) { fact(t("fact.assessment", "Current assessment"), t("delivery.clear", "No outstanding conditions")); }
   }
   function roadFacts(it, fact) {
     const { all, done } = PMO.awaited(it);
-    if (it.delivery) { releaseFacts(it, all, fact); }
-    else { ratio(fact, t("fact.direct_waits", "Direct prerequisites"), done, all.length); }
+    if (it.delivery) { releaseFacts(it, all, fact); return; }
+    ratio(fact, t("fact.direct_waits", "Direct prerequisites"), done, all.length);
+    waveFacts(it, fact, all);
+  }
+  function waveFacts(it, fact, all = PMO.awaited(it).all) {
     if (!PMO.isProjectGate(it)) { return; }
     const wave = PMO.expandGateCps(it), phase = PMO.wavePhase(it);
     if (wave.length !== all.length || wave.some((x) => !all.includes(x))) {
@@ -96,5 +141,5 @@
       fact(t("fact.wave_phase", "Wave phase"), [PMO.phasePips(phase), tk("phase", phase, phase)]);
     }
   }
-  Object.assign(PMO, { roadFacts, restrictionOf, startState });
+  Object.assign(PMO, { roadFacts, waveFacts, releaseAssessment, restrictionOf, startState });
 })();

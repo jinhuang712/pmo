@@ -81,10 +81,13 @@
     fact(dl, t("fact.file", "File"), it.path && h("code", { text: it.path }));
     fact(dl, t("fact.was", "Was"), it.was.join(t("list.sep", ", ")));
   }
-  function facts(it) {
+  function facts(it, parts = [evalFacts, progressFacts, sortFacts, originFacts]) {
     const dl = h("dl", { class: "facts" + (PMO.isGate(it) || it.phase ? " road-facts" : "") });
-    [evalFacts, progressFacts, sortFacts, originFacts].forEach((part) => part(dl, it));
-    return dl;
+    parts.forEach((part) => part(dl, it));
+    return dl.childElementCount ? dl : null;
+  }
+  function waveFacts(dl, it) {
+    PMO.waveFacts(it, (name, value) => fact(dl, name, value));
   }
 
   function fileLine(f, action) {
@@ -307,10 +310,10 @@
     if (it.kind === "story") {
       PMO.add(root, storyStrip(it));
     }
-    if (it.delivery) { root.appendChild(facts(it)); }
+    if (it.delivery) { PMO.add(root, [facts(it, [progressFacts]), PMO.releaseAssessment(it)]); }
     PMO.add(root, gateNavigation(it));
     PMO.add(root, PMO.waitGraph(it));
-    if (!it.delivery) { root.appendChild(facts(it)); }
+    PMO.add(root, it.delivery ? facts(it, [waveFacts, sortFacts, originFacts]) : facts(it));
     if (it.body) {
       root.appendChild(h("div", { class: "prose" }, PMO.markdown(it)));
     }

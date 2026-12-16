@@ -98,6 +98,23 @@
     kept = now;
     if (state.id && row && !narrow.matches) { row.scrollIntoView({ block: "nearest" }); }
   }
+  // The same requirement can be linked from several different places.
+  // Remember the specific row in this visit, leaving direct links fresh.
+  side.addEventListener("click", (e) => {
+    const link = e.target.closest(".delivery-link");
+    if (!link || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { return; }
+    const index = Array.from(side.querySelectorAll(".delivery-link")).indexOf(link);
+    const reading = { id: state.id, index, target: link.dataset.peek, top: side.scrollTop };
+    history.replaceState({ ...history.state, reading }, "");
+  });
+  function restoreDetail(id) {
+    const reading = history.state?.reading;
+    const row = reading?.id === id && side.querySelectorAll(".delivery-link")[reading.index];
+    if (!row || row.dataset.peek !== reading.target) { side.scrollTop = 0; return; }
+    row.focus({ preventScroll: true });
+    side.scrollTop = reading.top;
+    row.scrollIntoView({ block: "nearest" });
+  }
   function draw() {
     PMO.readHash();
     const panel = PMO.panels[state.panel] || PMO.panels.roadmap, body = h("div", { class: "body" }), at = whereNow();
@@ -114,8 +131,8 @@
     mid.querySelectorAll("[data-id]").forEach((a) => { if (a.dataset.id === id) { a.setAttribute("aria-current", "true"); } });
     PMO.clear(side);
     PMO.inspector(side, id);
-    side.scrollTop = 0;
     PMO.legend(app);
+    restoreDetail(id);
     settle(at);
     PMO.follow();
     document.documentElement.dataset.ready = DATA.items.length;

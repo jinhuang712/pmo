@@ -138,31 +138,44 @@ its life, its facts, its text, its files and what it is tied to
 
 The life of an item is drawn as one line. The full state machine was drawn first, and the owner found it ugly and unclear. A state beside the line shows only when the item is in it.
 
-The release pane starts with the publication record and the current assessment. Contents, other prerequisites and checks each have a count. Follow a gap to its source or open the group for related work. A published release keeps its original status when a check later fails. The wave shows checkpoint progress across dependencies. A milestone names its direct prerequisites separately when those sets differ.
+The release pane starts with publication status and separate counts for contents, other prerequisites and checks. The list below uses the full width. Each heading names the requirement and kind once. Checkpoints keep their numbered squares, milestones keep their brackets and long titles wrap. The whole row opens the linked record. Back returns to the row and its position in the pane. Deeper conditions open under related work, grouped by source. The dependency graph and wave facts follow. Later failures leave the publication record intact.
+
+The owner rejected the cramped list of underlined links and asked for space to scroll. The three studies show the same work. The layout choice was delegated.
+
+| Study | Treatment | Outcome |
+| --- | --- | --- |
+| A | Plain names separated by rules | Lost the roadmap marks |
+| B | Full-width rows under a heading for each kind | Implemented with the existing marks |
+| C | A left column for the kind | Took space away from long titles |
 
 The work detail keeps the local note with the work. Its references name direct decisions, decisions inherited from a parent and the design rules matched by path or module. Opening any of them keeps the selection context in the URL.
 
 **Proof**: owner reviewed pmo.html on 2026-12-10
 
-**Files** (4):
+**Files** (7):
 
+- ![release-list-options-dark.png](<design/project-tree/release-list-options-dark.png>) (exploration)
+- ![release-list-options.png](<design/project-tree/release-list-options.png>) (exploration)
 - ![held-prerequisites.png](<design/screens/held-prerequisites.png>) (built)
 - ![item.jpg](<design/screens/item.jpg>)
 - ![release-assessment.png](<design/screens/release-assessment.png>) (built)
+- ![release-requirements-dark.png](<design/screens/release-requirements-dark.png>) (built)
 - ![work-guidance.png](<design/screens/work-guidance.png>) (built)
 
-**Shaped by** (2):
+**Shaped by** (3):
 
 - Keep release progress, current requirements and publication separate
 - Keep a labelled premise beside the decision that uses it
+- Let release requirements use the width of the detail pane
 
 **Draws** (1):
 
 - ✅ The pmo dashboard
 
-**Relates** (1):
+**Relates** (2):
 
 - ✅ A release can show full progress and delivery with failed acceptance and unfinished work
+- ✅ Read a release assessment without opening a stack of links
 
 **Covered by** (1):
 

@@ -135,6 +135,12 @@ the list has the room until something is opened, and then the text has it
 
 The owner asked for it on 2026-12-08, after reading the dashboard of a real project: most items hold large blocks of text, and a narrow pane made them hard to read. Beside an opened item the list keeps its symbols and titles only.
 
+The owner clarified on 2026-12-16 that readers can scroll. Give long lists the width of the pane and enough space between rows. Let the content determine the height. Group related rows under a single heading and keep the primary information visible without extra clicks. A short menu and a scrollable page serve different purposes.
+
+**Shaped by** (1):
+
+- Let release requirements use the width of the detail pane
+
 ---
 
 <a id="kind-in-words"></a>

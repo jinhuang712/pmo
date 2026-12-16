@@ -73,14 +73,14 @@ Five assumptions sat underneath them:
 - **Coding is the bottleneck**, so teams estimate story points, split tickets up front and track velocity.
 - **The worker remembers**: context and past trade-offs live in people's heads for weeks.
 - **A two-week time-box aligns the team**: planning, standups and retrospectives keep everyone's memory in step.
-- **Plans can live outside git**: a hosted web app sits apart from the code, joined to it by links made by hand.
+- **Plans can live outside git** when the team can follow the links between an issue and the code it describes.
 - **Schedule slip is the main risk**, not a fast worker that drifts from the spec or calls untested work done.
 
-With AI agents, every one of those assumptions turns around:
+Working with agents changes what the team needs to coordinate.
 
 - **Human attention, intent, taste and checking** are now what is scarce, not typing code.
 - **Two-week sprints and story points become dead weight** when an iteration takes an hour.
-- **Ticket queues in a browser keep agents away** from the repository, where the work happens.
+- **Branch context matters.** An authorized agent can read and update a hosted tracker. When branches diverge, it still needs to know which revision a decision or test result applies to.
 
 The spirit of agile still holds: small steps, working software, fast feedback and openness.
 

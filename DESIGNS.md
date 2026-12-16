@@ -315,7 +315,7 @@ Only agents, git and CI run `pmo` (*Only agents run the pmo command*).
 - Print only the lines the caller needs to act on. Leave out warnings that are mostly wrong, such as similar-name warnings on numbered tags.
 - Give one command for each common change to items and their links, such as input given inline to `batch`, removing an item together with its links, reordering siblings and merging items. A caller should not need a fragile script of several commands.
 - An import never breaks an existing link or ID silently, and it makes readable IDs even from headings that are not in Latin letters (*An ID is a name that people can read*).
-- Keep `stdout` and `--json` short and clean. Give at most one `pmo: hint:` line on `stderr`, matched to the command, to renew the agent's attention after compaction ([pmo guides agents with one-line hints, not with skills or hooks](#cli-hints-not-hooks)). `batch` gives a hint once, not once a step. Nothing turns hints off (*A hint shows wherever an output shows an ID and nothing turns it off*).
+- Keep `stdout` and `--json` short and clean. Send contextual hints to `stderr` so an agent can recover guidance after compaction. Follow the limits in [pmo guides agents with one-line hints, not with skills or hooks](#cli-hints-not-hooks), including the exception for a batch. Nothing turns hints off (*A hint shows wherever an output shows an ID and nothing turns it off*).
 
 **Shaped by** (3):
 
@@ -358,7 +358,7 @@ a skill is read once and forgotten, and a hook breaks easily; a hint is one line
   - `add` of a rule, or `edit` of a rule, a doc or a section, reminds it to record the options it rejected (`decision`) and code work that came up on the way (`issue`).
   - `set ... status=claimed` reminds it what closing needs (`verified` and `proof`).
   - `set ... status=verified` reminds it to attach `proof=`, or to record follow-up work and decisions.
-- **No spam**: at most one `pmo: hint:` line for each command, matched to it. `pmo batch` gathers the hints of its steps into one or two lines at the end. Nothing turns hints off: `--quiet` and `PMO_QUIET=1` are accepted and silence nothing, and hints stay on `stderr`, where they do not reach a script that reads `stdout`.
+- A command may print one `pmo: hint:` line on `stderr`. The one exception is `pmo batch`, which collects hints across steps, removes duplicates and prints up to two lines at the end. Both `--quiet` and `PMO_QUIET=1` leave hints enabled.
 - **No new hooks**: never add `pre-commit` or IDE hooks to nudge or block agents. Checks against laziness belong in the commands that read (`pmo check`, `pmo summary`).
 
 **Shaped by** (2):

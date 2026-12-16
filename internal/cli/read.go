@@ -192,19 +192,20 @@ func (c *call) writeList(rows []engine.Row, mode granularity, num func(engine.Ro
 		c.printf("%d\n", len(rows))
 		return nil
 	}
-	for _, r := range rows {
-		c.writeListRow(r, mode, num, "")
+	name := c.listNames(rows, mode)
+	for i, r := range rows {
+		c.writeListRow(r, name(i), mode, num, "")
 	}
 	return nil
 }
 
 // writeListRow prints the line of a row, after indent, and under it its summary and body when the mode asks for them.
-func (c *call) writeListRow(r engine.Row, mode granularity, num func(engine.Row) string, indent string) {
+func (c *call) writeListRow(r engine.Row, name string, mode granularity, num func(engine.Row) string, indent string) {
 	if mode == granTitles {
-		c.printf("%s%s\n", indent, engine.Cols(c.ref(r.ID), r.Title, c.replacedNote(r.Replaced), c.keyCols(r)))
+		c.printf("%s%s\n", indent, engine.Cols(c.ref(r.ID), name, c.replacedNote(r.Replaced), c.keyCols(r)))
 		return
 	}
-	c.printf("%s%s\n", indent, engine.Cols(c.ref(r.ID), num(r), orDash(r.Status), orDash(r.Priority), r.Kind, r.Title, c.replacedNote(r.Replaced), c.keyCols(r)))
+	c.printf("%s%s\n", indent, engine.Cols(c.ref(r.ID), num(r), orDash(r.Status), orDash(r.Priority), r.Kind, name, c.replacedNote(r.Replaced), c.keyCols(r)))
 	if (mode == granSummary || mode == granFull) && r.Summary != "" {
 		c.printf("%s  %s\n", indent, r.Summary)
 	}

@@ -85,8 +85,9 @@ function checkWaves() {
 async function checkSequence() {
   await click('.tab-view[href="#view=sequence"]');
   const active = wave("desktop-wave");
-  eq(textOf(".step-label", active), "Step 1 | Step 2 | Step 3 | Step 4 | Verified", "dependency steps before verified group");
-  eq(textOf(".step-sub", active), "No open waits | After step 1 | After step 2 | After step 3 | 1 verified", "step summaries");
+  eq(textOf(".step-label", active), "Planned step 1 | Planned step 2 | Planned step 3 | Planned step 4 | Verified", "planned steps before verified group");
+  eq(textOf(".step-sub", active), "1 verified", "planned position does not add a wait");
+  eq(textOf(".cp-start", active), "Needs agreement | Needs agreement | Waiting | Waiting | Waiting", "actual waits for each open checkpoint");
   eq(list(".lane", active).map((lane) => ids(".cp-line", lane)).join(" | "),
     "model-wire eval-run | core | interface | after | known", "topological batches");
   eq(find(".cp-mod-lead", rowFor("interface")).getAttribute("href"), "#module=desktop", "sequence module route clears view");
@@ -128,7 +129,7 @@ async function checkFallback() {
   eq(textOf(".lane-cps .empty"), "No checkpoints yet", "empty module in fallback");
   check(!find('[data-id="old"]'), "archived checkpoints stay off the project roadmap");
   await click('.tab-view[href="#view=sequence"]');
-  const unresolved = list(".lane").find((lane) => textOf(".step-label", lane) === "Unresolved waits");
+  const unresolved = list(".lane").find((lane) => textOf(".step-label", lane) === "Unresolved order");
   eq(ids(".cp-line", unresolved), "cycle-one cycle-two", "cycles remain visible without a false topological step");
   eq(textOf(".step-label").split(" | ").at(-1), "Verified", "verified group stays last");
 }
@@ -150,6 +151,26 @@ async function checkClassicMenu() {
   await click('.tab-view[href="#view=sequence"]');
   eq(textOf(".cp-mod-lead", rowFor("root-cp")), project, "the project's own checkpoint is named by the project");
 }
+async function checkPlannedSteps() {
+  const release = wave("april");
+  eq(textOf(".gate-count", release), "0/5", "all shipments and no duplicate through Test");
+  await click('.tab-view[href="#view=sequence"]');
+  eq(ids(".cp-line"), "export help-page test-export choice translate", "module plan order");
+  eq(textOf(".cp-start", rowFor("help-page")), "Can start", "independent second step");
+  eq(textOf(".cp-start", rowFor("test-export")), "Waiting", "real wait");
+  eq(textOf(".cp-start", rowFor("translate")), "Blocked", "unplanned issue");
+  await click('.wave-title-btn[data-id="april"]');
+  eq(ids(".wg-node.is-ready").split(" ").toSorted().join(" "), "export help-page", "actionable starts");
+  for (const cls of [".wg-node", ".wg-row"]) {
+    check(find(cls + '[data-id="choice"] .st-on-hold'), "held mark on " + cls);
+    check(find(cls + '[data-id="translate"] .wg-restriction'), "blocker on " + cls);
+  }
+  const height = find(".wg-lines").getBoundingClientRect().height;
+  for (const edge of list(".wg-line")) {
+    const box = edge.getBBox();
+    check(box.y > 0 && box.y + box.height < height, "line detour clipped by graph");
+  }
+}
 async function checkProjectRoad(mode) {
   const output = document.body.appendChild(document.createElement("output"));
   output.id = "project-result";
@@ -162,6 +183,8 @@ async function checkProjectRoad(mode) {
       await checkEdges();
     } else if (mode === "classic") {
       await checkClassicMenu();
+    } else if (mode === "plan") {
+      await checkPlannedSteps();
     } else {
       await checkFallback();
     }

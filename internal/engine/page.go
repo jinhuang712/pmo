@@ -93,11 +93,10 @@ func (e *Engine) makePage(path, outDir string) ([]byte, error) {
 		}
 	}
 	times := readTimes(path, m, now)
-	stores := func(commits []string) map[string]*store.Model {
-		return history.StoresAt(gitAt(path), path, commits)
-	}
-	inGit := func() bool { return history.InGit(gitAt(path)) }
-	return views.Page(x, e.p, views.PageInput{Project: projectName(dir), Dir: dir, OutDir: outDir, Now: now, Stamp: stamp, Times: times, Stores: stores, InGit: inGit, I18n: i18n})
+	return views.Page(x, e.p, views.PageInput{
+		Project: projectName(dir), Dir: dir, OutDir: outDir, Now: now, Stamp: stamp, Times: times,
+		History: historySource(path, times), Held: heldBy(dir), I18n: i18n,
+	})
 }
 
 // readTimes reads from git when each item of the store was added, changed and moved.

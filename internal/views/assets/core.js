@@ -207,6 +207,7 @@
     isOpen,
     isAway,
     isHeld,
+    isActiveCP,
     prio,
     ofKind,
     out,

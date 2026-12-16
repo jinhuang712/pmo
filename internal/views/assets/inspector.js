@@ -42,7 +42,10 @@
   }
   // The two states of an item that has no life of its own: a milestone and a release.
   const REACHED = { milestone: [t("gate.not_cleared", "not cleared yet"), t("gate.cleared", "cleared")], release: [t("release.not_out", "not out yet"), t("release.out", "out")] };
-  function stateName(it) { return (REACHED[it.kind] || [t("state.open", "open"), t("state.closed", "closed")])[Number(PMO.isClosed(it.status))]; }
+  function stateName(it) {
+    if (PMO.isAway(it) || PMO.isHeld(it)) { return tk("status", it.status); }
+    return (REACHED[it.kind] || [t("state.open", "open"), t("state.closed", "closed")])[Number(Boolean(it.done))];
+  }
   // What an eval must come to, and what it last came to.
   function evalFacts(dl, it) {
     if (it.kind !== "eval") { return; }
@@ -55,11 +58,8 @@
   function progressFacts(dl, it) {
     const { fs: group, done } = PMO.progress(it);
     fact(dl, t("fact.status", "Status"), it.status && !PMO.hasLife(it) ? [PMO.markOf(it), stateName(it)] : "");
-    const waits = PMO.awaited(it);
-    let phase = it.phase;
-    if (waits.all.length && PMO.isProjectGate(it)) { phase = PMO.wavePhase(it); }
-    fact(dl, t("fact.phase", "Phase"), phase ? [PMO.phasePips(phase), tk("phase", phase, phase)] : "");
-    fact(dl, t("fact.reached", "Reached"), waits.all.length ? [PMO.ring(waits.done, waits.all.length, RING), t("road.fraction", "{done} of {total}", { done: waits.done, total: waits.all.length })] : "");
+    if (it.phase) { fact(dl, t("fact.phase", "Phase"), [PMO.phasePips(it.phase), tk("phase", it.phase, it.phase)]); }
+    PMO.roadFacts(it, (name, value) => fact(dl, name, value));
     fact(dl, t("fact.verified", "Verified"), group.length ? [PMO.ring(done, group.length, RING), t("road.fraction", "{done} of {total}", { done, total: group.length })] : "");
     fact(dl, t("fact.proof", "Proof"), it.proof && h("span", { class: "proof" }, ticks(it.proof)));
   }
@@ -82,7 +82,7 @@
     fact(dl, t("fact.was", "Was"), it.was.join(t("list.sep", ", ")));
   }
   function facts(it) {
-    const dl = h("dl", { class: "facts" });
+    const dl = h("dl", { class: "facts" + (PMO.isGate(it) || it.phase ? " road-facts" : "") });
     [evalFacts, progressFacts, sortFacts, originFacts].forEach((part) => part(dl, it));
     return dl;
   }
@@ -307,9 +307,10 @@
     if (it.kind === "story") {
       PMO.add(root, storyStrip(it));
     }
+    if (it.delivery) { root.appendChild(facts(it)); }
     PMO.add(root, gateNavigation(it));
     PMO.add(root, PMO.waitGraph(it));
-    root.appendChild(facts(it));
+    if (!it.delivery) { root.appendChild(facts(it)); }
     if (it.body) {
       root.appendChild(h("div", { class: "prose" }, PMO.markdown(it)));
     }

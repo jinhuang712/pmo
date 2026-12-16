@@ -16,7 +16,7 @@ UI and UX
 ├── 🚫 6 The dashboard on a phone — one column, and an item covers the list  [phone-page]
 ├── ✅ 7 The screens — each screen as its picture, with the options that were tried behind it  [uiux-panel]
 ├── ✅ 8 The goals — each objective with its evals, and each taskset with the evals that run on it  [goals-panel]
-└── ✅ 9 The page of a project with modules — a stage rail and foldable waves, with checkpoints shown by module or dependency step  [project-page]
+└── ✅ 9 The page of a project with modules — a stage rail and foldable waves, with checkpoints by module or planned step and a separate indication of what can start  [project-page]
 ```
 
 ---
@@ -136,11 +136,19 @@ its life, its facts, its text, its files and what it is tied to
 
 The life of an item is drawn as one line. The full state machine was drawn first, and the owner found it ugly and unclear. A state beside the line shows only when the item is in it.
 
+The release pane starts with the publication record and the current assessment. Contents, other prerequisites and checks each have a count. Follow a gap to its source or open the group for related work. A published release keeps its original status when a check later fails. The wave shows checkpoint progress across dependencies. A milestone names its direct prerequisites separately when those sets differ.
+
 **Proof**: owner reviewed pmo.html on 2026-12-10
 
-**Files** (1):
+**Files** (3):
 
+- ![held-prerequisites.png](<design/screens/held-prerequisites.png>) (built)
 - ![item.jpg](<design/screens/item.jpg>)
+- ![release-assessment.png](<design/screens/release-assessment.png>) (built)
+
+**Shaped by** (1):
+
+- Keep release progress, current requirements and publication separate
 
 **Draws** (1):
 
@@ -148,7 +156,7 @@ The life of an item is drawn as one line. The full state machine was drawn first
 
 **Relates** (1):
 
-- 💭 A release can show full progress and delivery with failed acceptance and unfinished work
+- ✅ A release can show full progress and delivery with failed acceptance and unfinished work
 
 **Covered by** (1):
 
@@ -274,7 +282,7 @@ Three options were drawn on 2026-12-08 with the goals of a real project: a list 
 
 `project-page` · ✅ verified
 
-a stage rail and foldable waves, with checkpoints shown by module or dependency step
+a stage rail and foldable waves, with checkpoints by module or planned step and a separate indication of what can start
 
 What a person sees of a project with modules, as *The project has milestones and releases, which name the checkpoints of its modules* decided it. The pictures show the trial store of a project that uses pmo, with three milestones that were made up for the drawing: that project keeps none of its own yet.
 
@@ -315,32 +323,35 @@ Tested on the five-module store of a project that uses pmo, drawn here with made
 
 As *The checkpoints of all modules read as one road, as facts and with no limit* and *Each module's road orders its checkpoints on the one road, as a wait does* have it:
 
-- The steps of `By sequence` follow the road of every module: an open checkpoint waits for the one before it on the road of its module, besides what it waits for across modules. The page works the steps out.
+- `By sequence` keeps the planned steps within each module. The current state on each row follows *Keep planned sequence and show what can start on each row*. A later item can start immediately if its real prerequisites allow that.
 - A project with checkpoints of its own beside those of its modules shows them on the one road, in a lane and under the name of the project, in place of falling back to its own road.
 - The road of a module lists the work that checkpoints of other modules deliver to it, between its open and its reached checkpoints.
 
 As built (B+):
 
 - **Top macro stage rail and foldable waves**: opens with cross-module milestones/releases on a macro rail (folding nested cross-module gates into the top wave while keeping pure single-module milestones inside their modules); completed or later waves start folded into compact module summary chips, and left Contents auto-unfolds folded targets on click.
-- **Underline view switch (`By module` | `By sequence`)**: `By module` shows borderless hairline lanes with module drill-down links, delivered counts, and monochrome 4-pip phases on open checkpoints (and quieter verified rows below); `By sequence` arranges checkpoints by topological dependency depth (`Step 1..N`, `Unresolved waits` for cyclic waits, and `Verified` last).
+- **Underline view switch (`By module` | `By sequence`)**: `By module` shows borderless hairline lanes with module drill-down links, delivered counts, and monochrome 4-pip phases on open checkpoints (and quieter verified rows below); `By sequence` groups checkpoints by planned step, then `Unresolved order` and `Verified`. The graph and its rows mark pauses and active blockers. A wave includes each direct and indirect checkpoint once, including those reached through release contents.
 - **Quiet dependency cues & fallback**: open upstream `waits-for` links appear inline (`← <Module> <num>`, collapsing to `← N waits` above two) and highlight only target rows with `.peek` previews on hover; projects without cross-module gates render the lanes directly without a stage rail or left Contents. Duplicate bottom module rows are omitted on the cross-module wave roadmap (listing only modules outside waves under `Other modules`) while kept on other panels, and inspecting a checkpoint, milestone, or release adds a 3-column `Waits for | Current | Awaited by` strip when it has `waits-for` links.
 
 **Proof**: TestDashboardReadsAProjectWithModulesOneLevelAtATime; TestDashboardCrossModuleRoadmapBPlus; owner picked B+ on 2026-12-11 (design/project-tree/cross-module-b-plus.html, design/screens/project.jpg, design/screens/level-menu.jpg)
 
-**Files** (4):
+**Files** (6):
 
 - [cross-module-b-plus.html](<design/project-tree/cross-module-b-plus.html>) (prototype)
 - [cross-module-options.html](<design/project-tree/cross-module-options.html>) (exploration)
+- ![planned-step-options.png](<design/project-tree/planned-step-options.png>) (exploration)
 - ![level-menu.jpg](<design/screens/level-menu.jpg>)
+- ![planned-steps.png](<design/screens/planned-steps.png>) (built)
 - ![project.jpg](<design/screens/project.jpg>)
 
 **Delivered by** (1):
 
 - ✅ A stranger can install pmo and read its dashboard
 
-**Shaped by** (1):
+**Shaped by** (2):
 
 - Checkpoints can wait for each other across modules
+- Keep planned sequence and show what can start on each row
 
 **Draws** (3):
 

@@ -90,7 +90,7 @@ link later waits-for gate
 }
 
 // A milestone that waits by its place alone reads its checkpoints on the page as check reads them: its phase from
-// theirs, its Reached from them, and check notes each wait by place. A held stop is never marked as one that can be
+// theirs, its direct prerequisites from them, and check notes each wait by place. A held stop is never marked as one that can be
 // acted on now, and the marks after a name in the list are no links inside the link of the row.
 func TestThePageReadsAMilestoneByItsPlace(t *testing.T) {
 	t.Parallel()
@@ -112,8 +112,8 @@ link cc waits-for ca
 	page := filepath.Join(p.dir, "pmo.html")
 	p.pmoOK("dashboard")
 	dom := dumpDOM(t, page, "id=mm")
-	if !regexp.MustCompile(`>Phase<.{0,900}>planning<`).MatchString(dom) || !regexp.MustCompile(`>Reached<.{0,900}0 of 3`).MatchString(dom) {
-		t.Errorf("the milestone does not read its phase and Reached from the checkpoints before it")
+	if !regexp.MustCompile(`>Wave phase<.{0,900}>planning<`).MatchString(dom) || !regexp.MustCompile(`>Direct prerequisites<.{0,900}0 of 3`).MatchString(dom) {
+		t.Errorf("the milestone does not read its phase and prerequisites from the checkpoints before it")
 	}
 	for _, row := range regexp.MustCompile(`(?s)<a [^>]*class="wg-row[^"]*"[^>]*>(.*?)</a>`).FindAllStringSubmatch(dom, -1) {
 		if strings.Contains(row[1], "<a ") {

@@ -43,7 +43,11 @@
   }
 
   function geometry(w, target) {
-    const top = Math.min(...w.nodes.map((n) => n.row)), bottom = Math.max(...w.nodes.map((n) => n.row));
+    // A line can detour outside the outermost nodes to pass an occupied column.
+    let top = 0, bottom = 0;
+    function include(row) { top = Math.min(top, row); bottom = Math.max(bottom, row); }
+    w.nodes.forEach((n) => include(n.row));
+    w.edges.forEach((e) => e.rows.forEach(include));
     const lift = w.nodes.some((n) => n.across && n.row === top) ? CHIP : 0;
     const half = (n) => (n.id === target ? FRAME : NODE / 2);
     const at = [PAD + NODE / 2];
@@ -78,7 +82,7 @@
   function phaseOf(it) { return it && it.kind === "checkpoint" && it.phase ? it.phase : ""; }
   function node(n, target, ready) {
     const cls = "wg-node" + (n.id === target ? " is-target" : "") + (ready ? " is-ready" : ""), it = byId[n.id], phase = phaseOf(it);
-    return h("a", { class: cls, href: hashFor({ id: n.id }), "data-peek": n.id, "data-id": n.id }, markFor(it),
+    return h("a", { class: cls, href: hashFor({ id: n.id }), "data-peek": n.id, "data-id": n.id }, markFor(it), restriction(it, false),
       phase ? h("span", { class: "wg-pips" }, PMO.phasePips(phase)) : null);
   }
 
@@ -119,6 +123,13 @@
   }
 
   function markFor(it) { return it.kind === "checkpoint" ? PMO.cpSquare(it) : PMO.markOf(it); }
+  function restriction(it, full) {
+    const state = PMO.restrictionOf(it);
+    if (!state) { return null; }
+    const { label, status } = state;
+    const mark = status ? PMO.statusIcon(status) : PMO.icon("issues", { title: label });
+    return h("span", { class: "wg-restriction", title: label }, mark, full ? label : null);
+  }
   // A release names what it ships in the tree of a loop, which walks back from it.
   function viaLabel(b) { return b.why === "shipped" ? h("span", { class: "wg-via", text: tk("link", "ships") }) : null; }
   // The stops a branch waits for that are drawn in full elsewhere, or that close a loop: their marks alone, on one quiet
@@ -137,7 +148,7 @@
     const ready = ctx.ready.has(b.id);
     return h("a", { class: "wg-row" + (cls || "") + (ready ? " is-ready" : ""), href: hashFor({ id: b.id }), "data-peek": b.id, "data-id": b.id,
       title: ready ? t("waits.can_start", "Waits for nothing open: it can be acted on now") : null },
-    viaLabel(b), markFor(it), h("span", { class: "wg-name" }, PMO.ticks(it.title)), phaseWord(it), after(ctx.outside[b.id]));
+    viaLabel(b), markFor(it), h("span", { class: "wg-name" }, PMO.ticks(it.title)), restriction(it, true), phaseWord(it), after(ctx.outside[b.id]));
   }
   // At the end of a row, the phase of a checkpoint in pips and in a word.
   function phaseWord(it) {
@@ -170,7 +181,7 @@
     w.nodes.forEach((n, i) => {
       outside[n.id] = (outside[n.id] || []).concat(n.across || []);
       const free = !w.edges.some((e) => e.to === i) && !(n.across || []).length;
-      if (n.id !== target && free && byId[n.id] && !PMO.isHeld(byId[n.id])) { ready.add(n.id); }
+      if (n.id !== target && free && byId[n.id] && !PMO.restrictionOf(byId[n.id])) { ready.add(n.id); }
     });
     return { ready, outside, at };
   }

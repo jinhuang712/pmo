@@ -15,7 +15,6 @@ import (
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/render"
-	"github.com/jinhuang712/pmo/internal/store"
 )
 
 // pageFiles are the page: index.html, and the styles and the code that it names.
@@ -29,11 +28,11 @@ type PageInput struct {
 	Dir     string // the folder of the store, where the files of the items are
 	OutDir  string // the folder where the dashboard page is written, when outside Dir
 	Now     time.Time
-	Stamp   string                                 // what the page shows, as Stamp names it
-	Times   map[string]*history.Times              // when each item changed, by ID; nil outside git
-	Stores  func([]string) map[string]*store.Model // commit snapshot loader; nil outside git
-	InGit   func() bool                            // optional check when Times is nil due to an unborn HEAD
-	I18n    *PageI18n                              // optional dashboard translation catalog baked into the page
+	Stamp   string                    // what the page shows, as Stamp names it
+	Times   map[string]*history.Times // when each item changed, by ID; nil outside git
+	History HistorySource             // the same acceptance history used by the delivery check
+	Held    Held                      // historical file names for checking proof references
+	I18n    *PageI18n                 // optional dashboard translation catalog baked into the page
 }
 
 // pageData is everything the page shows. It is written into the page as JSON, and the page builds itself from it.
@@ -109,21 +108,22 @@ type pageItem struct {
 	// Waits is, for an open checkpoint, milestone or release that waits for something open, the graph of its open
 	// prerequisites, as PrereqGraph says.
 	Waits *PrereqGraph `json:"waits,omitempty"`
-	// ByPlace lists, for a milestone, the checkpoints before it on its road that no link of its names: it waits for
-	// them by its place, and its Reached count counts them with what its links name.
-	ByPlace []string   `json:"by_place,omitempty"`
-	Tags    []string   `json:"tags"`
-	Scopes  []string   `json:"scopes,omitempty"`
-	On      []string   `json:"on,omitempty"`
-	Parent  string     `json:"parent"`
-	Module  string     `json:"module"`
-	Number  string     `json:"number"`
-	Path    string     `json:"path"`
-	Body    string     `json:"body"`
-	Links   []pageEdge `json:"links"`
-	Was     []string   `json:"was"`
-	Files   []pageFile `json:"files"`
-	Time    *pageTime  `json:"time,omitempty"`
+	// Inferred waits complement the explicit links. No stop occurs twice.
+	ByPlace    []string      `json:"by_place,omitempty"`
+	ByShipment []string      `json:"by_shipment,omitempty"`
+	Delivery   *pageDelivery `json:"delivery,omitempty"`
+	Tags       []string      `json:"tags"`
+	Scopes     []string      `json:"scopes,omitempty"`
+	On         []string      `json:"on,omitempty"`
+	Parent     string        `json:"parent"`
+	Module     string        `json:"module"`
+	Number     string        `json:"number"`
+	Path       string        `json:"path"`
+	Body       string        `json:"body"`
+	Links      []pageEdge    `json:"links"`
+	Was        []string      `json:"was"`
+	Files      []pageFile    `json:"files"`
+	Time       *pageTime     `json:"time,omitempty"`
 	// The pictures in the body: the path of each one, by the address the body has for it.
 	Pictures map[string]string `json:"pictures,omitempty"`
 }
@@ -216,11 +216,8 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 		DesignBase: x.DesignBases(), PrototypeDir: x.PrototypeDir(),
 	}
 	road := newRoad(p, rows, links)
-	ev := newEvidenceCache(x, p, road, MemoHistory(HistorySource{
-		Times:  func() map[string]*history.Times { return in.Times },
-		Stores: in.Stores,
-		InGit:  in.InGit,
-	}))
+	in.History = MemoHistory(in.History)
+	ev := newEvidenceCache(x, p, road, in.History)
 	ev.preloadPage(links)
 	edges, seq := road.pageEdges(links, ev), road.stepsOf(rows)
 	album, folders := &album{dir: in.Dir, shown: map[string]string{}}, foldersOf(rows, render.Places(x, p, rows))
@@ -239,6 +236,9 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 	if err := fillWaits(x, p, rows, d); err != nil {
 		return nil, err
 	}
+	if err := in.fillReleaseChecks(x, p, rows, d); err != nil {
+		return nil, err
+	}
 	return d, fillWas(x, d)
 }
 
@@ -251,6 +251,9 @@ func (r *road) stamp(it *pageItem, row index.Row, p *preset.Preset, seq map[stri
 	it.Done = !it.Never && r.isDone(row)
 	if row.Kind == p.GateKind() {
 		it.ByPlace = r.waitsOnlyFor(row.ID, WaitPlace)
+	}
+	if len(r.ships[row.ID]) != 0 {
+		it.ByShipment = r.waitsOnlyFor(row.ID, WaitShipped)
 	}
 	if rp, ok := r.replaced[row.ID]; ok {
 		it.Replaced = &rp

@@ -54,7 +54,7 @@ func TestTheCheckpointsOfAllModulesReadAsOneRoad(t *testing.T) {
 	if got := p.pmoOK("summary"); !strings.Contains(got, "\n  road: 2 building at once: models 1, desktop 1; in the order of their waits: "+roadList+"\n") {
 		t.Errorf("summary says no count of what is building at once:\n%s", got)
 	}
-	// the page keeps its own order of the steps, which counts the checkpoint before in a module as a wait
+	// The page keeps planned module order and says separately what can start.
 	pageOrdersTheRoadAs(t, p, "m2 r1 r2 m3 d1 d2 c1 c1-twin m1")
 }
 
@@ -79,7 +79,7 @@ func pageOrdersTheRoadAs(t *testing.T, p *project, want string) {
 	t.Helper()
 	dom := pageSequence(t, p, want)
 	steps := regexp.MustCompile(`class="step-label">([^<]+)<`).FindAllStringSubmatch(dom, -1)
-	if len(steps) != 6 || steps[3][1] != "Step 4" || steps[4][1] != "Unresolved waits" {
+	if len(steps) != 6 || steps[3][1] != "Planned step 4" || steps[4][1] != "Unresolved order" {
 		t.Errorf("the page has the steps %v", steps)
 	}
 }

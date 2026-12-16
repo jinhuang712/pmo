@@ -4,9 +4,29 @@
   const { h, add, byId, kids, state, hashFor, ofKind, out, into, openFirst, isAway, isClosed, ticks, icon, statusIcon, block, awayBlocks, empty, place, P, t, tp, tk } = PMO;
 
   /* ---- Decisions and Designs: one column to read. Under each is one sentence, and what it affects as a tree. Nothing folds. ---- */
-  const WHOLE = t("why.whole_product", "The whole product");
+  // Keep one record per ID. A module also needs outside decisions that shape
+  // its work and rules matched by that work, even after the work closes.
+  const local = new Map();
+  function include(module, it) {
+    if (!local.has(module)) { local.set(module, new Set()); }
+    local.get(module).add(it);
+  }
+  for (const it of PMO.DATA.items) {
+    const module = it.kind === "module" ? it.id : it.module;
+    if (!module) { continue; }
+    if (it.kind === "decision" || it.kind === "design") { include(module, it); }
+    into(it, "shapes").forEach((d) => include(module, d));
+    for (const rule of it.rules || []) {
+      include(module, byId[rule.id]);
+      into(byId[rule.id], "shapes").forEach((d) => include(module, d));
+    }
+  }
+  function knowledge(kind, module = state.module) {
+    return PMO.DATA.items.filter((it) => it.kind === kind && (!module || local.get(module)?.has(it)));
+  }
+  PMO.knowledge = knowledge;
   const uniq = (items) => Array.from(new Set(items)), known = new Map();
-  function isReplaced(it) { return into(it, "replaces").length > 0; }
+  function isReplaced(it) { return Boolean(it.replaced); }
   function addedAt(it) { return it.time ? it.time.added || it.time.changed : 0; }
   function shaped(it, kind) { return out(it, "shapes").filter((dst) => dst.kind === kind); }
   // The issues and bugs that a link or a text ties to an item.
@@ -21,7 +41,7 @@
   }
   function affects(it) { if (!known.has(it)) { known.set(it, look(it)); } return known.get(it); }
 
-  // An item belongs to the group of features that it affects most, and to the whole product when it affects none.
+  // A feature group helps find the record. It does not set the scope of a rule.
   function topOf(f) { const up = byId[f.parent]; return up && up.kind === "feature" ? topOf(up) : f; }
   function groupOf(it) {
     const tops = affects(it)[0].map(topOf),
@@ -29,31 +49,54 @@
     return uniq(tops).toSorted((a, b) => count(b) - count(a))[0];
   }
 
-  function leaf(dst) { return h("li", { class: "why-leaf" }, h("a", { class: "why-tie", href: hashFor({ id: dst.id }), "data-peek": dst.id }, PMO.leadOf(dst), h("span", null, PMO.kindWord(dst), ticks(dst.title)))); }
-  function entry(it) {
-    const ties = affects(it).flat(), title = h("a", { class: "why-title", href: hashFor({ id: it.id }), "data-id": it.id }, ticks(it.title));
+  function leaf(dst) { return h("li", { class: "why-leaf" }, h("a", { class: "why-tie", href: hashFor({ id: dst.id }), "data-peek": dst.id }, PMO.leadOf(dst), h("span", null, PMO.moduleWord(dst), PMO.kindWord(dst), ticks(dst.title)))); }
+  function entry(it, premises) {
+    const ties = uniq(affects(it).flat()), title = h("a", { class: "why-title", href: hashFor({ id: it.id }), "data-id": it.id }, PMO.moduleWord(it), ticks(it.title));
     if (!isReplaced(it)) { place(title, { name: ticks(it.title), sub: true }); }
     return h("div", { class: "why" + (isReplaced(it) ? " is-done" : "") }, title,
-      it.summary ? PMO.sentence("div", "why-brief", it.summary) : null, ties.length ? h("ul", { class: "why-tree" }, ties.map(leaf)) : null);
+      it.scopes ? h("div", { class: "why-scope" }, t("fact.scope", "Scope"), it.scopes.map((s) => h("code", { text: s }))) : null,
+      it.summary ? PMO.sentence("div", "why-brief", it.summary) : null, premises.get(it),
+      ties.length ? h("ul", { class: "why-tree" }, ties.map(leaf)) : null);
   }
-  function group(top, items) {
+  function group(top, items, premises) {
     const kind = items[0].kind, label = items.length === 1 ? tk("kind", kind, kind) : tk("kind_many", kind, kind + "s");
+    const fallback = items.some((it) => it.scopes || it.module) ? t("why.other", "Other") : t("why.whole_product", "The whole product");
+    const name = () => top ? [PMO.moduleWord(top), ticks(top.title)] : fallback;
     const box = h("section", { class: "why-group" },
-      h("h2", { class: "why-head" }, top ? PMO.kindWord(top) : null, top ? ticks(top.title) : WHOLE, h("span", { class: "ties-count", text: items.length + " " + label })),
-      items.map(entry));
-    return place(box, { name: top ? ticks(top.title) : WHOLE, count: items.length });
+      h("h2", { class: "why-head" }, top ? PMO.kindWord(top) : null, name(), h("span", { class: "ties-count", text: items.length + " " + label })),
+      items.map((it) => entry(it, premises)));
+    return place(box, { name: name(), count: items.length });
   }
-  function list(root, items) {
+  function list(root, items, premises = new Map()) {
     const live = items.filter((it) => !isReplaced(it)), tops = uniq(live.map(groupOf)).toSorted((a, b) => (a ? a.pos : Infinity) - (b ? b.pos : Infinity));
-    add(root, h("div", { class: "why-all" }, tops.map((dst) => group(dst, live.filter((it) => groupOf(it) === dst))), block("replaced", null, items.filter(isReplaced).map(entry), { one: t("block.replaced", "replaced") })));
+    add(root, h("div", { class: "why-all" }, tops.map((dst) => group(dst, live.filter((it) => groupOf(it) === dst), premises)),
+      block("replaced", null, items.filter(isReplaced).map((it) => entry(it, premises)), { one: t("block.replaced", "replaced") })));
+  }
+  function currentPremises(all) {
+    const premises = new Map();
+    for (const it of all) {
+      if (isReplaced(it) || !it.body.includes("**Premise.**")) { continue; }
+      const paragraphs = Array.from(PMO.markdown(it).querySelectorAll("p.premise"));
+      if (paragraphs.length) { premises.set(it, paragraphs); }
+    }
+    return premises;
   }
   function decisions(root) {
-    const all = ofKind("decision");
+    const all = knowledge("decision"), filtered = state.view === "premises";
     if (!all.length) { root.appendChild(empty(t("empty.decisions", "No decision is kept yet. A decision is a choice that shapes what the product does, with its reason."))); return; }
-    list(root, all.toSorted((a, b) => addedAt(b) - addedAt(a) || b.pos - a.pos));
+    const premises = currentPremises(all);
+    if (premises.size || filtered) {
+      const tab = (view, label, on) => h("a", { class: "tab-view", href: hashFor({ view, id: "" }), "aria-current": on ? "page" : null }, label);
+      add(root, h("nav", { class: "tabs", "aria-label": t("aria.view", "View") },
+        tab("", t("why.all", "All decisions"), !filtered),
+        tab("premises", [t("why.with_premises", "With premises"), h("span", { class: "ties-count", text: premises.size })], filtered)));
+    }
+    if (filtered && !premises.size) { root.appendChild(empty(t("why.no_premises", "No current decisions have a labelled premise."))); return; }
+    const items = filtered ? Array.from(premises.keys()) : all;
+    list(root, items.toSorted((a, b) => addedAt(b) - addedAt(a) || b.pos - a.pos), premises);
   }
   function designs(root) {
-    const all = ofKind("design");
+    const all = knowledge("design");
     if (!all.length) { root.appendChild(empty(t("empty.designs", "No design is kept yet. A design is a rule that all later work must follow."))); return; }
     list(root, all);
   }

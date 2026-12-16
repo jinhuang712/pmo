@@ -85,8 +85,7 @@ function checkWaves() {
 async function checkSequence() {
   await click('.tab-view[href="#view=sequence"]');
   const active = wave("desktop-wave");
-  eq(textOf(".step-label", active), "Planned step 1 | Planned step 2 | Planned step 3 | Planned step 4 | Verified", "planned steps before verified group");
-  eq(textOf(".step-sub", active), "1 verified", "planned position does not add a wait");
+  eq(textOf(".step-label", active), "Planned step 1 | Planned step 2 | Planned step 3 | Planned step 4 | 1 verified", "verified count appears once after the planned steps");
   eq(textOf(".cp-start", active), "Needs agreement | Needs agreement | Waiting | Waiting | Waiting", "actual waits for each open checkpoint");
   eq(list(".lane", active).map((lane) => ids(".cp-line", lane)).join(" | "),
     "model-wire eval-run | core | interface | after | known", "topological batches");
@@ -131,7 +130,7 @@ async function checkFallback() {
   await click('.tab-view[href="#view=sequence"]');
   const unresolved = list(".lane").find((lane) => textOf(".step-label", lane) === "Unresolved order");
   eq(ids(".cp-line", unresolved), "cycle-one cycle-two", "cycles remain visible without a false topological step");
-  eq(textOf(".step-label").split(" | ").at(-1), "Verified", "verified group stays last");
+  eq(textOf(".step-label").split(" | ").at(-1), list(".cp-row.is-done").length + " verified", "verified group stays last");
 }
 async function checkEdges() {
   eq(ids(".wave-title-btn"), "outer-wave", "release nested only through a checkpoint rolls into top wave");
@@ -159,6 +158,10 @@ async function checkPlannedSteps() {
   eq(textOf(".cp-start", rowFor("help-page")), "Can start", "independent second step");
   eq(textOf(".cp-start", rowFor("test-export")), "Waiting", "real wait");
   eq(textOf(".cp-start", rowFor("translate")), "Blocked", "unplanned issue");
+  for (const el of list(".cp-title, .wave-title, .cp-start")) {
+    check(el.scrollWidth <= el.clientWidth + 1, "title cut: " + el.textContent);
+    check(el.getBoundingClientRect().right <= innerWidth, "row runs off screen: " + el.textContent);
+  }
   await click('.wave-title-btn[data-id="april"]');
   eq(ids(".wg-node.is-ready").split(" ").toSorted().join(" "), "export help-page", "actionable starts");
   for (const cls of [".wg-node", ".wg-row"]) {
@@ -170,6 +173,60 @@ async function checkPlannedSteps() {
     const box = edge.getBBox();
     check(box.y > 0 && box.y + box.height < height, "line detour clipped by graph");
   }
+}
+async function visit(hash) {
+  await new Promise((resolve) => {
+    window.addEventListener("hashchange", resolve, { once: true });
+    location.hash = hash;
+  });
+}
+async function checkKnowledge(mode) {
+  await click('[data-nav="decisions"]');
+  if (mode === "flat") {
+    await click('.tab-view[href*="premises"]');
+    eq(ids(".why-title"), "format", "one source, multiple premises");
+    eq(textOf(".why .premise"), "Premise First | Premise Second", "all premises in order");
+    return;
+  }
+  const expected = mode === "knowledge" ? "Early trial" : "Later trial";
+  const choice = '.why-title[data-id="format"]';
+  eq(list(".why-title").length, 4, "project has one row per decision including history");
+  check(!textOf(".why").includes("Local reminder"), "note leaked onto project page");
+  eq(textOf(".why .premise strong"), "假设", "only labelled current decision paragraphs");
+  check(textOf(".why .premise").includes(expected + " with"), "fresh multiline premise");
+  check(!textOf(".why .premise").includes("Keep the date"), "next paragraph leaked");
+  eq(textOf(".tabs .tab-view:last-child"), "含假设的决策1", "translated filter and count");
+  await click('.tab-view[href*="premises"]');
+  eq(ids(".why-title"), "format", "exclude inline, quoted, listed, empty, code and superseded labels");
+  await click('.premise [data-peek="feedback"]');
+  eq(PMO.state.id, "feedback", "premise link goes to evidence");
+  await click(choice);
+  eq(textOf("#side .premise"), textOf(".why .premise"), "original decision");
+  await click('#side .tie[data-peek="export"]');
+  check(textOf("#side .facts").includes("Local reminder"), "note stays with work");
+  eq(list('#side .tie[data-peek="format"]').length, 1, "no duplicate direct choice");
+  await click('#side .tie[data-peek="keep"]');
+  eq(textOf("#side .facts code"), "src/export", "rule source scope");
+  await visit("panel=decisions&module=reports&theme=dark");
+  eq(list(".why-title").length, 2, "own and project decisions");
+  await click('.tab-view[href*="premises"]');
+  await click(choice);
+  check(textOf("#side .premise").includes(expected), "module opens same source");
+  await visit("panel=designs&module=reports&id=dates&theme=dark");
+  eq(list(".why-title").length, 2, "module rules and matched path");
+  eq(textOf(".why-scope code"), "src/export", "path stays visible");
+  eq(textOf('#side .tie[data-peek="format"] .tie-quote'), "Export", "decision via parent");
+  eq(textOf('#side .tie[data-peek="keep"] .tie-quote'), "src/export", "inherited path");
+  check(textOf("#side .ties-name").includes("适用规则"), "translated rules");
+  await click('#side .tie[data-peek="format"]');
+  check(textOf("#side .premise").includes(expected), "indirect navigation");
+  await visit("panel=designs&module=help&id=guide");
+  eq(ids(".why-title"), "steps", "similar paths stay separate");
+  check(!find('#side .tie[data-peek="keep"]'), "unrelated rule");
+  await visit("panel=decisions&module=help");
+  eq(ids(".why-title"), "schedule", "other module control");
+  await visit("panel=search&q=" + expected.split(" ")[0]);
+  eq(ids("#mid [data-id]"), "format", "search original body");
 }
 async function checkProjectRoad(mode) {
   const output = document.body.appendChild(document.createElement("output"));
@@ -185,6 +242,8 @@ async function checkProjectRoad(mode) {
       await checkClassicMenu();
     } else if (mode === "plan") {
       await checkPlannedSteps();
+    } else if (["knowledge", "revised", "flat"].includes(mode)) {
+      await checkKnowledge(mode);
     } else {
       await checkFallback();
     }

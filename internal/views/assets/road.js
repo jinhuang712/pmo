@@ -23,7 +23,6 @@
   // What was dropped or archived is not owed, so it does not count.
   // The work of a checkpoint and how much of it is done, as the CLI counts them: an item that is never done, such as a decision, is a reference and no work.
   function progress(cp) { const fs = out(cp, "delivers").filter((f) => !isAway(f) && !f.never); return { fs, done: fs.filter((f) => f.done).length }; }
-  function inOrder(items) { return items.toSorted((a, b) => isClosed(a.status) - isClosed(b.status)); }
   function blockers(it) { return into(it, "blocks").filter((b) => b.holds); }
   function share(cp) {
     const { fs, done } = progress(cp);
@@ -173,13 +172,16 @@
     const fs = out(cp, "delivers").filter((f) => !isAway(f)), gone = out(cp, "delivers").filter(isAway);
     const rows = (items) => items.map((it) => row(it, { kind: true })), look = (one, many, stops) => ({ cls: "head-block" + (stops ? " st-halted" : ""), box: true, one, many });
     const still = (s) => fs.filter((f) => f.status === s), moving = fs.filter((f) => f.status !== "on-hold" && f.status !== "halted");
-    const rank = (f) => ["feature", "issue", "bug", "task"].indexOf(f.kind), work = inOrder(moving.toSorted((a, b) => rank(a) - rank(b)));
+    const rank = (f) => ["feature", "issue", "bug", "task"].indexOf(f.kind);
+    const work = moving.toSorted((a, b) => rank(a) - rank(b));
+    const trunk = (it) => row(it, { kind: true, cls: "on-trunk" });
     return [
       block(cp.id + ":blockers", icon("issues"), rows(blockers(cp)), look(t("block.blocker", "blocker"), t("block.blockers", "blockers"), true)),
-      PMO.goalBlocks(cp),
+      work.filter((it) => !isClosed(it.status)).map(trunk),
       block(cp.id + ":halted", statusIcon("halted"), rows(still("halted")), look(t("block.halted", "halted"), "", true)),
       block(cp.id + ":on-hold", statusIcon("on-hold"), rows(still("on-hold")), look(t("block.on_hold", "on hold"))),
-      work.map((it) => row(it, { kind: true, cls: "on-trunk" })),
+      PMO.goalBlocks(cp),
+      work.filter((it) => isClosed(it.status)).map(trunk),
       awayBlocks(cp.id, gone, (it) => row(it, { kind: true }), { cls: "head-block", box: true })];
   }
   function isShut(cp) { return isClosed(cp.status) && ![cp].concat(out(cp, "delivers"), out(cp, "must-pass"), out(cp, "watches"), blockers(cp)).some((it) => it.id === state.id); }
@@ -294,14 +296,14 @@
     return { steps: steps.map((n) => ({ n, cps: open.filter((cp) => cp.seq === n).toSorted((a, b) => a.pos - b.pos) })),
       unresolved: open.filter((cp) => !cp.seq) };
   }
-  function stepLane(title, sub, cps) {
-    return cps.length ? lane(h("div", { class: "lane-mod" }, h("span", { class: "step-label", text: title }), sub ? h("span", { class: "step-sub", text: sub }) : null), cps, true) : null;
+  function stepLane(title, cps) {
+    return cps.length ? lane(h("div", { class: "lane-mod" }, h("span", { class: "step-label", text: title })), cps, true) : null;
   }
   function sequenceLanes(cps) {
     const { steps, unresolved } = sequence(cps), done = cps.filter((c) => isClosed(c.status));
-    return steps.map(({ n, cps: batch }) => stepLane(t("road.planned_step", "Planned step {n}", { n }), "", batch))
-      .concat(stepLane(t("road.unresolved_order", "Unresolved order"), "", unresolved),
-        stepLane(t("fact.verified", "Verified"), t("road.verified", "{n} verified", { n: done.length }), done));
+    return steps.map(({ n, cps: batch }) => stepLane(t("road.planned_step", "Planned step {n}", { n }), batch))
+      .concat(stepLane(t("road.unresolved_order", "Unresolved order"), unresolved),
+        stepLane(t("road.verified", "{n} verified", { n: done.length }), done));
   }
   function projectTabs() {
     const views = [["", t("road.by_module", "By module")], [SEQUENCE, t("road.by_sequence", "By sequence")]];
@@ -405,6 +407,9 @@
       note: here && isOpen(here) ? [h("span", { class: "twig-node is-aim", text: here.number }), PMO.ticks(here.title)] : null };
   }
   function holding(m, kinds) {
+    if (kinds[0] === "decision" || kinds[0] === "design") {
+      return { mark: h("span", { class: "icon" }), count: PMO.knowledge(kinds[0], m.id).length || "" };
+    }
     const all = DATA.items.filter((it) => it.module === m.id && kinds.indexOf(it.kind) >= 0 && !isAway(it)), done = all.filter((it) => isClosed(it.status)).length;
     return { mark: all.some((it) => it.status) ? ring(done, all.length, SMALL, t("road.of_done", "{done} of {total} done", { done, total: all.length })) : h("span", { class: "icon" }), count: all.length || "" };
   }

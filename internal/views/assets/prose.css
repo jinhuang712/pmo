@@ -151,6 +151,8 @@
       .goal-ties,
       .goal-of,
       .why-brief,
+      .why-scope,
+      .why .premise,
       .why-tree,
       .gate-bar,
       .leg:not(.is-aim) .leg-name

@@ -3,8 +3,13 @@
 .proj-road { margin-inline: auto; }
 .with-contents:has(.proj-road) { grid-template-columns: 200px minmax(0, 880px); column-gap: 36px; max-width: 1116px; margin-inline: auto; }
 .proj-road .line-wrap { margin-bottom: 28px; }
+.leg.is-gate:not(.is-end) { min-width: 150px; }
 .proj-road .leg.is-gate:not(.is-end) { min-width: 140px; }
 .proj-road .leg-meta { display: flex; align-items: baseline; gap: 8px; padding-right: 8px; }
+.leg.is-cut > .leg-meta { visibility: hidden; }
+.leg-name { overflow-wrap: anywhere; }
+.with-contents:has(.road, .proj-road) .contents .toc-top { align-items: start; padding-block: 5px; }
+.with-contents:has(.road, .proj-road) .toc-top .toc-name { white-space: normal; overflow-wrap: anywhere; }
 .proj-road .leg-name { padding-right: 0; }
 .leg-frac { color: var(--ink-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .proj-road .held { border-radius: 6px; }
@@ -16,6 +21,7 @@
 .wave-sec { margin-bottom: 32px; scroll-margin-top: 16px; }
 .wave-head { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 2px 6px 8px; margin-inline: -6px; border-bottom: 1px solid var(--line); }
 .wave-title-btn { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; font-weight: 600; }
+.wave-title { text-wrap: balance; }
 .wave-summary { flex: 1 1 0; color: var(--ink-3); font-size: 13px; }
 .wave-right { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 10px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .wave-unit { margin-left: -6px; font-size: 12px; }
@@ -24,6 +30,7 @@
 .branch-summary { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink-2); }
 .wave-title-btn:hover, .branch-summary:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
+.wave-lanes, .lane-cps { grid-template-columns: minmax(0, 1fr); }
 .wave-lanes { display: grid; }
 .lane { display: grid; grid-template-columns: 172px minmax(0, 1fr); align-items: start; gap: 8px 18px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .lane-mod { display: grid; gap: 2px; min-width: 0; padding-top: 3px; }
@@ -31,10 +38,8 @@
 .mod-drill-btn:hover { background: var(--wash); }
 .mod-drill-arrow { margin-left: auto; opacity: 0; color: var(--ink-3); transform: rotate(-90deg); }
 .mod-drill-btn:hover .mod-drill-arrow, .mod-drill-btn:focus-visible .mod-drill-arrow { opacity: 1; }
-.lane-mod-sub { padding-left: 23px; font-variant-numeric: tabular-nums; }
-.lane-mod-sub, .step-sub { font-size: 12px; color: var(--ink-3); }
+.lane-mod-sub { padding-left: 23px; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--ink-3); }
 .step-label { font-weight: 600; color: var(--ink-2); font-size: 13px; }
-.step-sub:empty { display: none; }
 .lane-cps { display: grid; gap: 1px; min-width: 0; }
 .lane-cps .empty { margin: 0; padding: 4px 0; font-size: 13px; }
 
@@ -48,10 +53,12 @@
 .cp-line::before { content: ""; position: absolute; inset: 0; border-radius: 6px; }
 .cp-line:focus-visible::before { outline: 2px solid var(--ink); }
 .cp-mod-lead { position: relative; z-index: 1; flex: none; width: 116px; font-size: 12.5px; color: var(--ink-3); }
-.cp-title, .cp-mod-lead, .lane-mod-name, .wave-title, .wave-summary, .peek-list-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-title, .wave-title, .lane-mod-name { min-width: 0; overflow-wrap: anywhere; }
+.cp-mod-lead, .wave-summary, .peek-list-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mod-drill-btn:hover .lane-mod-name, .cp-mod-lead:hover { text-decoration: underline; text-underline-offset: 3px; }
 .cp-mod-lead:hover { color: var(--ink); }
 .cp-right { display: flex; align-items: center; gap: 10px; flex: none; }
+.lane-cps:has(.ratio-num) .cp-right:not(:has(.ratio-num)) { padding-left: 44px; }
 .ratio-num { min-width: 34px; text-align: right; color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
 .proj-road .phase { flex: none; }
 .proj-road .pip { width: 10px; }
@@ -88,7 +95,6 @@
   .wave-right { flex-wrap: wrap; max-width: 100%; }
   .cp-main:has(.cp-start) { flex-wrap: wrap; gap: 5px 8px; }
   .cp-main:has(.cp-start) .cp-line { flex: 1 1 55%; }
-  .cp-main:has(.cp-start) .cp-title { white-space: normal; overflow-wrap: anywhere; }
   .cp-row:has(.cp-start) { align-items: start; padding-block: 8px; }
   .cp-start { margin-left: 0; }
   .lane, .gate-nav { grid-template-columns: minmax(0, 1fr); }

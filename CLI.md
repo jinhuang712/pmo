@@ -555,7 +555,7 @@ The page draws these, and a picture in an `img` is held in the page like any oth
 - A release shows its recorded publication status separately from today's assessment. `Contents verified` counts its own applicable shipments, `Other prerequisites` counts direct waits outside those shipments, and `Checks passed` counts required evals and tasksets, including standing checks. A watched measure contributes to none of these checks. The assessment follows `pmo check <release> --delivery` through verified work. Open the grouped links to find unfinished work, failed or pending checks, evidence to review and conditions the available history cannot settle. A later failure leaves the original publication record intact. A clear assessment grants no permission to publish.
 - The roadmap opens with a line of the road as a map: a square with its number for each checkpoint, each as wide as the next, and a milestone with its name.
 - A long line scrolls, a stop that its edge would cut is hidden whole, and a cue at that end counts the stops out of sight.
-- Under it stands a tree on one trunk: every open checkpoint shows its work, a row each, and a reached one is folded until it is opened.
+- Below the line each open checkpoint shows its blockers, open deliveries and paused work, then its checks and completed deliveries. A reached checkpoint starts folded. Long checkpoint and milestone titles wrap in the roadmap and its contents.
 - A checkpoint counts its work as `pmo summary` and `pmo tree` do: an item that is never done, such as a decision, is a reference and no work, and an eval is done when its result passes. Every item that it delivers still stands on its trunk, as `pmo list --from <checkpoint> --follow delivers --depth 1` names it.
 - What blocks a checkpoint and what is halted stand in a block whose name is red. A blocker stands there while it holds the checkpoint back as the CLI reads it: an eval whose result does not pass does, and a decision or a design rule never does. The references of an item mark `blocked by` as a halt by the same rule.
 
@@ -573,7 +573,10 @@ The page draws these, and a picture in an `img` is held in the page like any oth
 - At first the features stand in their tree, the tasks by checkpoint and the issues by class, with the discussions first.
 - In every list the priority and the type of an item stand before its title, and the titles stand under one another. A title is never cut, and the summary of a row stands under its title, whole.
 
-**Decisions and designs.** They stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to.
+**Decisions and designs.** At project level each list includes records from every module, once per record. They are grouped by the feature they affect most. Items with no such feature appear together at the end. Module names and recorded paths show where records live and which paths they cover. A module also lists decisions shaping it or its items, design rules matched by its work and the decisions behind those rules. Opening an item keeps the current level.
+
+- In Decisions, `With premises` filters the list to current decisions with a labelled premise. Start a top-level paragraph in the decision body with `**Premise.**` followed by a space and the premise. The list shows the paragraph and its links beside the choice. Quotes, examples in fenced code, ordinary reasoning and local notes stay out of the filter. Several premises on one decision count once. The original decision remains searchable and keeps its direct link.
+- The detail pane links work to direct decisions, inherited decisions with their source, and design rules matched by module or overlapping path, including the nearest ancestor's scope when the work supplies none. These links remain available after verification. Rules for all work stay in the project list.
 
 **Stories and screens.**
 
@@ -581,7 +584,7 @@ The page draws these, and a picture in an `img` is held in the page like any oth
 - Inspecting a screen shows a 3-column upstream/context/downstream navigation strip and role-grouped attachments (`Built`, `Prototype`, `Exploration`) with relative new-tab links for attached `.html` prototypes (keeping the dashboard single-file and offline-safe).
 - Inspecting a story shows its covered screens in step order.
 
-**Modules.** A project with modules is read one level at a time: the project, which is what lies in no module, or one module.
+**Modules.** Pick the project or one module. The project level shows work outside modules, with the cross-module roadmap and knowledge lists described here. Search covers all levels.
 
 - The top left of the page names the level and changes it.
 - Each panel ends with a row for each module that leads into it unless the project roadmap uses the cross-module wave layout.

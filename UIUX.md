@@ -84,6 +84,8 @@ The owner then asked whether what blocks a checkpoint and what is on hold should
 
 ![Three options for a faint colour on what stops or holds a checkpoint: C was picked](design/road-tree/3-three-colours.jpg)
 
+Open deliveries follow the blockers, so the first unfinished task is visible before a long checklist. Paused work keeps its own blocks. Required and watched checks remain open above completed deliveries. Long titles in the contents wrap.
+
 **Proof**: owner reviewed pmo.html on 2026-12-10
 
 **Files** (1):
@@ -97,11 +99,11 @@ The owner then asked whether what blocks a checkpoint and what is on hold should
 
 **Relates** (1):
 
-- ⬜ Polish the desktop roadmap and details where they obscure the plan
+- ✅ Polish the desktop roadmap and details where they obscure the plan
 
 **Covered by** (1):
 
-- ⬜ Follow a wait from the project to its reason and back
+- ✅ Follow a wait from the project to its reason and back
 
 ---
 
@@ -138,17 +140,21 @@ The life of an item is drawn as one line. The full state machine was drawn first
 
 The release pane starts with the publication record and the current assessment. Contents, other prerequisites and checks each have a count. Follow a gap to its source or open the group for related work. A published release keeps its original status when a check later fails. The wave shows checkpoint progress across dependencies. A milestone names its direct prerequisites separately when those sets differ.
 
+The work detail keeps the local note with the work. Its references name direct decisions, decisions inherited from a parent and the design rules matched by path or module. Opening any of them keeps the selection context in the URL.
+
 **Proof**: owner reviewed pmo.html on 2026-12-10
 
-**Files** (3):
+**Files** (4):
 
 - ![held-prerequisites.png](<design/screens/held-prerequisites.png>) (built)
 - ![item.jpg](<design/screens/item.jpg>)
 - ![release-assessment.png](<design/screens/release-assessment.png>) (built)
+- ![work-guidance.png](<design/screens/work-guidance.png>) (built)
 
-**Shaped by** (1):
+**Shaped by** (2):
 
 - Keep release progress, current requirements and publication separate
+- Keep a labelled premise beside the decision that uses it
 
 **Draws** (1):
 
@@ -160,7 +166,7 @@ The release pane starts with the publication record and the current assessment. 
 
 **Covered by** (1):
 
-- ⬜ Follow a wait from the project to its reason and back
+- ✅ Follow a wait from the project to its reason and back
 
 ---
 
@@ -178,20 +184,28 @@ On 2026-12-08 the owner found the first version plain beside the features and th
 - Picked: one column with no right half. Everything is open, and there is no button to fold it. What a decision affects stands under it as a tree that names each kind. Contents on the left came after it, since the open column of a real project is about 15 screens long. The owner wanted no line between the contents and the items.
 - Passed over, with no word on why: lines to what was not chosen, a map of ties, a table of names, bands by subject, a map of the product, a small drawing for each decision, a bar for each decision, and one large drawing of the picked decision.
 
+The project lists include the records of every module. Module names and paths stay visible. The Decisions list can show just the current choices with labelled premises. Each premise retains its evidence links beside the decision. See *Keep a labelled premise beside the decision that uses it*.
+
 **Proof**: owner reviewed pmo.html on 2026-12-10
 
-**Files** (1):
+**Files** (3):
 
+- ![premise-options.png](<design/project-tree/premise-options.png>) (exploration)
 - ![decisions.jpg](<design/screens/decisions.jpg>)
+- ![project-premise.png](<design/screens/project-premise.png>) (built)
+
+**Shaped by** (1):
+
+- Keep a labelled premise beside the decision that uses it
 
 **Draws** (2):
 
 - ✅ Decisions
-- ⬜ Find assumptions, design rules and decisions at project level
+- ✅ Find assumptions, design rules and decisions at project level
 
 **Covered by** (1):
 
-- ⬜ Follow a wait from the project to its reason and back
+- ✅ Follow a wait from the project to its reason and back
 
 ---
 
@@ -333,16 +347,20 @@ As built (B+):
 - **Underline view switch (`By module` | `By sequence`)**: `By module` shows borderless hairline lanes with module drill-down links, delivered counts, and monochrome 4-pip phases on open checkpoints (and quieter verified rows below); `By sequence` groups checkpoints by planned step, then `Unresolved order` and `Verified`. The graph and its rows mark pauses and active blockers. A wave includes each direct and indirect checkpoint once, including those reached through release contents.
 - **Quiet dependency cues & fallback**: open upstream `waits-for` links appear inline (`← <Module> <num>`, collapsing to `← N waits` above two) and highlight only target rows with `.peek` previews on hover; projects without cross-module gates render the lanes directly without a stage rail or left Contents. Duplicate bottom module rows are omitted on the cross-module wave roadmap (listing only modules outside waves under `Other modules`) while kept on other panels, and inspecting a checkpoint, milestone, or release adds a 3-column `Waits for | Current | Awaited by` strip when it has `waits-for` links.
 
+Long release and checkpoint names can wrap. Each planned step keeps the start state in view and the verified group gives its count once.
+
 **Proof**: TestDashboardReadsAProjectWithModulesOneLevelAtATime; TestDashboardCrossModuleRoadmapBPlus; owner picked B+ on 2026-12-11 (design/project-tree/cross-module-b-plus.html, design/screens/project.jpg, design/screens/level-menu.jpg)
 
-**Files** (6):
+**Files** (8):
 
 - [cross-module-b-plus.html](<design/project-tree/cross-module-b-plus.html>) (prototype)
 - [cross-module-options.html](<design/project-tree/cross-module-options.html>) (exploration)
 - ![planned-step-options.png](<design/project-tree/planned-step-options.png>) (exploration)
+- ![sequence-before-wrap.png](<design/project-tree/sequence-before-wrap.png>) (exploration)
 - ![level-menu.jpg](<design/screens/level-menu.jpg>)
 - ![planned-steps.png](<design/screens/planned-steps.png>) (built)
 - ![project.jpg](<design/screens/project.jpg>)
+- ![sequence-wrapped.png](<design/screens/sequence-wrapped.png>) (built)
 
 **Delivered by** (1):
 
@@ -357,7 +375,7 @@ As built (B+):
 
 - ✅ The dashboard reads a project with modules one level at a time
 - ✅ See parallel checkpoints in the Project view
-- ⬜ Find assumptions, design rules and decisions at project level
+- ✅ Find assumptions, design rules and decisions at project level
 
 **Relates** (1):
 
@@ -365,6 +383,6 @@ As built (B+):
 
 **Covered by** (1):
 
-- ⬜ Follow a wait from the project to its reason and back
+- ✅ Follow a wait from the project to its reason and back
 
 <!-- pmo-doc: 0.1.17 -->

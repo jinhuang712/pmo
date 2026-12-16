@@ -315,4 +315,11 @@ var defaultChromeCatalog = []i18nEntry{
 	{"view.matrix", "Matrix"},
 	{"view.stories", "Stories"},
 	{"why.whole_product", "The whole product"},
+	{"why.all", "All decisions"},
+	{"why.with_premises", "With premises"},
+	{"why.no_premises", "No current decisions have a labelled premise."},
+	{"why.premise", "Premise"},
+	{"why.other", "Other"},
+	{"link.inherited", "inherited decisions"},
+	{"link.rules", "applicable rules"},
 }

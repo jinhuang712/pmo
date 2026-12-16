@@ -99,6 +99,17 @@
     const seen = new Set(items.map((x) => x.id));
     return items.concat(PMO.standingTasksets(it).filter((ts) => !seen.has(ts.id)));
   }
+  function guidance(name, entries) {
+    const via = new Map(entries.map((e) => [byId[e.id], e.via]));
+    function quote(item) {
+      const source = via.get(item);
+      let reason = source;
+      if (name === "inherited") { reason = byId[source].title; }
+      else if (!item.scopes) { reason = PMO.levelTitle(source); }
+      return item.replaced ? reason + " · " + replacedTitle(item.replaced) : reason;
+    }
+    return { name, items: Array.from(via.keys()), quote };
+  }
   function relations(it) {
     const list = [], first = (r) => Number(r.name !== "blocked-by");
     if (it.kind === "milestone") { list.push({ name: "needs", items: PMO.before(it) }); }
@@ -109,6 +120,8 @@
       const items = l.inverse === l.name ? out(it, l.name).concat(into(it, l.name)) : out(it, l.name);
       list.push({ name: l.name, items: l.name === "must-pass" ? withStandingMustPass(it, items) : items, edges: edgeMap(outEdges(it, l.name)) });
     });
+    if (it.inherited) { list.push(guidance("inherited", it.inherited)); }
+    if (it.rules) { list.push(guidance("rules", it.rules)); }
     return list.concat([
       { name: "holds", items: (kids[it.id] || []).filter((k) => k.kind === it.kind || k.kind === "eval") },
       { name: "mentions", items: mentions(it) },
@@ -128,7 +141,7 @@
       h(
         "dd",
         { class: "ties-items" },
-        openFirst(r.items).map((x) => refRow(x, r, owner)),
+        openFirst(r.items).toSorted((a, b) => Number(!!a.replaced) - Number(!!b.replaced)).map((x) => refRow(x, r, owner)),
       ),
     ];
   }

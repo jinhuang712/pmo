@@ -104,7 +104,7 @@ func ContextOf(x *index.Index, p *preset.Preset, id string) (Context, error) {
 	}
 	b := contextBuilder{r: r, rows: rows, links: links, id: id}
 	c := Context{
-		Work: b.work(), Decisions: b.decisions(), Waits: b.chains(direction{next: r.stop, up: true}), Holds: b.chains(direction{next: r.hold}),
+		Work: b.work(), Decisions: b.decisions(b.shapedBy()), Waits: b.chains(direction{next: r.stop, up: true}), Holds: b.chains(direction{next: r.hold}),
 		Checks: b.checks(), Mentions: b.mentions(x, body),
 	}
 	c.Rules, c.RulesForAll, c.ScopedUnread = b.rules()
@@ -172,14 +172,18 @@ func (b contextBuilder) above() []string {
 	return out
 }
 
-// decisions names the decisions that shape the item or an item above it, the nearest first.
-func (b contextBuilder) decisions() []ContextGuide {
+func (b contextBuilder) shapedBy() map[string][]string {
 	shapedBy := map[string][]string{}
 	for _, l := range b.links {
 		if l.Type == "shapes" && b.r.byID[l.Src].Kind == "decision" {
 			shapedBy[l.Dst] = append(shapedBy[l.Dst], l.Src)
 		}
 	}
+	return shapedBy
+}
+
+// decisions names the decisions that shape the item or an item above it, the nearest first.
+func (b contextBuilder) decisions(shapedBy map[string][]string) []ContextGuide {
 	out := []ContextGuide{}
 	for _, at := range b.above() {
 		for _, d := range shapedBy[at] {
@@ -226,30 +230,30 @@ func (b contextBuilder) rules() ([]ContextGuide, int, int) {
 			continue
 		}
 		_, gone := b.r.replaced[row.ID]
-		via := ruleVia(row, scopes, module)
+		kind, via := ruleMatch(row, scopes, module)
 		switch {
 		case via == "" && len(row.Scopes) > 0 && len(scopes) == 0 && !gone:
 			unread++
 		case via == "" && len(row.Scopes) == 0 && row.Module == "" && !gone:
 			forAll++
 		case via != "":
-			out = append(out, ContextGuide{ContextItem: b.item(row.ID), Via: via})
+			out = append(out, ContextGuide{ContextItem: b.item(row.ID), Via: kind + " " + via})
 		}
 	}
 	return currentFirst(out), forAll, unread
 }
 
-// ruleVia says how a rule covers an item: the first of its scopes that overlaps the item's, or its module, or "".
-func ruleVia(rule index.Row, scopes []string, module string) string {
+// ruleMatch gives the first overlapping path, or the module for a rule without paths.
+func ruleMatch(rule index.Row, scopes []string, module string) (kind, via string) {
 	for _, s := range rule.Scopes {
 		if scopesOverlap([]string{s}, scopes) {
-			return "scope " + s
+			return "scope", s
 		}
 	}
 	if len(rule.Scopes) == 0 && rule.Module != "" && rule.Module == module {
-		return "module " + module
+		return "module", module
 	}
-	return ""
+	return "", ""
 }
 
 // direction is the way a chain of blocks links goes from the item: up to what blocks an item, or down to what an

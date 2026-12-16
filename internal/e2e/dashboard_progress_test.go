@@ -163,7 +163,7 @@ func TestPlannedStepsAndCurrentWaits(t *testing.T) {
 	skipIfPacked(t, "browser layout is independent of the store encoding")
 	assertProjectRoadDOM(t, `
 add module Reports --id reports --path reports
-add checkpoint Export --id export --in reports --status agreed
+add checkpoint "Export very long reports with several kinds of totals, heading rows and an explicit date column for each month of the year" --id export --in reports --status agreed
 add checkpoint Help --id help-page --in reports --status agreed
 add checkpoint Test --id test-export --in reports --status agreed
 add checkpoint Choice --id choice --in reports --status on-hold
@@ -171,7 +171,7 @@ add checkpoint Translate --id translate --in reports --status agreed
 add issue Language --id language --class discussion
 link language blocks translate
 link test-export waits-for export
-add release April --id april
+add release "April reports for every month including a comparison of individual years and a full set of breakdowns by delivery date" --id april
 link april ships export
 link april ships help-page
 link april ships test-export

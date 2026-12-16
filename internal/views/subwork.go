@@ -29,6 +29,52 @@ func (r *road) delivered(row index.Row) bool {
 	return via != ""
 }
 
+// PlacementNote identifies an unusual source of inherited work. The
+// placement is still recorded even when its source no longer counts as work.
+type PlacementNote struct {
+	ContextItem
+	Reason string `json:"reason"`
+}
+
+func (r *road) placementNote(via string) *PlacementNote {
+	row, ok := r.byID[via]
+	if !ok {
+		return nil
+	}
+	var reason string
+	switch {
+	case r.p.IsAway(row.Status):
+		reason = "away"
+	case !r.completes(row):
+		reason = "reference"
+	case r.isStop(via):
+		reason = "road-stop"
+	default:
+		return nil
+	}
+	return &PlacementNote{ID: via, Kind: row.Kind, Status: row.Status, Title: row.Title, Reason: reason}
+}
+
+// Label describes the source immediately before its name.
+func (n PlacementNote) Label() string {
+	switch n.Reason {
+	case "reference":
+		return n.Kind + " reference"
+	case "road-stop":
+		return n.Kind
+	default:
+		return n.Status + " " + n.Kind
+	}
+}
+
+func (r *road) unusualPlacement(row index.Row) []string {
+	via, owners := r.owner(row.ID)
+	if via == row.ID || r.placementNote(via) == nil {
+		return nil
+	}
+	return append([]string{via}, owners...)
+}
+
 // schedulable reports whether an item is work that a checkpoint can deliver on its own: an item of a work kind that
 // is not a group of features. The same answer decides what is unplanned and what is subwork.
 func (r *road) schedulable(row index.Row, groups map[string]bool) bool {

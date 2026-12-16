@@ -52,9 +52,10 @@ type ContextItem struct {
 // ContextWork is a checkpoint that owns the item, with its phase, and the item above it that the checkpoint delivers,
 // when the checkpoint does not deliver the item itself.
 type ContextWork struct {
-	Checkpoint ContextItem `json:"checkpoint"`
-	Phase      string      `json:"phase"`
-	Via        string      `json:"via,omitempty"`
+	Checkpoint    ContextItem    `json:"checkpoint"`
+	Phase         string         `json:"phase"`
+	Via           string         `json:"via,omitempty"`
+	PlacementNote *PlacementNote `json:"placement_note,omitempty"`
 }
 
 // ContextGuide is a decision or a design rule that binds the item, and how: the item it shapes, the item itself or
@@ -156,6 +157,7 @@ func (b contextBuilder) work() []ContextWork {
 		w := ContextWork{Checkpoint: b.item(cp), Phase: b.r.phase(b.r.byID[cp])}
 		if via != b.id {
 			w.Via = via
+			w.PlacementNote = b.r.placementNote(via)
 		}
 		out = append(out, w)
 	}

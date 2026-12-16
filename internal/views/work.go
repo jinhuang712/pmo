@@ -130,22 +130,17 @@ func (r *road) unplannedSet(rows []index.Row, group map[string]bool) map[string]
 	return out
 }
 
-// checkpointsOf lists the open checkpoints that an item is work for: itself, those that deliver it, or those of the
-// item it sits under.
+// Resolve the placement before filtering closed checkpoints. An explicit
+// placement still wins when closed. Containment alone never schedules work.
 func (r *road) checkpointsOf(id string) []index.Row {
-	for seen := map[string]bool{}; id != "" && !seen[id]; id = r.byID[id].EParent {
-		seen[id] = true
-		var out []index.Row
-		for _, cp := range append([]string{id}, r.in[id]...) {
-			if row := r.byID[cp]; row.Kind == r.p.CheckpointKind() && !r.p.IsClosed(row.Status) {
-				out = append(out, row)
-			}
-		}
-		if len(out) > 0 {
-			return out
+	_, owners := r.placement(id)
+	var out []index.Row
+	for _, cp := range append([]string{id}, owners...) {
+		if row := r.byID[cp]; row.Kind == r.p.CheckpointKind() && !r.p.IsClosed(row.Status) {
+			out = append(out, row)
 		}
 	}
-	return nil
+	return out
 }
 
 // distance is how far along the road the work is that an item holds up.

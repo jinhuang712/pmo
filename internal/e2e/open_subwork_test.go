@@ -17,6 +17,91 @@ type openSubworkRow struct {
 	CheckpointTitle string `json:"checkpoint_title"`
 }
 
+func unusualPlacements(t *testing.T) *project {
+	t.Helper()
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint "First" --status agreed
+add checkpoint "Retest" --status agreed
+add feature "Export" --id parent-work --status archived
+add task "Prepare" --in parent-work --status verified --proof checked
+add task "Try again" --in prepare --status building
+add task "Own plan" --in parent-work
+add decision "Scheme" --id rule
+add objective "Reach" --id target
+add taskset "Checks" --id suite
+add milestone "Review" --id sign
+add eval "Quality" --id measure --result met --value ok --proof checked
+add task "Detail" --in rule
+add task "Explain" --in target
+add task "Audit" --in suite
+add task "Notify" --in sign
+add task "Measure again" --in measure
+plan parent-work rule target suite sign measure --in first
+plan own-plan --in retest
+`, "batch")
+	p.commitAt(day(1))
+	return p
+}
+
+func TestInheritedWorkNamesUnusualPlacementsWithoutChangingProgress(t *testing.T) {
+	t.Parallel()
+	p := unusualPlacements(t)
+	out := p.pmoOK("summary", "--no-ids", "--whole")
+	wantAll(t, out, "planning, 1 of 2 delivered items verified", "Try again under Prepare through archived feature Export in First",
+		"Detail under decision reference Scheme", "Explain under objective reference Reach", "Audit under taskset reference Checks",
+		"Notify under milestone Review", "Measure again under Quality in First")
+	if strings.Contains(out, "parent-work") || strings.Contains(out, "Own plan under") {
+		t.Fatal(out)
+	}
+	wantAll(t, p.pmoOK("show", "try-again"), "owner=first", "owner_via=parent-work", "through archived feature parent-work")
+	wantAll(t, p.pmoOK("check", "prepare"), "prepare  ready", "through archived feature Export")
+	wantAll(t, p.reminders(), "a reference or a road stop (5)", "try-again (parent-work, first)", "audit (suite, first)")
+	checkPlacementNotes(t, p)
+	if p.git("status", "--porcelain") != "" {
+		t.Fatal("reading placements changed the plan")
+	}
+	p.pmoOK("set", "parent-work", "status=not-planned")
+	wantAll(t, p.pmoOK("summary"), "through not-planned feature Export")
+	p.pmoOK("plan", "try-again", "--in", "retest")
+	wantAll(t, p.pmoOK("show", "try-again"), "owner=retest")
+	if strings.Contains(p.reminders(), "try-again") || strings.Contains(p.pmoOK("check", "prepare", "--json"), "subwork") {
+		t.Fatal("the direct assignment still inherits a placement")
+	}
+	p.pmoInOK("unlink retest delivers try-again\nset parent-work status=verified proof=seen\n", "batch")
+	got := p.pmoOK("check", "parent-work", "--json")
+	wantAll(t, got, `"ready":true`, `"id":"try-again"`, `"checkpoint":"first"`)
+	if strings.Contains(got, "placement_note") || strings.Contains(p.reminders(), "try-again") {
+		t.Fatal(got)
+	}
+}
+
+func checkPlacementNotes(t *testing.T, p *project) {
+	t.Helper()
+	const note = `"placement_note":{"id":"parent-work","kind":"feature","status":"archived","title":"Export","reason":"away"}`
+	for _, args := range [][]string{{"summary"}, {"check", "prepare"}, {"show", "try-again"}} {
+		wantAll(t, p.pmoOK(append(args, "--json")...), note)
+	}
+	raw := p.pmoOK("summary", "--json")
+	wantAll(t, raw, `"reason":"reference"`, `"reason":"road-stop"`)
+	if strings.Count(raw, `"placement_note"`) != 5 {
+		t.Fatal(raw)
+	}
+}
+
+func TestOnlyDirectWorkMovesTheCheckpointPhase(t *testing.T) {
+	t.Parallel()
+	p := subworkProject(t)
+	p.pmoOK("set", "export", "status=agreed")
+	wantAll(t, p.pmoOK("summary"), "planning, 0 of 1 delivered items verified", "building  Quote titles under Export")
+	p.pmoOK("plan", "quote-titles", "--in", "prepare")
+	out := p.pmoOK("summary")
+	wantAll(t, out, "implementation, 0 of 2 delivered items verified")
+	if strings.Contains(out, "subwork:") {
+		t.Fatal(out)
+	}
+}
+
 func openSubworkProject(t *testing.T) *project {
 	t.Helper()
 	p := newProject(t)

@@ -11,13 +11,14 @@ import (
 // Subwork describes an open descendant. Its immediate parent can be several
 // levels below the item that gives it a checkpoint.
 type Subwork struct {
-	ID              string `json:"id"`
-	Title           string `json:"title"`
-	Status          string `json:"status"`
-	Parent          string `json:"parent"`
-	ParentTitle     string `json:"parent_title"`
-	Checkpoint      string `json:"checkpoint,omitempty"`
-	CheckpointTitle string `json:"checkpoint_title,omitempty"`
+	ID              string         `json:"id"`
+	Title           string         `json:"title"`
+	Status          string         `json:"status"`
+	Parent          string         `json:"parent"`
+	ParentTitle     string         `json:"parent_title"`
+	Checkpoint      string         `json:"checkpoint,omitempty"`
+	CheckpointTitle string         `json:"checkpoint_title,omitempty"`
+	PlacementNote   *PlacementNote `json:"placement_note,omitempty"`
 }
 
 // A direct placement starts a new subtree, even within the same checkpoint.
@@ -61,11 +62,16 @@ func (s subworkIndex) openBelow(id string) []string {
 }
 
 func (s subworkIndex) appendBelow(out []Subwork, id, checkpoint string) []Subwork {
+	if len(s.children[id]) == 0 {
+		return out
+	}
 	cp := s.road.byID[checkpoint]
+	via, _ := s.road.placement(id)
+	note := s.road.placementNote(via)
 	for _, child := range s.openBelow(id) {
 		row := s.road.byID[child]
 		out = append(out, Subwork{ID: child, Title: row.Title, Status: row.Status, Parent: row.EParent,
-			ParentTitle: s.road.byID[row.EParent].Title, Checkpoint: checkpoint, CheckpointTitle: cp.Title})
+			ParentTitle: s.road.byID[row.EParent].Title, Checkpoint: checkpoint, CheckpointTitle: cp.Title, PlacementNote: note})
 	}
 	return out
 }
@@ -98,7 +104,15 @@ func (s subworkIndex) forItem(id string) []Subwork {
 // Text identifies both ends in a multi-item check, including when a
 // checkpoint and an item it delivers are checked in the same request.
 func (w Subwork) Text(refs *Refs) string {
-	line := Cols(refs.ID(w.ID), w.Status, w.Title) + " under " + w.ParentTitle + refs.Bracket(w.Parent)
+	parent := w.ParentTitle + refs.Bracket(w.Parent)
+	if n := w.PlacementNote; n != nil {
+		if n.ID == w.Parent {
+			parent = n.Label() + " " + parent
+		} else {
+			parent += " through " + n.Label() + " " + n.Title + refs.Bracket(n.ID)
+		}
+	}
+	line := Cols(refs.ID(w.ID), w.Status, w.Title) + " under " + parent
 	if w.Checkpoint != "" {
 		line += " in " + w.CheckpointTitle + refs.Bracket(w.Checkpoint)
 	}

@@ -147,6 +147,8 @@ const remindMultiDelivered = "delivered by more than one checkpoint"
 
 const remindAwayOnly = "open work assigned only to archived or dropped checkpoints"
 
+const remindInherited = "open work inherits its checkpoint through archived or dropped work, a reference or a road stop"
+
 // remindReplacement is the reminder of a decision or a design rule whose replacement leaves the current guidance unclear.
 const remindReplacement = "replaced in a chain that loops or that ends in two items that both stand, so which guidance is current is unclear"
 
@@ -164,6 +166,7 @@ func (r *road) replacers(row index.Row) []string { return r.replaced[row.ID].By 
 func (r *road) others() map[string]func(index.Row) []string {
 	return map[string]func(index.Row) []string{
 		remindMultiDelivered: r.deliverers, remindAwayOnly: r.awayOwners,
+		remindInherited: r.unusualPlacement,
 		remindReference: r.references, remindReplacement: r.replacers,
 	}
 }
@@ -367,6 +370,9 @@ func (r *road) rules(rows []index.Row, f files, was past, ev *evidenceCache) []r
 		{"an eval has a result and no proof", func(row index.Row) bool { return row.Result != "" && row.Proof == "" }},
 		{"a feature is agreed and no checkpoint delivers it", r.offRoad(rows, groups)},
 		{remindAwayOnly, func(row index.Row) bool { return r.onlyAway(row, groups) }},
+		{remindInherited, func(row index.Row) bool {
+			return !r.p.IsClosed(row.Status) && r.schedulable(row, groups) && len(r.unusualPlacement(row)) > 0
+		}},
 		{remindMultiDelivered, r.multiDelivered},
 		{remindReference, func(row index.Row) bool { return len(r.references(row)) > 0 }},
 		{remindReplacement, r.unclearReplacement},

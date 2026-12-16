@@ -40,7 +40,11 @@ func (c *call) work(ws []engine.ContextWork) {
 	for _, w := range ws {
 		line := engine.Cols(c.ctxItem(w.Checkpoint), "phase "+w.Phase)
 		if w.Via != "" {
-			line = engine.Cols(line, "through "+c.named(w.Via))
+			via := c.named(w.Via)
+			if w.PlacementNote != nil {
+				via = w.PlacementNote.Label() + " " + via
+			}
+			line = engine.Cols(line, "through "+via)
 		}
 		c.printf("    %s\n", line)
 	}

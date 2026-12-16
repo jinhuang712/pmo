@@ -34,22 +34,65 @@ func WorkOf(x *index.Index, p *preset.Preset) (map[string]Work, error) {
 	return out, nil
 }
 
-// UnplannedSet reports which items are schedulable leaf work items with no delivering checkpoint,
-// either directly or through an ancestor item.
-func UnplannedSet(x *index.Index, p *preset.Preset) (map[string]bool, error) {
-	rows, err := x.List(index.Filter{})
-	if err != nil {
-		return nil, err
-	}
-	links, err := x.Links()
-	if err != nil {
-		return nil, err
-	}
-	return newRoad(p, rows, links).unplannedSet(rows), nil
+// OwnershipGaps records open work newly without a checkpoint and items
+// that gained a second direct assignment. Each unplanned item names the
+// checkpoint it sits under, if any. Containment alone cannot schedule it.
+type OwnershipGaps struct {
+	Unplanned map[string]string
+	Multiple  map[string][]string
 }
 
-func (r *road) unplannedSet(rows []index.Row) map[string]bool {
-	group := featureGroups(r.p, rows)
+// NewOwnershipGaps compares the endpoints of a write. Intermediate placements
+// in a batch do not count. An explicit child placement overrides inheritance.
+func NewOwnershipGaps(before, after *index.Index, p *preset.Preset, original map[string]string) (OwnershipGaps, error) {
+	old, _, _, err := readRoad(before, p)
+	if err != nil {
+		return OwnershipGaps{}, err
+	}
+	now, rows, groups, err := readRoad(after, p)
+	if err != nil {
+		return OwnershipGaps{}, err
+	}
+	return now.ownershipGaps(old, now.unplannedSet(rows, groups), original), nil
+}
+
+func (r *road) ownershipGaps(old *road, unplanned map[string]bool, original map[string]string) OwnershipGaps {
+	gaps := OwnershipGaps{Unplanned: map[string]string{}, Multiple: map[string][]string{}}
+	for id := range unplanned {
+		row := r.byID[id]
+		prev, existed := old.byID[cmp.Or(original[id], id)]
+		if r.p.IsClosed(row.Status) || (existed && !old.delivered(prev)) {
+			continue
+		}
+		gaps.Unplanned[id] = r.parentCheckpoint(row)
+	}
+	for id, links := range r.in {
+		if len(links) < 2 {
+			continue
+		}
+		owners := r.deliverers(r.byID[id])
+		prev := old.byID[cmp.Or(original[id], id)]
+		if len(owners) > 1 && gainedOwner(old.deliverers(prev), owners, original) {
+			gaps.Multiple[id] = owners
+		}
+	}
+	return gaps
+}
+
+func (r *road) parentCheckpoint(row index.Row) string {
+	if parent := r.byID[row.EParent]; parent.Kind == r.p.CheckpointKind() {
+		return parent.ID
+	}
+	return ""
+}
+
+func gainedOwner(before, after []string, original map[string]string) bool {
+	return slices.ContainsFunc(after, func(id string) bool {
+		return !slices.Contains(before, cmp.Or(original[id], id))
+	})
+}
+
+func (r *road) unplannedSet(rows []index.Row, group map[string]bool) map[string]bool {
 	out := map[string]bool{}
 	for _, row := range rows {
 		if r.schedulable(row, group) && !r.delivered(row) {

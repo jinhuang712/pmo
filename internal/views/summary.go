@@ -179,8 +179,8 @@ func newSummarizer(x *index.Index, p *preset.Preset, rows []index.Row) (*summari
 		return nil, err
 	}
 	s := &summarizer{p: p, byID: map[string]index.Row{}, road: newRoad(p, rows, links), replaced: Replacements(p, links)}
-	s.unplanned = s.road.unplannedSet(rows)
 	s.groups = s.road.featureGroupIDs(rows)
+	s.unplanned = s.road.unplannedSet(rows, s.groups)
 	s.subwork = s.road.indexSubwork(rows, s.groups)
 	for _, r := range rows {
 		s.byID[r.ID] = r

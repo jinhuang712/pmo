@@ -91,9 +91,6 @@ func (s *session) finishHintMeta(after *index.Index) error {
 		return nil
 	}
 	s.pruneReopened(after)
-	if err := s.collectUnplanned(after); err != nil {
-		return err
-	}
 	if len(s.linked) > 0 {
 		refs, err := views.References(after, s.e.p, s.linked)
 		if err != nil {
@@ -113,40 +110,6 @@ func (s *session) finishHintMeta(after *index.Index) error {
 	}
 	s.collectReadyCheckpointGates(gf)
 	return nil
-}
-
-// collectUnplanned records which of the items the run added no checkpoint delivers, directly or through an item above
-// them, so that the hint to plan one reads the store as the run left it, as pmo list --open --schedulable true --owner :none does.
-func (s *session) collectUnplanned(after *index.Index) error {
-	if len(s.added) == 0 || !s.applied.HasOpenCheckpoint {
-		return nil
-	}
-	set, err := views.UnplannedSet(after, s.e.p)
-	if err != nil {
-		return err
-	}
-	for _, id := range s.added {
-		if !set[id] {
-			continue
-		}
-		if s.applied.Unplanned == nil {
-			s.applied.Unplanned = map[string]string{}
-		}
-		s.applied.Unplanned[id] = s.checkpointAbove(after, id)
-	}
-	return nil
-}
-
-// checkpointAbove names the checkpoint that an item sits under, or "" when its parent is not one.
-func (s *session) checkpointAbove(x *index.Index, id string) string {
-	r, ok, _ := x.Get(id)
-	if !ok || r.EParent == "" {
-		return ""
-	}
-	if up, ok, _ := x.Get(r.EParent); ok && up.Kind == s.e.p.CheckpointKind() {
-		return up.ID
-	}
-	return ""
 }
 
 func (s *session) pruneReopened(after *index.Index) {

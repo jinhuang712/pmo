@@ -23,6 +23,7 @@ func (mv Move) apply(s *session, m *store.Model, x *index.Index) (outcome, error
 	if err != nil {
 		return nil, fail("%w", err)
 	}
+	s.checkOwnership = true
 	if err := s.e.moveAs(m, x, id, mv.Kind, mv.Place); err != nil {
 		return nil, err
 	}

@@ -210,7 +210,7 @@ Changes where an item sits and changes no other item.
 | `--before <id>` · `--after <id>` · `--first` · `--last` | places it among its siblings |
 | `--kind <k>` | makes it an item of that kind on the way, such as a `section` of an imported doc that becomes a `feature`. An item that had no status starts at the first one when its new kind has a status |
 
-An item cannot move under itself or under one of its own descendants. Prints `<id>  <number>  <title>` with the item's new number.
+An item cannot move under itself or under one of its own descendants. With an open checkpoint, a move that leaves work without a checkpoint gives a planning hint on stderr. It includes open descendants that lost inherited coverage. Prints `<id>  <number>  <title>` with the item's new number.
 
 <a id="cli-pmo-order"></a>
 ### ✅ `pmo order <id> <id>...`
@@ -241,12 +241,14 @@ Without a place, an item that is new in the checkpoint goes to the work that has
 
 Where the place is kept depends on the version of the store. A store of version 1 keeps it on the item as its `step`, so an item that two checkpoints deliver, by a link made by hand, has one place for both, and placing it in one moves it in the other. A store of version 2 keeps it on the link of each checkpoint, so such an item has a place in each. Either way `plan` drops the link of every other checkpoint, and `list --from <checkpoint> --follow delivers`, the summary and the dashboard read the place of the checkpoint they show.
 
+After concurrent assignments on two branches, a merge can leave both checkpoints delivering one item. If only one branch gave it a step, version 1 shares that step across both assignments and version 2 keeps it on the one link. The next item can therefore differ. Review the multiple assignments with `pmo check`, then use `pmo plan <id> --in <checkpoint>` with the intended position to keep one.
+
 Prints `<id>  <checkpoint>  <title>` for each item.
 
 <a id="cli-pmo-link-id-type-id-pmo-unlink-id"></a>
 ### ✅ `pmo link <id> <type> <id>` · `pmo unlink <id> <type> <id>`
 
-Adds or removes a relation. The type may be named from the other end, as `pmo show` prints it, and the ends then swap: `pmo link a shaped-by b` adds `b shapes a`. Adding one that exists, or removing one that does not, changes nothing and is not a failure. Removing a `delivers` link takes the item's place in the work of that checkpoint away with it. A wait that no link makes stays when its `waits-for` link is removed, or when there is none, and stderr says so in one line after the line of the unlink: `pmo: note: <milestone> still waits for <checkpoint> by its place on the road, and no link makes that wait: moving the milestone or the checkpoint changes it`, and for a release, `pmo: note: <release> still waits for <id>, which it ships, and no link makes that wait: pmo unlink <release> ships <id> changes it`.
+Adds or removes a relation. The type may be named from the other end, as `pmo show` prints it, and the ends then swap: `pmo link a shaped-by b` adds `b shapes a`. Adding one that exists, or removing one that does not, changes nothing and is not a failure. Removing a `delivers` link takes the item's place in the work of that checkpoint away with it. With an open checkpoint, losing the last assignment gives a planning hint for work left unplanned. A new direct assignment to multiple checkpoints gives a hint naming the item and its checkpoints, excluding checkpoints put away. An assignment on a child takes precedence over one inherited from its parent. A wait that no link makes stays when its `waits-for` link is removed, or when there is none, and stderr says so in one line after the line of the unlink: `pmo: note: <milestone> still waits for <checkpoint> by its place on the road, and no link makes that wait: moving the milestone or the checkpoint changes it`, and for a release, `pmo: note: <release> still waits for <id>, which it ships, and no link makes that wait: pmo unlink <release> ships <id> changes it`.
 
 In a store of version 2, a `must-pass` link takes an optional fourth argument `result=met`, `result=missed`, or `result=` (to clear) so each linked work item or road stop records its own pass state on reusable tasksets or evals (transitioning to `verified` also snapshots `result=met` on satisfied explicit `must-pass` eval links automatically, and reopening clears it). A store of version 1 holds no value on a link and refuses one with `link values require format 2; run pmo upgrade`; a `must-pass` link to a taskset made there says so at once, in a hint: `the result of taskset <id> is recorded on this link, and the format of this store holds none: pmo upgrade first, after which every clone needs a pmo that reads format 2, packed`.
 
@@ -298,6 +300,8 @@ Runs several commands in one step. It reads stdin, one command a line, written a
 The store is locked, read and written once, and the docs are written once. When one command fails, nothing is written, and stderr gives the line number and the reason.
 
 With `--dry-run` the whole batch is made in memory and nothing is written; a line of the batch takes no `--dry-run` of its own. Prints the line each command would print, in order, and deduplicates transition hints across steps to at most two `pmo: hint:` lines on stderr.
+
+Planning hints compare the initial and final states, including renames. Temporary gaps and conflicts resolved within the batch give no warning. With an open checkpoint, newly unplanned open work is grouped in a single hint. For several items it gives the count, up to five IDs and the query for the whole unplanned list. A separate hint identifies new conflicts between direct assignments. A dry run uses the same comparison.
 
 <a id="cli-pmo-rm-id"></a>
 ### ✅ `pmo rm <id>`

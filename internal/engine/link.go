@@ -42,6 +42,7 @@ func (l Link) guarded() bool   { return true }
 func (l Unlink) guarded() bool { return true }
 
 func (l Link) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
+	s.checkOwnership = s.checkOwnership || l.Type == s.e.p.DeliveryLink
 	out, err := s.e.linkOrUnlink(m, x, l, opLink)
 	if err == nil {
 		s.noteResultFormat(m, x, l)
@@ -78,6 +79,7 @@ func (s *session) noteResultFormat(m *store.Model, x *index.Index, l Link) {
 }
 
 func (l Unlink) apply(s *session, m *store.Model, x *index.Index) (outcome, error) {
+	s.checkOwnership = s.checkOwnership || l.Type == s.e.p.DeliveryLink
 	out, err := s.e.linkOrUnlink(m, x, Link{From: l.From, Type: l.Type, To: l.To}, opUnlink)
 	if err != nil || l.Type != s.e.p.WaitLink {
 		return out, err

@@ -126,7 +126,9 @@
   /* ---- the groups: a button for each field, and one more press on the lit one takes the groups away ---- */
   // usual: what the view is grouped by at first. A tree is offered only where it is the usual one, and a board always has its columns.
   function groupBy(items, usual) {
-    const board = state.view === "board", offered = GROUPS.filter((f) => f === usual || (f !== "tree" && varies(f, items)));
+    const board = state.view === "board";
+    const showParent = board && items.some((it) => it.subwork);
+    const offered = GROUPS.filter((f) => f === usual || (f === "checkpoint" && showParent) || (f !== "tree" && varies(f, items)));
     return { board, offered, usual, now: offered.concat(board ? [] : ["none"]).indexOf(state.group) < 0 ? usual : state.group };
   }
   function groupButton(f, { board, usual, now }) {

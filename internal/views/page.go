@@ -104,6 +104,7 @@ type pageItem struct {
 	// Checkpoints are those that the item stands under when the page groups by checkpoint, by the rule of the fact
 	// owner, so that the page and the CLI cannot read it apart.
 	Checkpoints []string `json:"checkpoints,omitempty"`
+	Subwork     bool     `json:"subwork,omitempty"` // open work placed through an ancestor
 	// Replaced says what replaced a decision or a design rule, and which guidance is current now, as the CLI says it.
 	Replaced *index.Replaced `json:"replaced,omitempty"`
 	// Direct decisions already have an edge. The rest of the applicable
@@ -294,6 +295,7 @@ func (r *road) stamp(it *pageItem, row index.Row, p *preset.Preset, seq map[stri
 		it.Active = r.isActiveCheckpoint(row)
 	}
 	it.Never, it.Holds, it.Checkpoints = !r.completes(row), r.holds(row.ID), r.standsUnder(row, groups)
+	it.Subwork = len(it.Checkpoints) > 0 && len(r.in[row.ID]) == 0 && !p.IsClosed(row.Status)
 	it.Done = !it.Never && r.isDone(row)
 	if row.Kind == p.GateKind() {
 		it.ByPlace = r.waitsOnlyFor(row.ID, WaitPlace)

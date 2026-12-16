@@ -142,6 +142,12 @@
   flex: 1;
   min-width: 0;
 }
+.tile-parent {
+  display: block;
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 19px;
+}
 .is-done .tile-title {
   color: var(--ink-3);
 }

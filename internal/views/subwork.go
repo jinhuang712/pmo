@@ -12,13 +12,7 @@ import (
 // it, and an item that two checkpoints deliver has two owners, both kept. It gives "" for an item that no checkpoint
 // delivers, directly or through an item above it.
 func (r *road) owner(id string) (string, []string) {
-	for seen := map[string]bool{}; id != "" && !seen[id]; id = r.byID[id].EParent {
-		seen[id] = true
-		if cps := r.in[id]; len(cps) > 0 {
-			return id, cps
-		}
-	}
-	return "", nil
+	return index.Owner(id, func(id string) []string { return r.in[id] }, func(id string) string { return r.byID[id].EParent })
 }
 
 // delivered reports whether a checkpoint delivers the item, directly or through an item above it.

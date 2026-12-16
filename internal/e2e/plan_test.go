@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -310,4 +311,76 @@ plan cc --in c1 --first
 		}
 	}
 	wantLines(t, p.pmoOK("plan", "bb", "--in", "c1", "--after", "cc", "--changes"), "bb  c1 -> c1  changed  Bb")
+}
+
+func TestPlanChangesDisclosesThePreviousInheritedCheckpoint(t *testing.T) {
+	t.Parallel()
+	p := planned(t)
+	p.pmoInOK(`
+add feature Inner --id inner --in ant
+add task Leaf --id leaf --in inner
+add task Other --id other --in inner
+add task Unplanned --id unplanned
+`, "batch")
+	wantLines(t, p.pmoOK("plan", "leaf", "unplanned", "--in", "near", "--changes", "--dry-run"),
+		"leaf  near (via ant) -> near  changed  Leaf",
+		"unplanned  - -> near  changed  Unplanned")
+	want := `[{"id":"leaf","title":"Leaf","was":["near"],"was_via":"ant","checkpoint":"near","changed":true}]` + "\n"
+	args := []string{"plan", "leaf", "--in", "near", "--changes", "--json"}
+	if got := p.pmoOK(append(slices.Clone(args), "--dry-run")...); got != want {
+		t.Fatalf("preview: %s, want %s", got, want)
+	}
+	if got := p.pmoOK(args...); got != want {
+		t.Fatalf("plan: %s, want %s", got, want)
+	}
+	wantLines(t, p.pmoOK("plan", "leaf", "--in", "near", "--changes"), "leaf  near -> near  unchanged  Leaf")
+
+	p.pmoOK("plan", "inner", "--in", "next-one")
+	p.pmoOK("link", "near", "delivers", "inner")
+	wantLines(t, p.pmoOK("plan", "other", "--in", "near", "--changes"),
+		"other  near,next-one (via inner) -> near  changed  Other")
+	wantLines(t, p.pmoOK("plan", "other", "--in", "next-one", "--changes"),
+		"other  near -> next-one  changed  Other")
+}
+
+func TestPlanChangesDisclosesStepsGivenToAnUnorderedPrefix(t *testing.T) {
+	t.Parallel()
+	for _, anchor := range [][]string{{"--before", "cat"}, {"--after", "bee"}} {
+		t.Run(strings.Join(anchor, " "), func(t *testing.T) {
+			p := planned(t)
+			p.add("task", "Fox", "--id", "fox")
+			p.pmoOK("link", "next-one", "delivers", "bee")
+			before := p.storeText()
+			args := append([]string{"plan", "fox", "--in", "near"}, anchor...)
+			wantLines(t, p.pmoOK(append(slices.Clone(args), "--dry-run")...), "fox  near  Fox")
+			beeText, beeCheckpoints := "step changed in near", `["near"]`
+			if !packedRun() {
+				beeText, beeCheckpoints = "step changed in near,next-one", `["near","next-one"]`
+			}
+			wantText := []string{
+				"fox  - -> near  changed  Fox",
+				"ant  near -> near  step changed in near  Ant",
+				"bee  near,next-one -> near,next-one  " + beeText + "  Bee",
+			}
+			wantLines(t, p.pmoOK(append(slices.Clone(args), "--changes", "--dry-run")...), wantText...)
+			if p.storeText() != before {
+				t.Fatal("preview changed the store")
+			}
+			want := `[{"id":"fox","title":"Fox","was":[],"checkpoint":"near","changed":true},{"id":"ant","title":"Ant","was":["near"],"checkpoint":"near","changed":true,"also_changed":true,"step_checkpoints":["near"]},{"id":"bee","title":"Bee","was":["near","next-one"],"checkpoint":"near","changed":true,"also_changed":true,"step_checkpoints":` + beeCheckpoints + `}]` + "\n"
+			if got := p.pmoOK(append(slices.Clone(args), "--changes", "--json", "--dry-run")...); got != want {
+				t.Fatalf("preview: %s, want %s", got, want)
+			}
+			wantLines(t, p.pmoOK(append(slices.Clone(args), "--changes")...), wantText...)
+			p.wantWork("near", "ant bee fox cat dog")
+			p.wantWork("next-one", "bee")
+			after := p.storeText()
+			if got := countSteps(after); got != 3 {
+				t.Fatalf("steps = %d, want only the two required items and Fox", got)
+			}
+			wantLines(t, p.pmoOK(append(slices.Clone(args), "--changes")...), "fox  near -> near  unchanged  Fox")
+			if p.storeText() != after {
+				t.Fatal("repeated plan changed the store")
+			}
+		})
+	}
 }

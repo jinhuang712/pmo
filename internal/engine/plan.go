@@ -1,11 +1,9 @@
 package engine
 
 import (
-	"cmp"
 	"slices"
 
 	"github.com/jinhuang712/pmo/internal/index"
-	"github.com/jinhuang712/pmo/internal/rank"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
@@ -26,42 +24,56 @@ type Planned struct {
 	Moves      []PlanMove
 }
 
-// PlanMove says, of an item that a plan put in a checkpoint, where it was and whether the plan changed its place.
+// PlanMove gives the previous and new place of named work or work that also changed.
 type PlanMove struct {
-	ID    string `json:"id"`
-	Title string `json:"title"`
-	// Was holds the checkpoints that delivered the item before, and Checkpoint the one that delivers it now.
-	Was        []string `json:"was"`
-	Checkpoint string   `json:"checkpoint"`
-	// Changed says whether its checkpoints or its place in the order changed.
-	Changed bool `json:"changed"`
+	ID              string   `json:"id"`
+	Title           string   `json:"title"`
+	Was             []string `json:"was"`
+	WasVia          string   `json:"was_via,omitempty"`
+	Checkpoint      string   `json:"checkpoint"`
+	Changed         bool     `json:"changed"`
+	AlsoChanged     bool     `json:"also_changed,omitempty"`
+	StepCheckpoints []string `json:"step_checkpoints,omitempty"`
 }
 
-// placing is where an item stands on the road: the checkpoints that deliver it, and its place in the work of each.
+// placing holds the owning checkpoints and either their direct steps or the ancestor that they deliver.
 type placing struct {
 	checkpoints []string
 	places      string
+	via         string
 }
 
-// placingOf reads where an item stands on the road.
 func (e *Engine) placingOf(x *index.Index, id string) (placing, error) {
-	in, err := x.LinksIn(id)
-	if err != nil {
-		return placing{}, err
-	}
-	own, _, err := x.Get(id) // a store of version 1 keeps the place on the item, one of version 2 on the link
-	if err != nil {
-		return placing{}, err
-	}
 	var pl placing
-	for _, ed := range in {
-		if ed.Type != e.p.DeliveryLink {
-			continue
+	var err error
+	via, checkpoints := index.Owner(id, func(at string) []string {
+		var in []index.Edge
+		in, err = x.LinksIn(at)
+		var cps []string
+		for _, ed := range in {
+			if ed.Type == e.p.DeliveryLink {
+				cps = append(cps, ed.OtherID)
+			}
 		}
-		pl.checkpoints = append(pl.checkpoints, ed.OtherID)
-		pl.places += ed.OtherID + "=" + cmp.Or(ed.Step, own.Step) + " "
+		return cps
+	}, func(at string) string {
+		if err != nil {
+			return ""
+		}
+		var row index.Row
+		row, _, err = x.Get(at)
+		return row.EParent
+	})
+	pl.checkpoints = checkpoints
+	if via == id {
+		for _, cp := range checkpoints {
+			pl.places += cp + "=" + x.DeliveryStep(id, cp) + " "
+		}
+	} else {
+		pl.via = via
+		slices.Sort(pl.checkpoints)
 	}
-	return pl, nil
+	return pl, err
 }
 
 func (wp Plan) guarded() bool { return true }
@@ -74,20 +86,23 @@ func (wp Plan) apply(s *session, m *store.Model, x *index.Index) (outcome, error
 	if err != nil {
 		return nil, err
 	}
-	before := make([]placing, len(ids))
-	for i, id := range ids {
+	checkpoint, extra, err := s.e.putWork(m, x, ids, wp)
+	if err != nil {
+		return nil, err
+	}
+	affected := slices.Concat(ids, extra)
+	before := make([]placing, len(affected))
+	for i, id := range affected {
 		if before[i], err = s.e.placingOf(x, id); err != nil {
 			return nil, err
 		}
 	}
-	checkpoint, err := s.e.putWork(m, x, ids, wp)
-	if err != nil {
-		return nil, err
-	}
 	for _, id := range ids {
 		s.linked = append(s.linked, Reference{From: checkpoint, Type: s.e.p.DeliveryLink, To: id})
 	}
-	return func(after *index.Index) (any, error) { return s.e.showWork(after, checkpoint, ids, before) }, nil
+	return func(after *index.Index) (any, error) {
+		return s.e.showWork(after, workMoves{checkpoint: checkpoint, ids: affected, before: before, named: len(ids)})
+	}, nil
 }
 
 func resolveAll(x *index.Index, refs []string) ([]string, error) {
@@ -104,10 +119,17 @@ func resolveAll(x *index.Index, refs []string) ([]string, error) {
 	return ids, nil
 }
 
-// showWork reads the items that were planned, and what the plan changed of the place of each.
-func (e *Engine) showWork(x *index.Index, checkpoint string, ids []string, before []placing) (Planned, error) {
-	out := Planned{Checkpoint: checkpoint, Rows: make([]index.Row, 0, len(ids)), Moves: make([]PlanMove, 0, len(ids))}
-	for i, id := range ids {
+type workMoves struct {
+	checkpoint string
+	ids        []string
+	before     []placing
+	named      int
+}
+
+// showWork reads the named items and their moves, followed by any additional moves.
+func (e *Engine) showWork(x *index.Index, moves workMoves) (Planned, error) {
+	out := Planned{Checkpoint: moves.checkpoint, Rows: make([]Row, 0, moves.named), Moves: make([]PlanMove, 0, len(moves.ids))}
+	for i, id := range moves.ids {
 		r, err := rowOf(x, id)
 		if err != nil {
 			return Planned{}, err
@@ -116,40 +138,60 @@ func (e *Engine) showWork(x *index.Index, checkpoint string, ids []string, befor
 		if err != nil {
 			return Planned{}, err
 		}
-		out.Rows = append(out.Rows, r)
-		out.Moves = append(out.Moves, PlanMove{
-			ID: id, Title: r.Title, Was: nonNil(before[i].checkpoints), Checkpoint: checkpoint,
-			Changed: now.places != before[i].places,
-		})
+		if i < moves.named {
+			out.Rows = append(out.Rows, r)
+		}
+		before := moves.before[i]
+		move := before.change(r, now, out.Checkpoint)
+		move.AlsoChanged = i >= moves.named
+		if move.AlsoChanged {
+			move.StepCheckpoints = now.stepCheckpoints(out.Checkpoint, x.Version())
+		}
+		out.Moves = append(out.Moves, move)
 	}
 	return out, nil
 }
 
-// putWork makes the change and returns the ID of the checkpoint.
-func (e *Engine) putWork(m *store.Model, x *index.Index, ids []string, wp Plan) (string, error) {
+func (pl placing) change(r Row, now placing, checkpoint string) PlanMove {
+	return PlanMove{
+		ID: r.ID, Title: r.Title, Was: nonNil(pl.checkpoints), WasVia: pl.via, Checkpoint: checkpoint,
+		Changed: now.places != pl.places || now.via != pl.via,
+	}
+}
+
+func (pl placing) stepCheckpoints(checkpoint string, version int) []string {
+	if version < 2 {
+		return pl.checkpoints // Version 1 keeps one step for all direct deliveries.
+	}
+	return []string{checkpoint}
+}
+
+// putWork makes the change and gives the checkpoint and any unnamed work whose step changed.
+func (e *Engine) putWork(m *store.Model, x *index.Index, ids []string, wp Plan) (string, []string, error) {
 	beside := ""
 	if ref := wp.Before + wp.After; ref != "" {
 		var err error
 		if beside, err = x.Resolve(ref); err != nil {
-			return "", fail("%w", err)
+			return "", nil, fail("%w", err)
 		}
 		if slices.Contains(ids, beside) {
-			return "", fail("%s cannot stand next to itself", beside)
+			return "", nil, fail("%s cannot stand next to itself", beside)
 		}
 	}
 	cp, err := e.workCheckpoint(x, wp, beside, ids[0])
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	for _, id := range ids {
 		if err := e.takeOver(m, x, cp, id); err != nil {
-			return "", err
+			return "", nil, err
 		}
 	}
 	if !wp.ordered() {
-		return cp.ID, nil
+		return cp.ID, nil, nil
 	}
-	return cp.ID, e.orderWork(m, x, workOrder{checkpoint: cp.ID, ids: ids, beside: beside, after: wp.After != ""})
+	extra, err := e.orderWork(m, x, workOrder{checkpoint: cp.ID, ids: ids, beside: beside, after: wp.After != ""})
+	return cp.ID, extra, err
 }
 
 // workCheckpoint finds the checkpoint: the one that --in names, or else the one that delivers the item to stand
@@ -237,45 +279,27 @@ type workOrder struct {
 	after      bool
 }
 
-// orderWork puts the items at their place. The work before them gets a place too when it has none.
-func (e *Engine) orderWork(m *store.Model, x *index.Index, w workOrder) error {
+// orderWork puts the items in the requested place and returns the unnamed items whose steps changed.
+func (e *Engine) orderWork(m *store.Model, x *index.Index, w workOrder) ([]string, error) {
 	rest, err := e.otherWork(m, x, w)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	at, err := w.indexIn(rest)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	placed := make([]workPlace, 0, len(w.ids))
 	for _, id := range w.ids {
 		placed = append(placed, e.placeOf(m, x, w.checkpoint, id))
 	}
-	work, end := slices.Concat(rest[:at], placed, rest[at:]), at+len(placed)
-	for end < len(work) && work[end].step() != "" {
-		end++
+	work := slices.Concat(rest[:at], placed, rest[at:])
+	start, end := at, at+len(placed)
+	// Ordered work always comes first. Only the unordered prefix before the inserted work needs steps.
+	for start > 0 && work[start-1].step() == "" {
+		start--
 	}
-	if inOrder(work[:end]) {
-		return nil // the items stand there already, so no step changes
-	}
-	for _, p := range placed {
-		p.setStep("")
-	}
-	giveSteps(work[:end])
-	return nil
-}
-
-// inOrder reports whether every item of the work has a step, each above the one before it.
-func inOrder(work []workPlace) bool {
-	low := ""
-	for _, p := range work {
-		s := p.step()
-		if s == "" || s <= low {
-			return false
-		}
-		low = s
-	}
-	return true
+	return placeSteps(work, start, end, w.ids), nil
 }
 
 // otherWork lists what the checkpoint delivers besides the items to place, in order.
@@ -306,39 +330,4 @@ func (w workOrder) indexIn(rest []workPlace) (int, error) {
 		return at + 1, nil
 	}
 	return at, nil
-}
-
-// giveSteps gives each item a step above the one before it. An item that has one keeps it, so placing one item
-// changes no other, unless two branches gave two items the same step or there is no room between two.
-func giveSteps(work []workPlace) {
-	low := ""
-	for i, p := range work {
-		if s := p.step(); s > low {
-			low = s
-			continue
-		}
-		step, err := rank.Between(low, stepAbove(low, work[i+1:]))
-		if err != nil {
-			spreadSteps(work)
-			return
-		}
-		p.setStep(step)
-		low = step
-	}
-}
-
-// stepAbove finds the first step in the work that is above low, or "" when there is none.
-func stepAbove(low string, work []workPlace) string {
-	for _, p := range work {
-		if s := p.step(); s > low {
-			return s
-		}
-	}
-	return ""
-}
-
-func spreadSteps(work []workPlace) {
-	for i, r := range rank.Spread(len(work)) {
-		work[i].setStep(r)
-	}
 }

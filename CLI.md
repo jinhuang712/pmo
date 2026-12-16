@@ -229,7 +229,13 @@ Puts work in a checkpoint, at its place in the order of that work. The checkpoin
 | `--in <checkpoint>` | names the checkpoint. Without it, it is the one that delivers the item to stand next to, or with `--first` the one that delivers the first item |
 | `--before <id>` · `--after <id>` | puts the items next to that one, in the order in which they are given |
 | `--first` | puts them at the start |
-| `--changes` | prints, in place of the usual lines, for each item where it was and whether its place changed, so that a caller tells a move from a plan that changed nothing without reading the store again: `<id>  <was> -> <checkpoint>  changed|unchanged  <title>`, where `<was>` names the checkpoints that delivered it before, joined by commas, or `-` for none. Its place changed when one of its checkpoints or its place in the order of one changed. A plan that puts items where they stand already, by any of `--before`, `--after` and `--first`, changes no step, so it says unchanged and leaves the store as it was. With `--json` it is an array of `{"id","title","was","checkpoint","changed"}`. A preview with `--dry-run` prints what the run prints, so a caller knows a preview from the flag it gave. Without the flag the output is as it was |
+| `--changes` | shows the previous assignment and whether the placement changed. A preview with `--dry-run` prints the same report without writing |
+
+For each named item in the order given, `--changes` prints `<id>  <was> -> <checkpoint>  changed` or `unchanged`, followed by the title. `<was>` lists the previous checkpoints separated by commas, with `(via <ancestor>)` for inherited work and `-` for unassigned work. Giving an inherited task its own link changes the assignment even within the same checkpoint. Repeating a placement that already has the requested ordered steps leaves them unchanged.
+
+Existing positions outside the edit are kept where possible. Inserting after unordered work gives that preceding work steps. A tie or a gap with no available step can require moving a neighbour. Extra rows follow the named items in plan order and say `step changed in <checkpoints>`. These items keep all their delivery links.
+
+With `--changes --json` each row has `id`, `title`, `was` (an array), `checkpoint` (the target of the command) and `changed`. Only an inherited assignment adds `was_via`. Only extra rows add `also_changed: true` and `step_checkpoints`, an array naming every checkpoint whose step changed for that item. Without `--changes` only the named items are returned.
 
 Without a place, an item that is new in the checkpoint goes to the work that has no order yet, which comes last and stands in tree order. One that is there already keeps its place. `pmo unlink` takes an item out of a checkpoint.
 

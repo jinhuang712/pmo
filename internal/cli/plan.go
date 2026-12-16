@@ -31,7 +31,7 @@ func planWork(c *call) (*step, error) {
 	c.fs.StringVar(&wp.Before, "before", "", "put them before this item in the work of its checkpoint")
 	c.fs.StringVar(&wp.After, "after", "", "put them after this item in the work of its checkpoint")
 	c.fs.BoolVar(&wp.First, "first", false, "put them first in the work of the checkpoint")
-	changes := c.fs.Bool("changes", false, "say for each item the checkpoints it was in, the one it is in, and whether its place changed")
+	changes := c.fs.Bool("changes", false, "report prior checkpoints, including inherited ones, and every changed step")
 	pos, err := c.parse()
 	if err != nil {
 		return nil, err
@@ -49,8 +49,7 @@ func planWork(c *call) (*step, error) {
 	return stepOf(wp, showWork), nil
 }
 
-// showChanges prints, for each item that was planned, the checkpoints it was in, the one it is in, and whether its
-// place changed: <id>  <was> -> <checkpoint>  changed|unchanged  <title>, with - for no checkpoint before.
+// showChanges prints prior ownership and whether each named item or additional step changed.
 func showChanges(p engine.Planned) (string, any) {
 	var out strings.Builder
 	for _, mv := range p.Moves {
@@ -58,10 +57,18 @@ func showChanges(p engine.Planned) (string, any) {
 		if len(mv.Was) > 0 {
 			was = strings.Join(mv.Was, ",")
 		}
-		if mv.Changed {
+		if mv.WasVia != "" {
+			was += " (via " + mv.WasVia + ")"
+		}
+		to := mv.Checkpoint
+		switch {
+		case mv.AlsoChanged:
+			to = was
+			word = "step changed in " + strings.Join(mv.StepCheckpoints, ",")
+		case mv.Changed:
 			word = "changed"
 		}
-		out.WriteString(engine.Cols(mv.ID, was+" -> "+mv.Checkpoint, word, mv.Title) + "\n")
+		out.WriteString(engine.Cols(mv.ID, was+" -> "+to, word, mv.Title) + "\n")
 	}
 	return out.String(), p.Moves
 }

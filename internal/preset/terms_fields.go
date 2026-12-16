@@ -75,7 +75,7 @@ var itemFieldTerms = []Term{
 	{
 		Name: "priority", Group: "fields", Fact: Recorded, Source: "the field priority, P0 to P3",
 		Means:    "the order of precedence someone chose: P0 goes first",
-		Not:      "urgency, what a delay costs, and benefit, what the work brings; a priority has weighed them already",
+		Not:      "a record of the reasons for that choice. If priority already reflects urgency, counting both gives delay extra weight",
 		Commands: []string{"pmo set <id> priority=P1", "pmo list --priority P0"},
 		Stored:   "priority: P1",
 	},
@@ -103,8 +103,8 @@ var itemFieldTerms = []Term{
 	{
 		Name: "step", Group: "fields", Fact: Recorded, Source: "the value step of a delivers link",
 		Means:    "the place of an item in the work of the checkpoint that delivers it",
-		Not:      "rank, its place in the tree",
-		Commands: []string{"pmo plan <id> --in <checkpoint> --after <id>"},
+		Not:      "rank, its place in the tree. A child has no step through its parent. If deliveries disagree, read each link with show",
+		Commands: []string{"pmo list --from <checkpoint> --follow delivers --depth 1 --select step", "pmo plan <id> --in <checkpoint> --after <id>"},
 		Stored:   "link: delivers <id> step=k (version 2)\nstep: k (on the item, version 1)",
 	},
 	{
@@ -328,15 +328,40 @@ var derivedTerms = []Term{
 		Stored:   "nothing: a filter or --select of list asks for it, and JSON gives it under its name",
 	},
 	{
+		Name: "importance", Group: "judgement", Fact: Judgement, Source: "no field",
+		Means:    "how much the work contributes to a stated objective",
+		Not:      "a count of links. Follow the objective's evals to the work they check and read the evidence",
+		Commands: []string{"pmo list --from <objective> --follow children,checks --depth 2 --schedulable true --select evidence"},
+		Stored:   "nothing. A link identifies a connection but gives it no weight",
+	},
+	{
 		Name: "urgency", Group: "judgement", Fact: Judgement, Source: "no field",
-		Means:  "what waiting costs: what is lost for each day the work is not done",
-		Not:    "priority, the order someone chose; a P3 bug turns urgent when it holds up a release",
-		Stored: "nothing: a priority may record the choice it led to",
+		Means:    "what a delay would cost over a stated period",
+		Not:      "priority. A deadline can move after someone chose the order",
+		Commands: []string{"pmo list --from <id> --follow blocks --depth 1 --open --select open_blockers"},
+		Stored:   "nothing. Check what depends on the work and when it is needed",
+	},
+	{
+		Name: "cost", Group: "judgement", Fact: Judgement, Source: "no field",
+		Means:    "what an option consumes or gives up, including effort and displaced work",
+		Not:      "effort alone. A missing estimate is unknown even when the work looks small",
+		Commands: []string{"pmo list --from <checkpoint> --follow delivers --depth 1 --by effort"},
+		Stored:   "nothing. Effort records a size estimate when one exists",
 	},
 	{
 		Name: "benefit", Group: "judgement", Fact: Judgement, Source: "no field",
-		Means:  "what completing a piece of work brings",
-		Not:    "the value of an eval, what a check came to; the class of a feature, what it is worth to its users whenever it comes",
-		Stored: "nothing: a priority may record the choice it led to",
+		Means:  "the improvement expected from completing the work",
+		Not:    "the measured value of an eval or an item's class. A feature's role and an issue's type have different meanings",
+		Stored: "nothing. Look for the expected outcome in the description and its supporting evidence",
+	},
+	{
+		Name: "ranking", Group: "judgement", Fact: Judgement, Source: "no field",
+		Means: "an order proposed for a stated goal, scope and set of criteria",
+		Not:   "rank or step. Sorting preserves the plan. Ties keep their input order and missing estimates sort last in either direction",
+		Commands: []string{
+			"pmo list --from <checkpoint> --follow delivers --depth 1 --sort effort --select step,effort,open_blockers",
+			"pmo list --from <checkpoint> --follow delivers --depth 1 --sort priority --select step,effort,open_blockers",
+		},
+		Stored: "nothing. Explain which facts favor each option and leave the choice to the owner",
 	},
 }

@@ -69,6 +69,7 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 4. 用平常的话告诉 Agent 你要什么。比如：
    - “把潮汐表的计划记进 pmo，告诉我先做哪件。”
    - “离第一个版本还差什么？”
+   - “先修提醒发晚的问题，还是先支持更多港口？告诉我各自会耽误什么，先别改排期。”
    - “读取数据的部分做好了，测试也过了。在 pmo 里把它标成完成。”
 5. 让 Agent 打开面板。也可以自己运行 `pmo dashboard`，它会在 `project.pmo` 旁边写出 `pmo.html`，用浏览器打开这个文件即可。
 

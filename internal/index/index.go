@@ -80,7 +80,7 @@ type Row struct {
 	FileRoles map[string]string `json:"file_roles,omitempty"`
 	Parent    string            `json:"parent,omitempty"`
 	Rank      string            `json:"rank"`
-	// Step is the place of the item in the work of the checkpoint that delivers it, and empty when it has none.
+	// Step is the item's direct delivery position, empty when absent or when its deliveries disagree.
 	Step string `json:"step,omitempty"`
 	// Path is where the item is written as a doc, for a kind that has a path.
 	Path string `json:"path,omitempty"`

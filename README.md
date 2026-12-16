@@ -69,6 +69,7 @@ You talk, and the agent runs pmo.
 4. Tell the agent what you want, in plain words. For example:
    - "Put the plan for the tide table in pmo, and tell me what comes first."
    - "What is left before the first release?"
+   - "Should we fix late alerts or add more harbours first? Tell me what each choice would delay. Leave the schedule alone."
    - "The feed reader works and its tests pass. Mark it done in pmo."
 5. Ask the agent to open the dashboard. Or run `pmo dashboard`, which writes `pmo.html` next to `project.pmo`, and open that file in a browser.
 

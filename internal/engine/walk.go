@@ -53,6 +53,17 @@ func (w Walk) starts(x *index.Index) ([]string, error) {
 	return out, nil
 }
 
+// followsWork reports whether every step stays within the work of the
+// starting checkpoints, so their delivery positions apply to the rows.
+func (w Walk) followsWork(delivery string) bool {
+	for _, rel := range w.Follow {
+		if rel != delivery && rel != views.RelOwns {
+			return false
+		}
+	}
+	return w.on()
+}
+
 // walkList keeps the rows that the walk reaches, in the order it reaches them.
 func (e *Engine) walkList(x *index.Index, rows []index.Row, w Walk) ([]index.Row, error) {
 	if !w.on() {
@@ -70,9 +81,15 @@ func (e *Engine) walkList(x *index.Index, rows []index.Row, w Walk) ([]index.Row
 	for _, r := range rows {
 		kept[r.ID] = r
 	}
+	scoped := w.followsWork(e.p.DeliveryLink)
 	out := []index.Row{}
 	for _, id := range rs.Reach(starts, w.Follow, w.Depth) {
 		if r, ok := kept[id]; ok {
+			// When deliveries disagree the row has no single step. A walk
+			// from a checkpoint can still name its own placement.
+			if scoped && r.Step == "" {
+				r.Step = x.DeliveryStep(id, starts...)
+			}
 			out = append(out, r)
 		}
 	}
@@ -93,11 +110,14 @@ func (e *Engine) walkTree(x *index.Index, rows []index.Row, w Walk) ([]*TreeNode
 	for i, r := range rows {
 		ids[i], byID[r.ID] = r.ID, r
 	}
-	var node func(b *views.Branch) *TreeNode
-	node = func(b *views.Branch) *TreeNode {
+	var node func(b *views.Branch, parent string) *TreeNode
+	node = func(b *views.Branch, parent string) *TreeNode {
 		n := &TreeNode{Row: byID[b.ID], Via: b.Rel, Why: b.Why, Shared: b.Shared, Loop: b.Loop, Cut: b.Cut, Children: []*TreeNode{}}
+		if b.Rel == e.p.DeliveryLink || b.Rel == views.RelOwns {
+			n.Step = x.DeliveryStep(b.ID, parent)
+		}
 		for _, c := range b.Children {
-			n.Children = append(n.Children, node(c))
+			n.Children = append(n.Children, node(c, b.ID))
 		}
 		return n
 	}
@@ -106,7 +126,7 @@ func (e *Engine) walkTree(x *index.Index, rows []index.Row, w Walk) ([]*TreeNode
 	}
 	roots := []*TreeNode{}
 	for _, b := range rs.Forest(ids, starts, w.Follow, w.Depth) {
-		roots = append(roots, node(b))
+		roots = append(roots, node(b, ""))
 	}
 	return roots, nil
 }

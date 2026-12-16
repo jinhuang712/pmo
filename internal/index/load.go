@@ -104,6 +104,30 @@ func (x *Index) loadLinks() {
 		x.linksOut[l.Src] = append(x.linksOut[l.Src], i)
 		x.linksIn[l.Dst] = append(x.linksIn[l.Dst], i)
 	}
+	if x.version >= 2 {
+		for i := range x.rows {
+			x.rows[i].Step = x.DeliveryStep(x.rows[i].ID)
+		}
+	}
+}
+
+// DeliveryStep gives the common position on the direct deliveries of id
+// from the named checkpoints, or from all of them when none are named.
+// An unordered delivery counts too. A disagreement has no single position.
+func (x *Index) DeliveryStep(id string, from ...string) string {
+	var step string
+	found := false
+	for _, at := range x.linksIn[id] {
+		l := x.links[at]
+		if l.Type != x.p.DeliveryLink || (len(from) > 0 && !slices.Contains(from, l.Src)) {
+			continue
+		}
+		if found && l.Step != step {
+			return ""
+		}
+		step, found = l.Step, true
+	}
+	return step
 }
 
 func (x *Index) linkRow(it *store.Item, l store.Link) LinkRow {

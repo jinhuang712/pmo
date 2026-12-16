@@ -144,7 +144,7 @@ func runReleaseTrial(t *testing.T, guard, change, reason string) {
 	if !tagged {
 		p.git("tag", approvedTag) // simulate the direct workflow path
 	}
-	calls := filepath.Join(tmp, "publisher")
+	calls := filepath.Join(tmp, "build")
 	env = append(env, "CALLS="+calls, "GITHUB_REF_NAME="+approvedTag)
 	ci := runEnv(p.dir, env, "bash", "-ec", `scripts/release-preflight.sh check "$GITHUB_REF_NAME"
 echo called >>"$CALLS"`)
@@ -152,6 +152,10 @@ echo called >>"$CALLS"`)
 	data, _ := os.ReadFile(filepath.Clean(calls))
 	if (ci.code == 0) != want || (string(data) == "called\n") != want {
 		t.Fatalf("workflow: calls=%q %+v", data, ci)
+	}
+	t.Logf("revision=%s local exit=%d created tag=%t workflow preflight exit=%d reached build=%t reason=%q", head, local.code, tagged, ci.code, len(data) > 0, reason)
+	if want {
+		exercisePublication(t, p, head, change)
 	}
 	if change == "later duty" {
 		wantAll(t, ci.out, "added after acceptance: trial on 2 targets")
@@ -171,11 +175,13 @@ func TestTaggedWorkflowChecksBeforePublishing(t *testing.T) {
 	}
 	p := project{t: t, dir: root}
 	workflow := p.read(".github/workflows/release.yml")
-	check := strings.Index(workflow, `run: scripts/release-preflight.sh check "$GITHUB_REF_NAME"`)
-	build := strings.Index(workflow, "run: scripts/build-release.sh")
+	check := strings.Index(workflow, `scripts/release-preflight.sh check "$GITHUB_REF_NAME"`)
+	build := strings.Index(workflow, "scripts/build-release.sh")
+	inspect := strings.Index(workflow, "scripts/release-receipt.sh inspect")
 	publish := strings.Index(workflow, "gh release create")
-	if check < 0 || check >= build || build >= publish || strings.Contains(workflow, "continue-on-error") {
+	receipt := strings.Index(workflow, "scripts/release-receipt.sh confirm")
+	if check < 0 || check >= build || build >= inspect || inspect >= publish || publish >= receipt || strings.Contains(workflow, "continue-on-error") {
 		t.Fatal("tag workflow must require preflight before build and publication")
 	}
-	wantAll(t, workflow, "fetch-depth: 0", "vars.PMO_RELEASE_APPROVAL", "--verify-tag")
+	wantAll(t, workflow, "fetch-depth: 0", "vars.PMO_RELEASE_APPROVAL", "--verify-tag", "steps.review.outputs.commit", "steps.build.outputs.digest")
 }

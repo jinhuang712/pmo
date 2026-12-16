@@ -18,11 +18,30 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Check the reviewed candidate
+        id: review
         env:
           PMO_RELEASE_APPROVAL: ${{ vars.PMO_RELEASE_APPROVAL }}
-        run: scripts/release-preflight.sh check "$GITHUB_REF_NAME"
-      - run: scripts/build-release.sh "${GITHUB_REF_NAME#v}"
-      - name: Make the release
+        run: |
+          scripts/release-preflight.sh check "$GITHUB_REF_NAME"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Build the reviewed archives
+        id: build
+        env:
+          PMO_REVIEWED_COMMIT: ${{ steps.review.outputs.commit }}
+        run: |
+          scripts/build-release.sh "${GITHUB_REF_NAME#v}" "${PMO_REVIEWED_COMMIT:?}"
+          echo "digest=$(shasum -a 256 dist/checksums.txt | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - name: Reconcile or publish
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/pmo_*.tar.gz dist/checksums.txt --verify-tag --title "pmo ${GITHUB_REF_NAME#v}" --generate-notes
+          PMO_REVIEWED_COMMIT: ${{ steps.review.outputs.commit }}
+          PMO_BUILD_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          state=$(scripts/release-receipt.sh inspect)
+          if [[ "$state" == complete ]]; then exit 0; fi
+          [[ "$state" == absent ]] || exit 1
+          gh release create "$GITHUB_REF_NAME" dist/pmo_{darwin,linux}_{amd64,arm64}.tar.gz dist/checksums.txt \
+            --verify-tag --title "pmo ${GITHUB_REF_NAME#v}" --generate-notes ||
+            echo "::warning::Publisher did not confirm success. Checking the actual release."
+          scripts/release-receipt.sh confirm

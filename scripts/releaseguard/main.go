@@ -76,6 +76,9 @@ func (a assessment) writeReview(dir *os.Root) error {
 }
 
 func run(args []string) error {
+	if len(args) == 3 && args[0] == "inspect" {
+		return inspect(args[1], args[2])
+	}
 	if len(args) != 3 || !slices.Contains([]string{"rehearse", "check"}, args[0]) {
 		return errors.New("use scripts/release-preflight.sh to run the checks first")
 	}

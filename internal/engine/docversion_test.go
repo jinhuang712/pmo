@@ -24,6 +24,28 @@ func TestADocIsStampedAndUnstampedWithTheVersionThatWroteIt(t *testing.T) {
 	}
 }
 
+func TestUnstampDocPreservesContentBytes(t *testing.T) {
+	const marker = "<!-- pmo-doc: 99.0.0 -->"
+	for _, body := range []string{"First\nSecond\r\n", "First\r\nSecond\r", "Simple\n"} {
+		for _, ending := range []string{"\n", "\r\n"} {
+			input := []byte(body + ending + marker + ending)
+			if got, writer := unstampDoc(input); string(got) != body || writer != "99.0.0" {
+				t.Errorf("unstamped %q by %q, want %q by 99.0.0", got, writer, body)
+			}
+		}
+	}
+	for _, input := range []string{
+		"Notes\r\nExample: " + marker + "\r\n",
+		"Notes\r\n" + marker + "\r\nMore notes\r\n",
+		"Notes\r\n" + marker + "\r",
+		"Notes\r\n" + marker + " \r\n",
+	} {
+		if body, writer := unstampDoc([]byte(input)); string(body) != input || writer != "" {
+			t.Errorf("misread the marker in %q", input)
+		}
+	}
+}
+
 func TestOnlyALaterReleaseIsNewer(t *testing.T) {
 	for _, c := range []struct {
 		a, b string

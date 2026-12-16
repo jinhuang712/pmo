@@ -42,10 +42,12 @@ func unstampDoc(data []byte) ([]byte, string) {
 	if !open || !closed || v == "" {
 		return data, ""
 	}
-	return bytes.TrimSuffix(body, []byte("\n")), v
+	return body, v
 }
 
-// cutLastLine splits off the last line of a text that ends with a newline.
+// cutLastLine removes the final line and the separator added by stampDoc.
+// Git may convert both newlines to CRLF. With an LF stamp, any CR
+// before the separator belongs to the document.
 func cutLastLine(data []byte) ([]byte, string, bool) {
 	if !bytes.HasSuffix(data, []byte("\n")) {
 		return nil, "", false
@@ -54,7 +56,12 @@ func cutLastLine(data []byte) ([]byte, string, bool) {
 	if i < 0 {
 		return nil, "", false
 	}
-	return data[:i+1], string(data[i+1 : len(data)-1]), true
+	body := data[:i]
+	last, crlf := bytes.CutSuffix(data[i+1:len(data)-1], []byte("\r"))
+	if crlf {
+		body = bytes.TrimSuffix(body, []byte("\r"))
+	}
+	return body, string(last), true
 }
 
 // release reads the release number X.Y.Z at the start of a version. What follows it, such as the mark of a build

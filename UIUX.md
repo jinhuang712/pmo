@@ -75,7 +75,7 @@ As built:
 - Every open checkpoint shows its work without a press, and a reached one is one quiet line until it is opened.
 - A checkpoint is the solid square of [A checkpoint is a solid square with its number, and a milestone is a small square in brackets](DESIGNS.md#road-symbols) with its number, on a trunk that is one solid line.
 - What a checkpoint delivers hangs on the trunk, a row each: features first, then issues and bugs, then tasks, the open ones before the done. An issue, a bug and a task say what they are in a word, as [Name the kind when the layout and symbol leave it unclear](DESIGNS.md#kind-in-words) asks, which is what tells a problem from a feature now.
-- What stops the work or stands still keeps its block with an edge, as [An item that stands still has a block of its own](DESIGNS.md#side-states-apart) asks: what blocks the checkpoint, the evals, what is halted or on hold, and what is put away.
+- The current page puts borders around groups of blockers, checks and paused work. [An item that stands still has a block of its own](DESIGNS.md#side-states-apart) requires distinct groups. The owner asked to remove the borders during the next dashboard cleanup.
 - The head of a checkpoint says how many of its items are verified, before the marks of its phase.
 
 ![A long road as built: a module of a trial store](design/road-tree/2-built-long-road.jpg)
@@ -181,7 +181,7 @@ The work detail keeps the local note with the work. Its references name direct d
 
 - ✅ A release can show full progress and delivery with failed acceptance and unfinished work
 - ✅ Read a release assessment without opening a stack of links
-- ❔ Finish the desktop dashboard in one pass before the 0.2.0 candidate
+- ⏸️ Finish the desktop dashboard in one pass before the 0.2.0 candidate
 
 **Covered by** (1):
 

@@ -82,6 +82,8 @@ The owner said on 2026-12-08: let the layout, the UI and the logos do the explai
 
 Use familiar SVG marks, alignment, spacing and position to explain a group's meaning before adding words. This applies to headings and lists inside an opened item too. For example, omit “Unfinished checkpoints” when the numbered squares, their state and the grouping already communicate both facts. Keep the item names, accessible names and the legend. If a distinction is still unclear, use the shortest useful label. See [Name the kind when the layout and symbol leave it unclear](#kind-in-words).
 
+Group content with whitespace, alignment and indentation. Avoid drawing boxes or divider lines to separate areas of the dashboard. Keep lines that convey a relationship, such as a dependency, and visible keyboard focus.
+
 **Shaped by** (1):
 
 - Finish backend work before the final 0.2.0 dashboard pass

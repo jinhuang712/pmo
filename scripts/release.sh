@@ -2,16 +2,15 @@
 # Makes the release commit of pmo and its tag, here, and runs every check on the tag before anything is pushed.
 #
 #   scripts/release.sh <version>             such as 0.1.12, without a v
-#   scripts/release.sh --dry-run <version>   the same in a scratch clone, which leaves this repository as it is
+#   scripts/release.sh --dry-run <version>   rehearse in a scratch clone without recording any passes
 #
-# It sets the version, links the gate of the seven checks as met, marks the release verified, commits "Release v<x>"
-# and tags it. Then it clones the repository at that tag and runs the seven checks and the race run there, from a
+# Both paths set the version and create a local tag. Only the live path writes acceptance records.
+# The script clones the repository at that tag and runs the seven checks and the race run there, from a
 # cleared test cache. A build that stands on a tag behaves otherwise than one between tags (Go records the tag), and
 # CI checks out the tag, so the checks run where CI runs them, before the tag is public. When a check fails, the tag
 # and the commit are taken back, and the repository is as it was. It never pushes: it prints the commands that do.
 #
-# The release must be in the store, as v<x> with dots as dashes, and the review of the docs must already be linked
-# to it as met, since a person or an agent does that review and no script can.
+# A rehearsal reports open conditions after the build. A live release requires a prior review of the docs.
 set -euo pipefail
 
 dry=false
@@ -45,9 +44,13 @@ cd "$root"
 ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null || fail "the tag $tag exists already"
 go build -o bin/pmo ./cmd/pmo
 pmo=bin/pmo
-$pmo show "$item" >/dev/null 2>&1 || fail "no release $item in the store: add it with pmo add release $tag --id $item"
-$pmo show "$item" 2>/dev/null | grep -q "must-pass  stage-readme-doc-alignment .* result=met" ||
-	fail "the review of the docs is not linked to $item as met: review them, then pmo link $item must-pass stage-readme-doc-alignment result=met"
+# A prefix, former ID or title that show resolves is not the release for this tag.
+$pmo list release --titles 2>/dev/null | cut -d ' ' -f 1 | grep -Fx -- "$item" >/dev/null ||
+	fail "no release $item in the store: add it with pmo add release $tag --id $item"
+if ! $dry; then
+	$pmo show "$item" --select links --whole 2>/dev/null | grep "must-pass  stage-readme-doc-alignment .* result=met" >/dev/null ||
+		fail "the review of the docs is not linked to $item as met: review them, then pmo link $item must-pass stage-readme-doc-alignment result=met"
+fi
 
 before=$(git rev-parse HEAD)
 undo() {
@@ -60,9 +63,11 @@ sed -i.bak "s/\"version\": \"[0-9.]*\"/\"version\": \"$version\"/" .claude-plugi
 sed -i.bak "s/^var Version = \".*\"/var Version = \"$version\"/" internal/cli/cli.go
 rm -f .claude-plugin/plugin.json.bak .antigravity-plugin/plugin.json.bak internal/cli/cli.go.bak
 go build -o bin/pmo ./cmd/pmo
-$pmo -q link "$item" must-pass repo-seven-checks result=met >/dev/null
-$pmo -q set "$item" status=verified \
-	proof="git tag $tag; the seven checks and go test -race -shuffle=on passed in a clone standing on the tag, $(date +%F)" >/dev/null
+if ! $dry; then
+	$pmo -q link "$item" must-pass repo-seven-checks result=met >/dev/null
+	$pmo -q set "$item" status=verified \
+		proof="git tag $tag; the seven checks and go test -race -shuffle=on passed in a clone standing on the tag, $(date +%F)" >/dev/null
+fi
 $pmo render >/dev/null
 git add -A .claude-plugin/plugin.json .antigravity-plugin/plugin.json internal/cli/cli.go project.pmo
 git add -u -- '*.md'
@@ -81,7 +86,15 @@ fi
 rm -rf "$clone"
 
 if $dry; then
-	echo "release: dry run passed; the clone in $root holds the release commit and tag, and this repository is unchanged"
+	echo "release: rehearsal checks passed for $tag in $root"
+	if $pmo check "$item" --delivery; then
+		echo "release: no outstanding delivery conditions reported"
+	else
+		code=$?
+		[ "$code" = 4 ] || fail "could not assess $item (exit $code)"
+		echo "release: delivery conditions remain open for $tag"
+	fi
+	echo "release: rehearsal only. No approval or verification recorded. Nothing published."
 	exit 0
 fi
 rm -rf "$scratch"

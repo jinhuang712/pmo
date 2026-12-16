@@ -23,7 +23,7 @@ func bareMachine(t *testing.T) string {
 
 func TestSkillsAreWrittenBelowTheHomeFolderThatHomeNames(t *testing.T) {
 	home := bareMachine(t)
-	if got, err := SkillHome(); err != nil || got != home {
+	if got, err := SkillHome(); err != nil || got != filepath.Clean(home) {
 		t.Fatalf("SkillHome = %q, %v", got, err)
 	}
 	if err := os.Mkdir(filepath.Join(home, ".codex"), 0o750); err != nil {

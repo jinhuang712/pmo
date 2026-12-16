@@ -137,6 +137,12 @@ func (r *road) addWait(from, to, why string) {
 	}
 }
 
+// directWaits keeps a prerequisite once even when both its place and a
+// recorded link name it. Shipments are checked separately.
+func (r *road) directWaits(id string) []string {
+	return r.waitsFor(id, WaitRecorded, WaitPlace)
+}
+
 // waitsFor lists what a stop waits for for any of the reasons.
 func (r *road) waitsFor(id string, reasons ...string) []string {
 	return slices.DeleteFunc(slices.Clone(r.wait[id]), func(to string) bool {

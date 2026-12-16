@@ -125,7 +125,7 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset, r *Refs, f *Fe
 	sc.writeEvidence(out)
 	out.WriteString(sc.InModules.roadText(r))
 	if m := sc.Milestone; m != nil {
-		fmt.Fprintf(out, "  milestone: %s %s%s — %d open checkpoints before it\n", m.Mark, m.Title, r.Bracket(m.ID), m.Left)
+		fmt.Fprintf(out, "  milestone: %s %s%s — %s before it\n", m.Mark, m.Title, r.Bracket(m.ID), plural(m.Left, "open checkpoint", "open checkpoints"))
 	}
 	sc.writeIncoming(out, r, f)
 	for _, r := range sc.Rules {

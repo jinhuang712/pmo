@@ -333,17 +333,20 @@ func (s *summarizer) isActiveCheckpoint(cp index.Row) bool {
 	})
 }
 
-// milestone finds the next milestone that is not cleared, and counts the open checkpoints before it.
+// Choose the milestone in this scope, then count its direct checkpoint
+// prerequisites across the whole project, including waits by place.
 func (s *summarizer) milestone(rows []index.Row) *MilestoneState {
-	left := 0
 	for _, r := range rows {
-		switch {
-		case s.p.IsClosed(r.Status):
-		case r.Kind == s.p.CheckpointKind():
-			left++
-		case r.Kind == s.p.GateKind():
-			return &MilestoneState{ID: r.ID, Mark: s.p.Mark(r.Status), Title: r.Title, Left: left}
+		if r.Kind != s.p.GateKind() || s.p.IsClosed(r.Status) {
+			continue
 		}
+		m := &MilestoneState{ID: r.ID, Mark: s.p.Mark(r.Status), Title: r.Title}
+		for _, id := range s.road.directWaits(r.ID) {
+			if cp := s.byID[id]; cp.Kind == s.p.CheckpointKind() && !s.p.IsClosed(cp.Status) {
+				m.Left++
+			}
+		}
+		return m
 	}
 	return nil
 }

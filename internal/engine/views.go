@@ -109,7 +109,7 @@ func (e *Engine) requireModule(x *index.Index, id string) error {
 		return fail("item %s vanished", id)
 	}
 	if k, _ := e.p.Kind(r.Kind); k.Role != preset.RoleModule {
-		return fail("--in: %s is a %s, and summary shows a module", id, r.Kind)
+		return fail("--in: %s is %s %s, and summary shows a module", id, preset.Article(r.Kind), r.Kind)
 	}
 	return nil
 }

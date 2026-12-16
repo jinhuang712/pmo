@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -46,7 +47,7 @@ func TestThePhaseOfACheckpointFollowsItsWork(t *testing.T) {
 	p := roadProject(t)
 	phase := func(want string) {
 		t.Helper()
-		wantLines(t, p.pmoOK("summary"), "  checkpoint: 💭 2 Second step [second-step] — "+want+" delivered items verified", "  milestone: 💭 MVP [mvp] — 1 open checkpoints before it")
+		wantLines(t, p.pmoOK("summary"), "  checkpoint: 💭 2 Second step [second-step] — "+want+" delivered items verified", "  milestone: 💭 MVP [mvp] — 1 open checkpoint before it")
 	}
 	phase("implementation, 1 of 3") // the dropped feature is not owed
 	p.pmoOK("set", "keep-the-context", "status=on-hold")
@@ -61,6 +62,54 @@ func TestThePhaseOfACheckpointFollowsItsWork(t *testing.T) {
 	phase("testing, 3 of 3")
 	p.pmoOK("link", "release-0-1-0", "ships", "second-step")
 	phase("delivered, 3 of 3")
+}
+
+func TestSummaryCountsDirectMilestoneCheckpointsAcrossModules(t *testing.T) {
+	t.Parallel()
+	p := placeProject(t)
+	p.pmoInOK(`
+add checkpoint Draft --in blue --id draft --status on-hold
+add checkpoint Other --in blue --id other
+add milestone Ready --id ready
+link ready waits-for gate
+link ready waits-for draft
+link gate waits-for review
+link gate waits-for draft
+`, "batch")
+	// Ready waits for Gate, but the two checkpoints before Gate are not direct waits of Ready.
+	wantLines(t, p.pmoOK("summary", "--no-ids"), "  milestone: 💭 Ready — 1 open checkpoint before it")
+	// Review is both before Gate and explicitly linked to it. Count it once.
+	wantLines(t, p.pmoOK("summary", "--in", "red"), "  milestone: 💭 Gate [gate] — 3 open checkpoints before it")
+	checkLeft := func(want int) {
+		t.Helper()
+		var got struct {
+			Scopes []struct {
+				Milestone struct{ Left int }
+			}
+		}
+		out := p.pmoOK("summary", "--in", "red", "--json")
+		if err := json.Unmarshal([]byte(out), &got); err != nil || len(got.Scopes) != 1 || got.Scopes[0].Milestone.Left != want {
+			t.Fatalf("want %d remaining, got %s (%v)", want, out, err)
+		}
+	}
+	checkLeft(3)
+	p.pmoOK("set", "draft", "status=verified", "proof=checked")
+	checkLeft(2)
+	p.pmoOK("set", "draft", "status=agreed")
+	checkLeft(3)
+	p.pmoOK("set", "draft", "status=archived")
+	checkLeft(2)
+	wantLines(t, p.pmoOK("summary", "--no-ids"), "  milestone: 💭 Ready — 0 open checkpoints before it")
+}
+
+func TestKindsInCheckAndRoadErrors(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK("add eval Speed\nadd decision Choice\nadd issue Change\n", "batch")
+	wantAll(t, p.pmo("check", "speed").err, "speed is an eval")
+	wantAll(t, p.pmo("check", "choice").err, "choice is a decision")
+	wantAll(t, p.pmo("summary", "--in", "change").err, "change is an issue")
+	wantAll(t, p.pmo("plan", "change", "--in", "speed").err, "speed is an eval")
 }
 
 func TestDecisionsDesignsAndScreens(t *testing.T) {

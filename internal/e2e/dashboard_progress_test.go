@@ -121,6 +121,32 @@ link edition watches signal
 	wantAll(t, dashboardFacts(t, p, "edition"), "必过检查 1 of 1", "未完成的检查点 1 Export")
 }
 
+func TestMilestoneWithFailedRequirements(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "milestone layout is independent of store encoding")
+	p := newProject(t)
+	p.pmoOK("upgrade")
+	p.pmoInOK(`
+add checkpoint "Check the complete export including every row, each file name and all drawn examples for every available language" --id export --status verified --proof Reviewed
+add milestone Approval --id signoff --status agreed
+add milestone Followup --id watch --status agreed
+link watch waits-for signoff
+add release "Earlier edition" --id earlier
+link watch waits-for earlier
+add eval Clarity --id clarity --result missed --value unclear --proof Trial
+add eval Size --id size --result missed --value large --proof Measurement
+add eval Speed --id speed
+add taskset Inspect --id inspect
+link signoff must-pass clarity
+link signoff must-pass inspect result=missed
+link signoff must-pass speed
+link signoff watches size
+link watch watches size
+link watch must-pass inspect result=met
+`, "batch")
+	checkProjectPage(t, p, "milestone")
+}
+
 func TestReleaseAssessmentNavigation(t *testing.T) {
 	t.Parallel()
 	skipIfPacked(t, "reading position is independent of store encoding")
@@ -141,7 +167,7 @@ link edition must-pass offline
 		fmt.Fprintf(&plan, "add checkpoint \"Prepare reports for period %d with a long title that needs room to wrap\" --id cp-%d --status agreed\n", i, i)
 		fmt.Fprintf(&plan, "link edition ships cp-%d\n", i)
 	}
-	plan.WriteString("link format blocks cp-24\nlink language blocks cp-24\n")
+	plan.WriteString("link format blocks cp-24\nlink language blocks cp-24\nlink cp-1 blocks cp-24\n")
 	p.pmoInOK(plan.String(), "batch")
 	checkProjectPage(t, p, "assessment")
 }

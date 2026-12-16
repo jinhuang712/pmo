@@ -12,9 +12,9 @@
 
   function stateOf(e) { return e.result || (e.value ? "recorded" : "not measured"); }
   function evalMark(e) { const st = stateOf(e), s = STATES[st]; return icon(s.mark, { title: tk("eval", st, st), cls: s.cls }); }
-  function tasksetGateMark(res) {
+  function tasksetGateMark(res, title) {
     const st = res || "not measured", s = STATES[st] || STATES["not measured"];
-    return icon(s.mark, { title: tk("eval", st, st), cls: s.cls });
+    return icon(s.mark, { title: title || tk("eval", st, st), cls: s.cls });
   }
   function count(evals, state) { return evals.filter((e) => stateOf(e) === state).length; }
   // What needs a look comes first: the missed ones, and then those that nobody has measured.

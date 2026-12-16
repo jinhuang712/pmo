@@ -28,6 +28,7 @@
 .stop:last-child::before {
   display: none;
 }
+.stop > .row { padding-block: 4px; }
 .stop-node {
   position: absolute;
   left: 0;
@@ -273,17 +274,18 @@
 .twig {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   min-height: 32px;
-  padding: 0 8px 0 22px;
+  padding: 5px 8px 5px 22px;
+  line-height: 24px;
   border-radius: 0 6px 6px 0;
 }
 .twig::before {
   content: "";
   position: absolute;
   left: 0;
-  top: 50%;
+  top: 17px;
   width: 14px;
   border-top: 1.5px solid var(--rail);
 }
@@ -291,6 +293,7 @@
 .twig[aria-current] {
   background: var(--wash);
 }
+.twig > .icon { margin: 4px; }
 .twig-node {
   flex: none;
   display: grid;
@@ -309,6 +312,12 @@
   background: var(--wash);
   border: 1.5px solid var(--ink);
   color: var(--ink);
+}
+.means .twig-node {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  font-size: 10px;
 }
 .stop-node .twig-node {
   width: 28px;

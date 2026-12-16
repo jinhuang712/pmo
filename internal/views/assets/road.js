@@ -12,6 +12,7 @@
 
   /* ---- shared predicates & counts ---- */
   function isCheckpoint(it) { return it.kind === "checkpoint"; }
+  function hasRoadMark(it) { return isCheckpoint(it) || (it.kind === "milestone" && !isAway(it)); }
   function isGate(it) { return it.kind === "milestone" || it.kind === "release"; }
   // The engine adds only road stops not already named by a wait link.
   function linked(it) { return out(it, "waits-for").concat((it.by_shipment || []).map((id) => byId[id]).filter(Boolean)); }
@@ -142,7 +143,8 @@
   function gateMark(m, cls) {
     if (isAway(m)) { return statusIcon(m.status); }
     const done = isClosed(m.status);
-    return icon("gate", { title: done ? t("gate.cleared", "cleared") : t("gate.not_cleared", "not cleared yet"), cls: (done ? "st-verified" : "is-quiet") + (cls || "") });
+    const status = done ? t("gate.cleared", "cleared") : t("gate.not_cleared", "not cleared yet");
+    return icon("gate", { title: PMO.kindName(m) + " " + status, cls: (done ? "st-verified" : "is-quiet") + (cls || "") });
   }
   function roadmapSaid(road, cps, here) {
     const reached = cps.filter((c) => isClosed(c.status)).length, gates = road.filter((it) => it.kind === "milestone");
@@ -153,10 +155,6 @@
     const where = tp("road.where", fs.length, "The {ordinal} is in {phase}, with {done} of its {n} item verified", "The {ordinal} is in {phase}, with {done} of its {n} items verified", { ordinal, phase: tk("phase", here.phase, here.phase), done });
     const blocked = bl ? tp("road.blocked", bl, ", and {n} open item blocks it", ", and {n} open items block it") : "";
     return t("road.summary", "{reached} of {total} checkpoints are reached. {where}{blocked}.", { reached, total: cps.length, where, blocked });
-  }
-  function node(cp, here) {
-    const look = [isClosed(cp.status) && " is-past", cp === here && " is-aim"].find(Boolean) || "";
-    return h("span", { class: "stop-node" }, h("span", { class: "twig-node" + look, text: cp.number }));
   }
   function count(cp) {
     const { fs, done } = progress(cp);
@@ -190,7 +188,7 @@
     const box = h(
       "section",
       { class: stopClass(cp, here) },
-      node(cp, here),
+      h("span", { class: "stop-node" }, cpSquare(cp)),
       parent(cp, {
         kind: true,
         note: cp.summary,
@@ -205,11 +203,9 @@
   }
   function awaited(m) { const all = waits(m).toSorted((a, b) => a.pos - b.pos); return { all, done: all.filter((x) => x.done).length }; }
   function twig(it) {
-    const cp = isCheckpoint(it), past = isClosed(it.status), aim = cp && !past && PMO.current(roadOf(it.module)) === it;
-    const look = [past && " is-past", aim && " is-aim"].find(Boolean) || "";
-    return h("a", { class: "twig" + (past ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
-      cp ? h("span", { class: "twig-node" + look, text: it.number }) : markOf(it),
-      h("span", { class: "row-title" }, PMO.kindWord(it), PMO.ticks(it.title)),
+    return h("a", { class: "twig" + (isClosed(it.status) ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
+      isCheckpoint(it) ? cpSquare(it) : markOf(it),
+      h("span", { class: "row-title" }, hasRoadMark(it) ? null : PMO.kindWord(it), PMO.ticks(it.title)),
     );
   }
   function branchName(module, items) {
@@ -217,17 +213,19 @@
     return h("a", { class: "branch-name", href: moduleHref(module) }, ring(done, items.length, SMALL, t("road.of_reached", "{done} of {total} reached", { done, total: items.length })), levelTitle(module), h("span", { class: "ties-count", text: fraction(done, items.length) }));
   }
   function branches(all, shut) {
+    if (shut && !MODULES.length) { return null; }
     const parts = Array.from(new Set(all.map((x) => x.module))).map((m) => ({ m, items: all.filter((x) => x.module === m) }));
     if (shut) { return h("div", { class: "branch-row" }, parts.map((p) => branchName(p.m, p.items))); }
-    return parts.map((p) => h("div", { class: "branch" }, branchName(p.m, p.items), h("div", { class: "twigs" }, p.items.map(twig))));
+    return parts.map((p) => h("div", { class: "branch" }, MODULES.length ? branchName(p.m, p.items) : null, h("div", { class: "twigs" }, openFirst(p.items).map(twig))));
   }
-  function gate(m, next) {
+  function gate(m, next, external) {
     const { all, done } = awaited(m), cls = "row" + (isClosed(m.status) ? " is-done" : ""), mark = h("span", { class: "stop-node" }, gateMark(m, " gate-mark"));
-    const name = [h("span", { class: "row-title gate-name" }, PMO.ticks(m.title)), h("span", { class: "gate-bar" }, PMO.ticks(m.summary))];
+    const name = [PMO.missedMark(m), h("span", { class: "row-title gate-name" }, PMO.ticks(m.title)), h("span", { class: "gate-bar" }, PMO.ticks(m.summary))];
     if (!all.length) {
       return h("section", { class: "stop" + (isClosed(m.status) ? " is-reached" : "") }, mark, h("a", { class: cls, href: hashFor({ id: m.id }), "data-id": m.id }, name, h("span", { class: "gate-line" })));
     }
-    const shut = m !== next && !all.concat([m]).some((it) => it.id === state.id);
+    const showOpen = done < all.length && (m === next || m.id === state.id);
+    const shut = !showOpen && !all.includes(external);
     return h("section", { class: "stop" + (isClosed(m.status) ? " is-reached" : "") }, mark,
       h("div", { class: cls + " is-parent" }, h("a", { class: "gate-open", href: hashFor({ id: m.id }), "data-id": m.id }, name),
         h("span", { class: "gate-count", text: fraction(done, all.length) }), h("span", { class: "gate-line" }), PMO.arrow(m.id, shut)),
@@ -235,7 +233,9 @@
   }
   function drawRoad(root, road, between) {
     const cps = road.filter(isCheckpoint), here = PMO.current(road), next = road.find((it) => it.kind === "milestone" && isOpen(it));
-    const draw = (it) => place(it.kind === "milestone" ? gate(it, next) : stop(it, here), { mark: markOf(it), name: PMO.ticks(it.title), done: !isOpen(it) });
+    // Only reveal a prerequisite in a branch when it has no row of its own here.
+    const selected = byId[state.id], external = road.includes(selected) ? null : selected;
+    const draw = (it) => place(it.kind === "milestone" ? gate(it, next, external) : stop(it, here), { mark: markOf(it), name: PMO.ticks(it.title), done: !isOpen(it) });
     PMO.line(root, roadmapSaid(road, cps, here), { road, here });
     root.appendChild(h("div", { class: "road" }, road.filter(isOpen).map(draw)));
     add(root, between);
@@ -247,7 +247,9 @@
     if (!currentByModule.has(cp.module)) { currentByModule.set(cp.module, PMO.current(roadOf(cp.module))); }
     const aim = isOpen(cp) && currentByModule.get(cp.module) === cp;
     const look = (isClosed(cp.status) && " is-past") || (aim && " is-aim") || "";
-    return h("span", { class: "twig-node" + look, text: cp.number });
+    const kind = PMO.kindName(cp);
+    return h("span", { class: "twig-node" + look, "data-sym": "checkpoint", "data-word": kind,
+      role: "img", "aria-label": kind + " " + cp.number, text: cp.number });
   }
   function cpRight(cp) {
     const { fs, done } = progress(cp);
@@ -271,7 +273,7 @@
           "a",
           { class: "cp-line", href: hashFor({ id: cp.id }), "data-id": cp.id },
           cpSquare(cp),
-          h("span", { class: "cp-title" }, PMO.kindWord(cp), PMO.ticks(cp.title)),
+          h("span", { class: "cp-title" }, PMO.ticks(cp.title)),
         ),
         withModule && isOpen(cp) ? h("span", { class: "cp-start" }, PMO.startState(cp)) : null,
         waitChips(cp),
@@ -337,7 +339,7 @@
     const done = cps.filter((c) => c.done).length, shut = g !== first && g.id !== state.id && !cps.some((cp) => cp.id === state.id);
     const folded = PMO.isFolded(g.id, shut), arrow = PMO.arrow(g.id, shut);
     const head = h("header", { class: "wave-head" },
-      h("a", { class: "wave-title-btn", href: hashFor({ id: g.id }), "data-id": g.id }, markOf(g), h("span", { class: "wave-title" }, PMO.ticks(g.title))),
+      h("a", { class: "wave-title-btn", href: hashFor({ id: g.id }), "data-id": g.id }, markOf(g), PMO.missedMark(g), h("span", { class: "wave-title" }, PMO.ticks(g.title))),
       h("span", { class: "wave-summary" }, PMO.ticks(g.summary)),
       waveProgress(g, done, cps.length, arrow));
     const sec = h("section", { class: "wave-sec" }, head, folded ? foldedWave(cps) : waveLanes(cps, false));
@@ -432,6 +434,6 @@
     return roadOf(state.module).some(isCheckpoint) ? t("contents.checkpoints", "Checkpoints") : t("contents.milestones", "Milestones");
   }
 
-  Object.assign(PMO, { progress, share, blockers, markOf, leadOf, before, awaited, moduleRows, projectGates, expandGateCps, wavePhase, isProjectGate, isGate, isProjectRoad, phasePips, cpSquare, moduleHref });
+  Object.assign(PMO, { progress, share, blockers, markOf, leadOf, before, awaited, moduleRows, projectGates, expandGateCps, wavePhase, isProjectGate, isGate, isProjectRoad, hasRoadMark, phasePips, cpSquare, moduleHref });
   PMO.panels.roadmap = { render: roadmap, contents: roadContents };
 })();

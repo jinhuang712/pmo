@@ -79,11 +79,11 @@
   overflow-wrap: anywhere;
 }
 .delivery-group h2 {
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 24px;
-  letter-spacing: -.01em;
-  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 22px;
+  color: var(--ink-2);
+  margin-bottom: 6px;
 }
 .delivery-group ul { margin: 0; padding: 0; list-style: none; }
 .delivery-link {

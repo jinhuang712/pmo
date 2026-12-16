@@ -310,7 +310,8 @@
     if (it.kind === "story") {
       PMO.add(root, storyStrip(it));
     }
-    if (it.delivery) { PMO.add(root, [facts(it, [progressFacts]), PMO.releaseAssessment(it)]); }
+    if (it.delivery) { PMO.add(root, facts(it, [progressFacts])); }
+    if (PMO.isGate(it)) { PMO.add(root, PMO.assessment(it)); }
     PMO.add(root, gateNavigation(it));
     PMO.add(root, PMO.waitGraph(it));
     PMO.add(root, it.delivery ? facts(it, [waveFacts, sortFacts, originFacts]) : facts(it));

@@ -149,6 +149,7 @@ var defaultChromeCatalog = []i18nEntry{
 	{"foot.keys", "j and k move, / searches, 1 to 9 switch the panel, t changes the theme"},
 	{"foot.written", "Written from project.pmo on {date}"},
 	{"gate.cleared", "cleared"},
+	{"gate.failed_check", "Failed required check"},
 	{"gate.not_cleared", "not cleared yet"},
 	{"goal.accepted_obs", "accepted: {obs}"},
 	{"goal.evidence_unavailable", "acceptance evidence unavailable"},

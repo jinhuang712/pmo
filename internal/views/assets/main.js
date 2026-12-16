@@ -82,8 +82,11 @@
       h("span", { text: t("foot.keys", "j and k move, / searches, 1 to 9 switch the panel, t changes the theme") }));
   }
   // Where the list stands before it is drawn again: how far it is scrolled, and the height of the row that the reader opens or closes.
-  // The line of the roadmap names a checkpoint too, so the last row with the ID is the one in the list.
-  function rowOf(id) { return Array.from(mid.querySelectorAll("[data-id]")).findLast((a) => a.dataset.id === id); }
+  // A later milestone can repeat the selected stop among its prerequisites.
+  function rowOf(id) {
+    const rows = Array.from(mid.querySelectorAll("[data-id]")).filter((a) => a.dataset.id === id);
+    return rows.findLast((a) => !a.classList.contains("twig")) || rows.at(-1);
+  }
   function whereNow() {
     const edge = mid.getBoundingClientRect().top + HEAD, inSight = (a) => a && a.getBoundingClientRect().top >= edge && a.getBoundingClientRect().top < innerHeight;
     const row = rowOf(state.id) || mid.querySelector("[aria-current=true][data-id]") || [rowOf(held)].concat(Array.from(mid.querySelectorAll("[data-id]"))).find(inSight);

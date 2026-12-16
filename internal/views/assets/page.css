@@ -13,6 +13,14 @@ code, kbd { font: 12.5px/18px var(--mono); }
 code { background: var(--wash); padding: 1px 5px; border-radius: 4px; }
 pre code { background: none; padding: 0; }
 .kind { color: var(--ink-3); font-weight: 400; }
+.visually-hidden, .stop > .is-parent .row-title > .kind {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .row-note code { background: none; padding: 0; }
 
 /* ---- a symbol: a line drawing on a 16 by 16 grid, in the colour of the text around it ---- */
@@ -246,7 +254,7 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .row-note { flex: 1 1 0; min-width: 0; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-meta { flex: none; display: flex; align-items: center; gap: 14px; margin-left: auto; color: var(--ink-3); font-size: 13px; white-space: nowrap; }
 /* A title is never cut. A summary stands under its title, whole, and the symbols of the row stay level with the first line of the title. */
-:is(.row, .row-text) > .row-title { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+:is(.row, .row-text, .twig, .gate-open) > .row-title { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 .row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; padding-block: 7px; }
 .row-text > .row-title { line-height: 22px; }
 .row-text > .row-note { flex: none; white-space: normal; overflow: visible; overflow-wrap: anywhere; font-size: 13px; line-height: 19px; }

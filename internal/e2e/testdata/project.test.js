@@ -67,11 +67,8 @@ function checkWaves() {
     "model-wire core known interface after eval-run",
     "module lanes show open checkpoints first",
   );
-  eq(
-    textOf('.cp-line[data-id="core"] .cp-title .kind'),
-    "checkpoint: ",
-    "project roadmap checkpoints show kind prefix",
-  );
+  eq(textOf('.cp-line[data-id="core"] .cp-title'), "Core", "number replaces the kind prefix");
+  eq(find('.cp-line[data-id="core"] .twig-node').getAttribute("aria-label"), "checkpoint 2", "named square");
   check(!find(".cp-right", rowFor("known")), "verified checkpoint has no ratio or phase");
   eq(textOf(".ratio-num", rowFor("core")), "0/1", "delivered-work ratio");
   check(find(".wave-folded-row", wave("next-wave")) && find(".wave-folded-row", wave("done-wave")), "later waves start folded");
@@ -232,6 +229,9 @@ async function checkAssessment() {
   await visit("id=edition&theme=dark");
   const panel = find("#side"), direct = ".delivery-assessment > .delivery-group";
   eq(textOf(direct + " h2"), "Unfinished checkpoints | Unfinished milestone | Pending checklist | Pending evaluation", "one heading per kind");
+  const visible = list(direct + " h2").filter((el) => el.offsetHeight > 1);
+  eq(visible.map((el) => el.textContent).join(" | "), "Pending checklist | Pending evaluation", "only ambiguous marks need visible labels");
+  check(find('#legend [data-means="checkpoint"]') && find('#legend [data-means="gate"]'), "road marks in the legend");
   const rows = list(direct + " a");
   eq(rows.length, 27, "all direct conditions");
   eq(rows[23].dataset.peek, "cp-24", "tree order despite link sorting");
@@ -245,6 +245,8 @@ async function checkAssessment() {
   const more = find(".delivery-more");
   more.querySelector("summary").click();
   eq(list('.delivery-source h3 [data-peek="cp-24"]').length, 1, "shared heading");
+  const blocked = find('.delivery-source li [data-peek="cp-1"]').closest(".delivery-group").querySelector("h4");
+  check(blocked.offsetHeight > 1 && blocked.textContent === "Blocked by checkpoint", "blocking is not ordinary open work");
   const target = '.delivery-source [data-peek="language"]';
   find(target).scrollIntoView({ block: "center" });
   const top = panel.scrollTop;
@@ -259,6 +261,25 @@ async function checkAssessment() {
   check(find(".delivery-more").open, "related work stays open");
   eq(document.activeElement, find(target), "focus on return");
   eq(panel.scrollTop, top, "reading position on return");
+}
+async function checkMilestone() {
+  const stop = () => find('.gate-open[data-id="signoff"]').closest(".stop");
+  eq(textOf(".gate-count", stop()), "1/1", "all prerequisites verified");
+  check(!find(".twig", stop()) && find(".gate-open .st-halted", stop()), "missed check stays visible with completed work folded");
+  eq(textOf(".gate-open .st-halted title", stop()), "Failed required check", "mark describes the check");
+  check(!find('.gate-open[data-id="watch"] .st-halted'), "a watched failure is not required");
+  await click('.gate-open[data-id="signoff"]');
+  check(!find(".twig"), "opening the milestone must not unfold its completed or downstream branches");
+  find(".fold", stop()).click();
+  const name = find(".twig .row-title", stop());
+  check(name.scrollWidth <= name.clientWidth + 1 && !find(".kind", name), "long prerequisite wraps without a prefix");
+  check(find(".twig-node", stop()).getAttribute("aria-label") === "checkpoint 1", "checkpoint name retained");
+  eq(textOf("#side .delivery-group h2"), "Failed evaluation | Failed checklist", "distinct failure reasons");
+  eq(list("#side .delivery-link").map((el) => el.dataset.peek).join(" "), "clarity inspect", "only missed requirements");
+  await click('#side .delivery-link[data-peek="clarity"]');
+  eq(PMO.state.id, "clarity", "failed check opens");
+  await visit("id=earlier");
+  check(find('.twig[data-id="earlier"][aria-current="true"]'), "an external prerequisite is revealed");
 }
 async function checkProjectRoad(mode) {
   const output = document.body.appendChild(document.createElement("output"));
@@ -276,6 +297,8 @@ async function checkProjectRoad(mode) {
       await checkPlannedSteps();
     } else if (mode === "assessment") {
       await checkAssessment();
+    } else if (mode === "milestone") {
+      await checkMilestone();
     } else if (["knowledge", "revised", "flat"].includes(mode)) {
       await checkKnowledge(mode);
     } else {

@@ -84,13 +84,17 @@ The owner then asked whether what blocks a checkpoint and what is on hold should
 
 ![Three options for a faint colour on what stops or holds a checkpoint: C was picked](design/road-tree/3-three-colours.jpg)
 
-Open deliveries follow the blockers, so the first unfinished task is visible before a long checklist. Paused work keeps its own blocks. Required and watched checks remain open above completed deliveries. Long titles in the contents wrap.
+Open deliveries follow the blockers, so the first unfinished task is visible before a long checklist. Paused work keeps its own blocks. Required and watched checks remain open above completed deliveries. Long titles wrap in the contents and in milestone branches. A numbered square identifies a checkpoint in the tree and the project lanes. The legend explains the square. An open milestone counts its prerequisites and separately marks any failed required check. Open it to follow the failure. Completed prerequisites start folded as a group. Selecting a stop keeps its own row in place even when a later branch also refers to it.
 
 **Proof**: owner reviewed pmo.html on 2026-12-10
 
 **Files** (1):
 
 - ![roadmap.jpg](<design/screens/roadmap.jpg>)
+
+**Shaped by** (1):
+
+- Let release requirements use the width of the detail pane
 
 **Draws** (2):
 
@@ -138,26 +142,27 @@ its life, its facts, its text, its files and what it is tied to
 
 The life of an item is drawn as one line. The full state machine was drawn first, and the owner found it ugly and unclear. A state beside the line shows only when the item is in it.
 
-The release pane starts with publication status and separate counts for contents, other prerequisites and checks. The list below uses the full width. Each heading names the requirement and kind once. Checkpoints keep their numbered squares, milestones keep their brackets and long titles wrap. The whole row opens the linked record. Back returns to the row and its position in the pane. Deeper conditions open under related work, grouped by source. The dependency graph and wave facts follow. Later failures leave the publication record intact.
+The release pane starts with publication status and separate counts for contents, other prerequisites and checks. The list below uses the full width. Numbered squares and brackets identify the open checkpoints and milestones. Their headings remain for screen readers. Evaluations and checklists use the same result marks, so a short heading distinguishes them. Blockers and evidence problems keep their labels. Long titles wrap. The whole row opens the linked record. Back returns to the row and its position in the pane. Deeper conditions open under related work, grouped by source. The dependency graph and wave facts follow. Later failures leave the publication record intact.
 
 The owner rejected the cramped list of underlined links and asked for space to scroll. The three studies show the same work. The layout choice was delegated.
 
 | Study | Treatment | Outcome |
 | --- | --- | --- |
 | A | Plain names separated by rules | Lost the roadmap marks |
-| B | Full-width rows under a heading for each kind | Implemented with the existing marks |
+| B | Full-width rows under a heading for each kind | Kept the marks and removed visible headings that repeat them |
 | C | A left column for the kind | Took space away from long titles |
 
 The work detail keeps the local note with the work. Its references name direct decisions, decisions inherited from a parent and the design rules matched by path or module. Opening any of them keeps the selection context in the URL.
 
 **Proof**: owner reviewed pmo.html on 2026-12-10
 
-**Files** (7):
+**Files** (8):
 
 - ![release-list-options-dark.png](<design/project-tree/release-list-options-dark.png>) (exploration)
 - ![release-list-options.png](<design/project-tree/release-list-options.png>) (exploration)
 - ![held-prerequisites.png](<design/screens/held-prerequisites.png>) (built)
 - ![item.jpg](<design/screens/item.jpg>)
+- ![milestone-failure.png](<design/screens/milestone-failure.png>) (built)
 - ![release-assessment.png](<design/screens/release-assessment.png>) (built)
 - ![release-requirements-dark.png](<design/screens/release-requirements-dark.png>) (built)
 - ![work-guidance.png](<design/screens/work-guidance.png>) (built)
@@ -176,7 +181,7 @@ The work detail keeps the local note with the work. Its references name direct d
 
 - ✅ A release can show full progress and delivery with failed acceptance and unfinished work
 - ✅ Read a release assessment without opening a stack of links
-- ⬜ Finish the desktop dashboard in one pass before the 0.2.0 candidate
+- ❔ Finish the desktop dashboard in one pass before the 0.2.0 candidate
 
 **Covered by** (1):
 

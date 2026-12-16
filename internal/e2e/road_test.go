@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"encoding/json"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -172,7 +173,7 @@ link cp-active delivers wip
 	}
 	p.pmoOK("dashboard")
 	dom := dumpDOM(t, p.dir+"/pmo.html", "")
-	if !strings.Contains(dom, `<section class="stop is-here place"><span class="stop-node"><span class="twig-node is-aim">2</span>`) {
+	if !regexp.MustCompile(`<section class="stop is-here place"><span class="stop-node"><span class="twig-node is-aim"[^>]*>2</span>`).MatchString(dom) {
 		t.Errorf("dashboard should highlight checkpoint 2 (cp-active) as is-here")
 	}
 	// when no open checkpoint has building/claimed work, it falls back to the first open one in order

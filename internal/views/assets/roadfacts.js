@@ -49,7 +49,7 @@
     if (!item) { return t("delivery.missing", "Missing item"); }
     return h("a", { class: "delivery-link", href: hashFor({ id: item.id }), "data-peek": item.id },
       gapMark(item, reason),
-      h("span", null, PMO.moduleWord(item), reason ? null : PMO.kindWord(item), ticks(item.title)));
+      h("span", null, PMO.moduleWord(item), reason || PMO.hasRoadMark(item) ? null : PMO.kindWord(item), ticks(item.title)));
   }
   function gapHeading(reason, items) {
     const kind = items[0]?.kind;
@@ -84,8 +84,9 @@
       const groups = groupsOf(subjects, (item) => item?.kind);
       return Array.from(groups.values(), (items) => {
         const rows = items.toSorted((a, b) => a.pos - b.pos);
+        const marked = reason === "open" && rows[0] && PMO.hasRoadMark(rows[0]);
         return h("div", { class: "delivery-group" },
-          h(heading, { text: gapHeading(reason, rows) }),
+          h(heading, { class: marked ? "visually-hidden" : null, text: gapHeading(reason, rows) }),
           h("ul", null, rows.map((item) => h("li", null, gapLink(item, reason)))));
       });
     });
@@ -110,9 +111,19 @@
     });
     return details;
   }
-  function releaseAssessment(it) {
-    const { gaps = [], ready } = it.delivery;
-    if (ready) { return null; }
+  // The fraction beside a milestone counts prerequisites only. Keep a
+  // recorded failure visible even when that fraction is full.
+  function missedChecks(it) {
+    if (it.kind !== "milestone" || !PMO.isOpen(it)) { return []; }
+    return PMO.outEdges(it, "must-pass").filter((ed) => (ed.result || ed.item.result) === "missed");
+  }
+  function missedMark(it) {
+    return missedChecks(it).length ? PMO.tasksetGateMark("missed", t("gate.failed_check", "Failed required check")) : null;
+  }
+  function assessment(it) {
+    const gaps = it.delivery ? it.delivery.gaps || [] :
+      missedChecks(it).map(({ item }) => ({ on: it.id, id: item.id, reason: "failed" }));
+    if (!gaps.length) { return null; }
     const direct = gaps.filter((g) => g.on === it.id), further = gaps.filter((g) => g.on !== it.id);
     return h("section", { class: "delivery-assessment", "aria-label": t("fact.assessment", "Current assessment") },
       gapGroups(direct, "h2"), related(it, further));
@@ -141,5 +152,5 @@
       fact(t("fact.wave_phase", "Wave phase"), [PMO.phasePips(phase), tk("phase", phase, phase)]);
     }
   }
-  Object.assign(PMO, { roadFacts, waveFacts, releaseAssessment, restrictionOf, startState });
+  Object.assign(PMO, { roadFacts, waveFacts, assessment, missedMark, restrictionOf, startState });
 })();

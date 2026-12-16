@@ -145,6 +145,8 @@ type rule struct {
 // remindMultiDelivered is the reminder of an item that two checkpoints deliver.
 const remindMultiDelivered = "delivered by more than one checkpoint"
 
+const remindAwayOnly = "open work assigned only to archived or dropped checkpoints"
+
 // remindReplacement is the reminder of a decision or a design rule whose replacement leaves the current guidance unclear.
 const remindReplacement = "replaced in a chain that loops or that ends in two items that both stand, so which guidance is current is unclear"
 
@@ -160,7 +162,10 @@ func (r *road) replacers(row index.Row) []string { return r.replaced[row.ID].By 
 // others names, for a reminder, the other items that the reminder of an item is about, so that a reader can settle
 // it without asking for each: the checkpoints that deliver an item twice.
 func (r *road) others() map[string]func(index.Row) []string {
-	return map[string]func(index.Row) []string{remindMultiDelivered: r.deliverers, remindReference: r.references, remindReplacement: r.replacers}
+	return map[string]func(index.Row) []string{
+		remindMultiDelivered: r.deliverers, remindAwayOnly: r.awayOwners,
+		remindReference: r.references, remindReplacement: r.replacers,
+	}
 }
 
 // files is what the reminders about files look at: the folder of the store, the bodies, the file that each item is
@@ -350,6 +355,7 @@ func findOwnerDoc(p *preset.Preset, byID map[string]index.Row, r index.Row) stri
 }
 
 func (r *road) rules(rows []index.Row, f files, was past, ev *evidenceCache) []rule {
+	groups := r.featureGroupIDs(rows)
 	return []rule{
 		{"verified with no proof", func(row index.Row) bool { return r.unproven(row) && !was.cameIn(row.ID, r.p.DoneStatus) }},
 		{"a checkpoint is verified and something it delivers is not", func(row index.Row) bool { return r.early(row, was) }},
@@ -359,7 +365,8 @@ func (r *road) rules(rows []index.Row, f files, was past, ev *evidenceCache) []r
 		{"verified while something it waits for is not", r.ahead},
 		{"waits-for forms a cycle", r.waitCycle},
 		{"an eval has a result and no proof", func(row index.Row) bool { return row.Result != "" && row.Proof == "" }},
-		{"a feature is agreed and no checkpoint delivers it", r.offRoad(rows)},
+		{"a feature is agreed and no checkpoint delivers it", r.offRoad(rows, groups)},
+		{remindAwayOnly, func(row index.Row) bool { return r.onlyAway(row, groups) }},
 		{remindMultiDelivered, r.multiDelivered},
 		{remindReference, func(row index.Row) bool { return len(r.references(row)) > 0 }},
 		{remindReplacement, r.unclearReplacement},
@@ -392,9 +399,8 @@ func (r *road) early(row index.Row, was past) bool {
 // offRoad finds the open features that were agreed on and that no checkpoint delivers, on their own or through the
 // item they sit under. A feature with features under it is a group, and its parts are looked at one by one.
 // A project with no checkpoint has no road to be off.
-func (r *road) offRoad(rows []index.Row) func(index.Row) bool {
+func (r *road) offRoad(rows []index.Row, group map[string]bool) func(index.Row) bool {
 	hasRoad := slices.ContainsFunc(rows, func(row index.Row) bool { return row.Kind == r.p.CheckpointKind() })
-	group := r.featureGroupIDs(rows)
 	return func(row index.Row) bool {
 		return hasRoad && !group[row.ID] && r.openFeature(row) && r.reached(row, stageAgreed) && !r.delivered(row)
 	}

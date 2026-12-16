@@ -24,6 +24,11 @@ func ownershipHints(applied engine.Applied) []hintEntry {
 	if applied.HasOpenCheckpoint && len(applied.Unplanned) > 0 {
 		out = append(out, hintEntry{kind: hintPlan, text: unplannedHint(applied.Unplanned)})
 	}
+	if ids := applied.AwayOnly; len(ids) > 0 {
+		text := fmt.Sprintf("%s (%s) now assigned to only archived or dropped checkpoints — review with pmo check --reminders",
+			plural(len(ids), "open item", "open items"), briefIDs(ids))
+		out = append(out, hintEntry{kind: hintAwayOnly, text: text})
+	}
 	return out
 }
 
@@ -36,10 +41,14 @@ func unplannedHint(items map[string]string) string {
 		}
 		return fmt.Sprintf("unplanned item — schedule with pmo plan %s --in <checkpoint> when ready", id)
 	}
+	return fmt.Sprintf("%d unplanned items (%s) — list all with pmo list --open --schedulable true --owner :none and schedule with pmo plan <id> --in <checkpoint>", len(ids), briefIDs(ids))
+}
+
+func briefIDs(ids []string) string {
 	const shown = 5
 	names := strings.Join(ids[:min(shown, len(ids))], ", ")
 	if len(ids) > shown {
 		names += ", …"
 	}
-	return fmt.Sprintf("%d unplanned items (%s) — list all with pmo list --open --schedulable true --owner :none and schedule with pmo plan <id> --in <checkpoint>", len(ids), names)
+	return names
 }

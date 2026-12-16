@@ -145,14 +145,22 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset, r *Refs, f *Fe
 	if sc.Unplanned > 0 {
 		fmt.Fprintf(out, "  %s: %d open (run %s)\n", sc.label("unplanned"), sc.Unplanned, sc.UnplannedCommand(r))
 	}
+	if len(sc.AwayOnly) > 0 {
+		fmt.Fprintf(out, "  %s (%d):\n", remindAwayOnly, len(sc.AwayOnly))
+		sc.writeOpenItems(out, r, f, remindAwayOnly, sc.AwayOnly)
+	}
 	sc.writeMissing(out)
 	sc.writeUncovered(out, r)
 	if len(sc.Open) > 0 {
 		group := "open " + strings.Join(p.Priorities[:min(2, len(p.Priorities))], "/")
 		fmt.Fprintf(out, "  %s:\n", group)
-		for _, it := range sc.Open[:f.take(sc.groupName(group), len(sc.Open))] {
-			fmt.Fprintf(out, "    %s\n", Cols(r.ID(it.ID), it.Priority, it.Status, it.Title))
-		}
+		sc.writeOpenItems(out, r, f, group, sc.Open)
+	}
+}
+
+func (sc Scope) writeOpenItems(out *strings.Builder, r *Refs, f *Few, group string, items []OpenItem) {
+	for _, it := range items[:f.take(sc.groupName(group), len(items))] {
+		fmt.Fprintf(out, "    %s\n", Cols(r.ID(it.ID), it.Priority, it.Status, it.Title))
 	}
 }
 

@@ -216,6 +216,7 @@ func (r Remove) apply(s *session, m *store.Model, x *index.Index) (outcome, erro
 		}
 		if r.Unlink {
 			s.e.unlinkAll(m, id)
+			s.checkOwnership = true
 		}
 	}
 	title := m.Items[id].Title

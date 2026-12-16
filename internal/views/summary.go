@@ -52,6 +52,7 @@ type Scope struct {
 	Kinds          []KindCounts      `json:"kinds"`
 	Unplanned      int               `json:"unplanned,omitempty"`
 	UnplannedList  string            `json:"-"`
+	AwayOnly       []OpenItem        `json:"away_only,omitempty"`
 	Missing        *MissingSummary   `json:"missing,omitempty"`
 	Uncovered      *UncoveredSummary `json:"uncovered,omitempty"`
 	UncoveredList  string            `json:"-"`
@@ -140,7 +141,7 @@ type StatusCount struct {
 	Count  int    `json:"count"`
 }
 
-// OpenItem is an item of high priority that is not closed.
+// OpenItem names an item and its current status and priority.
 type OpenItem struct {
 	ID       string `json:"id"`
 	Priority string `json:"priority"`
@@ -218,6 +219,9 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 	for _, row := range rows {
 		if row.Kind == s.p.CheckpointKind() {
 			sc.Subwork = s.subwork.inCheckpoint(sc.Subwork, row.ID)
+		}
+		if s.road.onlyAway(row, s.groups) {
+			sc.AwayOnly = append(sc.AwayOnly, openItem(row))
 		}
 	}
 	s.countVerifiedGaps(sc, rows)

@@ -1,9 +1,149 @@
 package e2e
 
 import (
+	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 )
+
+func TestOnlyAwayOwnersKeepTheirAssignmentsVisible(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint Draft --id draft --status archived
+add checkpoint Dropped --id dropped --status not-planned
+add checkpoint Live --id live --status agreed
+add checkpoint Paused --id paused --status on-hold
+add checkpoint Accepted --id accepted --status verified
+add module Editor --id editor --path editor
+add feature Export --id export --in editor
+add task "Round trip" --id round-trip --in export --status on-hold
+add task "New stage" --id moved --in export
+add feature Import --id import
+add task "Override" --id override --in import --proof checked
+add task Mixed --id mixed
+add task "Still placed" --id waiting
+add task "Already done" --id done --status verified --proof checked
+add feature "Old feature" --id old --status verified --proof checked
+add task "Later child" --id later --in old
+add task Loose --id loose
+plan export mixed done --in draft
+link dropped delivers export
+plan override --in dropped
+plan moved import --in live
+link live delivers mixed
+plan waiting --in paused
+plan old --in accepted
+`, "batch")
+	p.commitAt(day(1))
+	checkAwayAssignments(t, p)
+	wantLines(t, p.pmoOK(append(unplannedList, "--titles")...), "loose  Loose")
+	wantAll(t, p.pmoOK("list", "--from", "draft", "--follow", "owns", "--depth", "1", "--select", "owner_via"), "round-trip", "owner_via=export")
+	wantAll(t, p.pmoOK("show", "override"), "owner=dropped", "proof:    checked")
+	wantAll(t, p.pmoOK("check", "override"), "override  ready", "reminder", "(dropped)")
+	if got := p.pmoOK("check", "--json"); got != "[]\n" || p.git("status", "--porcelain") != "" {
+		t.Fatalf("a reminder broke a check or changed the project: %s", got)
+	}
+}
+
+func checkAwayAssignments(t *testing.T, p *project) {
+	t.Helper()
+	const reason = "open work assigned only to archived or dropped checkpoints"
+	wantAll(t, p.reminders(), reason+" (3)", "override (dropped)", "round-trip (draft, dropped)")
+	var reminders []struct {
+		Text   string
+		Others map[string][]string
+	}
+	raw := p.pmoOK("check", "--reminders", "--json")
+	if err := json.Unmarshal([]byte(raw), &reminders); err != nil || len(reminders) != 1 || reminders[0].Text != reason {
+		t.Fatalf("%v: %s", err, raw)
+	}
+	others := reminders[0].Others
+	if len(others) != 3 || !slices.Equal(others["export"], []string{"draft", "dropped"}) ||
+		!slices.Equal(others["round-trip"], others["export"]) || !slices.Equal(others["override"], []string{"dropped"}) {
+		t.Fatal(raw)
+	}
+	text := p.pmoOK("summary", "--in", "editor", "--no-ids")
+	wantAll(t, text, reason+" (2)", "Round trip", "Export")
+	if strings.Contains(text, "round-trip") || strings.Contains(text, "Override") {
+		t.Fatal(text)
+	}
+	wantAll(t, p.pmoOK("summary", "--in", "editor", "--json"), `"away_only":[{"id":"export"`, `"id":"round-trip"`)
+}
+
+func TestOnlyAwayOwnersWarnOnTheFinalPlacement(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint Draft --id draft
+add feature Export --id export
+add task "Round trip" --id round-trip --in export
+plan export --in draft
+`, "batch")
+	const warning = "only archived or dropped checkpoints"
+	archive := "set draft status=archived\nrename round-trip retest --forget\n"
+	for _, r := range []result{p.pmoIn(archive, "batch", "--dry-run"), p.pmoIn(archive, "batch")} {
+		hint := ownershipHint(t, r, "round-trip", "unplanned item")
+		wantAll(t, hint, "2 open items", warning, "export", "retest", "pmo check --reminders")
+	}
+	ownershipHint(t, p.pmo("set", "draft", "status=archived"), warning)
+	p.pmoOK("set", "draft", "status=agreed")
+	if got := p.reminders(); got != "" {
+		t.Fatal(got)
+	}
+	ownershipHint(t, p.pmoIn("add checkpoint New\nset draft status=not-planned\nplan export --in new\n", "batch"), warning)
+	loose := ownershipHint(t, p.pmo("add", "task", "Loose", "--in", "draft"), "schedule it there", "--in draft")
+	wantAll(t, loose, "unplanned item", "pmo plan loose --in <checkpoint>")
+	hint := ownershipHint(t, p.pmo("plan", "retest", "--in", "draft"), "unplanned item")
+	wantAll(t, hint, "1 open item", warning, "retest")
+	p.pmoOK("unlink", "draft", "delivers", "retest")
+	if got := p.pmoOK("summary", "--json"); strings.Contains(got, "away_only") || p.reminders() != "" {
+		t.Fatal(got)
+	}
+	hint = ownershipHint(t, p.pmo("set", "new", "status=archived"))
+	wantAll(t, hint, "2 open items", warning)
+}
+
+func TestRemovingCheckpointWarnsAboutNewlyUnplannedWork(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint Draft
+add checkpoint Later
+add feature Export
+add task "Round trip" --id round-trip --in export
+add task Kept
+plan export kept --in draft
+link later delivers kept
+`, "batch")
+	hint := ownershipHint(t, p.pmo("rm", "draft", "--unlink"), "kept")
+	wantAll(t, hint, "2 unplanned items", "export", "round-trip")
+}
+
+func TestAwayOwnerReminderTracksReopeningAndTheLastLiveLink(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint Old --status archived
+add checkpoint New
+add task Hidden --status not-planned
+plan hidden --in old
+`, "batch")
+	const warning = "only archived or dropped checkpoints"
+	hint := ownershipHint(t, p.pmo("set", "hidden", "status=agreed"))
+	wantAll(t, hint, "hidden", warning)
+	ownershipHint(t, p.pmo("link", "new", "delivers", "hidden"), warning)
+	if got := p.reminders(); got != "" {
+		t.Fatal(got)
+	}
+	hint = ownershipHint(t, p.pmo("unlink", "new", "delivers", "hidden"), "unplanned item")
+	wantAll(t, hint, "hidden", warning)
+	p.pmoOK("set", "hidden", "status=archived")
+	if got := p.reminders(); got != "" {
+		t.Fatal(got)
+	}
+}
 
 func TestOwnershipHintOnLostCoverage(t *testing.T) {
 	t.Parallel()

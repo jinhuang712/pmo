@@ -23,6 +23,7 @@ const (
 	hintLinkFormat
 	hintReference
 	hintConflict
+	hintAwayOnly
 	hintStory
 )
 

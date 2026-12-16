@@ -90,6 +90,7 @@ func (wp Plan) apply(s *session, m *store.Model, x *index.Index) (outcome, error
 	if err != nil {
 		return nil, err
 	}
+	s.checkOwnership = true
 	affected := slices.Concat(ids, extra)
 	before := make([]placing, len(affected))
 	for i, id := range affected {

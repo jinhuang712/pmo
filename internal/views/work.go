@@ -34,18 +34,19 @@ func WorkOf(x *index.Index, p *preset.Preset) (map[string]Work, error) {
 	return out, nil
 }
 
-// OwnershipGaps records open work newly without a checkpoint and items
-// that gained a second direct assignment. Each unplanned item names the
-// checkpoint it sits under, if any. Containment alone cannot schedule it.
+// OwnershipGaps records open work newly without a checkpoint, work left
+// only in archived or dropped checkpoints and new conflicts. An unplanned
+// item names its open parent checkpoint as a possible destination.
 type OwnershipGaps struct {
 	Unplanned map[string]string
 	Multiple  map[string][]string
+	AwayOnly  []string
 }
 
 // NewOwnershipGaps compares the endpoints of a write. Intermediate placements
 // in a batch do not count. An explicit child placement overrides inheritance.
 func NewOwnershipGaps(before, after *index.Index, p *preset.Preset, original map[string]string) (OwnershipGaps, error) {
-	old, _, _, err := readRoad(before, p)
+	old, _, oldGroups, err := readRoad(before, p)
 	if err != nil {
 		return OwnershipGaps{}, err
 	}
@@ -53,7 +54,34 @@ func NewOwnershipGaps(before, after *index.Index, p *preset.Preset, original map
 	if err != nil {
 		return OwnershipGaps{}, err
 	}
-	return now.ownershipGaps(old, now.unplannedSet(rows, groups), original), nil
+	gaps := now.ownershipGaps(old, now.unplannedSet(rows, groups), original)
+	for _, row := range rows {
+		if !now.onlyAway(row, groups) {
+			continue
+		}
+		prev, existed := old.byID[cmp.Or(original[row.ID], row.ID)]
+		if !existed || !old.onlyAway(prev, oldGroups) {
+			gaps.AwayOnly = append(gaps.AwayOnly, row.ID)
+		}
+	}
+	return gaps, nil
+}
+
+// onlyAway keeps schedulable open work with a recorded placement but no
+// owner left on the road. A direct placement still overrides a parent's.
+func (r *road) onlyAway(row index.Row, groups map[string]bool) bool {
+	return !r.p.IsClosed(row.Status) && r.schedulable(row, groups) && len(r.awayOwners(row)) > 0
+}
+
+func (r *road) awayOwners(row index.Row) []string {
+	_, owners := r.owner(row.ID)
+	for _, id := range owners {
+		cp, ok := r.byID[id]
+		if !ok || cp.Kind != r.p.CheckpointKind() || !r.p.IsAway(cp.Status) {
+			return nil
+		}
+	}
+	return owners
 }
 
 func (r *road) ownershipGaps(old *road, unplanned map[string]bool, original map[string]string) OwnershipGaps {
@@ -80,7 +108,7 @@ func (r *road) ownershipGaps(old *road, unplanned map[string]bool, original map[
 }
 
 func (r *road) parentCheckpoint(row index.Row) string {
-	if parent := r.byID[row.EParent]; parent.Kind == r.p.CheckpointKind() {
+	if parent := r.byID[row.EParent]; parent.Kind == r.p.CheckpointKind() && !r.p.IsClosed(parent.Status) {
 		return parent.ID
 	}
 	return ""

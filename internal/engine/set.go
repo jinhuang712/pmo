@@ -49,6 +49,7 @@ func (s *session) applySet(m *store.Model, x *index.Index, sp Set) (string, erro
 	if m.Version >= store.FormatVersion {
 		snapshotMustPassEvals(e.p, m, x, it, was)
 	}
+	s.trackOwnerChanges(it, was)
 	s.recordSetHintMeta(it, was)
 	if sp.Body != nil {
 		if it.Body, err = s.refs(x, id, store.NormalizeBody(*sp.Body)); err != nil {
@@ -56,6 +57,18 @@ func (s *session) applySet(m *store.Model, x *index.Index, sp Set) (string, erro
 		}
 	}
 	return id, nil
+}
+
+// A checkpoint leaving the road can affect every item it owns. Reopened
+// work can also expose a placement that was harmless while it was closed.
+func (s *session) trackOwnerChanges(it *store.Item, was store.Item) {
+	p := s.e.p
+	if it.Kind == p.CheckpointKind() && p.IsAway(was.Status) != p.IsAway(it.Status) {
+		s.checkOwnership = true
+	}
+	if p.IsClosed(was.Status) && !p.IsClosed(it.Status) {
+		s.checkOwnership = true
+	}
 }
 
 func (s *session) recordSetHintMeta(it *store.Item, was store.Item) {

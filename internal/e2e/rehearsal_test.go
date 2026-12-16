@@ -21,12 +21,13 @@ add taskset Checks --id repo-seven-checks --on release
 link v9-8-7 ships adopt
 `, "batch")
 	tools := prepareRehearsal(t, p)
+	guard := buildReleaseGuard(t)
 	before := p.git("show-ref")
 	for _, code := range []string{"0", "1"} {
 		tmp := t.TempDir()
 		env := []string{
 			"TMPDIR=" + tmp, "PATH=" + tools + string(os.PathListSeparator) + os.Getenv("PATH"),
-			"TEST_PMO=" + pmoBin, "TEST_CHECK_EXIT=" + code,
+			"TEST_PMO=" + pmoBin, "TEST_GUARD=" + guard, "TEST_CHECK_EXIT=" + code,
 		}
 		r := runEnv(p.dir, env, "bash", "scripts/release.sh", "--dry-run", releaseVersion)
 		if p.git("show-ref") != before || p.git("status", "--porcelain") != "" {
@@ -48,10 +49,37 @@ link v9-8-7 ships adopt
 			t.Fatalf("rehearsal: %+v", r)
 		}
 		wantAll(t, r.out, "rehearsal checks passed", "delivery conditions remain open", "ships adopt", "stage-readme-doc-alignment", "repo-seven-checks")
+		checkRehearsalReport(t, repo, tmp)
 		if got := repo.pmoOK("diff", "HEAD~1", "HEAD"); got != "" {
 			t.Fatalf("rehearsal recorded changes to the plan: %s", got)
 		}
 	}
+}
+
+func checkRehearsalReport(t *testing.T, repo *project, tmp string) {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join(tmp, "pmo-review.*", "delivery.json"))
+	if err != nil || len(files) != 1 {
+		t.Fatalf("missing delivery report: %v %v", files, err)
+	}
+	data, err := os.ReadFile(filepath.Clean(files[0]))
+	if err != nil || string(data) != repo.pmo("check", "v9-8-7", "--delivery", "--json").out {
+		t.Fatal("saved report differs from the candidate assessment")
+	}
+}
+
+func buildReleaseGuard(t *testing.T) string {
+	t.Helper()
+	root, err := moduleRoot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin := filepath.Join(t.TempDir(), "releaseguard")
+	flags := "-X github.com/jinhuang712/pmo/internal/cli.Version=" + releaseVersion
+	if r := run(root, "", "go", "build", "-ldflags", flags, "-o", bin, "./scripts/releaseguard"); r.code != 0 {
+		t.Fatal(r.err)
+	}
+	return bin
 }
 
 func prepareRehearsal(t *testing.T, p *project) string {
@@ -60,27 +88,41 @@ func prepareRehearsal(t *testing.T, p *project) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	helper, err := os.ReadFile(filepath.Clean(filepath.Join(root, "scripts", "release.sh")))
-	if err != nil {
-		t.Fatal(err)
-	}
 	for _, name := range []string{"scripts", "internal/cli", ".claude-plugin", ".antigravity-plugin", "tools"} {
 		if err := os.MkdirAll(filepath.Join(p.dir, name), 0o750); err != nil {
 			t.Fatal(err)
 		}
 	}
-	p.write("scripts/release.sh", string(helper))
+	for _, name := range []string{"release.sh", "release-preflight.sh"} {
+		helper, err := os.ReadFile(filepath.Clean(filepath.Join(root, "scripts", name)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		p.write("scripts/"+name, string(helper))
+	}
+	p.write(".gitignore", "/bin/\n")
 	p.write("README.md", "# Rehearsal\n")
 	p.write("internal/cli/cli.go", "var Version = \"0.0.1\"\n")
 	for _, name := range []string{".claude-plugin", ".antigravity-plugin"} {
 		p.write(name+"/plugin.json", `{"version": "0.0.1"}`)
 	}
-	p.write("tools/go", "#!/bin/sh\n"+`mkdir -p bin && ln -sf "$TEST_PMO" bin/pmo`+"\n")
-	p.write("scripts/release-checks.sh", "#!/bin/sh\n"+`exit "$TEST_CHECK_EXIT"`+"\n")
+	p.write("tools/go", `#!/bin/sh
+set -eu
+mkdir -p bin
+case "$3" in
+	bin/pmo) ln -sf "$TEST_PMO" "$3" ;;
+	bin/releaseguard) ln -sf "$TEST_GUARD" "$3" ;;
+	*) exit 1 ;;
+esac
+`)
+	p.write("scripts/release-checks.sh", "#!/bin/sh\n"+`go build -o bin/pmo ./cmd/pmo || exit 1
+if [ "$TEST_CHECK_EXIT" != 0 ]; then echo "test check failure" >&2; fi
+exit "$TEST_CHECK_EXIT"
+`)
 	// Both the source and its clones must see the executable bits from git.
 	p.git("add", "-A")
-	p.git("update-index", "--chmod=+x", "tools/go", "scripts/release-checks.sh")
+	p.git("update-index", "--chmod=+x", "tools/go", "scripts/release-checks.sh", "scripts/release-preflight.sh")
 	p.git("commit", "-qm", "Rehearsal fixture")
-	p.git("checkout-index", "--force", "--", "tools/go", "scripts/release-checks.sh")
+	p.git("checkout-index", "--force", "--", "tools/go", "scripts/release-checks.sh", "scripts/release-preflight.sh")
 	return filepath.Join(p.dir, "tools")
 }

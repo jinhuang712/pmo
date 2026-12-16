@@ -88,8 +88,10 @@ Open deliveries follow the blockers, so the first unfinished task is visible bef
 
 **Proof**: owner reviewed pmo.html on 2026-12-10
 
-**Files** (1):
+**Files** (3):
 
+- ![current-dark.png](<design/desktop-review/current-dark.png>) (exploration)
+- ![version.png](<design/desktop-review/version.png>) (exploration)
 - ![roadmap.jpg](<design/screens/roadmap.jpg>)
 
 **Shaped by** (1):
@@ -101,9 +103,10 @@ Open deliveries follow the blockers, so the first unfinished task is visible bef
 - ✅ The pmo dashboard
 - ✅ See parallel checkpoints in the Project view
 
-**Relates** (1):
+**Relates** (2):
 
 - ✅ Polish the desktop roadmap and details where they obscure the plan
+- 💭 Keep long names, results and their controls legible on desktop
 
 **Covered by** (1):
 
@@ -122,14 +125,19 @@ Open work comes first in every group. The bar on top is cut by stage, the larges
 
 **Proof**: owner reviewed pmo.html on 2026-12-10
 
-**Files** (2):
+**Files** (3):
 
+- ![tools.png](<design/desktop-review/tools.png>) (exploration)
 - ![features-board.jpg](<design/screens/features-board.jpg>)
 - ![features.jpg](<design/screens/features.jpg>)
 
 **Draws** (1):
 
 - ✅ The pmo dashboard
+
+**Relates** (1):
+
+- 💭 Keep long names, results and their controls legible on desktop
 
 ---
 
@@ -156,8 +164,10 @@ The work detail keeps the local note with the work. Its references name direct d
 
 **Proof**: owner reviewed pmo.html on 2026-12-10
 
-**Files** (8):
+**Files** (10):
 
+- ![flow.png](<design/desktop-review/flow.png>) (exploration)
+- ![release.png](<design/desktop-review/release.png>) (exploration)
 - ![release-list-options-dark.png](<design/project-tree/release-list-options-dark.png>) (exploration)
 - ![release-list-options.png](<design/project-tree/release-list-options.png>) (exploration)
 - ![held-prerequisites.png](<design/screens/held-prerequisites.png>) (built)
@@ -177,11 +187,12 @@ The work detail keeps the local note with the work. Its references name direct d
 
 - ✅ The pmo dashboard
 
-**Relates** (3):
+**Relates** (4):
 
 - ✅ A release can show full progress and delivery with failed acceptance and unfinished work
 - ✅ Read a release assessment without opening a stack of links
 - ⏸️ Finish the desktop dashboard in one pass before the 0.2.0 candidate
+- 💭 Keep long names, results and their controls legible on desktop
 
 **Covered by** (1):
 
@@ -307,6 +318,10 @@ Three options were drawn on 2026-12-08 with the goals of a real project: a list 
 **Draws** (1):
 
 - ✅ Goals
+
+**Relates** (1):
+
+- 💭 Keep long names, results and their controls legible on desktop
 
 ---
 

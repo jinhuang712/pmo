@@ -52,7 +52,7 @@ func readChangeGuides() map[string]guide {
 	return map[string]guide{
 		"history": {
 			args:   "<id> is the item, also one that is gone or was renamed",
-			prints: "one line for each change, newest first: <date>  <commit>  <change>; what is not committed yet comes first as now  -  <change>; git keeps the history, so a store outside git fails",
+			prints: "one line for each change, newest first: <date>  <commit>  <change>. Uncommitted changes come first as now  -  <change>. Merges show the earlier and current assignments. Results on required checks name the link. A store outside git fails",
 			examples: []example{
 				{line: "pmo history <id>", does: "what changed in an item, newest first"},
 				{line: "pmo history <id> --limit 5", does: "the last 5 changes of an item"},
@@ -61,7 +61,7 @@ func readChangeGuides() map[string]guide {
 		},
 		"diff": {
 			args:   "<from> and <to> are commits, or anything that git takes as one; <from> is HEAD when it is not given, and <to> is the working tree",
-			prints: "one line for each change of the plan: + <id>  <kind>  <title> for an item added, - for one removed, and ~ <id>  <change> for each change of an item; no difference prints nothing; a store outside git fails",
+			prints: "one line for each change of the plan: + <id>  <kind>  <title> for an item added, - for one removed, and ~ <id>  <change> for each change, including merged assignments and results on individual links. No difference prints nothing. A store outside git fails",
 			examples: []example{
 				{line: "pmo diff", does: "what changed in the plan since the last commit"},
 				{line: "pmo diff HEAD~1 HEAD", does: "what the last commit changed in the plan"},

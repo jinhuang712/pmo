@@ -30,10 +30,13 @@ func ItemHistory(git Git, path string, cur *store.Model, id, delivery string) ([
 	if err != nil {
 		return nil, err
 	}
-	t := &tracker{names: map[string]bool{id: true}, delivery: delivery, last: newSide(store.New(), delivery)}
+	t := &tracker{
+		id: id, events: map[string][]Event{id: nil},
+		delivery: delivery, last: newSide(store.New(), delivery),
+	}
 	if it := cur.Items[id]; it != nil {
 		for _, w := range it.Was {
-			t.names[w] = true
+			t.events[w] = nil
 		}
 	}
 	t.quiet = !whole
@@ -51,8 +54,9 @@ func ItemHistory(git Git, path string, cur *store.Model, id, delivery string) ([
 		}
 	}
 	t.step(cur, version{})
-	slices.Reverse(t.events)
-	return t.events, nil
+	events := t.events[t.id]
+	slices.Reverse(events)
+	return events, nil
 }
 
 // storeVersions names the versions of the store that are read, the oldest first, and says whether they are all.
@@ -70,12 +74,12 @@ func storeVersions(git Git, file string) ([]version, bool, place, error) {
 
 // tracker goes from one version of the store to the next and notes the changes of the item it follows.
 type tracker struct {
-	names    map[string]bool // every ID the item has had
+	id       string // follows the requested ID when it changes
 	delivery string
 	last     *side
 	sums     sums
-	quiet    bool // the first version is only where the changes start, since older ones were left out
-	events   []Event
+	quiet    bool               // the first version is only where the changes start, since older ones were left out
+	events   map[string][]Event // keep former IDs separate until a rename joins their histories
 }
 
 func (t *tracker) step(m *store.Model, v version) {
@@ -85,38 +89,30 @@ func (t *tracker) step(m *store.Model, v version) {
 		return
 	}
 	p := pairOf(t.last, next, t.delivery)
-	for id, it := range m.Items {
-		if t.ours(it) {
-			t.note(v, p.withBirth(id))
+	t.id = p.newID(t.id)
+	for old, id := range p.renamed {
+		if events, ok := t.events[old]; ok {
+			// A merge carries its own account of all earlier plans. Only a
+			// rename carries the old item's events into the current history.
+			if len(p.origins(m.Items[id])) == 1 {
+				t.events[id] = events
+			} else if _, tracked := t.events[id]; !tracked {
+				t.events[id] = nil
+			}
+			delete(t.events, old)
 		}
 	}
-	for id := range t.last.m.Items {
-		if t.names[id] && p.Removed(id) {
-			t.note(v, p.Item(id))
-		}
+	for id := range t.events {
+		t.note(v, p.withBirth(id))
 	}
 	t.last = next
-}
-
-// ours reports whether an item is the one that is followed, and learns its ID when it was renamed to a new one.
-func (t *tracker) ours(it *store.Item) bool {
-	if t.names[it.ID] {
-		return true
-	}
-	for _, w := range it.Was {
-		if t.names[w] {
-			t.names[it.ID] = true
-			return true
-		}
-	}
-	return false
 }
 
 // note keeps changes in the order that they are said, newest last until the end turns the whole list round.
 func (t *tracker) note(v version, changes []Change) {
 	commit, _, _ := strings.Cut(v.blob, ":")
 	for _, c := range slices.Backward(changes) {
-		t.events = append(t.events, Event{Commit: commit, At: v.at, Change: c})
+		t.events[c.ID] = append(t.events[c.ID], Event{Commit: commit, At: v.at, Change: c})
 	}
 }
 

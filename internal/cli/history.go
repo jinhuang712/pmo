@@ -128,7 +128,7 @@ func (c *call) printDiffLine(l engine.DiffLine) {
 // namesItem reports whether a change of this field names another item by its ID: a new ID, a parent, a link or a plan.
 func namesItem(field string) bool {
 	switch field {
-	case engine.FieldID, engine.FieldParent, engine.FieldLink, engine.FieldPlan:
+	case engine.FieldID, engine.FieldParent, engine.FieldLink, engine.FieldPlan, engine.FieldMerge, engine.FieldLinkResult:
 		return true
 	}
 	return false

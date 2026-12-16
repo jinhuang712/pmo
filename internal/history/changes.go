@@ -9,14 +9,16 @@ import (
 // The fields of a Change. Field says what changed, and From and To the values before and after; an empty value is
 // none. A summary or a body has no values in a change, since it can be long.
 const (
-	FieldItem   = "item"   // the item was added (To is its ID) or removed (From is its ID)
-	FieldID     = "id"     // the item was renamed
-	FieldParent = "parent" // the item moved under another, or to the top
-	FieldTag    = "tag"    // a tag was added (To) or taken off (From)
-	FieldScope  = "scope"  // a scope was added (To) or taken off (From)
-	FieldOn     = "on"     // a standing taskset gained (To) or lost (From) a kind
-	FieldLink   = "link"   // a link was added (To) or removed (From), as "<type> <other-id>"
-	FieldPlan   = "plan"   // a checkpoint came to deliver the item (To) or no longer does (From)
+	FieldItem       = "item"        // the item was added (To is its ID) or removed (From is its ID)
+	FieldID         = "id"          // the item was renamed
+	FieldParent     = "parent"      // the item moved under another, or to the top
+	FieldTag        = "tag"         // a tag was added (To) or taken off (From)
+	FieldScope      = "scope"       // a scope was added (To) or taken off (From)
+	FieldOn         = "on"          // a standing taskset gained (To) or lost (From) a kind
+	FieldLink       = "link"        // a link was added (To) or removed (From), as "<type> <other-id>"
+	FieldMerge      = "merge"       // several earlier items and their assignments became one
+	FieldLinkResult = "link-result" // a result on one link, distinct from a result on the item
+	FieldPlan       = "plan"        // a checkpoint came to deliver the item (To) or no longer does (From)
 )
 
 // Change is one change of one item between two versions of the store.
@@ -25,6 +27,7 @@ type Change struct {
 	Field string
 	From  string
 	To    string
+	Link  string // "<type> <other-id>" for a change of a link result
 }
 
 // Words says the change in the words of `pmo history` and `pmo diff`.
@@ -35,6 +38,10 @@ func (c Change) Words() string {
 			return "added"
 		}
 		return "removed"
+	case FieldMerge:
+		return "merged " + c.From + " into " + c.To
+	case FieldLinkResult:
+		return c.Link + " result " + orDash(c.From) + " → " + orDash(c.To)
 	case FieldID:
 		return "renamed from " + c.From
 	case FieldParent:
@@ -109,7 +116,7 @@ func newSide(m *store.Model, delivery string) *side {
 type Pair struct {
 	a, b     *side
 	delivery string
-	renamed  map[string]string // the new ID of each item that was renamed, by its old ID
+	renamed  map[string]string // the later ID for each earlier ID that was renamed or merged
 }
 
 // NewPair readies the comparison of the store a with the store b. delivery is the link type by which a checkpoint
@@ -138,7 +145,7 @@ func (p *Pair) newID(id string) string {
 	return id
 }
 
-// Removed reports whether an item of the version before is gone from the version after, and was not renamed.
+// Removed reports whether an item of the version before is gone from the version after, and was not renamed or merged.
 func (p *Pair) Removed(id string) bool {
 	_, renamed := p.renamed[id]
 	return p.a.m.Items[id] != nil && p.b.m.Items[id] == nil && !renamed
@@ -153,10 +160,20 @@ func (p *Pair) Item(id string) []Change {
 	if it == nil {
 		return nil
 	}
-	oldID, old := p.before(it)
-	if old == nil {
+	origins := p.origins(it)
+	if len(origins) > 1 {
+		out := []Change{p.merge(origins, id)}
+		// If the final ID is new too, the snapshots cannot tell which item survived.
+		if old := p.a.m.Items[id]; old != nil {
+			out = append(out, p.fields(old, it)...)
+		}
+		return out
+	}
+	if len(origins) == 0 {
 		return []Change{{ID: id, Field: FieldItem, To: id}}
 	}
+	oldID := origins[0]
+	old := p.a.m.Items[oldID]
 	var out []Change
 	if oldID != id {
 		out = append(out, Change{ID: id, Field: FieldID, From: oldID, To: id})
@@ -175,21 +192,8 @@ func (p *Pair) withBirth(id string) []Change {
 	if len(out) != 1 || out[0].Field != FieldItem || out[0].To == "" {
 		return out
 	}
-	out = append(out, setChanges(id, FieldLink, nil, p.links(p.b.m.Items[id], nil))...)
+	out = append(out, p.linkChanges(&store.Item{}, p.b.m.Items[id])...)
 	return append(out, setChanges(id, FieldPlan, nil, p.b.delivered[id])...)
-}
-
-// before finds an item in the version before, also under an ID that it had then.
-func (p *Pair) before(it *store.Item) (string, *store.Item) {
-	if old := p.a.m.Items[it.ID]; old != nil {
-		return it.ID, old
-	}
-	for _, w := range it.Was {
-		if old := p.a.m.Items[w]; old != nil && p.renamed[w] == it.ID {
-			return w, old
-		}
-	}
-	return "", nil
 }
 
 // fields gives the changes of the fields, tags and links of an item, in a fixed order.
@@ -221,24 +225,7 @@ func (p *Pair) fields(a, b *store.Item) []Change {
 	out = append(out, setChanges(b.ID, FieldTag, a.Tags, b.Tags)...)
 	out = append(out, setChanges(b.ID, FieldScope, a.Scopes, b.Scopes)...)
 	out = append(out, setChanges(b.ID, FieldOn, a.On, b.On)...)
-	return append(out, setChanges(b.ID, FieldLink, p.links(a, p.newID), p.links(b, nil))...)
-}
-
-// links names the links of an item as "<type> <other-id>", without the delivery link, which plans says. rename,
-// when it is given, puts the IDs of the version after for those of the version before.
-func (p *Pair) links(it *store.Item, rename func(string) string) []string {
-	var out []string
-	for _, l := range it.Links {
-		if l.Type == p.delivery {
-			continue
-		}
-		target := l.Target
-		if rename != nil {
-			target = rename(target)
-		}
-		out = append(out, l.Type+" "+target)
-	}
-	return out
+	return append(out, p.linkChanges(a, b)...)
 }
 
 // plans gives the checkpoints that came to deliver an item and those that no longer do.

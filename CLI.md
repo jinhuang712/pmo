@@ -453,6 +453,12 @@ A change is said in these words, with `-` for an empty value:
 | `on + <k>`, `on − <k>` | `on` |
 | `link + <type> <other-id>`, `link − <type> <other-id>` | `link` |
 | `planned in <checkpoint>`, `taken out of <checkpoint>` | `plan` |
+| `merged <previous assignments> into <current assignment>` | `merge` |
+| `<type> <other-id> result <a> → <b>` | `link-result` |
+
+When two or more earlier items become one, a single merge line on the survivor gives all earlier assignments and the current assignment, as in `merged one (first via host) and two (second) into two (second)`. Parentheses contain the checkpoints in ID order, `via` names the ancestor through which the work was planned, and `(-)` marks unassigned work. In JSON, `from` and `to` give the two sides of the merge. A former ID leads to the same merge. Only the survivor keeps its earlier field history. If all earlier IDs disappear together, those snapshots cannot identify a surviving source for other fields.
+
+A result recorded or cleared on a required check belongs to the item that requires it. Its `link-result` row gives `link` as `<type> <other-id>` in JSON. `from` and `to` are the previous and current results, empty when absent. Adding or removing a link with a result shows both changes. A measurement on the shared check itself appears in that check’s own history.
 
 A link by which a checkpoint delivers an item is said on the item delivered, as `planned in` and `taken out of`, and not on the checkpoint. A new place among siblings, or in the work of a checkpoint, is no change. An item that a commit added has, after `added`, the links it came with and the checkpoints that came to deliver it in the same commit, as `link +` and `planned in`. On the printed lines, what one commit put in, or took out, of one link type, of plans, of tags, of scopes or of `on` kinds is said on one line, such as `link + relates a, b`, so that an item added with many links stays short; `--limit` counts changes before they are joined, and `--json` keeps one change for each.
 
@@ -463,7 +469,7 @@ A link by which a checkpoint delivers an item is said on the item delivered, as 
 
 Prints what changed in the plan between two commits: `<from>` is `HEAD` when it is not given, and `<to>` is the working tree when it is not given. Each takes anything git takes as a commit. Lines go by item, the items in the tree order of `<to>` and those removed after them, in the tree order of `<from>`: `+ <id>  <kind>  <title>` for an item added, `- <id>  <kind>  <title>` for an item removed, and `~ <id>  <change>` for each change of an item in both, in the words of `pmo history`. A renamed item is the same item, under its new ID. No difference prints nothing and exits 0. A commit that git does not know fails with exit 1, as does a store that is not in a git repository; a commit without the store compares as an empty store. Packed stores and stores in text form compare alike.
 
-With `--json` it prints an array of `{"id", "kind", "title", "change", "field", "from", "to"}`, with `field`, `from` and `to` as in `pmo history`.
+With `--json` it prints an array of `{"id", "kind", "title", "change", "field", "from", "to"}`, with `field`, `from` and `to` as in `pmo history`. This includes the earlier and current assignments of merged items and a `link` key on `link-result` rows.
 
 <a id="cli-pmo-tree-kind"></a>
 ### ✅ `pmo tree [<kind>]`

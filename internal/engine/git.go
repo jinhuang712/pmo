@@ -5,7 +5,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"unicode"
 
 	"github.com/jinhuang712/pmo/internal/views"
 )
@@ -35,7 +37,7 @@ func historyOf(dir string) (whole, ok bool) {
 }
 
 // heldBy answers which of the paths, relative to dir, git has held in any commit of any branch, and whether that history
-// is whole: git is asked whether the clone is shallow and holds a commit, and then once about all the paths. A file a proof names that git once held and that is gone is evidence that went missing; one that a whole
+// is whole. Git checks the requested paths together. A file a proof names that git once held and that is gone is evidence that went missing; one that a whole
 // history never held is an input the proof speaks of. Outside git and before the first commit there is no history, and a
 // shallow clone stops at its cut, where a file deleted before it would look like one git never held.
 func heldBy(dir string) views.Held {
@@ -44,19 +46,65 @@ func heldBy(dir string) views.Held {
 		if !ok {
 			return nil, false
 		}
-		args := append([]string{"--literal-pathspecs", "log", "--all", "--format=", "--name-only", "-z", "--relative", "--"}, paths...)
-		out, err := gitCmd(dir, args...).Output()
+		held, err := historicalPaths(dir, paths)
 		if err != nil {
 			return nil, false
 		}
-		held := map[string]bool{}
-		for name := range strings.SplitSeq(string(out), "\x00") { // -z gives each name as it is, with no quotes
-			if name = strings.TrimSpace(name); name != "" {
-				held[name] = true
-			}
+		if runtime.GOOS == "darwin" && len(held) != 0 {
+			whole = matchPrecomposed(dir, paths, held) && whole
 		}
 		return held, whole
 	}
+}
+
+func historicalPaths(dir string, paths []string) (map[string]bool, error) {
+	args := append([]string{"--literal-pathspecs", "log", "--all", "--format=", "--name-only", "-z", "--relative", "--no-renames", "--"}, paths...)
+	out, err := gitCmd(dir, args...).Output()
+	if err != nil {
+		return nil, err
+	}
+	held := map[string]bool{}
+	for name := range strings.SplitSeq(string(out), "\x00") {
+		if name != "" {
+			held[name] = true
+		}
+	}
+	return held, nil
+}
+
+// Git on macOS can compose a path argument before matching it, then return
+// a different spelling. Let Git confirm that spelling for the specific
+// literal argument. A pathspec can also match files beneath a directory.
+func matchPrecomposed(dir string, paths []string, held map[string]bool) bool {
+	complete := true
+	for _, path := range paths {
+		if held[path] || strings.IndexFunc(path, mayCompose) < 0 {
+			continue
+		}
+		matches, err := historicalPaths(dir, []string{path})
+		if err != nil {
+			complete = false
+			continue
+		}
+		if matchedFile(path, matches, held) {
+			held[path] = true
+		}
+	}
+	return complete
+}
+
+func matchedFile(path string, matches, held map[string]bool) bool {
+	depth := strings.Count(path, "/")
+	for name := range matches {
+		if held[name] && strings.Count(name, "/") == depth {
+			return true
+		}
+	}
+	return false
+}
+
+func mayCompose(r rune) bool {
+	return unicode.IsMark(r) || unicode.Is(unicode.Hangul, r)
 }
 
 // projectName is the name of the folder of the store. At the top of a git worktree it is the name of the repository,

@@ -12,8 +12,8 @@ import (
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
-// KeptLink is a link in a body that a write wrote again, so that it reaches the file and the heading it reached
-// before: Was is its address before, and Now the one it has.
+// KeptLink is a link in a body that a write wrote again, so that it reaches the same file and heading it did
+// before. If the heading was already missing, the link keeps its file. Was is its address before, and Now the one it has.
 type KeptLink struct {
 	ID  string `json:"id"`
 	Was string `json:"was"`
@@ -22,9 +22,8 @@ type KeptLink struct {
 
 // KeepLinks writes again the links of the bodies that a write broke and that still have somewhere to go: a file that is
 // still there, a doc that pmo writes at another path, a heading whose item is written in another doc. It does the same
-// for a link of a body that the write moved to another folder, when the link is whole but reaches something else now,
-// such as another file of the same name. It gives the bodies it changed, by ID, and the links it kept. A link to what
-// is gone is left as it is written. wrote are the docs that pmo wrote before the write.
+// for an unchanged link of a body that the write moved to another folder, when it reaches another file of the same
+// name, even if its heading was already missing. It gives the bodies it changed, by ID, and the links it kept.
 func KeepLinks(w Write, broken []BrokenLink, moved []string) (map[string]string, []KeptLink, error) {
 	k, err := newKeeper(w)
 	if err != nil {
@@ -67,6 +66,8 @@ type keeper struct {
 	// moved holds the items whose body the write moved to another folder: their whole links are checked too.
 	moved map[string]bool
 	pairs headingPairs
+	// addresses remembers each former body's link addresses without scanning it for every link.
+	addresses map[string]map[string]bool
 }
 
 // MovedBodies lists the items with a body whose folder a write changed, as a doc that moves or a section put in a doc
@@ -100,7 +101,10 @@ func newKeeper(w Write) (*keeper, error) {
 	if err != nil {
 		return nil, err
 	}
-	k := &keeper{after: w.After, bf: bf.forWrite(nil), af: af.forWrite(w.Wrote), paths: map[docKey]string{}, moved: map[string]bool{}, pairs: headingPairs{}}
+	k := &keeper{
+		after: w.After, bf: bf.forWrite(nil), af: af.forWrite(w.Wrote), paths: map[docKey]string{},
+		moved: map[string]bool{}, pairs: headingPairs{}, addresses: map[string]map[string]bool{},
+	}
 	for file, key := range af.keys {
 		k.paths[key] = file
 	}
@@ -119,11 +123,17 @@ func filesOf(x *index.Index, p *preset.Preset, dir string) (files, error) {
 	return newFiles(p, x, rows, dir, bodies), nil
 }
 
-// keepBody writes again each broken link of the body of an item that can be kept. formers are the IDs the item had
+// keepBody writes again each link of the body of an item that can be kept. formers are the IDs the item had
 // before the write, its own first, since a body may come from an item it was renamed from or merged with.
 func (k *keeper) keepBody(id string, formers []string) (string, []KeptLink) {
 	var kept []KeptLink
+	edited := store.EditedLinkAddrs(k.bf.bodies[id], k.af.bodies[id])
+	i := -1
 	body := store.MapLinkAddrs(k.af.bodies[id], func(addr string) (string, bool) {
+		i++
+		if edited[i] {
+			return "", false
+		}
 		now, ok := k.keep(id, formers, addr)
 		if ok && !slices.ContainsFunc(kept, func(l KeptLink) bool { return l.Was == addr }) {
 			kept = append(kept, KeptLink{ID: id, Was: addr, Now: now})
@@ -133,7 +143,7 @@ func (k *keeper) keepBody(id string, formers []string) (string, []KeptLink) {
 	return body, kept
 }
 
-// keep gives the address that a broken link of a body takes to reach what it reached before the write, if it can.
+// keep gives the address a link takes to reach what it reached before the write, if it can.
 func (k *keeper) keep(id string, formers []string, addr string) (string, bool) {
 	t, ok := store.ParseLinkTarget(addr)
 	if !ok {
@@ -143,50 +153,68 @@ func (k *keeper) keep(id string, formers []string, addr string) (string, bool) {
 	if !broken && !k.moved[id] {
 		return "", false
 	}
-	for _, from := range formers {
-		r, ok := k.reach(from, t)
-		if !ok {
-			continue
-		}
-		file, frag, ok := k.whereNow(r)
-		if !ok || (!broken && k.reaches(id, t, file, frag)) {
-			return "", false
-		}
-		now := k.address(id, file, frag, queryOf(addr))
-		nt, _ := store.ParseLinkTarget(now)
-		return now, now != addr && !k.af.broken(id, nt)
+	r, ok := k.previous(formers, addr, t)
+	if !ok {
+		return "", false
 	}
-	return "", false
+	to, ok := k.whereNow(r)
+	if !ok || (!broken && k.reaches(id, t, to.file, to.frag)) {
+		return "", false
+	}
+	now := k.address(id, to, queryOf(addr))
+	nt, _ := store.ParseLinkTarget(now)
+	return now, now != addr && k.keepsTarget(id, nt, to)
+}
+
+// previous finds an address from one of the former bodies. A newly written address is interpreted where the body is now.
+func (k *keeper) previous(formers []string, addr string, t store.LinkTarget) (reached, bool) {
+	for _, from := range formers {
+		if k.addressesOf(from)[addr] {
+			if r, ok := k.reach(from, t); ok {
+				return r, true
+			}
+		}
+	}
+	return reached{}, false
+}
+
+func (k *keeper) addressesOf(id string) map[string]bool {
+	if addresses, ok := k.addresses[id]; ok {
+		return addresses
+	}
+	addresses := map[string]bool{}
+	store.MapLinkAddrs(k.bf.bodies[id], func(addr string) (string, bool) {
+		addresses[addr] = true
+		return "", false
+	})
+	k.addresses[id] = addresses
+	return addresses
+}
+
+func (k *keeper) keepsTarget(id string, t store.LinkTarget, to reached) bool {
+	if to.anchorMissing {
+		return k.reaches(id, t, to.file, to.frag)
+	}
+	return !k.af.broken(id, t)
 }
 
 // reaches reports whether a link of the body of an item reaches, after the write, the file and the fragment given.
 func (k *keeper) reaches(id string, t store.LinkTarget, file, frag string) bool {
-	to := k.af.places[id]
-	if t.Path != "" {
-		to = path.Join(k.af.folders[id], t.Path)
-	}
-	return to == file && strings.EqualFold(t.Fragment, frag)
+	return linkFile(k.af, id, t) == file && strings.EqualFold(t.Fragment, frag)
 }
 
-// reached is what a link reached before a write: a file, the doc that pmo writes there if it does, and the item whose
-// heading or anchor its fragment names, if one does.
+// reached records a link's destination: a file, its generated doc if any, and the item that owns its heading, if any.
 type reached struct {
 	file, frag, owner string
 	doc               docKey
 	isDoc             bool
+	anchorMissing     bool
 }
 
 // reach finds what a link of the body of the item from reached before the write.
 func (k *keeper) reach(from string, t store.LinkTarget) (reached, bool) {
-	folder, had := k.bf.folders[from]
-	file := k.bf.places[from]
-	if t.Path != "" {
-		file = path.Join(folder, t.Path)
-		if !filepath.IsLocal(file) || !k.bf.exists(file) {
-			return reached{}, false
-		}
-	}
-	if !had || file == "" {
+	file := linkFile(k.bf, from, t)
+	if file == "" || (t.Path != "" && (!filepath.IsLocal(file) || !k.bf.exists(file))) {
 		return reached{}, false
 	}
 	r := reached{file: file, frag: t.Fragment}
@@ -194,30 +222,30 @@ func (k *keeper) reach(from string, t store.LinkTarget) (reached, bool) {
 	if t.Fragment == "" || (t.Path != "" && !isMarkdown(file)) {
 		return r, true
 	}
-	if k.bf.missingTargetAnchor(from, t) {
-		return reached{}, false
+	r.anchorMissing = k.bf.missingTargetAnchor(from, t)
+	if r.anchorMissing {
+		return r, t.Path != ""
 	}
 	r.owner = k.bf.ownerOf(file, t.Fragment)
 	return r, true
 }
 
-// whereNow finds the file, and the fragment in it, of what a link reached before the write. It is false when that is gone.
-func (k *keeper) whereNow(r reached) (string, string, bool) {
+// whereNow updates the file and fragment of what a link reached before the write. It is false when that is gone.
+func (k *keeper) whereNow(r reached) (reached, bool) {
 	if r.owner != "" {
 		owner := k.current(r.owner)
-		file, frag := k.af.places[owner], k.fragNow(r, owner)
-		return file, frag, owner != "" && file != "" && k.af.hasAnchor(file, frag)
+		r.file, r.frag = k.af.places[owner], k.fragNow(r, owner)
+		return r, owner != "" && r.file != "" && k.af.hasAnchor(r.file, r.frag)
 	}
-	file := r.file
 	if r.isDoc {
-		file = k.paths[docKey{item: k.current(r.doc.item), file: r.doc.file, module: k.current(r.doc.module)}]
-		if file == "" {
-			return "", "", false
+		r.file = k.paths[docKey{item: k.current(r.doc.item), file: r.doc.file, module: k.current(r.doc.module)}]
+		if r.file == "" {
+			return r, false
 		}
-	} else if !k.af.exists(file) {
-		return "", "", false
+	} else if !k.af.exists(r.file) {
+		return r, false
 	}
-	return file, r.frag, r.frag == "" || !isMarkdown(file) || k.af.hasAnchor(file, r.frag)
+	return r, r.anchorMissing || r.frag == "" || !isMarkdown(r.file) || k.af.hasAnchor(r.file, r.frag)
 }
 
 // fragNow is the fragment, after the write, of the heading or anchor of the item owner that a link reached as r.owner:
@@ -246,19 +274,19 @@ func (k *keeper) current(id string) string {
 	return holders[0].Row.ID
 }
 
-// address writes the path of a file, with the query it had and a fragment in it, as the body of an item reads it: from
-// the folder of its doc, or as the fragment alone when it is in the doc of the item.
-func (k *keeper) address(id, file, frag, q string) string {
-	if frag != "" && file == k.af.places[id] && k.af.docIDs[id] != "" {
-		return "#" + escapeAddr(frag)
+// address writes the path, query and fragment from the folder of the item. It can omit the path to a heading in the
+// item's own doc when that heading exists. An already missing heading still needs a file to follow on a later move.
+func (k *keeper) address(id string, to reached, q string) string {
+	if !to.anchorMissing && to.frag != "" && to.file == k.af.places[id] && k.af.docIDs[id] != "" {
+		return q + "#" + escapeAddr(to.frag)
 	}
-	rel, err := filepath.Rel(filepath.FromSlash(path.Clean("./"+k.af.folders[id])), filepath.FromSlash(file))
+	rel, err := filepath.Rel(filepath.FromSlash(path.Clean("./"+k.af.folders[id])), filepath.FromSlash(to.file))
 	if err != nil {
-		rel = file
+		rel = to.file
 	}
 	out := escapeAddr(filepath.ToSlash(rel)) + q
-	if frag != "" {
-		out += "#" + escapeAddr(frag)
+	if to.frag != "" {
+		out += "#" + escapeAddr(to.frag)
 	}
 	return out
 }

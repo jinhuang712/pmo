@@ -103,6 +103,81 @@ func TestADeliberateRetargetStays(t *testing.T) {
 	}
 }
 
+func TestAMoveKeepsAnExplicitLinkEditInTheSameBatch(t *testing.T) {
+	t.Parallel()
+	p := sameNameProject(t)
+	for _, file := range []string{"old/other.md", "new/other.md", "old/stay.md", "new/stay.md"} {
+		p.write(file, file+"\n")
+	}
+	p.pmoIn("See [details](notes.md), [stay](stay.md) and `[example](other.md)`.\n", "set", "intro", "--body", "-")
+	r := p.pmoIn("set manual path=new/Manual.md\nedit intro --old notes.md --new other.md\n", "batch")
+	want := "kept link in intro: stay.md is now ../old/stay.md"
+	if r.code != 0 || !strings.Contains(r.out, want) || strings.Contains(r.out, "other.md is now") {
+		t.Errorf("batch: %+v", r)
+	}
+	if got := p.linkedContent("new/Manual.md"); got != "new/other.md\n" {
+		t.Errorf("the edited link opens %q", got)
+	}
+	if doc := p.read("new/Manual.md"); !strings.Contains(doc, "[stay](../old/stay.md)") {
+		t.Errorf("the unchanged link moved with the body:\n%s", doc)
+	}
+}
+
+func TestAMoveDistinguishesAnEditThatReusesAnotherLinkAddress(t *testing.T) {
+	t.Parallel()
+	p := sameNameProject(t)
+	p.write("old/other.md", "old target\n")
+	p.write("new/other.md", "new target\n")
+	p.pmoInOK("See [details](notes.md) and [earlier](other.md).\n", "set", "intro", "--body", "-")
+	p.pmoInOK("edit intro --old notes.md --new other.md\nset manual path=new/Manual.md\n", "batch")
+	p.pmoOK("render")
+	if got := p.linkedContent("new/Manual.md"); got != "new target\n" {
+		t.Fatalf("edited address opens %q", got)
+	}
+	wantAll(t, p.read("new/Manual.md"), "[details](other.md)", "[earlier](../old/other.md)")
+}
+
+func TestAMovedDocKeepsTheFileOfALinkWithAMissingHeading(t *testing.T) {
+	t.Parallel()
+	p := sameNameProject(t)
+	p.write("new/notes.md", "# Top\nUNRELATED NOTES OF NEW\n")
+	p.pmoIn("See [details](notes.md?view=full#top).\n", "set", "intro", "--body", "-")
+	const reminder = "the body links to a heading or anchor that is missing (1)"
+	if before := p.reminders(); !strings.Contains(before, reminder) {
+		t.Fatalf("check before move:\n%s", before)
+	}
+	r := p.pmo("set", "manual", "path=new/Manual.md", "--json")
+	want := `"kept_links":[{"id":"intro","was":"notes.md?view=full#top","now":"../old/notes.md?view=full#top"}]`
+	if r.code != 0 || !strings.Contains(r.out, want) || strings.Contains(r.out, "broken_links") {
+		t.Errorf("set path: %+v", r)
+	}
+	p.pmoOK("render")
+	if doc := p.read("new/Manual.md"); !strings.Contains(doc, "[details](../old/notes.md?view=full#top)") {
+		t.Errorf("the link abandoned the file it reached before:\n%s", doc)
+	}
+	if after := p.reminders(); !strings.Contains(after, reminder) {
+		t.Errorf("check after move:\n%s", after)
+	}
+}
+
+func TestALinkWithAMissingHeadingFollowsItsGeneratedFile(t *testing.T) {
+	t.Parallel()
+	p := sameNameProject(t)
+	p.pmoIn("See [manual][entry].\n\n[entry]: ../old/Manual.md#missing\n", "add", "section", "Links", "--id", "links", "--in", "guide", "--body", "-")
+	p.pmoIn("See [manual](Manual.md#missing).\n", "set", "intro", "--body", "-")
+	r := p.pmo("set", "manual", "path=new/Handbook.md")
+	want := "kept link in links: ../old/Manual.md#missing is now Handbook.md#missing"
+	if r.code != 0 || !strings.Contains(r.out, want) || strings.Contains(r.out, "broken link") {
+		t.Errorf("set path: %+v", r)
+	}
+	if doc := p.read("new/Guide.md"); !strings.Contains(doc, "[entry]: Handbook.md#missing") {
+		t.Errorf("the link did not follow the moved file:\n%s", doc)
+	}
+	if doc := p.read("new/Handbook.md"); !strings.Contains(doc, "[manual](Handbook.md#missing)") {
+		t.Errorf("the link no longer names the file it reaches:\n%s", doc)
+	}
+}
+
 // A reference link moves with its doc as an inline one does: its definition keeps reaching the file of the old folder,
 // with its title, and a definition whose file is gone is called broken.
 func TestAMovedDocKeepsItsReferenceLinks(t *testing.T) {

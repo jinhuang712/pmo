@@ -10,8 +10,14 @@ import (
 	"testing"
 )
 
-// Only the release service is simulated. Run the workflow's final Bash block
-// with real packages, a local Git remote and the actual installer.
+// The fake service advances on calls. Record the requested wait between
+// queries so the test can check the retry order without a wall clock.
+const fakeReleaseDelay = `#!/bin/sh
+echo "wait $*" >> "$SERVICE/events"
+`
+
+// Run the workflow's final Bash block with real packages, a local Git
+// remote and the actual installer.
 const fakeReleaseService = `#!/bin/bash
 set -eu
 cd "$SERVICE"
@@ -195,5 +201,20 @@ func testReceipt(t *testing.T, p *project, block, head string, tc receiptTrial) 
 	events := s.read("events")
 	if strings.Count(events, "create\n") != tc.creates || strings.HasPrefix(events, "create") {
 		t.Fatalf("unsafe retry: %q", events)
+	}
+	checkReceiptDelays(t, tc.fault, events)
+}
+
+func checkReceiptDelays(t *testing.T, fault, events string) {
+	t.Helper()
+	var want string
+	switch fault {
+	case "delayed":
+		want = "create\nquery\nwait 1\nquery\ndownload\n"
+	case "interrupted":
+		want = "create\nquery\nwait 1\nquery\nquery\nwait 1\nquery\ncreate\n"
+	}
+	if !strings.Contains(events, want) || strings.Count(events, "wait ") != strings.Count(want, "wait ") {
+		t.Fatalf("unexpected retry delay for %s: %q", fault, events)
 	}
 }

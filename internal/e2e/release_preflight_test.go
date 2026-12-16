@@ -11,11 +11,15 @@ import (
 const approvedTag = "v" + releaseVersion
 
 // Both entry points use the real guard, the real delivery walk and local
-// git. Mock only the recursive build/check step and the publication effect.
+// git. Mock the recursive checks, publication service and its retry delay.
 func TestReleasePreflightBothEntries(t *testing.T) {
 	t.Parallel()
 	skipIfPacked(t, "release approval requires per-target results and already uses packed stores")
 	guard := buildReleaseGuard(t)
+	base, err := snapshotDir(releaseBase(t, "").dir)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for change, reason := range map[string]string{
 		"approved": "", "later duty": "",
 		"missing approval":  "PMO_RELEASE_APPROVAL",
@@ -35,12 +39,12 @@ func TestReleasePreflightBothEntries(t *testing.T) {
 	} {
 		t.Run(change, func(t *testing.T) {
 			t.Parallel()
-			runReleaseTrial(t, guard, change, reason)
+			runReleaseTrial(t, base, guard, change, reason)
 		})
 	}
 }
 
-func releaseTrial(t *testing.T, change string) (*project, string) {
+func releaseBase(t *testing.T, change string) *project {
 	t.Helper()
 	p := newPackedProject(t)
 	p.git("checkout", "-qB", "main")
@@ -65,6 +69,20 @@ link v9-8-7 must-pass stage-readme-doc-alignment result=met
 		p.pmoOK("set", "export", "status=verified", "proof=Tested")
 	}
 	p.commitAt(day(2))
+	return p
+}
+
+// Only two cases change the history before the third commit. Restore
+// the common first two commits in a private repository for every other case.
+func releaseTrial(t *testing.T, base []blankFile, change string) (*project, string) {
+	t.Helper()
+	var p *project
+	if change == "old omission" || change == "open shipment" {
+		p = releaseBase(t, change)
+	} else {
+		p = &project{t: t, dir: t.TempDir()}
+		copyBlankFiles(t, p.dir, base)
+	}
 	switch change {
 	case "missing review":
 		p.pmoOK("unlink", "v9-8-7", "must-pass", "stage-readme-doc-alignment")
@@ -120,9 +138,9 @@ func approvalForTrial(t *testing.T, change, head string) string {
 	return string(data)
 }
 
-func runReleaseTrial(t *testing.T, guard, change, reason string) {
+func runReleaseTrial(t *testing.T, base []blankFile, guard, change, reason string) {
 	t.Helper()
-	p, tools := releaseTrial(t, change)
+	p, tools := releaseTrial(t, base, change)
 	head := strings.TrimSpace(p.git("rev-parse", "HEAD"))
 	checkExit := "0"
 	if change == "checks fail" {

@@ -102,6 +102,7 @@ func prepareRehearsal(t *testing.T, p *project) string {
 	}
 	p.write(".gitignore", "/bin/\n/dist/\n")
 	p.write("service/gh", fakeReleaseService)
+	p.write("service/sleep", fakeReleaseDelay)
 	p.write("README.md", "# Rehearsal\n")
 	p.write("internal/cli/cli.go", "var Version = \"0.0.1\"\n")
 	for _, name := range []string{".claude-plugin", ".antigravity-plugin"} {
@@ -122,7 +123,7 @@ exit "$TEST_CHECK_EXIT"
 `)
 	// Both the source and its clones must see the executable bits from git.
 	p.git("add", "-A")
-	executable := []string{"tools/go", "service/gh", "scripts/release-checks.sh", "scripts/release-preflight.sh", "scripts/release-receipt.sh"}
+	executable := []string{"tools/go", "service/gh", "service/sleep", "scripts/release-checks.sh", "scripts/release-preflight.sh", "scripts/release-receipt.sh"}
 	p.git(append([]string{"update-index", "--chmod=+x"}, executable...)...)
 	p.git("commit", "-qm", "Rehearsal fixture")
 	p.git(append([]string{"checkout-index", "--force", "--"}, executable...)...)

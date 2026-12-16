@@ -48,23 +48,12 @@ func (r *road) actionable(row index.Row) bool {
 // or ships that never is, and, when the item itself is never done, what it blocks.
 func (r *road) references(row index.Row) []string {
 	never := func(id string) bool { it, ok := r.byID[id]; return ok && !r.completes(it) }
-	out := slices.DeleteFunc(append(slices.Clone(r.out[row.ID]), r.shippedFrom(row.ID)...), func(id string) bool { return !never(id) })
+	out := slices.DeleteFunc(append(slices.Clone(r.out[row.ID]), r.ships[row.ID]...), func(id string) bool { return !never(id) })
 	if never(row.ID) {
 		out = append(out, r.hold[row.ID]...)
 	}
 	slices.Sort(out)
 	return slices.Compact(out)
-}
-
-// shippedFrom lists what a release ships.
-func (r *road) shippedFrom(id string) []string {
-	var out []string
-	for dst, srcs := range r.ship {
-		if slices.Contains(srcs, id) {
-			out = append(out, dst)
-		}
-	}
-	return out
 }
 
 // Reference is a link that asks for an item to be done that is never done, which Never names: the target of a

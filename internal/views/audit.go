@@ -44,10 +44,10 @@ func auditReminders(p *preset.Preset, rows []index.Row, dir string, held Held) [
 	refs := staleProofRefs(p, rows, dir, held)
 	var out []Reminder
 	if len(refs.gone) > 0 {
-		out = append(out, Reminder{Text: "proof names a test or file that was not found", IDs: refs.gone, Others: refs.goneRefs})
+		out = append(out, Reminder{proofRef: true, Text: "proof names a test or file that was not found", IDs: refs.gone, Others: refs.goneRefs})
 	}
 	if len(refs.unsure) > 0 {
-		out = append(out, Reminder{Text: "proof names an absent file, and git here cannot tell whether it was ever committed", IDs: refs.unsure, Others: refs.unsureRefs})
+		out = append(out, Reminder{proofRef: true, Text: "proof names an absent file, and git here cannot tell whether it was ever committed", IDs: refs.unsure, Others: refs.unsureRefs})
 	}
 	return out
 }
@@ -101,7 +101,8 @@ func (ps *proofScanner) prefetch(rows []index.Row) {
 	var missing []string
 	for _, r := range rows {
 		if r.Proof != "" {
-			missing = append(missing, absentFiles(r.Proof, ps.dir)...)
+			absent, _ := proofFiles(r.Proof, ps.dir)
+			missing = append(missing, absent...)
 		}
 	}
 	ps.ask(missing)
@@ -109,8 +110,7 @@ func (ps *proofScanner) prefetch(rows []index.Row) {
 
 // missingFiles are the files a proof names that are gone, absent from the folder and held by its history once, and the
 // absent ones that a history which is not whole cannot place: an input and a deletion look alike there.
-func (ps *proofScanner) missingFiles(proof string) (gone, unsure []string) {
-	absent := absentFiles(proof, ps.dir)
+func (ps *proofScanner) missingFiles(absent []string) (gone, unsure []string) {
 	ps.ask(absent)
 	for _, p := range absent {
 		switch {
@@ -157,32 +157,36 @@ func staleProofRefs(p *preset.Preset, rows []index.Row, dir string, held Held) p
 
 // proofMissingRefs are the tests and files a proof names that are gone, and the absent files the history cannot place.
 func proofMissingRefs(proof string, ps *proofScanner) (gone, unsure []string) {
-	files, unsure := ps.missingFiles(proof)
+	absent, _ := proofFiles(proof, ps.dir)
+	files, unsure := ps.missingFiles(absent)
 	return append(missingTestSymbols(proof, ps), files...), unsure
 }
 
-// proofMissingRef reports whether a proof names anything that is not here, a file the history cannot place included:
-// such a proof does not show that the evidence stands.
-func proofMissingRef(proof string, ps *proofScanner) bool {
-	gone, unsure := proofMissingRefs(proof, ps)
-	return len(gone)+len(unsure) > 0
-}
-
-// absentFiles are the files a proof names that are not in the folder, whether or not they ever were.
-func absentFiles(proof, dir string) []string {
-	var missing []string
+// proofFiles collects missing candidates for the batched history lookup.
+// A directory with a file suffix might have replaced a file. Only a past
+// exact file name counts, never the files beneath it. A bare word such as
+// "pmo.html" alone is not evidence unless the file exists at the root.
+func proofFiles(proof, dir string) (missing []string, evidence bool) {
 	seen := map[string]bool{}
 	for _, rel := range proofFilePaths(proof) {
 		if seen[rel] {
 			continue
 		}
 		p := filepath.Clean(filepath.Join(dir, filepath.FromSlash(rel)))
-		if _, err := os.Stat(p); errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) { // #nosec G703: a file under what is now a file is gone too
-			seen[rel] = true
+		seen[rel] = true
+		fi, err := os.Stat(p) // #nosec G703: check only candidates inside the project
+		switch {
+		case err == nil && !fi.IsDir():
+			evidence = true
+		case err == nil:
 			missing = append(missing, rel)
+		case errors.Is(err, fs.ErrNotExist), errors.Is(err, syscall.ENOTDIR):
+			missing = append(missing, rel)
+			// An explicit relative path can also be a rejected input.
+			evidence = evidence || strings.Contains(rel, "/")
 		}
 	}
-	return missing
+	return missing, evidence
 }
 
 func proofFilePaths(proof string) []string {
@@ -209,7 +213,7 @@ func leavesRepo(tok string) bool {
 }
 
 func relPathCandidate(tok string) bool {
-	if !strings.Contains(tok, "/") || strings.Contains(tok, "://") {
+	if strings.Contains(tok, "://") || (!strings.Contains(tok, "/") && strings.ContainsAny(tok, ":@=")) {
 		return false
 	}
 	if strings.HasPrefix(tok, "-") || leavesRepo(tok) {

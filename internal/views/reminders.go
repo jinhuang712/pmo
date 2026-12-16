@@ -23,7 +23,8 @@ type Reminder struct {
 	// Others names, for an ID, the other items the reminder is about, such as the checkpoints that deliver it.
 	Others map[string][]string `json:"others,omitempty"`
 	// Files is set when IDs holds the names of files and not the IDs of items.
-	Files bool `json:"-"`
+	Files    bool `json:"-"`
+	proofRef bool // the proof audit could not confirm a named file or test
 }
 
 // remindedIDs is how many items a reminder names. The rest are counted, since naming hundreds helps nobody.

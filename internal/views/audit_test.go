@@ -13,7 +13,7 @@ import (
 func TestProofFilePathsIgnoresProseAndDirs(t *testing.T) {
 	proof := "go test ./internal/e2e/ and owner checked pmo.html; see https://example.com/a.go, scripts/build-release.sh, ./internal/cli/read.go, and docs/*.md"
 	got := proofFilePaths(proof)
-	want := []string{"scripts/build-release.sh", "internal/cli/read.go"}
+	want := []string{"pmo.html", "scripts/build-release.sh", "internal/cli/read.go"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("proofFilePaths = %v, want %v", got, want)
 	}
@@ -145,5 +145,19 @@ func TestTheHistoryIsAskedOnceForAllProofs(t *testing.T) {
 	}
 	if !slices.Equal(others["a"], []string{"docs/gone.md"}) || !slices.Equal(others["b"], []string{"docs/quoted.md", "widget.js/results.md"}) {
 		t.Errorf("others: %v", others)
+	}
+}
+
+func TestProofAtRootNeedsAFile(t *testing.T) {
+	dir := t.TempDir()
+	ps := newProofScanner(dir, heldOnly())
+	if proofCovers("owner checked pmo.html", ps) {
+		t.Fatal("a bare name that never existed cannot provide coverage")
+	}
+	writeAuditFile(t, dir, "pmo.html", "review")
+	for _, proof := range []string{"owner checked pmo.html", "see ./pmo.html", "`pmo.html`"} {
+		if !proofCovers(proof, ps) {
+			t.Errorf("%s should cover the item", proof)
+		}
 	}
 }

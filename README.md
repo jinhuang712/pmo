@@ -36,7 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 |---|---|---|---|
 | **Where the plan lives** | In files here and there, and in old chats | In a hosted app, apart from git | In one file, `project.pmo`, merged item by item |
 | **With many agents** | Dead links, files that grow, and things lost without a sign | Meetings that agents cannot join | Each agent reads only the rules for its part of the code, changes the plan in one command, and git merges the plan |
-| **What keeps it true** | Reading whole files again | Moving cards by hand after a merge | Work an agent calls done (`claimed`) is not proven (`verified`) until a test or review is named. pmo checks those names, and `eval` and `taskset` checks hold back a checkpoint |
+| **What keeps it true** | Reading whole files again | Moving cards by hand after a merge | An agent marks work `claimed` or `verified` and names the test or review that supports verification. pmo reports missing proof and unmet checks. It still records the status you set. |
 | **Best for** | Small scripts done in one session | Teams of people only | Long projects that many agents build |
 
 > **When to skip it:** for a small one-off script, skip `pmo`. Chat and a Markdown file are faster when the work is simple.
@@ -48,7 +48,8 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 
 - Any coding agent that runs shell commands can use pmo: **Claude Code**, **Antigravity**, **Cursor**, **Codex**, **Gemini CLI** and others.
 - You talk in plain words, and the agent keeps `project.pmo`. You read the plan on the dashboard: the roadmap, the boards, the goals, the user stories and the screens. For a checkpoint, a milestone or a release, it draws what still stands before it and marks what can start now.
-- An agent's notes are for the next agent, and decisions are made in talk with you. An agent that takes up an item reads it first with `pmo show <id>`: the checkpoint it serves, the decisions and rules that bind it, with a replaced one marked as replaced, what it waits on, and its checks. Work counts as verified only when a named test or review proves it. Checks that must pass show as gaps until they pass (and committed acceptance evidence stays separate from later changes), while halted work and failed checks show first.
+- An agent's notes are for the next agent, and decisions are made in talk with you. An agent that takes up an item reads it first with `pmo show <id>`: the checkpoint it serves, the decisions and rules that bind it, with a replaced one marked as replaced, what it waits on, and its checks.
+- The summary counts recorded statuses and flags verified items with gaps under today’s rules. `pmo check <id>` checks one item directly. `pmo check <id> --delivery` also traces the work and prerequisites behind it. For example, when a prerequisite reopens, a published release keeps its receipt and the report shows which checkpoint depends on that work. Add `--full` to compare the recorded evidence with the requirements.
 
 ![Item lifecycle and proof gate](assets/lifecycle.svg)
 

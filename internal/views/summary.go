@@ -33,8 +33,10 @@ type Scope struct {
 	// Incoming is the work of the module that checkpoints of other modules deliver.
 	Incoming *Incoming `json:"incoming,omitempty"`
 	// Milestone is the next bar on the road that is not cleared.
-	Milestone *MilestoneState `json:"milestone,omitempty"`
-	State     string          `json:"state"` // "open", "none open" or "none"
+	Milestone        *MilestoneState `json:"milestone,omitempty"`
+	StandingOnly     int             `json:"standing_only,omitempty"`
+	VerifiedWithGaps int             `json:"verified_with_gaps,omitempty"`
+	State            string          `json:"state"` // "open", "none open" or "none"
 	// InModules counts the checkpoints of the modules, for the items under no module, whose road is theirs.
 	InModules *ModuleCheckpoints `json:"in_modules,omitempty"`
 	// Rules are the items that all work must follow, which an agent reads in full before it starts.
@@ -204,6 +206,7 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 	}
 	sc := &Scope{Name: name, Module: module, Kinds: s.kindCounts(rows), Open: s.openItems(rows)}
 	sc.State, sc.Checkpoint = s.checkpoint(rows)
+	s.countVerifiedGaps(sc, rows)
 	if module == "" {
 		sc.InModules = moduleCheckpoints(s.p, name, all)
 	} else {
@@ -214,6 +217,34 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 	sc.Questions = s.questions(rows)
 	sc.Missing = s.missing(module, rows, all)
 	return sc
+}
+
+// countVerifiedGaps counts the direct obligations in force today. A new
+// standing taskset can apply to older work without changing its history.
+func (s *summarizer) countVerifiedGaps(sc *Scope, rows []index.Row) {
+	for _, row := range rows {
+		if row.Status != s.p.DoneStatus {
+			continue
+		}
+		gap, standingOnly := directGaps(s.road.conditions(row.ID))
+		if gap {
+			sc.VerifiedWithGaps++
+			if standingOnly {
+				sc.StandingOnly++
+			}
+		}
+	}
+}
+
+func directGaps(conditions []Condition) (gap, standingOnly bool) {
+	standingOnly = true
+	for _, c := range conditions {
+		if !c.Passed {
+			gap = true
+			standingOnly = standingOnly && c.Source == standingSource
+		}
+	}
+	return gap, gap && standingOnly
 }
 
 // missing counts the open work that lacks a field as pmo list --missing keeps it, scoped as the line's commands are:

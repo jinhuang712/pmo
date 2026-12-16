@@ -48,6 +48,7 @@ type road struct {
 	out      map[string][]string    // what a checkpoint delivers
 	stop     map[string][]string    // what blocks an item
 	hold     map[string][]string    // what an item blocks
+	ships    map[string][]string    // what each release ships, in link order
 	ship     map[string][]string    // the releases that ship an item
 	in       map[string][]string    // the checkpoints that deliver an item
 	at       map[[2]string]string   // the place of an item in the work of a checkpoint, by checkpoint and item
@@ -62,7 +63,7 @@ type road struct {
 func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 	r := &road{
 		p: p, byID: map[string]index.Row{}, out: map[string][]string{}, stop: map[string][]string{}, hold: map[string][]string{}, ship: map[string][]string{},
-		in: map[string][]string{}, drew: map[string][]string{}, pass: map[string][]string{}, passRes: map[[2]string]string{}, wait: map[string][]string{}, at: map[[2]string]string{},
+		ships: map[string][]string{}, in: map[string][]string{}, drew: map[string][]string{}, pass: map[string][]string{}, passRes: map[[2]string]string{}, wait: map[string][]string{}, at: map[[2]string]string{},
 		why: map[[2]string][]string{}, replaced: Replacements(p, links),
 	}
 	tsKind := p.TasksetKind()
@@ -94,6 +95,7 @@ func (r *road) readLink(l index.LinkRow) {
 		r.stop[l.Dst] = append(r.stop[l.Dst], l.Src)
 		r.hold[l.Src] = append(r.hold[l.Src], l.Dst)
 	case p.ShipLink:
+		r.ships[l.Src] = append(r.ships[l.Src], l.Dst)
 		r.ship[l.Dst] = append(r.ship[l.Dst], l.Src)
 		if r.isStop(l.Dst) {
 			r.addWait(l.Src, l.Dst, WaitShipped)

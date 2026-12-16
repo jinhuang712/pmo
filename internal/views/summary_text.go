@@ -110,6 +110,7 @@ func (sc Scope) writeCheckpoint(out *strings.Builder, r *Refs) {
 func (sc Scope) writeText(out *strings.Builder, p *preset.Preset, r *Refs, f *Few) {
 	fmt.Fprintf(out, "%s%s\n", sc.Name, r.Bracket(sc.Module))
 	sc.writeCheckpoint(out, r)
+	sc.writeEvidence(out)
 	out.WriteString(sc.InModules.roadText(r))
 	if m := sc.Milestone; m != nil {
 		fmt.Fprintf(out, "  milestone: %s %s%s — %d open checkpoints before it\n", m.Mark, m.Title, r.Bracket(m.ID), m.Left)
@@ -252,4 +253,14 @@ func (sc Scope) groupName(group string) string {
 		return group
 	}
 	return group + " of " + sc.Name
+}
+
+func (sc Scope) writeEvidence(out *strings.Builder) {
+	if sc.VerifiedWithGaps > 0 {
+		fmt.Fprintf(out, "  evidence: %s with direct gaps today", plural(sc.VerifiedWithGaps, "verified item", "verified items"))
+		if sc.StandingOnly > 0 {
+			fmt.Fprintf(out, " (%d only in standing checks)", sc.StandingOnly)
+		}
+		out.WriteByte('\n')
+	}
 }

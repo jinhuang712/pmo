@@ -166,25 +166,48 @@ func olderWriters(by []string) string {
 	return "pmo " + newest
 }
 
+type checkOptions struct {
+	reminders, delivery, full bool
+}
+
 func (c *call) check() error {
-	var whole bool
+	var opts checkOptions
 	c.flags()
-	c.fs.BoolVar(&whole, "reminders", false, "print every reminder whole on stdout, in place of the problems")
+	c.fs.BoolVar(&opts.delivery, "delivery", false, "with IDs, also assess required work and prerequisites through verified items. Exit 4 for gaps, failed observations, review or uncertainty")
+	c.fs.BoolVar(&opts.full, "full", false, "with --delivery, show every condition and proof in text. JSON always includes them")
+	c.fs.BoolVar(&opts.reminders, "reminders", false, "print every reminder whole on stdout, in place of the problems")
 	pos, err := c.parse()
 	if err != nil {
 		return err
 	}
-	if len(pos) > 0 && whole {
-		return usageErr("check: --reminders lists the reminders of the whole store; check <id> gives those of an item")
+	if err := opts.validate(pos); err != nil {
+		return err
 	}
 	if len(pos) > 0 {
-		return c.checkReady(pos)
+		return c.checkReady(pos, opts)
 	}
+	return c.checkStore(opts)
+}
+
+func (opts checkOptions) validate(pos []string) error {
+	if opts.delivery && len(pos) == 0 {
+		return usageErr("check: --delivery needs at least one item")
+	}
+	if opts.full && !opts.delivery {
+		return usageErr("check: --full needs --delivery")
+	}
+	if len(pos) > 0 && opts.reminders {
+		return usageErr("check: --reminders lists the reminders of the whole store; check <id> gives those of an item")
+	}
+	return nil
+}
+
+func (c *call) checkStore(opts checkOptions) error {
 	found, err := c.engine().Check()
 	if err != nil {
 		return err
 	}
-	if whole {
+	if opts.reminders {
 		return c.printReminders(found.Reminders)
 	}
 	for _, r := range found.Reminders {
@@ -218,24 +241,32 @@ func (c *call) reportProblems(problems []engine.Problem) error {
 
 // checkReady says for each item what stands between it and its done status, and ends the command with the code that
 // says there is something when any item has a gap.
-func (c *call) checkReady(ids []string) error {
-	ready, err := c.engine().Ready(ids)
+func (c *call) checkReady(ids []string, opts checkOptions) error {
+	read := c.engine().Ready
+	if opts.delivery {
+		read = c.engine().Delivery
+	}
+	ready, err := read(ids)
 	if err != nil {
 		return err
 	}
-	if err := c.printReadiness(ready); err != nil {
+	if err := c.printReadiness(ready, opts); err != nil {
 		return err
 	}
-	if slices.ContainsFunc(ready, func(r engine.Readiness) bool { return !r.Ready }) {
+	if slices.ContainsFunc(ready, func(r engine.Readiness) bool { return !r.Ready || (r.Delivery != nil && !r.Delivery.Ready) }) {
 		return reported()
 	}
 	return nil
 }
 
-func (c *call) printReadiness(ready []engine.Readiness) error {
+func (c *call) printReadiness(ready []engine.Readiness, opts checkOptions) error {
 	if !c.json {
 		for _, r := range ready {
-			c.printReady(r)
+			if r.Delivery != nil {
+				deliveryPrinter{call: c, full: opts.full}.print(r)
+			} else {
+				c.printReady(r)
+			}
 		}
 		return nil
 	}
@@ -274,6 +305,10 @@ func (c *call) printReady(r engine.Readiness) {
 }
 
 func formatEvidence(ev engine.EvalEvidence) string {
+	return ev.Title + " — " + evidenceDetail(ev)
+}
+
+func evidenceDetail(ev engine.EvalEvidence) string {
 	var head string
 	var other engine.EvalObs
 	if ev.Available && ev.Accepted != nil {
@@ -282,7 +317,7 @@ func formatEvidence(ev engine.EvalEvidence) string {
 	} else {
 		head = unavailableLabel(ev)
 	}
-	return fmt.Sprintf("%s — %s; now: %s", ev.Title, head, formatObs(ev.Now, other))
+	return fmt.Sprintf("%s; now: %s", head, formatObs(ev.Now, other))
 }
 
 func unavailableLabel(ev engine.EvalEvidence) string {

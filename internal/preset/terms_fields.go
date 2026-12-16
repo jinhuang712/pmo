@@ -203,9 +203,9 @@ var derivedTerms = []Term{
 	},
 	{
 		Name: "ready", Group: "derived", Fact: Derived, Source: "the gates of the item, read by pmo check <id>",
-		Means:    "an item that nothing stands between and verified: no open blocker, every must-pass eval and taskset met, its proof named",
+		Means:    "direct readiness asks for no open blocker, every required check met, required proof named, deliveries, shipments and waits satisfied. With --delivery the wider result also examines the evidence behind these items",
 		Not:      "next, what can start now; an item may be ready to close while the checkpoint it belongs to still waits, or while a child under it is still open",
-		Commands: []string{"pmo check <id>"},
+		Commands: []string{"pmo check <id>", "pmo check <id> --delivery"},
 		Stored:   "nothing: pmo reads it from the links, the results and the proof",
 	},
 	{

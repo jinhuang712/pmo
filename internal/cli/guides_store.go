@@ -54,11 +54,12 @@ func storeCheckGuides() map[string]guide {
 		},
 		"check": {
 			args:   "<id>... are the items to say what stands between each and done, each by its ID or its number; with none, check lists the problems of the store",
-			prints: "with no ID, one line for each problem of the store; with IDs, <id>  <gap>  <other-id>  <title> for each gap, or <id>  ready when there is none",
-			exits:  "4 when the store has a problem, or when an item named has a gap",
+			prints: "with no ID, one line for each problem of the store; with IDs, <id>  <gap>  <other-id>  <title> for each gap, or <id>  ready when there is none. --delivery separates direct and wider results, with one path per item",
+			exits:  "4 for a store problem or a direct gap. With --delivery this includes unmet conditions, evidence needing review and incomplete history",
 			examples: []example{
 				{line: "pmo check", does: "list the problems of the store; reminders go to stderr"},
 				{line: "pmo check <id> <id>", does: "what stands between each item and done: blockers, checks that did not pass, a missing proof"},
+				{line: "pmo check <id> --delivery --full", does: "trace required work, checks and proof through verified items. Watches and ordinary subwork are observations only"},
 				{line: "pmo check --reminders", does: "print every reminder whole; it exits 0 whatever the store holds"},
 			},
 			see: []string{"pmo help ready", "pmo set --help", "pmo conflicts"},

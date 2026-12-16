@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"errors"
+	"os/exec"
 	"slices"
 	"strings"
 
@@ -13,6 +15,9 @@ import (
 // Readiness is what stands between one item and its done status, and Gap is one such thing.
 type (
 	Readiness    = views.Readiness
+	DeliveryItem = views.DeliveryItem
+	Observation  = views.Observation
+	Condition    = views.Condition
 	Gap          = views.Gap
 	EvalEvidence = views.EvalEvidence
 	EvalObs      = views.EvalObs
@@ -32,6 +37,11 @@ func historySource(path string, preloaded map[string]*history.Times) views.Histo
 		InGit: func() bool {
 			return history.InGit(gitAt(path))
 		},
+		Ancestor: func(earlier, later string) (bool, bool) {
+			err := gitAt(path)("merge-base", "--is-ancestor", earlier, later).Run()
+			var exit *exec.ExitError
+			return err == nil, err == nil || (errors.As(err, &exit) && exit.ExitCode() == 1)
+		},
 		Unmerged: func() bool {
 			return unmerged(path)
 		},
@@ -45,6 +55,22 @@ const GapProof = views.GapProof
 // what check reminds of about it. An item of a kind that has no status has no done status, and asking about it is a
 // usage error.
 func (e *Engine) Ready(refs []string) ([]Readiness, error) {
+	return e.ready(refs, directScope)
+}
+
+// Delivery adds the transitive assessment without changing the direct verdict.
+func (e *Engine) Delivery(refs []string) ([]Readiness, error) {
+	return e.ready(refs, deliveryScope)
+}
+
+type readinessScope int
+
+const (
+	directScope readinessScope = iota
+	deliveryScope
+)
+
+func (e *Engine) ready(refs []string, scope readinessScope) ([]Readiness, error) {
 	var out []Readiness
 	err := e.read(func(path string, x *index.Index) error {
 		ids, err := e.readyIDs(x, refs)
@@ -52,10 +78,18 @@ func (e *Engine) Ready(refs []string) ([]Readiness, error) {
 			return err
 		}
 		src := views.MemoHistory(historySource(path, nil))
-		if out, err = views.ReadinessOf(x, e.p, ids, src); err != nil {
+		all, err := e.remindersWith(path, x, src)
+		if err != nil {
 			return err
 		}
-		all, err := e.remindersWith(path, x, src)
+		if scope == deliveryScope {
+			out, err = views.DeliveryOf(x, e.p, ids, src, all)
+		} else {
+			out, err = views.ReadinessOf(x, e.p, ids, src)
+		}
+		if err != nil {
+			return err
+		}
 		for i := range out {
 			out[i].Reminders = remindersAbout(all, out[i].ID)
 		}

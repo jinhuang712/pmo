@@ -29,6 +29,7 @@ type HistorySource struct {
 	Stores   func(commits []string) map[string]*store.Model
 	InGit    func() bool
 	Unmerged func() bool
+	Ancestor func(earlier, later string) (included, known bool)
 }
 
 // EvalObs is the criterion, measurement, outcome, and proof observed on an eval at one point in time.
@@ -88,6 +89,7 @@ func MemoHistory(src HistorySource) HistorySource {
 			return cached
 		},
 		Stores:   src.Stores,
+		Ancestor: src.Ancestor,
 		InGit:    memoBool(src.InGit),
 		Unmerged: memoBool(src.Unmerged),
 	}

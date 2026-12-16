@@ -50,10 +50,13 @@ func (r *road) claim(row index.Row) Claim {
 func (r *road) nextWork(state *CheckpointState, owed []index.Row) {
 	var unordered, blocked, unmet, paused int
 	for _, row := range owed {
-		if r.isDone(row) {
+		switch {
+		case r.isDone(row):
 			continue
-		}
-		if isEvalKind(r.p, row.Kind) {
+		case r.isStop(row.ID):
+			state.PendingStops = append(state.PendingStops, ContextItem{ID: row.ID, Kind: row.Kind, Title: row.Title, Status: row.Status})
+			continue
+		case isEvalKind(r.p, row.Kind):
 			unmet++
 			continue
 		}
@@ -108,6 +111,9 @@ func (sc Scope) writeNextWork(out *strings.Builder, refs *Refs, f *Few) {
 	}
 	for _, claim := range c.Verify[:f.take(sc.groupName("claims"), len(c.Verify))] {
 		fmt.Fprintf(out, "  verify: %s%s\n", Cols(refs.ID(claim.ID), claim.Title), claim.needsText(refs, f))
+	}
+	for _, stop := range c.PendingStops[:f.take(sc.groupName("pending deliveries"), len(c.PendingStops))] {
+		fmt.Fprintf(out, "  pending delivery: %s\n", Cols(refs.ID(stop.ID), stop.Kind, stop.Status, stop.Title))
 	}
 }
 

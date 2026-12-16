@@ -44,24 +44,41 @@ func TestNextWorkUnorderedClaimStillNeedsProof(t *testing.T) {
 	}
 }
 
+func TestPageActivityIgnoresDeliveredStops(t *testing.T) {
+	t.Parallel()
+	cp := index.Row{ID: "cp", Kind: "checkpoint", Status: "agreed"}
+	rows := []index.Row{cp, {ID: "target", Kind: "release", Status: "building"}}
+	for _, kind := range []string{"release", "checkpoint", "milestone", "screen", "feature"} {
+		rows[1].Kind = kind
+		r := newRoad(preset.V1, rows, []index.LinkRow{{Src: cp.ID, Type: "delivers", Dst: "target"}})
+		var it pageItem
+		r.stamp(&it, cp, preset.V1, nil, nil)
+		if it.Active != (kind == "feature" || kind == "screen") {
+			t.Errorf("%s: %+v", kind, it)
+		}
+	}
+}
+
 func TestNextWorkTextUsesSummaryLimits(t *testing.T) {
 	t.Parallel()
 	a := OpenItem{ID: "first", Title: "First"}
 	b := OpenItem{ID: "last", Title: "Last"}
 	c := &CheckpointState{
-		Planned: []PlannedItem{{OpenItem: a}, {OpenItem: b}},
-		Verify:  []Claim{{OpenItem: a}, {OpenItem: b}},
+		Planned:      []PlannedItem{{OpenItem: a}, {OpenItem: b}},
+		Verify:       []Claim{{OpenItem: a}, {OpenItem: b}},
+		PendingStops: []ContextItem{{ID: "stop1", Title: "First"}, {ID: "stop2", Title: "Last"}},
 	}
 	sc := Scope{Checkpoint: c}
 	var out strings.Builder
 	f := &Few{N: 1}
 	sc.writeNextWork(&out, &Refs{Hidden: true}, f)
-	if strings.Contains(out.String(), "Last") || len(f.Left) != 2 {
+	if strings.Contains(out.String(), "Last") || len(f.Left) != 3 {
 		t.Fatalf("%q %v", out.String(), f)
 	}
 	out.Reset()
 	sc.writeNextWork(&out, &Refs{Hidden: true}, nil)
-	if !strings.Contains(out.String(), "First → Last") || !strings.Contains(out.String(), "verify: Last") {
+	if !strings.Contains(out.String(), "First → Last") || !strings.Contains(out.String(), "verify: Last") ||
+		!strings.Contains(out.String(), "pending delivery: Last") {
 		t.Fatal(out.String())
 	}
 }

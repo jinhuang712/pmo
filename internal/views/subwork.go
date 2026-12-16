@@ -12,6 +12,14 @@ import (
 // it, and an item that two checkpoints deliver has two owners, both kept. It gives "" for an item that no checkpoint
 // delivers, directly or through an item above it.
 func (r *road) owner(id string) (string, []string) {
+	if !r.ownable(id) {
+		return "", nil
+	}
+	return r.placement(id)
+}
+
+// placement also finds links on a stop when locating the work below it.
+func (r *road) placement(id string) (string, []string) {
 	return index.Owner(id, func(id string) []string { return r.in[id] }, func(id string) string { return r.byID[id].EParent })
 }
 
@@ -31,6 +39,9 @@ func (r *road) schedulable(row index.Row, groups map[string]bool) bool {
 // schedulable. What is no work of its own, such as a group of features or a screen, stands only under the
 // checkpoints that deliver it.
 func (r *road) standsUnder(row index.Row, groups map[string]bool) []string {
+	if !r.ownable(row.ID) {
+		return nil
+	}
 	if !r.schedulable(row, groups) {
 		return r.in[row.ID]
 	}
@@ -70,5 +81,5 @@ func (r *road) ownedThrough(rows []index.Row) map[string][]string {
 // ownable reports whether a checkpoint can own an item: any item but a stop of the road, which the fact owner gives
 // no owner.
 func (r *road) ownable(id string) bool {
-	return !slices.Contains(r.stopKinds(), r.byID[id].Kind)
+	return !r.isStop(id)
 }

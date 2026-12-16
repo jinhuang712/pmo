@@ -94,7 +94,7 @@ func (c *call) parse() ([]string, error) {
 		if err := c.askedHelp(a); err != nil {
 			return nil, err
 		}
-		rest, err := c.setFlag(a, args)
+		rest, err := c.setFlag(a, args, pos)
 		if err != nil {
 			return nil, err
 		}
@@ -103,9 +103,12 @@ func (c *call) parse() ([]string, error) {
 	return pos, c.checkSelect()
 }
 
-// flagElsewhere says, of a flag that another command takes, which command does what it would ask of this one.
-var flagElsewhere = map[[2]string]string{
-	{"add", "checkpoint"}: "; add puts the item in no checkpoint: run pmo plan <id> --in <checkpoint> after it, or both in one pmo batch",
+// Give scheduling advice only once the kind of the item is known.
+func (c *call) flagAdvice(name string, pos []string) string {
+	if c.name == "add" && name == "checkpoint" && len(pos) > 0 && c.p.DeliveryWork(pos[0]) {
+		return "; add puts the item in no checkpoint: run pmo plan <id> --in <checkpoint> after it, or both in one pmo batch"
+	}
+	return ""
 }
 
 // flagGone says, of a flag that a command took and no longer takes, what asks it now. No alias stays, so that there
@@ -129,14 +132,14 @@ var commandGone = map[string]string{
 }
 
 // setFlag sets the flag that arg names and returns the arguments left.
-func (c *call) setFlag(arg string, args []string) ([]string, error) {
+func (c *call) setFlag(arg string, args, pos []string) ([]string, error) {
 	name, value, hasValue := strings.Cut(strings.TrimLeft(arg, "-"), "=")
 	f := c.fs.Lookup(name)
 	if f == nil {
 		if gone, ok := flagGone[[2]string{c.name, name}]; ok {
 			return nil, usageErr("%s: %s is no longer a flag; %s", c.name, arg, gone)
 		}
-		return nil, usageErr("%s: unknown flag %s%s", c.name, arg, flagElsewhere[[2]string{c.name, name}])
+		return nil, usageErr("%s: unknown flag %s%s", c.name, arg, c.flagAdvice(name, pos))
 	}
 	if bf, ok := f.Value.(interface{ IsBoolFlag() bool }); ok && bf.IsBoolFlag() {
 		if !hasValue {

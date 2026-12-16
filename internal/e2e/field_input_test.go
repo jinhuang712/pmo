@@ -5,6 +5,29 @@ import (
 	"testing"
 )
 
+func TestSchedulingAdviceRequiresDeliveryWork(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("add", "checkpoint", "Cut", "--id", "cut")
+	p.commitAt(day(1))
+	for _, kind := range []string{"decision", "design", "checkpoint", "milestone", "release", "taskset", "screen", "eval", "bug"} {
+		want := kind == "bug" || kind == "screen" || kind == "eval"
+		for _, arg := range []string{"--checkpoint=cut", "checkpoint=cut", "owner=cut", "--in=cut"} {
+			code := 2
+			if arg == "--in=cut" {
+				code = 1
+			}
+			r := p.pmo("add", "--id", "sample", kind, "Sample", arg)
+			if r.code != code || strings.Contains(r.err, "pmo plan") != want {
+				t.Errorf("%s %s: %+v", kind, arg, r)
+			}
+		}
+	}
+	if p.git("status", "--porcelain") != "" {
+		t.Fatal("a refusal changed the project")
+	}
+}
+
 func TestAddKeepsAssignmentsOutOfTitles(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)

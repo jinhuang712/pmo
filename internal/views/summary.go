@@ -95,6 +95,8 @@ type CheckpointState struct {
 	Planned []PlannedItem `json:"planned,omitempty"`
 	// Verify lists unblocked claims separately from work to take up.
 	Verify []Claim `json:"verify,omitempty"`
+	// PendingStops are direct delivery requirements outside the work queue.
+	PendingStops []ContextItem `json:"pending_stops,omitempty"`
 	// Next is the first unblocked, ordered item still needing work.
 	Next *OpenItem `json:"next,omitempty"`
 	// Unordered counts, when nothing is next since nobody has said the order, the open items that nothing stops and
@@ -304,7 +306,7 @@ func (s *summarizer) checkpoint(rows []index.Row) (string, *CheckpointState) {
 		return "none open", nil
 	}
 	for _, r := range open {
-		if s.isActiveCheckpoint(r) {
+		if s.road.isActiveCheckpoint(r) {
 			return "open", s.progress(r)
 		}
 	}
@@ -324,12 +326,12 @@ func (s *summarizer) openCheckpoints(rows []index.Row) (open []index.Row, anyCP 
 	return open, anyCP
 }
 
-func (s *summarizer) isActiveCheckpoint(cp index.Row) bool {
+func (r *road) isActiveCheckpoint(cp index.Row) bool {
 	if cp.Status == stageStarted || cp.Status == stageClaimed {
 		return true
 	}
-	return slices.ContainsFunc(s.road.owed(cp.ID), func(it index.Row) bool {
-		return it.Status == stageStarted || it.Status == stageClaimed
+	return slices.ContainsFunc(r.owed(cp.ID), func(it index.Row) bool {
+		return (it.Status == stageStarted || it.Status == stageClaimed) && !r.isStop(it.ID)
 	})
 }
 

@@ -84,8 +84,9 @@ type pageItem struct {
 	Summary  string `json:"summary"`
 	Status   string `json:"status"`
 	From     string `json:"from"`
-	Phase    string `json:"phase,omitempty"` // of a checkpoint
-	Seq      int    `json:"seq,omitempty"`   // the step of an open checkpoint on the one road of the project, as Sequence gives it
+	Phase    string `json:"phase,omitempty"`  // of a checkpoint
+	Active   bool   `json:"active,omitempty"` // checkpoint or its work in progress
+	Seq      int    `json:"seq,omitempty"`    // the step of an open checkpoint on the one road of the project, as Sequence gives it
 	Proof    string `json:"proof"`
 	Note     string `json:"note,omitempty"`
 	Priority string `json:"priority"`
@@ -290,6 +291,7 @@ func (it *pageItem) guidance(b contextBuilder, shapedBy map[string][]string) {
 func (r *road) stamp(it *pageItem, row index.Row, p *preset.Preset, seq map[string]int, groups map[string]bool) {
 	if row.Kind == p.CheckpointKind() {
 		it.Phase, it.Seq = r.phase(row), seq[row.ID]
+		it.Active = r.isActiveCheckpoint(row)
 	}
 	it.Never, it.Holds, it.Checkpoints = !r.completes(row), r.holds(row.ID), r.standsUnder(row, groups)
 	it.Done = !it.Never && r.isDone(row)

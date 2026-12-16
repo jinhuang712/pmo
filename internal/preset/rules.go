@@ -40,6 +40,20 @@ func (k Kind) IsDocNode() bool { return k.IsDocFile() || k.Role == RoleSection |
 // IsTracked reports whether changes to items of this kind represent tracked work, delivery or quality progress.
 func (k Kind) IsTracked() bool { return k.Status || k.Eval }
 
+// RoadStopKinds lists the kinds that wait on other stops on the roadmap.
+func (p *Preset) RoadStopKinds() []string {
+	link, _ := p.LinkType(p.WaitLink)
+	return link.From
+}
+
+// DeliveryWork controls scheduling advice. A delivery may also name a
+// reference or a road stop without making either a piece of work.
+func (p *Preset) DeliveryWork(kind string) bool {
+	k, ok := p.Kind(kind)
+	return ok && k.IsTracked() && !slices.Contains(p.RoadStopKinds(), kind) &&
+		p.CheckLink(p.DeliveryLink, p.CheckpointKind(), kind) == ""
+}
+
 // ValidPriority reports whether the preset has the priority.
 func (p *Preset) ValidPriority(v string) bool { return slices.Contains(p.Priorities, v) }
 

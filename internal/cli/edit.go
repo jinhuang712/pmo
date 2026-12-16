@@ -73,7 +73,7 @@ func planAdd(c *call) (*step, error) {
 		return nil, err
 	}
 	sp.Kind, sp.Tags, sp.Scopes, sp.On = pos[0], tags, scopes, on
-	if err := takeWords(&sp, pos[1:], c.literalArgs); err != nil {
+	if err := c.takeWords(&sp, pos[1:]); err != nil {
 		return nil, err
 	}
 	if bodyFlag != "" || c.inlineBody != nil {
@@ -88,19 +88,19 @@ func planAdd(c *call) (*step, error) {
 // shaped like a field may instead be a misspelled assignment.
 var fieldWord = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]+$`)
 
-func takeWords(sp *engine.Add, words []string, literal int) error {
+func (c *call) takeWords(sp *engine.Add, words []string) error {
 	var title []string
 	for i, w := range words {
 		name, value, ok := strings.Cut(w, "=")
 		switch {
-		case !ok || i >= len(words)-literal:
+		case !ok || i >= len(words)-c.literalArgs:
 			title = append(title, w)
 		case addField(sp, name):
 			if err := setAddField(sp, name, value); err != nil {
 				return err
 			}
 		case len(title) > 0 && fieldWord.MatchString(name):
-			return unknownAddWord(name)
+			return c.unknownAddWord(name, sp.Kind)
 		default:
 			title = append(title, w)
 		}
@@ -109,7 +109,7 @@ func takeWords(sp *engine.Add, words []string, literal int) error {
 	return nil
 }
 
-func unknownAddWord(name string) error {
+func (c *call) unknownAddWord(name, kind string) error {
 	hint := "see pmo add --help for the supported fields"
 	switch name {
 	case "id", "tag", "in", "before", "after", "body":
@@ -119,7 +119,9 @@ func unknownAddWord(name string) error {
 	case "parent":
 		hint = "use --in for the parent"
 	case "checkpoint", "owner":
-		hint = "use pmo plan <id> --in <checkpoint> after adding the item"
+		if c.p.DeliveryWork(kind) {
+			hint = "use pmo plan <id> --in <checkpoint> after adding the item"
+		}
 	}
 	return usageErr("add: unknown field %s=; %s, or put -- before literal title text", name, hint)
 }

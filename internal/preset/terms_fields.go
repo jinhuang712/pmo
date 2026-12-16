@@ -210,7 +210,7 @@ var derivedTerms = []Term{
 	},
 	{
 		Name: "next", Group: "derived", Fact: Derived, Source: "the order of the work and of the checkpoints, the statuses and the blocks links",
-		Means:    "in a checkpoint, the first ordered item available to work on. The summary keeps the planned order and shows unblocked claims to verify separately. On the road, the first open checkpoint not at work, on hold or halted",
+		Means:    "in a checkpoint, the first ordered item available to work on. The summary keeps the planned order and shows unblocked claims to verify separately. A delivered checkpoint, milestone or release remains a delivery requirement outside the work queue. On the road, the first open checkpoint not at work, on hold or halted",
 		Not:      "ready, which says an item can close; priority, which someone chose",
 		Commands: []string{"pmo summary", "pmo list --from <checkpoint> --follow delivers --depth 1"},
 		Stored:   "nothing: pmo reads it from the steps, the ranks, the waits-for links and the statuses",

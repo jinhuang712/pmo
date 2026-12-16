@@ -112,6 +112,8 @@ func (c *CheckpointState) writeNext(out *strings.Builder, r *Refs) {
 			plural(c.Unmet, "eval has", "evals have"))
 	case c.Paused > 0:
 		fmt.Fprintf(out, "  no next: %s on hold or halted; pmo set <id> status=<status> takes one up again\n", plural(c.Paused, "open item is", "open items are"))
+	case len(c.Verify) == 0 && len(c.PendingStops) > 0:
+		fmt.Fprintf(out, "  no next: %s still required\n", plural(len(c.PendingStops), "road stop", "road stops"))
 	case len(c.Verify) == 0 && c.Done == c.Delivered:
 		out.WriteString("  no next: no open direct work remains\n")
 	}

@@ -100,13 +100,9 @@ func (x itemChecker) placeProblems(f itemFacts) []codeMsg {
 // nothing of any other place.
 func (x itemChecker) deliveryInstead(f itemFacts) string {
 	k, ok := x.p.Kind(f.parentKind)
-	own, known := x.p.Kind(f.kind)
 	link := x.p.DeliveryLink
-	if !f.hasParent || !ok || !k.Checkpoint || link == "" || x.p.CheckLink(link, f.parentKind, f.kind) != "" {
+	if !f.hasParent || !ok || !k.Checkpoint || !x.p.DeliveryWork(f.kind) {
 		return ""
-	}
-	if known && !own.Status && !own.Eval {
-		return "" // a checkpoint that delivers it would only refer to it, since it is never done
 	}
 	return fmt.Sprintf("; a %s %s its work by a link, and an item under it is not its work, so put %s where it may sit "+
 		"and run pmo plan %s --in %s, or both in one pmo batch", f.parentKind, link, f.id, f.id, f.parent)

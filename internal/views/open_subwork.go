@@ -84,7 +84,7 @@ func (s subworkIndex) forItem(id string) []Subwork {
 	if len(s.children[id]) == 0 {
 		return nil
 	}
-	_, owners := s.road.owner(id)
+	_, owners := s.road.placement(id)
 	if len(owners) == 0 {
 		return s.appendBelow(nil, id, "")
 	}

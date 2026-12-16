@@ -279,6 +279,33 @@ func TestNoIDsSaysItemsByTheirTitles(t *testing.T) {
 	}
 }
 
+func TestFindHidesReferencesBeforeHighlightingAndClipping(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	long := strings.Repeat("private-", 4) + "needle"
+	p.add("feature", "Save changes", "--id", "keep-files")
+	p.add("feature", "Publish report", "--id", long)
+	p.pmoInOK("See [[keep-files]], then [[keep-files]].", "add", "task", "Review", "--body", "-")
+	prefix := strings.Repeat("前", 40)
+	p.pmoInOK("Finish [[keep-files]] before "+prefix+"[["+long+"]].", "add", "task", "Publish", "--body", "-")
+	for query, want := range map[string]string{
+		"files":  "See «Save changes», then «Save changes».",
+		"needle": "Finish Save changes before " + prefix + "«Publish report».",
+		"finish": "«Finish» Save changes before " + prefix + "Publish report.",
+	} {
+		r := p.pmo("find", "--no-ids", "--kind", "task", query)
+		if r.code != 0 || r.err != "" || !strings.Contains(r.out, want) {
+			t.Errorf("%s: %+v", query, r)
+		}
+		for _, id := range []string{"[[", "]]", "private-", "keep-", "missing-"} {
+			if strings.Contains(r.out, id) {
+				t.Errorf("found %q in %s", id, r.out)
+			}
+		}
+	}
+	wantAll(t, p.pmoOK("find", "files", "--json"), "[[keep-«files»]]")
+}
+
 // A command that cannot say its output without IDs refuses --no-ids and says why, and so does --json.
 func TestNoIDsIsRefusedWhereIDsCannotGo(t *testing.T) {
 	t.Parallel()

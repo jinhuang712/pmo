@@ -151,3 +151,42 @@ func TestAWordThatAsksNoHelpSaysWhereHelpIs(t *testing.T) {
 		}
 	}
 }
+
+func TestHelpItselfCanBeReadAsJSON(t *testing.T) {
+	t.Parallel()
+	p := &project{t: t, dir: t.TempDir()}
+	plain := p.pmoOK("help", "--help")
+	wantAll(t, plain, "usage: pmo help [<command> | <term>]", "risk: read", "pmo help terms <term>...")
+	if got := p.pmoOK("help", "-h"); got != plain {
+		t.Errorf("help -h:\n%s\nwant:\n%s", got, plain)
+	}
+	for _, args := range [][]string{{"help", "--help", "--json"}, {"--json", "help", "-h"}, {"help", "terms", "-h", "--json"}} {
+		cmd := helpJSON1(t, p, args...)
+		if cmd.Name != "help" || cmd.Args != "[<command> | <term>]" || cmd.Group != "read" || cmd.Risk != "read" {
+			t.Errorf("pmo %v: %+v", args, cmd)
+		}
+		checkFlags(t, cmd, plain)
+	}
+}
+
+func TestShowHelpDescribesItemReferences(t *testing.T) {
+	t.Parallel()
+	fx := newFixture(t)
+	plain := fx.pmoOK("show", "--help")
+	var cmd struct{ Arguments string }
+	if err := json.Unmarshal([]byte(fx.pmoOK("show", "--help", "--json")), &cmd); err != nil {
+		t.Fatal(err)
+	}
+	wantAll(t, cmd.Arguments, "full ID", "former ID", "unique ID prefix", "title", "Tree numbers are for display")
+	wantAll(t, plain, "arguments: "+cmd.Arguments)
+
+	want := `{"id":"` + fx.f11 + `","number":"1.1"}` + "\n"
+	for _, ref := range []string{fx.f11, "Push back"} {
+		if got := fx.pmoOK("show", ref, "--json", "--select", "id,number"); got != want {
+			t.Errorf("show %q: got %s, want %s", ref, got, want)
+		}
+	}
+	if got := fx.pmo("show", "1.1", "--json"); got.code != 1 || got.out != "" || !strings.Contains(got.err, "no item has the ID") {
+		t.Errorf("show by tree number: %+v", got)
+	}
+}

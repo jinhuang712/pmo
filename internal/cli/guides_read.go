@@ -4,7 +4,7 @@ package cli
 func readShowGuides() map[string]guide {
 	return map[string]guide{
 		"show": {
-			args:   "<id>... are the items to print, each by its ID or its number, or by its title when no ID fits; one that fails prints nothing",
+			args:   "<id>... names the items to print by full ID, former ID, unique ID prefix or, when no ID fits, title. Tree numbers are for display. If one reference fails, no item is printed.",
 			prints: "each item in full, with an empty line between two: its ID, number, kind, title, status, the derived facts that apply to it, links in both directions, children, its context and body; the text is cut at 8 KB, and --page and --whole print past it",
 			examples: []example{
 				{line: "pmo show <id>", does: "the first read of an item you take up: what it is, what owns it, binds it and holds it back, and its checks, in one call"},

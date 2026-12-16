@@ -13,6 +13,7 @@ type FindOpts struct {
 	Kinds []string
 	In    string
 	Limit int
+	Refs  *Refs
 }
 
 // Hit is an item that holds the words searched for.
@@ -39,8 +40,9 @@ const (
 // space parts, which are found as prefixes of tokens, and the words of the languages that a space does not part,
 // such as Chinese, which are found as pieces of the text.
 type query struct {
-	words []string // lowercase words of letters and digits
-	runs  []string // lowercase runs of characters of a language with no spaces
+	words []string     // lowercase words of letters and digits
+	runs  []string     // lowercase runs of characters of a language with no spaces
+	names *index.Index // set only when displaying snippets without IDs
 }
 
 // parseQuery reads the text as plain words. A quote, an operator or any other mark only parts words, so that no
@@ -101,23 +103,20 @@ func Find(x *index.Index, o FindOpts) ([]Hit, int, error) {
 		return nil, 0, err
 	}
 	ids := search(rows, bodies, q)
-	byID := map[string]index.Row{}
-	for _, r := range rows {
-		byID[r.ID] = r
+	if o.Refs.Hides() {
+		q.names = x
 	}
 	limit := o.Limit
 	if limit <= 0 {
 		limit = DefaultLimit
 	}
 	var hits []Hit
-	total := 0
-	for _, id := range ids {
-		if r, ok := byID[id]; ok {
-			total++
-			if len(hits) < limit {
-				hits = append(hits, Hit{ID: r.ID, Kind: r.Kind, Title: r.Title, Snippet: snippet(q, r, bodies[r.ID])})
-			}
+	for _, id := range ids[:min(limit, len(ids))] {
+		r, _, err := x.Get(id)
+		if err != nil {
+			return nil, 0, err
 		}
+		hits = append(hits, Hit{ID: r.ID, Kind: r.Kind, Title: r.Title, Snippet: snippet(q, r, bodies[r.ID])})
 	}
-	return hits, total, nil
+	return hits, len(ids), nil
 }

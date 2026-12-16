@@ -6,6 +6,7 @@ import (
 	"unicode"
 
 	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
 // The size of a snippet, in words, and how many of them come before the first match; and the longest word that is
@@ -51,7 +52,7 @@ func snippetOf(q query, text string) (string, bool) {
 	start = max(0, end-snippetWords)
 	parts := make([]string, 0, end-start)
 	for i := start; i < end; i++ {
-		parts = append(parts, wrapToken([]rune(tokens[i]), marks[i]))
+		parts = append(parts, q.snippetToken(tokens[i], marks[i]))
 	}
 	out := strings.Join(parts, " ")
 	if start > 0 {
@@ -61,6 +62,34 @@ func snippetOf(q query, text string) (string, bool) {
 		out += snippetElision
 	}
 	return out, true
+}
+
+// Resolve a reference before highlighting or shortening can split its ID.
+// Search and ranking still use the original text, even for an ID-only hit.
+func (q query) snippetToken(token string, marks []span) string {
+	if q.names == nil || !strings.Contains(token, "[[") {
+		return wrapToken([]rune(token), marks)
+	}
+	var b strings.Builder
+	at := 0
+	write := func(s string) {
+		runes := []rune(s)
+		b.WriteString(wrapToken(runes, matches(q, runes)))
+	}
+	for _, ref := range store.RefSpans(token) {
+		write(token[at:ref.Start])
+		title := "a missing item"
+		if item, found, _ := q.names.Get(ref.ID); found {
+			title = item.Title
+		}
+		if len(matches(q, []rune(ref.ID))) > 0 {
+			title = openMatch + title + closeMatch
+		}
+		b.WriteString(title)
+		at = ref.End
+	}
+	write(token[at:])
+	return b.String()
 }
 
 // span is a stretch of a word, from the rune at from to the one before to.

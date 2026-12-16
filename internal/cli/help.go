@@ -67,7 +67,7 @@ func (c *call) helpText() string {
 		var out strings.Builder
 		if c.name == "help" {
 			out.WriteString(helpOfHelp)
-			c.visitOffered(func(f *flag.Flag) { fmt.Fprintf(&out, "  %-18s %s\n", "--"+f.Name+valueOf(f), f.Usage) })
+			c.visitOffered(func(f *flag.Flag) { fmt.Fprintf(&out, "  %-18s %s\n", c.helpFlagName(f)+valueOf(f), f.Usage) })
 			return out.String()
 		}
 		c.usage(&out)
@@ -82,11 +82,7 @@ func (c *call) helpText() string {
 		fmt.Fprintf(&out, "%s\n\n", cmd.detail)
 	}
 	c.visitOffered(func(f *flag.Flag) {
-		dash := "--"
-		if len(f.Name) == 1 {
-			dash = "-"
-		}
-		fmt.Fprintf(&out, "  %-18s %s\n", dash+f.Name+valueOf(f), f.Usage)
+		fmt.Fprintf(&out, "  %-18s %s\n", c.helpFlagName(f)+valueOf(f), f.Usage)
 	})
 	if len(cmd.keys) > 0 {
 		fmt.Fprintf(&out, "result keys, of all its shapes: %s\n", strings.Join(cmd.keys, ", "))
@@ -104,6 +100,14 @@ func (c *call) visitOffered(fn func(*flag.Flag)) {
 		}
 		fn(f)
 	})
+}
+
+// helpFlagName matches the spelling shown in text help for the command.
+func (c *call) helpFlagName(f *flag.Flag) string {
+	if c.name != "help" && len(f.Name) == 1 {
+		return "-" + f.Name
+	}
+	return "--" + f.Name
 }
 
 // takesValue reports whether a flag is followed by a value.
@@ -156,36 +160,45 @@ func (a *app) describe(cmd command) (commandInfo, string, error) {
 	if !ok {
 		return commandInfo{}, "", fmt.Errorf("help %s: the command did not say what it takes: %w", cmd.name, err)
 	}
+	return asked.c.describeCommand(cmd), asked.text, nil
+}
+
+func (c *call) describeCommand(cmd command) commandInfo {
 	info := commandInfo{
 		Name: cmd.name, Args: cmd.args, Help: cmd.help, Detail: cmd.detail,
 		Group: cmd.group.key, Risk: string(cmd.risk), Flags: []flagInfo{}, Keys: nonNil(cmd.keys),
 		Arguments: cmd.guide.args, Prints: cmd.guide.prints, Exits: cmd.guide.exits,
 	}
 	info.Examples, info.See = cmd.guide.info()
-	asked.c.visitOffered(func(f *flag.Flag) {
-		dash := "--"
-		if len(f.Name) == 1 {
-			dash = "-"
-		}
-		info.Flags = append(info.Flags, flagInfo{Name: dash + f.Name, Value: takesValue(f), Usage: f.Usage})
+	c.visitOffered(func(f *flag.Flag) {
+		info.Flags = append(info.Flags, flagInfo{Name: c.helpFlagName(f), Value: takesValue(f), Usage: f.Usage})
 	})
-	return info, asked.text, nil
+	return info
 }
 
+const helpArgs = "[<command> | <term>]"
+const helpSummary = "say what pmo takes: the commands, one command, or the words of a project"
+
 // helpOfHelp is what `pmo help --help` says.
-const helpOfHelp = `usage: pmo help [<command> | <term>]
+const helpOfHelp = `usage: pmo help ` + helpArgs + `
        pmo help terms [<term>...]
 
-say what pmo takes: the commands, one command, or the words of a project
+` + helpSummary + `
 risk: read
 
-  pmo help                  the commands by group; with --json every command, the preset and the terms
+` + helpForms + "\n"
+
+const helpForms = `  pmo help                  the commands by group; with --json every command, the preset and the terms
   pmo help <command>        what a command takes, as pmo <command> --help says it
   pmo help <term>           what a word of the project means, as pmo <term> --help says it
   pmo help terms            the words of a project, by group
   pmo help terms <term>...  each term in full: what it means, what it is not, how pmo knows it, where it is stored
-
 `
+
+// help itself is handled before dispatch and does not appear in the command catalog.
+var helpSelf = plain(readOnly, "help", helpArgs, helpSummary, nil).
+	withDetail(strings.TrimSuffix(helpForms, "\n")).
+	withKeys(unionKeys(typeKeys[helpCatalog](), typeKeys[commandInfo](), typeKeys[termInfo]()))
 
 // help answers `pmo help [<command>] [--json]`. It needs no store.
 func (a *app) help(args []string) error {
@@ -254,36 +267,36 @@ func (c *call) helpWord(word string) error {
 	return c.helpTerms([]string{word})
 }
 
+type helpCatalog struct {
+	Commands []commandInfo `json:"commands"`
+	Preset   presetInfo    `json:"preset"`
+	Terms    []termInfo    `json:"terms"`
+}
+
 // helpAll is every command and the preset, for an agent that reads them instead of CLI.md.
-func (a *app) helpAll() (any, error) {
+func (a *app) helpAll() (helpCatalog, error) {
 	list := make([]commandInfo, 0, len(commands))
 	for _, cmd := range commands {
 		info, _, err := a.describe(cmd)
 		if err != nil {
-			return nil, err
+			return helpCatalog{}, err
 		}
 		list = append(list, info)
 	}
-	return struct {
-		Commands []commandInfo `json:"commands"`
-		Preset   presetInfo    `json:"preset"`
-		Terms    []termInfo    `json:"terms"`
-	}{list, describePreset(a.p), a.termInfos()}, nil
+	return helpCatalog{list, describePreset(a.p), a.termInfos()}, nil
 }
 
-// printAsked prints the help that a command was asked for: its text, or with --json what `pmo help <command> --json`
-// prints, so that the two forms agree.
+// printAsked prints the help that a command was asked for, as text or a JSON command description.
 func (a *app) printAsked(asked *helpAsked) int {
 	cmd, ok := lookup(asked.c.name)
+	if asked.c.name == "help" {
+		cmd, ok = helpSelf, true
+	}
 	if !a.json || !ok {
 		a.printf("%s", asked.text)
 		return ExitOK
 	}
-	info, _, err := a.describe(cmd)
-	if err == nil {
-		err = asked.c.printJSON(info)
-	}
-	if err != nil {
+	if err := asked.c.printJSON(asked.c.describeCommand(cmd)); err != nil {
 		return printJSONFailure(a.env.Stderr, err)
 	}
 	return ExitOK

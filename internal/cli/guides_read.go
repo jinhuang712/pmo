@@ -75,7 +75,7 @@ func readChangeGuides() map[string]guide {
 func readStandGuides() map[string]guide {
 	return map[string]guide{
 		"summary": {
-			prints: "where the project stands, in a few lines for each module: the current checkpoint, planned order, next work, claims to verify, outstanding subwork, what needs attention, counts, missing fields and the open P0 and P1 items. The text is cut at 8 KB. Use --page or --whole to read further",
+			prints: "where the project stands, in a few lines for each module: the current checkpoint, planned order, next work, assignment conflicts, claims to verify, outstanding subwork, what needs attention, counts, missing fields and the open P0 and P1 items. The text is cut at 8 KB. Use --page or --whole to read further",
 			examples: []example{
 				{line: "pmo summary", does: "where the project stands"},
 				{line: "pmo summary --in <module>", does: "where one module stands"},

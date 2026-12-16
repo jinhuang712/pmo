@@ -98,7 +98,9 @@ type CheckpointState struct {
 	Verify []Claim `json:"verify,omitempty"`
 	// PendingStops are direct delivery requirements outside the work queue.
 	PendingStops []ContextItem `json:"pending_stops,omitempty"`
-	// Next is the first unblocked, ordered item still needing work.
+	// AssignmentConflicts identifies work placed in several checkpoints.
+	AssignmentConflicts []AssignmentConflict `json:"assignment_conflicts,omitempty"`
+	// Next is the first unblocked, ordered item with an unambiguous assignment.
 	Next *OpenItem `json:"next,omitempty"`
 	// Unordered counts, when nothing is next since nobody has said the order, the open items that nothing stops and
 	// that have no place in the order of its work.

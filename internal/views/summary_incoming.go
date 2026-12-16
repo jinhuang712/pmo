@@ -56,10 +56,14 @@ func (s *summarizer) incoming(module string, rows []index.Row) *Incoming {
 func (s *summarizer) deliveredFrom(module string, row index.Row) (CheckpointRef, bool) {
 	for _, id := range s.road.in[row.ID] {
 		if cp := s.road.byID[id]; cp.Module != module {
-			return CheckpointRef{ID: cp.ID, Module: cp.Module, ModuleTitle: s.road.byID[cp.Module].Title, Number: cp.NumberOrMark(), Title: cp.Title}, true
+			return s.road.checkpointRef(cp), true
 		}
 	}
 	return CheckpointRef{}, false
+}
+
+func (r *road) checkpointRef(cp index.Row) CheckpointRef {
+	return CheckpointRef{ID: cp.ID, Module: cp.Module, ModuleTitle: r.byID[cp.Module].Title, Number: cp.NumberOrMark(), Title: cp.Title}
 }
 
 // writeIncoming says what checkpoints of other modules deliver of a module, with the checkpoint of each open item.

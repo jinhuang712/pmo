@@ -82,3 +82,41 @@ func TestNextWorkTextUsesSummaryLimits(t *testing.T) {
 		t.Fatal(out.String())
 	}
 }
+
+func TestAssignmentConflictsPreserveClaimsAndExcludeArchivedCheckpoints(t *testing.T) {
+	t.Parallel()
+	rows := []index.Row{
+		{ID: "first", Kind: "checkpoint", Status: "agreed", Title: "First"},
+		{ID: "second", Kind: "checkpoint", Status: "verified", Title: "Second", Module: "docs"},
+		{ID: "gone", Kind: "checkpoint", Status: "archived", Title: "Gone"},
+		{ID: "docs", Kind: "module", Title: "Manuals"},
+		{ID: "claim", Kind: "task", Status: "claimed", Title: "Reported"},
+		{ID: "shared", Kind: "task", Status: "building", Title: "Shared", Step: "a"},
+		{ID: "local", Kind: "task", Status: "agreed", Title: "Local", Step: "b"},
+	}
+	var links []index.LinkRow
+	for _, work := range rows[4:] {
+		for _, cp := range rows[:3] {
+			if work.ID != "local" || cp.ID != "second" {
+				links = append(links, index.LinkRow{Src: cp.ID, Type: "delivers", Dst: work.ID})
+			}
+		}
+	}
+	var c CheckpointState
+	newRoad(preset.V1, rows, links).nextWork(&c, rows[4:])
+	if c.Next == nil || c.Next.ID != "local" || len(c.Verify) != 1 || len(c.AssignmentConflicts) != 2 {
+		t.Fatalf("%+v", c)
+	}
+	sc := Scope{Checkpoint: &c}
+	var out strings.Builder
+	sc.writeConflicts(&out, &Refs{Hidden: true}, nil)
+	if text := out.String(); !strings.Contains(text, "Shared in First, Manuals / Second") || strings.Contains(text, "Gone") {
+		t.Fatal(text)
+	}
+	out.Reset()
+	f := &Few{N: 1}
+	sc.writeConflicts(&out, nil, f)
+	if strings.Contains(out.String(), "Shared") || strings.Contains(out.String(), "Second") || len(f.Left) != 2 {
+		t.Fatalf("%s %v", out.String(), f.Left)
+	}
+}

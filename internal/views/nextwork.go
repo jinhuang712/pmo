@@ -21,6 +21,41 @@ type Claim struct {
 	Needs []Condition `json:"needs,omitempty"`
 }
 
+// AssignmentConflict names all the checkpoints that still claim the same work.
+type AssignmentConflict struct {
+	ID          string          `json:"id"`
+	Title       string          `json:"title"`
+	Checkpoints []CheckpointRef `json:"checkpoints"`
+}
+
+func (r *road) recordConflict(state *CheckpointState, row index.Row) bool {
+	owners := r.deliverers(row)
+	if len(owners) < 2 {
+		return false
+	}
+	conflict := AssignmentConflict{ID: row.ID, Title: row.Title}
+	for _, id := range owners {
+		conflict.Checkpoints = append(conflict.Checkpoints, r.checkpointRef(r.byID[id]))
+	}
+	state.AssignmentConflicts = append(state.AssignmentConflicts, conflict)
+	return true
+}
+
+func (sc Scope) writeConflicts(out *strings.Builder, refs *Refs, f *Few) {
+	conflicts := sc.Checkpoint.AssignmentConflicts
+	for _, item := range conflicts[:f.take(sc.groupName("assignment conflicts"), len(conflicts))] {
+		var names []string
+		for _, cp := range item.Checkpoints[:f.take("conflicting checkpoints", len(item.Checkpoints))] {
+			name := cp.Title + refs.Bracket(cp.ID)
+			if cp.ModuleTitle != "" {
+				name = cp.ModuleTitle + " / " + name
+			}
+			names = append(names, name)
+		}
+		fmt.Fprintf(out, "  assignment conflict: %s%s in %s\n", item.Title, refs.Bracket(item.ID), strings.Join(names, ", "))
+	}
+}
+
 func openItem(row index.Row) OpenItem {
 	return OpenItem{ID: row.ID, Priority: row.Priority, Status: row.Status, Title: row.Title}
 }
@@ -64,6 +99,7 @@ func (r *road) nextWork(state *CheckpointState, owed []index.Row) {
 		if row.Step != "" {
 			state.Planned = append(state.Planned, item)
 		}
+		conflict := r.recordConflict(state, row)
 		switch {
 		case !r.actionable(row):
 			paused++
@@ -71,6 +107,9 @@ func (r *road) nextWork(state *CheckpointState, owed []index.Row) {
 			blocked++
 		case row.Status == stageClaimed:
 			state.Verify = append(state.Verify, r.claim(row))
+		case conflict:
+			// A shared step can belong to another checkpoint after a merge.
+			continue
 		case row.Step == "":
 			unordered++
 		case state.Next == nil:
@@ -102,6 +141,7 @@ func (sc Scope) writeNextWork(out *strings.Builder, refs *Refs, f *Few) {
 	if c == nil {
 		return
 	}
+	sc.writeConflicts(out, refs, f)
 	if len(c.Planned) > 1 || len(c.Planned) == 1 && len(c.Planned[0].BlockedBy) > 0 {
 		var lines []string
 		for _, item := range c.Planned[:f.take(sc.groupName("planned items"), len(c.Planned))] {

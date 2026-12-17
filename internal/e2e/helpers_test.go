@@ -184,6 +184,9 @@ func skipIfPacked(t *testing.T, reason string) {
 	}
 }
 
+// withT returns a shallow copy of p bound to subtest t for parallel subtests.
+func (p *project) withT(t *testing.T) *project { return &project{t: t, dir: p.dir} }
+
 func (p *project) pmo(args ...string) result { return run(p.dir, "", pmoBin, args...) }
 
 func (p *project) pmoIn(stdin string, args ...string) result {

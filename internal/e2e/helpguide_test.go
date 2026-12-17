@@ -71,7 +71,7 @@ func TestTheHelpOfEveryCommandGuidesItsUse(t *testing.T) {
 		}
 		t.Run(cmd.Name, func(t *testing.T) {
 			t.Parallel()
-			checkGuidedCommand(t, p, cmd)
+			checkGuidedCommand(t, p.withT(t), cmd)
 		})
 	}
 }

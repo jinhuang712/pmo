@@ -47,7 +47,7 @@ func TestEveryLevelAnswersHelp(t *testing.T) {
 	for _, name := range commands {
 		t.Run("cmd-"+name, func(t *testing.T) {
 			t.Parallel()
-			checkCommandHelpLevel(t, p, name)
+			checkCommandHelpLevel(t, p.withT(t), name)
 		})
 	}
 	if len(words) < 30 {
@@ -58,8 +58,9 @@ func TestEveryLevelAnswersHelp(t *testing.T) {
 		chunk := words[i:min(i+chunkSize, len(words))]
 		t.Run("word-"+chunk[0], func(t *testing.T) {
 			t.Parallel()
+			sub := p.withT(t)
 			for _, w := range chunk {
-				if got, want := p.pmo(w, "--help"), p.pmoOK("help", w); got.code != 0 || got.out != want {
+				if got, want := sub.pmo(w, "--help"), sub.pmoOK("help", w); got.code != 0 || got.out != want {
 					t.Errorf("pmo %s --help: %+v\nwant:\n%s", w, got, want)
 				}
 			}

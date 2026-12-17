@@ -345,7 +345,7 @@ func TestHelpSaysTheKeysOfACommandInEveryForm(t *testing.T) {
 	for _, cmd := range helpedCommands(t, p) {
 		t.Run(cmd.Name, func(t *testing.T) {
 			t.Parallel()
-			checkCommandKeysHelp(t, p, cmd)
+			checkCommandKeysHelp(t, p.withT(t), cmd)
 		})
 	}
 }

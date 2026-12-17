@@ -80,7 +80,7 @@ func TestEveryCommandOfTheTermsRuns(t *testing.T) {
 	for _, term := range terms {
 		t.Run(term.Name, func(t *testing.T) {
 			t.Parallel()
-			checkTermCommands(t, p, term)
+			checkTermCommands(t, p.withT(t), term)
 		})
 	}
 }

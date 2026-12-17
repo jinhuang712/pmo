@@ -262,7 +262,7 @@ func verifyShallowClonesAndSubfolder(t *testing.T, p *project) {
 			t.Run("depth-"+depth, func(t *testing.T) {
 				t.Parallel()
 				sh := &project{t: t, dir: t.TempDir()}
-				p.git("clone", "-q", "--depth="+depth, "file://"+p.dir, sh.dir)
+				p.withT(t).git("clone", "-q", "--depth="+depth, "file://"+p.dir, sh.dir)
 				assertCheckGaps(t, sh, "cp-hold", map[string]string{"ts-during-hold": "history-unavailable"})
 				verifyEvalCLI(t, sh, evalExpect{"cp-hold", 4, "acceptance evidence unavailable", "now: 95 ms (met) [target < 100 ms] [proof p-resumed]"})
 			})

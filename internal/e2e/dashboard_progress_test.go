@@ -128,7 +128,7 @@ func TestMilestoneWithFailedRequirements(t *testing.T) {
 	p.pmoOK("upgrade")
 	p.pmoInOK(`
 add checkpoint "Check the complete export including every row, each file name and all drawn examples for every available language" --id export --status verified --proof Reviewed
-add milestone Approval --id signoff --status agreed
+add milestone Approval --id signoff --status agreed --summary "Check the complete export in every language, including every file name and all the examples that appear in the documentation, before approving the release"
 add milestone Followup --id watch --status agreed
 link watch waits-for signoff
 add release "Earlier edition" --id earlier
@@ -143,6 +143,11 @@ link signoff must-pass speed
 link signoff watches size
 link watch watches size
 link watch must-pass inspect result=met
+add checkpoint Review --id review --status agreed
+add eval Duration --id duration --value "Finished in 12 seconds" --result met --proof Timer
+link review must-pass duration
+link review must-pass clarity
+link review watches size
 `, "batch")
 	checkProjectPage(t, p, "milestone")
 }

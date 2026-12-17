@@ -264,6 +264,12 @@ async function checkAssessment() {
 }
 async function checkMilestone() {
   const stop = () => find('.gate-open[data-id="signoff"]').closest(".stop");
+  const summary = find(".row-note", stop());
+  check(summary.offsetHeight > parseFloat(getComputedStyle(summary).lineHeight) && summary.scrollWidth <= summary.clientWidth + 1, "milestone summary wraps");
+  const passed = '.block a[data-id="duration"]';
+  check(find(passed + " .st-verified") && !find(passed + " .row-note"), "passed requirement keeps its mark without the measurement");
+  eq(textOf('.block a[data-id="clarity"] .row-note'), "unclear", "missed requirement keeps its reason");
+  eq(textOf('.block a[data-id="size"] .row-note'), "large", "watched value stays visible");
   eq(textOf(".gate-count", stop()), "1/1", "all prerequisites verified");
   check(!find(".twig", stop()) && find(".gate-open .st-halted", stop()), "missed check stays visible with completed work folded");
   eq(textOf(".gate-open .st-halted title", stop()), "Failed required check", "mark describes the check");
@@ -280,6 +286,8 @@ async function checkMilestone() {
   eq(PMO.state.id, "clarity", "failed check opens");
   await visit("id=earlier");
   check(find('.twig[data-id="earlier"][aria-current="true"]'), "an external prerequisite is revealed");
+  await click(passed);
+  check(textOf("#side .fact-value").includes("Finished in 12 seconds"), "passed value opens from the roadmap");
 }
 async function checkProjectRoad(mode) {
   const output = document.body.appendChild(document.createElement("output"));

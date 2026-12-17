@@ -124,10 +124,10 @@
   }
 
   /* ---- a block: rows under a quiet line that says how many there are, and of what ---- */
-  // The contents name a block with an edge as a part of what it stands in, and one that stands alone as a group of its own.
+  // The contents list nested blocks under their parent and standalone groups on their own.
   function partPlace(box, count, name) { return place(box, { name: count + " " + name, sub: true }); }
   function groupPlace(line, count, name, mark) { return place(line, { mark: mark && mark.cloneNode(true), name: name[0].toUpperCase() + name.slice(1), count, done: true }); }
-  // opts: one and many (the name of the rows), cls (for the line), shut for a block that shows its line only until its arrow opens it, and box for a block with an edge.
+  // opts: one and many (the name of the rows), cls (for the line), shut for a folded block, and box for a nested group.
   function block(key, mark, rows, opts) {
     opts = opts || {};
     if (!rows.length) { return null; }

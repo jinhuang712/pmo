@@ -75,7 +75,7 @@ As built:
 - Every open checkpoint shows its work without a press, and a reached one is one quiet line until it is opened.
 - A checkpoint is the solid square of [A checkpoint is a solid square with its number, and a milestone is a small square in brackets](DESIGNS.md#road-symbols) with its number, on a trunk that is one solid line.
 - What a checkpoint delivers hangs on the trunk, a row each: features first, then issues and bugs, then tasks, the open ones before the done. An issue, a bug and a task say what they are in a word, as [Name the kind when the layout and symbol leave it unclear](DESIGNS.md#kind-in-words) asks, which is what tells a problem from a feature now.
-- The current page puts borders around groups of blockers, checks and paused work. [An item that stands still has a block of its own](DESIGNS.md#side-states-apart) requires distinct groups. The owner asked to remove the borders during the next dashboard cleanup.
+- Blockers, checks and paused work keep their own headings. Spacing and one level of indentation separate those groups. The trunk and branches still show which work belongs together. See [An item that stands still has a block of its own](DESIGNS.md#side-states-apart).
 - The head of a checkpoint says how many of its items are verified, before the marks of its phase.
 
 ![A long road as built: a module of a trial store](design/road-tree/2-built-long-road.jpg)
@@ -96,16 +96,21 @@ The component studies retained the same layout. The owner asked to reconsider th
 | B | Scroll through the plan and expand a heading | Leaves room for long titles. The reader follows a dependency by name. |
 | C | Step through one stop at a time | Keeps the current work in focus. Parallel work falls out of view. |
 
-The markings and links illustrate one recorded case. A is the recommendation for this case. The owner has not selected a layout. No live behavior or earlier acceptance changes.
+The studies illustrate one recorded case. The initial recommendation was A. After comparing all three with the current page, the owner chose the current structure on 2026-12-17. Keep the history and open tree together. Limit changes to the presentation of the existing roadmap.
 
 The comparison at 60b7a66 uses one 1440 × 960 browser viewport, the existing navigation and the full project titles. The current roadmap includes the entire history. The three studies focus on open stops for 0.2.0. The first short-label sketch missed a second use of the explanation check. All three new renderings show both affected milestones. See *Show one failed check wherever the roadmap requires it*. The diagram draws explicit dependencies only. Selecting the release review also shows the wait due to its place on the road.
 
+### Existing roadmap after the review
+
+On desktop, a milestone summary wraps beneath its title. Its prerequisite count stays separate from the failed-check mark. Required checks that pass keep the mark and the link to the complete measurement. Missed results, watched values and differences between accepted and current evidence stay visible in the tree. The owner chose the layout. The updated presentation has not been reviewed by the owner.
+
 **Proof**: owner reviewed pmo.html on 2026-12-10
 
-**Files** (5):
+**Files** (6):
 
 - ![current-dark.png](<design/desktop-review/current-dark.png>) (exploration)
 - ![version.png](<design/desktop-review/version.png>) (exploration)
+- ![open-tree.png](<design/roadmap-home/open-tree.png>) (built)
 - [roadmap.html](<design/roadmap-home/roadmap.html>) (exploration)
 - ![same-project.png](<design/roadmap-home/same-project.png>) (exploration)
 - ![roadmap.jpg](<design/screens/roadmap.jpg>)
@@ -209,7 +214,7 @@ The work detail keeps the local note with the work. Its references name direct d
 
 - ✅ A release can show full progress and delivery with failed acceptance and unfinished work
 - ✅ Read a release assessment without opening a stack of links
-- ⏸️ Finish the desktop dashboard in one pass before the 0.2.0 candidate
+- 🟨 Finish the desktop dashboard in one pass before the 0.2.0 candidate
 - 💭 Keep long names, results and their controls legible on desktop
 
 **Covered by** (1):

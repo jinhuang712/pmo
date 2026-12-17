@@ -220,16 +220,16 @@
   }
   function gate(m, next, external) {
     const { all, done } = awaited(m), cls = "row" + (isClosed(m.status) ? " is-done" : ""), mark = h("span", { class: "stop-node" }, gateMark(m, " gate-mark"));
-    const name = [PMO.missedMark(m), h("span", { class: "row-title gate-name" }, PMO.ticks(m.title)), h("span", { class: "gate-bar" }, PMO.ticks(m.summary))];
-    if (!all.length) {
-      return h("section", { class: "stop" + (isClosed(m.status) ? " is-reached" : "") }, mark, h("a", { class: cls, href: hashFor({ id: m.id }), "data-id": m.id }, name, h("span", { class: "gate-line" })));
-    }
+    const title = h("span", { class: "row-title gate-name" }, PMO.ticks(m.title));
+    const note = m.summary ? h("span", { class: "row-note gate-bar" }, PMO.ticks(m.summary)) : null;
+    const link = h("a", { class: all.length ? "gate-open" : cls, href: hashFor({ id: m.id }), "data-id": m.id }, PMO.missedMark(m), PMO.titled(title, note));
+    const section = (...rows) => h("section", { class: "stop" + (isClosed(m.status) ? " is-reached" : "") }, mark, ...rows);
+    if (!all.length) { return section(link); }
     const showOpen = done < all.length && (m === next || m.id === state.id);
     const shut = !showOpen && !all.includes(external);
-    return h("section", { class: "stop" + (isClosed(m.status) ? " is-reached" : "") }, mark,
-      h("div", { class: cls + " is-parent" }, h("a", { class: "gate-open", href: hashFor({ id: m.id }), "data-id": m.id }, name),
-        h("span", { class: "gate-count", text: fraction(done, all.length) }), h("span", { class: "gate-line" }), PMO.arrow(m.id, shut)),
-      branches(all, PMO.isFolded(m.id, shut)));
+    const reached = h("span", { class: "gate-count", text: fraction(done, all.length), title: t("road.of_reached", "{done} of {total} reached", { done, total: all.length }) });
+    const meta = h("span", { class: "row-meta" }, reached, PMO.arrow(m.id, shut));
+    return section(h("div", { class: cls + " is-parent" }, link, meta), branches(all, PMO.isFolded(m.id, shut)));
   }
   function drawRoad(root, road, between) {
     const cps = road.filter(isCheckpoint), here = PMO.current(road), next = road.find((it) => it.kind === "milestone" && isOpen(it));

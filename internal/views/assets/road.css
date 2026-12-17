@@ -28,7 +28,6 @@
 .stop:last-child::before {
   display: none;
 }
-.stop > .row { padding-block: 4px; }
 .stop-node {
   position: absolute;
   left: 0;
@@ -68,29 +67,14 @@
 .tag:hover {
   color: var(--ink);
 }
-/* A milestone is a gate across the road. */
-.gate-bar {
-  flex: 0 1 auto;
-  min-width: 0;
-  color: var(--ink-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.gate-line {
-  flex: 1;
-  min-width: 24px;
-  border-top: 1.5px solid var(--line);
-}
-
-/* Each sort of item under a checkpoint has an edge around it, so that a problem is not read as a feature. */
-.block {
+/* The heading identifies the group. Its rows start one symbol further in. */
+.stop > .block {
   --reach: 5px;
-  margin: 8px -10px 0;
-  padding: 3px 9px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  margin: 16px 0 12px;
 }
+.stop > .block > .head-block { gap: 12px; font-weight: 500; }
+.stop > .block > .head-block:not(.st-halted) { color: var(--ink-2); }
+.stop > .block > .row { margin-left: calc(28px - var(--reach)); }
 
 /* ---- Board and Matrix ---- */
 .board {
@@ -232,11 +216,12 @@
 /* ---- what a milestone waits for: a branch for each module, and a twig for each point of its road ---- */
 .gate-open {
   display: flex;
-  flex: 0 1 auto;
+  flex: 1;
   align-items: center;
   gap: 12px;
   min-width: 0;
 }
+.gate-open + .row-meta { align-self: flex-start; min-height: 36px; }
 .gate-count {
   flex: none;
   color: var(--ink-3);

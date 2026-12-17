@@ -97,7 +97,8 @@ As built:
 - Every open checkpoint shows its work without a press, and a reached one is one quiet line until it is opened.
 - A checkpoint is the solid square of [A checkpoint is a solid square with its number, and a milestone is a small square in brackets](DESIGNS.md#road-symbols) with its number, on a trunk that is one solid line.
 - What a checkpoint delivers hangs on the trunk, a row each: features first, then issues and bugs, then tasks, the open ones before the done. An issue, a bug and a task say what they are in a word, as [Away from its own panel, an item says in a word what it is](DESIGNS.md#kind-in-words) asks, which is what tells a problem from a feature now.
-- What stops the work or stands still keeps its block with an edge, as [An item that stands still has a block of its own](DESIGNS.md#side-states-apart) asks: what blocks the checkpoint, the evals, what is halted or on hold, and what is put away.
+- What stops the work or stands still keeps its block with an edge, as [An item that stands still has a block of its own](DESIGNS.md#side-states-apart) asks: what blocks the checkpoint, what is halted or on hold, and what is put away.
+- The checks of a checkpoint hang on the trunk too, a row each, after the open work and before the finished work: what has not passed, then what has, then the evals that are only watched. Each is as quiet as finished work.
 - The head of a checkpoint says how many of its items are verified, before the marks of its phase.
 
 ![A long road as built: a module of a trial store](design/road-tree/2-built-long-road.jpg)
@@ -105,6 +106,10 @@ As built:
 The owner then asked whether what blocks a checkpoint and what is on hold should not have a faint colour. Three were drawn on the built page: a wash under the block, a bar on its edge, and the line of the block alone. The owner picked C on 2026-12-10: the line that names what blocks the checkpoint, and the one that names what is halted, are red, the colour of a halt. What is on hold stays as it was, since [Colour says a stage or a priority, and nothing else](DESIGNS.md#colour-has-meaning) gives a colour only to what asks someone to act.
 
 ![Three options for a faint colour on what stops or holds a checkpoint: C was picked](design/road-tree/3-three-colours.jpg)
+
+The checks stood in boxes over the work until 2026-12-17, and the same names filled the road under every open checkpoint. Three ways to show fewer of them were drawn: names only for what has not passed, one table for all checkpoints, and squares with no names. The owner took none: there is no need to hide a check, only to make it stand out less. So each kept its name, lost its box and went behind the open work.
+
+![The checks of a checkpoint as quiet rows, as built](design/road-tree/4-quiet-checks.jpg)
 
 **Proof**: owner reviewed pmo.html on 2026-12-10
 

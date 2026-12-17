@@ -23,7 +23,6 @@
   // What was dropped or archived is not owed, so it does not count.
   // The work of a checkpoint and how much of it is done, as the CLI counts them: an item that is never done, such as a decision, is a reference and no work.
   function progress(cp) { const fs = out(cp, "delivers").filter((f) => !isAway(f) && !f.never); return { fs, done: fs.filter((f) => f.done).length }; }
-  function inOrder(items) { return items.toSorted((a, b) => isClosed(a.status) - isClosed(b.status)); }
   function blockers(it) { return into(it, "blocks").filter((b) => b.holds); }
   function share(cp) {
     const { fs, done } = progress(cp);
@@ -178,13 +177,12 @@
     const fs = out(cp, "delivers").filter((f) => !isAway(f)), gone = out(cp, "delivers").filter(isAway);
     const rows = (items) => items.map((it) => row(it, { kind: true })), look = (one, many, stops) => ({ cls: "head-block" + (stops ? " st-halted" : ""), box: true, one, many });
     const still = (s) => fs.filter((f) => f.status === s), moving = fs.filter((f) => f.status !== "on-hold" && f.status !== "halted");
-    const rank = (f) => ["feature", "issue", "bug", "task"].indexOf(f.kind), work = inOrder(moving.toSorted((a, b) => rank(a) - rank(b)));
+    const rank = (f) => ["feature", "issue", "bug", "task"].indexOf(f.kind), work = moving.toSorted((a, b) => rank(a) - rank(b)), onTrunk = (items) => items.map((it) => row(it, { kind: true, cls: "on-trunk" }));
     return [
       block(cp.id + ":blockers", icon("issues"), rows(blockers(cp)), look(t("block.blocker", "blocker"), t("block.blockers", "blockers"), true)),
-      PMO.goalBlocks(cp),
       block(cp.id + ":halted", statusIcon("halted"), rows(still("halted")), look(t("block.halted", "halted"), "", true)),
       block(cp.id + ":on-hold", statusIcon("on-hold"), rows(still("on-hold")), look(t("block.on_hold", "on hold"))),
-      work.map((it) => row(it, { kind: true, cls: "on-trunk" })),
+      onTrunk(work.filter((it) => !isClosed(it.status))), PMO.checkRows(cp), onTrunk(work.filter((it) => isClosed(it.status))),
       awayBlocks(cp.id, gone, (it) => row(it, { kind: true }), { cls: "head-block", box: true })];
   }
   function isShut(cp) { return isClosed(cp.status) && ![cp].concat(out(cp, "delivers"), out(cp, "must-pass"), out(cp, "watches"), blockers(cp)).some((it) => it.id === state.id); }

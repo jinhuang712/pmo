@@ -290,10 +290,10 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .row:has(> .row-text) > :not(.row-text, .row-meta) { margin-top: 10px; }
 .row:has(> .row-text) > .row-meta { min-height: 36px; }
 .row:has(> .row-text) > .twig-node { margin-top: 8px; }
-.row.is-done:not(.is-parent) > .row-text { padding-block: 4px; }
-.row.is-done:not(.is-parent):has(> .row-text) > :not(.row-text, .row-meta) { margin-top: 7px; }
-.row.is-done:not(.is-parent):has(> .row-text) > .row-meta { min-height: 30px; }
-.row.is-done:not(.is-parent):has(> .row-text) > .twig-node { margin-top: 5px; }
+.row:is(.is-done, .is-check):not(.is-parent) > .row-text { padding-block: 4px; }
+.row:is(.is-done, .is-check):not(.is-parent):has(> .row-text) > :not(.row-text, .row-meta) { margin-top: 7px; }
+.row:is(.is-done, .is-check):not(.is-parent):has(> .row-text) > .row-meta { min-height: 30px; }
+.row:is(.is-done, .is-check):not(.is-parent):has(> .row-text) > .twig-node { margin-top: 5px; }
 .row:hover, .row[aria-current], .row:has(.row-title[aria-current]) { background: var(--wash); }
 /* The labels of a row each have a place of their own. A list or a block where no row has one gives its place up, but the tree of features keeps both: they are its first step. */
 .slot { flex: none; display: flex; width: 16px; color: var(--ink-3); }
@@ -302,9 +302,9 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .col:not(:has(.slot-prio > svg)) .slot-prio, .col:not(:has(.slot-type > svg)) .slot-type { display: none; }
 /* The rows that hold others stand under one another, whether they have labels or not. */
 .body:not(:has(.own-prio > svg)) .own-prio, .body:not(:has(.own-type > svg)) .own-type { display: none; }
-/* What is done stays in sight and takes less room. */
-.row.is-done:not(.is-parent) { min-height: 30px; }
-.is-done .row-title { color: var(--ink-3); }
+/* What is done stays in sight and takes less room. A check is named at every checkpoint that asks for it, so it is as quiet. */
+.row:is(.is-done, .is-check):not(.is-parent) { min-height: 30px; }
+:is(.is-done, .is-check) .row-title { color: var(--ink-3); }
 .is-dropped .row-title { color: var(--ink-3); text-decoration: line-through; }
 .is-parent .row-title { font-weight: 600; }
 .is-parent .row-title::after { content: ""; position: absolute; inset: 0; border-radius: 6px; }

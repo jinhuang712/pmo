@@ -146,6 +146,7 @@
     .list
     :is(
       .row-note,
+      .gate-now,
       .row-rel,
       .why-brief,
       .why-tree,

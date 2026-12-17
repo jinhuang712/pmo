@@ -349,7 +349,7 @@
   width: 20px;
   border-top: 1.5px solid var(--rail);
 }
-.on-trunk.is-done::before {
+.on-trunk:is(.is-done, .is-check)::before {
   top: 14px;
 }
 /* A stem ends at its last tick, also where no stop follows. */
@@ -367,7 +367,7 @@
   width: 4px;
   background: var(--bg);
 }
-.stop:last-child > .on-trunk.is-done:last-child::after {
+.stop:last-child > .on-trunk:is(.is-done, .is-check):last-child::after {
   top: 15.5px;
 }
 .branch-name + .twigs > .twig:last-child::after {

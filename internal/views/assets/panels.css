@@ -187,21 +187,27 @@
 }
 .gate-now {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 5px;
   color: var(--ink-2);
-}
-.tie-evidence > .gate-now {
-  align-items: flex-start;
 }
 .gate-now > svg {
   flex: none;
 }
-.tie-evidence .gate-now-text {
-  max-width: none;
-}
 .gate-now-text {
-  max-width: min(34ch, 38vw);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.is-check .gate-now {
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 19px;
+}
+.is-check .gate-now-text {
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
+}
+.is-check .gate-now > svg {
+  margin-top: 1.5px;
 }

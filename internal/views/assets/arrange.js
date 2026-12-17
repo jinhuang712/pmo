@@ -116,11 +116,20 @@
     e.stopPropagation();
     lines[Math.max(0, Math.min(lines.length - 1, lines.indexOf(document.activeElement) + by))].focus();
   }
+  const SHORT_FIELD = {
+    tree: t("field.short.tree", "Tree"),
+    priority: t("field.short.priority", "Priority"),
+    type: t("field.short.type", "Type"),
+    status: t("field.short.status", "Status"),
+    checkpoint: t("field.short.checkpoint", "Checkpoint"),
+    effort: t("field.short.effort", "Effort"),
+    tag: t("field.short.tag", "Tag"),
+  };
   function sortTool(items) {
-    const now = sorted();
+    const now = sorted(), sortText = now ? t("sort.short_by", "Sort: {field}", { field: SORTS[now.field][0] }) : t("sort.short", "Sort");
     return h("div", { class: "tool", onkeydown: walk },
-      h("button", { class: "bar-view", type: "button", title: t("action.sort", "Sort"), "aria-label": t("action.sort", "Sort"), "aria-expanded": String(shown), "aria-current": now ? "true" : null, onclick: press },
-        icon("sort", { cls: now && now.down ? "is-flipped" : "" }), now ? h("span", { class: "tool-by" }, icon(SORTS[now.field][1])) : null),
+      h("button", { class: "bar-view has-label", type: "button", title: t("action.sort", "Sort"), "aria-label": t("action.sort", "Sort"), "aria-expanded": String(shown), "aria-current": now ? "true" : null, onclick: press },
+        icon("sort", { cls: now && now.down ? "is-flipped" : "" }), h("span", { class: "bar-label", text: sortText })),
       shown ? h("div", { class: "menu", role: "group", "aria-label": t("action.sort", "Sort") }, Object.keys(SORTS).filter((f) => canSort(f, items)).map((f) => sortLine(f, now))) : null);
   }
   document.addEventListener("click", (e) => { if (shown && !e.target.closest(".tool")) { closeMenu(); } });
@@ -132,15 +141,16 @@
     return { board, offered, usual, now: offered.concat(board ? [] : ["none"]).indexOf(state.group) < 0 ? usual : state.group };
   }
   function groupButton(f, { board, usual, now }) {
-    if (f === now && !board) { return choice("f-" + f, t("action.no_groups", "No groups"), { group: "none" }, true); }
-    return choice("f-" + f, t("action.group_by", "Group by {field}", { field: FIELDS[f].one }), { group: f === usual ? "" : f }, f === now);
+    const text = f === now ? SHORT_FIELD[f] : null;
+    if (f === now && !board) { return choice("f-" + f, t("action.no_groups", "No groups"), { group: "none" }, true, text); }
+    return choice("f-" + f, t("action.group_by", "Group by {field}", { field: FIELDS[f].one }), { group: f === usual ? "" : f }, f === now, text);
   }
   function tools(items, groups) {
-    return [h("div", { class: "tools", role: "group", "aria-label": t("aria.group", "Group") }, groups.offered.map((f) => groupButton(f, groups))), h("div", { class: "tools" }, sortTool(items))];
+    return [h("div", { class: "tools", role: "group", "aria-label": t("aria.group", "Group") }, h("span", { class: "tools-label", text: t("action.group_prefix", "Group") }), groups.offered.map((f) => groupButton(f, groups))), h("div", { class: "tools" }, sortTool(items))];
   }
 
   /* ---- a list in groups ---- */
-  function nothing() { return PMO.empty(picks().length ? t("empty.filtered", "Nothing here passes the filter.") : t("empty.open", "Nothing here is open.")); }
+  function nothing() { return PMO.empty(picks().length ? t("empty.filtered", "No matching items.") : t("empty.open", "No open items."), picks().length ? "search" : "eye-off"); }
   // key: the name of the list. by: the field of its groups. usual: the fields that sort it. toRow: draws an item, and is told what its group says already.
   function grouped(root, by, { key, all, usual, toRow }) {
     const f = FIELDS[by], kept = all.filter((it) => keeps(it) && (!openOnly() || isOpen(it))), live = kept.filter((it) => !isAway(it));
@@ -154,5 +164,5 @@
       PMO.awayBlocks(key, kept, (it) => toRow(it, f.said))]);
   }
 
-  Object.assign(PMO, { FIELDS, nothing, groupsOf, groupBy, keeps, keys, sorted, ordered, tools, grouped, closeMenu });
+  Object.assign(PMO, { FIELDS, nothing, groupsOf, groupBy, keeps, keys, sorted, ordered, tools, grouped, closeMenu, checkpointOf });
 })();

@@ -11,7 +11,7 @@
   // Such a text as a sentence: it starts with a capital, unless it starts with code, which keeps its letters.
   function sentence(tag, cls, text) { return h(tag, { class: cls + (text[0] === "`" ? " is-code" : "") }, ticks(text)); }
   // What an item is, in a word: outside its own panel a symbol alone does not tell an issue from a feature. A feature at the top that holds others is a group.
-  const KINDS = { taskset: "task set", story: "user story" };
+  const KINDS = { taskset: "checklist", story: "user story" };
   function kindName(it) {
     const top = it.kind === "feature" && !(byId[it.parent] && byId[it.parent].kind === "feature");
     if (top && (kids[it.id] || []).some((k) => k.kind === "feature")) { return t("kind.feature-group", "feature group"); }
@@ -67,9 +67,13 @@
   // The labels of every row stand under one another, and the status and the title step in with the tree. They are its first step.
   function row(it, opts) {
     opts = opts || {};
+    const say = opts.inlineNote ? null : note(opts.note);
     return h("a", { class: rowClass(it, opts.cls), href: hashFor({ id: it.id }), "data-id": it.id },
       labels(it, opts.said), opts.depth > 1 ? h("span", { style: "width:" + STEP * (opts.depth - 1) + "px" }) : null, opts.lead || statusIcon(it.status),
-      h("span", { class: "row-title" }, moduleWord(it), opts.kind ? kindWord(it) : null, ticks(it.title)), note(opts.note),
+      h("span", { class: "row-text" },
+        h("span", { class: "row-title" }, moduleWord(it), opts.kind ? kindWord(it) : null, ticks(it.title)),
+        say),
+      opts.inlineNote ? note(opts.note) : null,
       h("span", { class: "row-meta" }, opts.meta, noteMark(it), clip(it), when(it)));
   }
 
@@ -91,13 +95,17 @@
       prioIcon(it),
       typeMark(it),
       h(
-        "a",
-        { class: "row-title", href: hashFor({ id: it.id }), "data-id": it.id },
-        opts.kind ? kindWord(it) : null,
-        ticks(it.title),
+        "span",
+        { class: "row-text" },
+        h(
+          "a",
+          { class: "row-title", href: hashFor({ id: it.id }), "data-id": it.id },
+          opts.kind ? kindWord(it) : null,
+          ticks(it.title),
+        ),
+        note(opts.note),
       ),
-      note(opts.note),
-      h("span", { class: "row-meta" }, opts.meta, noteMark(it), arrow(it.id, opts.shut)),
+      h("span", { class: "row-meta" }, opts.meta, noteMark(it), opts.leaf ? null : arrow(it.id, opts.shut)),
     );
   }
 
@@ -140,19 +148,19 @@
   }
   // The eye hides what is completed. It starts open everywhere: a completed item is shown, lower down and quieter.
   function openOnly() { return state.open === "1"; }
-  function choice(name, label, change, on) {
-    return h("a", { class: "bar-view", href: hashFor(change), "aria-current": on ? "true" : null, title: label, "aria-label": label }, icon(name));
+  function choice(name, label, change, on, text) {
+    return h("a", { class: "bar-view" + (text ? " has-label" : ""), href: hashFor(change), "aria-current": on ? "true" : null, title: label, "aria-label": label }, icon(name), text ? h("span", { class: "bar-label", text }) : null);
   }
   // views: the ways to look at this panel. hides: whether this view has completed items to hide. tools: the buttons that arrange it.
   function bar(root, views, hides, tools) {
     const now = state.view || views[0], on = openOnly();
-    const eye = hides ? choice(on ? "eye-off" : "eye", on ? t("action.show_completed", "Show completed items") : t("action.hide_completed", "Hide completed items"), { open: on ? "" : "1" }, false) : null;
+    const eye = hides ? choice(on ? "eye-off" : "eye", on ? t("action.show_completed", "Show completed items") : t("action.hide_completed", "Hide completed items"), { open: on ? "" : "1" }, false, on ? t("action.show_done_short", "Show done") : t("action.hide_done_short", "Hide done")) : null;
     root.appendChild(h("nav", { class: "bar", "aria-label": t("aria.view", "View") },
-      views.map((v) => choice(v === "stories" ? "story" : v, tk("view", v, v[0].toUpperCase() + v.slice(1)), { view: v === views[0] ? "" : v, id: "" }, v === now)), tools, h("span", { class: "bar-gap" }), eye));
+      views.map((v) => choice(v === "stories" ? "story" : v, tk("view", v, v[0].toUpperCase() + v.slice(1)), { view: v === views[0] ? "" : v, id: "" }, v === now, tk("view", v, v[0].toUpperCase() + v.slice(1)))), tools, h("span", { class: "bar-gap" }), eye));
   }
   function head(nodes, cls) { return h("h2", { class: "head" + (cls ? " " + cls : "") }, nodes); }
   // A person reads this page and never runs pmo, so an empty panel names no command.
-  function empty(text) { return h("div", { class: "empty" }, h("p", { text: text })); }
+  function empty(text, name) { return h("div", { class: "empty" }, name ? icon(name, { cls: "empty-icon" }) : null, h("p", { text: text })); }
 
   Object.assign(PMO, { folded, kindName, kindWord, moduleWord, ticks, sentence, classOf, ISSUE_CLASSES, typeIcon, typeMark, labels, rowClass, when, statusIcon, stepPin, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, choice, bar, head, empty });
 })();

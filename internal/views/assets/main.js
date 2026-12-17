@@ -5,15 +5,30 @@
   const app = document.getElementById("app"), top = document.getElementById("top"), mid = document.getElementById("mid"), side = document.getElementById("side");
   const narrow = window.matchMedia("(max-width: 900px)"), dark = window.matchMedia("(prefers-color-scheme: dark)");
   const PANELS = {
-    roadmap: t("panel.roadmap", "Roadmap"), goals: t("panel.goals", "Goals"), features: t("panel.features", "Features"), tasks: t("panel.tasks", "Tasks"),
-    issues: t("panel.issues", "Issues"), decisions: t("panel.decisions", "Decisions"), designs: t("panel.designs", "Designs"), uiux: t("panel.uiux", "UI/UX"), docs: t("panel.docs", "Docs"),
+    roadmap: t("panel.roadmap", "Roadmap"), modules: t("panel.modules", "Modules"), goals: t("panel.goals", "Goals"), features: t("panel.features", "Features"),
+    tasks: t("panel.tasks", "Tasks"), issues: t("panel.issues", "Issues"), decisions: t("panel.decisions", "Decisions"), designs: t("panel.designs", "Designs"), uiux: t("panel.uiux", "UI/UX"), docs: t("panel.docs", "Docs"),
+  };
+  const MODULE_PANELS = ["roadmap", "goals", "features", "tasks", "issues", "decisions", "designs", "uiux", "docs"];
+  const PROJECT_PANEL_KINDS = {
+    goals: ["objective", "eval", "taskset"], features: ["feature", "story"], tasks: ["task"],
+    issues: ["issue", "bug"], decisions: ["decision"], designs: ["design"], uiux: ["screen"], docs: ["doc", "page"],
   };
   const FRESH = { id: "", view: "", q: "", open: "", group: "", sort: "", pick: "", screenFilter: "" };
   // HEAD is the height of a group's name, which may lie over the top of the list.
   const HEAD = 40, RING = 16;
   // held: the row that last kept the list in its place.
   // kept: the panel and the view on the page, which say whether the list stays where the reader left it.
-  let search = null, theme = null, scope = null, kept = "", held = "";
+  let search = null, theme = null, scope = null, nav = null, navScope = null, kept = "", held = "";
+
+  function visiblePanels(mod) {
+    if (!PMO.MODULES.length || mod) { return MODULE_PANELS; }
+    const extras = MODULE_PANELS.slice(1).filter((p) => DATA.items.some((it) => !it.module && PROJECT_PANEL_KINDS[p].includes(it.kind)));
+    return ["roadmap", "modules"].concat(extras);
+  }
+  function nextPanel(mod) {
+    const allowed = visiblePanels(mod);
+    return allowed.includes(state.panel) ? state.panel : "roadmap";
+  }
 
   function isDark() { return state.theme ? state.theme === "dark" : dark.matches; }
   // A project with modules is read one level at a time. The top left says which: the project, and after it the module.
@@ -23,7 +38,7 @@
     const road = useWaves ? PMO.projectGates() : DATA.items.filter((it) => it.module === id && (id ? it.kind === "checkpoint" : it.kind === "milestone"));
     const count = { done: road.filter((it) => PMO.isClosed(it.status)).length, total: road.length };
     const label = levelProgress(id, road, count);
-    return h("a", { class: "toc toc-top", role: "menuitem", href: hashFor(Object.assign({}, FRESH, { module: id })), "aria-current": id === state.module ? "true" : null },
+    return h("a", { class: "toc toc-top", role: "menuitem", href: hashFor(Object.assign({}, FRESH, { module: id, panel: nextPanel(id) })), "aria-current": id === state.module ? "true" : null },
       PMO.ring(count.done, road.length || 1, RING, label), h("span", { class: "toc-name", text: PMO.levelTitle(id) }),
       h("span", { class: "ties-count", text: road.length || "" }));
   }
@@ -36,7 +51,7 @@
     if (!scope) { return; }
     const open = scope.dataset.open === "true", at = PMO.byId[state.module];
     PMO.clear(scope);
-    PMO.add(scope, [h("a", { class: "top-name", href: hashFor(Object.assign({}, FRESH, { module: "" })), text: DATA.project }),
+    PMO.add(scope, [h("a", { class: "top-name", href: hashFor(Object.assign({}, FRESH, { module: "", panel: nextPanel("") })), text: DATA.project }),
       at ? [h("span", { class: "level-sep", text: "/" }), h("span", { class: "level-at", text: at.title })] : null,
       h("button", { class: "level-open", type: "button", "aria-label": t("aria.choose_level", "Choose the project or a module"), "aria-expanded": String(open),
         onclick: (e) => { e.stopPropagation(); scope.dataset.open = String(!open); markScope(); } }, PMO.icon("chevron")),
@@ -55,12 +70,23 @@
     } });
     theme = h("button", { class: "top-theme", type: "button", onclick: () => PMO.go({ theme: isDark() ? "light" : "dark" }) }, PMO.icon("sun", { cls: "theme-sun" }), PMO.icon("moon", { cls: "theme-moon" }));
     buildScope();
-    top.appendChild(h("nav", { class: "top-nav", "aria-label": t("aria.panels", "Panels") }, Object.keys(PANELS).map((p) => h("a", { class: "tab", "data-nav": p }, PMO.icon(p), PANELS[p]))));
+    nav = top.appendChild(h("nav", { class: "top-nav", "aria-label": t("aria.panels", "Panels") }));
     top.appendChild(h("label", { class: "search" }, PMO.icon("search", { cls: "search-icon" }), search, h("kbd", { class: "search-key", text: "/" })));
     top.appendChild(theme);
   }
+  function drawTabs(panels) {
+    PMO.clear(nav);
+    PMO.add(nav, panels.map((p) => h("a", { class: "tab", "data-nav": p }, PMO.icon(p), PANELS[p])));
+  }
+  function scopeLevel() {
+    if (!PMO.MODULES.length) { return ""; }
+    return state.module ? "module" : "project";
+  }
   // The links of the bar are set again at every draw, so that they keep the theme the reader chose.
   function markTop() {
+    const scopeKey = scopeLevel();
+    if (scopeKey !== navScope) { navScope = scopeKey; drawTabs(visiblePanels(state.module)); }
+    top.dataset.level = scopeKey;
     top.querySelectorAll("[data-nav]").forEach((a) => {
       a.setAttribute("href", hashFor(Object.assign({}, FRESH, { panel: a.dataset.nav })));
       if (a.dataset.nav === state.panel) { a.setAttribute("aria-current", "page"); } else { a.removeAttribute("aria-current"); }
@@ -78,8 +104,8 @@
     return state.id || (first ? first.dataset.id : "");
   }
   function foot() {
-    return h("p", { class: "foot" }, h("span", { text: t("foot.written", "Written from project.pmo on {date}", { date: DATA.generated }) }),
-      h("span", { text: t("foot.keys", "j and k move, / searches, 1 to 9 switch the panel, t changes the theme") }));
+    return h("p", { class: "foot" }, h("span", { text: t("foot.written", "Updated {date}", { date: DATA.generated }) }),
+      h("span", { text: t("foot.keys", "j/k move · / search · 1–9 panels · t theme") }));
   }
   // Where the list stands before it is drawn again: how far it is scrolled, and the height of the row that the reader opens or closes.
   // The line of the roadmap names a checkpoint too, so the last row with the ID is the one in the list.
@@ -100,7 +126,8 @@
   }
   function draw() {
     PMO.readHash();
-    const panel = PMO.panels[state.panel] || PMO.panels.roadmap, body = h("div", { class: "body" }), at = whereNow();
+    const active = state.panel === "modules" && (!PMO.MODULES.length || state.module) ? "roadmap" : state.panel;
+    const panel = PMO.panels[active] || PMO.panels.roadmap, body = h("div", { class: "body" }), at = whereNow();
     app.dataset.shape = panel.read ? "read" : "list";
     app.toggleAttribute("data-open", !!state.id);
     markTop();
@@ -129,7 +156,7 @@
   const MOVES = { j: 1, ArrowDown: 1, k: -1, ArrowUp: -1 };
   // What a key does, or nothing when the key has no meaning here.
   function keyAction(key) {
-    const panel = Object.keys(PANELS)[Number(key) - 1];
+    const panel = visiblePanels(state.module)[Number(key) - 1];
     if (MOVES[key]) {
       return () => step(MOVES[key]);
     }

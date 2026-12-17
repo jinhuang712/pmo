@@ -167,14 +167,14 @@ link composer delivers text-box
 	has(whole, "the page of the project", `class="level"`, `data-id="mvp"`, `class="gate-count">1 of 2<`, `class="cp-line" href="#id=tools"`, `class="cp-line" href="#id=composer"`,
 		`class="mod-drill-btn" href="#module=harness"`, `class="row module-row" href="#module=models"`, ">Milestones<")
 	// the road of a module is not on the page of the project
-	lacks(whole, "the page of the project", `data-id="sessions"`, `class="row module-row" href="#module=harness"`, "<p>This project has no checkpoint yet.</p>")
+	lacks(whole, "the page of the project", `data-id="sessions"`, `class="row module-row" href="#module=harness"`, "<p>No checkpoints yet.</p>")
 	features := dumpDOM(t, page, "panel=features")
 	has(features, "the features of the project", `class="row module-row" href="#panel=features&amp;module=desktop"`)
-	lacks(features, "the features of the project", `data-id="text-box"`, "<p>This project has no feature yet.</p>")
+	lacks(features, "the features of the project", `data-id="text-box"`, "<p>No features yet.</p>")
 	inside := dumpDOM(t, page, "module=harness&id=tools")
 	has(inside, "the page of a module", `class="level-at">The harness<`, `data-id="sessions"`, "awaited by", `class="kind">`+filepath.Base(p.dir)+` · <`)
 	lacks(inside, "the page of a module", `data-id="composer"`, `class="row module-row"`)
-	has(dumpDOM(t, page, "module=models"), "a module with no road", "<p>This module has no checkpoint yet.</p>")
+	has(dumpDOM(t, page, "module=models"), "a module with no road", "<p>No checkpoints yet.</p>")
 }
 
 //go:embed testdata/project.test.js

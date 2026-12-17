@@ -1,8 +1,8 @@
 // The board and the matrix, which the panels of work share, and the docs.
 (function () {
   "use strict";
-  const { h, hashFor, isOpen, isClosed, ofKind, kids, P, t, tp, tk } = PMO;
-  const { empty, ticks, statusIcon } = PMO;
+  const { DATA, MODULES, h, add, state, hashFor, isOpen, isClosed, isAway, ofKind, kids, P, t, tp, tk } = PMO;
+  const { empty, ticks, statusIcon, icon, ring } = PMO;
 
   /* ---- Board: one column for each stage, headed by its symbol. The column says the stage, so a tile is a title and what else is worth a symbol. ---- */
   // by: the field of the columns. A tile shows its stage where the columns say something else. Three symbols stand over its title, since beside it they would leave no room.
@@ -69,13 +69,101 @@
   function docOf(it) { return it && PMO.byId[it.parent] && it.kind !== "doc" && it.kind !== "page" ? docOf(PMO.byId[it.parent]) : it; }
   function docs(root) {
     const list = ofKind("doc", "page");
-    if (!list.length) { root.appendChild(empty(t("empty.docs", "This project keeps no doc here yet."))); return; }
+    if (!list.length) { root.appendChild(empty(t("empty.docs", "No docs yet."), "docs")); return; }
     const folders = byFolder(list), now = docOf(PMO.byId[PMO.state.id]), read = list.indexOf(now) < 0 ? folders[0].docs[0] : now;
     folders.forEach((f) => root.appendChild(h("section", { class: "folder" },
       h("h2", { class: "folder-name" }, f.name, h("span", { class: "ties-count", text: f.docs.length })),
       f.docs.map((d) => (d === read ? [tocLine(d, 0, " is-read"), sections(d, 1)] : tocLine(d, 0))))));
   }
 
-  Object.assign(PMO, { board, matrix, docOf });
+  /* ---- Modules: the panoramic overview and per-panel module drill rows. ---- */
+  const SMALL = 16;
+  const HELD = { features: ["feature", "story"], tasks: ["task"], issues: ["issue", "bug"], decisions: ["decision"], designs: ["design"], uiux: ["screen"], goals: ["objective", "eval", "taskset"], docs: ["doc", "page"] };
+  const STATUS_PANELS = new Set(["features", "tasks", "issues", "uiux"]);
+  const METRIC_PANELS = ["features", "issues", "goals", "uiux", "tasks", "decisions", "designs", "docs"];
+
+  function panelLabels() {
+    return {
+      features: t("panel.features", "Features"), issues: t("panel.issues", "Issues"),
+      goals: t("panel.goals", "Goals"), uiux: t("panel.uiux", "UI/UX"), tasks: t("panel.tasks", "Tasks"),
+      decisions: t("panel.decisions", "Decisions"), designs: t("panel.designs", "Designs"), docs: t("panel.docs", "Docs"),
+    };
+  }
+  function standing(m) {
+    const road = PMO.roadOf(m.id), cps = road.filter(PMO.isCheckpoint), here = PMO.current(road), done = cps.filter((c) => isClosed(c.status)).length;
+    return {
+      mark: ring(done, cps.length || 1, SMALL, t("road.checkpoints_reached", "{done} of {total} checkpoints reached", { done, total: cps.length })),
+      count: cps.length ? tp("road.of_checkpoints", cps.length, "{done} of {n} checkpoint", "{done} of {n} checkpoints", { done }) : "",
+      note: here && isOpen(here) ? [h("span", { class: "twig-node is-aim", text: here.number }), PMO.kindWord(here), ticks(here.title)] : null,
+    };
+  }
+  function holdingItems(m, kinds) {
+    return DATA.items.filter((it) => it.module === m.id && kinds.indexOf(it.kind) >= 0 && !isAway(it));
+  }
+  function holdingGoals(all) {
+    const evals = all.filter((it) => it.kind === "eval"), lists = all.filter((it) => it.kind === "taskset");
+    const judged = evals.filter((e) => PMO.evalState(e) !== "recorded"), met = judged.filter((e) => PMO.evalState(e) === "met").length;
+    const parts = [];
+    if (judged.length) { parts.push(t("modules.evals_met", "{done}/{total} evals met", { done: met, total: judged.length })); }
+    else if (evals.length) { parts.push(tp("modules.evals_recorded", evals.length, "{n} eval recorded", "{n} evals recorded")); }
+    if (lists.length) { parts.push(tp("modules.checklists", lists.length, "{n} checklist", "{n} checklists")); }
+    return {
+      mark: ring(met, judged.length || evals.length || 1, SMALL, t("eval.of_met", "{done} of {total} met", { done: met, total: judged.length })),
+      count: parts.join(" · ") || "0 " + tk("kind_many", "eval", "evals"),
+      total: all.length,
+    };
+  }
+  function holdingStatusCount(all, primary) {
+    if (!all.length) { return "0 " + tk("kind_many", primary, primary + "s"); }
+    const open = all.filter(isOpen).length, done = all.filter((it) => isClosed(it.status)).length;
+    if (open && done) { return t("modules.open_and_verified", "{open} open · {done} verified", { open, done }); }
+    return open ? t("modules.open_only", "{n} open", { n: open }) : t("modules.verified_only", "{n} verified", { n: done });
+  }
+  function holding(m, panel) {
+    const kinds = HELD[panel], all = holdingItems(m, kinds), note = m.summary ? ticks(m.summary) : null;
+    if (panel === "goals") { return Object.assign(holdingGoals(all), { note }); }
+    if (!STATUS_PANELS.has(panel)) {
+      const unit = tk(all.length === 1 ? "kind" : "kind_many", kinds[0], kinds[0] + (all.length === 1 ? "" : "s"));
+      return { mark: null, count: all.length + " " + unit, note, total: all.length };
+    }
+    const done = all.filter((it) => isClosed(it.status)).length;
+    return { mark: ring(done, all.length || 1, SMALL, t("road.of_done", "{done} of {total} done", { done, total: all.length })), count: holdingStatusCount(all, kinds[0]), note, total: all.length };
+  }
+  function moduleRow(m, s, href) {
+    return h("a", { class: "row module-row", href }, s.mark, h("span", { class: "row-title" }, ticks(m.title)),
+      s.note ? h("span", { class: "row-note module-at" }, s.note) : null, h("span", { class: "row-meta" }, s.count, icon("chevron", { cls: "mod-drill-arrow" })));
+  }
+  function moduleRows(root, panel) {
+    if (!MODULES.length || state.module || !(panel === "roadmap" || HELD[panel]) || (panel === "roadmap" && PMO.isProjectRoad())) { return; }
+    if (root.children.length === 1 && root.firstChild.classList.contains("empty")) { root.firstChild.remove(); }
+    add(root, [PMO.head([h("span", { text: tp("modules.count", MODULES.length, "{n} module", "{n} modules") })], "head-modules"),
+      MODULES.map((m) => moduleRow(m, panel === "roadmap" ? standing(m) : holding(m, panel), hashFor({ module: m.id, id: "", view: "" })))]);
+  }
+  function moduleMetricLink(m, panel, label) {
+    const info = holding(m, panel);
+    if (!info.total) { return null; }
+    return h("a", { class: "mod-metric", href: hashFor({ panel, module: m.id, id: "", view: "" }) },
+      h("span", { class: "mod-metric-name", text: label }), h("span", { class: "mod-metric-val", text: info.count }));
+  }
+  function moduleCard(m, labels) {
+    const st = standing(m), modUrl = PMO.moduleHref(m.id);
+    const metrics = METRIC_PANELS.map((p) => moduleMetricLink(m, p, labels[p])).filter(Boolean);
+    return h("article", { class: "mod-entry" },
+      h("a", { class: "mod-head", href: modUrl }, st.mark, h("span", { class: "mod-title" }, ticks(m.title)),
+        h("span", { class: "mod-count", text: st.count }), icon("chevron", { cls: "mod-drill-arrow" })),
+      m.summary ? h("p", { class: "mod-summary" }, ticks(m.summary)) : null,
+      st.note ? h("a", { class: "mod-current", href: modUrl }, h("span", { class: "mod-current-label", text: t("modules.active_cp", "Current") }), st.note) : null,
+      metrics.length ? h("div", { class: "mod-metrics" }, metrics) : null);
+  }
+  function modulesPanel(root) {
+    const labels = panelLabels();
+    add(root, [
+      PMO.head([h("span", { text: tp("modules.overview_lead", MODULES.length, "{n} module in this project", "{n} modules in this project") })], "head-modules"),
+      h("div", { class: "mod-overview" }, MODULES.map((m) => moduleCard(m, labels))),
+    ]);
+  }
+
+  Object.assign(PMO, { board, matrix, docOf, standing, moduleRow, moduleRows });
   PMO.panels.docs = { render: docs, read: true };
+  PMO.panels.modules = { render: modulesPanel };
 })();

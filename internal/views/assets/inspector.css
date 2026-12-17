@@ -44,7 +44,11 @@
 .is-done .tie-title { color: var(--ink-3); }
 .tie-quote { grid-column: 2 / -1; color: var(--ink-3); font-size: 12px; line-height: 17px; }
 /* The card that shows where a reference leads. */
-.peek { position: fixed; z-index: 9; width: 290px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); box-shadow: 0 6px 24px rgb(0 0 0 / .1); pointer-events: none; font-size: 13px; line-height: 19px; }
+.detail-body { animation: detail-in 170ms ease; }
+@keyframes detail-in { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: translateX(0); } }
+.prose + .facts { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+.peek { position: fixed; z-index: 9; width: 290px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); box-shadow: 0 6px 24px rgb(0 0 0 / .1); pointer-events: none; font-size: 13px; line-height: 19px; animation: peek-in 130ms ease; }
+@keyframes peek-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 .peek-kind, .peek-state { display: flex; align-items: center; gap: 6px; color: var(--ink-3); }
 .peek-state { margin-left: auto; }
 .peek-title { margin-top: 6px; font-size: 14px; font-weight: 600; }

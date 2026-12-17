@@ -96,7 +96,7 @@
 }
 .why {
   margin: 0 -14px;
-  padding: 10px 14px 14px;
+  padding: 12px 14px 18px;
   border-radius: 8px;
 }
 .why-title {
@@ -188,7 +188,11 @@
 }
 .goal {
   display: grid;
+  align-items: center;
   grid-template-columns: 16px minmax(0, 5fr) minmax(0, 6fr) minmax(0, 5.5fr);
+}
+.goal > .icon {
+  margin-top: 0;
 }
 .goal.has-type {
   grid-template-columns: 16px minmax(0, 6fr) 84px minmax(0, 7fr) minmax(0, 4fr);

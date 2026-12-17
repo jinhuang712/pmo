@@ -113,8 +113,7 @@
 .b2-filter[aria-pressed="true"] {
   font-weight: 600;
 }
-.b2-filter-name,
-.b2-base code {
+.b2-filter-name {
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -122,14 +121,6 @@
   margin-left: auto;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
-}
-.b2-base {
-  display: flex;
-  align-items: start;
-  gap: 8px;
-  padding: 3px 0;
-  color: var(--ink-2);
-  font-size: 12px;
 }
 .b2-main,
 .b2-card {

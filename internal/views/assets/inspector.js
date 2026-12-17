@@ -246,7 +246,7 @@
         : null;
       return h("a", { class: "nav-link", href: hashFor({ id: e.item.id }), "data-peek": e.item.id, "data-relation": relation },
         gate ? roadMark(e.item) : statusIcon(e.item.status),
-        h("span", { class: "nav-body" }, h("span", { class: "nav-name" }, gate ? null : PMO.moduleWord(e.item), ticks(e.item.title)), meta));
+        h("span", { class: "nav-body" }, h("span", { class: "nav-name" }, gate ? null : PMO.moduleWord(e.item), PMO.kindWord(e.item), ticks(e.item.title)), meta));
     });
   }
   function navColumn(name, links) {
@@ -261,7 +261,7 @@
     const downstream = navLinks(inEdges(it, "waits-for"), "awaited-by", "", true);
     if (!upstream.length && !downstream.length) { return null; }
     const here = h("div", { class: "nav-here" }, roadMark(it), h("span", { class: "nav-body" },
-      h("span", { class: "nav-name" }, ticks(it.title)),
+      h("span", { class: "nav-name" }, PMO.kindWord(it), ticks(it.title)),
       h("span", { class: "nav-relation", text: PMO.levelTitle(it.module) + " · " + tk("status", it.status) })));
     return h("div", { class: "nav-strip gate-nav" },
       navColumn(t("nav.waits_for", "Waits for"), upstream),
@@ -308,10 +308,10 @@
       PMO.add(root, storyStrip(it));
     }
     PMO.add(root, gateNavigation(it));
-    root.appendChild(facts(it));
     if (it.body) {
       root.appendChild(h("div", { class: "prose" }, PMO.markdown(it)));
     }
+    root.appendChild(facts(it));
     if (it.kind !== "screen") {
       files(root, it);
     }
@@ -336,7 +336,9 @@
     closeExpanded();
     const it = byId[id];
     if (!it) { root.appendChild(PMO.empty(id ? t("empty.no_item", "No item has the ID {id}.", { id }) : t("empty.pick_item", "Pick an item to see it in full."))); return; }
-    if (["doc", "page", "section", "lead"].indexOf(it.kind) >= 0) { doc(root, it); } else { item(root, it); }
+    const wrap = h("div", { class: "detail-body" });
+    if (["doc", "page", "section", "lead"].indexOf(it.kind) >= 0) { doc(wrap, it); } else { item(wrap, it); }
+    root.appendChild(wrap);
   }
 
   Object.assign(PMO, { inspector, sectionNumber, closeExpanded });

@@ -49,12 +49,12 @@
   }
   function decisions(root) {
     const all = ofKind("decision");
-    if (!all.length) { root.appendChild(empty(t("empty.decisions", "No decision is kept yet. A decision is a choice that shapes what the product does, with its reason."))); return; }
+    if (!all.length) { root.appendChild(empty(t("empty.decisions", "No decisions yet."), "decisions")); return; }
     list(root, all.toSorted((a, b) => addedAt(b) - addedAt(a) || b.pos - a.pos));
   }
   function designs(root) {
     const all = ofKind("design");
-    if (!all.length) { root.appendChild(empty(t("empty.designs", "No design is kept yet. A design is a rule that all later work must follow."))); return; }
+    if (!all.length) { root.appendChild(empty(t("empty.designs", "No designs yet."), "designs")); return; }
     list(root, all);
   }
 
@@ -95,13 +95,13 @@
   }
 
   /* ---- Layered screens and stories ---- */
-  const LAYERS = ["screen", "part", "menu", "state"], base = PMO.DATA.designBase || [], expandedScreens = new Set();
+  const LAYERS = ["screen", "part", "menu", "state"], expandedScreens = new Set();
   function layer(it) { return it.class || "screen"; }
   function layerName(kind) { return tk("type", kind, kind[0].toUpperCase() + kind.slice(1)); }
   function connects(it) { return out(it, "leads-to").length > 0; }
   function hasScreenParent(it) { return byId[it.parent] && byId[it.parent].kind === "screen"; }
   function richScreens(all, stories) {
-    return stories.length > 0 || base.length > 0 || all.some((it) =>
+    return stories.length > 0 || all.some((it) =>
       connects(it) || into(it, "leads-to").length || (!isAway(it) && (it.class || hasScreenParent(it))));
   }
   function screenGaps(all, live) {
@@ -141,9 +141,7 @@
     return h("nav", { class: "b2-rail", "aria-label": t("uiux.screen_filters", "Screen filters") }, filterButton(filters.all, active),
       railSection(t("view.stories", "Stories"), buttons(filters.stories)),
       railSection(t("uiux.layers", "Layers"), buttons(filters.layers)),
-      railSection(t("uiux.gaps", "Gaps"), buttons(filters.gaps)),
-      railSection(t("uiux.design_base", "Design base"), base.map((file) =>
-        h("div", { class: "b2-base" }, icon("docs"), h("code", { text: file })))));
+      railSection(t("uiux.gaps", "Gaps"), buttons(filters.gaps)));
   }
   function richCover(it, number) {
     return h("span", { class: "cover" }, coverVisual(it), number ? PMO.stepPin(number) : null);
@@ -239,7 +237,7 @@
         "h2",
         { class: "b2-story" },
         statusIcon(story.status),
-        h("a", { href: hashFor({ id: story.id }), "data-id": story.id }, ticks(story.title)),
+        h("a", { href: hashFor({ id: story.id }), "data-id": story.id }, PMO.kindWord(story), ticks(story.title)),
       ),
       steps.length
         ? h(
@@ -254,14 +252,14 @@
     const gaps = screenGaps(all, live), filters = railFilters(live, stories, gaps);
     const active = [...filters.stories, ...filters.layers, ...filters.gaps].find((f) => f.key === state.screenFilter) || filters.all;
     const main = h("div", { class: "b2-main" }, active.story ? storyGallery(active, gaps) : screenGroups(active.items, gaps),
-      active.items.length ? null : empty(t("uiux.no_matching_screens", "No screens match.")),
+      active.items.length ? null : empty(t("uiux.no_matching_screens", "No screens match."), "uiux"),
       PMO.openOnly() ? null : awayBlocks("uiux", all, (it) => PMO.row(it, { note: it.summary }), { cls: "b2-away" }));
     root.appendChild(h("div", { class: "b2-shell" }, screenRail(filters, active), main));
   }
   function uiux(root) {
     const all = ofKind("screen"), stories = ofKind("story"), live = all.filter((it) => !isAway(it) && !(PMO.openOnly() && isClosed(it.status)));
     if (richScreens(all, stories)) { layeredScreens(root, all, live, stories); return; }
-    if (!all.length) { root.appendChild(empty(t("empty.uiux", "No screen is kept yet. A screen is what a person sees in one place, with its pictures and the options that were tried."))); return; }
+    if (!all.length) { root.appendChild(empty(t("empty.uiux", "No screens yet."), "uiux")); return; }
     root.appendChild(h("div", { class: "screens" }, openFirst(live).map(card)));
     if (!PMO.openOnly()) { add(root, awayBlocks("uiux", all, (it) => PMO.row(it, { note: it.summary }))); }
   }

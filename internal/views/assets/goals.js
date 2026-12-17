@@ -67,7 +67,8 @@
   // A group is an objective with its evals, or a task set with the evals that run on it.
   function group(it, mark, evals, row) {
     return place(h("section", { class: "tree" },
-      h("div", { class: "row is-parent" }, mark(), h("a", { class: "row-title", href: hashFor({ id: it.id }), "data-id": it.id }, ticks(it.title)), groupNote(it)),
+      h("div", { class: "row is-parent" }, mark(), h("span", { class: "row-text" },
+        h("a", { class: "row-title", href: hashFor({ id: it.id }), "data-id": it.id }, PMO.kindWord(it), ticks(it.title)), groupNote(it))),
       evals.map(row)), { mark: mark(), name: ticks(it.title), count: evals.length });
   }
   function rest(name, evals, row) {
@@ -77,8 +78,8 @@
   function list(evals) { return [ofKind("objective").map((o) => group(o, () => objectiveMark(o), evalsOf(o), withSets)), rest(t("goal.no_objective", "No objective"), evals.filter((e) => !wants(e).length), withSets)]; }
   function taskSets(evals) {
     const sets = ofKind("taskset");
-    return [sets.length ? sets.map((s) => group(s, taskSetMark, worstFirst(out(s, "serves")), withObjective)) : PMO.empty(t("empty.tasksets", "No task set is kept yet. A task set is the work that an eval is run on.")),
-      rest(t("goal.no_taskset", "No task set"), evals.filter((e) => !into(e, "serves").length), withObjective)];
+    return [sets.length ? sets.map((s) => group(s, taskSetMark, worstFirst(out(s, "serves")), withObjective)) : PMO.empty(t("empty.tasksets", "No checklists yet."), "goals"),
+      rest(t("goal.no_taskset", "No checklist"), evals.filter((e) => !into(e, "serves").length), withObjective)];
   }
 
   function view() { return PMO.state.view === "tasksets" ? "tasksets" : ""; }
@@ -92,9 +93,9 @@
   }
   function goals(root) {
     const evals = ofKind("eval");
-    if (!evals.length && !ofKind("objective", "taskset").length) { root.appendChild(PMO.empty(t("empty.goals", "No goal is kept yet. A goal is an objective, with the evals that say whether it is reached."))); return; }
+    if (!evals.length && !ofKind("objective", "taskset").length) { root.appendChild(PMO.empty(t("empty.goals", "No goals yet."), "goals")); return; }
     if (evals.length) { PMO.meter(root, said(evals), ORDER.map((s) => ({ n: count(evals, s), cls: STATES[s].cls, mark: icon(STATES[s].mark, { title: tk("eval", s, s), cls: STATES[s].cls }), title: count(evals, s) + " " + tk("eval", s, s) }))); }
-    add(root, h("nav", { class: "tabs", "aria-label": t("aria.view", "View") }, tab(t("panel.goals", "Goals"), ""), tab(t("goal.tasksets", "Task sets"), "tasksets")));
+    add(root, h("nav", { class: "tabs", "aria-label": t("aria.view", "View") }, tab(t("panel.goals", "Goals"), ""), tab(t("goal.tasksets", "Checklists"), "tasksets")));
     add(root, view() ? taskSets(evals) : list(evals));
   }
 
@@ -115,15 +116,15 @@
     if (!isClosed(cp.status)) {
       standingTasksets(cp).forEach((ts) => { if (!tsEdges.some((ed) => ed.item.id === ts.id)) { tsEdges.push({ item: ts, result: "", standing: true }); } });
     }
-    const edgeRow = (ed) => PMO.row(ed.item, { lead: gateLead(ed), note: gateNote(ed) });
+    const edgeRow = (ed) => PMO.row(ed.item, { kind: true, lead: gateLead(ed), note: gateNote(ed) });
     const look = (one, many) => ({ cls: "head-block", box: true, one, many });
     return [
       PMO.block(cp.id + ":must-pass", icon("goals"), evalEdges.map(edgeRow), look(t("block.eval_must_pass", "eval must pass"), t("block.evals_must_pass", "evals must pass"))),
-      PMO.block(cp.id + ":tasksets", icon("taskset"), worstEdgesFirst(tsEdges).map(edgeRow), look(t("block.taskset_must_pass", "taskset must pass"), t("block.tasksets_must_pass", "tasksets must pass"))),
+      PMO.block(cp.id + ":tasksets", icon("taskset"), worstEdgesFirst(tsEdges).map(edgeRow), look(t("block.taskset_must_pass", "checklist must pass"), t("block.tasksets_must_pass", "checklists must pass"))),
       PMO.block(cp.id + ":watches", icon("goals"), worstEdgesFirst(watches).map(edgeRow), look(t("block.eval_watched", "eval watched"), t("block.evals_watched", "evals watched"))),
     ];
   }
 
   Object.assign(PMO, { evalMark, tasksetGateMark, standingTasksets, objectiveMark, goalBlocks, evalState: stateOf, taskSetMark });
-  PMO.panels.goals = { render: goals, get contents() { return view() ? t("goal.tasksets", "Task sets") : t("goal.objectives", "Objectives"); } };
+  PMO.panels.goals = { render: goals, get contents() { return view() ? t("goal.tasksets", "Checklists") : t("goal.objectives", "Objectives"); } };
 })();

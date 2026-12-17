@@ -390,8 +390,8 @@ const b2DashboardChecks = `<script>
   });
   check(one(".b2-shell") && !one("#mid .contents"), "B2 takes the full list width");
   eq(getComputedStyle(one(".b2-shell")).gridTemplateColumns.split(" ")[0], "236px", "wide rail");
-  eq(all(".b2-rail h2").map((h) => h.textContent).join(", "), "Stories, Layers, Gaps, Design base", "rail sections");
-  eq(one(".b2-base").textContent, "guide.md", "design base file");
+  eq(all(".b2-rail h2").map((h) => h.textContent).join(", "), "Stories, Layers, Gaps", "rail sections");
+  check(!one(".b2-base"), "design base is hidden from the UI/UX rail");
   eq(one('.b2-filter[data-filter=""]').textContent, "All screens7", "all screens count");
   eq(one('.b2-filter[data-filter="layer:menu"]').textContent, "Menu1", "layer count includes nested screens");
   eq(one('.b2-filter[data-filter="gap:orphan"]').textContent, "Orphan screens1", "orphan count");

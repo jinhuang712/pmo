@@ -98,9 +98,11 @@
   }
   function fillList(ids) {
     PMO.clear(card);
-    const rows = ids.split(",").map((id) => byId[id]).filter(Boolean).map((it) =>
-      h("div", { class: "peek-list-item" }, PMO.markOf(it), h("span", { class: "peek-list-title" },
-        h("span", { class: "is-quiet", text: PMO.levelTitle(it.module) + " · " }), ticks(it.title))));
+    const rows = ids.split(",").map((id) => byId[id]).filter(Boolean).map((it) => {
+      const num = it.kind === "checkpoint" && it.number ? it.number + " " : "";
+      return h("div", { class: "peek-list-item" }, PMO.markOf(it), h("span", { class: "peek-list-title" },
+        h("span", { class: "is-quiet", text: PMO.levelTitle(it.module) + " · " }), PMO.kindWord(it), num, ticks(it.title)));
+    });
     add(card, [h("p", { class: "peek-title", text: t("peek.upstream_waits", "Open upstream waits") }),
       h("div", { class: "peek-list" }, rows)]);
   }

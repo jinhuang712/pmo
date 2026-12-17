@@ -52,6 +52,8 @@ pre code { background: none; padding: 0; }
   display: flex;
   gap: 22px;
   min-width: 0;
+  padding: 6px 4px;
+  margin: -6px -4px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -122,13 +124,52 @@ pre code { background: none; padding: 0; }
 }
 
 /* ---- the two panes. Until an item is opened the panel has the page. An opened item is mostly text, so it takes three fifths of it. ---- */
-.app { display: grid; grid-template-columns: minmax(0, 1fr); height: calc(100vh - 52px - var(--legend, 0px)); }
+.app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0fr);
+  height: calc(100vh - 52px - var(--legend, 0px));
+  transition: grid-template-columns 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
 .app[data-open] { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-.app[data-shape="read"] { grid-template-columns: 340px minmax(0, 1fr); }
+.app[data-shape="read"] { grid-template-columns: 340px minmax(0, 1fr); transition: none; }
 .list, .detail { overflow: auto; min-height: 0; padding: 44px 32px 72px; }
-.detail { display: none; border-left: 1px solid var(--line); }
-.app[data-open] .detail, .app[data-shape="read"] .detail { display: block; }
-.app[data-shape="read"] .detail { border-left: 0; }
+.list { display: flex; flex-direction: column; }
+.list > .body, .list > .with-contents { flex: 1 0 auto; width: 100%; }
+.list > .body:not(:has(> .board, > .matrix)) { max-width: 880px; margin-inline: auto; }
+.list > .body:has(> .empty) { display: flex; flex-direction: column; }
+.app[data-open] .list > .body { max-width: none; }
+.detail {
+  min-width: 0;
+  overflow: hidden;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  padding: 44px 0 72px;
+  border-left: 1px solid transparent;
+  transform: translateX(18px);
+  transition:
+    opacity 190ms ease,
+    transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-left-color 200ms ease,
+    padding-inline 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s linear 240ms;
+}
+.app[data-open] .detail, .app[data-shape="read"] .detail {
+  overflow: auto;
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  padding: 44px 32px 72px;
+  border-left-color: var(--line);
+  transform: translateX(0);
+  transition:
+    opacity 210ms ease 40ms,
+    transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-left-color 200ms ease,
+    padding-inline 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s;
+}
+.app[data-shape="read"] .detail { border-left: 0; transition: none; }
 
 /* ---- what opens a panel: a bar cut into parts, the largest first, and under it the name of each part ---- */
 .meter { margin-bottom: 30px; }
@@ -180,17 +221,19 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .gate-name { font-weight: 600; color: var(--ink); }
 .lead { font-size: 24px; line-height: 31px; font-weight: 600; letter-spacing: -.022em; max-width: 34em; margin-bottom: 32px; }
 .lead-more { display: block; color: var(--ink-3); }
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: -12px -6px 20px; }
-.bar-view { display: flex; padding: 6px; border-radius: 6px; color: var(--ink-3); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -12px -6px 24px; }
+.bar-view { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 6px; font-size: 12.5px; line-height: 18px; color: var(--ink-3); transition: color 120ms ease, background-color 120ms ease; }
 .bar-view:hover { color: var(--ink); }
 .bar-view[aria-current] { color: var(--ink); background: var(--wash); }
 .bar-gap { flex: 1; }
 /* What arranges a list: the groups lie open, and the order has a short menu. */
-.tools { display: flex; gap: 4px; margin-left: 18px; }
+.tools { display: flex; align-items: center; gap: 4px; margin-left: 16px; }
+.tools-label { font-size: 12px; color: var(--ink-3); margin-right: 4px; }
 .tool { position: relative; }
 .bar-view[aria-expanded="true"] { color: var(--ink); background: var(--wash); }
 .tool-by { display: flex; margin-left: 5px; }
-.menu { position: absolute; z-index: 4; top: calc(100% + 6px); left: 0; width: 164px; padding: 5px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); box-shadow: 0 6px 24px rgb(0 0 0 / .1); font-size: 13px; }
+.menu { position: absolute; z-index: 4; top: calc(100% + 6px); left: 0; width: 164px; padding: 5px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); box-shadow: 0 6px 24px rgb(0 0 0 / .1); font-size: 13px; animation: pop-in 140ms ease; }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 .menu-line { display: flex; align-items: center; gap: 9px; min-height: 30px; padding: 0 8px; border-radius: 5px; color: var(--ink-2); }
 .menu-line:hover { color: var(--ink); }
 .menu-line:hover, .menu-line[aria-current] { background: var(--wash); }
@@ -202,7 +245,9 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .is-context { opacity: .55; }
 .aside { color: var(--ink-3); font-size: 13px; max-width: 64ch; margin: -18px 0 26px; }
 .aside-after { margin-top: 16px; }
-.empty { color: var(--ink-2); max-width: 54ch; }
+.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 220px; padding: 32px 16px 56px; text-align: center; color: var(--ink-3); font-size: 13.5px; }
+.empty-icon { width: 24px; height: 24px; color: var(--ink-3); opacity: .45; }
+.list > .body:has(> .empty) > .empty { flex: 1; }
 .head { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; margin: 26px 0 4px; }
 .lead + .head, .bar + .head, .meter + .head { margin-top: 0; }
 /* A block under a checkpoint or under a feature sits closer to what it belongs to. */
@@ -236,27 +281,32 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
   height: 14px;
 }
 
-.foot { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: 64px; color: var(--ink-3); font-size: 12px; }
-.tree { margin-bottom: 20px; }
+.foot { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 64px; color: var(--ink-3); font-size: 12px; opacity: .75; }
+.list > .body:has(> .empty) > .foot { margin-top: 0; justify-content: center; }
+.tree { margin-bottom: 24px; }
+.tree.is-leaf { margin-bottom: 0; }
+.tree.is-leaf + .tree:not(.is-leaf) { margin-top: 20px; }
 
-/* ---- a row: one item on one line. Its symbol says its stage, and its place says how far it is from done. ---- */
-.row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 36px; margin: 0 calc(-1 * var(--reach, 10px)); padding: 0 var(--reach, 10px); border-radius: 6px; }
+/* ---- a row: one item, with an optional second-line summary for calm scanning. ---- */
+.row { position: relative; display: flex; align-items: flex-start; gap: 12px; min-height: 36px; margin: 0 calc(-1 * var(--reach, 10px)); padding: 7px var(--reach, 10px); border-radius: 6px; transition: background-color 120ms ease; }
 .row:hover, .row[aria-current], .row:has(.row-title[aria-current]) { background: var(--wash); }
-.row-title { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row > :is(.icon, .slot, .ring, .row-meta) { margin-top: 2px; }
+.row-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.row-title { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 /* The labels of a row each have a place of their own. A list or a block where no row has one gives its place up, but the tree of features keeps both: they are its first step. */
 .slot { flex: none; display: flex; width: 16px; margin-right: -3px; color: var(--ink-3); }
 :is(.body, .block):not(:has(.slot-prio > svg, .tree)) .slot-prio, :is(.body, .block):not(:has(.slot-type > svg, .tree)) .slot-type { display: none; }
 /* What is done stays in sight and takes less room. */
-.row.is-done:not(.is-parent) { min-height: 30px; }
+.row.is-done:not(.is-parent) { min-height: 32px; padding-block: 5px; }
 .is-done .row-title { color: var(--ink-3); }
 .is-dropped .row-title { color: var(--ink-3); text-decoration: line-through; }
 .is-parent .row-title { font-weight: 600; }
 .is-parent .row-title::after { content: ""; position: absolute; inset: 0; border-radius: 6px; }
-.row-note { flex: 1 1 0; min-width: 0; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-note { min-width: 0; color: var(--ink-3); font-size: 13px; line-height: 19px; white-space: normal; overflow-wrap: anywhere; }
 .row-meta { flex: none; display: flex; align-items: center; gap: 14px; margin-left: auto; color: var(--ink-3); font-size: 13px; white-space: nowrap; }
 .row-rel, .type { display: inline-flex; align-items: center; gap: 6px; }
 .when { width: 40px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
-.fold { position: relative; z-index: 1; display: flex; padding: 4px; margin: -4px; border-radius: 4px; color: var(--ink-3); }
+.fold { position: relative; z-index: 1; display: flex; padding: 4px; margin: -4px; border-radius: 4px; color: var(--ink-3); transition: transform 180ms ease, color 120ms ease; }
 .fold:hover { color: var(--ink); }
 .is-folded { transform: rotate(-90deg); }
 .toc { display: flex; gap: 10px; align-items: center; min-height: 30px; margin: 0 -10px; padding: 0 10px; border-radius: 6px; }

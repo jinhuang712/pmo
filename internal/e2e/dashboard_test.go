@@ -256,22 +256,23 @@ attach the-roadmap look.png
 	p.pmoOK("dashboard")
 	page := filepath.Join(p.dir, "pmo.html")
 	for hash, want := range map[string][]string{
-		"":                        {`aria-label="MVP, not cleared yet"`},
-		"panel=features":          {`<link rel="icon" href="data:image/png;base64,`},
-		"id=second-step":          {`aria-label="Status: implementation"`},
-		"id=push-back":            {`<span class="proof">TestPushBack</span>`, `<time class="when" title="since the first commit, `, `<dd class="fact-value">since the first commit, `, `!class="state-date"`, `!>Changed<`},
-		"panel=decisions":         {`<div class="why-brief">a second level held features</div>`},
-		"panel=designs":           {`data-id="open-comes-first"`},
-		"panel=uiux":              {`<img class="cover-img" src="data:image/png;base64,iVBORw0KGgo="`},
-		"id=release-0-1-0":        {`<time class="when" title="changed `},
-		"panel=decisions&id=gone": {"No item has the ID gone."},
+		"":                          {`aria-label="MVP, not cleared yet"`, `!class="when"`},
+		"panel=features":            {`<link rel="icon" href="data:image/png;base64,`},
+		"panel=features&group=none": {`<time class="when" title="since the first commit, `, `<time class="when" title="changed `},
+		"id=second-step":            {`aria-label="Status: implementation"`},
+		"id=push-back":              {`<span class="proof">TestPushBack</span>`, `<dd class="fact-value">since the first commit, `, `!class="state-date"`, `!>Changed<`},
+		"id=keep-the-context":       {`!class="when"`, `<dt class="fact-name">Changed</dt>`},
+		"panel=decisions":           {`<div class="why-brief">a second level held features</div>`},
+		"panel=designs":             {`data-id="open-comes-first"`},
+		"panel=uiux":                {`<img class="cover-img" src="data:image/png;base64,iVBORw0KGgo="`},
+		"panel=decisions&id=gone":   {"No item has the ID gone."},
 	} {
 		t.Run(hash, func(t *testing.T) {
 			t.Parallel()
 			dom := dumpDOM(t, page, hash)
 			for _, w := range want {
 				if absent, ok := strings.CutPrefix(w, "!"); ok == strings.Contains(dom, absent) {
-					t.Errorf("#%s: %q present %v", hash, absent, !ok)
+					t.Errorf("#%s: %q should be present %v", hash, absent, !ok)
 				}
 			}
 		})

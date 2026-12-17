@@ -102,7 +102,7 @@ The comparison at 60b7a66 uses one 1440 × 960 browser viewport, the existing na
 
 ### Existing roadmap after the review
 
-On desktop, a milestone summary wraps beneath its title. Its prerequisite count stays separate from the failed-check mark. Required checks that pass keep the mark and the link to the complete measurement. Missed results, watched values and differences between accepted and current evidence stay visible in the tree. The owner chose the layout. The updated presentation has not been reviewed by the owner.
+On desktop, a milestone summary wraps beneath its title. Its prerequisite count stays separate from the failed-check mark. Required checks that pass keep the mark and the link to the complete measurement. Missed results, watched values and differences between accepted and current evidence stay visible in the tree. After reviewing the updated tree, the owner chose to remove the column of relative times. Open an item to see its change date. See *Keep change times in roadmap details*.
 
 **Proof**: owner reviewed pmo.html on 2026-12-10
 
@@ -115,10 +115,11 @@ On desktop, a milestone summary wraps beneath its title. Its prerequisite count 
 - ![same-project.png](<design/roadmap-home/same-project.png>) (exploration)
 - ![roadmap.jpg](<design/screens/roadmap.jpg>)
 
-**Shaped by** (2):
+**Shaped by** (3):
 
 - Let release requirements use the width of the detail pane
 - Compare whole ways to read the project before polishing individual controls
+- Keep change times in roadmap details
 
 **Draws** (2):
 

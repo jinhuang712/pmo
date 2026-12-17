@@ -47,9 +47,9 @@
     if (said === "type") { return slot("prio", isOpen(it) ? prioIcon(it) : typeMark(it)); }
     return [said === "prio" ? null : slot("prio", prioIcon(it)), slot("type", typeMark(it))];
   }
-  // A project outside git has no times, and then no row keeps room for one.
+  // Roadmap rows leave change times to the detail. Other lists align them when Git history is available.
   function when(it) {
-    if (!TIMED) { return null; }
+    if (!TIMED || state.panel === "roadmap") { return null; }
     if (!it.time) { return h("span", { class: "when" }); }
     if (PMO.asFirstCommitted(it)) { return h("time", { class: "when", title: t("time.first_commit", "since the first commit, {day}", { day: PMO.day(it.time.changed) }) }); }
     return h("time", { class: "when", title: t("time.changed_prefix", "changed ") + PMO.moment(it.time.changed), text: PMO.ago(it.time.changed) });

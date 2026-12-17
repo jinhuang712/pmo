@@ -55,7 +55,11 @@ link edition watches timing
 	wantAll(t, dashboardFacts(t, p, "edition"), "Status out", "Failed eval: Offline", "Proof Published")
 	p.pmoOK("set", "edition", "status=archived")
 	wantAll(t, dashboardFacts(t, p, "edition"), "Status archived")
-	wantAll(t, dashboardFacts(t, p, "export"), "Phase delivery")
+	// the map of a checkpoint says its phase, and its facts do not say it again
+	if facts = dashboardFacts(t, p, "export"); strings.Contains(facts, "delivery") {
+		t.Error("the facts of a checkpoint say its phase again: " + facts)
+	}
+	wantAll(t, dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "id=export"), `aria-label="Status: delivery"`)
 }
 
 func TestWaveAndDirectPrerequisites(t *testing.T) {

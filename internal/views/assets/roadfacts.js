@@ -97,12 +97,13 @@
       const label = tp("delivery.further", further.length, "{n} gap in related work", "{n} gaps in related work");
       lines.push(disclosure(it, "related", h("summary", { text: label }), relatedGaps(further)));
     }
-    fact(t("fact.assessment", "Current assessment"), ready ? t("delivery.clear", "No outstanding conditions") : h("div", { class: "delivery-gaps" }, lines));
+    fact(t("fact.assessment", "Current assessment"), ready ? t("delivery.clear", "No outstanding conditions") : h("div", { class: "delivery-gaps" }, lines), true);
   }
   function roadFacts(it, fact) {
     const { all, done } = PMO.awaited(it);
     if (it.delivery) { releaseFacts(it, all, fact); }
-    else { ratio(fact, t("fact.direct_waits", "Direct prerequisites"), done, all.length); }
+    // The strip of a checkpoint lists them, each with its state.
+    else if (it.kind !== "checkpoint") { ratio(fact, t("fact.direct_waits", "Direct prerequisites"), done, all.length); }
     if (!PMO.isProjectGate(it)) { return; }
     const wave = PMO.expandGateCps(it), phase = PMO.wavePhase(it);
     if (wave.length !== all.length || wave.some((x) => !all.includes(x))) {

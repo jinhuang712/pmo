@@ -266,7 +266,7 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .row-text > .row-title { line-height: 22px; }
 .row-text > .row-note { flex: none; white-space: normal; overflow: visible; overflow-wrap: anywhere; font-size: 13px; line-height: 19px; }
 /* In a list of names the square of a checkpoint is as tall as a line. */
-:is(.toc, .tie, .nav-link, .nav-here, .gap-name, .why-tie, .row, .head) > .twig-node { width: 20px; height: 20px; margin-inline: -2px; border-radius: 6px; font-size: 11px; }
+:is(.toc, .tie, .nav-link, .trail, .gap-name, .why-tie, .row, .head) > .twig-node { width: 20px; height: 20px; margin-inline: -2px; border-radius: 6px; font-size: 11px; }
 .row:has(> .row-text) { align-items: flex-start; }
 .row:has(> .row-text) > :not(.row-text, .row-meta) { margin-top: 10px; }
 .row:has(> .row-text) > .row-meta { min-height: 36px; }

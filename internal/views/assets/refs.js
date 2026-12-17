@@ -66,7 +66,7 @@
     const rp = it.replaced, done = (!isOpen(it) && it.status) || Boolean(rp);
     const gateLink = r.name === "must-pass" || r.name === "must-pass-for";
     return {
-      class: "tie" + (done ? " is-done" : ""),
+      class: "tie" + (done ? " is-done" : "") + (r.soonest ? " has-prio" : ""),
       href: hashFor({ id: it.id }),
       "data-peek": it.id,
       "data-peek-from": gateLink ? owner.id : null,
@@ -74,8 +74,8 @@
       title: rp ? replacedTitle(rp) : null,
     };
   }
-  // The square with the number says checkpoint, so a list of nothing else leaves the word out.
-  function refWord(it, r) { return r.items.every((x) => x.kind === "checkpoint") ? null : PMO.kindWord(it); }
+  // The square with the number says checkpoint, so a list of nothing else leaves the word out, and so does one that is named for its kind.
+  function refWord(it, r) { return r.named || r.items.every((x) => x.kind === "checkpoint") ? null : PMO.kindWord(it); }
   function refRow(it, r, owner) {
     const e = r.edges && r.edges.get(it.id),
       quote = r.quote && r.quote(it);
@@ -84,6 +84,7 @@
     return h(
       "a",
       refRowAttrs(it, r, owner),
+      r.soonest ? h("span", { class: "slot" }, PMO.prioIcon(it)) : null,
       tieLead(it, leadRes, r.name, hideLive),
       h(
         "span",
@@ -124,20 +125,54 @@
       h(
         "dt",
         { class: "ties-name" + (stops ? " st-halted" : "") },
-        tk("link", r.name, r.name.replaceAll("-", " ")),
+        r.said || tk("link", r.name, r.name.replaceAll("-", " ")),
         r.items.length > 1 ? h("span", { class: "ties-count", text: r.items.length }) : null,
       ),
       h(
         "dd",
         { class: "ties-items" },
-        openFirst(r.items).map((x) => refRow(x, r, owner)),
+        (r.said ? r.items : openFirst(r.items)).map((x) => refRow(x, r, owner)),
       ),
     ];
   }
-  function refs(root, it) {
-    const list = relations(it)
-      .map((r) => Object.assign(r, { items: r.items.filter((x) => !isAway(x)) }))
-      .filter((r) => r.items.length);
+  function related(it) {
+    return relations(it).map((r) => Object.assign(r, { items: r.items.filter((x) => !isAway(x)) })).filter((r) => r.items.length);
+  }
+  // What an open item still owes is what stops it, its open work and the checks that have not passed. The rest of each relation is behind it.
+  function passed(r, x) {
+    const e = r.edges.get(x.id), res = PMO.savedResult(e);
+    return res ? res === "met" : x.kind === "eval" && !PMO.showEvidence(e) && x.done;
+  }
+  const OWED = {
+    "blocked-by": (r) => (r.items.some((x) => x.holds) ? r.items : []),
+    delivers: (r) => r.items.filter((x) => !x.done && !x.never),
+    "must-pass": (r) => r.items.filter((x) => !passed(r, x)),
+  };
+  function owed(it, r) { return isOpen(it) && r.name in OWED ? OWED[r.name](r) : []; }
+  // A part of a relation, under a name of its own.
+  function part(r, name, items, more) { return items.length ? [Object.assign({}, r, { said: name, items }, more)] : []; }
+  function bySoonest(items) { return items.toSorted((a, b) => (a.priority || "P9").localeCompare(b.priority || "P9") || a.pos - b.pos); }
+  function owedParts(it, r) {
+    const items = owed(it, r);
+    if (r.name === "delivers") { return part(r, t("pane.left_to_do", "left to do"), bySoonest(items), { soonest: items.some((x) => x.priority) }); }
+    if (r.name !== "must-pass") { return items.length ? [r] : []; }
+    return part(r, t("pane.evals_to_pass", "evals to pass"), items.filter((x) => x.kind === "eval"), { named: true })
+      .concat(part(r, t("pane.tasksets_to_pass", "tasksets to pass"), items.filter((x) => x.kind === "taskset"), { named: true }));
+  }
+  // It comes before the text of the item, since it is what a reader opens the item for.
+  function remaining(it) {
+    const list = related(it).flatMap((r) => owedParts(it, r));
+    return list.length ? h("dl", { class: "ties ties-owed" }, list.map((r) => group(r, it))) : null;
+  }
+  const BEHIND = { delivers: () => t("pane.done", "done"), "must-pass": () => t("pane.passed", "passed") };
+  function behind(it, r) {
+    const left = owed(it, r);
+    if (!left.length) { return [r]; }
+    return part(r, r.name in BEHIND ? BEHIND[r.name]() : "", openFirst(r.items.filter((x) => !left.includes(x))));
+  }
+  // waits: whether the strip over the text lists what the item waits for and what awaits it.
+  function refs(root, it, waits) {
+    const list = related(it).filter((r) => !waits || !["waits-for", "awaited-by"].includes(r.name)).flatMap((r) => behind(it, r));
     if (list.length) {
       add(root, [
         h("h2", { class: "d-head", text: t("section.references", "References") }),
@@ -154,7 +189,7 @@
   function trail(it) {
     const steps = [];
     for (let up = byId[it.parent]; up; up = byId[up.parent]) { steps.unshift(up); }
-    return h("span", { class: "trail" }, kindIcon(it), PMO.kindName(it), steps.map((s) => [
+    return h("span", { class: "trail" }, it.kind === "checkpoint" ? PMO.cpSquare(it) : kindIcon(it), PMO.kindName(it), steps.map((s) => [
       h("span", { class: "trail-in", text: t("trail.in", "in") }),
       h("a", { class: "trail-up", href: s.kind === "module" ? PMO.moduleHref(s.id) : hashFor({ id: s.id }), "data-peek": s.id }, ticks(s.title))]));
   }
@@ -258,5 +293,5 @@
   }
   window.addEventListener("hashchange", () => { card.hidden = true; });
 
-  Object.assign(PMO, { refs, trail, kindIcon, plain, inPlan, mentions, mentionedBy, edgeBadges });
+  Object.assign(PMO, { refs, remaining, trail, kindIcon, plain, inPlan, mentions, mentionedBy, edgeBadges });
 })();

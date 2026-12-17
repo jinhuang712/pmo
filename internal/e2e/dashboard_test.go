@@ -641,7 +641,7 @@ link edition ships first
 	}
 
 	_, strip, _ := strings.Cut(dumpDOM(t, page, "id=second"), `class="nav-strip gate-nav"`)
-	strip, _, _ = strings.Cut(strip, `class="facts`)
+	strip, _, _ = strings.Cut(strip, `class="wait-graph`)
 	if !strings.Contains(strip, "First step") || strings.Contains(strip, filepath.Base(p.dir)) {
 		t.Errorf("the waits of a project with no modules name the project: %s", strip)
 	}
@@ -775,5 +775,68 @@ setTimeout(() => {
 	dom := runDashboardDOMSized(t, filepath.Join(p.dir, "check-wide.html"), "panel=features&view=matrix", "390,844", `!!document.getElementById("wide-result")`)
 	if mark := regexp.MustCompile(`<output id="wide-result">([^<]*)</output>`).FindStringSubmatch(dom); len(mark) != 2 || mark[1] != "passed" {
 		t.Errorf("the matrix on a phone: %v", mark)
+	}
+}
+
+// onceInPane reads the pane of an opened checkpoint: what it says, in which order, and where its names stand.
+const onceInPane = `<script>
+setTimeout(() => {
+  const off = [], side = document.getElementById("side"), all = (query) => Array.from(side.querySelectorAll(query));
+  const check = (good, what) => { if (!good) { off.push(what); } };
+  const before = (a, b) => Boolean(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const left = (el) => (el ? el.getBoundingClientRect().left : NaN), tie = (id) => side.querySelector('.tie[data-peek="' + id + '"]');
+  const title = side.querySelector(".d-title").textContent;
+  check(side.textContent.split(title).length === 2, "the title is said " + (side.textContent.split(title).length - 1) + " times");
+  const ids = all("a[data-peek]").map((a) => a.dataset.peek), twice = ids.filter((id, i) => ids.indexOf(id) !== i);
+  check(!twice.length, "named twice: " + twice.join(", "));
+  const text = side.querySelector(".prose");
+  ["holds-it", "soon", "later", "reads-well", "opens"].forEach((id) => check(before(tie(id), text), id + " stands after the text"));
+  ["finished", "builds"].forEach((id) => check(before(text, tie(id)), id + " stands before the text"));
+  check(before(tie("holds-it"), tie("soon")) && before(tie("soon"), tie("later")), "what is left is not in order: what blocks it, then the soonest");
+  check(before(text, side.querySelector(".note-fact")), "the note stands before the text");
+  const names = all(".fact:not(.in-lines)").map((f) => f.querySelector(".fact-name").textContent).join(", ");
+  check(names === "Status, Verified, Priority, Tags", "the facts are " + names);
+  const column = left(all(".fact")[1]);
+  all(".ties-items").forEach((dd) => check(Math.abs(left(dd) - column) <= 1, "a list starts " + (left(dd) - column) + " px from the second fact"));
+  const out = document.createElement("output");
+  out.id = "pane-result";
+  out.textContent = off.length ? off.join(" | ") : "passed";
+  document.body.appendChild(out);
+}, 50);
+</script>`
+
+// An opened checkpoint says each thing once. What is left of it comes before its text, and what is behind it after.
+func TestDashboardOpensACheckpointWithWhatIsLeftFirst(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint "Before it" --id before-it --status verified --proof run
+add checkpoint "The middle step" --id middle --priority P1 --tag work --note "read this first"
+add checkpoint "After it" --id after-it
+link middle waits-for before-it
+link after-it waits-for middle
+add bug "It stops all" --id holds-it
+link holds-it blocks middle
+add issue "Can wait" --id later --priority P3
+add issue "Comes first" --id soon --priority P1
+add issue "Is finished" --id finished --status verified --proof run
+plan later soon finished --in middle
+add eval "It reads well" --id reads-well --class verdict
+add eval "It builds" --id builds --class constraint --value yes --result met --proof run
+add taskset "Opened by hand" --id opens
+link middle must-pass reads-well
+link middle must-pass builds
+link middle must-pass opens
+`, "batch")
+	p.pmoInOK("What it is for.", "set", "middle", "--body", "-")
+	p.pmoOK("dashboard")
+	p.write("check-pane.html", strings.Replace(p.read("pmo.html"), "</body>", onceInPane+"</body>", 1))
+	for _, size := range []string{"1440,900", "1200,800"} {
+		dom := runDashboardDOMSized(t, filepath.Join(p.dir, "check-pane.html"), "id=middle", size, `!!document.getElementById("pane-result")`)
+		mark := regexp.MustCompile(`<output id="pane-result">([^<]*)</output>`).FindStringSubmatch(dom)
+		if len(mark) != 2 || mark[1] != "passed" {
+			t.Errorf("at %s: %v", size, mark)
+		}
 	}
 }

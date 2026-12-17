@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const { icon, svg, P, t, tk } = PMO;
-  const WIDTH = 384, LEFT = 28, RIGHT = 354;
+  const WIDTH = 384, LEFT = 8, RIGHT = 376;
   // Heights: the main line, where a branch leaves it, where the branch lands, and the state at its end.
   const LINE_Y = 15, LEAVE_Y = 61, LAND_Y = 73, SIDE_Y = 88, SHORT = 60, TALL = 132, DATE = 14;
   const HALF = 8, CLEAR = 13, LABEL = 26, ROUND = 7;
@@ -13,14 +13,19 @@
 
   function way(d, cls) { return svg("path", { d: d, class: "way " + cls }); }
   // what: name, status (its symbol), date, and look, which is now, past or ahead. Only what the item has been through wears its colour.
+  // The first stage starts at the edge of the text under it, and the last one ends where the line does, names and all.
+  function anchor(x) {
+    if (x === LEFT) { return { x: x - HALF, "text-anchor": "start" }; }
+    return x === RIGHT ? { x: x + HALF, "text-anchor": "end" } : { x, "text-anchor": "middle" };
+  }
   function state(what, x, y) {
-    const { label, status, look, date } = what, g = svg("g", { class: "state is-" + look }), mark = icon("s-" + status, { cls: look === "ahead" ? "is-quiet" : "st-" + status });
+    const { label, status, look, date } = what, at = anchor(x), g = svg("g", { class: "state is-" + look }), mark = icon("s-" + status, { cls: look === "ahead" ? "is-quiet" : "st-" + status });
     if (look === "now") { g.appendChild(svg("rect", { x: x - CLEAR, y: y - CLEAR, width: 2 * CLEAR, height: 2 * CLEAR, rx: ROUND, class: "state-now" })); }
     mark.setAttribute("x", x - HALF);
     mark.setAttribute("y", y - HALF);
     g.appendChild(mark);
-    g.appendChild(svg("text", { x: x, y: y + LABEL, "text-anchor": "middle" })).textContent = label;
-    if (date) { g.appendChild(svg("text", { x: x, y: y + LABEL + DATE, "text-anchor": "middle", class: "state-date" })).textContent = date; }
+    g.appendChild(svg("text", Object.assign({ y: y + LABEL }, at))).textContent = label;
+    if (date) { g.appendChild(svg("text", Object.assign({ y: y + LABEL + DATE, class: "state-date" }, at))).textContent = date; }
     return g;
   }
 

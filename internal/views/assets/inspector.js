@@ -35,10 +35,12 @@
     root.appendChild(h("p", { class: "d-top" }, h("span", null, kind), id ? idButton(id) : null));
   }
 
-  function fact(dl, name, value) {
+  // A short fact has its name over it, side by side with the others. LINES is for one that may take lines, which has its name
+  // beside it, and PAIR for one of a milestone or a release, whose names and counts need the room of two.
+  const LINES = " in-lines", PAIR = " is-pair";
+  function fact(dl, name, value, room) {
     if (value === "" || value === null || value === undefined) { return; }
-    dl.appendChild(h("dt", { class: "fact-name", text: name }));
-    dl.appendChild(h("dd", { class: "fact-value" }, value));
+    dl.appendChild(h("div", { class: "fact" + (room || "") }, h("dt", { class: "fact-name", text: name }), h("dd", { class: "fact-value" }, value)));
   }
   // The two states of an item that has no life of its own: a milestone and a release.
   const REACHED = { milestone: [t("gate.not_cleared", "not cleared yet"), t("gate.cleared", "cleared")], release: [t("release.not_out", "not out yet"), t("release.out", "out")] };
@@ -51,17 +53,17 @@
     if (it.kind !== "eval") { return; }
     const st = PMO.evalState(it);
     fact(dl, t("fact.result", "Result"), [PMO.evalMark(it), tk("eval", st, st)]);
-    fact(dl, t("fact.target", "Target"), it.target && ticks(it.target));
-    fact(dl, t("fact.last_value", "Last value"), it.value && ticks(it.value));
+    fact(dl, t("fact.target", "Target"), it.target && ticks(it.target), LINES);
+    fact(dl, t("fact.last_value", "Last value"), it.value && ticks(it.value), LINES);
   }
   // How far the item is, and what proved it. The map of its life says the status of an item, so only one without a map needs the word.
+  // The map of a checkpoint says its phase, which is read from its work, so its status is a fact beside it.
   function progressFacts(dl, it) {
-    const { fs: group, done } = PMO.progress(it);
-    fact(dl, t("fact.status", "Status"), it.status && !PMO.hasLife(it) ? [PMO.markOf(it), stateName(it)] : "");
-    if (it.phase) { fact(dl, t("fact.phase", "Phase"), [PMO.phasePips(it.phase), tk("phase", it.phase, it.phase)]); }
-    PMO.roadFacts(it, (name, value) => fact(dl, name, value));
+    const { fs: group, done } = PMO.progress(it), cp = it.kind === "checkpoint", room = PMO.isGate(it) ? PAIR : "";
+    fact(dl, t("fact.status", "Status"), it.status && (cp || !PMO.hasLife(it)) ? [cp ? statusIcon(it.status) : PMO.markOf(it), cp ? tk("status", it.status, it.status.replace("-", " ")) : stateName(it)] : "", room);
+    PMO.roadFacts(it, (name, value, long) => fact(dl, name, value, long ? LINES : room));
     fact(dl, t("fact.verified", "Verified"), group.length ? [PMO.ring(done, group.length, RING), t("road.fraction", "{done} of {total}", { done, total: group.length })] : "");
-    fact(dl, t("fact.proof", "Proof"), it.proof && h("span", { class: "proof" }, ticks(it.proof)));
+    fact(dl, t("fact.proof", "Proof"), it.proof && h("span", { class: "proof" }, ticks(it.proof)), LINES);
   }
   function scopeTags(scopes) { return scopes && scopes.length ? scopes.map((s) => h("code", { text: s })) : ""; }
   function sortFacts(dl, it) {
@@ -70,20 +72,27 @@
     fact(dl, t("fact.type", "Type"), c && [it.kind === "eval" ? PMO.typeIcon(c) : PMO.typeMark(it), tk("type", c, c)]);
     fact(dl, t("fact.effort", "Effort"), it.effort);
     fact(dl, t("fact.tags", "Tags"), it.tags.join(t("list.sep", ", ")));
-    fact(dl, t("fact.scope", "Scope"), scopeTags(it.scopes));
-    fact(dl, t("fact.on", "Applies to"), it.on && it.on.length ? it.on.map((k) => h("code", { text: tk("kind", k, k) })) : "");
-    fact(dl, t("fact.note", "Note"), it.note && h("span", null, ticks(it.note)));
+    fact(dl, t("fact.scope", "Scope"), scopeTags(it.scopes), LINES);
+    fact(dl, t("fact.on", "Applies to"), it.on && it.on.length ? it.on.map((k) => h("code", { text: tk("kind", k, k) })) : "", LINES);
   }
   function originFacts(dl, it) {
     const { added, changed } = it.time || {}, first = PMO.cameIn(it);
     fact(dl, t("fact.added", "Added"), added && (first ? t("time.first_commit", "since the first commit, {day}", { day: PMO.day(added) }) : PMO.moment(added)));
     fact(dl, t("fact.changed", "Changed"), changed && !PMO.asFirstCommitted(it) ? PMO.moment(changed) : "");
-    fact(dl, t("fact.file", "File"), it.path && h("code", { text: it.path }));
-    fact(dl, t("fact.was", "Was"), it.was.join(t("list.sep", ", ")));
+    fact(dl, t("fact.file", "File"), it.path && h("code", { text: it.path }), LINES);
+    fact(dl, t("fact.was", "Was"), it.was.join(t("list.sep", ", ")), LINES);
   }
   function facts(it) {
     const dl = h("dl", { class: "facts" + (PMO.isGate(it) || it.phase ? " road-facts" : "") });
     [evalFacts, progressFacts, sortFacts, originFacts].forEach((part) => part(dl, it));
+    dl.append(...dl.querySelectorAll(".in-lines"));
+    return dl.firstChild ? dl : null;
+  }
+  // A note is what an agent keeps for the next one, so it stands after the text.
+  function noteFact(it) {
+    if (!it.note) { return null; }
+    const dl = h("dl", { class: "facts note-fact" });
+    fact(dl, t("fact.note", "Note"), h("span", null, ticks(it.note)), LINES);
     return dl;
   }
 
@@ -238,13 +247,14 @@
     return name === undefined ? tk("link", relation) : name;
   }
   function navLinks(edges, relation, name, gate) {
-    return edges.map((e) => {
+    const inOrder = gate ? edges.toSorted((a, b) => Number(!PMO.isOpen(a.item)) - Number(!PMO.isOpen(b.item)) || a.item.pos - b.item.pos) : edges;
+    return inOrder.map((e) => {
       const label = gate ? placeName(e.item) : relationLabel(relation, name);
       const badges = (PMO.edgeBadges(e) || []).filter(Boolean);
       const meta = label || badges.length
         ? h("span", { class: "nav-meta" }, label ? h("span", { class: "nav-relation", text: label }) : null, badges)
         : null;
-      return h("a", { class: "nav-link", href: hashFor({ id: e.item.id }), "data-peek": e.item.id, "data-relation": relation },
+      return h("a", { class: "nav-link" + (gate && !PMO.isOpen(e.item) ? " is-done" : ""), href: hashFor({ id: e.item.id }), "data-peek": e.item.id, "data-relation": relation },
         gate ? PMO.pointMark(e.item) : statusIcon(e.item.status),
         h("span", { class: "nav-body" }, h("span", { class: "nav-name" }, gate ? null : PMO.moduleWord(e.item), ticks(e.item.title)), meta));
     });
@@ -261,12 +271,8 @@
     const upstream = navLinks(outEdges(it, "waits-for"), "waits-for", "", true);
     const downstream = navLinks(inEdges(it, "waits-for"), "awaited-by", "", true);
     if (!upstream.length && !downstream.length) { return null; }
-    const here = h("div", { class: "nav-here" }, PMO.pointMark(it), h("span", { class: "nav-body" },
-      h("span", { class: "nav-name" }, ticks(it.title)),
-      h("span", { class: "nav-relation", text: [placeName(it), tk("status", it.status)].filter(Boolean).join(" · ") })));
     return h("div", { class: "nav-strip gate-nav" },
       navColumn(t("nav.waits_for", "Waits for"), upstream),
-      navColumn(t("nav.current", "Current"), [here]),
       navColumn(t("nav.awaited_by", "Awaited by"), downstream));
   }
   function screenNavigation(it) {
@@ -308,17 +314,16 @@
     if (it.kind === "story") {
       PMO.add(root, storyStrip(it));
     }
-    if (it.delivery) { root.appendChild(facts(it)); }
-    PMO.add(root, gateNavigation(it));
-    PMO.add(root, PMO.waitGraph(it));
-    if (!it.delivery) { root.appendChild(facts(it)); }
+    const gates = gateNavigation(it);
+    PMO.add(root, [facts(it), gates, PMO.waitGraph(it), PMO.remaining(it)]);
     if (it.body) {
       root.appendChild(h("div", { class: "prose" }, PMO.markdown(it)));
     }
+    PMO.add(root, noteFact(it));
     if (it.kind !== "screen") {
       files(root, it);
     }
-    PMO.refs(root, it);
+    PMO.refs(root, it, Boolean(gates));
   }
 
   // The place of a section in its own doc.

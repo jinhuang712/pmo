@@ -203,6 +203,11 @@
   .tab > .icon {
     display: none;
   }
+  /* Beside an opened item the names of the stops come first, so a stop keeps its count and gives up its phase, its note and its line. */
+  .app[data-open] .stop > .is-parent > .row-meta > :is(.phase, .tag, .type),
+  .app[data-open] .is-gate-row > .row-text::before {
+    display: none;
+  }
 }
 
 /* ---- a narrow screen: the bar wraps, and the item covers the list ---- */

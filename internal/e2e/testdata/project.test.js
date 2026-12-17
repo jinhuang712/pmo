@@ -93,13 +93,14 @@ async function checkSequence() {
   eq(find(".cp-mod-lead", rowFor("interface")).getAttribute("href"), "#module=desktop", "sequence module route clears view");
   await click(checkpoint("interface"));
   check(find(".app").hasAttribute("data-open"), "checkpoint opens the inspector");
-  eq(textOf(".gate-nav h2"), "Waits for | Current | Awaited by", "dependency inspector columns");
+  eq(textOf(".gate-nav h2"), "Waits for | Awaited by", "dependency inspector columns");
   eq(list('.gate-nav [data-relation="waits-for"]').length, 4, "inspector includes verified waits");
   eq(find('.gate-nav [data-relation="awaited-by"]').hash, "#view=sequence&id=after", "inspector links downstream");
   eq(getComputedStyle(find(".cp-right", rowFor("interface"))).display, "none", "inspector hides ratios and phase in list");
   eq(getComputedStyle(find(".wait-chips", rowFor("interface"))).display, "none", "inspector hides chips in list");
   eq(getComputedStyle(find(".cp-mod-lead", rowFor("interface"))).display, "none", "inspector hides module leads in list");
-  check(textOf(".fact-name").includes("Phase"), "checkpoint phase fact");
+  check(/^Status: (planning|implementation|testing|delivery|delivered)$/.test(find("#side .life").getAttribute("aria-label")), "the map of a checkpoint says its phase");
+  check(!textOf(".fact-name").includes("Phase"), "the facts of a checkpoint say its phase once more");
   await click('.trail-up[href="#module=desktop"]');
   check(find(".road") && !find(".proj-road"), "breadcrumb drills down to the module roadmap");
   check(find('.stop .wait-chip[data-peek-list]'), "single-module road keeps its wait chips");

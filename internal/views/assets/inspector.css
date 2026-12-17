@@ -13,7 +13,7 @@
 .date, .is-short { white-space: nowrap; }
 .d-head { font-size: 13px; line-height: 20px; font-weight: 400; color: var(--ink-3); margin: 28px 0 4px; }
 /* The life of an item: the way it took is solid, and what is ahead is dotted. */
-.life { display: block; width: 100%; max-width: 384px; margin: 0 -8px 18px; font-size: 11.5px; }
+.life { display: block; width: 100%; max-width: 384px; margin: 0 0 20px; overflow: visible; font-size: 11.5px; }
 .way { fill: none; stroke: var(--ink-3); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 .is-ahead.way { stroke-dasharray: 1 4; }
 .is-lit.way { stroke: var(--ink); stroke-width: 1.6; }
@@ -22,8 +22,13 @@
 .is-now.state { fill: var(--ink); font-weight: 650; }
 .state-date { font-size: 10.5px; font-weight: 400; fill: var(--ink-3); }
 .state-now { fill: var(--wash); stroke: var(--ink); stroke-width: 1.2; }
-/* The facts and the references share one column for their names. */
-.facts { display: grid; grid-template-columns: min(140px, 36%) minmax(0, 1fr); gap: 8px 0; font-size: 13px; margin-bottom: 22px; }
+/* The pane stands on columns of one width: a short fact takes one, and the names of the long facts and of the references take the first. */
+.detail { --cols: 6; --name: calc(100% / var(--cols)); }
+.facts { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 12px 0; font-size: 13px; line-height: 20px; margin-bottom: 22px; }
+.fact { padding-right: 12px; }
+.fact.in-lines { grid-column: 1 / -1; display: grid; grid-template-columns: var(--name) minmax(0, 1fr); padding-right: 0; }
+.fact.is-pair { grid-column: span 2; }
+.note-fact { margin: 24px 0 0; color: var(--ink-2); }
 .road-facts .fact-name, .delivery-gaps { overflow-wrap: anywhere; }
 .delivery-gaps { min-width: 0; display: grid; gap: 5px; line-height: 1.5; }
 .gap-reason { color: var(--ink-2); font-weight: 550; }
@@ -51,8 +56,9 @@
 /* References: the name of a relation on the left, and its items on the right. */
 .ties {
   display: grid;
-  grid-template-columns: min(140px, 36%) minmax(0, 1fr);
+  grid-template-columns: var(--name) minmax(0, 1fr);
 }
+.ties-owed { margin-bottom: 26px; }
 .ties-name,
 .ties-items {
   padding: 5px 0;
@@ -66,6 +72,9 @@
 }
 .ties-name:not(.st-halted) {
   color: var(--ink-3);
+}
+.ties-name::first-letter {
+  text-transform: uppercase;
 }
 .ties-count {
   margin-left: 6px;
@@ -83,8 +92,11 @@
   font-size: 13px;
   line-height: 20px;
 }
-.tie > :is(.icon, .ring) {
+.tie > :is(.icon, .ring, .slot) {
   margin-top: 2px;
+}
+.tie.has-prio {
+  grid-template-columns: 16px 16px minmax(0, 1fr);
 }
 .tie:hover {
   background: var(--wash);
@@ -195,21 +207,13 @@
 .nav-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
-  margin-bottom: 16px;
-  border-block: 1px solid var(--line);
+  margin-bottom: 8px;
+  border-top: 1px solid var(--line);
 }
+/* A column of the strip is two or three of those of the pane, so its names start where a fact does. */
 .nav-column {
   min-width: 0;
-  padding: 10px 12px;
-}
-.nav-column:first-child {
-  padding-left: 0;
-}
-.nav-column:last-child {
-  padding-right: 0;
-}
-.nav-column + .nav-column {
-  border-left: 1px solid var(--line);
+  padding: 10px 12px 10px 0;
 }
 .nav-link {
   display: grid;
@@ -224,6 +228,13 @@
 }
 .nav-link:hover {
   background: var(--wash);
+}
+.nav-link.is-done {
+  color: var(--ink-3);
+}
+:is(.nav-column, .wait-graph) > .b2-label {
+  color: var(--ink-3);
+  font-weight: 400;
 }
 .nav-link > .icon {
   margin-top: 2px;
@@ -270,124 +281,32 @@
 .role-slots + .facts {
   margin-top: 22px;
 }
-.proto-frame {
-  grid-column: 1 / -1;
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--bg);
-}
-.proto-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--line);
-  background: var(--wash);
-  font-size: 12px;
-}
-.proto-path {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.proto-path code {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.proto-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-}
-.proto-zoom-out,
-.proto-zoom-in {
-  min-width: 22px;
-  justify-content: center;
-  padding-inline: 5px;
-}
-.proto-scale {
-  min-width: 44px;
-  justify-content: center;
-  font-variant-numeric: tabular-nums;
-}
-.proto-actions button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.proto-actions button:disabled:hover {
-  border-color: var(--line);
-  color: var(--ink-2);
-}
-.proto-scale[aria-pressed="true"],
-.proto-expand[aria-expanded="true"] {
-  border-color: var(--ink-3);
-  color: var(--ink);
-  font-weight: 600;
-}
-.proto-stage {
-  --proto-zoom: 1;
-  position: relative;
-  width: 100%;
-  height: min(500px, 62vh);
-  overflow: hidden;
-  background: var(--bg);
-}
-.proto-iframe {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: var(--bg);
-}
-.proto-stage.is-scaled .proto-iframe {
-  width: calc(100% / var(--proto-zoom));
-  height: calc(100% / var(--proto-zoom));
-  transform: scale(var(--proto-zoom));
-  transform-origin: top left;
-}
-.proto-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 19;
-  background: rgb(0 0 0 / 0.58);
-}
-.proto-frame.is-expanded {
-  position: fixed;
-  inset: 20px;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  box-shadow: 0 20px 64px rgb(0 0 0 / 0.45);
-}
-.proto-frame.is-expanded .proto-stage {
-  flex: 1 1 auto;
-  height: auto;
+@media (max-width: 1400px) {
+  .detail {
+    --cols: 4;
+  }
 }
 
-@media (max-width: 900px) {
-  .detail:has(.proto-frame.is-expanded) {
-    z-index: 20;
+@media (max-width: 1000px) {
+  .detail {
+    --cols: 3;
   }
-  .proto-frame.is-expanded {
-    inset: 8px;
+  .facts:has(> .is-pair) {
+    --cols: 2;
+  }
+  .fact.is-pair {
+    grid-column: auto;
+  }
+  .gate-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gate-nav > .nav-column + .nav-column {
+    padding-top: 0;
   }
 }
 
 @media (max-width: 460px) {
   .nav-strip {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .nav-column {
-    padding-inline: 0;
-  }
-  .nav-column + .nav-column {
-    border-left: 0;
-    border-top: 1px solid var(--line);
   }
 }

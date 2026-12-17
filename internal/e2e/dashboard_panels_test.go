@@ -203,7 +203,7 @@ link composer delivers text-box
 	has(features, "the features of the project", `class="row module-row" href="#panel=features&amp;module=desktop"`)
 	lacks(features, "the features of the project", `data-id="text-box"`, "<p>This project has no feature yet.</p>")
 	inside := dumpDOM(t, page, "module=harness&id=tools")
-	has(inside, "the page of a module", `class="level-at">The harness<`, `data-id="sessions"`, "awaited by", `class="kind">`+filepath.Base(p.dir)+` · <`)
+	has(inside, "the page of a module", `class="level-at">The harness<`, `data-id="sessions"`, "Awaited by", `class="nav-relation">`+filepath.Base(p.dir)+`<`)
 	lacks(inside, "the page of a module", `data-id="composer"`, `class="row module-row"`)
 	has(dumpDOM(t, page, "module=models"), "a module with no road", "<p>This module has no checkpoint yet.</p>")
 }

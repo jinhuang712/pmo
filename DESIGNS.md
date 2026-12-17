@@ -136,6 +136,13 @@ the list has the room until something is opened, and then the text has it
 
 The owner asked for it on 2026-12-08, after reading the dashboard of a real project: most items hold large blocks of text, and a narrow pane made them hard to read. Beside an opened item the list keeps its symbols and titles only.
 
+The owner asked on 2026-12-17 for the pane itself to be polished, with the list and the pane left as they are:
+
+- The pane says each thing once. What the map of an item, or a strip over its text, says already is no fact and no reference.
+- What an open item still owes comes before its text: what blocks it, its open work with the soonest first, and the checks that have not passed. What is done comes after the text, whole and quieter.
+- A short fact takes one column, with its name over it, so that all of them stand on a row or two. One that takes lines has its name beside it.
+- A note that an agent keeps stands after the text, since it is the next agent who needs it.
+
 ---
 
 <a id="kind-in-words"></a>

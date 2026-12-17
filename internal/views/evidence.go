@@ -23,15 +23,6 @@ const (
 	DutyHistoryUnavailable DutyStatus = "history-unavailable"
 )
 
-// HistorySource reads item timestamps and historical store snapshots lazily from git.
-type HistorySource struct {
-	Times    func() map[string]*history.Times
-	Stores   func(commits []string) map[string]*store.Model
-	InGit    func() bool
-	Unmerged func() bool
-	Ancestor func(earlier, later string) (included, known bool)
-}
-
 // EvalObs is the criterion, measurement, outcome, and proof observed on an eval at one point in time.
 type EvalObs struct {
 	Target string `json:"target,omitempty"`
@@ -72,39 +63,6 @@ type evidenceCache struct {
 	times          map[string]*history.Times
 	stores         map[string]*store.Model
 	former         map[string][]string
-}
-
-// MemoHistory caches Times once so callers sharing one HistorySource avoid repeated git log walks.
-func MemoHistory(src HistorySource) HistorySource {
-	var done bool
-	var cached map[string]*history.Times
-	return HistorySource{
-		Times: func() map[string]*history.Times {
-			if !done {
-				done = true
-				if src.Times != nil {
-					cached = src.Times()
-				}
-			}
-			return cached
-		},
-		Stores:   src.Stores,
-		Ancestor: src.Ancestor,
-		InGit:    memoBool(src.InGit),
-		Unmerged: memoBool(src.Unmerged),
-	}
-}
-
-func memoBool(fn func() bool) func() bool {
-	if fn == nil {
-		return nil
-	}
-	var once sync.Once
-	var val bool
-	return func() bool {
-		once.Do(func() { val = fn() })
-		return val
-	}
 }
 
 func newEvidenceCache(x *index.Index, p *preset.Preset, r *road, src HistorySource) *evidenceCache {

@@ -84,7 +84,7 @@ func DeliveryOf(x *index.Index, p *preset.Preset, ids []string, src HistorySourc
 
 func (d *deliveryReader) indexChildren(rows []index.Row) {
 	for _, row := range rows {
-		if row.EParent != "" && len(d.r.in[row.ID]) == 0 {
+		if row.EParent != "" && len(d.r.deliverers(row)) == 0 {
 			d.children[row.EParent] = append(d.children[row.EParent], row.ID)
 		}
 	}
@@ -188,24 +188,45 @@ func (c Condition) Clear() bool {
 }
 
 func (d *deliveryReader) assessCondition(row index.Row, c *Condition) {
-	r := d.r
-	other := r.byID[c.ID]
-	if len(d.limits[c.ID]) > 0 && c.Status == "" {
+	if c.ID != "" && len(d.limits[c.ID]) > 0 && c.Status == "" {
 		c.Unknown = strings.Join(d.limits[c.ID], ", ")
 	}
 	switch c.Type {
 	case GapTaskset:
-		c.Failed = c.Result != "" && !c.Passed
-		if c.Source == standingSource {
-			c.Why = string(d.ev.standingDuty(row, other))
-		}
+		d.assessTaskset(row, c)
 	case GapEval:
-		d.assessEval(row, other, c)
+		d.assessEvalTarget(row, c)
 	case GapProof:
 		// The proof text is on the item. Its meaning is for a reviewer.
 	default:
-		d.assessDependency(row, other, c)
+		if other, ok := d.r.byID[c.ID]; ok {
+			d.assessDependency(row, other, c)
+		}
 	}
+}
+
+func (d *deliveryReader) assessTaskset(row index.Row, c *Condition) {
+	c.Failed = c.Result != "" && !c.Passed
+	if other, ok := d.r.byID[c.ID]; ok && c.Source == standingSource {
+		c.Why = string(d.ev.standingDuty(row, other))
+	}
+}
+
+func (d *deliveryReader) assessEvalTarget(row index.Row, c *Condition) {
+	other, ok := d.r.byID[c.ID]
+	if !ok {
+		if c.Unknown == "" {
+			c.Unknown = "missing target"
+		}
+		return
+	}
+	if !isEvalKind(d.r.p, other.Kind) {
+		if c.Unknown == "" {
+			c.Unknown = "target is not an eval"
+		}
+		return
+	}
+	d.assessEval(row, other, c)
 }
 
 func (d *deliveryReader) assessDependency(row, other index.Row, c *Condition) {

@@ -44,7 +44,7 @@ func (p deliveryPrinter) printItem(item engine.DeliveryItem) int {
 	}
 	hidden := 0
 	for _, c := range item.Conditions {
-		if !p.full && c.Clear() {
+		if !p.full && c.Clear() && !remeasured(c) {
 			hidden++
 			continue
 		}
@@ -55,6 +55,9 @@ func (p deliveryPrinter) printItem(item engine.DeliveryItem) int {
 	}
 	return hidden
 }
+
+// remeasured says that an eval came to something else since the item was accepted with it.
+func remeasured(c engine.Condition) bool { return c.Evidence != nil && c.Evidence.Show() }
 
 func (p deliveryPrinter) heading(path string, item engine.DeliveryItem) {
 	p.printf("  %s  %s  %s  %s", path, item.Kind, item.Status, item.Title)
@@ -105,7 +108,12 @@ func conditionLabel(c engine.Condition) string {
 func (p deliveryPrinter) printCondition(path string, item engine.DeliveryItem, c engine.Condition) {
 	p.printf("  %s  %s %s", conditionLabel(c), path, c.Type)
 	p.requirement(c)
-	p.evidence(c)
+	if p.full || !c.Clear() {
+		p.evidence(c)
+	} else {
+		// One eval is often required at many stops, so its two runs stand in the full text alone.
+		p.printf("  measured again since acceptance")
+	}
 	if c.Review != "" {
 		p.printf("  %s", c.Review)
 		if !p.full && item.Proof != "" && len(item.Path) > 1 {

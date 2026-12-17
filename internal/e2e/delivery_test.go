@@ -132,6 +132,14 @@ func TestDeliveryConditionsAndObservations(t *testing.T) {
 	}
 	p.pmoOK("set", "quality", "target=quotes and accents", "result=met", "value=quotes", "proof=Quote run")
 	deliveryCheck(t, p, "edition", 0)
+	p.pmoOK("set", "quality", "value=quotes and accents", "result=met", "proof=Second run")
+	changedPass := p.pmoOK("check", "edition", "--delivery")
+	wantAll(t, changedPass, "direct ready  delivery ready", "met  edition ships review delivers export-data eval quality", "measured again since acceptance")
+	runs := "accepted: quotes (met) [proof Quote run]; now: quotes and accents (met) [proof Second run]"
+	if strings.Contains(changedPass, runs) {
+		t.Errorf("the short text must leave both runs to --full:\n%s", changedPass)
+	}
+	wantAll(t, p.pmoOK("check", "edition", "--delivery", "--full"), runs)
 	p.pmoOK("set", "quality", "value=none", "result=missed", "proof=Failed run")
 	line := p.pmo("check", "edition", "--delivery")
 	if line.code != 4 {

@@ -54,7 +54,7 @@ func (r *road) evalGateFromHistory(row, target index.Row, linkRes string, ev *ev
 	if e.Context == "late-link" {
 		return evalGateOK, true
 	}
-	if linkRes == "" && !r.evalSatisfied(target) && ev.unmerged() {
+	if linkRes == "" && !r.evalSatisfied(target) && ev.unmerged() && (!e.Available || (e.Accepted != nil && e.Accepted.Target != e.Now.Target)) {
 		return evalGateUnmetAtClosure, true
 	}
 	if e.Available {

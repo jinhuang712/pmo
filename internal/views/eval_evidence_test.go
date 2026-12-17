@@ -703,6 +703,14 @@ func verifyUnmergedAndUncommittedClearedReminders(t *testing.T, cur, curCleared,
 		t.Errorf("unmerged criterion change with cleared link = %v, want evalGateUnmetAtClosure", got)
 	}
 
+	curSameTargetMiss := curCleared.Copy()
+	curSameTargetMiss.Items["lat"].Value, curSameTargetMiss.Items["lat"].Result = "140 ms", "missed"
+	rSameUnmerged, evSameUnmerged := roadAndCache(t, curSameTargetMiss, map[string]*history.Times{"cp": {Moves: []history.Move{{Status: "verified", At: 100, Commit: "c1", Step: 1}}}}, map[string]*store.Model{"c1": c1})
+	evSameUnmerged.src.Unmerged = func() bool { return true }
+	if got := rSameUnmerged.classifyEvalLink(rSameUnmerged.byID["cp"], "lat", past{}, evSameUnmerged); got != evalGateRegressed {
+		t.Errorf("unmerged same-target regression = %v, want evalGateRegressed", got)
+	}
+
 	curUncomm := cur.Copy()
 	rUncomm, evUncomm := roadAndCache(t, curUncomm, map[string]*history.Times{"cp": {Moves: []history.Move{{Status: "verified", At: 100, Step: 1}}}}, nil)
 	if got := rUncomm.classifyEvalLink(rUncomm.byID["cp"], "lat", past{}, evUncomm); got != evalGateOK {

@@ -77,6 +77,7 @@ As built:
 - What a checkpoint delivers hangs on the trunk, a row each: features first, then issues and bugs, then tasks, the open ones before the done. An issue, a bug and a task say what they are in a word, as [Name the kind when the layout and symbol leave it unclear](DESIGNS.md#kind-in-words) asks, which is what tells a problem from a feature now.
 - Blockers, checks and paused work keep their own headings. Spacing and one level of indentation separate those groups. The trunk and branches still show which work belongs together. See [An item that stands still has a block of its own](DESIGNS.md#side-states-apart).
 - The head of a checkpoint says how many of its items are verified, before the marks of its phase.
+- On the trunk, omit the arrow when the only open checkpoint upstream is the previous one. Keep jumps and waits across modules visible. Open the checkpoint for all prerequisites. See *Omit the arrow back to the previous checkpoint on the trunk*.
 
 ![A long road as built: a module of a trial store](design/road-tree/2-built-long-road.jpg)
 
@@ -115,11 +116,12 @@ On desktop, a milestone summary wraps beneath its title. Its prerequisite count 
 - ![same-project.png](<design/roadmap-home/same-project.png>) (exploration)
 - ![roadmap.jpg](<design/screens/roadmap.jpg>)
 
-**Shaped by** (3):
+**Shaped by** (4):
 
 - Let release requirements use the width of the detail pane
 - Compare whole ways to read the project before polishing individual controls
 - Keep change times in roadmap details
+- Omit the arrow back to the previous checkpoint on the trunk
 
 **Draws** (2):
 

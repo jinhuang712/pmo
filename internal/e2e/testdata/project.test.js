@@ -84,6 +84,7 @@ async function checkSequence() {
   const active = wave("desktop-wave");
   eq(textOf(".step-label", active), "Planned step 1 | Planned step 2 | Planned step 3 | Planned step 4 | 1 verified", "verified count appears once after the planned steps");
   eq(textOf(".cp-start", active), "Needs agreement | Needs agreement | Waiting | Waiting | Waiting", "actual waits for each open checkpoint");
+  check(find('.wait-chip[data-peek="interface"]', rowFor("after")), "sequence keeps the wait for the preceding checkpoint");
   eq(list(".lane", active).map((lane) => ids(".cp-line", lane)).join(" | "),
     "model-wire eval-run | core | interface | after | known", "topological batches");
   eq(find(".cp-mod-lead", rowFor("interface")).getAttribute("href"), "#module=desktop", "sequence module route clears view");
@@ -99,10 +100,9 @@ async function checkSequence() {
   await click('.trail-up[href="#module=desktop"]');
   check(find(".road") && !find(".proj-road"), "breadcrumb drills down to the module roadmap");
   check(find('.stop .wait-chip[data-peek-list]'), "single-module road keeps its wait chips");
-  const own = find('.stop .wait-chip[data-peek="interface"]');
-  check(own.querySelector(".twig-node") && /^← \d+$/.test(own.textContent), "a wait in its own module is an arrow and a square, with no module name: " + own.textContent);
-  await click('.stop .wait-chip[data-peek="interface"]');
-  eq(textOf(".d-title"), "Interface", "single wait chip navigates to its upstream checkpoint");
+  check(!find('.stop .wait-chip[data-peek="interface"]'), "the trunk omits a wait for the preceding checkpoint");
+  await click('.stop .row-title[data-id="after"]');
+  check(find('.gate-nav [data-relation="waits-for"][data-peek="interface"]'), "the inspector keeps the wait");
 }
 async function checkSelection() {
   await click('.top-name[href="#"]');
@@ -136,6 +136,8 @@ async function checkEdges() {
   await click('.tab-view[href="#view=sequence"]');
   eq(list(".lane", wave("outer-wave")).map((lane) => ids(".cp-line", lane)).join(" | "),
     "base-cp | mid-cp | top-cp", "sequence orders dependencies that pass through gates");
+  await visit("#module=desktop");
+  eq(textOf(".stop .wait-chip"), "← Runtime 1", "through gates, keep the cross-module wait and omit the preceding local checkpoint");
 }
 async function checkClassicMenu() {
   const project = document.title.split(" · ")[0];
@@ -170,6 +172,11 @@ async function checkPlannedSteps() {
     const box = edge.getBBox();
     check(box.y > 0 && box.y + box.height < height, "line detour clipped by graph");
   }
+  await visit("#module=reports");
+  const jump = find('.stop .wait-chip[data-peek="export"]');
+  check(jump.querySelector(".twig-node") && jump.textContent === "← 1", "a wait across Help keeps the local checkpoint square");
+  await click('.stop .wait-chip[data-peek="export"]');
+  check(textOf(".d-title").startsWith("Export very long reports"), "the wait opens its upstream checkpoint");
 }
 async function visit(hash) {
   await new Promise((resolve) => {

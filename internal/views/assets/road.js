@@ -102,10 +102,7 @@
     for (let i = 0; i < queue.length; i += 1) {
       const next = queue[i];
       if (!isOpen(next)) { continue; }
-      if (isCheckpoint(next)) {
-        if (isOpen(next)) { found.add(next); }
-        continue;
-      }
+      if (isCheckpoint(next)) { found.add(next); continue; }
       if (isGate(next) && !seen.has(next)) {
         seen.add(next);
         queue.push(...waits(next));
@@ -126,12 +123,12 @@
       "data-peek-list": compact ? ids : null, "data-wait-targets": ids,
       onmouseenter: () => highlightWaits(targets, true), onmouseleave: () => highlightWaits(targets, false) }, said);
   }
-  // A checkpoint that waits for another shows an arrow and the square of that checkpoint. The name of a module is said only when it is another one.
   function waitFor(cp, it) { return ["← ", it.module === cp.module ? null : levelTitle(it.module) + " ", cpSquare(it)]; }
-  function waitChips(cp) {
+  // Only the trunk identifies a preceding checkpoint. Project lanes show every open wait.
+  function waitChips(cp, previous) {
     if (!isOpen(cp)) { return null; }
     const upstream = upstreamOpenCps(cp).filter((it) => it !== cp);
-    if (!upstream.length) { return null; }
+    if (!upstream.length || (upstream.length === 1 && upstream[0] === previous)) { return null; }
     const chips = upstream.length > MAX_WAIT_CHIPS
       ? waitChip(cp.id, upstream, t("road.waits_many", "← {n} waits", { n: upstream.length }))
       : upstream.map((it) => waitChip(it.id, [it], waitFor(cp, it)));
@@ -183,7 +180,7 @@
       awayBlocks(cp.id, gone, (it) => row(it, { kind: true }), { cls: "head-block", box: true })];
   }
   function isShut(cp) { return isClosed(cp.status) && ![cp].concat(out(cp, "delivers"), out(cp, "must-pass"), out(cp, "watches"), blockers(cp)).some((it) => it.id === state.id); }
-  function stop(cp, here) {
+  function stop(cp, here, previous) {
     const shut = isShut(cp);
     const box = h(
       "section",
@@ -192,7 +189,7 @@
       parent(cp, {
         kind: true,
         note: cp.summary,
-        meta: [waitChips(cp), count(cp), phaseMark(cp)],
+        meta: [waitChips(cp, previous), count(cp), phaseMark(cp)],
         shut,
       }),
     );
@@ -233,9 +230,10 @@
   }
   function drawRoad(root, road, between) {
     const cps = road.filter(isCheckpoint), here = PMO.current(road), next = road.find((it) => it.kind === "milestone" && isOpen(it));
+    const previous = new Map(cps.map((cp, i) => [cp, cps[i - 1]]));
     // Only reveal a prerequisite in a branch when it has no row of its own here.
     const selected = byId[state.id], external = road.includes(selected) ? null : selected;
-    const draw = (it) => place(it.kind === "milestone" ? gate(it, next, external) : stop(it, here), { mark: markOf(it), name: PMO.ticks(it.title), done: !isOpen(it) });
+    const draw = (it) => place(it.kind === "milestone" ? gate(it, next, external) : stop(it, here, previous.get(it)), { mark: markOf(it), name: PMO.ticks(it.title), done: !isOpen(it) });
     PMO.line(root, roadmapSaid(road, cps, here), { road, here });
     root.appendChild(h("div", { class: "road" }, road.filter(isOpen).map(draw)));
     add(root, between);

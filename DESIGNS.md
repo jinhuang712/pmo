@@ -182,7 +182,7 @@ an eye that moves to another panel or another row finds the name where the last 
 
 The owner saw names at many different places on 2026-12-17 and called the whole page uneven. Each panel had widths of its own, so two lists that were each even did not stand under one another.
 
-- A column is a symbol and the room after it. Every name starts a whole number of columns from the edge of its list, and a level of a tree is one column deeper.
+- A column is a symbol and the room after it. Every name starts a whole number of columns from the edge of its list, and a level of a tree is one column deeper. On the roadmap the columns start beside the trunk, since its squares are wider than a symbol.
 - The contents, the list and an opened item start at the same place on every panel, and their first lines are level.
 - What ends a row has a width of its own, such as a count, a stage or an age. It ends in one line down the list, whatever stands beside it.
 - A name that turns bold when it is picked keeps the room of the bold name, so that nothing beside it moves.

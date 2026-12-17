@@ -1,7 +1,7 @@
 // What an item is tied to: one block that names each relation and lists its items, and a card that shows an item before it is opened.
 (function () {
   "use strict";
-  const { h, add, byId, kids, hashFor, out, into, outEdges, inEdges, openFirst, ticks, icon, isOpen, isAway, P, t, tk } = PMO;
+  const { h, add, byId, kids, hashFor, out, into, outEdges, inEdges, openFirst, ticks, icon, isOpen, isClosed, isAway, P, t, tk } = PMO;
   const KIND_ICONS = { feature: "features", story: "story", task: "tasks", issue: "issues", bug: "bug", checkpoint: "roadmap", milestone: "gate", release: "tag", decision: "decisions", design: "designs", screen: "uiux", objective: "goals", eval: "eval", taskset: "taskset" };
   const REF = /\[\[([\p{Ll}\p{Lo}0-9]+(?:-[\p{Ll}\p{Lo}0-9]+)*)\]\]/gu, AROUND = 70;
 
@@ -79,7 +79,12 @@
   }
   // The square with the number says checkpoint and the brackets say milestone, so a list of nothing else leaves the word out, and so does one that is named for its kind.
   const POINTS = new Set(["checkpoint", "milestone"]), WORK = new Set(["delivers", "ships"]);
-  function refWord(it, r) { return r.named || r.items.every((x) => POINTS.has(x.kind)) ? null : PMO.kindWord(it); }
+  // A group whose rows are all of one kind is named for it beside its count, so that the word stands once and not on every row.
+  function sharedKind(r) {
+    const { kind } = r.items[0], name = tk("kind", kind, kind);
+    return !r.named && r.items.length > 1 && !POINTS.has(kind) && r.items.every((x) => PMO.kindName(x) === name) ? kind : "";
+  }
+  function refWord(it, r) { return r.named || sharedKind(r) || r.items.every((x) => POINTS.has(x.kind)) ? null : PMO.kindWord(it); }
   function refRow(it, r, owner) {
     const e = r.edges && r.edges.get(it.id),
       quote = r.quote && r.quote(it);
@@ -139,21 +144,23 @@
   }
   // A blocker that holds the item back is the one relation that stops work, so its name wears the colour of a halt. pmo says
   // which hold, as the CLI reads them: an eval whose result does not pass does, and a decision or a design rule never does.
+  // An eval has no stage, so its result says whether it is open.
+  function isFinished(it) { return isClosed(it.status) || Boolean(it.done); }
   function group(r, owner) {
-    const stops = r.name === "blocked-by" && r.items.some((x) => x.holds);
+    const stops = r.name === "blocked-by" && r.items.some((x) => x.holds), shared = sharedKind(r);
     return [
       h(
         "dt",
         { class: "ties-name" + (stops ? " st-halted" : "") },
         r.said || tk("link", r.name, r.name.replaceAll("-", " ")),
-        r.items.length > 1 ? h("span", { class: "ties-count", text: r.items.length }) : null,
+        r.items.length > 1 ? h("span", { class: "ties-count", text: r.items.length + (shared ? " " + PMO.kindMany(shared) : "") }) : null,
         r.why ? h("span", { class: "ties-why", text: r.why }) : null,
       ),
       h(
         "dd",
         { class: "ties-items" },
         r.loop ? h("p", { class: "tie-say", text: t("waits.loop", "Some of these wait for each other in a loop, so they stand in no order.") }) : null,
-        (r.said ? r.items : openFirst(r.items)).map((x) => refRow(x, r, owner)),
+        (r.said ? r.items : openFirst(r.items).toSorted((a, b) => isFinished(a) - isFinished(b))).map((x) => refRow(x, r, owner)),
       ),
     ];
   }

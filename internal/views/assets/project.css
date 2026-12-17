@@ -1,5 +1,4 @@
 /* Project waves use the same rail, symbols, tabs and contents as the module roads. */
-.proj-road, .head-modules, .module-row { max-width: 880px; }
 .proj-road .line-wrap { margin-bottom: 28px; }
 .proj-road .leg:not(.is-end) { min-width: 140px; }
 .proj-road .leg-meta { display: flex; align-items: baseline; gap: 8px; padding-right: 8px; }

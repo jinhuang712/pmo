@@ -92,18 +92,20 @@
 }
 .b2-label {
   margin: 0 0 5px;
-  color: var(--ink-2);
+  color: var(--ink-3);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 400;
 }
+/* A line of the rail looks like one of the contents of every other panel. */
 .b2-filter {
   display: flex;
   align-items: flex-start;
   gap: var(--gap);
+  min-height: 30px;
   margin: 0 -10px;
   padding: 5px 10px;
   border-radius: 6px;
-  color: var(--ink-2);
+  font-weight: 600;
   text-align: start;
 }
 .b2-filter > .icon {
@@ -116,10 +118,6 @@
 .b2-filter:not(:disabled):hover,
 .b2-filter[aria-pressed="true"] {
   background: var(--wash);
-  color: var(--ink);
-}
-.b2-filter[aria-pressed="true"] {
-  font-weight: 600;
 }
 .b2-filter-name,
 .b2-base code {
@@ -128,7 +126,8 @@
 }
 .b2-count {
   margin-left: auto;
-  color: var(--ink-3);
+  font-size: 13px;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 .b2-base {

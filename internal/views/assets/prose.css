@@ -233,9 +233,6 @@
   .search {
     flex: 1;
   }
-  .search-box {
-    width: 100%;
-  }
   .app,
   .app[data-shape] {
     display: block;

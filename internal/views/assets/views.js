@@ -11,12 +11,12 @@
     return h("a", { class: "tile" + (isClosed(it.status) ? " is-done" : "") + (f.word ? " is-tall" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
       PMO.labels(it, f.said), by === "status" ? null : h("span", { class: "slot" }, statusIcon(it.status)), h("span", { class: "tile-title" }, ticks(it.title)));
   }
-  // The columns follow the stages, so the open ones come first and the closed ones last and quiet. A column of what is put away starts shut.
+  // The columns follow the stages, so the open ones come first and the closed ones last and quiet. A column of what is put away starts shut, and then it is as narrow as an empty one.
   function column(s, rows) {
-    const key = "board:" + s.name, shuts = PMO.isAway({ status: s.name }) && rows.length > 0;
-    return h("section", { class: "col" + (rows.length ? "" : " is-bare") },
+    const key = "board:" + s.name, shuts = PMO.isAway({ status: s.name }) && rows.length > 0, shut = shuts && PMO.isFolded(key, true);
+    return h("section", { class: "col" + (rows.length && !shut ? "" : " is-bare") },
       h("h2", { class: "col-head" + (s.closed ? " is-quiet" : "") }, statusIcon(s.name), h("span", { class: "col-count", text: rows.length || "" }), shuts ? PMO.arrow(key, true) : null),
-      shuts && PMO.isFolded(key, true) ? null : rows.map((it) => tile(it, "status")));
+      shut ? null : rows.map((it) => tile(it, "status")));
   }
   // A column for each group of another field. What is closed has no priority and waits for nobody, so there it has a column of its own.
   function columns(items, by) {

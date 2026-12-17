@@ -141,9 +141,9 @@
     if (!opts.cls) { groupPlace(line, rows.length, name, mark); }
     return all;
   }
-  // What is put away: a shut block for what was dropped, and one for what is archived.
+  // What is put away: a shut block for what is not planned, and one for what is archived, in the words of the legend.
   function awayBlocks(key, items, toRow, look) {
-    return [["not-planned", t("block.dropped", "dropped")], ["archived", t("block.archived", "archived")]].map(([status, name]) =>
+    return [["not-planned", tk("status", "not-planned", "not planned")], ["archived", t("block.archived", "archived")]].map(([status, name]) =>
       block(key + ":" + status, statusIcon(status), items.filter((it) => isAway(it) && it.status === status).map(toRow), Object.assign({ one: name, shut: true }, look)));
   }
 

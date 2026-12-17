@@ -1,6 +1,7 @@
 /* ---- the right pane: one item in full. Here a symbol sits beside its word, so this pane is also where the symbols are learned. ---- */
 .d-back { display: none; width: fit-content; padding: 6px; margin: -6px -6px 14px; color: var(--ink-2); }
 .d-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--ink-3); font-size: 13px; }
+.d-top > span { display: flex; min-width: 0; }
 .d-id { display: inline-flex; flex: none; align-items: center; gap: 7px; white-space: nowrap; font: 12px/18px var(--mono); color: var(--ink-3); }
 .d-id:hover { color: var(--ink); }
 .d-id-done { display: none; }
@@ -254,6 +255,11 @@
 }
 .nav-link:hover {
   background: var(--wash);
+}
+/* The files of one role stand under the heading of all of them, so their name is the darker one. */
+.role-slot > .b2-label {
+  color: var(--ink-2);
+  font-weight: 600;
 }
 .nav-column > .b2-label {
   color: var(--ink-3);

@@ -29,6 +29,8 @@ const layoutChecks = `<script>
     if (pane.offsetParent !== null && pane.scrollWidth > pane.clientWidth + 1) { bad.push(view + ": the pane is " + pane.scrollWidth + " wide in " + pane.clientWidth); }
     const nav = document.querySelector(".top-nav"), now = nav.querySelector("[aria-current]");
     if (now && nav.clientWidth && (now.getBoundingClientRect().left < nav.getBoundingClientRect().left - 1 || now.getBoundingClientRect().right > nav.getBoundingClientRect().right + 1)) { bad.push(view + ": the name of the open panel is out of sight"); }
+    // The search gives up its room before a name of the bar loses any.
+    if (innerWidth > 900 && nav.scrollWidth > nav.clientWidth + 1 && document.querySelector(".search").offsetWidth > 121) { bad.push(view + ": the bar cuts the names of the panels beside a wide search"); }
     const lines = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walk.nextNode()) {
       const n = walk.currentNode, e = n.parentElement;
@@ -218,5 +220,76 @@ link april must-pass fast
 	}
 	if len(got) != 2 || !strings.HasPrefix(got[0], "accepted: 40 ms") || got[1] != "accepted on the result above" {
 		t.Errorf("the acceptances read %q", got)
+	}
+}
+
+// deskChecks reads where things stand on a wide screen, and what a group of references is called.
+const deskChecks = `<script>
+(async () => {
+  const out = document.createElement("output"), said = [], all = (s) => Array.from(document.querySelectorAll(s)), at = (s) => document.querySelector(s).getBoundingClientRect();
+  const go = async (view) => { location.hash = view; await new Promise((done) => setTimeout(done, 0)); await new Promise((done) => setTimeout(done, 0)); };
+  const tops = [];
+  for (const id of ["now", "gate", "slow", "why"]) { await go("panel=roadmap&id=" + id); tops.push(Math.round(at(".d-title").top)); }
+  said.push("titles start at " + new Set(tops).size + " height");
+  const widths = [];
+  for (const view of ["panel=features", "panel=features&view=stories", "panel=issues&group=none", "panel=tasks"]) { await go(view); widths.push(Math.round(at("#mid .body").width)); }
+  said.push("lists are " + [...new Set(widths)].join(" and ") + " wide");
+  const body = at("#mid .body").right;
+  said.push("counts of modules end " + [...new Set(all(".module-row > .row-meta").map((e) => Math.round(body - e.getBoundingClientRect().right)))].join(" and ") + " from the edge");
+  await go("panel=issues&view=board");
+  const cols = all(".col"), shut = cols.at(-1), open = cols.find((c) => c.querySelector(".tile"));
+  said.push("a shut column is " + (shut.offsetWidth < open.offsetWidth / 3 ? "narrow" : shut.offsetWidth + " beside " + open.offsetWidth));
+  for (const id of ["safe", "notes", "mixed"]) {
+    await go("id=" + id);
+    said.push(id + ": " + all(".detail dt").map((dt) => dt.textContent + " = " + Array.from(dt.nextSibling.querySelectorAll(".tie-title")).map((e) => e.textContent).join(" / ")).filter((line) => /^(holds|relates)/.test(line)).join(" | "));
+  }
+  await go("panel=issues&group=status");
+  said.push("put away: " + all(".contents .is-quiet > .toc-name").map((e) => e.textContent).join(" | "));
+  out.id = "desk-result";
+  out.textContent = said.join("\n");
+  document.body.appendChild(out);
+})();
+</script>`
+
+// On a wide screen every list has one width, every opened item starts at one height and what is folded away takes no room. A
+// group whose rows are all of one kind is named for it, so that the word stands once, and an eval that is not met comes first.
+func TestAWideScreenKeepsOneGridAndNamesAKindOnce(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	p := newProject(t)
+	p.pmoInOK(`
+add module "Sync" --id sync --path docs/sync
+add objective "Nobody loses a note" --id safe
+add eval "A note is saved" --id saved --in safe --target "always" --value "always" --result met --proof "Trial"
+add eval "A key is fast" --id fast --in safe --target "50 ms"
+add feature "Notes" --id notes --status building
+add feature "Write" --id write --in notes --status verified --proof "Trial"
+add feature "Find" --id find --in notes --status agreed
+add feature "Share" --id share --in sync --status agreed
+add story "A person finds a note" --id tour --status agreed
+add task "Try it" --id trial --status agreed
+add checkpoint "Notes can be found" --id now --status building
+add milestone "The first trial" --id gate
+add issue "Search is slow" --id slow --status agreed
+add issue "Search is loud" --id loud --status not-planned
+add issue "Mixed" --id mixed --status agreed
+add decision "Notes are files" --id why
+link tour covers find
+link mixed relates slow
+link mixed relates write
+`, "batch")
+	p.pmoOK("dashboard")
+	want := strings.Join([]string{
+		"titles start at 1 height",
+		"lists are 880 wide",
+		"counts of modules end 0 from the edge",
+		"a shut column is narrow",
+		"safe: holds2 evals = A key is fast / A note is saved",
+		"notes: holds2 features = Find / Write",
+		"mixed: relates2 = issue: Search is slow / feature: Write",
+		"put away: Not planned",
+	}, "\n")
+	if got := runChecks(t, p, deskChecks, "desk-result", "1920,1000"); got != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}
 }

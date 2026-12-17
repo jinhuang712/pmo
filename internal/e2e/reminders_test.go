@@ -193,7 +193,7 @@ func testCheckpointWaits(t *testing.T, p *project) {
 		t.Errorf("the checkpoint it waits for is reached:\n%s", got)
 	}
 	p.pmoOK("link", "tools", "waits-for", "composer")
-	if got, want := p.reminders(), "waits-for forms a cycle (3):"; !strings.Contains(got, want) {
+	if got, want := p.reminders(), "waits-for forms a cycle (4):"; !strings.Contains(got, want) {
 		t.Errorf("got %swant %s", got, want)
 	}
 }

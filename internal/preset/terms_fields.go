@@ -196,10 +196,10 @@ var derivedTerms = []Term{
 	},
 	{
 		Name: "wait", Group: "derived", Fact: Derived, Source: "the waits-for links, the place of each milestone on its road, and the ships links",
-		Means:    "a point on the road that cannot be reached before the points it waits for: those its waits-for links name; for a milestone, also every checkpoint before it on its road, by its place; for a release, also what it ships. Following waits-for or awaited-by reads them all, and a tree says (by place) or (shipped) of a wait that no link records",
-		Not:      "a blocker, which holds up one piece of work through a blocks link; the order of the road between checkpoints, which is no wait; a milestone holds back nothing after it",
+		Means:    "a point on the road that cannot be reached before the points it waits for: those its waits-for links name; for a milestone, also every checkpoint and milestone before it on its road, and for a checkpoint, every milestone before it, by their place; for a release, also what it ships. Following waits-for or awaited-by reads them all, and a tree says (by place) or (shipped) of a wait that no link records",
+		Not:      "a blocker, which holds up one piece of work through a blocks link; the order of two checkpoints with no milestone between them, which is no wait",
 		Commands: []string{"pmo link <checkpoint> waits-for <checkpoint>", "pmo tree --from <milestone> --follow waits-for --open"},
-		Stored:   "link: waits-for <id> on the waiting point; the place of a milestone is its rank among the checkpoints of its road",
+		Stored:   "link: waits-for <id> on the waiting point; a place on the road is the rank of the point, and stores no wait",
 	},
 	{
 		Name: "ready", Group: "derived", Fact: Derived, Source: "the gates of the item, read by pmo check <id>",
@@ -239,7 +239,7 @@ var derivedTerms = []Term{
 	{
 		Name: "open_waits", Group: "derived", Fact: Derived, Source: "the waits, read on each call",
 		Means:    "how many open items an open checkpoint, milestone or release waits for: those it waits for, recorded, by place or shipped, and on through an open milestone or release, which counts too",
-		Not:      "the order of a road, which is no wait; nor open_blockers, which counts the blocks that hold back work",
+		Not:      "the order of checkpoints with no milestone between them, which is no wait; nor open_blockers, which counts the blocks that hold back work",
 		Commands: []string{"pmo list --kind checkpoint --open --open-waits 0", "pmo list --open --select open_waits"},
 		Stored:   "nothing: a filter or --select of list asks for it, and JSON gives it under its name",
 	},

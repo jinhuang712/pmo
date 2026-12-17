@@ -249,9 +249,7 @@ func (r *road) stamp(it *pageItem, row index.Row, p *preset.Preset, seq map[stri
 	}
 	it.Never, it.Holds, it.Checkpoints = !r.completes(row), r.holds(row.ID), r.standsUnder(row, groups)
 	it.Done = !it.Never && r.isDone(row)
-	if row.Kind == p.GateKind() {
-		it.ByPlace = r.waitsOnlyFor(row.ID, WaitPlace)
-	}
+	it.ByPlace = r.waitsOnlyFor(row.ID, WaitPlace)
 	if len(r.ships[row.ID]) != 0 {
 		it.ByShipment = r.waitsOnlyFor(row.ID, WaitShipped)
 	}

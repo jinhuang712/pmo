@@ -112,8 +112,8 @@ func (r *road) readLink(l index.LinkRow) {
 	}
 }
 
-// The reasons that a stop waits for another. A link records a wait; a milestone waits by its place for the checkpoints
-// before it on its road, and a release for the stops it ships.
+// The reasons that a stop waits for another. A link records a wait; a milestone waits by its place for the stops before
+// it on its road, and a checkpoint for the milestones before it; a release waits for the stops it ships.
 const (
 	WaitRecorded = "recorded"
 	WaitPlace    = "place"
@@ -151,21 +151,29 @@ func (r *road) waitsOnlyFor(id, reason string) []string {
 	})
 }
 
-// placeWaits makes each milestone wait for every checkpoint before it on its road, back to the start: the road of its
-// module, or the road of the project for one at the root. A checkpoint that was put away is not waited for.
+// placeWaits records what each stop waits for by its place on its road: the road of its module, or the road of the
+// project for one at the root. A milestone is a gate, where every wait before it comes together: it waits for every
+// checkpoint and milestone before it, back to the start, and a checkpoint waits for every milestone before it. A stop
+// that was put away is not waited for.
 func (r *road) placeWaits(rows []index.Row) {
 	gate, cp := r.p.GateKind(), r.p.CheckpointKind()
-	placed := slices.DeleteFunc(slices.Clone(rows), func(row index.Row) bool { return !row.Placed() })
+	placed := slices.DeleteFunc(slices.Clone(rows), func(row index.Row) bool { return !row.Placed() || (row.Kind != cp && row.Kind != gate) })
 	slices.SortStableFunc(placed, func(a, b index.Row) int { return strings.Compare(a.Order, b.Order) })
-	before := map[string][]string{}
+	stops, gates := map[string][]string{}, map[string][]string{}
 	for _, row := range placed {
-		switch {
-		case row.Kind == cp && !r.p.IsAway(row.Status):
-			before[row.Module] = append(before[row.Module], row.ID)
-		case row.Kind == gate:
-			for _, id := range before[row.Module] {
-				r.addWait(row.ID, id, WaitPlace)
-			}
+		before := gates[row.Module]
+		if row.Kind == gate {
+			before = stops[row.Module]
+		}
+		for _, id := range before {
+			r.addWait(row.ID, id, WaitPlace)
+		}
+		if r.p.IsAway(row.Status) {
+			continue
+		}
+		stops[row.Module] = append(stops[row.Module], row.ID)
+		if row.Kind == gate {
+			gates[row.Module] = append(gates[row.Module], row.ID)
 		}
 	}
 }

@@ -150,7 +150,7 @@ func (c *call) sayWaitsKept(waits []engine.KeptWait) {
 			fmt.Fprintf(c.env.Stderr, "pmo: note: %s still waits for %s, which it ships, and no link makes that wait: pmo unlink %s ships %s changes it\n", w.From, w.To, w.From, w.To)
 			continue
 		}
-		fmt.Fprintf(c.env.Stderr, "pmo: note: %s still waits for %s by its place on the road, and no link makes that wait: moving the milestone or the checkpoint changes it\n", w.From, w.To)
+		fmt.Fprintf(c.env.Stderr, "pmo: note: %s still waits for %s by its place on the road, and no link makes that wait: moving either of the two changes it\n", w.From, w.To)
 	}
 }
 

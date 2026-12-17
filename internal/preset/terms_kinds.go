@@ -88,8 +88,8 @@ var roadTerms = []Term{
 	},
 	{
 		Name: "milestone", Group: "road", Fact: Recorded, Source: "the kind milestone, its place on its road, and its waits-for links",
-		Means:    "a bar across the road that says what the project can do once the points before it are reached: it waits for every checkpoint before it on its road by its place, and for what its waits-for links name",
-		Not:      "a checkpoint, which delivers work; a milestone delivers none, and waits; nor a gate on what comes after it, which waits for it only by a link",
+		Means:    "a bar across the road that says what the project can do once the points before it are reached, and a gate on that road: by its place it waits for every checkpoint and milestone before it, and every checkpoint and milestone after it waits for it; it also waits for what its waits-for links name",
+		Not:      "a checkpoint, which delivers work; a milestone delivers none, and waits; nor a gate on another road, whose points wait for it only by a link",
 		Commands: []string{"pmo add milestone <title>", "pmo link <milestone> waits-for <checkpoint>"},
 		Stored:   "== confident-first-change\nkind: milestone\ntitle: An agent can make a first change safely\nstatus: idea\nrank: m\nlink: waits-for writes-preserve-work",
 	},

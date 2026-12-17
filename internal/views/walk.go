@@ -66,8 +66,8 @@ func ReadRelations(x *index.Index, p *preset.Preset) (Relations, map[string]inde
 	return rs, byID, nil
 }
 
-// addWaits adds the waits that no link records, after the recorded ones, each with its reason: a milestone waits for
-// the checkpoints before it on its road, and a release for the stops it ships.
+// addWaits adds the waits that no link records, after the recorded ones, each with its reason: the place of a stop on
+// its road, or what a release ships.
 func (rs Relations) addWaits(p *preset.Preset, rows []index.Row, r *road) {
 	lt, ok := p.LinkType(p.WaitLink)
 	if !ok {
@@ -116,9 +116,9 @@ func (rs Relations) addOwned(r *road, checkpoint, delivered string, under []stri
 	}
 }
 
-// UnrecordedWait gives why a stop waits for another when no link makes the wait: place for a milestone and a
-// checkpoint before it on its road, shipped for a release and what it ships, or "" when only a link makes it, or
-// nothing does.
+// UnrecordedWait gives why a stop waits for another when no link makes the wait: place for a
+// milestone and what stands before it on its road and for a checkpoint and a milestone before it, shipped for a
+// release and what it ships, or "" when only a link makes it, or nothing does.
 func UnrecordedWait(x *index.Index, p *preset.Preset, from, to string) (string, error) {
 	r, _, _, err := readRoad(x, p)
 	if err != nil {

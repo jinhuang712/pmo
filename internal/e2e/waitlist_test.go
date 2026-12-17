@@ -61,7 +61,8 @@ func TestPageListsWhatAStopWaitsFor(t *testing.T) {
 	}
 }
 
-// A milestone stands in the list after the stops before it on its road, and before those after it.
+// A milestone stands in the list after the stops before it on its road, and before those after it, none of which can
+// start before it is reached.
 func TestPageListsWaitsAcrossAMilestone(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
@@ -76,7 +77,7 @@ link publish waits-for prepare
 link later waits-for gate
 `, "batch")
 	p.pmoOK("dashboard")
-	if got := waitRows(dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "id=later")); got != "prepare:Can start gate review:Can start publish" {
+	if got := waitRows(dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "id=later")); got != "prepare:Can start gate review publish" {
 		t.Errorf("the second milestone waits for %q", got)
 	}
 }

@@ -26,13 +26,14 @@ link rel ships publish
 	return p
 }
 
-// A milestone waits for every checkpoint before it on its road, back to the start, and holds back nothing after it;
-// a release waits for what it ships. Moving a checkpoint on the road, or into another module, moves the wait.
+// A milestone is a gate: it waits for every stop before it on its road, back to the start, and every stop after it
+// waits for it, while one of another road does not. A release waits for what it ships. Moving a checkpoint on the
+// road, or into another module, moves the wait.
 func TestAMilestoneWaitsByItsPlace(t *testing.T) {
 	t.Parallel()
 	p := placeProject(t)
 	want := "Prepare  open_waits=0  road_depth=1\nReview  open_waits=0  road_depth=1\nGate  open_waits=2  road_depth=2\n" +
-		"Publish  open_waits=1  road_depth=2\nLater  open_waits=3  road_depth=3\nRel  open_waits=2  road_depth=3\n"
+		"Publish  open_waits=3  road_depth=3\nLater  open_waits=4  road_depth=4\nRel  open_waits=2  road_depth=4\n"
 	if got := roadFacts(t, p, "open_waits,road_depth"); got != want {
 		t.Errorf("the waits by place:\n%swant\n%s", got, want)
 	}
@@ -44,12 +45,12 @@ func TestAMilestoneWaitsByItsPlace(t *testing.T) {
 		t.Errorf("a release does not wait for what it ships:\n%s", tree)
 	}
 	p.pmoOK("move", "review", "--after", "gate")
-	if got := roadFacts(t, p, "open_waits"); !strings.Contains(got, "Gate  open_waits=1\n") || !strings.Contains(got, "Later  open_waits=3\n") {
-		t.Errorf("Review after Gate leaves Gate and stays before Later:\n%s", got)
+	if got := roadFacts(t, p, "open_waits"); !strings.Contains(got, "Gate  open_waits=1\nReview  open_waits=2\n") || !strings.Contains(got, "Later  open_waits=4\n") {
+		t.Errorf("Review after Gate leaves Gate, waits for it and stays before Later:\n%s", got)
 	}
 	p.pmoOK("move", "review", "--in", "blue")
-	if got := roadFacts(t, p, "open_waits"); !strings.Contains(got, "Later  open_waits=2\n") || !strings.Contains(got, "Rel  open_waits=2\n") {
-		t.Errorf("Review in another module leaves Later and stays in the release:\n%s", got)
+	if got := roadFacts(t, p, "open_waits"); !strings.Contains(got, "Later  open_waits=3\nReview  open_waits=0\n") || !strings.Contains(got, "Rel  open_waits=2\n") {
+		t.Errorf("Review in another module leaves Later, waits for no milestone and stays in the release:\n%s", got)
 	}
 	p.pmoOK("link", "gate", "waits-for", "review")
 	if got := roadFacts(t, p, "open_waits"); !strings.Contains(got, "Gate  open_waits=2\n") {
@@ -57,7 +58,15 @@ func TestAMilestoneWaitsByItsPlace(t *testing.T) {
 	}
 	p.pmoOK("set", "review", "status=verified", "proof=a run")
 	if got := p.pmoOK("list", "--kind", "checkpoint", "--open", "--open-waits", "0", "--titles"); got != "prepare  Prepare\n" {
-		t.Errorf("a milestone holds back nothing after it, and Publish still waits for Prepare:\n%s", got)
+		t.Errorf("Publish stands after a milestone that is not reached:\n%s", got)
+	}
+	p.pmoOK("set", "prepare", "status=verified", "proof=a run")
+	if got := p.pmoOK("list", "--kind", "checkpoint", "--open", "--open-waits", "0", "--titles"); got != "" {
+		t.Errorf("every checkpoint before the milestone is reached, and the milestone itself is not:\n%s", got)
+	}
+	p.pmoOK("set", "gate", "status=archived")
+	if got := p.pmoOK("list", "--kind", "checkpoint", "--open", "--open-waits", "0", "--titles"); got != "publish  Publish\n" {
+		t.Errorf("a milestone that was put away holds back nothing:\n%s", got)
 	}
 }
 
@@ -91,13 +100,14 @@ func TestAReducedTreeDrawsOnlyTheWaitsNoOtherPathGives(t *testing.T) {
 	}{
 		{
 			[]string{"--from", "later", "--follow", "waits-for"},
-			"💭 Later\n  ⬜ Prepare  (by place)\n  ⬜ Review  (by place)\n  ⬜ Publish  (by place)\n    ⬜ Prepare  (drawn above)\n",
-			"💭 Later\n  ⬜ Review  (by place)\n  ⬜ Publish  (by place)\n    ⬜ Prepare\n",
+			"💭 Later\n  ⬜ Prepare  (by place)\n  ⬜ Review  (by place)\n  💭 Gate  (by place)\n    ⬜ Prepare  (by place)  (drawn above)\n    ⬜ Review  (by place)  (drawn above)\n" +
+				"  ⬜ Publish  (by place)\n    ⬜ Prepare  (drawn above)\n    💭 Gate  (by place)  (drawn above)\n",
+			"💭 Later\n  ⬜ Publish  (by place)\n    💭 Gate  (by place)\n      ⬜ Prepare  (by place)\n      ⬜ Review  (by place)\n",
 		},
 		{
 			[]string{"--from", "prepare", "--follow", "awaited-by"},
-			"⬜ Prepare\n  ⬜ Publish\n    💭 Later  (by place)\n    💭 Rel  (shipped)\n  💭 Gate  (by place)\n  💭 Later  (by place)  (drawn above)\n",
-			"⬜ Prepare\n  ⬜ Publish\n    💭 Later  (by place)\n    💭 Rel  (shipped)\n  💭 Gate  (by place)\n",
+			"⬜ Prepare\n  ⬜ Publish\n    💭 Later  (by place)\n    💭 Rel  (shipped)\n  💭 Gate  (by place)\n    ⬜ Publish  (by place)  (drawn above)\n    💭 Later  (by place)  (drawn above)\n  💭 Later  (by place)  (drawn above)\n",
+			"⬜ Prepare\n  💭 Gate  (by place)\n    ⬜ Publish  (by place)\n      💭 Later  (by place)\n      💭 Rel  (shipped)\n",
 		},
 	} {
 		tree := append([]string{"--no-ids", "tree", "--titles"}, c.args...)
@@ -126,12 +136,17 @@ func TestUnlinkingAWaitThatNoLinkMakesSaysItStands(t *testing.T) {
 		{
 			[]string{"unlink", "later", "waits-for", "prepare"},
 			"later waits-for prepare\n",
-			"pmo: note: later still waits for prepare by its place on the road, and no link makes that wait: moving the milestone or the checkpoint changes it\n",
+			"pmo: note: later still waits for prepare by its place on the road, and no link makes that wait: moving either of the two changes it\n",
 		},
 		{
 			[]string{"unlink", "rel", "waits-for", "review"},
 			"rel waits-for review\n",
 			"pmo: note: rel still waits for review, which it ships, and no link makes that wait: pmo unlink rel ships review changes it\n",
+		},
+		{
+			[]string{"unlink", "publish", "waits-for", "gate"},
+			"publish waits-for gate\n",
+			"pmo: note: publish still waits for gate by its place on the road, and no link makes that wait: moving either of the two changes it\n",
 		},
 		{[]string{"unlink", "publish", "waits-for", "prepare"}, "publish waits-for prepare\n", ""},
 	} {

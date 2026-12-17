@@ -21,8 +21,8 @@ type Gap struct {
 	Gap   string `json:"gap"`
 	ID    string `json:"id"`
 	Title string `json:"title"`
-	// Why says, of a wait that no link records, why the item waits: "place" for a checkpoint before a milestone on its
-	// road.
+	// Why says, of a wait that no link records, why the item waits: "place" when the place of the two on their road
+	// makes it.
 	Why string `json:"why,omitempty"`
 }
 
@@ -109,7 +109,7 @@ type Condition struct {
 
 // conditions keeps the direct check, the summary and the delivery walk on the
 // same rules. It needs no history. In particular, a resolved blocker stops
-// nothing, and a checkpoint's position alone adds no wait to another checkpoint.
+// nothing, and the order of two checkpoints adds no wait unless a milestone stands between them.
 func (r *road) conditions(id string) []Condition {
 	row := r.byID[id]
 	out := r.gateConditions(row)

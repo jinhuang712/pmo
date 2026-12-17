@@ -96,7 +96,7 @@ func bothEnds(x *index.Index, from, to string) (string, string, bool) {
 }
 
 // noteWaitKept records a wait that an unlink leaves standing, since no link makes it: a milestone waits by its place
-// for a checkpoint before it on its road, and a release for what it ships, whether or not a link records it too.
+// for the stops before it on its road, a checkpoint for the milestones before it, and a release for what it ships, whether or not a link records it too.
 func (s *session) noteWaitKept(x *index.Index, l Unlink) error {
 	from, to, ok := bothEnds(x, l.From, l.To)
 	if !ok {

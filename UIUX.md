@@ -275,9 +275,10 @@ Three options were drawn on 2026-12-08 with the goals of a real project: a list 
 
 - ![goals.png](<design/screens/goals.png>) (built)
 
-**Shaped by** (1):
+**Shaped by** (2):
 
 - The goals group their evals by type first
+- Goals and tasksets are reusable definitions, and the roadmap says whether they passed
 
 **Draws** (1):
 

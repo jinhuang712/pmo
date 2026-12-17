@@ -186,16 +186,6 @@
   font-weight: 600;
   border-color: var(--ink);
 }
-/* A measure is one line by its nature. One that was written as a paragraph keeps two lines here, and the item in full has the rest. */
-.goal-measure > span {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-.goal-value {
-  color: var(--ink-2);
-}
 .gate-now {
   display: inline-flex;
   align-items: center;

@@ -418,7 +418,7 @@
     add(root, [PMO.head([h("span", { text: tp("modules.count", MODULES.length, "{n} module", "{n} modules") })], "head-modules"),
       MODULES.map((m) => moduleRow(m, panel === "roadmap" ? standing(m) : holding(m, HELD[panel]), hashFor({ module: m.id, id: "", view: "" })))]);
   }
-  const MARKS = { checkpoint: (it) => ring(share(it), 1, SMALL, tk("phase", it.phase, it.phase)), milestone: (it) => gateMark(it), release: () => icon("tag"), eval: (it) => PMO.evalMark(it), objective: (it) => PMO.objectiveMark(it), taskset: () => PMO.taskSetMark() };
+  const MARKS = { checkpoint: (it) => ring(share(it), 1, SMALL, tk("phase", it.phase, it.phase)), milestone: (it) => gateMark(it), release: () => icon("tag"), eval: (it) => PMO.evalMark(it), objective: () => PMO.objectiveMark(), taskset: () => PMO.taskSetMark() };
   function markOf(it) { return MARKS[it.kind] ? MARKS[it.kind](it) : statusIcon(it.status); }
   // Where a checkpoint is named in a list, its square carries its number, so that the list, the line and the tree name one point the same way.
   function pointMark(it) { return isCheckpoint(it) ? cpSquare(it) : markOf(it); }

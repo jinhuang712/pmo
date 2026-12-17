@@ -17,8 +17,6 @@
   // A status is a square. The box is the same for every stage, and what is drawn in it says how far the item has come.
   const box = (more) => ["rect", Object.assign({ x: 2.75, y: 2.75, width: 10.5, height: 10.5, rx: 2.75 }, more)];
 
-  // A box that fills is how far an item has come, and what an eval came to.
-  const STAGES = [rect(1.5, 5, 5.5, 6, { rx: 1.5 }), rect(9, 5, 5.5, 6, { rx: 1.5, fill: "currentColor" })];
   // A goal is a target.
   const TARGET = [circle(RING), circle(2.6), circle(0.5, SOLID)];
   const ICONS = {
@@ -76,7 +74,7 @@
     list: [path("M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01")],
     sort: [path("M4.5 3v10M2.3 10.8L4.5 13l2.2-2.2M9 4h4.5M9 8h3.2M9 12h1.8")],
     // The fields that a list is grouped and sorted by. Each has a drawing of its own, since one value, such as P2, does not stand for its field.
-    "f-status": STAGES, "f-result": STAGES,
+    "f-status": [rect(1.5, 5, 5.5, 6, { rx: 1.5 }), rect(9, 5, 5.5, 6, { rx: 1.5, fill: "currentColor" })],
     "f-priority": [path("M4 14V2.6M4 3.2h8.4l-2.2 2.9 2.2 2.9H4")],
     "f-type": [path("M8 2l2.9 4.9H5.1z"), circle(2.4, { cx: 4.5, cy: 11.3 }), rect(9.3, 9, 4.6, 4.6)],
     "f-effort": [circle(1.7, { cy: 4 }), path("M5.2 6.2h5.6l2 7.3H3.2z")],

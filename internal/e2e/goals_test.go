@@ -78,16 +78,13 @@ func TestDashboardShowsTheGoalsAndTheTaskSets(t *testing.T) {
 	p.pmoOK("dashboard")
 	page := filepath.Join(p.dir, "pmo.html")
 	for hash, c := range map[string]struct{ wants, not []string }{
-		// the type of an eval is said once, over the evals that share it, and a miss stands beside its target
+		// a goal is a definition that many checkpoints share, so the panel says what it asks for and never whether it is met
 		"panel=goals": {
-			[]string{
-				`aria-label="Of 2 evals, 0 are met and 1 is missed."`, `<p class="contents-label">Types</p>`, `title="Group by objective"`, `title="Group by result"`,
-				`<span class="goal-value">98 ms</span>`, `<span class="goal-target">50 ms</span>`, `<span class="goal-value">17 lines</span>`,
-			},
-			[]string{"Public brief", ">A change is cheap<"},
+			[]string{`<p class="contents-label">Types</p>`, `title="Group by objective"`, `<span class="row-note">50 ms</span>`},
+			[]string{`class="meter"`, `data-sym="s-`, `class="ring"`, "98 ms", "17 lines", "missed", "Group by result", ">Public brief<", ">A change is cheap<"},
 		},
-		"panel=goals&group=objective": {[]string{`<p class="contents-label">Objectives</p>`, `data-id="cheap-change">A change is cheap</a>`, `data-sym="t-threshold"`}, nil},
-		"panel=goals&view=tasksets":   {[]string{`data-id="public-brief">Public brief</a>`, `data-sym="t-threshold"`}, []string{`title="Group by`}},
+		"panel=goals&group=objective": {[]string{`<p class="contents-label">Objectives</p>`, `data-id="cheap-change">A change is cheap</a>`, `data-sym="t-threshold"`}, []string{`data-sym="s-`, `data-sym="ring"`, "98 ms"}},
+		"panel=goals&view=tasksets":   {[]string{`data-id="public-brief">Public brief</a>`, `data-sym="t-threshold"`}, []string{`title="Group by`, `data-sym="s-`, "98 ms"}},
 		"id=fast":                     {[]string{"1 eval must pass", "1 eval watched"}, nil},
 		"id=speed":                    {[]string{`<dt class="fact-name">Target</dt><dd class="fact-value">50 ms</dd>`, "must pass for"}, nil},
 	} {
@@ -110,7 +107,7 @@ func TestDashboardShowsTheGoalsAndTheTaskSets(t *testing.T) {
 	}
 }
 
-// The evals stand in the groups that the address names, and in each the ones that need a look come first.
+// The evals stand in the groups that the address names, in the order of the plan. What an eval came to orders nothing here.
 func TestDashboardGroupsTheEvals(t *testing.T) {
 	t.Parallel()
 	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
@@ -123,9 +120,8 @@ add eval "People agree" --id people-agree --class verdict --target "the owner sa
 	page := filepath.Join(p.dir, "pmo.html")
 	for hash, want := range map[string]string{
 		"panel=goals":              "Verdict: | People agree | Threshold: | Speed | Fast start | Measure: | Diff size",
-		"panel=goals&group=result": "Missed: | Speed | Not measured: | People agree | Recorded: | Diff size | Met: | Fast start",
-		"panel=goals&group=none":   "Speed | People agree | Diff size | Fast start",
-		"panel=goals&group=effort": "Verdict: | People agree | Threshold: | Speed | Fast start | Measure: | Diff size",
+		"panel=goals&group=result": "Verdict: | People agree | Threshold: | Speed | Fast start | Measure: | Diff size",
+		"panel=goals&group=none":   "Speed | Diff size | Fast start | People agree",
 	} {
 		t.Run(hash, func(t *testing.T) {
 			t.Parallel()

@@ -136,7 +136,6 @@ var defaultPresetStrings = map[string]string{
 	"legend.f-effort":          "by effort",
 	"legend.f-objective":       "by objective",
 	"legend.f-priority":        "by priority",
-	"legend.f-result":          "by result",
 	"legend.f-status":          "by status",
 	"legend.f-tag":             "by tag",
 	"legend.f-tree":            "as a tree",

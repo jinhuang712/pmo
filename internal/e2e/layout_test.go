@@ -236,6 +236,7 @@ const deskChecks = `<script>
   said.push("lists are " + [...new Set(widths)].join(" and ") + " wide");
   const body = at("#mid .body").right;
   said.push("counts of modules end " + [...new Set(all(".module-row > .row-meta").map((e) => Math.round(body - e.getBoundingClientRect().right)))].join(" and ") + " from the edge");
+  for (const panel of ["issues", "features"]) { await go("panel=" + panel); said.push("the bar of the " + panel + ": " + all(".part").map((e) => e.title).join(", ")); }
   await go("panel=issues&view=board");
   const cols = all(".col"), shut = cols.at(-1), open = cols.find((c) => c.querySelector(".tile"));
   said.push("a shut column is " + (shut.offsetWidth < open.offsetWidth / 3 ? "narrow" : shut.offsetWidth + " beside " + open.offsetWidth));
@@ -243,6 +244,11 @@ const deskChecks = `<script>
     await go("id=" + id);
     said.push(id + ": " + all(".detail dt").map((dt) => dt.textContent + " = " + Array.from(dt.nextSibling.querySelectorAll(".tie-title")).map((e) => e.textContent).join(" / ")).filter((line) => /^(holds|relates)/.test(line)).join(" | "));
   }
+  await go("panel=issues&open=1");
+  said.push("hidden parts of the bar: " + all(".part").map((e) => e.style.getPropertyValue("--full")).join(" "));
+  said.push("capitals: " + all(".row-note").filter((e) => getComputedStyle(e, "::first-letter").textTransform === "uppercase").map((e) => e.textContent).join(" / "));
+  await go("panel=uiux&screenFilter=story:tour");
+  said.push("the screens of a story: " + all(".b2-card").map((e) => Array.from(e.querySelectorAll("span:not(:has(*))"), (x) => x.textContent).filter(Boolean).join(" ")).join(" / "));
   await go("panel=issues&group=status");
   said.push("put away: " + all(".contents .is-quiet > .toc-name").map((e) => e.textContent).join(" | "));
   out.id = "desk-result";
@@ -251,13 +257,8 @@ const deskChecks = `<script>
 })();
 </script>`
 
-// On a wide screen every list has one width, every opened item starts at one height and what is folded away takes no room. A
-// group whose rows are all of one kind is named for it, so that the word stands once, and an eval that is not met comes first.
-func TestAWideScreenKeepsOneGridAndNamesAKindOnce(t *testing.T) {
-	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
-	p := newProject(t)
-	p.pmoInOK(`
+// deskProject has an item of each kind that the page lists, some of them finished and one not planned.
+const deskProject = `
 add module "Sync" --id sync --path docs/sync
 add objective "Nobody loses a note" --id safe
 add eval "A note is saved" --id saved --in safe --target "always" --value "always" --result met --proof "Trial"
@@ -270,23 +271,43 @@ add story "A person finds a note" --id tour --status agreed
 add task "Try it" --id trial --status agreed
 add checkpoint "Notes can be found" --id now --status building
 add milestone "The first trial" --id gate
-add issue "Search is slow" --id slow --status agreed
+add issue "Search is slow" --id slow --status agreed --priority P1 --summary "a plain word gets one"
+add issue "Search is blind" --id blind --status verified --proof "Trial"
+add bug "Search is deaf" --id deaf --status verified --proof "Trial"
 add issue "Search is loud" --id loud --status not-planned
-add issue "Mixed" --id mixed --status agreed
+add issue "Mixed" --id mixed --status agreed --summary "--dry-run keeps its letters"
+add screen "The list" --id list --status agreed --summary "macOS keeps its letters"
+add screen "One note" --id note --status agreed
 add decision "Notes are files" --id why
 link tour covers find
+link tour covers list
+link tour covers note
 link mixed relates slow
 link mixed relates write
-`, "batch")
+`
+
+// On a wide screen every list has one width, every opened item starts at one height, what is folded away takes no room and
+// the bar over a list starts with what is open. A
+// group whose rows are all of one kind is named for it, so that the word stands once, and an eval that is not met comes first.
+func TestAWideScreenKeepsOneGridAndNamesAKindOnce(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	p := newProject(t)
+	p.pmoInOK(deskProject, "batch")
 	p.pmoOK("dashboard")
 	want := strings.Join([]string{
 		"titles start at 1 height",
 		"lists are 880 wide",
 		"counts of modules end 0 from the edge",
+		"the bar of the issues: 1 open at P1, 1 open at no priority, 2 at verified, 1 at not planned",
+		"the bar of the features: 1 at agreed, 1 at building, 1 at verified",
 		"a shut column is narrow",
 		"safe: holds2 evals = A key is fast / A note is saved",
 		"notes: holds2 features = Find / Write",
 		"mixed: relates2 = issue: Search is slow / feature: Write",
+		"hidden parts of the bar: 100% 100% 0% 0%",
+		"capitals: a plain word gets one",
+		"the screens of a story: 1 The list No files or visuals / 2 One note No files or visuals",
 		"put away: Not planned",
 	}, "\n")
 	if got := runChecks(t, p, deskChecks, "desk-result", "1920,1000"); got != want {

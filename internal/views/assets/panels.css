@@ -58,6 +58,9 @@
   scrollbar-width: thin;
   scrollbar-color: var(--rail) transparent;
 }
+.contents-part.is-cut {
+  mask-image: linear-gradient(transparent, #000 16px, #000 calc(100% - 12px), transparent);
+}
 /* On a low screen a long list of items gives way and the groups do not. Eight lines of it stay, since a checkpoint has as many boxes. */
 .contents-part:has(> :nth-child(9)) {
   flex-shrink: 1;

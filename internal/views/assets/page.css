@@ -126,6 +126,20 @@ pre code { background: none; padding: 0; }
   padding: 0 5px;
   pointer-events: none;
 }
+/* What empties the search is a quiet cross like every other symbol, and it takes the place of the key. */
+.search-box:not(:placeholder-shown) ~ .search-key {
+  display: none;
+}
+.search-box::-webkit-search-cancel-button {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-right: -20px;
+  cursor: pointer;
+  background:
+    linear-gradient(45deg, transparent 46%, var(--ink-3) 46% 54%, transparent 54%),
+    linear-gradient(-45deg, transparent 46%, var(--ink-3) 46% 54%, transparent 54%);
+}
 .theme-sun,
 .is-dark .theme-moon {
   display: none;
@@ -144,7 +158,7 @@ pre code { background: none; padding: 0; }
 .app[data-open] .detail, .app[data-shape="read"] .detail { display: block; }
 .app[data-shape="read"] .detail { border-left: 0; }
 
-/* ---- what opens a panel: a bar cut into parts, the largest first, and under it the name of each part ---- */
+/* ---- what opens a panel: a bar cut into parts, what is open first, and under it the number of each part ---- */
 /* What opens a panel stands level with the label of the contents beside it. */
 .meter { margin: 6px 0 30px; }
 .meter-bar { display: flex; gap: 3px; }

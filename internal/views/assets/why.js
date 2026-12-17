@@ -145,9 +145,6 @@
       railSection(t("uiux.design_base", "Design base"), base.map((file) =>
         h("div", { class: "b2-base" }, icon("docs"), h("code", { text: file })))));
   }
-  function richCover(it, number) {
-    return h("span", { class: "cover" }, coverVisual(it), number ? PMO.stepPin(number) : null);
-  }
   function screenCues(it, gaps, layerGroup) {
     return [
       layer(it) !== layerGroup ? layerName(layer(it)) : "",
@@ -164,10 +161,11 @@
         href: hashFor({ id: it.id }),
         "data-id": it.id,
       },
-      richCover(it, number),
+      cover(it),
       h(
         "span",
         { class: "screen-name" },
+        number ? PMO.stepPin(number) : null,
         statusIcon(it.status),
         h("span", { class: "row-title" }, ticks(it.title)),
       ),
@@ -245,7 +243,7 @@
         ? h(
             "div",
             { class: "b2-grid" },
-            steps.map(({ item, number }) => screenCard(item, gaps, { layerGroup: "", number })),
+            steps.map(({ item, number }) => screenCard(item, gaps, { layerGroup: "screen", number })),
           )
         : null,
     ];

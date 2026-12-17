@@ -199,24 +199,11 @@
   flex: 1 1 120px;
   min-width: 0;
 }
+/* A solid square with a number is a checkpoint, so the number of a step stands alone. */
 .b2-step-pin {
-  display: inline-grid;
-  place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 4px;
-  border-radius: 6px;
-  background: var(--ink);
-  color: var(--bg);
-  font-size: 12px;
-  font-weight: 600;
+  flex: none;
+  color: var(--ink-3);
   font-variant-numeric: tabular-nums;
-}
-.cover > .b2-step-pin {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 1;
 }
 .b2-story {
   display: flex;

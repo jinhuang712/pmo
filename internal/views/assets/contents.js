@@ -60,12 +60,14 @@
     lines.push(line);
     return line.button;
   }
+  // A list that is scrolled fades at its top as it does at its end.
+  function cutTop(e) { e.currentTarget.classList.toggle("is-cut", e.currentTarget.scrollTop > 0); }
   // Parts with no group before them are always shown.
   function groupsOf(places) {
     const groups = [];
     places.forEach((e) => {
       const { sub } = said.get(e);
-      if (!sub || !groups.length) { groups.push({ top: null, part: h("div", { class: "contents-part" }) }); }
+      if (!sub || !groups.length) { groups.push({ top: null, part: h("div", { class: "contents-part", onscroll: cutTop }) }); }
       const group = groups[groups.length - 1], button = addLine(group, e);
       if (sub) { group.part.appendChild(button); } else { group.top = button; }
     });

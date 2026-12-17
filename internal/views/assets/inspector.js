@@ -334,5 +334,5 @@
     if (["doc", "page", "section", "lead"].indexOf(it.kind) >= 0) { doc(root, it); } else { item(root, it); }
   }
 
-  Object.assign(PMO, { inspector, sectionNumber, closeExpanded });
+  Object.assign(PMO, { inspector, stateName, sectionNumber, closeExpanded });
 })();

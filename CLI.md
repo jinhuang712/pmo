@@ -541,6 +541,7 @@ Writes the pmo dashboard: one HTML file that shows the project to a person.
 - Contents on the left of a panel name its groups and go to them, each name whole, and a checkpoint by the square with its number that the roadmap draws. An opened item takes their place, and a board or a matrix has none.
 - Every panel stands on one grid: its contents, its list and its first line start at the same place, every name starts on a column, and the counts and the ages that end the rows end in one line. A list has one width, with contents beside it or without, and a board or a matrix takes the whole page. A matrix that is wider than the screen scrolls by itself.
 - An opened item says what it is and where it stands, then its short facts side by side, and then what it still owes: what blocks it, its open work with the soonest first, and the evals and tasksets to pass. Its text follows, then its note, and then its references, with the work that is done and the checks that have passed among them. A group whose rows are all of one kind is named for it, such as `Holds 13 features`, and only a mixed one says the kind on each row.
+- A summary stands as a sentence with a capital, except where it starts with code, a flag or a name that has letters of its own, such as `macOS` or the name of the project.
 - Symbols stand with no word beside them, and a legend at the bottom of the page says what each symbol on it means.
 - The docs stand by the folder they are in, and two docs with one title show their files.
 
@@ -572,7 +573,7 @@ The page draws these, and a picture in an `img` is held in the page like any oth
 
 **Features, tasks and issues.**
 
-- They open with a bar and its numbers: how many items there are of each priority, type and status. A press on a number filters by it, and the other numbers follow. The priority and the type count what is open.
+- They open with a bar and its numbers: how many items there are of each priority, type and status. A press on a number filters by it, and the other numbers follow. The priority and the type count what is open. The parts of the bar stand in the order of those numbers, so what is open comes first and what is finished after it, and a part that a filter or the eye leaves out turns pale.
 - A button for each field groups the items: priority, type, status, checkpoint, effort and tag, as far as the items of the panel differ in them. An item stands under the checkpoints that deliver it, else under those of the item it sits under, as the fact `owner` reads them, and an item that two checkpoints deliver stands under each. An item that only blocks a checkpoint stands under none, since blocking it schedules nothing, and its row says what it blocks. What is no work of its own, a group of features or a screen, for which the fact `schedulable` is `false`, stands only under the checkpoints that deliver it. pmo gives the page the checkpoints of each item, so the page and the CLI read them by one rule.
 - A short menu sorts them by priority, status, effort, last change or title.
 - A list and a board both follow, the matrix follows the filter only, and the address of the page keeps the choice. A column of the board that is empty or folded is as narrow as its symbol and its count.
@@ -585,7 +586,7 @@ The page draws these, and a picture in an `img` is held in the page like any oth
 
 - When user stories exist, Features also offers a `Stories` view, and UI/UX switches from a flat screen grid to a sticky borderless left rail (`Stories`, `Layers`, `Gaps`, `Design base`) beside a layered gallery that folds child sub-screens (`part`, `menu`, `state`).
 - Inspecting a screen shows a 3-column upstream/context/downstream navigation strip and role-grouped attachments (`Built`, `Prototype`, `Exploration`) with relative new-tab links for attached `.html` prototypes (keeping the dashboard single-file and offline-safe).
-- A story in the list names the screens it covers, in step order, and then the features, with the word of each kind once.
+- A story in the list names the screens it covers, in step order, and then the features, with the word of each kind once. Picked in the rail of UI/UX, it shows those screens with the number of each step before its name.
 - Inspecting a story shows its covered screens in step order. The references of a screen or a story leave out what stands over them already.
 
 **Modules.** A project with modules is read one level at a time: the project, which is what lies in no module, or one module.

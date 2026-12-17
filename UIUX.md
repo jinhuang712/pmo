@@ -139,7 +139,7 @@ On 2026-12-17 the same checks stood in boxes under every open checkpoint, and wa
 
 a tree, a board by stage and a matrix of type against effort
 
-Open work comes first in every group. The bar on top is cut by stage, the largest part first, and it took the place of a sentence that the owner found to be words again.
+Open work comes first in every group. The bar on top is cut by stage in the order of the numbers under it, so what is open comes first in it too, as the owner chose on 2026-12-17 over the largest part first. It took the place of a sentence that the owner found to be words again.
 
 **Proof**: owner reviewed pmo.html on 2026-12-10
 

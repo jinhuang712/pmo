@@ -50,11 +50,11 @@
   // grouped: the field that the group of the row says already. Where that is the type, its symbol gives way to an empty place, so that the titles still stand under the name of the group.
   function evalRow(e, grouped) {
     return h("a", { class: "row", href: hashFor({ id: e.id }), "data-id": e.id }, (grouped !== "type" && PMO.typeIcon(e.class)) || PMO.statusIcon(""),
-      PMO.titled(h("span", { class: "row-title" }, ticks(e.title)), e.target ? h("span", { class: "row-note" }, ticks(e.target)) : null));
+      PMO.titled(h("span", { class: "row-title" }, ticks(e.title)), e.target ? PMO.sentence("span", "row-note", e.target) : null));
   }
   function wants(e) { const up = byId[e.parent]; return up && up.kind === "objective" ? [up] : []; }
   function groupNote(it) {
-    if (it.kind !== "taskset" || !it.on || !it.on.length) { return it.summary ? h("span", { class: "row-note" }, ticks(it.summary)) : null; }
+    if (it.kind !== "taskset" || !it.on || !it.on.length) { return it.summary ? PMO.sentence("span", "row-note", it.summary) : null; }
     const onText = t("goal.standing_on", "on {kinds}", { kinds: it.on.map((k) => tk("kind", k, k)).join(t("list.sep", ", ")) });
     return h("span", { class: "row-note" }, onText, it.summary ? [" · ", ticks(it.summary)] : null);
   }

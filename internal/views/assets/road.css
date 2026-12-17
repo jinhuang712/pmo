@@ -115,6 +115,7 @@
 .col {
   flex: 1 0 170px;
   min-width: 0;
+  max-width: 560px;
 }
 .is-bare {
   flex: none;

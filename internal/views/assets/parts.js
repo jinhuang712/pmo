@@ -7,8 +7,12 @@
 
   // A summary may name a command between backquotes: show it as code, and everything else as text.
   function ticks(text) { return text.split("`").map((s, i) => (i % 2 ? h("code", { text: s }) : dated(s))); }
-  // Such a text as a sentence: it starts with a capital, unless it starts with code, which keeps its letters.
-  function sentence(tag, cls, text) { return h(tag, { class: cls + (text[0] === "`" ? " is-code" : "") }, ticks(text)); }
+  // Such a text as a sentence: it starts with a capital. Code, a flag, a name with a capital inside it and the name of the project keep their letters.
+  function keepsLetters(text) {
+    const word = text.split(/\s/)[0].replace(/['’]s$|[,;:.]+$/u, "");
+    return /^[^\p{L}\p{N}]/u.test(word) || (/^\p{Ll}/u.test(word) && (word === PMO.DATA.project || !/^[\p{Ll}'’-]+$/u.test(word)));
+  }
+  function sentence(tag, cls, text) { return h(tag, { class: cls + (keepsLetters(text) ? " is-as-is" : "") }, ticks(text)); }
   // What an item is, in a word: outside its own panel a symbol alone does not tell an issue from a feature. A feature at the top that holds others is a group.
   const KINDS = { story: "user story" };
   function kindName(it) {
@@ -66,7 +70,7 @@
     if (extra) { cls.push(extra); }
     return cls.join(" ");
   }
-  function note(text) { return text ? h("span", { class: "row-note" }, ticks(text)) : null; }
+  function note(text) { return text ? sentence("span", "row-note", text) : null; }
   // A summary stands under its title, whole, and what the item holds back under that. A title alone has the same block, since it may wrap too: the symbols stay level with its first line.
   function titled(title, said, ties) { return h("span", { class: "row-text" }, title, said, ties); }
   // opts: lead (a symbol in place of the status), said (what the groups of the list say already), note (quiet text under the title), ties (lines under that, for what the item holds back), meta (nodes at the end), cls, depth, and kind for a row that says what it is.
@@ -149,15 +153,14 @@
 
   /* ---- what opens a panel: a bar cut into parts, then the ways to look ---- */
   // said: the sentence that the bar stands for, for a reader who cannot see the bar.
-  // A part is as wide as the items it holds, and wears the colour of their stage or priority. The largest comes first.
-  // Under a bar of work stand the keys that filter it, and what the filter leaves out pales in the bar. Under any other bar stand the symbols of its parts, in the same order, so a thin part keeps its symbol.
-  // seg: items or n, cls, mark, title.
+  // A part is as wide as the items it holds, and wears the colour of their stage or priority. The parts stand in the order of the keys under them, so what is open comes first.
+  // The keys filter the work and the eye hides what is completed, and what they leave out pales in the bar.
+  // seg: items, cls, title.
   function meter(root, said, segs, keys) {
-    const size = (s) => (s.items ? s.items.length : s.n), shown = segs.filter(size).toSorted((a, b) => size(b) - size(a));
-    const full = (s) => (s.items ? ";--full:" + 100 * s.items.filter(PMO.keeps).length / size(s) + "%" : "");
+    const full = ({ items }) => 100 * items.filter((it) => PMO.keeps(it) && (!openOnly() || isOpen(it))).length / items.length;
     root.appendChild(h("div", { class: "meter" },
-      h("div", { class: "meter-bar", role: "img", "aria-label": said }, shown.map((s) => h("span", { class: "part " + s.cls, title: s.title, style: "flex-grow:" + size(s) + full(s) }))),
-      h("div", { class: "meter-key" }, keys || h("span", { class: "keys" }, shown.map((s) => h("span", { class: "key", title: s.title }, s.mark, h("b", { class: "key-num", text: s.n })))))));
+      h("div", { class: "meter-bar", role: "img", "aria-label": said }, segs.filter((s) => s.items.length).map((s) => h("span", { class: "part " + s.cls, title: s.title, style: "flex-grow:" + s.items.length + ";--full:" + full(s) + "%" }))),
+      h("div", { class: "meter-key" }, keys)));
   }
   // A panel with no bar opens with a sentence: the search does, since it has to say what it looked for.
   function lead(root, first, more) {

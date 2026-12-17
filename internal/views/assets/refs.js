@@ -232,11 +232,13 @@
     }
   }
 
+  // A checkpoint is known by its number, and any other item by the symbol of its kind.
+  function leadIcon(it) { return it.kind === "checkpoint" ? PMO.cpSquare(it) : kindIcon(it); }
   // Where an item sits, from the top down, each step a link.
   function trail(it) {
     const steps = [];
     for (let up = byId[it.parent]; up; up = byId[up.parent]) { steps.unshift(up); }
-    return h("span", { class: "trail" }, it.kind === "checkpoint" ? PMO.cpSquare(it) : kindIcon(it), PMO.kindName(it), steps.map((s) => [
+    return h("span", { class: "trail" }, leadIcon(it), PMO.kindName(it), steps.map((s) => [
       h("span", { class: "trail-in", text: t("trail.in", "in") }),
       h("a", { class: "trail-up", href: s.kind === "module" ? PMO.moduleHref(s.id) : hashFor({ id: s.id }), "data-peek": s.id }, ticks(s.title))]));
   }
@@ -245,7 +247,9 @@
   const card = h("div", { class: "peek", role: "tooltip", hidden: "" }), GAP = 8, EDGE = 12;
   function peekState(it) {
     if (it.kind === "eval") { const st = PMO.evalState(it); return [PMO.markOf(it), tk("eval", st, st)]; }
-    return it.status ? [PMO.markOf(it), tk("status", it.status, it.status)] : null;
+    // A milestone and a release say what the pane says of them, and a checkpoint shows its status, since its ring says how far its work is.
+    if (PMO.isGate(it)) { return [PMO.markOf(it), PMO.stateName(it)]; }
+    return it.status ? [PMO.statusIcon(it.status), tk("status", it.status, it.status.replace("-", " "))] : null;
   }
   function peekEvidenceCtx(it, a) {
     const from = a && a.dataset.peekFrom,
@@ -292,12 +296,12 @@
       h(
         "p",
         { class: "peek-kind" },
-        kindIcon(it),
+        leadIcon(it),
         PMO.kindName(it),
         h("span", { class: "peek-state" }, peekState(it)),
       ),
       h("p", { class: "peek-title" }, ticks(it.title)),
-      it.summary ? h("p", { class: "peek-say" }, ticks(it.summary)) : null,
+      it.summary ? PMO.sentence("p", "peek-say", it.summary) : null,
       peekEvidence(ctx),
     ]);
   }

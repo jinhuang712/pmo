@@ -10,7 +10,8 @@
 .d-title { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -.016em; margin: 8px 0; text-wrap: balance; }
 .d-title:not(:has(+ .d-lead)) { margin-bottom: 22px; }
 .d-lead { font-size: 15px; line-height: 23px; color: var(--ink-2); margin-bottom: 22px; }
-:is(.d-lead, .why-brief):not(.is-code)::first-letter { text-transform: uppercase; }
+/* A summary reads as a sentence wherever it stands. */
+:is(.d-lead, .why-brief, .row-note, .peek-say):not(.is-as-is)::first-letter { text-transform: uppercase; }
 :is(.d-title, .ch) code { font-size: .88em; }
 .date, .is-short { white-space: nowrap; }
 .d-head { font-size: 13px; line-height: 20px; font-weight: 400; color: var(--ink-3); margin: 28px 0 4px; }
@@ -222,15 +223,6 @@
 }
 .story-step > .icon {
   margin-top: 2px;
-}
-/* A solid square with a number is a checkpoint, so the number of a step stands alone. */
-.story-step > .b2-step-pin {
-  min-width: 0;
-  height: 20px;
-  padding: 0;
-  background: none;
-  color: var(--ink-3);
-  font-weight: 400;
 }
 .nav-strip {
   display: grid;

@@ -2,7 +2,6 @@ package e2e
 
 import (
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 )
@@ -86,7 +85,7 @@ func TestDashboardShowsTheGoalsAndTheTaskSets(t *testing.T) {
 		},
 		"panel=goals&group=objective": {[]string{`<p class="contents-label">Objectives</p>`, `data-id="cheap-change">A change is cheap</a>`, `data-sym="t-threshold"`}, []string{`data-sym="s-`, `data-sym="ring"`, "98 ms"}},
 		"panel=goals&view=tasksets":   {[]string{`data-id="public-brief">Public brief</a>`, `data-sym="t-threshold"`}, []string{`title="Group by`, `data-sym="s-`, "98 ms"}},
-		"id=fast":                     {[]string{`class="row on-trunk is-check"`, `<span class="gate-cue">watched</span>`}, []string{"eval must pass", "eval watched"}},
+		"id=fast":                     {[]string{"1 eval must pass", "1 eval watched"}, nil},
 		"id=speed":                    {[]string{`<dt class="fact-name">Target</dt><dd class="fact-value">50 ms</dd>`, "must pass for"}, nil},
 	} {
 		t.Run(hash, func(t *testing.T) {
@@ -105,51 +104,6 @@ func TestDashboardShowsTheGoalsAndTheTaskSets(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-// The same checks stand under many checkpoints, so each is a quiet row with its name and has no box: after the work that
-// is open, what has not passed first, and before the work that is done.
-func TestARoadNamesEveryCheckInAQuietRow(t *testing.T) {
-	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
-	p := newProject(t)
-	p.pmoOK("upgrade")
-	p.pmoInOK(`
-add eval "Answers fast" --id fast-enough --class threshold --target "50 ms"
-add eval "Reads well" --id reads-well --class verdict
-add eval "Stays small" --id stays-small --class measure
-add taskset "Read the docs" --id read-docs --on checkpoint
-add checkpoint "First" --id first --status building
-add feature "Done work" --id done-work --status verified --proof TestOne
-add feature "Open work" --id open-work --status agreed
-add checkpoint "Second" --id second --status agreed
-link first delivers done-work
-link first delivers open-work
-link first must-pass fast-enough
-link first must-pass reads-well
-link first watches stays-small
-link second must-pass fast-enough
-set fast-enough value="40 ms" result=met proof=bench
-`, "batch")
-	p.pmoOK("dashboard")
-	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "panel=roadmap")
-	_, road, _ := strings.Cut(dom, `<div class="road">`)
-	road, _, _ = strings.Cut(road, `class="road road-behind"`)
-	var got []string
-	for _, m := range regexp.MustCompile(`class="(row[^"]*)"[^>]* data-id="([^"]+)"`).FindAllStringSubmatch(road, -1) {
-		name := m[2]
-		if strings.Contains(m[1], "is-check") {
-			name += "*"
-		}
-		got = append(got, name)
-	}
-	want := "first open-work reads-well* read-docs* fast-enough* stays-small* done-work second read-docs* fast-enough*"
-	if s := strings.Join(got, " "); s != want {
-		t.Errorf("the rows of the road are %q, want %q", s, want)
-	}
-	if strings.Contains(road, `class="block"`) {
-		t.Error("the checks of a checkpoint must have no box")
 	}
 }
 

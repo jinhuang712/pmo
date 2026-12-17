@@ -96,9 +96,9 @@ As built:
 
 - Every open checkpoint shows its work without a press, and a reached one is one quiet line until it is opened.
 - A checkpoint is the solid square of [A checkpoint is a solid square with its number, and a milestone is a small square in brackets](DESIGNS.md#road-symbols) with its number, on a trunk that is one solid line.
-- What a checkpoint delivers hangs on the trunk, a row each: features first, then issues and bugs, then tasks, the open ones before the done. An issue, a bug and a task say what they are in a word, as [Away from its own panel, an item says in a word what it is](DESIGNS.md#kind-in-words) asks, which is what tells a problem from a feature now.
-- What stops the work or stands still keeps its block with an edge, as [An item that stands still has a block of its own](DESIGNS.md#side-states-apart) asks: what blocks the checkpoint, what is halted or on hold, and what is put away.
-- The checks of a checkpoint hang on the trunk too, a row each, after the open work and before the finished work: what has not passed, then what has, then the evals that are only watched. Each is as quiet as finished work.
+- What a checkpoint delivers stands in a box for each kind, under the boxes of its checks: features, user stories, issues with the bugs among them, and tasks. The head of a box names the kind, so no row says it. The open ones come first, the highest priority on top, and of the finished ones the latest. The titles of all these boxes stand under one another.
+- What stops the work or stands still keeps its block with an edge, as [An item that stands still has a block of its own](DESIGNS.md#side-states-apart) asks: what blocks the checkpoint, the evals and the tasksets, what is halted or on hold, and what is put away.
+
 - The head of a checkpoint says how many of its items are verified, before the marks of its phase.
 
 ![A long road as built: a module of a trial store](design/road-tree/2-built-long-road.jpg)
@@ -107,9 +107,9 @@ The owner then asked whether what blocks a checkpoint and what is on hold should
 
 ![Three options for a faint colour on what stops or holds a checkpoint: C was picked](design/road-tree/3-three-colours.jpg)
 
-The checks stood in boxes over the work until 2026-12-17, and the same names filled the road under every open checkpoint. Three ways to show fewer of them were drawn: names only for what has not passed, one table for all checkpoints, and squares with no names. The owner took none: there is no need to hide a check, only to make it stand out less. So each kept its name, lost its box and went behind the open work.
+On 2026-12-17 the same checks stood in boxes under every open checkpoint, and ways to make them stand out less were tried: names only for what has not passed, one table for all checkpoints, squares with no names, and then grey rows with no box among the work. The owner found the last one no better than before: without its box a check ran into the finished work, and its kind stood on every row. The owner had the boxes of the checks put back as they were, and asked for boxes of their own for features and issues too, in order.
 
-![The checks of a checkpoint as quiet rows, as built](design/road-tree/4-quiet-checks.jpg)
+![The checks and the work of a checkpoint, each kind in a box](design/road-tree/4-boxes-by-kind.jpg)
 
 **Proof**: owner reviewed pmo.html on 2026-12-10
 

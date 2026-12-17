@@ -192,12 +192,23 @@
     );
   }
 
-  // An eval says its value under its title.
+  // An eval says its value under its title. "standing" is a cue and no summary, so it stands with the other quiet facts at the end of the row.
   function gateNote(ed) {
     if (ed.item.kind === "taskset") {
       return "";
     }
-    return showEvidence(ed) ? acceptedText(ed.accepted) : ed.item.value;
+    if (showEvidence(ed)) {
+      return acceptedText(ed.accepted);
+    }
+    return ed.item.value;
+  }
+  function gateCue(ed) {
+    if (showEvidence(ed)) {
+      return nowBadge(ed.item, ed.accepted);
+    }
+    return ed.item.kind === "taskset" && ed.standing && !ed.result
+      ? h("span", { class: "gate-cue", text: t("goal.standing_cue", "standing") })
+      : null;
   }
   function gateLead(ed) {
     const res = savedResult(ed);
@@ -206,36 +217,52 @@
     }
     return evalMark(ed.item);
   }
-  /* ---- the checks of a checkpoint: a quiet row for each ---- */
-  // A taskset that stands for every checkpoint and has not passed, and an eval that is only watched, say so in a word at the end of the row.
-  function checkCue(ed, watched) {
-    const word = (text) => h("span", { class: "gate-cue", text });
-    if (watched) { return word(t("goal.watched_cue", "watched")); }
-    return ed.standing && !ed.result ? word(t("goal.standing_cue", "standing")) : null;
-  }
-  // What an eval says now stands under what the checkpoint was accepted with.
-  function checkRow(cp, ed, watched) {
-    const peeks = !watched && ed.item.kind === "eval";
-    return PMO.row(ed.item, {
-      kind: true,
-      cls: "on-trunk is-check",
-      lead: gateLead(ed),
-      note: gateNote(ed),
-      ties: showEvidence(ed) ? nowBadge(ed.item, ed.accepted) : null,
-      meta: checkCue(ed, watched),
-      peek: peeks ? ed.item.id : "",
-      peekFrom: peeks ? cp.id : "",
-      peekRel: peeks ? "must-pass" : "",
-    });
-  }
-  // Every check keeps its name on the road. Those that must pass stand first, what has not passed before what has, and those that are only watched follow.
-  function checkRows(cp) {
-    const must = outEdges(cp, "must-pass");
+  /* ---- what a checkpoint says of the goals and required tasksets ---- */
+  function goalBlocks(cp) {
+    const must = outEdges(cp, "must-pass"), watches = outEdges(cp, "watches");
+    const evalEdges = worstEdgesFirst(must.filter((ed) => ed.item.kind !== "taskset"));
+    const tsEdges = must.filter((ed) => ed.item.kind === "taskset");
     if (!isClosed(cp.status)) {
-      standingTasksets(cp).forEach((ts) => { if (!must.some((ed) => ed.item.id === ts.id)) { must.push({ item: ts, result: "", standing: true }); } });
+      standingTasksets(cp).forEach((ts) => { if (!tsEdges.some((ed) => ed.item.id === ts.id)) { tsEdges.push({ item: ts, result: "", standing: true }); } });
     }
-    return worstEdgesFirst(must).map((ed) => checkRow(cp, ed))
-      .concat(worstEdgesFirst(outEdges(cp, "watches")).map((ed) => checkRow(cp, ed, true)));
+    const edgeRow = (ed) =>
+      PMO.row(ed.item, { lead: gateLead(ed), note: gateNote(ed), meta: gateCue(ed) });
+    const evalEdgeRow = (ed) =>
+      PMO.row(ed.item, {
+        lead: gateLead(ed),
+        note: gateNote(ed),
+        meta: gateCue(ed),
+        peek: ed.item.id,
+        peekFrom: cp.id,
+        peekRel: "must-pass",
+      });
+    const look = (one, many) => ({ cls: "head-block", box: "block", one, many });
+    return [
+      PMO.block(
+        cp.id + ":must-pass",
+        icon("goals"),
+        evalEdges.map(evalEdgeRow),
+        look(
+          t("block.eval_must_pass", "eval must pass"),
+          t("block.evals_must_pass", "evals must pass"),
+        ),
+      ),
+      PMO.block(
+        cp.id + ":tasksets",
+        icon("taskset"),
+        worstEdgesFirst(tsEdges).map(edgeRow),
+        look(
+          t("block.taskset_must_pass", "taskset must pass"),
+          t("block.tasksets_must_pass", "tasksets must pass"),
+        ),
+      ),
+      PMO.block(
+        cp.id + ":watches",
+        icon("goals"),
+        worstEdgesFirst(watches).map(edgeRow),
+        look(t("block.eval_watched", "eval watched"), t("block.evals_watched", "evals watched")),
+      ),
+    ];
   }
 
   Object.assign(PMO, {
@@ -244,7 +271,7 @@
     tasksetGateMark,
     standingTasksets,
     objectiveMark,
-    checkRows,
+    goalBlocks,
     evalState: stateOf,
     taskSetMark,
     formatObs,

@@ -189,7 +189,7 @@ link ship-1 must-pass miss-gate result=missed
 	page := filepath.Join(p.dir, "pmo.html")
 
 	roadDOM := dumpDOM(t, page, "panel=roadmap")
-	for _, want := range []string{`class="row on-trunk is-check"`, `data-id="stand-gate"`, `data-id="met-gate"`, `data-id="miss-gate"`, `standing`} {
+	for _, want := range []string{`tasksets must pass`, `data-id="stand-gate"`, `data-id="met-gate"`, `data-id="miss-gate"`, `standing`} {
 		if !strings.Contains(roadDOM, want) {
 			t.Errorf("roadmap DOM lacks %q:\n%s", want, roadDOM)
 		}

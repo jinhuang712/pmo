@@ -560,7 +560,7 @@ The page draws these, and a picture in an `img` is held in the page like any oth
 - A pale green ground lies under what can start now or is under way with nothing in its way. Two bars behind a stop say that it is on hold, halted or blocked, and a green frame marks the opened one. Stops that wait for each other in a loop have a dashed box, and a sentence under the drawing says so.
 - When more than five stops or chains could stand side by side, the single stops among them stand close together on one ground, and the road leads into that ground and out of it once.
 - A drawing wider than its room scrolls, a stop that its edge would cut is hidden whole, and a cue at that end counts the stops out of sight.
-- Under it stands a tree on one trunk: every open checkpoint shows its work, a row each, and a reached one is folded until it is opened.
+- Under it stands a tree on one trunk: every open checkpoint shows its work, and a reached one is folded until it is opened. The work stands in a box for each kind: features, user stories, issues with the bugs among them, tasks, and then any other kind. In a box the open items come first, the highest priority on top, and then the finished ones, the latest on top.
 - A checkpoint counts its work as `pmo summary` and `pmo tree` do: an item that is never done, such as a decision, is a reference and no work, and an eval is done when its result passes. Every item that it delivers still stands on its trunk, as `pmo list --from <checkpoint> --follow delivers --depth 1` names it.
 - What blocks a checkpoint and what is halted stand in a block whose name is red. A blocker stands there while it holds the checkpoint back as the CLI reads it: an eval whose result does not pass does, and a decision or a design rule never does. The references of an item mark `blocked by` as a halt by the same rule.
 
@@ -568,7 +568,7 @@ The page draws these, and a picture in an `img` is held in the page like any oth
 
 - The goals have two views: the evals, and each taskset with the evals that run on it. The evals stand in groups by type, such as verdict or benchmark, so a type is named once over the evals that share it. A button for each field groups them by type or by objective, and a second press takes the groups away. Where no group says the type, its symbol stands before the title. Evals that all have one type stand under their objectives at first.
 - An eval and a taskset are definitions that many checkpoints share, so this panel says what each asks for and never whether it passed. The roadmap says that, at each checkpoint that asked.
-- An open checkpoint names the evals and explicit or standing tasksets that must pass (with per-link pass marks) and those it only watches, a quiet row for each after its open work and before its finished work, what has not passed first, with the word `watched` at the end of those it only watches; a closed checkpoint keeps its explicit gates without adding later standing tasksets, and each item shows its standing `Applies to` kinds and per-link gate marks in references.
+- An open checkpoint names the evals and explicit or standing tasksets that must pass (with per-link pass marks) and those it only watches; a closed checkpoint keeps its explicit gates without adding later standing tasksets, and each item shows its standing `Applies to` kinds and per-link gate marks in references.
 
 **Features, tasks and issues.**
 

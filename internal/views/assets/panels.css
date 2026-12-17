@@ -57,10 +57,10 @@
   scrollbar-width: thin;
   scrollbar-color: var(--rail) transparent;
 }
-/* On a low screen a long list of items gives way and the groups do not. A few lines of it stay. */
-.contents-part:has(> :nth-child(4)) {
+/* On a low screen a long list of items gives way and the groups do not. Eight lines of it stay, since a checkpoint has as many boxes. */
+.contents-part:has(> :nth-child(9)) {
   flex-shrink: 1;
-  min-height: 96px;
+  min-height: 236px;
 }
 /* A part starts under the name of its group, and at the edge when it has no group. */
 .contents-label + .contents-part .toc-item {
@@ -187,27 +187,21 @@
 }
 .gate-now {
   display: inline-flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 5px;
   color: var(--ink-2);
+}
+.tie-evidence > .gate-now {
+  align-items: flex-start;
 }
 .gate-now > svg {
   flex: none;
 }
 .gate-now-text {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.is-check .gate-now {
-  color: var(--ink-3);
-  font-size: 13px;
-  line-height: 19px;
-}
-.is-check .gate-now-text {
+  max-width: min(34ch, 38vw);
   overflow: hidden;
-  white-space: nowrap;
   text-overflow: ellipsis;
 }
-.is-check .gate-now > svg {
-  margin-top: 1.5px;
+.tie-evidence .gate-now-text {
+  max-width: none;
 }

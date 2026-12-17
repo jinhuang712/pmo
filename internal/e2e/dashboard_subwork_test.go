@@ -102,8 +102,8 @@ link dec blocks c2
 	if !strings.HasPrefix(blockers, "<span>1 blocker</span>") || !strings.Contains(blockers, `data-id="sz"`) || strings.Contains(blockers, `data-id="dec"`) {
 		t.Errorf("the blockers of the checkpoint are not the unmet eval alone:\n%s", blockers)
 	}
-	// the decision is no work, yet it stands on the trunk of the checkpoint, as delivers one step names it
-	if !regexp.MustCompile(`<a class="row on-trunk"[^>]*data-id="dec"`).MatchString(body) {
+	// the decision is no work, yet it stands in a box under the checkpoint, as delivers one step names it
+	if !regexp.MustCompile(`<span>1 decision</span></h2><a class="row"[^>]*data-id="dec"`).MatchString(body) {
 		t.Error("the road does not list the decision that the first stop delivers")
 	}
 	// the inspector marks blocked-by as a halt where a blocker holds: the unmet eval does, the decision alone does not

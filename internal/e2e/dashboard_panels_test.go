@@ -48,7 +48,8 @@ func TestDashboardOfALargePlanShowsOneThingAtATime(t *testing.T) {
 	for i, c := range []struct{ hash, want, not string }{
 		// every open checkpoint shows its work without a press, and a reached one is folded until something of it is opened
 		{"", `data-id="far-task"`, `data-id="old-task"`},
-		{"", `<span class="kind">feature: </span>Keep the context`, ""},
+		// the box says what its rows are, so no row repeats the word
+		{"", `<span>2 features</span>`, `<span class="kind">feature: </span>Keep the context`},
 		// the square with the number says checkpoint, so no row of this panel repeats the word
 		{"", `>Second step</a>`, `<span class="kind">checkpoint: </span>`},
 		// the drawing on top has the number of a checkpoint and not its name

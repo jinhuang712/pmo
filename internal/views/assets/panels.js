@@ -185,9 +185,8 @@
     if (!rows.length) {
       return null;
     }
-    const name = PMO.kindName({ kind: k }), plural = name.replace(/y$/, "ie") + "s",
-      manyName = tk("kind_many", k, plural);
-    const capMany = tk("kind_cap_many", k, plural[0].toUpperCase() + plural.slice(1));
+    const name = PMO.kindName({ kind: k }), manyName = PMO.kindMany(k);
+    const capMany = tk("kind_cap_many", k, manyName[0].toUpperCase() + manyName.slice(1));
     return [
       place(head(rows.length + " " + (rows.length === 1 ? name : manyName)), {
         name: capMany,

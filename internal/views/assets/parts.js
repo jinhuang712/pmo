@@ -16,6 +16,7 @@
     if (top && (kids[it.id] || []).some((k) => k.kind === "feature")) { return t("kind.feature-group", "feature group"); }
     return tk("kind", it.kind, KINDS[it.kind] || it.kind);
   }
+  function kindMany(kind) { return tk("kind_many", kind, kindName({ kind }).replace(/y$/, "ie") + "s"); }
   function kindWord(it) { return h("span", { class: "kind", text: kindName(it) + t("colon", ": ") }); }
   // An item of another level says whose it is: the page shows one level at a time, so a row from elsewhere would pass for one of its own.
   function moduleWord(it) {
@@ -127,14 +128,14 @@
   // The contents name a block with an edge as a part of what it stands in, and one that stands alone as a group of its own.
   function partPlace(box, count, name) { return place(box, { name: count + " " + name, sub: true }); }
   function groupPlace(line, count, name, mark) { return place(line, { mark: mark && mark.cloneNode(true), name: name[0].toUpperCase() + name.slice(1), count, done: true }); }
-  // opts: one and many (the name of the rows), cls (for the line), shut for a block that shows its line only until its arrow opens it, and box for a block with an edge.
+  // opts: one and many (the name of the rows), cls (for the line), shut for a block that shows its line only until its arrow opens it, and box for a block with an edge: its classes, "block" and with it "is-work" where the rows keep the places of their labels.
   function block(key, mark, rows, opts) {
     opts = opts || {};
     if (!rows.length) { return null; }
     const name = rows.length === 1 ? opts.one : opts.many || opts.one;
     const line = head([mark, h("span", { text: rows.length + " " + name }), opts.shut ? arrow(key, true) : null], opts.cls);
     const all = [line, opts.shut && isFolded(key, true) ? null : rows];
-    if (opts.box) { return partPlace(h("div", { class: "block" }, all), rows.length, name); }
+    if (opts.box) { return partPlace(h("div", { class: opts.box }, all), rows.length, name); }
     if (!opts.cls) { groupPlace(line, rows.length, name, mark); }
     return all;
   }
@@ -178,5 +179,5 @@
   // A person reads this page and never runs pmo, so an empty panel names no command.
   function empty(text) { return h("div", { class: "empty" }, h("p", { text: text })); }
 
-  Object.assign(PMO, { folded, titled, kindName, kindWord, moduleWord, ticks, sentence, classOf, ISSUE_CLASSES, typeIcon, typeMark, labels, rowClass, when, statusIcon, stepPin, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, choice, bar, steady, head, empty });
+  Object.assign(PMO, { folded, titled, kindName, kindMany, kindWord, moduleWord, ticks, sentence, classOf, ISSUE_CLASSES, typeIcon, typeMark, labels, rowClass, when, statusIcon, stepPin, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, choice, bar, steady, head, empty });
 })();

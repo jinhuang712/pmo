@@ -128,11 +128,12 @@ On desktop, a milestone summary wraps beneath its title. Its prerequisite count 
 - ✅ The pmo dashboard
 - ✅ See parallel checkpoints in the Project view
 
-**Relates** (3):
+**Relates** (4):
 
 - ✅ Polish the desktop roadmap and details where they obscure the plan
 - 💭 Keep long names, results and their controls legible on desktop
 - ✅ Show one failed check wherever the roadmap requires it
+- 💭 The checkpoint phase looks like a conflicting progress bar
 
 **Covered by** (1):
 

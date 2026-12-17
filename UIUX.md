@@ -98,13 +98,16 @@ The component studies retained the same layout. The owner asked to reconsider th
 
 The markings and links illustrate one recorded case. A is the recommendation for this case. The owner has not selected a layout. No live behavior or earlier acceptance changes.
 
+The comparison at 60b7a66 uses one 1440 × 960 browser viewport, the existing navigation and the full project titles. The current roadmap includes the entire history. The three studies focus on open stops for 0.2.0. The first short-label sketch missed a second use of the explanation check. All three new renderings show both affected milestones. See *Show one failed check wherever the roadmap requires it*. The diagram draws explicit dependencies only. Selecting the release review also shows the wait due to its place on the road.
+
 **Proof**: owner reviewed pmo.html on 2026-12-10
 
-**Files** (4):
+**Files** (5):
 
 - ![current-dark.png](<design/desktop-review/current-dark.png>) (exploration)
 - ![version.png](<design/desktop-review/version.png>) (exploration)
 - [roadmap.html](<design/roadmap-home/roadmap.html>) (exploration)
+- ![same-project.png](<design/roadmap-home/same-project.png>) (exploration)
 - ![roadmap.jpg](<design/screens/roadmap.jpg>)
 
 **Shaped by** (2):
@@ -117,10 +120,11 @@ The markings and links illustrate one recorded case. A is the recommendation for
 - ✅ The pmo dashboard
 - ✅ See parallel checkpoints in the Project view
 
-**Relates** (2):
+**Relates** (3):
 
 - ✅ Polish the desktop roadmap and details where they obscure the plan
 - 💭 Keep long names, results and their controls legible on desktop
+- ✅ Show one failed check wherever the roadmap requires it
 
 **Covered by** (1):
 

@@ -140,6 +140,9 @@ The owner asked on 2026-12-17 for the pane itself to be polished, with the list 
 
 - The pane says each thing once. What the map of an item, or a strip over its text, says already is no fact and no reference.
 - What an open item still owes comes before its text: what blocks it, its open work with the soonest first, and the checks that have not passed. What is done comes after the text, whole and quieter.
+- What it waits for is a row of that list like any other, in the order of the road. A strip over the text stood out for no reason, and a graph of the waits drew the road a second time.
+- Room parts the groups of the pane, and no line does.
+- Nothing in the pane is folded away. A group that seems to need folding repeats what a row or another item says, so it goes.
 - A short fact takes one column, with its name over it, so that all of them stand on a row or two. One that takes lines has its name beside it.
 - A note that an agent keeps stands after the text, since it is the next agent who needs it.
 
@@ -157,7 +160,7 @@ The owner said on 2026-12-08 that away from their own place issues, features, fe
 - In a list or a tree the word comes first, such as "issue: A heavy arrowhead". What belongs to an item stands under it as a tree.
 - In a sentence the word has no colon, and it is left out where the sentence says it already.
 - In its own panel, or in a block that is named for its kind, an item needs no word.
-- A list that holds only checkpoints needs no word, on the roadmap and away from it: the square with the number is theirs alone, as [A checkpoint is a solid square with its number, and a milestone is a small square in brackets](#road-symbols) has it.
+- A list that holds only checkpoints and milestones needs no word, on the roadmap and away from it: the square with the number and the brackets are theirs alone, as [A checkpoint is a solid square with its number, and a milestone is a small square in brackets](#road-symbols) has it.
 
 This is the exception to [A symbol or a place says what it can, and words are kept for names](#form-before-words).
 

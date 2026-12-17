@@ -66,7 +66,7 @@
     const rp = it.replaced, done = (!isOpen(it) && it.status) || Boolean(rp);
     const gateLink = r.name === "must-pass" || r.name === "must-pass-for";
     return {
-      class: "tie" + (done ? " is-done" : "") + (r.soonest ? " has-prio" : ""),
+      class: "tie" + (done ? " is-done" : ""),
       href: hashFor({ id: it.id }),
       "data-peek": it.id,
       "data-peek-from": gateLink ? owner.id : null,
@@ -74,8 +74,9 @@
       title: rp ? replacedTitle(rp) : null,
     };
   }
-  // The square with the number says checkpoint, so a list of nothing else leaves the word out, and so does one that is named for its kind.
-  function refWord(it, r) { return r.named || r.items.every((x) => x.kind === "checkpoint") ? null : PMO.kindWord(it); }
+  // The square with the number says checkpoint and the brackets say milestone, so a list of nothing else leaves the word out, and so does one that is named for its kind.
+  const POINTS = new Set(["checkpoint", "milestone"]), WORK = new Set(["delivers", "ships"]);
+  function refWord(it, r) { return r.named || r.items.every((x) => POINTS.has(x.kind)) ? null : PMO.kindWord(it); }
   function refRow(it, r, owner) {
     const e = r.edges && r.edges.get(it.id),
       quote = r.quote && r.quote(it);
@@ -84,7 +85,7 @@
     return h(
       "a",
       refRowAttrs(it, r, owner),
-      r.soonest ? h("span", { class: "slot" }, PMO.prioIcon(it)) : null,
+      r.soonest ? h("span", { class: "slot" }, WORK.has(r.name) ? PMO.prioIcon(it) : null) : null,
       tieLead(it, leadRes, r.name, hideLive),
       h(
         "span",
@@ -94,23 +95,44 @@
         ticks(it.title),
         edgeBadges(e),
       ),
+      r.road ? roadEnd(it) : rowWord(it, r, owner),
       refEvidence(it, r, e),
       quote ? h("span", { class: "tie-quote", text: quote }) : null);
+  }
+  // A stop that is waited for ends as its row on the road does, with its phase, and before it what is worth a word on its start.
+  function roadEnd(it) {
+    const word = PMO.startWord(it);
+    return h("span", { class: "tie-end" }, word ? h("span", { text: word }) : null, it.phase ? PMO.phasePips(it.phase) : null);
+  }
+  function rowWord(it, r, owner) {
+    const word = r.words ? r.words.get(it) : owner.delivery && PMO.gapWord(owner, it);
+    return word ? h("span", { class: "tie-end", text: word }) : null;
   }
   function withStandingMustPass(it, items) {
     if (!isOpen(it) || !PMO.standingTasksets) { return items; }
     const seen = new Set(items.map((x) => x.id));
     return items.concat(PMO.standingTasksets(it).filter((ts) => !seen.has(ts.id)));
   }
+  // What a relation holds and no link records: a taskset that stands for its kind, and the checkpoints before a milestone on its road.
+  function withUnsaid(it, name, items) {
+    if (name === "must-pass") { return withStandingMustPass(it, items); }
+    return name === "waits-for" && it.kind === "milestone" ? [...new Set(PMO.before(it).concat(items))].toSorted((a, b) => a.pos - b.pos) : items;
+  }
+  // The open stops on the way to a stop, through every wait, in the order of the road. In a loop there is no order, so they come as a walk back meets them.
+  function openWaits(it) {
+    if (!it.waits) { return []; }
+    const walk = (branches) => (branches || []).flatMap((b) => [b.id].concat(walk(b.children)));
+    const ids = it.waits.loop ? walk(it.waits.tree) : it.waits.nodes.toSorted((a, b) => a.col - b.col).map((n) => n.id);
+    return [...new Set(ids)].filter((id) => id !== it.id && byId[id]).map((id) => byId[id]);
+  }
   function relations(it) {
     const list = [], first = (r) => Number(r.name !== "blocked-by");
-    if (it.kind === "milestone") { list.push({ name: "needs", items: PMO.before(it) }); }
     P.linkTypes.forEach((l) => {
       if (l.inverse !== l.name) {
         list.push({ name: l.inverse, items: into(it, l.name), edges: edgeMap(inEdges(it, l.name)) });
       }
       const items = l.inverse === l.name ? out(it, l.name).concat(into(it, l.name)) : out(it, l.name);
-      list.push({ name: l.name, items: l.name === "must-pass" ? withStandingMustPass(it, items) : items, edges: edgeMap(outEdges(it, l.name)) });
+      list.push({ name: l.name, items: withUnsaid(it, l.name, items), edges: edgeMap(outEdges(it, l.name)) });
     });
     return list.concat([
       { name: "holds", items: (kids[it.id] || []).filter((k) => k.kind === it.kind || k.kind === "eval") },
@@ -131,13 +153,13 @@
       h(
         "dd",
         { class: "ties-items" },
+        r.loop ? h("p", { class: "tie-say", text: t("waits.loop", "Some of these wait for each other in a loop, so they stand in no order.") }) : null,
         (r.said ? r.items : openFirst(r.items)).map((x) => refRow(x, r, owner)),
       ),
     ];
   }
-  function related(it) {
-    return relations(it).map((r) => Object.assign(r, { items: r.items.filter((x) => !isAway(x)) })).filter((r) => r.items.length);
-  }
+  function present(r) { return Object.assign(r, { items: r.items.filter((x) => !isAway(x)) }); }
+  function related(it) { return relations(it).map(present).filter((r) => r.items.length); }
   // What an open item still owes is what stops it, its open work and the checks that have not passed. The rest of each relation is behind it.
   function passed(r, x) {
     const e = r.edges.get(x.id), res = PMO.savedResult(e);
@@ -146,33 +168,44 @@
   const OWED = {
     "blocked-by": (r) => (r.items.some((x) => x.holds) ? r.items : []),
     delivers: (r) => r.items.filter((x) => !x.done && !x.never),
-    "must-pass": (r) => r.items.filter((x) => !passed(r, x)),
+    ships: (r, it) => { const road = openWaits(it); return r.items.filter((x) => !x.done && !x.never && !road.includes(x)); },
+    "waits-for": (_r, it) => openWaits(it),
+    "must-pass": (r, it) => r.items.filter((x) => !passed(r, x) || PMO.gapOn(it, x)),
   };
-  function owed(it, r) { return isOpen(it) && r.name in OWED ? OWED[r.name](r) : []; }
+  function owed(it, r) { return isOpen(it) && r.name in OWED ? OWED[r.name](r, it) : []; }
   // A part of a relation, under a name of its own.
   function part(r, name, items, more) { return items.length ? [Object.assign({}, r, { said: name, items }, more)] : []; }
   function bySoonest(items) { return items.toSorted((a, b) => (a.priority || "P9").localeCompare(b.priority || "P9") || a.pos - b.pos); }
   function owedParts(it, r) {
     const items = owed(it, r);
-    if (r.name === "delivers") { return part(r, t("pane.left_to_do", "left to do"), bySoonest(items), { soonest: items.some((x) => x.priority) }); }
+    if (WORK.has(r.name)) { return part(r, t("pane.left_to_do", "left to do"), bySoonest(items)); }
+    if (r.name === "waits-for") { return part(r, tk("link", r.name), items, { road: true, loop: it.waits && it.waits.loop }); }
     if (r.name !== "must-pass") { return items.length ? [r] : []; }
     return part(r, t("pane.evals_to_pass", "evals to pass"), items.filter((x) => x.kind === "eval"), { named: true })
       .concat(part(r, t("pane.tasksets_to_pass", "tasksets to pass"), items.filter((x) => x.kind === "taskset"), { named: true }));
   }
+  // What is finished and has something against it needs an eye again, and nothing in the rows of open work says so.
+  function recheckPart(it) {
+    const found = PMO.recheck(it);
+    return part({ name: "recheck" }, t("pane.look_again", "to look at again"), found.map((f) => f.item), { words: new Map(found.map((f) => [f.item, f.word])) });
+  }
   // It comes before the text of the item, since it is what a reader opens the item for.
   function remaining(it) {
-    const list = related(it).flatMap((r) => owedParts(it, r));
-    return list.length ? h("dl", { class: "ties ties-owed" }, list.map((r) => group(r, it))) : null;
+    const all = relations(it), list = Object.keys(OWED).flatMap((name) => all.filter((r) => r.name === name)).map(present).flatMap((r) => owedParts(it, r)).concat(recheckPart(it));
+    // One block has one set of places, so a priority on one row leaves its room on every other.
+    const soonest = list.some((r) => WORK.has(r.name) && r.items.some((x) => x.priority));
+    return list.length ? h("dl", { class: "ties ties-owed" + (soonest ? " has-prio" : "") }, list.map((r) => group(Object.assign(r, { soonest }), it))) : null;
   }
-  const BEHIND = { delivers: () => t("pane.done", "done"), "must-pass": () => t("pane.passed", "passed") };
+  const BEHIND = { delivers: () => t("pane.done", "done"), "must-pass": () => t("pane.passed", "passed"), "waits-for": () => t("pane.reached", "reached") };
   function behind(it, r) {
-    const left = owed(it, r);
+    // What a release ships is its definition, so that list stays whole.
+    if (r.name === "ships" || !(r.name in OWED)) { return [r]; }
+    const again = new Set(PMO.recheck(it).map((f) => f.item)), left = owed(it, r).concat(r.items.filter((x) => again.has(x)));
     if (!left.length) { return [r]; }
     return part(r, r.name in BEHIND ? BEHIND[r.name]() : "", openFirst(r.items.filter((x) => !left.includes(x))));
   }
-  // waits: whether the strip over the text lists what the item waits for and what awaits it.
-  function refs(root, it, waits) {
-    const list = related(it).filter((r) => !waits || !["waits-for", "awaited-by"].includes(r.name)).flatMap((r) => behind(it, r));
+  function refs(root, it) {
+    const list = related(it).flatMap((r) => behind(it, r));
     if (list.length) {
       add(root, [
         h("h2", { class: "d-head", text: t("section.references", "References") }),

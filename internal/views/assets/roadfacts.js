@@ -2,7 +2,7 @@
 // describe the work and the checks on the current copy of the project.
 (function () {
   "use strict";
-  const { h, t, tp, tk, byId, ticks, hashFor, ring } = PMO;
+  const { t, tk, byId, ring } = PMO;
   const SIZE = 16;
 
   // Planned steps reflect module order too. The graph and the sequence
@@ -20,6 +20,14 @@
     return t("road.can_start", "Can start");
   }
 
+  // What is worth a word on a stop that is waited for: what keeps it from a start, or that it is free and nobody has begun.
+  // Work under way shows in its phase, and a stop that waits for another stands after it.
+  function startWord(it) {
+    const restriction = restrictionOf(it);
+    if (restriction) { return restriction.label; }
+    return it.phase !== "planning" || it.waits || PMO.isActiveCP(it) ? "" : startState(it);
+  }
+
   function ratio(fact, name, done, total) {
     if (total) { fact(name, [ring(done, total, SIZE), t("road.fraction", "{done} of {total}", { done, total })]); }
   }
@@ -27,77 +35,51 @@
     ratio(fact, name, items.filter((x) => x.done).length, items.length);
   }
 
-  // bare: a place that shows what the item is already.
-  function link(id, bare) {
-    const it = byId[id];
-    if (!it) { return t("delivery.missing", "Missing item"); }
-    return h("a", { class: "ref", href: hashFor({ id }), "data-peek": id }, PMO.moduleWord(it), bare ? null : PMO.kindWord(it), ticks(it.title));
-  }
-  const reasons = {
-    failed: t("delivery.failed", "Failed"),
-    pending: t("delivery.pending", "Pending"),
-    later: t("delivery.later", "Added after acceptance"),
-    blocked: t("delivery.blocked", "Blocked by"),
-    open: t("delivery.open", "Unfinished"),
-    proof: t("delivery.proof", "Missing proof"),
-    review: t("delivery.review", "Review evidence"),
-    unknown: t("delivery.unknown", "Cannot verify"),
+  // What the mark of a row cannot say of it: evidence to look at again, and what the history cannot settle.
+  const WORDS = {
+    review: () => t("delivery.review", "Review evidence"),
+    unknown: () => t("delivery.unknown", "Cannot verify"),
   };
-  const expanded = new Map();
-  function disclosure(it, group, summary, lines) {
-    const key = it.id + "/" + group;
-    const open = expanded.get(key) ?? !["open", "pending", "related"].includes(group);
-    const details = h("details", { class: "delivery-more", open: open ? "" : null }, summary, lines);
-    details.addEventListener("toggle", () => expanded.set(key, details.open));
-    return details;
+  // A finished item is where nobody looks for more, so there every reason has its word.
+  const FINISHED = Object.assign({}, WORDS, {
+    failed: () => t("delivery.failed", "Failed"),
+    proof: () => t("delivery.proof", "Missing proof"),
+    open: () => t("delivery.open", "Unfinished"),
+    pending: () => t("delivery.open", "Unfinished"),
+    blocked: () => t("road.blocked_now", "Blocked"),
+  });
+  // A check that came after the work was accepted asks nothing of it, so the page leaves it to the agent.
+  function gapsOf(it) { return ((it.delivery && it.delivery.gaps) || []).filter((g) => g.reason !== "later"); }
+  // What a release itself still has against one of its requirements.
+  function gapOn(it, x) { return gapsOf(it).find((g) => g.on === it.id && g.id === x.id); }
+  function gapWord(it, x) {
+    const gap = gapOn(it, x);
+    return gap && gap.reason in WORDS ? WORDS[gap.reason]() : "";
   }
-  // A point of the road shows its own mark, so a list of nothing else says no kind.
-  function pointLine(id) { return h("div", { class: "gap-name" }, PMO.pointMark(byId[id]), link(id, true)); }
-  function isPoint(id) { return !!byId[id] && ["checkpoint", "milestone"].includes(byId[id].kind); }
-  function gapLine(gap, release, grouped) {
-    const showOwner = gap.on !== release.id && gap.id;
-    return h("div", { class: "delivery-gap" },
-      showOwner ? [link(gap.on), " · "] : null,
-      grouped ? null : [h("span", { class: "gap-reason", text: reasons[gap.reason] }), " "], link(gap.id || gap.on));
+  // What is finished and still has something against it, each item once with its words. What an open item lacks stands in
+  // that item, which has a row of its own.
+  function recheck(it) {
+    const found = new Map();
+    gapsOf(it).forEach((g) => {
+      const item = byId[g.on === it.id ? g.id : g.on];
+      if (!byId[g.on] || PMO.isOpen(byId[g.on]) || !item) { return; }
+      found.set(item, (found.get(item) || new Set()).add(FINISHED[g.reason]()));
+    });
+    return Array.from(found, ([item, words]) => ({ item, word: Array.from(words).join(", ") }));
   }
-  function directGaps(it, gaps) {
-    const groups = new Map();
-    gaps.forEach((g) => {
-      if (!groups.has(g.reason)) { groups.set(g.reason, []); }
-      groups.get(g.reason).push(g);
-    });
-    return Array.from(groups, ([reason, group]) => {
-      if (group.length === 1) { return gapLine(group[0], it); }
-      const label = reason === "pending" ? t("delivery.pending_checks", "Pending checks") : reasons[reason];
-      const summary = h("summary", null, label, " ", h("span", { class: "ties-count", text: group.length }));
-      const ids = group.map((g) => g.id || g.on), ownPoints = group.every((g) => g.on === it.id || !g.id) && ids.every(isPoint);
-      return disclosure(it, reason, summary, ownPoints ? ids.map(pointLine) : group.map((g) => gapLine(g, it, true)));
-    });
-  }
-  // What a checkpoint still lacks stands under its name, which is said once.
-  function relatedGaps(gaps) {
-    const owners = new Map();
-    gaps.forEach((g) => {
-      if (!owners.has(g.on)) { owners.set(g.on, []); }
-      owners.get(g.on).push(g);
-    });
-    return Array.from(owners, ([id, group]) => h("div", { class: "gap-owner" },
-      h("div", { class: "gap-name" }, byId[id] ? PMO.pointMark(byId[id]) : null, h("strong", null, link(id, true)), h("span", { class: "ties-count", text: group.length })),
-      h("div", { class: "gap-list" }, directGaps(byId[id] || { id }, group))));
+  // Every requirement has a row below, so the facts say only what has none: that all is clear, or what the release itself lacks.
+  function assessment(it) {
+    if (it.delivery.ready) { return t("delivery.clear", "No outstanding conditions"); }
+    return gapsOf(it).filter((g) => g.on === it.id && !byId[g.id]).map((g) => FINISHED[g.reason]()).join(", ");
   }
   function releaseFacts(it, waits, fact) {
-    const { contents, checks, gaps = [], ready } = it.delivery;
+    const { contents, checks } = it.delivery;
     const ships = new Set(PMO.out(it, "ships"));
     ratio(fact, t("fact.contents", "Contents verified"), contents.done, contents.of);
     count(fact, t("fact.other_waits", "Other prerequisites"), waits.filter((x) => !ships.has(x)));
     ratio(fact, t("fact.checks", "Checks passed"), checks.done, checks.of);
-    const direct = gaps.filter((g) => g.on === it.id), further = gaps.filter((g) => g.on !== it.id);
-    const lines = directGaps(it, direct);
-    if (further.length) {
-      const label = tp("delivery.further", further.length, "{n} gap in related work", "{n} gaps in related work");
-      lines.push(disclosure(it, "related", h("summary", { text: label }), relatedGaps(further)));
-    }
-    fact(t("fact.assessment", "Current assessment"), ready ? t("delivery.clear", "No outstanding conditions") : h("div", { class: "delivery-gaps" }, lines), true);
+    const said = assessment(it);
+    if (said) { fact(t("fact.assessment", "Current assessment"), said); }
   }
   function roadFacts(it, fact) {
     const { all, done } = PMO.awaited(it);
@@ -113,5 +95,5 @@
       fact(t("fact.wave_phase", "Wave phase"), [PMO.phasePips(phase), tk("phase", phase, phase)]);
     }
   }
-  Object.assign(PMO, { roadFacts, restrictionOf, startState });
+  Object.assign(PMO, { roadFacts, restrictionOf, startState, startWord, gapOn, gapWord, recheck });
 })();

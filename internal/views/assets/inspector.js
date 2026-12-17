@@ -246,34 +246,22 @@
   function relationLabel(relation, name) {
     return name === undefined ? tk("link", relation) : name;
   }
-  function navLinks(edges, relation, name, gate) {
-    const inOrder = gate ? edges.toSorted((a, b) => Number(!PMO.isOpen(a.item)) - Number(!PMO.isOpen(b.item)) || a.item.pos - b.item.pos) : edges;
-    return inOrder.map((e) => {
-      const label = gate ? placeName(e.item) : relationLabel(relation, name);
+  function navLinks(edges, relation, name) {
+    return edges.map((e) => {
+      const label = relationLabel(relation, name);
       const badges = (PMO.edgeBadges(e) || []).filter(Boolean);
       const meta = label || badges.length
         ? h("span", { class: "nav-meta" }, label ? h("span", { class: "nav-relation", text: label }) : null, badges)
         : null;
-      return h("a", { class: "nav-link" + (gate && !PMO.isOpen(e.item) ? " is-done" : ""), href: hashFor({ id: e.item.id }), "data-peek": e.item.id, "data-relation": relation },
-        gate ? PMO.pointMark(e.item) : statusIcon(e.item.status),
-        h("span", { class: "nav-body" }, h("span", { class: "nav-name" }, gate ? null : PMO.moduleWord(e.item), ticks(e.item.title)), meta));
+      return h("a", { class: "nav-link", href: hashFor({ id: e.item.id }), "data-peek": e.item.id, "data-relation": relation },
+        statusIcon(e.item.status),
+        h("span", { class: "nav-body" }, h("span", { class: "nav-name" }, PMO.moduleWord(e.item), ticks(e.item.title)), meta));
     });
   }
   function navColumn(name, links) {
     return links.length
       ? h("section", { class: "nav-column" }, h("h2", { class: "b2-label", text: name }), links)
       : null;
-  }
-  // Where the work is, which is worth a word only in a project with more than one place.
-  function placeName(it) { return PMO.MODULES.length ? PMO.levelTitle(it.module) : ""; }
-  function gateNavigation(it) {
-    if (it.kind !== "checkpoint" && !PMO.isGate(it)) { return null; }
-    const upstream = navLinks(outEdges(it, "waits-for"), "waits-for", "", true);
-    const downstream = navLinks(inEdges(it, "waits-for"), "awaited-by", "", true);
-    if (!upstream.length && !downstream.length) { return null; }
-    return h("div", { class: "nav-strip gate-nav" },
-      navColumn(t("nav.waits_for", "Waits for"), upstream),
-      navColumn(t("nav.awaited_by", "Awaited by"), downstream));
   }
   function screenNavigation(it) {
     const parent = byId[it.parent], children = (kids[it.id] || []).filter((child) => child.kind === "screen");
@@ -314,8 +302,7 @@
     if (it.kind === "story") {
       PMO.add(root, storyStrip(it));
     }
-    const gates = gateNavigation(it);
-    PMO.add(root, [facts(it), gates, PMO.waitGraph(it), PMO.remaining(it)]);
+    PMO.add(root, [facts(it), PMO.remaining(it)]);
     if (it.body) {
       root.appendChild(h("div", { class: "prose" }, PMO.markdown(it)));
     }
@@ -323,7 +310,7 @@
     if (it.kind !== "screen") {
       files(root, it);
     }
-    PMO.refs(root, it, Boolean(gates));
+    PMO.refs(root, it);
   }
 
   // The place of a section in its own doc.

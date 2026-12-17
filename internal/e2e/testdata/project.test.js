@@ -5,6 +5,9 @@ const list = (selector, root = document) => Array.from(root.querySelectorAll(sel
 const ids = (selector, root) => list(selector, root).map((el) => el.dataset.id).join(" ");
 const textOf = (selector, root) => list(selector, root).map((el) => el.textContent).join(" | ");
 const checkpoint = (id) => '.cp-line[data-id="' + id + '"]';
+// The rows of the pane under one name, such as "waits for".
+const paneGroup = (name) => list("#side .ties-name").find((el) => el.firstChild.textContent === name)?.nextElementSibling;
+const peeks = (root) => list(".tie", root).map((el) => el.dataset.peek);
 const wave = (id) => find('.wave-title-btn[data-id="' + id + '"]').closest(".wave-sec");
 const rowFor = (id) => find(checkpoint(id)).closest(".cp-row");
 
@@ -93,9 +96,10 @@ async function checkSequence() {
   eq(find(".cp-mod-lead", rowFor("interface")).getAttribute("href"), "#module=desktop", "sequence module route clears view");
   await click(checkpoint("interface"));
   check(find(".app").hasAttribute("data-open"), "checkpoint opens the inspector");
-  eq(textOf(".gate-nav h2"), "Waits for | Awaited by", "dependency inspector columns");
-  eq(list('.gate-nav [data-relation="waits-for"]').length, 4, "inspector includes verified waits");
-  eq(find('.gate-nav [data-relation="awaited-by"]').hash, "#view=sequence&id=after", "inspector links downstream");
+  const open = paneGroup("waits for"), reached = paneGroup("reached");
+  eq(peeks(open).concat(peeks(reached)).length, 4, "inspector includes verified waits");
+  check(list(".tie", reached).every((a) => a.classList.contains("is-done")), "what is reached stands apart from what is open");
+  eq(find(".tie", paneGroup("awaited by")).hash, "#view=sequence&id=after", "inspector links downstream");
   eq(getComputedStyle(find(".cp-right", rowFor("interface"))).display, "none", "inspector hides ratios and phase in list");
   eq(getComputedStyle(find(".wait-chips", rowFor("interface"))).display, "none", "inspector hides chips in list");
   eq(getComputedStyle(find(".cp-mod-lead", rowFor("interface"))).display, "none", "inspector hides module leads in list");
@@ -122,7 +126,7 @@ async function checkSelection() {
   check(find(checkpoint("later")), "contents opens a folded wave and navigates to it");
   await click('.wave-title-btn[data-id="desktop-wave"]');
   check(find('.facts [data-sym="implementation"]'), "cross-module release phase fact");
-  check(find('.gate-nav [data-relation="waits-for"][data-peek="runtime-wave"]'), "nested release remains linked in inspector");
+  check(find('#side .tie[data-peek="runtime-wave"]'), "nested release remains linked in inspector");
 }
 async function checkFallback() {
   check(!find(".line") && !find(".wave-sec") && !find(".contents"), "fallback has lanes and no rail, waves or contents");
@@ -161,16 +165,8 @@ async function checkPlannedSteps() {
   eq(textOf(".cp-start", rowFor("test-export")), "Waiting", "real wait");
   eq(textOf(".cp-start", rowFor("translate")), "Blocked", "unplanned issue");
   await click('.wave-title-btn[data-id="april"]');
-  eq(ids(".wg-node.is-ready").split(" ").toSorted().join(" "), "export help-page", "actionable starts");
-  for (const cls of [".wg-node", ".wg-row"]) {
-    check(find(cls + '[data-id="choice"] .st-on-hold'), "held mark on " + cls);
-    check(find(cls + '[data-id="translate"] .wg-restriction'), "blocker on " + cls);
-  }
-  const height = find(".wg-lines").getBoundingClientRect().height;
-  for (const edge of list(".wg-line")) {
-    const box = edge.getBBox();
-    check(box.y > 0 && box.y + box.height < height, "line detour clipped by graph");
-  }
+  const waits = paneGroup("waits for"), ends = list(".tie", waits).map((a) => a.dataset.peek + ":" + find(".tie-end", a).textContent);
+  eq(ends.toSorted().join(" | "), "choice:on hold | export:Can start | help-page:Can start | test-export: | translate:Blocked", "actionable starts, holds and blockers");
 }
 async function checkProjectRoad(mode) {
   const output = document.body.appendChild(document.createElement("output"));

@@ -605,7 +605,7 @@ func TestDashboardOpensACheckpointAtItsPlaceOnTheRoad(t *testing.T) {
 }
 
 // What a list would repeat on every row stands once: the features outside every group have one line in the contents, a
-// wait names its module only where there are modules, and the gaps of a release stand under the checkpoint they belong to.
+// wait names its module only where there are modules, and what a checkpoint lacks is no row of the release that ships it.
 func TestDashboardSaysWhatRepeatsOnce(t *testing.T) {
 	t.Parallel()
 	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
@@ -640,16 +640,15 @@ link edition ships first
 		t.Errorf("an open feature outside every group stands at %d, after the first group at %d", open, group)
 	}
 
-	_, strip, _ := strings.Cut(dumpDOM(t, page, "id=second"), `class="nav-strip gate-nav"`)
-	strip, _, _ = strings.Cut(strip, `class="wait-graph`)
-	if !strings.Contains(strip, "First step") || strings.Contains(strip, filepath.Base(p.dir)) {
-		t.Errorf("the waits of a project with no modules name the project: %s", strip)
+	_, waits, _ := strings.Cut(dumpDOM(t, page, "id=second"), `class="ties-name">waits for`)
+	waits, _, _ = strings.Cut(waits, "</dd>")
+	if !strings.Contains(waits, "First step") || strings.Contains(waits, filepath.Base(p.dir)) || strings.Contains(waits, "checkpoint: ") {
+		t.Errorf("the waits of a project with no modules name the project, or say the kind of a stop: %s", waits)
 	}
 
-	_, gaps, _ := strings.Cut(dumpDOM(t, page, "id=edition"), "in related work")
-	gaps, _, _ = strings.Cut(gaps, "</dl>")
-	if strings.Count(gaps, "First step") != 1 || !strings.Contains(gaps, "One trouble") || !strings.Contains(gaps, "Two troubles") {
-		t.Errorf("the gaps of a release do not stand under their checkpoint: %s", gaps)
+	// what a checkpoint lacks is said where it is opened, and the release that waits for it names the checkpoint alone
+	if rows := paneGroups(t, p, "edition"); !strings.Contains(rows, "waits for: 1 First step Needs agreement\n") || strings.Contains(rows, "trouble") {
+		t.Errorf("the pane of a release lists what its checkpoints lack: %s", rows)
 	}
 }
 
@@ -790,14 +789,21 @@ setTimeout(() => {
   const ids = all("a[data-peek]").map((a) => a.dataset.peek), twice = ids.filter((id, i) => ids.indexOf(id) !== i);
   check(!twice.length, "named twice: " + twice.join(", "));
   const text = side.querySelector(".prose");
-  ["holds-it", "soon", "later", "reads-well", "opens"].forEach((id) => check(before(tie(id), text), id + " stands after the text"));
-  ["finished", "builds"].forEach((id) => check(before(text, tie(id)), id + " stands before the text"));
-  check(before(tie("holds-it"), tie("soon")) && before(tie("soon"), tie("later")), "what is left is not in order: what blocks it, then the soonest");
+  ["holds-it", "soon", "later", "not-yet", "reads-well", "opens"].forEach((id) => check(before(tie(id), text), id + " stands after the text"));
+  ["finished", "before-it", "after-it", "builds"].forEach((id) => check(before(text, tie(id)), id + " stands before the text"));
+  check(before(tie("holds-it"), tie("soon")) && before(tie("soon"), tie("later")) && before(tie("later"), tie("not-yet")), "what is left is not in order: what blocks it, the soonest, then what it waits for");
   check(before(text, side.querySelector(".note-fact")), "the note stands before the text");
   const names = all(".fact:not(.in-lines)").map((f) => f.querySelector(".fact-name").textContent).join(", ");
   check(names === "Status, Verified, Priority, Tags", "the facts are " + names);
   const column = left(all(".fact")[1]);
   all(".ties-items").forEach((dd) => check(Math.abs(left(dd) - column) <= 1, "a list starts " + (left(dd) - column) + " px from the second fact"));
+  const starts = new Set(all(".ties-owed .tie-title").map((el) => Math.round(left(el))));
+  check(starts.size === 1, "the names of what is left start at " + Array.from(starts).join(", "));
+  const ruled = all("*").filter((el) => {
+    const look = getComputedStyle(el);
+    return el.offsetWidth > side.offsetWidth / 2 && ["Top", "Bottom"].some((at) => parseFloat(look["border" + at + "Width"]) > 0);
+  });
+  check(!ruled.length, ruled.length + " lines run across the pane");
   const out = document.createElement("output");
   out.id = "pane-result";
   out.textContent = off.length ? off.join(" | ") : "passed";
@@ -805,7 +811,8 @@ setTimeout(() => {
 }, 50);
 </script>`
 
-// An opened checkpoint says each thing once. What is left of it comes before its text, and what is behind it after.
+// An opened checkpoint says each thing once. What is left of it comes before its text, what it waits for among it, and
+// what is behind it after. Room parts the groups, and no line does.
 func TestDashboardOpensACheckpointWithWhatIsLeftFirst(t *testing.T) {
 	t.Parallel()
 	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
@@ -814,7 +821,9 @@ func TestDashboardOpensACheckpointWithWhatIsLeftFirst(t *testing.T) {
 add checkpoint "Before it" --id before-it --status verified --proof run
 add checkpoint "The middle step" --id middle --priority P1 --tag work --note "read this first"
 add checkpoint "After it" --id after-it
+add checkpoint "Not there yet" --id not-yet
 link middle waits-for before-it
+link middle waits-for not-yet
 link after-it waits-for middle
 add bug "It stops all" --id holds-it
 link holds-it blocks middle

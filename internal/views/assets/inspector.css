@@ -29,21 +29,7 @@
 .fact.in-lines { grid-column: 1 / -1; display: grid; grid-template-columns: var(--name) minmax(0, 1fr); padding-right: 0; }
 .fact.is-pair { grid-column: span 2; }
 .note-fact { margin: 24px 0 0; color: var(--ink-2); }
-.road-facts .fact-name, .delivery-gaps { overflow-wrap: anywhere; }
-.delivery-gaps { min-width: 0; display: grid; gap: 5px; line-height: 1.5; }
-.gap-reason { color: var(--ink-2); font-weight: 550; }
-.delivery-more summary { cursor: pointer; color: var(--ink-2); }
-.delivery-more summary:hover { text-decoration: underline; text-underline-offset: 3px; }
-.delivery-more .delivery-gap { margin-block: 6px; }
-.gap-owner { margin-top: 12px; }
-.gap-name { display: flex; align-items: flex-start; gap: var(--gap); line-height: 20px; }
-.gap-name > :is(.icon, .ring) { flex: none; margin-top: 2px; }
-.gap-name .ref { text-decoration-color: transparent; }
-.gap-name .ref:hover { text-decoration-color: var(--ink); }
-.gap-name > strong { font-weight: 600; }
-.delivery-more > .gap-name { margin-block: 6px; }
-.delivery-more .delivery-gap .ref:not(:hover) { text-decoration-color: transparent; }
-.gap-list { padding: 4px 0 0 var(--col); }
+.road-facts .fact-name { overflow-wrap: anywhere; }
 .fact-name { color: var(--ink-3); }
 .fact-value { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--gap); }
 .ref { text-decoration: underline; text-decoration-color: var(--ink-3); text-decoration-thickness: 1px; text-underline-offset: 3px; }
@@ -58,14 +44,13 @@
   display: grid;
   grid-template-columns: var(--name) minmax(0, 1fr);
 }
-.ties-owed { margin-bottom: 26px; }
-.ties-name,
+.ties-owed { margin: 26px 0 10px; }
+/* Room parts the groups, and no line does. */
 .ties-items {
-  padding: 5px 0;
-  border-top: 1px solid var(--line);
+  padding-bottom: 16px;
 }
 .ties-name {
-  padding-top: 11px;
+  padding-top: 4px;
   white-space: nowrap;
   font-size: 13px;
   line-height: 20px;
@@ -83,11 +68,11 @@
 }
 .tie {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
+  grid-template-columns: 16px minmax(0, 1fr) auto;
   align-items: start;
   gap: 0 var(--gap);
   margin: 0 -8px;
-  padding: 6px 8px;
+  padding: 4px 8px;
   border-radius: 6px;
   font-size: 13px;
   line-height: 20px;
@@ -95,8 +80,22 @@
 .tie > :is(.icon, .ring, .slot) {
   margin-top: 2px;
 }
-.tie.has-prio {
-  grid-template-columns: 16px 16px minmax(0, 1fr);
+.has-prio .tie {
+  grid-template-columns: 16px 16px minmax(0, 1fr) auto;
+}
+/* What ends a stop that is waited for, and the sentence on a loop of them. */
+.tie-end {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  height: 20px;
+  color: var(--ink-3);
+}
+.tie-say {
+  padding: 4px 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 20px;
 }
 .tie:hover {
   background: var(--wash);
@@ -112,6 +111,9 @@
   color: var(--ink-3);
   font-size: 12px;
   line-height: 17px;
+}
+.has-prio .tie > :is(.tie-quote, .tie-evidence) {
+  grid-column: 3 / -1;
 }
 .tie-evidence {
   grid-column: 2 / -1;
@@ -208,7 +210,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
   margin-bottom: 8px;
-  border-top: 1px solid var(--line);
 }
 /* A column of the strip is two or three of those of the pane, so its names start where a fact does. */
 .nav-column {
@@ -229,10 +230,7 @@
 .nav-link:hover {
   background: var(--wash);
 }
-.nav-link.is-done {
-  color: var(--ink-3);
-}
-:is(.nav-column, .wait-graph) > .b2-label {
+.nav-column > .b2-label {
   color: var(--ink-3);
   font-weight: 400;
 }
@@ -274,8 +272,6 @@
 }
 .role-slot {
   min-width: 0;
-  padding-block-start: 8px;
-  border-top: 1px solid var(--line);
 }
 .files + .facts,
 .role-slots + .facts {
@@ -296,12 +292,6 @@
   }
   .fact.is-pair {
     grid-column: auto;
-  }
-  .gate-nav {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .gate-nav > .nav-column + .nav-column {
-    padding-top: 0;
   }
 }
 

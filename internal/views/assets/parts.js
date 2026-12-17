@@ -19,9 +19,11 @@
   function kindMany(kind) { return tk("kind_many", kind, kindName({ kind }).replace(/y$/, "ie") + "s"); }
   function kindWord(it) { return h("span", { class: "kind", text: kindName(it) + t("colon", ": ") }); }
   // An item of another level says whose it is: the page shows one level at a time, so a row from elsewhere would pass for one of its own.
-  function moduleWord(it) {
-    return PMO.MODULES.length && it.kind !== "module" && it.module !== state.module ? h("span", { class: "kind", text: PMO.levelTitle(it.module) + " · " }) : null;
+  // home: the module that the words around the item have named already. It is the level being read, and in an opened item its own.
+  function moduleWord(it, home = state.module) {
+    return PMO.MODULES.length && it.kind !== "module" && it.module !== home ? h("span", { class: "kind", text: PMO.levelTitle(it.module) + " · " }) : null;
   }
+  function homeOf(it) { return it.kind === "module" ? it.id : it.module; }
   // Each stage has its own drawing and its own colour, and each priority its own colour: red is the soonest.
   function statusIcon(status) { return status ? icon("s-" + status, { title: tk("status", status, status.replace("-", " ")), cls: "st-" + status }) : h("span", { class: "icon" }); }
   function stepPin(number) { return h("span", { class: "b2-step-pin", text: number }); }
@@ -179,5 +181,5 @@
   // A person reads this page and never runs pmo, so an empty panel names no command.
   function empty(text) { return h("div", { class: "empty" }, h("p", { text: text })); }
 
-  Object.assign(PMO, { folded, titled, kindName, kindMany, kindWord, moduleWord, ticks, sentence, classOf, ISSUE_CLASSES, typeIcon, typeMark, labels, rowClass, when, statusIcon, stepPin, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, choice, bar, steady, head, empty });
+  Object.assign(PMO, { folded, titled, kindName, kindMany, kindWord, moduleWord, homeOf, ticks, sentence, classOf, ISSUE_CLASSES, typeIcon, typeMark, labels, rowClass, when, statusIcon, stepPin, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, choice, bar, steady, head, empty });
 })();

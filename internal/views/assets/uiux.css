@@ -178,8 +178,7 @@
   color: var(--ink);
 }
 .b2-meta,
-.b2-children,
-.story-targets {
+.b2-children {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -230,14 +229,33 @@
 .b2-story a:hover {
   text-decoration: underline;
 }
+/* What a story covers: the word of the kind once, and the names in a run beside it. */
 .story-targets {
-  padding: 0 0 8px calc(2 * var(--col));
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px var(--gap);
+  padding: 0 0 10px calc(2 * var(--col));
+  font-size: 13px;
+  line-height: 20px;
+}
+.story-kind {
+  color: var(--ink-3);
+}
+.story-covers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  color: var(--ink-2);
+}
+.story-target:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .body:not(:has(.slot-prio > svg)) .story-targets {
   padding-left: var(--col);
 }
-.story-targets .kind,
-.story-strip .kind {
+:is(.story-targets, .story-strip) .kind {
   font-size: inherit;
 }
 .app[data-open] .b2-shell {
@@ -263,8 +281,8 @@
     grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
     align-items: start;
     gap: 16px 36px;
-    margin: 0;
-    padding: 0;
+    margin: 0 -10px;
+    padding: 0 10px;
     max-height: none;
   }
 }

@@ -7,6 +7,7 @@
 .d-id-copy, .is-copied .d-id-done { display: flex; }
 .is-copied .d-id-copy { display: none; }
 .d-title { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -.016em; margin: 8px 0; text-wrap: balance; }
+.d-title:not(:has(+ .d-lead)) { margin-bottom: 22px; }
 .d-lead { font-size: 15px; line-height: 23px; color: var(--ink-2); margin-bottom: 22px; }
 :is(.d-lead, .why-brief):not(.is-code)::first-letter { text-transform: uppercase; }
 :is(.d-title, .ch) code { font-size: .88em; }
@@ -36,6 +37,7 @@
 .ref:hover { text-decoration-color: var(--ink); }
 /* Where the item sits: its kind, and what it is in. */
 .trail { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.trail > .twig-node:first-child { margin-right: 2px; }
 .trail-in { color: var(--ink-3); }
 .trail-up { color: var(--ink); text-decoration: underline; text-decoration-color: var(--rail); text-underline-offset: 3px; }
 .trail-up:hover { text-decoration-color: var(--ink); }
@@ -64,7 +66,12 @@
 .ties-count {
   margin-left: 6px;
   font-variant-numeric: tabular-nums;
-  opacity: 0.7;
+}
+/* The reason that every item of the group shares. */
+.ties-why {
+  display: block;
+  font-size: 12px;
+  line-height: 18px;
 }
 .tie {
   display: grid;
@@ -118,6 +125,8 @@
 .tie-evidence {
   grid-column: 2 / -1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 4px;
   margin-top: 2px;
   color: var(--ink-3);
@@ -195,16 +204,32 @@
 
 .story-strip {
   display: flex;
-  align-items: stretch;
-  gap: 8px;
-  overflow-x: auto;
-  margin-bottom: 16px;
-  padding: 2px;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin-bottom: 22px;
+  font-size: 13px;
+  line-height: 20px;
 }
-.story-strip > a {
-  flex: none;
-  max-width: 240px;
-  padding: 5px 8px;
+.story-step {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.story-step:hover > span:last-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.story-step > .icon {
+  margin-top: 2px;
+}
+/* A solid square with a number is a checkpoint, so the number of a step stands alone. */
+.story-step > .b2-step-pin {
+  min-width: 0;
+  height: 20px;
+  padding: 0;
+  background: none;
+  color: var(--ink-3);
+  font-weight: 400;
 }
 .nav-strip {
   display: grid;
@@ -296,6 +321,16 @@
 }
 
 @media (max-width: 460px) {
+  /* A long ID goes under the place of its item, and breaks when it is longer than the screen. */
+  .d-top {
+    flex-wrap: wrap;
+  }
+  .d-id {
+    flex: 0 1 auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
   .nav-strip {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -137,6 +137,7 @@ var defaultChromeCatalog = []i18nEntry{
 	{"foot.written", "Written from project.pmo on {date}"},
 	{"gate.cleared", "cleared"},
 	{"gate.not_cleared", "not cleared yet"},
+	{"goal.accepted_again", "accepted on the result above"},
 	{"goal.accepted_obs", "accepted: {obs}"},
 	{"goal.evidence_unavailable", "acceptance evidence unavailable"},
 	{"goal.late_missed", "saved as missed, not required at acceptance"},

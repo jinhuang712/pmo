@@ -91,7 +91,8 @@
     return i % 2 === 0 ? dated(s) : piece(s, all.slice(0, i).join(""));
   }
   function inline(src) { return src.split(INLINE).map(part).filter(Boolean); }
-  function cells(line) { return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim()); }
+  // A bar with a backslash before it belongs to the text of its cell, also inside code.
+  function cells(line) { return line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|/).map((c) => c.trim().replaceAll("\\|", "|")); }
   function indentOf(line) { return /^\s*/.exec(line)[0].length; }
 
   // Each block reader takes the lines and where it starts, adds its node to frag, and returns where it stopped.

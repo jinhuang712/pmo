@@ -131,6 +131,12 @@
     // A round line of no length is still a dot, so an empty square gets no line at all.
     return named(frame(size, { title: title, cls: "ring" }, part ? [track, arc] : [track]), "ring");
   }
+  // A count that has no stage of its own. A whole one is the square of a finished item, since a full ring looks like one that is part done.
+  function portion(done, total, size, title) {
+    if (!total || done < total) { return ring(done, total, size, title); }
+    // Its title is a count, so the legend gets the word of the stage.
+    return named(icon("s-verified", { title: title, cls: "st-verified" }), "s-verified", PMO.tk("status", "verified", "verified"));
+  }
 
-  Object.assign(PMO, { svg: el, icon, ring });
+  Object.assign(PMO, { svg: el, icon, ring, portion });
 })();

@@ -100,7 +100,7 @@ Two people can choose the same ID for two different items on two branches. The m
 | `value` | what a check came to when it was last run | no |
 | `result` | whether that value passes, such as `met` | no |
 | `tag` | a free label. The key may repeat. A tag follows the rules of an ID | no |
-| `scope` | relative path prefix the item applies to. Follows the rules of `path`, and the key may repeat |
+| `scope` | relative path prefix the item applies to. It follows the rules of `path`, and the key may repeat | no |
 | `on` | kind name this `taskset` stands for by default, following the rules of an ID. The key may repeat | no |
 | `file` | the path of a picture or another file that hangs on the item. It follows the rules of `path`, and the key may repeat. The file itself stays in the repository and not in the store | no |
 | `parent` | the ID of the item it sits under | no |

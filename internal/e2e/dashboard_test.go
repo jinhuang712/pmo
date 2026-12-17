@@ -480,7 +480,8 @@ const b2DashboardChecks = `<script>
   await hash("panel=features&view=stories&module=app");
   check(one('.bar-view[aria-label="Stories"][aria-current]'), "stories toggle");
   check(one('.story-row [data-id="prefs"] .row-note').textContent === "Change a preference.", "story summary");
-  eq(all(".story-targets a").map((a) => a.dataset.peek).join(" "), "home saved settings welcome", "covered screens and feature");
+  eq(all(".story-targets a").map((a) => a.dataset.peek).join(" "), "home settings welcome saved", "covered screens in the order of the steps, then the feature");
+  eq(all(".story-kind").map((e) => e.textContent).join(" "), "screens features", "each kind is said once");
   await hash("panel=uiux&module=tools");
   check(!one('[data-filter="gap:orphan"]') && !one(".b2-story"), "orphan detection stays in its module");
   return "passed";

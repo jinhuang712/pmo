@@ -24,7 +24,7 @@
     const count = { done: road.filter((it) => PMO.isClosed(it.status)).length, total: road.length };
     const label = levelProgress(id, road, count);
     return h("a", { class: "toc toc-top", role: "menuitem", href: hashFor(Object.assign({}, FRESH, { module: id })), "aria-current": id === state.module ? "true" : null },
-      PMO.ring(count.done, road.length || 1, RING, label), h("span", { class: "toc-name", text: PMO.levelTitle(id) }),
+      PMO.portion(count.done, road.length, RING, label), h("span", { class: "toc-name", text: PMO.levelTitle(id) }),
       h("span", { class: "ties-count", text: road.length || "" }));
   }
   function levelProgress(id, road, count) {
@@ -67,6 +67,9 @@
     });
     if (document.activeElement !== search) { search.value = state.q; }
     if (scope) { scope.dataset.open = "false"; markScope(); }
+    // The open panel stays in sight where the bar is wider than the window. The name of the level has taken its room by now.
+    const nav = top.querySelector(".top-nav"), now = nav.querySelector("[aria-current]");
+    if (now) { nav.scrollLeft += now.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - now.offsetWidth) / 2; }
     theme.setAttribute("aria-label", isDark() ? t("theme.use_light", "Use the light theme") : t("theme.use_dark", "Use the dark theme"));
     theme.classList.toggle("is-dark", isDark());
     if (state.theme) { document.documentElement.dataset.theme = state.theme; } else { delete document.documentElement.dataset.theme; }

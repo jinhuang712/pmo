@@ -4,8 +4,8 @@
   "use strict";
   // Cross-module project scope adds project waves, dependency lanes/steps, and inline waits.
   const { DATA, h, add, state, hashFor, isClosed, isOpen, isAway, out, into, openFirst, P, MODULES, levelTitle, t, tp, tk, byId } = PMO;
-  const { row, parent, block, awayBlocks, icon, statusIcon, ring, empty, place } = PMO;
-  const SMALL = 16, MAX_WAIT_CHIPS = 2, LANE_RING = 15, FOLDED_RING = 14, SEQUENCE = "sequence";
+  const { row, parent, block, awayBlocks, icon, statusIcon, ring, portion, empty, place } = PMO;
+  const SMALL = 16, MAX_WAIT_CHIPS = 2, SEQUENCE = "sequence";
   const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
   const currentByModule = new Map();
   let cachedGates;
@@ -205,7 +205,7 @@
   }
   function branchName(module, items) {
     const done = items.filter((x) => isClosed(x.status)).length;
-    return h("a", { class: "branch-name", href: moduleHref(module) }, ring(done, items.length, SMALL, t("road.of_reached", "{done} of {total} reached", { done, total: items.length })), levelTitle(module), h("span", { class: "ties-count", text: fraction(done, items.length) }));
+    return h("a", { class: "branch-name", href: moduleHref(module) }, portion(done, items.length, SMALL, t("road.of_reached", "{done} of {total} reached", { done, total: items.length })), levelTitle(module), h("span", { class: "ties-count", text: fraction(done, items.length) }));
   }
   function branches(all, shut) {
     const parts = Array.from(new Set(all.map((x) => x.module))).map((m) => ({ m, items: all.filter((x) => x.module === m) }));
@@ -278,7 +278,7 @@
     const done = cps.filter((c) => isClosed(c.status)).length;
     return lane(h("div", { class: "lane-mod" },
       h("a", { class: "mod-drill-btn", href: moduleHref(m.id) },
-        ring(done, cps.length, LANE_RING), h("span", { class: "lane-mod-name" }, PMO.ticks(m.title)), icon("chevron", { cls: "mod-drill-arrow" })),
+        portion(done, cps.length, SMALL), h("span", { class: "lane-mod-name" }, PMO.ticks(m.title)), icon("chevron", { cls: "mod-drill-arrow" })),
       h("span", { class: "lane-mod-sub", text: fraction(done, cps.length) })), openFirst(cps), false);
   }
   // The plan keeps module order. A conflict in that order need not be a cycle of actual waits.
@@ -312,7 +312,7 @@
     return h("div", { class: "wave-folded-row" }, roadLevels(cps).map((m) => {
       const local = cps.filter((cp) => cp.module === m.id), done = local.filter((c) => isClosed(c.status)).length;
       return local.length ? h("a", { class: "branch-summary", href: moduleHref(m.id) },
-        ring(done, local.length, FOLDED_RING), PMO.ticks(m.title), h("span", { class: "ties-count", text: done + "/" + local.length })) : null;
+        portion(done, local.length, SMALL), PMO.ticks(m.title), h("span", { class: "ties-count", text: done + "/" + local.length })) : null;
     }));
   }
   function waveProgress(g, done, total, arrow) {
@@ -394,12 +394,12 @@
   const HELD = { features: ["feature", "story"], tasks: ["task"], issues: ["issue", "bug"], decisions: ["decision"], designs: ["design"], uiux: ["screen"], goals: ["objective", "eval", "taskset"], docs: ["doc", "page"] };
   function standing(m) {
     const road = roadOf(m.id), cps = road.filter(isCheckpoint), here = PMO.current(road), done = cps.filter((c) => isClosed(c.status)).length;
-    return { mark: ring(done, cps.length || 1, SMALL, t("road.checkpoints_reached", "{done} of {total} checkpoints reached", { done, total: cps.length })), count: cps.length ? fraction(done, cps.length) : "",
+    return { mark: portion(done, cps.length, SMALL, t("road.checkpoints_reached", "{done} of {total} checkpoints reached", { done, total: cps.length })), count: cps.length ? fraction(done, cps.length) : "",
       note: here && isOpen(here) ? [h("span", { class: "twig-node is-aim", text: here.number }), PMO.ticks(here.title)] : null };
   }
   function holding(m, kinds) {
     const all = DATA.items.filter((it) => it.module === m.id && kinds.indexOf(it.kind) >= 0 && !isAway(it)), done = all.filter((it) => isClosed(it.status)).length;
-    return { mark: all.some((it) => it.status) ? ring(done, all.length, SMALL, t("road.of_done", "{done} of {total} done", { done, total: all.length })) : h("span", { class: "icon" }), count: all.length || "" };
+    return { mark: all.some((it) => it.status) ? portion(done, all.length, SMALL, t("road.of_done", "{done} of {total} done", { done, total: all.length })) : h("span", { class: "icon" }), count: all.length || "" };
   }
   function moduleRow(m, s, href) {
     return h("a", { class: "row module-row", href }, s.mark, PMO.titled(h("span", { class: "row-title" }, PMO.ticks(m.title)),

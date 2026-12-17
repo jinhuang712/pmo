@@ -95,10 +95,12 @@
     const open = all.filter(isOpen), base = tp("features.verified", all.length, "{done} of {n} feature is verified.", "{done} of {n} features are verified.", { done: verified(all) });
     return open.length ? base + " " + tp("features.open", open.length, "{n} is open: {stages}.", "{n} are open: {stages}.", { stages: byStage(open) }) : base;
   }
+  // What a story covers stands under it, the screens in the order of its steps and then the features. The kind is said once for each.
   function storyRow(it) {
-    const covered = PMO.coverEdges(it).map((e) => e.item).filter((dst) => dst.kind === "screen" || dst.kind === "feature");
-    return h("div", { class: "story-row" }, row(it, { note: it.summary }), covered.length ? h("div", { class: "story-targets" }, covered.map((dst) =>
-      h("a", { class: "b2-chip", href: PMO.hashFor({ id: dst.id }), "data-peek": dst.id }, PMO.moduleWord(dst), PMO.kindWord(dst), PMO.ticks(dst.title)))) : null);
+    const covered = PMO.coverEdges(it).map((e) => e.item), kinds = ["screen", "feature"].map((kind) => ({ kind, items: covered.filter((dst) => dst.kind === kind) })).filter((k) => k.items.length);
+    const target = (dst) => h("a", { class: "story-target", href: PMO.hashFor({ id: dst.id }), "data-peek": dst.id }, PMO.moduleWord(dst), PMO.ticks(dst.title));
+    return h("div", { class: "story-row" }, row(it, { note: it.summary }), kinds.length ? h("dl", { class: "story-targets" }, kinds.map(({ kind, items }) =>
+      [h("dt", { class: "story-kind", text: PMO.kindMany(kind) }), h("dd", { class: "story-covers" }, items.map(target))])) : null);
   }
   function stories(root, items, views) {
     bar(root, views, true);

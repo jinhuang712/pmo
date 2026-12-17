@@ -108,6 +108,9 @@
   gap: 24px;
   align-items: flex-start;
   overflow-x: auto;
+  /* Room for the edge of the arrow on the last column, which reaches past it. */
+  margin-right: -4px;
+  padding-right: 4px;
 }
 .col {
   flex: 1 0 170px;
@@ -203,13 +206,21 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  white-space: nowrap;
+  flex: 0 1 auto;
+  max-width: 340px;
+}
+/* A long name of a module takes a second line in the bar. The project keeps its own on one. */
+.level > :not(.level-at, .level-menu) {
+  flex: none;
 }
 .level-sep {
   color: var(--ink-3);
 }
 .level-at {
+  min-width: 0;
   font-weight: 500;
+  line-height: 18px;
+  overflow-wrap: anywhere;
 }
 .level-open {
   display: flex;

@@ -148,10 +148,15 @@
       .row-note,
       .row .gate-now,
       .row-rel,
+      .story-targets,
       .why-brief,
       .why-tree,
       .leg:not(.is-aim) .leg-name
     ) {
+    display: none;
+  }
+  /* The line of a milestone has no room there, and what is left of it reads as a dash before the count. */
+  .app[data-open] .is-gate-row > .row-text::before {
     display: none;
   }
   .app[data-open]:not([data-shape="read"]) .detail {
@@ -204,9 +209,8 @@
   .tab > .icon {
     display: none;
   }
-  /* Beside an opened item the names of the stops come first, so a stop keeps its count and gives up its phase, its note and its line. */
-  .app[data-open] .stop > .is-parent > .row-meta > :is(.phase, .tag, .type),
-  .app[data-open] .is-gate-row > .row-text::before {
+  /* Beside an opened item the names of the stops come first, so a stop keeps its count and gives up its phase and its note. */
+  .app[data-open] .stop > .is-parent > .row-meta > :is(.phase, .tag, .type) {
     display: none;
   }
 }
@@ -281,9 +285,13 @@
     right: 0;
   }
   .toc-item {
-    height: 36px;
+    min-height: 36px;
+    padding-block: 8px;
     font-size: 14px;
-    line-height: 36px;
+    line-height: 20px;
+  }
+  .toc-file {
+    line-height: 20px;
   }
   .why-head {
     position: static;
@@ -315,5 +323,40 @@
   }
   .d-back {
     display: flex;
+  }
+}
+
+/* ---- a phone: what ends an open stop stands under its name, which then has the width of the screen, and the tools stand closer ---- */
+@media (max-width: 560px) {
+  .stop:not(.is-reached) > .is-parent {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .stop:not(.is-reached) > .is-parent > .row-text {
+    flex-basis: calc(100% - var(--col));
+  }
+  .stop:not(.is-reached) > .is-parent > .row-meta {
+    flex-basis: 100%;
+    min-height: 28px;
+    padding-left: var(--col);
+  }
+  .stop:not(.is-reached) > .is-parent > .row-meta > .gate-count {
+    min-width: 0;
+  }
+  .stop:not(.is-reached) > .is-parent > .row-meta > .fold {
+    margin-left: auto;
+  }
+  .col {
+    flex-basis: 240px;
+  }
+  .bar,
+  .tools {
+    gap: 0;
+  }
+  .bar-view {
+    padding-inline: 5px;
+  }
+  .tools {
+    margin-left: 10px;
   }
 }

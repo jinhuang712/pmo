@@ -62,7 +62,7 @@
     const { fs: group, done } = PMO.progress(it), cp = it.kind === "checkpoint", room = PMO.isGate(it) ? PAIR : "";
     fact(dl, t("fact.status", "Status"), it.status && (cp || !PMO.hasLife(it)) ? [cp ? statusIcon(it.status) : PMO.markOf(it), cp ? tk("status", it.status, it.status.replace("-", " ")) : stateName(it)] : "", room);
     PMO.roadFacts(it, (name, value, long) => fact(dl, name, value, long ? LINES : room));
-    fact(dl, t("fact.verified", "Verified"), group.length ? [PMO.ring(done, group.length, RING), t("road.fraction", "{done} of {total}", { done, total: group.length })] : "");
+    fact(dl, t("fact.verified", "Verified"), group.length ? [PMO.portion(done, group.length, RING), t("road.fraction", "{done} of {total}", { done, total: group.length })] : "");
     fact(dl, t("fact.proof", "Proof"), it.proof && h("span", { class: "proof" }, ticks(it.proof)), LINES);
   }
   function scopeTags(scopes) { return scopes && scopes.length ? scopes.map((s) => h("code", { text: s })) : ""; }
@@ -246,7 +246,7 @@
   function relationLabel(relation, name) {
     return name === undefined ? tk("link", relation) : name;
   }
-  function navLinks(edges, relation, name) {
+  function navLinks(it, edges, relation, name) {
     return edges.map((e) => {
       const label = relationLabel(relation, name);
       const badges = (PMO.edgeBadges(e) || []).filter(Boolean);
@@ -255,7 +255,7 @@
         : null;
       return h("a", { class: "nav-link", href: hashFor({ id: e.item.id }), "data-peek": e.item.id, "data-relation": relation },
         statusIcon(e.item.status),
-        h("span", { class: "nav-body" }, h("span", { class: "nav-name" }, PMO.moduleWord(e.item), ticks(e.item.title)), meta));
+        h("span", { class: "nav-body" }, h("span", { class: "nav-name" }, PMO.moduleWord(e.item, it.module), ticks(e.item.title)), meta));
     });
   }
   function navColumn(name, links) {
@@ -265,14 +265,14 @@
   }
   function screenNavigation(it) {
     const parent = byId[it.parent], children = (kids[it.id] || []).filter((child) => child.kind === "screen");
-    const upstream = navLinks(inEdges(it, "leads-to"), "reached-from", "");
+    const upstream = navLinks(it, inEdges(it, "leads-to"), "reached-from", "");
     const context = [
-      ...navLinks(parent && parent.kind === "screen" ? [{ item: parent }] : [], "parent", t("uiux.parent_screen", "Parent screen")),
-      ...navLinks(children.map((child) => ({ item: child })), "child", t("uiux.child_screen", "Child screen")),
-      ...navLinks(outEdges(it, "used-in"), "used-in"),
-      ...navLinks(inEdges(it, "used-in"), "uses"),
+      ...navLinks(it, parent && parent.kind === "screen" ? [{ item: parent }] : [], "parent", t("uiux.parent_screen", "Parent screen")),
+      ...navLinks(it, children.map((child) => ({ item: child })), "child", t("uiux.child_screen", "Child screen")),
+      ...navLinks(it, outEdges(it, "used-in"), "used-in"),
+      ...navLinks(it, inEdges(it, "used-in"), "uses"),
     ];
-    const downstream = navLinks(outEdges(it, "leads-to"), "leads-to", "");
+    const downstream = navLinks(it, outEdges(it, "leads-to"), "leads-to", "");
     if (upstream.length + context.length + downstream.length === 0) { return null; }
     return h("div", { class: "nav-strip" },
       navColumn(t("uiux.upstream", "Upstream"), upstream),
@@ -282,8 +282,8 @@
   function storyStrip(it) {
     const steps = PMO.storyScreens(it);
     return steps.length ? h("nav", { class: "story-strip", "aria-label": t("uiux.covered_screens", "Covered screens") },
-      steps.map(({ item: screen, number }) => h("a", { class: "b2-chip", href: hashFor({ id: screen.id }), "data-peek": screen.id },
-        PMO.stepPin(number), statusIcon(screen.status), PMO.moduleWord(screen), ticks(screen.title)))) : null;
+      steps.map(({ item: screen, number }) => h("a", { class: "story-step", href: hashFor({ id: screen.id }), "data-peek": screen.id },
+        PMO.stepPin(number), statusIcon(screen.status), h("span", null, PMO.moduleWord(screen, it.module), ticks(screen.title))))) : null;
   }
 
   function item(root, it) {

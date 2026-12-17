@@ -54,11 +54,14 @@
     if (!PMO.showEvidence || !PMO.showEvidence(e)) {
       return null;
     }
+    // A checkpoint and its release were often accepted on one run, and its words are long, so the second says only that.
+    const told = r.told || (r.told = new Set()), words = PMO.acceptedText(e.accepted), again = e.accepted.available && told.has(words);
+    told.add(words);
     // The facts of an opened eval say what it comes to now, once for every checkpoint.
     return h(
       "span",
       { class: "tie-evidence" },
-      h("span", { class: "tie-accepted", text: PMO.acceptedText(e.accepted) }),
+      h("span", { class: "tie-accepted", text: again ? t("goal.accepted_again", "accepted on the result above") : words }),
       r.name === "must-pass" ? PMO.nowBadge(it, e.accepted) : null,
     );
   }
@@ -90,7 +93,7 @@
       h(
         "span",
         { class: "tie-title" },
-        PMO.moduleWord(it),
+        PMO.moduleWord(it, PMO.homeOf(owner)),
         refWord(it, r),
         ticks(it.title),
         edgeBadges(e),
@@ -144,6 +147,7 @@
         { class: "ties-name" + (stops ? " st-halted" : "") },
         r.said || tk("link", r.name, r.name.replaceAll("-", " ")),
         r.items.length > 1 ? h("span", { class: "ties-count", text: r.items.length }) : null,
+        r.why ? h("span", { class: "ties-why", text: r.why }) : null,
       ),
       h(
         "dd",
@@ -154,7 +158,14 @@
     ];
   }
   function present(r) { return Object.assign(r, { items: r.items.filter((x) => !isAway(x)) }); }
-  function related(it) { return relations(it).map(present).filter((r) => r.items.length); }
+  // What the top of the pane has drawn already: the screens round a screen, and the steps of a story.
+  const ROUND = new Set(P.linkTypes.flatMap((l) => (l.name === "leads-to" || l.name === "used-in" ? [l.name, l.inverse] : [])));
+  function unseen(it, r) {
+    if (it.kind === "screen") { return ROUND.has(r.name) ? [] : r.items.filter((x) => r.name !== "holds" || x.kind !== "screen"); }
+    const steps = it.kind === "story" && r.name === "covers" ? PMO.storyScreens(it).map((s) => s.item) : [];
+    return r.items.filter((x) => !steps.includes(x));
+  }
+  function related(it) { return relations(it).map(present).map((r) => Object.assign(r, { items: unseen(it, r) })).filter((r) => r.items.length); }
   // What an open item still owes is what stops it, its open work and the checks that have not passed. The rest of each relation is behind it.
   function passed(r, x) {
     const e = r.edges.get(x.id), res = PMO.savedResult(e);
@@ -180,9 +191,10 @@
       .concat(part(r, t("pane.tasksets_to_pass", "tasksets to pass"), items.filter((x) => x.kind === "taskset"), { named: true }));
   }
   // What is finished and has something against it needs an eye again, and nothing in the rows of open work says so.
+  // A reason that they all share stands once, under the name of the group.
   function recheckPart(it) {
-    const found = PMO.recheck(it);
-    return part({ name: "recheck" }, t("pane.look_again", "to look at again"), found.map((f) => f.item), { words: new Map(found.map((f) => [f.item, f.word])) });
+    const found = PMO.recheck(it), words = new Map(found.map((f) => [f.item, f.word])), shared = found.length > 1 && new Set(words.values()).size === 1;
+    return part({ name: "recheck" }, t("pane.look_again", "to look at again"), found.map((f) => f.item), shared ? { why: found[0].word, words: new Map() } : { words });
   }
   // It comes before the text of the item, since it is what a reader opens the item for.
   function remaining(it) {

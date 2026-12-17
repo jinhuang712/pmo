@@ -2,7 +2,7 @@
 // describe the work and the checks on the current copy of the project.
 (function () {
   "use strict";
-  const { t, tk, byId, ring } = PMO;
+  const { t, tk, byId, portion } = PMO;
   const SIZE = 16;
 
   // Planned steps reflect module order too. The graph and the sequence
@@ -29,7 +29,7 @@
   }
 
   function ratio(fact, name, done, total) {
-    if (total) { fact(name, [ring(done, total, SIZE), t("road.fraction", "{done} of {total}", { done, total })]); }
+    if (total) { fact(name, [portion(done, total, SIZE), t("road.fraction", "{done} of {total}", { done, total })]); }
   }
   function count(fact, name, items) {
     ratio(fact, name, items.filter((x) => x.done).length, items.length);

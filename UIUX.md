@@ -124,7 +124,7 @@ On 2026-12-17 the same checks stood in boxes under every open checkpoint, and wa
 
 **Relates** (1):
 
-- ⬜ Polish the desktop roadmap and details where they obscure the plan
+- ✅ Polish the desktop roadmap and details where they obscure the plan
 
 **Covered by** (1):
 
@@ -367,7 +367,7 @@ As built (B+):
 
 - **Top macro stage rail and foldable waves**: opens with cross-module milestones/releases on a macro rail (folding nested cross-module gates into the top wave while keeping pure single-module milestones inside their modules); completed or later waves start folded into compact module summary chips, and left Contents auto-unfolds folded targets on click.
 - **Underline view switch (`By module` | `By sequence`)**: `By module` shows borderless hairline lanes with module drill-down links, delivered counts, and monochrome 4-pip phases on open checkpoints (and quieter verified rows below); `By sequence` groups checkpoints by planned step, then `Unresolved order` and `Verified`. The graph and its rows mark pauses and active blockers. A wave includes each direct and indirect checkpoint once, including those reached through release contents.
-- **Quiet dependency cues & fallback**: open upstream `waits-for` links appear inline (`← <Module> <num>`, collapsing to `← N waits` above two) and highlight only target rows with `.peek` previews on hover; projects without cross-module gates render the lanes directly without a stage rail or left Contents. Duplicate bottom module rows are omitted on the cross-module wave roadmap (listing only modules outside waves under `Other modules`) while kept on other panels, and inspecting a checkpoint, milestone, or release adds a 3-column `Waits for | Current | Awaited by` strip when it has `waits-for` links.
+- **Quiet dependency cues & fallback**: open upstream `waits-for` links appear inline (`← <Module> <num>`, collapsing to `← N waits` above two) and highlight only target rows with `.peek` previews on hover; projects without cross-module gates render the lanes directly without a stage rail or left Contents. Duplicate bottom module rows are omitted on the cross-module wave roadmap (listing only modules outside waves under `Other modules`) while kept on other panels. An opened checkpoint, milestone or release lists the open stops it waits for in its pane.
 
 **Proof**: TestDashboardReadsAProjectWithModulesOneLevelAtATime; TestDashboardCrossModuleRoadmapBPlus; owner picked B+ on 2026-12-11 (design/project-tree/cross-module-b-plus.html, design/screens/project.jpg, design/screens/level-menu.jpg)
 

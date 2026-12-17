@@ -12,7 +12,8 @@
   const ORDER = P.statuses.map((s) => "s-" + s.name).concat(["recorded", "ring"], P.phases, P.priorities.map((p) => p.toLowerCase()), ["p9"], P.classes.concat(PMO.EVAL_TYPES).map((c) => "t-" + c), Object.keys(WORDS));
 
   // A drawing inside another, such as the life of an item, has its names beside it, and so has one in a menu.
-  function inSight(e) { return !e.closest("g, .menu") && e.getClientRects().length > 0; }
+  // The arrow of a module shows only under the pointer, and it opens the module and folds nothing.
+  function inSight(e) { return !e.closest("g, .menu, .mod-drill-arrow") && e.getClientRects().length > 0; }
   // The name of a stage comes before what the same drawing says of an eval.
   function isStage(sym, word) { return Number(sym.startsWith("s-") && word === tk("status", sym.slice(2), sym.slice(2).replace("-", " "))); }
   function entry([sym, { drawn, words }]) {

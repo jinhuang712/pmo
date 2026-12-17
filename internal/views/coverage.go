@@ -70,14 +70,14 @@ func owesEvidence(p *preset.Preset, row index.Row) bool {
 // proofCovers reports whether a proof names a test symbol or a file and every one of them exists. A proof that names none covers nothing.
 func proofCovers(proof string, ps *proofScanner) bool {
 	symbols := hasAnyTestCandidate(codeFileRefRe.ReplaceAllString(proof, " "))
-	absent, named := proofFiles(proof, ps.dir)
-	if !symbols && !named {
+	sf := proofFiles(proof, ps.dir)
+	if !symbols && !sf.evidence {
 		return false
 	}
 	if symbols && !ps.tests().any() {
 		return false
 	}
-	gone, unsure := ps.missingFiles(absent)
+	gone, unsure := ps.missingFiles(sf)
 	return len(gone)+len(unsure) == 0 && len(missingTestSymbols(proof, ps)) == 0
 }
 

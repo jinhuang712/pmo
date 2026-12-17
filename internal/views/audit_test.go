@@ -161,3 +161,34 @@ func TestProofAtRootNeedsAFile(t *testing.T) {
 		}
 	}
 }
+
+func TestPartialHistoryIgnoresBareNamesAndExistingDirsInUnsure(t *testing.T) {
+	dir := t.TempDir()
+	writeAuditFile(t, dir, "foo_test.go", "package foo\nfunc TestGoPass(t *testing.T) {}\n")
+	writeAuditFile(t, dir, "folder.js/sample.md", "sample\n")
+	writeAuditFile(t, dir, "sub/folder.js/sample.md", "sample\n")
+
+	rows := []index.Row{
+		{ID: "bare-and-test", Status: "verified", Proof: "TestGoPass; owner checked pmo.html, FORMAT.md, Node.js, folder.js, and sub/folder.js"},
+		{ID: "bare-held", Status: "verified", Proof: "see record.md"},
+		{ID: "explicit-absent", Status: "verified", Proof: "reviewed docs/result.md and Guides.md/index.md"},
+	}
+	partial := func([]string) (map[string]bool, bool) {
+		return map[string]bool{"record.md": true}, false
+	}
+	for name, held := range map[string]Held{"shallow": partial, "nil": nil} {
+		refs := staleProofRefs(preset.V1, rows, dir, held)
+		if name == "shallow" && !slices.Equal(refs.goneRefs["bare-held"], []string{"record.md"}) {
+			t.Errorf("%s goneRefs = %v, want bare-held:[record.md]", name, refs.goneRefs)
+		}
+		if len(refs.unsureRefs["bare-and-test"]) > 0 {
+			t.Errorf("%s unsureRefs[bare-and-test] = %v, want empty", name, refs.unsureRefs["bare-and-test"])
+		}
+		if !slices.Equal(refs.unsureRefs["explicit-absent"], []string{"docs/result.md", "Guides.md/index.md"}) {
+			t.Errorf("%s unsureRefs[explicit-absent] = %v", name, refs.unsureRefs["explicit-absent"])
+		}
+		if !proofCovers(rows[0].Proof, newProofScanner(dir, held)) {
+			t.Errorf("%s: proofCovers returned false for existing Go test alongside bare filenames and dirs", name)
+		}
+	}
+}

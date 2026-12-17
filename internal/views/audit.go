@@ -101,22 +101,28 @@ func (ps *proofScanner) prefetch(rows []index.Row) {
 	var missing []string
 	for _, r := range rows {
 		if r.Proof != "" {
-			absent, _ := proofFiles(r.Proof, ps.dir)
-			missing = append(missing, absent...)
+			sf := proofFiles(r.Proof, ps.dir)
+			missing = append(missing, sf.absent...)
 		}
 	}
 	ps.ask(missing)
 }
 
+type scannedProofFiles struct {
+	absent         []string
+	explicitAbsent map[string]bool
+	evidence       bool
+}
+
 // missingFiles are the files a proof names that are gone, absent from the folder and held by its history once, and the
-// absent ones that a history which is not whole cannot place: an input and a deletion look alike there.
-func (ps *proofScanner) missingFiles(absent []string) (gone, unsure []string) {
-	ps.ask(absent)
-	for _, p := range absent {
+// absent explicit paths that a history which is not whole cannot place: an input and a deletion look alike there.
+func (ps *proofScanner) missingFiles(sf scannedProofFiles) (gone, unsure []string) {
+	ps.ask(sf.absent)
+	for _, p := range sf.absent {
 		switch {
 		case ps.known[p]:
 			gone = append(gone, p)
-		case ps.partial:
+		case ps.partial && sf.explicitAbsent[p]:
 			unsure = append(unsure, p)
 		}
 	}
@@ -157,8 +163,7 @@ func staleProofRefs(p *preset.Preset, rows []index.Row, dir string, held Held) p
 
 // proofMissingRefs are the tests and files a proof names that are gone, and the absent files the history cannot place.
 func proofMissingRefs(proof string, ps *proofScanner) (gone, unsure []string) {
-	absent, _ := proofFiles(proof, ps.dir)
-	files, unsure := ps.missingFiles(absent)
+	files, unsure := ps.missingFiles(proofFiles(proof, ps.dir))
 	return append(missingTestSymbols(proof, ps), files...), unsure
 }
 
@@ -166,27 +171,38 @@ func proofMissingRefs(proof string, ps *proofScanner) (gone, unsure []string) {
 // A directory with a file suffix might have replaced a file. Only a past
 // exact file name counts, never the files beneath it. A bare word such as
 // "pmo.html" alone is not evidence unless the file exists at the root.
-func proofFiles(proof, dir string) (missing []string, evidence bool) {
+func proofFiles(proof, dir string) scannedProofFiles {
+	var out scannedProofFiles
 	seen := map[string]bool{}
 	for _, rel := range proofFilePaths(proof) {
 		if seen[rel] {
 			continue
 		}
-		p := filepath.Clean(filepath.Join(dir, filepath.FromSlash(rel)))
 		seen[rel] = true
-		fi, err := os.Stat(p) // #nosec G703: check only candidates inside the project
-		switch {
-		case err == nil && !fi.IsDir():
-			evidence = true
-		case err == nil:
-			missing = append(missing, rel)
-		case errors.Is(err, fs.ErrNotExist), errors.Is(err, syscall.ENOTDIR):
-			missing = append(missing, rel)
-			// An explicit relative path can also be a rejected input.
-			evidence = evidence || strings.Contains(rel, "/")
+		addProofFile(dir, rel, &out)
+	}
+	return out
+}
+
+func addProofFile(dir, rel string, out *scannedProofFiles) {
+	p := filepath.Clean(filepath.Join(dir, filepath.FromSlash(rel)))
+	fi, err := os.Stat(p) // #nosec G703: check only candidates inside the project
+	switch {
+	case err == nil && !fi.IsDir():
+		out.evidence = true
+	case err == nil:
+		out.absent = append(out.absent, rel)
+	case errors.Is(err, fs.ErrNotExist), errors.Is(err, syscall.ENOTDIR):
+		out.absent = append(out.absent, rel)
+		// An explicit relative path can also be a rejected input.
+		if strings.Contains(rel, "/") {
+			out.evidence = true
+			if out.explicitAbsent == nil {
+				out.explicitAbsent = map[string]bool{}
+			}
+			out.explicitAbsent[rel] = true
 		}
 	}
-	return missing, evidence
 }
 
 func proofFilePaths(proof string) []string {

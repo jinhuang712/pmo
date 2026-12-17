@@ -387,4 +387,18 @@ link cut delivers export-data
 	p.git("restore", "--source=HEAD~1", "--", "record.md")
 	p.expectMissing(nil)
 	deliveryCheck(t, p, "cut", 0)
+	p.write("sample_test.go", "package sample\nimport \"testing\"\nfunc TestSample(t *testing.T) {}\n")
+	p.pmoInOK(`
+add checkpoint "Shallow" --id shallow-cp
+add task "Bare prose" --id bare-prose --status verified --proof "TestSample; owner checked pmo.html and FORMAT.md"
+add task "Dir proof" --id dir-proof --status verified --proof "folder.js"
+link shallow-cp delivers bare-prose
+link shallow-cp delivers dir-proof
+`, "batch")
+	p.commitAt(day(3))
+	shallow := &project{t: t, dir: t.TempDir()}
+	p.git("clone", "-q", "--depth=2", "file://"+p.dir, shallow.dir)
+	shallow.expectMissing(nil)
+	wantAll(t, shallow.pmoOK("show", "bare-prose", "--select", "evidence"), "evidence=proof")
+	deliveryCheck(t, shallow, "shallow-cp", 0)
 }

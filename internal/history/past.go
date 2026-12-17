@@ -15,7 +15,7 @@ import (
 const pastFile = "pmo-times.json"
 
 // pastForm is the form of pastFile. It goes up when the form or the way that times are read changes.
-const pastForm = 12
+const pastForm = 13
 
 // past is what the commits up to one say about the items.
 type past struct {

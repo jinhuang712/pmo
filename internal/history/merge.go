@@ -137,6 +137,8 @@ func (p place) setOriginFromPrior(t *Times, dst *Move, status, baseSHA string) {
 		if p.git("merge-base", "--is-ancestor", m.Commit, baseSHA).Run() != nil {
 			continue
 		}
+		i = rewindPriorHolds(t, i, status)
+		m = t.Moves[i]
 		if m.Unresolved {
 			dst.Unresolved = true
 		} else {
@@ -250,20 +252,29 @@ func originMove(st *Times, status string) originPick {
 	return rewindSideHolds(st, idx, status)
 }
 
-func rewindSideHolds(st *Times, idx int, status string) originPick {
+func rewindPriorHolds(t *Times, idx int, status string) int {
 	for idx > 0 {
 		j := idx - 1
-		for j >= 0 && st.Moves[j].From == status {
+		for j >= 0 && t.Moves[j].From == status {
 			j--
 		}
-		if j < idx-1 && j >= 0 && st.Moves[j].Status == status && HoldProofUnchanged(st, j, idx) {
+		if j < idx-1 && j >= 0 && t.Moves[j].Status == status && HoldProofUnchanged(t, j, idx) {
 			idx = j
 			continue
 		}
-		if j < 0 && idx > 0 && sideBaseSliceProofUnchanged(st, idx) {
-			return originPick{move: &st.Moves[idx], fromBase: true}
-		}
 		break
+	}
+	return idx
+}
+
+func rewindSideHolds(st *Times, idx int, status string) originPick {
+	idx = rewindPriorHolds(st, idx, status)
+	j := idx - 1
+	for j >= 0 && st.Moves[j].From == status {
+		j--
+	}
+	if j < 0 && idx > 0 && sideBaseSliceProofUnchanged(st, idx) {
+		return originPick{move: &st.Moves[idx], fromBase: true}
 	}
 	return originPick{move: &st.Moves[idx]}
 }

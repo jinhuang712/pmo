@@ -187,6 +187,35 @@ func TestFromBaseHoldDoesNotBorrowPostSplitVerificationOnFirstParent(t *testing.
 	}
 }
 
+func TestFromBaseHoldRewindsPriorMainHold(t *testing.T) {
+	r := newMergeTestRepo(t)
+	v1 := r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: ship-80\n")
+	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: on-hold\n\nfrom: verified\n\nproof: ship-80\n")
+	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: ship-80\n")
+
+	r.run(exec.CommandContext(t.Context(), "git", "checkout", "-q", "-b", "side"))
+	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: on-hold\n\nfrom: verified\n\nproof: ship-80\n")
+	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: ship-80\n")
+
+	r.run(exec.CommandContext(t.Context(), "git", "checkout", "-q", "main"))
+	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: building\n")
+	mergeCmd := exec.CommandContext(t.Context(), "git", "merge", "--no-commit", "side")
+	mergeCmd.Dir = r.dir
+	_ = mergeCmd.Run()
+	curBody := "pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: ship-80\n"
+	mergeCommit := r.commit(curBody)
+
+	cur, err := store.Parse([]byte(curBody))
+	if err != nil {
+		t.Fatal(err)
+	}
+	moves := Read(r.readGit, r.path, cur, time.Unix(1000, 0))["ship"].Moves
+	last := moves[len(moves)-1]
+	if last.Commit != mergeCommit || last.Origin != v1 {
+		t.Fatalf("merged prior-hold Origin = %+v, want Commit=%s Origin=%s (v1)", last, mergeCommit, v1)
+	}
+}
+
 func TestMissingIntermediateReopenBlobMarksPreGapVerifiedUnresolved(t *testing.T) {
 	r := newMergeTestRepo(t)
 	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: ship-80\n")

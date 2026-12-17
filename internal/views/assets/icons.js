@@ -17,6 +17,10 @@
   // A status is a square. The box is the same for every stage, and what is drawn in it says how far the item has come.
   const box = (more) => ["rect", Object.assign({ x: 2.75, y: 2.75, width: 10.5, height: 10.5, rx: 2.75 }, more)];
 
+  // A box that fills is how far an item has come, and what an eval came to.
+  const STAGES = [rect(1.5, 5, 5.5, 6, { rx: 1.5 }), rect(9, 5, 5.5, 6, { rx: 1.5, fill: "currentColor" })];
+  // A goal is a target.
+  const TARGET = [circle(RING), circle(2.6), circle(0.5, SOLID)];
   const ICONS = {
     // An idea is a box in broken lines, and an agreed item is a box. A spec is written lines, and work fills the box from the bottom.
     // A tick means the item is said to be done, and a full box with a tick means it is proven.
@@ -40,10 +44,17 @@
     "t-magical": [path("M2.4 13.6L8.8 7.2M4.6 3.2v2M3.6 4.2h2M13 10.8v2M12 11.8h2"), path("M11.2 1l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1z", SOLID)],
     "t-must-have": [path("M5.4 2.2h5.2M6.3 2.2v4.3L4.2 9.2h7.6L9.7 6.5V2.2M8 9.2v4.8")],
     "t-good-to-have": [path("M5 7v6.7M10 3.9L9.4 6.8h3.8a1.3 1.3 0 0 1 1.3 1.7l-1.5 4.3a1.3 1.3 0 0 1-1.3.9H2.9a1.2 1.2 0 0 1-1.2-1.2V8.2A1.2 1.2 0 0 1 2.9 7h1.9a1.3 1.3 0 0 0 1.2-.7L8 1.9a2 2 0 0 1 2 2z")],
+    // The type of an eval, which is how it is judged: by a person who agrees, by a rule that is a lock, by a clock, by two bars side by side, by a line to stay under, and by a ruler that only reads.
+    "t-verdict": [circle(2.5, { cx: 6, cy: 5 }), path("M1.8 13.4c0-2.7 1.8-4.3 4.2-4.3 1 0 1.9.3 2.6.8M9.6 11.6l1.7 1.7 3-3.4")],
+    "t-constraint": [rect(3.2, 7, 9.6, 6.6, { rx: 1.4 }), path("M5.3 7V5.3a2.7 2.7 0 0 1 5.4 0V7")],
+    "t-benchmark": [circle(4.6, { cy: 9.2 }), path("M8 9.2V6.6M6.5 1.9h3M8 1.9v2.5")],
+    "t-comparison": [rect(3.6, 3.4, 3, 8.2), rect(9.4, 7, 3, 4.6), path("M2.2 13.8h11.6")],
+    "t-threshold": [path("M2.2 4h11.6", { "stroke-dasharray": "2.1 2.2" }), path("M2.2 13.2l3.6-4 2.8 2.2 5.2-4.6")],
+    "t-measure": [rect(1.8, 5.4, 12.4, 5.2, { rx: 1 }), path("M4.6 5.4v2M7 5.4v2.8M9.4 5.4v2M11.8 5.4v2.8")],
     clip: [path("M12.8 7.4l-5 5a3 3 0 0 1-4.2-4.2l5.4-5.4a2 2 0 0 1 2.8 2.8l-5.3 5.3a1 1 0 0 1-1.4-1.4l4.7-4.7")],
     note: [path("M3 2.5h10v8l-3 3H3z"), path("M10 13.5v-3h3")],
     // A goal is a target, an eval is a gauge, and a taskset is a stack of cards. A value that nothing judges is a short line.
-    goals: [circle(RING), circle(2.6), circle(0.5, SOLID)],
+    goals: TARGET,
     eval: [path("M2.6 11.6a5.9 5.9 0 1 1 10.8 0M8 10.2l2.6-3.6")],
     taskset: [rect(2.5, 6.5, 11, 7, { rx: 1.5 }), path("M4.2 4.3h7.6M5.8 2.2h4.4")],
     recorded: [path("M4.5 8h7", { "stroke-width": 2.4 })],
@@ -65,12 +76,13 @@
     list: [path("M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01")],
     sort: [path("M4.5 3v10M2.3 10.8L4.5 13l2.2-2.2M9 4h4.5M9 8h3.2M9 12h1.8")],
     // The fields that a list is grouped and sorted by. Each has a drawing of its own, since one value, such as P2, does not stand for its field.
-    "f-status": [rect(1.5, 5, 5.5, 6, { rx: 1.5 }), rect(9, 5, 5.5, 6, { rx: 1.5, fill: "currentColor" })],
+    "f-status": STAGES, "f-result": STAGES,
     "f-priority": [path("M4 14V2.6M4 3.2h8.4l-2.2 2.9 2.2 2.9H4")],
     "f-type": [path("M8 2l2.9 4.9H5.1z"), circle(2.4, { cx: 4.5, cy: 11.3 }), rect(9.3, 9, 4.6, 4.6)],
     "f-effort": [circle(1.7, { cy: 4 }), path("M5.2 6.2h5.6l2 7.3H3.2z")],
     "f-tree": [path("M3.5 2.5v8.7a1.3 1.3 0 0 0 1.3 1.3h2M3.5 6.5h3.3M9.3 6.5h4.2M9.3 12.5h4.2M3.5 2.5h6")],
     "f-checkpoint": [path("M1.2 8h13.6"), rect(4.6, 4.6, 6.8, 6.8, { rx: 1.8, fill: "currentColor" })],
+    "f-objective": TARGET,
     "f-tag": [path("M6.4 2.5l-1.6 11M11.2 2.5l-1.6 11M2.8 5.8h10.8M2.4 10.2h10.8")],
     clock: [circle(RING), path("M8 4.8V8l2.2 1.6")],
     letters: [path("M3.5 12.5L8 3.5l4.5 9M5.2 9.5h5.6")],

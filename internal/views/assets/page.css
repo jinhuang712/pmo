@@ -187,6 +187,8 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .bar-gap { flex: 1; }
 /* What arranges a list: the groups lie open, and the order has a short menu. */
 .tools { display: flex; gap: 4px; margin-left: 18px; }
+/* Where the groups open the bar, the first of them stands at the edge. */
+.tools:first-child { margin-left: 0; }
 .tool { position: relative; }
 .bar-view[aria-expanded="true"] { color: var(--ink); background: var(--wash); }
 .tool-by { display: flex; margin-left: 5px; }

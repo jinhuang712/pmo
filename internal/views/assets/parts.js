@@ -36,7 +36,7 @@
     if (it.kind === "issue") { return it.class || "todo"; }
     return it.kind === "bug" ? "bug" : it.class;
   }
-  // The plain type has no symbol. Only a feature, an issue and a bug have a type here: the class of an eval is another thing.
+  // The plain type has no symbol. Only a feature, an issue and a bug have a type in a row of work. The goals draw the type of an eval themselves.
   const ISSUE_CLASSES = ["discussion", "bug", "todo"], TYPED = P.classKinds.concat(["issue", "bug"]);
   function typeIcon(name) { return name && name !== P.plainClass ? icon(ISSUE_CLASSES.indexOf(name) >= 0 ? name : "t-" + name, { title: tk("type", name, name), cls: "is-quiet" }) : null; }
   function typeMark(it) { return TYPED.indexOf(it.kind) >= 0 ? typeIcon(classOf(it)) : null; }

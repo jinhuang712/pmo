@@ -9,9 +9,12 @@
     recorded: { mark: "recorded", cls: "st-agreed" }, met: { mark: "s-verified", cls: "st-verified" },
   };
   const ORDER = Object.keys(STATES);
+  // How an eval is judged: by a person, by a rule that always holds, and then by a number.
+  const EVAL_TYPES = ["verdict", "constraint", "benchmark", "comparison", "threshold", "measure"];
 
   function stateOf(e) { return e.result || (e.value ? "recorded" : "not measured"); }
-  function evalMark(e) { const st = stateOf(e), s = STATES[st]; return icon(s.mark, { title: tk("eval", st, st), cls: s.cls }); }
+  function stateIcon(st) { return icon(STATES[st].mark, { title: tk("eval", st, st), cls: STATES[st].cls }); }
+  function evalMark(e) { return stateIcon(stateOf(e)); }
   function tasksetGateMark(res) {
     const st = res || "not measured", s = STATES[st] || STATES["not measured"];
     return icon(s.mark, { title: tk("eval", st, st), cls: s.cls });
@@ -50,40 +53,72 @@
   }
   function standingTasksets(it) { return PMO.DATA.items.filter((ts) => standingApplies(ts, it)); }
 
-  /* ---- an eval in a row: its value against its target under its title, then its type and what it is tied to ---- */
-  // An eval that nobody has measured says so by its mark, so its line only names the target.
+  /* ---- an eval in a row: what it came to, or what it has to come to, stands under its title ---- */
+  // The mark says which of the two the text is. Only a miss needs both, since it is read against its target.
   function measured(e) {
-    if (!e.value && !e.target) { return null; }
-    return h("span", { class: "row-note goal-measure" }, e.value ? h("span", { class: "goal-value" }, ticks(e.value)) : null,
-      e.target ? h("span", { class: "goal-of" }, t("goal.target_prefix", "target "), h("span", { class: "goal-target" }, ticks(e.target))) : null);
+    const value = e.value ? h("span", { class: "goal-value" }, ticks(e.value)) : null, target = e.target ? h("span", { class: "goal-target" }, ticks(e.target)) : null;
+    if (!value) { return target && h("span", { class: "row-note goal-measure" }, target); }
+    return h("span", { class: "row-note goal-measure" }, value, target && e.result === "missed" ? h("span", null, t("goal.target_prefix", "target "), target) : null);
   }
-  function evalRow(e, kind, ties, type) {
-    return h("a", { class: "row goal" + (type ? " has-type" : ""), href: hashFor({ id: e.id }), "data-id": e.id }, evalMark(e), PMO.titled(h("span", { class: "row-title" }, ticks(e.title)), measured(e)), type,
-      h("span", { class: "goal-ties" }, ties.map((tie) => h("span", { class: "goal-tie" }, icon(kind), h("span", { class: "goal-name" }, ticks(tie.title))))));
+  // grouped: the field that the group of the row says already. Where that is not the type, the symbol of the type stands before the status, as it does in every list.
+  function evalRow(e, grouped) {
+    return h("a", { class: "row goal", href: hashFor({ id: e.id }), "data-id": e.id }, grouped === "type" ? null : h("span", { class: "slot slot-type" }, PMO.typeIcon(e.class)), evalMark(e),
+      PMO.titled(h("span", { class: "row-title" }, ticks(e.title)), measured(e)));
   }
-  function withSets(e) { return evalRow(e, "taskset", into(e, "serves"), h("span", { class: "goal-type", text: e.class })); }
-  function withObjective(e) { return evalRow(e, "goals", wants(e)); }
   function wants(e) { const up = byId[e.parent]; return up && up.kind === "objective" ? [up] : []; }
   function groupNote(it) {
     if (it.kind !== "taskset" || !it.on || !it.on.length) { return it.summary ? h("span", { class: "row-note" }, ticks(it.summary)) : null; }
     const onText = t("goal.standing_on", "on {kinds}", { kinds: it.on.map((k) => tk("kind", k, k)).join(t("list.sep", ", ")) });
     return h("span", { class: "row-note" }, onText, it.summary ? [" · ", ticks(it.summary)] : null);
   }
-  // A group is an objective with its evals, or a taskset with the evals that run on it.
-  function group(it, mark, evals, row) {
+  // A section is an objective with its evals, or a taskset with the evals that run on it.
+  function section(it, mark, evals) {
     return place(h("section", { class: "tree" },
       h("div", { class: "row is-parent" }, mark(), PMO.titled(h("a", { class: "row-title", href: hashFor({ id: it.id }), "data-id": it.id }, ticks(it.title)), groupNote(it))),
-      evals.map(row)), { mark: mark(), name: ticks(it.title), count: evals.length });
+      evals.map((e) => evalRow(e))), { mark: mark(), name: ticks(it.title), count: evals.length });
   }
-  function rest(name, evals, row) {
-    return evals.length ? place(h("section", { class: "tree" }, h("div", { class: "row is-parent is-quiet" }, PMO.statusIcon(""), h("span", { class: "row-title", text: name })), worstFirst(evals).map(row)),
+  function rest(name, evals) {
+    return evals.length ? place(h("section", { class: "tree" }, h("div", { class: "row is-parent is-quiet" }, PMO.statusIcon(""), h("span", { class: "row-title", text: name })), worstFirst(evals).map((e) => evalRow(e))),
       { mark: PMO.statusIcon(""), name: name, count: evals.length, done: true }) : null;
   }
-  function list(evals) { return [ofKind("objective").map((o) => group(o, () => objectiveMark(o), evalsOf(o), withSets)), rest(t("goal.no_objective", "No objective"), evals.filter((e) => !wants(e).length), withSets)]; }
+  function objectives(evals) { return [ofKind("objective").map((o) => section(o, () => objectiveMark(o), evalsOf(o))), rest(t("goal.no_objective", "No objective"), evals.filter((e) => !wants(e).length))]; }
   function taskSets(evals) {
     const sets = ofKind("taskset");
-    return [sets.length ? sets.map((s) => group(s, taskSetMark, worstFirst(out(s, "serves")), withObjective)) : PMO.empty(t("empty.tasksets", "No taskset is kept yet. A taskset is the work that an eval is run on.")),
-      rest(t("goal.no_taskset", "No taskset"), evals.filter((e) => !into(e, "serves").length), withObjective)];
+    return [sets.length ? sets.map((s) => section(s, taskSetMark, worstFirst(out(s, "serves")))) : PMO.empty(t("empty.tasksets", "No taskset is kept yet. A taskset is the work that an eval is run on.")),
+      rest(t("goal.no_taskset", "No taskset"), evals.filter((e) => !into(e, "serves").length))];
+  }
+
+  /* ---- what the evals are grouped by: a word that would stand on every row is said once, over the rows that share it ---- */
+  const capital = (s) => s[0].toUpperCase() + s.slice(1);
+  // of: the group of an eval. values: the groups in order, and after them any type that the page does not know.
+  const GROUPS = {
+    type: { one: t("field.type", "type"), many: t("field.types", "Types"), sym: "f-type", of: (e) => e.class || "", values: (evals) => Array.from(new Set(EVAL_TYPES.concat(evals.map((e) => e.class || "").toSorted((a, b) => !a - !b)))),
+      mark: (c) => PMO.typeIcon(c) || PMO.statusIcon(""), name: (c) => (c ? capital(tk("type", c, c)) : t("goal.no_type", "No type")) },
+    objective: { one: t("field.objective", "objective"), many: t("goal.objectives", "Objectives"), sym: "f-objective", of: (e) => wants(e).map((o) => o.id).join(), draw: objectives },
+    result: { one: t("field.result", "result"), many: t("field.results", "Results"), sym: "f-result", of: stateOf, values: () => ORDER, mark: (s) => stateIcon(s), name: (s) => capital(tk("eval", s, s)) },
+    none: { draw: (evals) => worstFirst(evals).map((e) => evalRow(e)) },
+  };
+  // A field by which every eval is the same groups nothing, and then the objectives do.
+  function grouping(evals) {
+    const offered = Object.keys(GROUPS).filter((f) => f !== "none" && (f === "objective" || new Set(evals.map(GROUPS[f].of)).size > 1)), usual = offered[0];
+    return { offered, usual, now: offered.concat("none").includes(PMO.state.group) ? PMO.state.group : usual };
+  }
+  // A button for each field, and one more press on the lit one takes the groups away, as in the panels of work.
+  function groupButtons({ offered, usual, now }) {
+    return h("nav", { class: "bar" }, h("div", { class: "tools", role: "group", "aria-label": t("aria.group", "Group") }, offered.map((f) => {
+      if (f === now) { return PMO.choice(GROUPS[f].sym, t("action.no_groups", "No groups"), { group: "none" }, true); }
+      return PMO.choice(GROUPS[f].sym, t("action.group_by", "Group by {field}", { field: GROUPS[f].one }), { group: f === usual ? "" : f }, false);
+    })));
+  }
+  function inGroups(evals, by) {
+    const g = GROUPS[by];
+    if (g.draw) { return g.draw(evals); }
+    return g.values(evals).map((key) => ({ key, rows: worstFirst(evals.filter((e) => g.of(e) === key)) })).filter(({ rows }) => rows.length)
+      .map(({ key, rows }) => [place(PMO.head([g.mark(key), h("span", null, g.name(key))]), { mark: g.mark(key), name: g.name(key), count: rows.length }), rows.map((e) => evalRow(e, by))]);
+  }
+  function list(evals) {
+    const by = grouping(evals);
+    return [evals.length ? groupButtons(by) : null, inGroups(evals, by.now)];
   }
 
   function view() { return PMO.state.view === "tasksets" ? "tasksets" : ""; }
@@ -253,6 +288,7 @@
   }
 
   Object.assign(PMO, {
+    EVAL_TYPES,
     evalMark,
     tasksetGateMark,
     standingTasksets,
@@ -269,7 +305,7 @@
   PMO.panels.goals = {
     render: goals,
     get contents() {
-      return view() ? t("goal.tasksets", "Tasksets") : t("goal.objectives", "Objectives");
+      return view() ? t("goal.tasksets", "Tasksets") : GROUPS[grouping(ofKind("eval")).now].many;
     },
   };
 })();

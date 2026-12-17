@@ -561,7 +561,8 @@ The page draws these, and a picture in an `img` is held in the page like any oth
 
 **Goals and gates.**
 
-- The goals have two views: each objective with its evals, and each taskset with the evals that run on it.
+- The goals have two views: the evals, and each taskset with the evals that run on it. The evals stand in groups by type, such as verdict or benchmark, so a type is named once over the evals that share it. A button for each field groups them by type, objective or result instead, and a second press takes the groups away. Under an objective stand its evals, and where no group says the type, its symbol stands before the mark of an eval. Evals that all have one type stand under their objectives at first.
+- In a list of evals the missed ones come first, then those not measured. Under the title stands what the eval came to, or what it has to come to while nobody has measured it, and both for a miss. A text that is longer than two lines is cut there and whole in the item.
 - An open checkpoint names the evals and explicit or standing tasksets that must pass (with per-link pass marks) and those it only watches; a closed checkpoint keeps its explicit gates without adding later standing tasksets, and each item shows its standing `Applies to` kinds and per-link gate marks in references.
 
 **Features, tasks and issues.**

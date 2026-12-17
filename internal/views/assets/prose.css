@@ -147,9 +147,6 @@
     :is(
       .row-note,
       .row-rel,
-      .goal-type,
-      .goal-ties,
-      .goal-of,
       .why-brief,
       .why-tree,
       .gate-bar,
@@ -164,9 +161,6 @@
     --text: 76ch;
     font-size: 15px;
     line-height: 25px;
-  }
-  .app[data-open] .goal.row {
-    grid-template-columns: 16px minmax(0, 1fr);
   }
   .app[data-open] .contents {
     display: none;
@@ -259,13 +253,7 @@
   .row:has(> .row-text) {
     padding-block: 0;
   }
-  .goal.row {
-    grid-template-columns: 16px minmax(0, 1fr);
-  }
   .row-rel,
-  .goal-type,
-  .goal-ties,
-  .goal-of,
   .gate-bar,
   .leg:not(.is-gate):not(.is-aim) .leg-name {
     display: none;

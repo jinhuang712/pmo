@@ -6,10 +6,10 @@
   // What a symbol means where its own title names one item in place of the symbol.
   const WORDS = {
     ring: "part done", gate: "milestone", tag: "release", clip: "files", note: "note", discussion: "discussion", bug: "bug", todo: "todo", p9: "no priority", roadmap: "checkpoint", goals: "goal", eval: "eval", taskset: "taskset", features: "feature", story: "user story", tasks: "task",
-    issues: "issue", decisions: "decision", designs: "design", uiux: "screen", docs: "doc", list: "list", board: "board", matrix: "matrix", "f-tree": "as a tree", "f-priority": "by priority", "f-type": "by type", "f-status": "by status", "f-checkpoint": "by checkpoint", "f-effort": "by effort", "f-tag": "by tag", sort: "sort", clock: "by last change", letters: "by title", eye: "hide completed", "eye-off": "show completed", chevron: "fold", copy: "copy the ID",
+    issues: "issue", decisions: "decision", designs: "design", uiux: "screen", docs: "doc", list: "list", board: "board", matrix: "matrix", "f-tree": "as a tree", "f-priority": "by priority", "f-objective": "by objective", "f-type": "by type", "f-status": "by status", "f-result": "by result", "f-checkpoint": "by checkpoint", "f-effort": "by effort", "f-tag": "by tag", sort: "sort", clock: "by last change", letters: "by title", eye: "hide completed", "eye-off": "show completed", chevron: "fold", copy: "copy the ID",
   };
   // How far an item is, then how soon and what it is worth, then what it is, and last what a press does.
-  const ORDER = P.statuses.map((s) => "s-" + s.name).concat(["recorded", "ring"], P.phases, P.priorities.map((p) => p.toLowerCase()), ["p9"], P.classes.map((c) => "t-" + c), Object.keys(WORDS));
+  const ORDER = P.statuses.map((s) => "s-" + s.name).concat(["recorded", "ring"], P.phases, P.priorities.map((p) => p.toLowerCase()), ["p9"], P.classes.concat(PMO.EVAL_TYPES).map((c) => "t-" + c), Object.keys(WORDS));
 
   // A drawing inside another, such as the life of an item, has its names beside it, and so has one in a menu.
   function inSight(e) { return !e.closest("g, .menu") && e.getClientRects().length > 0; }

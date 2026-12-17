@@ -67,7 +67,7 @@
   function sortFacts(dl, it) {
     const c = PMO.classOf(it);
     fact(dl, t("fact.priority", "Priority"), it.priority && [PMO.prioIcon(it), it.priority]);
-    fact(dl, t("fact.type", "Type"), c && [PMO.typeMark(it), tk("type", c, c)]);
+    fact(dl, t("fact.type", "Type"), c && [it.kind === "eval" ? PMO.typeIcon(c) : PMO.typeMark(it), tk("type", c, c)]);
     fact(dl, t("fact.effort", "Effort"), it.effort);
     fact(dl, t("fact.tags", "Tags"), it.tags.join(t("list.sep", ", ")));
     fact(dl, t("fact.scope", "Scope"), scopeTags(it.scopes));

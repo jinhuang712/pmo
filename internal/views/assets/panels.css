@@ -167,7 +167,7 @@
   color: var(--ink-3);
 }
 
-/* ---- Goals: the two ways to look are named, since a symbol would not tell a goal from a taskset. An eval is a row in columns. ---- */
+/* ---- Goals: the two ways to look are named, since a symbol would not tell a goal from a taskset. ---- */
 .tabs {
   display: flex;
   gap: 22px;
@@ -186,22 +186,6 @@
   font-weight: 600;
   border-color: var(--ink);
 }
-.goal {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) 208px;
-}
-.goal.has-type {
-  grid-template-columns: 16px minmax(0, 1fr) 76px 208px;
-}
-.goal.row > :is(.goal-type, .goal-ties) {
-  margin-top: 8px;
-  font-size: 13px;
-  line-height: 20px;
-}
-.goal-type,
-.goal-of {
-  color: var(--ink-3);
-}
 /* A measure is one line by its nature. One that was written as a paragraph keeps two lines here, and the item in full has the rest. */
 .goal-measure > span {
   display: -webkit-box;
@@ -211,28 +195,6 @@
 }
 .goal-value {
   color: var(--ink-2);
-}
-.goal-ties {
-  display: grid;
-  min-width: 0;
-  color: var(--ink-3);
-}
-.goal-tie {
-  display: flex;
-  gap: 7px;
-  align-items: flex-start;
-  min-width: 0;
-}
-.goal-tie .icon {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  margin-top: 3px;
-  color: var(--ink-3);
-}
-.goal-name {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 .gate-now {
   display: inline-flex;

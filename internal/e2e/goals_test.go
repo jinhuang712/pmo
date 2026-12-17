@@ -77,21 +77,75 @@ func TestDashboardShowsTheGoalsAndTheTaskSets(t *testing.T) {
 	p := goalsProject(t)
 	p.pmoOK("dashboard")
 	page := filepath.Join(p.dir, "pmo.html")
-	for hash, wants := range map[string][]string{
-		"panel=goals":               {`aria-label="Of 2 evals, 0 are met and 1 is missed."`, `<span class="goal-value">98 ms</span>`, `<span class="goal-target">50 ms</span>`, `<span class="goal-name">Public brief</span>`},
-		"panel=goals&view=tasksets": {`data-id="public-brief">Public brief</a>`, `<span class="goal-name">A change is cheap</span>`},
-		"id=fast":                   {"1 eval must pass", "1 eval watched"},
-		"id=speed":                  {`<dt class="fact-name">Target</dt><dd class="fact-value">50 ms</dd>`, "must pass for"},
+	for hash, c := range map[string]struct{ wants, not []string }{
+		// the type of an eval is said once, over the evals that share it, and a miss stands beside its target
+		"panel=goals": {
+			[]string{
+				`aria-label="Of 2 evals, 0 are met and 1 is missed."`, `<p class="contents-label">Types</p>`, `title="Group by objective"`, `title="Group by result"`,
+				`<span class="goal-value">98 ms</span>`, `<span class="goal-target">50 ms</span>`, `<span class="goal-value">17 lines</span>`,
+			},
+			[]string{"Public brief", ">A change is cheap<"},
+		},
+		"panel=goals&group=objective": {[]string{`<p class="contents-label">Objectives</p>`, `data-id="cheap-change">A change is cheap</a>`, `data-sym="t-threshold"`}, nil},
+		"panel=goals&view=tasksets":   {[]string{`data-id="public-brief">Public brief</a>`, `data-sym="t-threshold"`}, []string{`title="Group by`}},
+		"id=fast":                     {[]string{"1 eval must pass", "1 eval watched"}, nil},
+		"id=speed":                    {[]string{`<dt class="fact-name">Target</dt><dd class="fact-value">50 ms</dd>`, "must pass for"}, nil},
 	} {
 		t.Run(hash, func(t *testing.T) {
 			t.Parallel()
 			dom := dumpDOM(t, page, hash)
-			for _, want := range wants {
+			for _, want := range c.wants {
 				if !strings.Contains(dom, want) {
 					t.Errorf("#%s lacks %q", hash, want)
 				}
 			}
+			_, list, _ := strings.Cut(dom, `class="with-contents"`)
+			list, _, _ = strings.Cut(list, `id="side"`)
+			for _, not := range c.not {
+				if strings.Contains(list, not) {
+					t.Errorf("#%s says %q in the list", hash, not)
+				}
+			}
 		})
+	}
+}
+
+// The evals stand in the groups that the address names, and in each the ones that need a look come first.
+func TestDashboardGroupsTheEvals(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	p := goalsProject(t)
+	p.pmoInOK(`
+add eval "Fast start" --id fast-start --class threshold --target "1 s" --value "0.4 s" --result met --proof bench
+add eval "People agree" --id people-agree --class verdict --target "the owner says yes"
+`, "batch")
+	p.pmoOK("dashboard")
+	page := filepath.Join(p.dir, "pmo.html")
+	for hash, want := range map[string]string{
+		"panel=goals":              "Verdict: | People agree | Threshold: | Speed | Fast start | Measure: | Diff size",
+		"panel=goals&group=result": "Missed: | Speed | Not measured: | People agree | Recorded: | Diff size | Met: | Fast start",
+		"panel=goals&group=none":   "Speed | People agree | Diff size | Fast start",
+		"panel=goals&group=effort": "Verdict: | People agree | Threshold: | Speed | Fast start | Measure: | Diff size",
+	} {
+		t.Run(hash, func(t *testing.T) {
+			t.Parallel()
+			if got := issueOrder(dumpDOM(t, page, hash)); got != want {
+				t.Errorf("#%s\n got %s\nwant %s", hash, got, want)
+			}
+		})
+	}
+}
+
+// Where every eval has the same type, the type groups nothing, so the objectives do.
+func TestEvalsOfOneTypeStandUnderTheirObjectives(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	p := goalsProject(t)
+	p.pmoOK("set", "diff-size", "class=threshold")
+	p.pmoOK("dashboard")
+	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "panel=goals")
+	if !strings.Contains(dom, `<p class="contents-label">Objectives</p>`) || strings.Contains(dom, `title="Group by type"`) {
+		t.Error("a type that every eval shares still groups them")
 	}
 }
 

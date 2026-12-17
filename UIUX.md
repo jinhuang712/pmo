@@ -86,17 +86,31 @@ The owner then asked whether what blocks a checkpoint and what is on hold should
 
 Open deliveries follow the blockers, so the first unfinished task is visible before a long checklist. Paused work keeps its own blocks. Required and watched checks remain open above completed deliveries. Long titles wrap in the contents and in milestone branches. A numbered square identifies a checkpoint in the tree and the project lanes. The legend explains the square. An open milestone counts its prerequisites and separately marks any failed required check. Open it to follow the failure. Completed prerequisites start folded as a group. Selecting a stop keeps its own row in place even when a later branch also refers to it.
 
+### Roadmap home study
+
+The component studies retained the same layout. The owner asked to reconsider the structure one screen at a time. See *Compare whole ways to read the project before polishing individual controls*. These alternatives cover only the landing page. All use shortened Chinese labels for the same 0.2.0 snapshot at e18f07f. The counts separate release contents, its other prerequisite and its own checks. The missed explanation belongs to an upstream milestone.
+
+| Study | How to read it | Trade-off |
+| --- | --- | --- |
+| A | Follow open dependencies and inspect a stop in place | Shows who is waiting. Many unrelated stops can crowd the map. |
+| B | Scroll through the plan and expand a heading | Leaves room for long titles. The reader follows a dependency by name. |
+| C | Step through one stop at a time | Keeps the current work in focus. Parallel work falls out of view. |
+
+The markings and links illustrate one recorded case. A is the recommendation for this case. The owner has not selected a layout. No live behavior or earlier acceptance changes.
+
 **Proof**: owner reviewed pmo.html on 2026-12-10
 
-**Files** (3):
+**Files** (4):
 
 - ![current-dark.png](<design/desktop-review/current-dark.png>) (exploration)
 - ![version.png](<design/desktop-review/version.png>) (exploration)
+- [roadmap.html](<design/roadmap-home/roadmap.html>) (exploration)
 - ![roadmap.jpg](<design/screens/roadmap.jpg>)
 
-**Shaped by** (1):
+**Shaped by** (2):
 
 - Let release requirements use the width of the detail pane
+- Compare whole ways to read the project before polishing individual controls
 
 **Draws** (2):
 

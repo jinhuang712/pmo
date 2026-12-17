@@ -264,20 +264,20 @@
   margin-left: 7px;
   border-left: 1.5px solid var(--rail);
 }
+/* The square, the tick and the first line of the name stand level, however many lines the name takes. */
 .twig {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
-  min-height: 32px;
-  padding: 0 8px 0 22px;
+  padding: 4px 8px 4px 22px;
   border-radius: 0 6px 6px 0;
 }
 .twig::before {
   content: "";
   position: absolute;
   left: 0;
-  top: 50%;
+  top: 15px;
   width: 14px;
   border-top: 1.5px solid var(--rail);
 }
@@ -286,8 +286,12 @@
   background: var(--wash);
 }
 .twig > .row-title {
-  padding-block: 5px;
-  line-height: 19px;
+  padding-block: 2px;
+  line-height: 20px;
+}
+.twig > .icon {
+  flex: none;
+  margin: 4px;
 }
 .twig-node {
   flex: none;
@@ -319,9 +323,12 @@
   content: "";
   position: absolute;
   left: -20.5px;
-  top: 50%;
+  top: 17px;
   width: 22px;
   border-top: 1.5px solid var(--rail);
+}
+.on-trunk.is-done::before {
+  top: 14px;
 }
 /* ---- a row for each module, on the page of the project ---- */
 .head-modules {

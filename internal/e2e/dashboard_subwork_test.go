@@ -48,7 +48,10 @@ link c2 delivers ff
 	}
 }
 
-var tags = regexp.MustCompile(`<[^>]*>`)
+var (
+	tags    = regexp.MustCompile(`<[^>]*>`)
+	squares = regexp.MustCompile(`<span class="twig-node[^"]*">[0-9]+</span>`)
+)
 
 // checkpointGroups reads the groups of a panel grouped by checkpoint: the rows of each, by the title of its checkpoint,
 // or by "No checkpoint".
@@ -57,12 +60,8 @@ func checkpointGroups(t *testing.T, page, hash string) map[string]string {
 	body, _, _ := strings.Cut(dumpDOM(t, page, hash), `<script id="pmo-data"`)
 	groups := map[string]string{}
 	for _, part := range strings.Split(body, `<h2 class="head place">`)[1:] {
-		head, rows, _ := strings.Cut(part, "</h2>") // a checkpoint's head ends "checkpoint: <title>", and the last is "No checkpoint"
-		head = tags.ReplaceAllString(head, "")
-		if _, title, ok := strings.Cut(head, "checkpoint: "); ok {
-			head = title
-		}
-		groups[head] = rows
+		head, rows, _ := strings.Cut(part, "</h2>") // a checkpoint's head is the square with its number and its title, and the last is "No checkpoint"
+		groups[tags.ReplaceAllString(squares.ReplaceAllString(head, ""), "")] = rows
 	}
 	return groups
 }

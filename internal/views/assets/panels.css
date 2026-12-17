@@ -151,7 +151,8 @@
   max-width: 100%;
   text-wrap: pretty;
 }
-.why-tie .icon {
+.why-tie > :is(.icon, .ring) {
+  flex: none;
   margin-top: 2px;
 }
 .why-tie code {
@@ -191,6 +192,15 @@
   align-items: center;
   gap: 5px;
   color: var(--ink-2);
+}
+.tie-evidence > .gate-now {
+  align-items: flex-start;
+}
+.gate-now > svg {
+  flex: none;
+}
+.tie-evidence .gate-now-text {
+  max-width: none;
 }
 .gate-now-text {
   max-width: min(34ch, 38vw);

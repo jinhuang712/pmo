@@ -146,7 +146,7 @@
     const draw = (items) => ordered(items, usual).map((it) => toRow(it, f.said));
     groupsOf(by, f.apart ? live.filter(isOpen) : live).forEach((g) => {
       const say = { mark: f.mark && f.mark(g.key), name: f.name && f.name(g.key), count: g.rows.length, done: by === "checkpoint" && !!g.key && !isOpen(byId[g.key]) };
-      add(root, [f.name ? place(PMO.head([f.mark(g.key), h("span", null, by === "checkpoint" && g.key ? PMO.kindWord(byId[g.key]) : null, f.name(g.key))]), say) : null, draw(g.rows)]);
+      add(root, [f.name ? place(PMO.head([f.mark(g.key), h("span", null, f.name(g.key))]), say) : null, draw(g.rows)]);
     });
     add(root, [f.apart ? PMO.block(key + ":closed", statusIcon("verified"), draw(live.filter((it) => !isOpen(it))), { one: tk("status", "verified", "verified") }) : null,
       PMO.awayBlocks(key, kept, (it) => toRow(it, f.said))]);

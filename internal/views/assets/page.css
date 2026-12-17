@@ -205,10 +205,13 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .aside { color: var(--ink-3); font-size: 13px; max-width: 64ch; margin: -18px 0 26px; }
 .aside-after { margin-top: 16px; }
 .empty { color: var(--ink-2); max-width: 54ch; }
-.head { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; margin: 26px 0 4px; }
+.head { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 20px; font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; margin: 26px 0 4px; }
 .lead + .head, .bar + .head, .meter + .head { margin-top: 0; }
 /* A block under a checkpoint or under a feature sits closer to what it belongs to. */
-.head-block { min-height: 32px; margin: 0; }
+.head-block { min-height: 32px; padding-block: 6px; margin: 0; }
+.head > svg { flex: none; margin-top: 2px; }
+.head > .twig-node { margin-block: -2px; }
+.head > .fold { margin-top: -2px; }
 .head-block.st-halted { color: var(--halted); }
 .head-in { padding-left: 50px; }
 /* ---- the legend: what each symbol on the page means, always in sight ---- */
@@ -247,16 +250,21 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .row-note { flex: 1 1 0; min-width: 0; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-meta { flex: none; display: flex; align-items: center; gap: 14px; margin-left: auto; color: var(--ink-3); font-size: 13px; white-space: nowrap; }
 /* A title is never cut. A summary stands under its title, whole, and the symbols of the row stay level with the first line of the title. */
-:is(.row, .row-text, .twig, .gate-open) > .row-title { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+:is(.row, .row-text, .twig, .gate-open) > .row-title { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-wrap: pretty; }
 .row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; padding-block: 7px; }
 .row-text > .row-title { line-height: 22px; }
 .row-text > .row-note { flex: none; white-space: normal; overflow: visible; overflow-wrap: anywhere; font-size: 13px; line-height: 19px; }
+/* In a list of names the square of a checkpoint is as tall as a line. */
+:is(.toc, .tie, .nav-link, .nav-here, .gap-name, .why-tie, .row) > .twig-node { width: 20px; height: 20px; border-radius: 6px; font-size: 11px; }
+:is(.toc, .tie, .nav-link, .nav-here, .why-tie, .row) > .twig-node { margin-inline: -2px; }
 .row:has(> .row-text) { align-items: flex-start; }
 .row:has(> .row-text) > :not(.row-text, .row-meta) { margin-top: 10px; }
 .row:has(> .row-text) > .row-meta { min-height: 36px; }
+.row:has(> .row-text) > .twig-node { margin-top: 8px; }
 .row.is-done:not(.is-parent) > .row-text { padding-block: 4px; }
 .row.is-done:not(.is-parent):has(> .row-text) > :not(.row-text, .row-meta) { margin-top: 7px; }
 .row.is-done:not(.is-parent):has(> .row-text) > .row-meta { min-height: 30px; }
+.row.is-done:not(.is-parent):has(> .row-text) > .twig-node { margin-top: 5px; }
 .row:hover, .row[aria-current], .row:has(.row-title[aria-current]) { background: var(--wash); }
 /* The labels of a row each have a place of their own. A list or a block where no row has one gives its place up, but the tree of features keeps both: they are its first step. */
 .slot { flex: none; display: flex; width: 16px; margin-right: -3px; color: var(--ink-3); }
@@ -275,7 +283,6 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .is-folded { transform: rotate(-90deg); }
 .toc { display: flex; gap: 10px; align-items: flex-start; min-height: 30px; margin: 0 -10px; padding: 5px 10px; border-radius: 6px; line-height: 20px; }
 .toc > :is(.icon, .ring) { flex: none; margin-top: 2px; }
-.toc > .twig-node { width: 20px; height: 20px; margin-inline: -2px; border-radius: 6px; font-size: 11px; }
 .toc:hover, .toc[aria-current] { background: var(--wash); }
 .toc-top { font-weight: 600; }
 .toc-item { min-height: 28px; padding: 5px 4px 5px 24px; font-size: 13px; line-height: 18px; color: var(--ink-2); }

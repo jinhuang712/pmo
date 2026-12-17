@@ -50,16 +50,16 @@
     const fork = rp.current.length > 1 ? t("tie.replaced_fork", ", which all stand until one replaces the others") : "";
     return base + fork + (rp.loop ? t("tie.replaced_loops", ", and a chain of it loops") : "");
   }
-  function refEvidence(it, r, owner, e) {
+  function refEvidence(it, r, e) {
     if (!PMO.showEvidence || !PMO.showEvidence(e)) {
       return null;
     }
-    const evalItem = r.name === "must-pass" ? it : owner;
+    // The facts of an opened eval say what it comes to now, once for every checkpoint.
     return h(
       "span",
       { class: "tie-evidence" },
       h("span", { class: "tie-accepted", text: PMO.acceptedText(e.accepted) }),
-      PMO.nowBadge(evalItem, e.accepted),
+      r.name === "must-pass" ? PMO.nowBadge(it, e.accepted) : null,
     );
   }
   function refRowAttrs(it, r, owner) {
@@ -74,6 +74,8 @@
       title: rp ? replacedTitle(rp) : null,
     };
   }
+  // The square with the number says checkpoint, so a list of nothing else leaves the word out.
+  function refWord(it, r) { return r.items.every((x) => x.kind === "checkpoint") ? null : PMO.kindWord(it); }
   function refRow(it, r, owner) {
     const e = r.edges && r.edges.get(it.id),
       quote = r.quote && r.quote(it);
@@ -87,11 +89,11 @@
         "span",
         { class: "tie-title" },
         PMO.moduleWord(it),
-        PMO.kindWord(it),
+        refWord(it, r),
         ticks(it.title),
         edgeBadges(e),
       ),
-      refEvidence(it, r, owner, e),
+      refEvidence(it, r, e),
       quote ? h("span", { class: "tie-quote", text: quote }) : null);
   }
   function withStandingMustPass(it, items) {

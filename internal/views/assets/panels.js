@@ -59,12 +59,20 @@
   function awayUnder(it) { return subFeatures(it).flatMap((k) => (isAway(k) ? [k] : awayUnder(k))); }
   function featureGroup(top) {
     const subs = subFeatures(top).filter((k) => !isAway(k));
-    const mark = () => (subs.length ? ring(verified(subs), subs.length, SMALL, t("summary.of_verified", "{done} of {total} verified", { done: verified(subs), total: subs.length })) : statusIcon(top.status));
+    // A group that is verified shows it as every other item does. A ring says how much of an open one is done.
+    const mark = () => (isOpen(top) && subs.length ? ring(verified(subs), subs.length, SMALL, t("summary.of_verified", "{done} of {total} verified", { done: verified(subs), total: subs.length })) : statusIcon(top.status));
     const gone = PMO.openOnly() ? [] : awayUnder(top).filter(PMO.keeps), rows = subs.flatMap((k) => branch(k, 1));
     const box = h("section", { class: "tree" }, parent(top, { lead: mark(), note: top.summary }),
       PMO.isFolded(top.id) ? null : [rows, awayBlocks(top.id, gone, (k) => row(k, { depth: 1, note: k.summary }), { cls: "head-block head-in" })]);
     return place(box, { mark: mark(), name: PMO.ticks(top.title), count: rows.length, done: !hasOpen(top) });
   }
+  // Completed features that hold no other and stand in no group: one group for all of them, so that the contents name groups alone.
+  function loneFeatures(tops) {
+    const name = t("features.no_group", "No group"), rows = tops.flatMap((k) => branch(k, 1));
+    return rows.length ? place(h("section", { class: "tree" }, h("div", { class: "row is-parent is-quiet" }, statusIcon(""), PMO.titled(h("span", { class: "row-title", text: name }))), rows),
+      { mark: statusIcon(""), name, count: rows.length, done: true }) : null;
+  }
+  function inGroup(top) { return (kids[top.id] || []).some((k) => k.kind === "feature"); }
   function featureList(root) {
     const tops = ofKind("feature").filter(
       (f) => !PMO.byId[f.parent] || PMO.byId[f.parent].kind !== "feature",
@@ -75,8 +83,11 @@
       root.appendChild(PMO.nothing());
       return;
     }
+    const groups = openWorkFirst(live.filter(inGroup)), lone = openWorkFirst(live.filter((top) => !inGroup(top)));
     add(root, [
-      openWorkFirst(live).map(featureGroup),
+      (groups.length ? lone.filter(isOpen) : lone).flatMap((k) => branch(k, 1)),
+      groups.map(featureGroup),
+      groups.length ? loneFeatures(lone.filter((top) => !isOpen(top))) : null,
       awayBlocks("features", gone, (top) => row(top, { note: top.summary })),
     ]);
   }
@@ -174,9 +185,9 @@
     if (!rows.length) {
       return null;
     }
-    const name = tk("kind", k, k),
-      manyName = tk("kind_many", k, k + "s");
-    const capMany = tk("kind_cap_many", k, k[0].toUpperCase() + k.slice(1) + "s");
+    const name = PMO.kindName({ kind: k }), plural = name.replace(/y$/, "ie") + "s",
+      manyName = tk("kind_many", k, plural);
+    const capMany = tk("kind_cap_many", k, plural[0].toUpperCase() + plural.slice(1));
     return [
       place(head(rows.length + " " + (rows.length === 1 ? name : manyName)), {
         name: capMany,

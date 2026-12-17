@@ -149,6 +149,7 @@ The owner said on 2026-12-08 that away from their own place issues, features, fe
 - In a list or a tree the word comes first, such as "issue: A heavy arrowhead". What belongs to an item stands under it as a tree.
 - In a sentence the word has no colon, and it is left out where the sentence says it already.
 - In its own panel, or in a block that is named for its kind, an item needs no word.
+- A list that holds only checkpoints needs no word, on the roadmap and away from it: the square with the number is theirs alone, as [A checkpoint is a solid square with its number, and a milestone is a small square in brackets](#road-symbols) has it.
 
 This is the exception to [A symbol or a place says what it can, and words are kept for names](#form-before-words).
 
@@ -165,6 +166,7 @@ The owner asked for it on 2026-12-08: a label hangs in front and is no suffix, a
 
 - The order is the priority, the type, the status and the title. The status stands beside the title, so a label that is missing leaves room at the edge and never a hole before a title.
 - Each label has a place of its own. A list or a block where no row has a label gives its place up.
+- A title may take several lines, and the labels, the status and what ends the row stay level with its first line.
 - A group starts at the edge, and the labels of its rows are the first step of the tree.
 - A group that says the priority or the class of its rows leaves that label out of them.
 

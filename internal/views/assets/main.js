@@ -82,11 +82,14 @@
       h("span", { text: t("foot.keys", "j and k move, / searches, 1 to 9 switch the panel, t changes the theme") }));
   }
   // Where the list stands before it is drawn again: how far it is scrolled, and the height of the row that the reader opens or closes.
-  // The line of the roadmap names a checkpoint too, so the last row with the ID is the one in the list.
-  function rowOf(id) { return Array.from(mid.querySelectorAll("[data-id]")).findLast((a) => a.dataset.id === id); }
+  // A checkpoint stands on the road and again under a milestone that waits for it. The row in sight is the one being read, and else its own place on the road is.
+  function inSight(a) { const at = a.getBoundingClientRect().top; return a.offsetParent && at >= mid.getBoundingClientRect().top + HEAD && at < innerHeight; }
+  function rowOf(id) {
+    const rows = Array.from(mid.querySelectorAll("[data-id]")).filter((a) => a.dataset.id === id);
+    return rows.find(inSight) || rows.find((a) => !a.matches(".twig")) || rows[0];
+  }
   function whereNow() {
-    const edge = mid.getBoundingClientRect().top + HEAD, inSight = (a) => a && a.getBoundingClientRect().top >= edge && a.getBoundingClientRect().top < innerHeight;
-    const row = rowOf(state.id) || mid.querySelector("[aria-current=true][data-id]") || [rowOf(held)].concat(Array.from(mid.querySelectorAll("[data-id]"))).find(inSight);
+    const row = rowOf(state.id) || mid.querySelector("[aria-current=true][data-id]") || [rowOf(held)].concat(Array.from(mid.querySelectorAll("[data-id]"))).find((a) => a && inSight(a));
     held = row ? row.dataset.id : "";
     return { scroll: mid.scrollTop, id: held, top: row ? row.getBoundingClientRect().top : 0 };
   }
@@ -96,7 +99,7 @@
     mid.scrollTop = same ? at.scroll : 0;
     if (hold) { mid.scrollTop += hold.getBoundingClientRect().top - at.top; }
     kept = now;
-    if (state.id && row && !narrow.matches) { row.scrollIntoView({ block: "nearest" }); }
+    if (state.id && row && !narrow.matches) { row.scrollIntoView({ block: inSight(row) ? "nearest" : "center" }); }
   }
   function draw() {
     PMO.readHash();

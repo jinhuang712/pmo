@@ -68,9 +68,9 @@ function checkWaves() {
     "module lanes show open checkpoints first",
   );
   eq(
-    textOf('.cp-line[data-id="core"] .cp-title .kind'),
-    "checkpoint: ",
-    "project roadmap checkpoints show kind prefix",
+    textOf(".cp-line .cp-title .kind"),
+    "",
+    "the number squares of the project roadmap say checkpoint, and no row repeats it",
   );
   check(!find(".cp-right", rowFor("known")), "verified checkpoint has no ratio or phase");
   eq(textOf(".ratio-num", rowFor("core")), "0/1", "delivered-work ratio");

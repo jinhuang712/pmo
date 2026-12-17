@@ -190,7 +190,6 @@
       { class: stopClass(cp, here) },
       node(cp, here),
       parent(cp, {
-        kind: true,
         note: cp.summary,
         meta: [waitChips(cp), count(cp), phaseMark(cp)],
         shut,
@@ -202,12 +201,13 @@
     return box;
   }
   function awaited(m) { const all = waits(m).toSorted((a, b) => a.pos - b.pos); return { all, done: all.filter((x) => x.done).length }; }
+  // This is the panel of the checkpoints, and the square with the number is theirs alone, so no row repeats the word.
   function twig(it) {
     const cp = isCheckpoint(it), past = isClosed(it.status), aim = cp && !past && PMO.current(roadOf(it.module)) === it;
     const look = [past && " is-past", aim && " is-aim"].find(Boolean) || "";
     return h("a", { class: "twig" + (past ? " is-done" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
       cp ? h("span", { class: "twig-node" + look, text: it.number }) : markOf(it),
-      h("span", { class: "row-title" }, PMO.kindWord(it), PMO.ticks(it.title)),
+      h("span", { class: "row-title" }, PMO.ticks(it.title)),
     );
   }
   function branchName(module, items) {
@@ -216,8 +216,10 @@
   }
   function branches(all, shut) {
     const parts = Array.from(new Set(all.map((x) => x.module))).map((m) => ({ m, items: all.filter((x) => x.module === m) }));
-    if (shut) { return h("div", { class: "branch-row" }, parts.map((p) => branchName(p.m, p.items))); }
-    return parts.map((p) => h("div", { class: "branch" }, branchName(p.m, p.items), h("div", { class: "twigs" }, p.items.map(twig))));
+    // A project with no modules has one branch, and its name and its count would say the milestone again.
+    const named = (p) => (MODULES.length ? branchName(p.m, p.items) : null);
+    if (shut) { return MODULES.length ? h("div", { class: "branch-row" }, parts.map(named)) : null; }
+    return parts.map((p) => h("div", { class: "branch" }, named(p), h("div", { class: "twigs" }, openFirst(p.items).map(twig))));
   }
   function gate(m, next) {
     const { all, done } = awaited(m), cls = "row" + (isClosed(m.status) ? " is-done" : ""), mark = h("span", { class: "stop-node" }, gateMark(m, " gate-mark"));
@@ -225,7 +227,8 @@
     if (!all.length) {
       return h("section", { class: "stop" + (isClosed(m.status) ? " is-reached" : "") }, mark, h("a", { class: cls, href: hashFor({ id: m.id }), "data-id": m.id }, name, h("span", { class: "gate-line" })));
     }
-    const shut = m !== next && !all.concat([m]).some((it) => it.id === state.id);
+    // A checkpoint of this road has a row of its own, so opening it unfolds no milestone.
+    const shut = m !== next && m.id !== state.id && !all.some((it) => it.id === state.id && it.module !== m.module);
     return h("section", { class: "stop" + (isClosed(m.status) ? " is-reached" : "") }, mark,
       h("div", { class: cls + " is-parent" }, h("a", { class: "gate-open", href: hashFor({ id: m.id }), "data-id": m.id }, name),
         h("span", { class: "gate-count", text: fraction(done, all.length) }), h("span", { class: "gate-line" }), PMO.arrow(m.id, shut)),
@@ -269,7 +272,7 @@
           "a",
           { class: "cp-line", href: hashFor({ id: cp.id }), "data-id": cp.id },
           cpSquare(cp),
-          h("span", { class: "cp-title" }, PMO.kindWord(cp), PMO.ticks(cp.title)),
+          h("span", { class: "cp-title" }, PMO.ticks(cp.title)),
         ),
         withModule && isOpen(cp) ? h("span", { class: "cp-start" }, PMO.startState(cp)) : null,
         waitChips(cp),
@@ -422,7 +425,7 @@
   function markOf(it) { return MARKS[it.kind] ? MARKS[it.kind](it) : statusIcon(it.status); }
   // Where a checkpoint is named in a list, its square carries its number, so that the list, the line and the tree name one point the same way.
   function pointMark(it) { return isCheckpoint(it) ? cpSquare(it) : markOf(it); }
-  function leadOf(it) { return it.status || MARKS[it.kind] ? markOf(it) : PMO.kindIcon(it); }
+  function leadOf(it) { return it.status || MARKS[it.kind] ? pointMark(it) : PMO.kindIcon(it); }
   function before(m) { const road = roadOf(m.module); return road.slice(0, road.indexOf(m)).filter(isCheckpoint); }
   function roadContents() {
     if (isProjectRoad() && projectGates().some((it) => it.kind === "release")) { return t("contents.releases", "Releases"); }

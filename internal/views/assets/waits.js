@@ -82,14 +82,14 @@
   function phaseOf(it) { return it && it.kind === "checkpoint" && it.phase ? it.phase : ""; }
   function node(n, target, ready) {
     const cls = "wg-node" + (n.id === target ? " is-target" : "") + (ready ? " is-ready" : ""), it = byId[n.id], phase = phaseOf(it);
-    return h("a", { class: cls, href: hashFor({ id: n.id }), "data-peek": n.id, "data-id": n.id }, markFor(it), restriction(it, false),
+    return h("a", { class: cls, href: hashFor({ id: n.id }), "data-peek": n.id, "data-id": n.id }, PMO.pointMark(it), restriction(it, false),
       phase ? h("span", { class: "wg-pips" }, PMO.phasePips(phase)) : null);
   }
 
   // A small quiet mark just above a stop for each stop it waits for across a segment, leading to that stop.
   function chips(n, g) {
     return (n.across || []).map((id, i) => {
-      const a = h("a", { class: "wg-chip", href: hashFor({ id }), "data-peek": id, "data-id": id }, markFor(byId[id]));
+      const a = h("a", { class: "wg-chip", href: hashFor({ id }), "data-peek": id, "data-id": id }, PMO.pointMark(byId[id]));
       a.style.left = (g.x(n.col) - CHIP_LEFT + i * CHIP_STEP) + "px";
       a.style.top = (g.y(n.row) - CHIP_RISE) + "px";
       return a;
@@ -122,7 +122,6 @@
     return box;
   }
 
-  function markFor(it) { return it.kind === "checkpoint" ? PMO.cpSquare(it) : PMO.markOf(it); }
   function restriction(it, full) {
     const state = PMO.restrictionOf(it);
     if (!state) { return null; }
@@ -136,19 +135,19 @@
   // line, each leading to its stop and naming it on hover.
   function againRow(bs) {
     return h("div", { class: "wg-row is-again" }, bs.map((b) => h("a", { class: "wg-ref", href: hashFor({ id: b.id }), "data-peek": b.id, "data-id": b.id },
-      viaLabel(b), markFor(byId[b.id]), b.loop ? h("span", { class: "wg-again", text: "↺" }) : null)));
+      viaLabel(b), PMO.pointMark(byId[b.id]), b.loop ? h("span", { class: "wg-again", text: "↺" }) : null)));
   }
   // What a stop waits for outside its segment, quiet after its name. The row is a link already, so each mark names its
   // stop on hover and lights it, and the mark above the stop in the graph leads to it.
   function after(ids) {
     return ids && ids.length ? h("span", { class: "wg-after" }, "←", ids.map((id) =>
-      h("span", { class: "wg-ref", "data-peek": id, "data-id": id }, markFor(byId[id])))) : null;
+      h("span", { class: "wg-ref", "data-peek": id, "data-id": id }, PMO.pointMark(byId[id])))) : null;
   }
   function fullRow(b, it, ctx, cls) {
     const ready = ctx.ready.has(b.id);
     return h("a", { class: "wg-row" + (cls || "") + (ready ? " is-ready" : ""), href: hashFor({ id: b.id }), "data-peek": b.id, "data-id": b.id,
       title: ready ? t("waits.can_start", "Waits for nothing open: it can be acted on now") : null },
-    viaLabel(b), markFor(it), h("span", { class: "wg-name" }, PMO.ticks(it.title)), restriction(it, true), phaseWord(it), after(ctx.outside[b.id]));
+    viaLabel(b), PMO.pointMark(it), h("span", { class: "wg-name" }, PMO.ticks(it.title)), restriction(it, true), phaseWord(it), after(ctx.outside[b.id]));
   }
   // At the end of a row, the phase of a checkpoint in pips and in a word.
   function phaseWord(it) {

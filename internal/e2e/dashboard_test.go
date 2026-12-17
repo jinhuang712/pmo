@@ -3,6 +3,7 @@ package e2e
 import (
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -491,9 +492,10 @@ const b2DashboardChecks = `<script>
 });
 </script>`
 
-// wholeChecks visits four panels, and the road with an item opened beside it. It names every title, summary, measure or
+// wholeChecks visits four panels, and lists with an item opened beside them. It names every title, summary, measure or
 // name in the contents that is cut, every summary that is not under its title, and every title that what an item blocks
-// leaves less than half of its row.
+// leaves less than half of its row. It also names every mark that is not level with the first line of its name, and every
+// name that touches the edge of its row, since names of one line and of three stand in one list.
 const wholeChecks = `<script>
 (async () => {
   const hash = (value) => new Promise((resolve) => {
@@ -501,7 +503,7 @@ const wholeChecks = `<script>
     location.hash = value;
   });
   const cut = [];
-  for (const panel of ["roadmap", "issues", "goals", "features", "id=gate"]) {
+  for (const panel of ["roadmap", "issues", "goals", "features", "id=gate", "id=cp", "panel=issues&id=held", "panel=goals&id=ev"]) {
     await hash(panel.includes("=") ? panel : "panel=" + panel);
     document.querySelectorAll(".row-title, .row-note, .toc-name, .goal-name, .row-rel").forEach((el) => {
       if (el.offsetParent && el.scrollWidth > el.clientWidth + 1) { cut.push(panel + ": " + el.textContent); }
@@ -513,6 +515,17 @@ const wholeChecks = `<script>
     document.querySelectorAll(".row-note").forEach((el) => {
       const title = el.parentElement.querySelector(".row-title");
       if (el.offsetParent && (!title || el.getBoundingClientRect().top < title.getBoundingClientRect().bottom - 1)) { cut.push(panel + " beside its title: " + el.textContent); }
+    });
+    document.querySelectorAll(".row, .twig, .tie, .toc").forEach((row) => {
+      const title = row.querySelector(".row-title, .tie-title, .toc-name"), words = document.createRange();
+      if (!row.offsetParent || !title || row.querySelector(".gate-name")) { return; }
+      words.selectNodeContents(title);
+      const middle = (box) => (box.top + box.bottom) / 2, lines = words.getClientRects(), line = middle(lines[0]), room = row.getBoundingClientRect();
+      row.querySelectorAll(":scope > :is(.icon, .ring, .twig-node), :scope > .slot > svg").forEach((mark) => {
+        const off = middle(mark.getBoundingClientRect()) - line;
+        if (Math.abs(off) > 2) { cut.push(panel + " mark " + off.toFixed(1) + " px off the first line: " + row.textContent); }
+      });
+      if (lines[0].top - room.top < 2 || room.bottom - lines[lines.length - 1].bottom < 2) { cut.push(panel + " no room round the title: " + row.textContent); }
     });
   }
   return cut.length ? "cut " + cut.join(" | ") : "passed";
@@ -537,10 +550,12 @@ add issue "Another issue whose title runs well past the width of a phone screen,
 link iss blocks held
 add milestone "A milestone whose title runs well past the width of the list beside an opened item" --id gate
 link gate waits-for cp
+plan held --in cp
 add objective "An objective whose title runs well past the width of a phone screen" --id obj
 add taskset "A taskset whose title runs well past the width of its column" --id set
 add eval "An eval whose title runs well past the width of a phone screen too" --id ev --in obj --class benchmark --value "a measured value that is long enough to push the title aside" --target "a target that is as long as the people who set it wanted it to be, which is rarely short"
 link set serves ev
+link cp must-pass ev
 add feature "A feature whose title runs well past the width of a phone screen" --id feat --priority P1 --summary "a feature summary that is long enough to be cut on one line beside its title, as it was before the owner chose"
 `, "batch")
 	p.pmoOK("dashboard")
@@ -555,5 +570,85 @@ add feature "A feature whose title runs well past the width of a phone screen" -
 		if mark[1] != "passed" {
 			t.Errorf("at %s: %s", size, mark[1])
 		}
+	}
+}
+
+// opensInPlace opens a checkpoint that a milestone far below waits for too, and says where the list then stands.
+const opensInPlace = `<script>
+setTimeout(() => {
+  const rows = Array.from(document.querySelectorAll('#mid [data-id="cp"]')).filter((a) => a.offsetParent);
+  const seen = rows.filter((a) => { const box = a.getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight; });
+  const out = document.createElement("output");
+  out.id = "place-result";
+  out.textContent = seen.map((a) => (a.matches(".twig") ? "under the milestone" : "on the road")).join(", ") + "; " + document.querySelectorAll("#mid .twig").length + " twigs";
+  document.body.appendChild(out);
+}, 0);
+</script>`
+
+// A checkpoint that is opened stays at its own place on the road, over its open work. It neither moves the list to its copy
+// under a milestone nor unfolds the milestones that wait for it.
+func TestDashboardOpensACheckpointAtItsPlaceOnTheRoad(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	p := newProject(t)
+	plan := "add checkpoint \"First step\" --id first\nadd milestone \"Soon\" --id soon\nlink soon waits-for first\nadd checkpoint \"Second step\" --id cp\n"
+	for i := range 40 {
+		plan += fmt.Sprintf("add issue \"Trouble %d\" --id trouble-%d --class todo\nplan trouble-%d --in cp\n", i, i, i)
+	}
+	p.pmoInOK(plan+"add milestone \"Later\" --id later\nlink later waits-for cp\n", "batch")
+	p.pmoOK("dashboard")
+	p.write("check-place.html", strings.Replace(p.read("pmo.html"), "</body>", opensInPlace+"</body>", 1))
+	dom := runDashboardDOMSized(t, filepath.Join(p.dir, "check-place.html"), "id=cp", "1440,900", `!!document.getElementById("place-result")`)
+	if want := `<output id="place-result">on the road; 1 twigs</output>`; !strings.Contains(dom, want) {
+		t.Errorf("want %s, got %v", want, regexp.MustCompile(`<output id="place-result">[^<]*`).FindString(dom))
+	}
+}
+
+// What a list would repeat on every row stands once: the features outside every group have one line in the contents, a
+// wait names its module only where there are modules, and the gaps of a release stand under the checkpoint they belong to.
+func TestDashboardSaysWhatRepeatsOnce(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	p := newProject(t)
+	p.pmoInOK(`
+add feature "Drawing" --id drawing --status verified --proof run
+add feature "Edges" --id edges --in drawing --status verified --proof run
+add feature "Alone and done" --id alone --status verified --proof run
+add feature "Alone as well" --id alone-too --status verified --proof run
+add feature "Alone and open" --id open-one
+add checkpoint "First step" --id first
+add checkpoint "Second step" --id second
+link second waits-for first
+add issue "One trouble" --id one --class todo
+add issue "Two troubles" --id two --class todo
+plan one two --in first
+add release "Edition" --id edition
+link edition ships first
+`, "batch")
+	p.pmoOK("dashboard")
+	page := filepath.Join(p.dir, "pmo.html")
+
+	features := dumpDOM(t, page, "panel=features")
+	var names []string
+	for _, m := range regexp.MustCompile(`<span class="toc-name">([^<]*)</span>`).FindAllStringSubmatch(features, -1) {
+		names = append(names, m[1])
+	}
+	if got := strings.Join(names, ", "); got != "Drawing, No group" {
+		t.Errorf("the contents of the features name %q", got)
+	}
+	if open, group := strings.Index(features, "Alone and open</span>"), strings.Index(features, ">Drawing</a>"); open < 0 || open > group {
+		t.Errorf("an open feature outside every group stands at %d, after the first group at %d", open, group)
+	}
+
+	_, strip, _ := strings.Cut(dumpDOM(t, page, "id=second"), `class="nav-strip gate-nav"`)
+	strip, _, _ = strings.Cut(strip, `class="facts`)
+	if !strings.Contains(strip, "First step") || strings.Contains(strip, filepath.Base(p.dir)) {
+		t.Errorf("the waits of a project with no modules name the project: %s", strip)
+	}
+
+	_, gaps, _ := strings.Cut(dumpDOM(t, page, "id=edition"), "in related work")
+	gaps, _, _ = strings.Cut(gaps, "</dl>")
+	if strings.Count(gaps, "First step") != 1 || !strings.Contains(gaps, "One trouble") || !strings.Contains(gaps, "Two troubles") {
+		t.Errorf("the gaps of a release do not stand under their checkpoint: %s", gaps)
 	}
 }

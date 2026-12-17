@@ -110,6 +110,7 @@ var defaultChromeCatalog = []i18nEntry{
 	{"fact.was", "Was"},
 	{"fact.wave", "Wave checkpoints"},
 	{"fact.wave_phase", "Wave phase"},
+	{"features.no_group", "No group"},
 	{"features.open.many", "{n} are open: {stages}."},
 	{"features.open.one", "{n} is open: {stages}."},
 	{"features.verified.many", "{done} of {n} features are verified."},

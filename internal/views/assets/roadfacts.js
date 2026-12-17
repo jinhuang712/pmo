@@ -27,10 +27,11 @@
     ratio(fact, name, items.filter((x) => x.done).length, items.length);
   }
 
-  function link(id) {
+  // bare: a place that shows what the item is already.
+  function link(id, bare) {
     const it = byId[id];
     if (!it) { return t("delivery.missing", "Missing item"); }
-    return h("a", { class: "ref", href: hashFor({ id }), "data-peek": id }, PMO.moduleWord(it), PMO.kindWord(it), ticks(it.title));
+    return h("a", { class: "ref", href: hashFor({ id }), "data-peek": id }, PMO.moduleWord(it), bare ? null : PMO.kindWord(it), ticks(it.title));
   }
   const reasons = {
     failed: t("delivery.failed", "Failed"),
@@ -50,6 +51,9 @@
     details.addEventListener("toggle", () => expanded.set(key, details.open));
     return details;
   }
+  // A point of the road shows its own mark, so a list of nothing else says no kind.
+  function pointLine(id) { return h("div", { class: "gap-name" }, PMO.pointMark(byId[id]), link(id, true)); }
+  function isPoint(id) { return !!byId[id] && ["checkpoint", "milestone"].includes(byId[id].kind); }
   function gapLine(gap, release, grouped) {
     const showOwner = gap.on !== release.id && gap.id;
     return h("div", { class: "delivery-gap" },
@@ -66,8 +70,20 @@
       if (group.length === 1) { return gapLine(group[0], it); }
       const label = reason === "pending" ? t("delivery.pending_checks", "Pending checks") : reasons[reason];
       const summary = h("summary", null, label, " ", h("span", { class: "ties-count", text: group.length }));
-      return disclosure(it, reason, summary, group.map((g) => gapLine(g, it, true)));
+      const ids = group.map((g) => g.id || g.on), ownPoints = group.every((g) => g.on === it.id || !g.id) && ids.every(isPoint);
+      return disclosure(it, reason, summary, ownPoints ? ids.map(pointLine) : group.map((g) => gapLine(g, it, true)));
     });
+  }
+  // What a checkpoint still lacks stands under its name, which is said once.
+  function relatedGaps(gaps) {
+    const owners = new Map();
+    gaps.forEach((g) => {
+      if (!owners.has(g.on)) { owners.set(g.on, []); }
+      owners.get(g.on).push(g);
+    });
+    return Array.from(owners, ([id, group]) => h("div", { class: "gap-owner" },
+      h("div", { class: "gap-name" }, byId[id] ? PMO.pointMark(byId[id]) : null, h("strong", null, link(id, true)), h("span", { class: "ties-count", text: group.length })),
+      h("div", { class: "gap-list" }, directGaps(byId[id] || { id }, group))));
   }
   function releaseFacts(it, waits, fact) {
     const { contents, checks, gaps = [], ready } = it.delivery;
@@ -79,7 +95,7 @@
     const lines = directGaps(it, direct);
     if (further.length) {
       const label = tp("delivery.further", further.length, "{n} gap in related work", "{n} gaps in related work");
-      lines.push(disclosure(it, "related", h("summary", { text: label }), further.map((g) => gapLine(g, it))));
+      lines.push(disclosure(it, "related", h("summary", { text: label }), relatedGaps(further)));
     }
     fact(t("fact.assessment", "Current assessment"), ready ? t("delivery.clear", "No outstanding conditions") : h("div", { class: "delivery-gaps" }, lines));
   }

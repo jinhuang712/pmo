@@ -856,7 +856,10 @@ const evidenceDashboardChecks = `<script>
 
   await goto("panel=roadmap&id=ev-fix");
   const failTie = one('#side .tie[data-peek="cp-fail"][data-peek-from="ev-fix"]');
-  check(failTie && failTie.textContent.includes("accepted: Slow before (missed)") && failTie.textContent.includes("now: Fast on Tuesday (met)"), "eval must-pass-for detail: " + (failTie && failTie.textContent));
+  check(failTie && failTie.textContent.includes("accepted: Slow before (missed)"), "eval must-pass-for detail: " + (failTie && failTie.textContent));
+  // what the eval comes to now is one fact of the eval, so it stands once in its facts and under none of its checkpoints
+  const ownFacts = Array.from(document.querySelectorAll("#side .fact-value")).map((dd) => dd.textContent);
+  check(ownFacts.includes("Fast on Tuesday") && ownFacts[0].endsWith("met") && !one("#side .ties").textContent.includes("now: "), "eval now in its own facts: " + ownFacts.join(" | "));
 
   const out = document.createElement("output");
   out.id = "ev-result";

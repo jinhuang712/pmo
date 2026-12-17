@@ -65,7 +65,7 @@
       evals.map((e) => evalRow(e))), { mark: mark(), name: ticks(it.title), count: evals.length });
   }
   function rest(name, evals) {
-    return evals.length ? place(h("section", { class: "tree" }, h("div", { class: "row is-parent is-quiet" }, PMO.statusIcon(""), h("span", { class: "row-title", text: name })), evals.map((e) => evalRow(e))),
+    return evals.length ? place(h("section", { class: "tree" }, h("div", { class: "row is-parent is-quiet" }, PMO.statusIcon(""), PMO.titled(h("span", { class: "row-title", text: name }))), evals.map((e) => evalRow(e))),
       { mark: PMO.statusIcon(""), name: name, count: evals.length, done: true }) : null;
   }
   function objectives(evals) { return [ofKind("objective").map((o) => section(o, objectiveMark, evalsOf(o))), rest(t("goal.no_objective", "No objective"), evals.filter((e) => !wants(e).length))]; }

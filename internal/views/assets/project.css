@@ -39,16 +39,19 @@
 .lane-cps .empty { margin: 0; padding: 4px 0; font-size: 13px; }
 
 /* Independent links share one row so the title, module and waits are all keyboard accessible. */
-.cp-row { position: relative; display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 3px 8px; margin-inline: -8px; border-radius: 6px; }
+.cp-row { position: relative; display: flex; align-items: flex-start; gap: 10px; min-height: 32px; padding: 3px 8px; margin-inline: -8px; border-radius: 6px; }
 .cp-row.is-done { min-height: 28px; color: var(--ink-3); }
 .cp-row:hover, .cp-row:has(.cp-line[aria-current]) { background: var(--wash); }
-.cp-main, .cp-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cp-main, .cp-line { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
 .cp-main { flex: 1; }
 .cp-start { display: inline-flex; align-items: center; gap: 4px; flex: none; margin-left: auto; color: var(--ink-2); font-size: 12px; }
 .cp-line::before { content: ""; position: absolute; inset: 0; border-radius: 6px; }
 .cp-line:focus-visible::before { outline: 2px solid var(--ink); }
 .cp-mod-lead { position: relative; z-index: 1; flex: none; width: 116px; font-size: 12.5px; color: var(--ink-3); }
-.cp-title, .cp-mod-lead, .lane-mod-name, .wave-title, .wave-summary, .peek-list-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A title is written whole, and the square, the module and what ends the row stay level with its first line. */
+.cp-title { min-width: 0; padding-block: 2px; line-height: 20px; overflow-wrap: anywhere; }
+.cp-row :is(.cp-start, .wait-chips, .cp-right, .cp-mod-lead) { min-height: 24px; line-height: 24px; }
+.cp-mod-lead, .lane-mod-name, .wave-title, .wave-summary, .peek-list-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mod-drill-btn:hover .lane-mod-name, .cp-mod-lead:hover { text-decoration: underline; text-underline-offset: 3px; }
 .cp-mod-lead:hover { color: var(--ink); }
 .cp-right { display: flex; align-items: center; gap: 10px; flex: none; }
@@ -64,9 +67,9 @@
 .peek-list { display: grid; gap: 6px; margin-top: 8px; }
 .peek-list-item { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink-2); }
 
-.gate-nav .nav-link { grid-template-columns: 24px minmax(0, 1fr); gap: 8px; padding: 5px 6px; margin-inline: -6px; border-radius: 6px; font-size: 12.5px; }
+.gate-nav .nav-link { gap: 10px; padding: 5px 6px; margin-inline: -6px; border-radius: 6px; font-size: 12.5px; }
 .gate-nav .nav-link:hover { background: var(--wash); }
-.nav-here { display: flex; align-items: flex-start; gap: 8px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--wash); font-size: 12.5px; font-weight: 600; }
+.nav-here { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: 10px; line-height: 20px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--wash); font-size: 12.5px; font-weight: 600; }
 .nav-here .nav-relation { font-weight: 400; }
 
 @media (min-width: 901px) {
@@ -88,7 +91,6 @@
   .wave-right { flex-wrap: wrap; max-width: 100%; }
   .cp-main:has(.cp-start) { flex-wrap: wrap; gap: 5px 8px; }
   .cp-main:has(.cp-start) .cp-line { flex: 1 1 55%; }
-  .cp-main:has(.cp-start) .cp-title { white-space: normal; overflow-wrap: anywhere; }
   .cp-row:has(.cp-start) { align-items: start; padding-block: 8px; }
   .cp-start { margin-left: 0; }
   .lane, .gate-nav { grid-template-columns: minmax(0, 1fr); }

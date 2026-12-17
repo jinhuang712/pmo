@@ -19,7 +19,8 @@
 .wg-node .twig-node { width: 26px; height: 26px; border-radius: 7px; background: var(--bg); font-size: 12px; }
 .wg-ref .twig-node { width: 22px; height: 22px; border-radius: 6px; font-size: 11px; }
 .wg-node > .icon { width: 26px; height: 26px; }
-.wg-row > .icon { width: 20px; height: 20px; flex: none; }
+.wg-row > .icon { width: 20px; height: 20px; flex: none; margin: 2px; }
+.wg-row > :is(.wg-phase, .wg-after, .wg-restriction, .wg-via) { min-height: 24px; }
 .wg-chip { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; opacity: 0.55; text-decoration: none; }
 .wg-chip:hover, .wg-chip.is-hot { opacity: 1; }
 .wg-chip .twig-node, .wg-after .twig-node { width: 17px; height: 17px; border-radius: 5px; font-size: 9.5px; line-height: 1; padding: 0; }
@@ -40,10 +41,10 @@
 .wg-tree ul > li:last-child::after { display: none; }
 .wg-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   min-height: 32px;
-  padding: 0 8px;
+  padding: 4px 8px;
   border-radius: 7px;
   color: var(--ink);
   text-decoration: none;
@@ -53,7 +54,7 @@
 .wg-ref { display: inline-flex; align-items: center; gap: 3px; opacity: 0.55; border-radius: 7px; text-decoration: none; color: var(--ink-3); }
 .wg-ref:hover, .wg-ref.is-hot { opacity: 1; }
 .wg-again { color: var(--ink-3); font-size: 12px; }
-.wg-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wg-name { flex: 1; min-width: 0; padding-block: 2px; line-height: 20px; overflow-wrap: anywhere; }
 .wg-restriction { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ink-2); }
 .wg-node .wg-restriction { position: absolute; top: -10px; right: -9px; border-radius: 4px; background: var(--bg); }
 @media (max-width: 540px) {
@@ -61,14 +62,16 @@
   .wg-row:has(.wg-restriction) .wg-name { flex-basis: 60%; }
   .wg-row:has(.wg-restriction) .wg-phase { margin-left: auto; }
 }
-.wg-via { color: var(--ink-3); font-size: 12px; }
+.wg-via { color: var(--ink-3); font-size: 12px; line-height: 24px; }
 .wg-loop { color: var(--ink-2); margin: 6px 0 12px; }
 /* one block to a segment: a rail falls from its first stop onto the milestone that ties it off */
 .wg-seg { position: relative; padding-left: 22px; }
 .wg-seg + .wg-seg { margin-top: 4px; }
 .wg-seg::before { content: ""; position: absolute; left: 18px; top: 8px; bottom: 30px; border-left: 1.4px solid var(--rail); }
 .wg-seg.is-bare::before { display: none; }
-.wg-end { margin-left: -22px; }
+.wg-end { position: relative; margin-left: -22px; }
+/* the rail ends behind it, also where its name takes two lines */
+.wg-end:not(:hover, .is-hot) { background: var(--bg); }
 .wg-end .wg-name { font-weight: 600; }
 .wg-end.is-target > .twig-node, .wg-end.is-target > .icon { border-radius: 6px; box-shadow: 0 0 0 1.5px var(--verified); }
 .wg-phase { display: inline-flex; align-items: center; gap: 6px; flex: none; margin-left: 10px; color: var(--ink-3); font-size: 11px; }

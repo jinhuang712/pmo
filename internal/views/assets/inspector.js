@@ -239,13 +239,13 @@
   }
   function navLinks(edges, relation, name, gate) {
     return edges.map((e) => {
-      const label = gate ? PMO.levelTitle(e.item.module) : relationLabel(relation, name);
+      const label = gate ? placeName(e.item) : relationLabel(relation, name);
       const badges = (PMO.edgeBadges(e) || []).filter(Boolean);
       const meta = label || badges.length
         ? h("span", { class: "nav-meta" }, label ? h("span", { class: "nav-relation", text: label }) : null, badges)
         : null;
       return h("a", { class: "nav-link", href: hashFor({ id: e.item.id }), "data-peek": e.item.id, "data-relation": relation },
-        gate ? roadMark(e.item) : statusIcon(e.item.status),
+        gate ? PMO.pointMark(e.item) : statusIcon(e.item.status),
         h("span", { class: "nav-body" }, h("span", { class: "nav-name" }, gate ? null : PMO.moduleWord(e.item), ticks(e.item.title)), meta));
     });
   }
@@ -254,15 +254,16 @@
       ? h("section", { class: "nav-column" }, h("h2", { class: "b2-label", text: name }), links)
       : null;
   }
-  function roadMark(it) { return it.kind === "checkpoint" ? PMO.cpSquare(it) : PMO.markOf(it); }
+  // Where the work is, which is worth a word only in a project with more than one place.
+  function placeName(it) { return PMO.MODULES.length ? PMO.levelTitle(it.module) : ""; }
   function gateNavigation(it) {
     if (it.kind !== "checkpoint" && !PMO.isGate(it)) { return null; }
     const upstream = navLinks(outEdges(it, "waits-for"), "waits-for", "", true);
     const downstream = navLinks(inEdges(it, "waits-for"), "awaited-by", "", true);
     if (!upstream.length && !downstream.length) { return null; }
-    const here = h("div", { class: "nav-here" }, roadMark(it), h("span", { class: "nav-body" },
+    const here = h("div", { class: "nav-here" }, PMO.pointMark(it), h("span", { class: "nav-body" },
       h("span", { class: "nav-name" }, ticks(it.title)),
-      h("span", { class: "nav-relation", text: PMO.levelTitle(it.module) + " · " + tk("status", it.status) })));
+      h("span", { class: "nav-relation", text: [placeName(it), tk("status", it.status)].filter(Boolean).join(" · ") })));
     return h("div", { class: "nav-strip gate-nav" },
       navColumn(t("nav.waits_for", "Waits for"), upstream),
       navColumn(t("nav.current", "Current"), [here]),

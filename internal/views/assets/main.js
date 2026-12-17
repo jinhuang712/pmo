@@ -55,7 +55,7 @@
     } });
     theme = h("button", { class: "top-theme", type: "button", onclick: () => PMO.go({ theme: isDark() ? "light" : "dark" }) }, PMO.icon("sun", { cls: "theme-sun" }), PMO.icon("moon", { cls: "theme-moon" }));
     buildScope();
-    top.appendChild(h("nav", { class: "top-nav", "aria-label": t("aria.panels", "Panels") }, Object.keys(PANELS).map((p) => h("a", { class: "tab", "data-nav": p }, PMO.icon(p), PANELS[p]))));
+    top.appendChild(h("nav", { class: "top-nav", "aria-label": t("aria.panels", "Panels") }, Object.keys(PANELS).map((p) => h("a", { class: "tab", "data-nav": p }, PMO.icon(p), PMO.steady(PANELS[p])))));
     top.appendChild(h("label", { class: "search" }, PMO.icon("search", { cls: "search-icon" }), search, h("kbd", { class: "search-key", text: "/" })));
     top.appendChild(theme);
   }

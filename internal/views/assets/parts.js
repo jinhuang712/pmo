@@ -3,8 +3,7 @@
 (function () {
   "use strict";
   const { h, state, byId, kids, hashFor, isClosed, isOpen, isAway, dated, icon, place, P, t, tp, tk } = PMO;
-  // STEP is how far a row steps in for each level of the tree, with the gap that follows it.
-  const TIMED = PMO.DATA.items.some((it) => it.time), STEP = 12;
+  const TIMED = PMO.DATA.items.some((it) => it.time);
 
   // A summary may name a command between backquotes: show it as code, and everything else as text.
   function ticks(text) { return text.split("`").map((s, i) => (i % 2 ? h("code", { text: s }) : dated(s))); }
@@ -82,7 +81,7 @@
         "data-peek-rel": opts.peekRel || null,
       },
       labels(it, opts.said),
-      opts.depth > 1 ? h("span", { style: "width:" + STEP * (opts.depth - 1) + "px" }) : null,
+      opts.depth > 1 ? h("span", { style: "width:calc(var(--col) * " + (opts.depth - 1) + " - var(--gap))" }) : null,
       opts.lead || statusIcon(it.status),
       titled(
         h(
@@ -108,19 +107,19 @@
     return h("button", { class: "fold" + (now ? " is-folded" : ""), type: "button", "aria-expanded": String(!now), "aria-label": now ? t("action.unfold", "Unfold") : t("action.fold", "Fold"),
       onclick: () => { folded[id] = !now; PMO.redraw(); } }, icon("chevron"));
   }
-  // opts: lead, note, meta, cls, and shut for one that starts folded. It starts at the edge, so a label of its own stands after its symbol. The title opens the item, and the arrow folds its rows.
+  // opts: lead, note, meta, cls, flat for one with nothing to fold, and shut for one that starts folded. It starts at the edge, so a label of its own stands after its symbol, in a place that each of its kind keeps. The title opens the item, and the arrow folds its rows.
   function parent(it, opts) {
     return h(
       "div",
       { class: rowClass(it, "is-parent" + (opts.cls ? " " + opts.cls : "")) },
       opts.lead,
-      prioIcon(it),
-      typeMark(it),
+      h("span", { class: "slot own-prio" }, prioIcon(it)),
+      h("span", { class: "slot own-type" }, typeMark(it)),
       titled(
         h("a", { class: "row-title", href: hashFor({ id: it.id }), "data-id": it.id }, opts.kind ? kindWord(it) : null, ticks(it.title)),
         note(opts.note),
       ),
-      h("span", { class: "row-meta" }, opts.meta, noteMark(it), arrow(it.id, opts.shut)),
+      h("span", { class: "row-meta" }, noteMark(it), opts.meta, opts.flat ? h("span", { class: "icon" }) : arrow(it.id, opts.shut)),
     );
   }
 
@@ -173,9 +172,11 @@
     root.appendChild(h("nav", { class: "bar", "aria-label": t("aria.view", "View") },
       views.map((v) => choice(v === "stories" ? "story" : v, tk("view", v, v[0].toUpperCase() + v.slice(1)), { view: v === views[0] ? "" : v, id: "" }, v === now)), tools, h("span", { class: "bar-gap" }), eye));
   }
+  // A name that turns bold when it is picked keeps the room of the bold one, so that the names beside it stay where they are.
+  function steady(name) { return h("span", { class: "steady", "data-name": name, text: name }); }
   function head(nodes, cls) { return h("h2", { class: "head" + (cls ? " " + cls : "") }, nodes); }
   // A person reads this page and never runs pmo, so an empty panel names no command.
   function empty(text) { return h("div", { class: "empty" }, h("p", { text: text })); }
 
-  Object.assign(PMO, { folded, titled, kindName, kindWord, moduleWord, ticks, sentence, classOf, ISSUE_CLASSES, typeIcon, typeMark, labels, rowClass, when, statusIcon, stepPin, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, choice, bar, head, empty });
+  Object.assign(PMO, { folded, titled, kindName, kindWord, moduleWord, ticks, sentence, classOf, ISSUE_CLASSES, typeIcon, typeMark, labels, rowClass, when, statusIcon, stepPin, prioMark, prioIcon, row, parent, block, awayBlocks, arrow, isFolded, lead, meter, openOnly, choice, bar, steady, head, empty });
 })();

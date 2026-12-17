@@ -539,6 +539,7 @@ Writes the pmo dashboard: one HTML file that shows the project to a person.
 **Panels.** It has a panel for the roadmap, the goals, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to.
 
 - Contents on the left of a panel name its groups and go to them, each name whole, and a checkpoint by the square with its number that the roadmap draws. An opened item takes their place, and a board or a matrix has none.
+- Every panel stands on one grid: its contents, its list and its first line start at the same place, every name starts on a column, and the counts and the ages that end the rows end in one line. A matrix that is wider than the screen scrolls by itself.
 - Symbols stand with no word beside them, and a legend at the bottom of the page says what each symbol on it means.
 - The docs stand by the folder they are in, and two docs with one title show their files.
 

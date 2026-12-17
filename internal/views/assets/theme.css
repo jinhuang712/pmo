@@ -18,6 +18,11 @@
   /* The two priorities that cannot wait. P2 and P3 stay in ink. */
   --p0: light-dark(#D92D20, #FF6B5E);
   --p1: light-dark(#F2590D, #FF8A3D);
+  /* One grid for every list: a column is a symbol and the room after it. Titles, symbols and what stands under them start on a column, so they line up down a page and from one panel to the next.
+     --side is the room of the contents, and what follows it starts at the same place on every panel. */
+  --gap: 12px;
+  --col: calc(16px + var(--gap));
+  --side: 308px;
   /* The typeface of the system: it costs no bytes, and its Latin and its Chinese are drawn to sit together. */
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;

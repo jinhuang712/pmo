@@ -18,23 +18,24 @@ Designs
 │   ├── 9 An opened item takes more than half of the page — the list has the room until something is opened, and then the text has it  [opened-item-wide]
 │   ├── 10 Away from its own panel, an item says in a word what it is — a symbol alone does not tell an issue from a feature  [kind-in-words]
 │   ├── 11 Labels stand before the title, and titles stand under one another — a symbol at the far end of a row is a long way from the name it belongs to  [labels-first]
-│   ├── 12 Choices lie open on the page, and a menu is short — a person sees what there is to choose without opening anything  [choices-lie-open]
-│   └── 22 The dashboard only shows, and an agent's notes appear there quietly — work is handled in talk with an agent, so the page has no inbox; it marks an item that has notes and lets a person read them  [dashboard-readonly-notes-for-model]
+│   ├── 12 Every panel stands on one grid — an eye that moves to another panel or another row finds the name where the last one stood  [one-grid]
+│   ├── 13 Choices lie open on the page, and a menu is short — a person sees what there is to choose without opening anything  [choices-lie-open]
+│   └── 23 The dashboard only shows, and an agent's notes appear there quietly — work is handled in talk with an agent, so the page has no inbox; it marks an item that has notes and lets a person read them  [dashboard-readonly-notes-for-model]
 ├── #brand
-│   └── 13 The logo is the word pmo, and its o is a milestone — a mark that the roadmap already draws needs no second symbol  [logo-is-a-milestone]
+│   └── 14 The logo is the word pmo, and its o is a milestone — a mark that the roadmap already draws needs no second symbol  [logo-is-a-milestone]
 ├── #model
-│   ├── 14 What can be worked out is never stored — a stored copy of a derived fact drifts as soon as the truth moves  [derive-dont-store]
-│   ├── 15 Every field must be used by a view or a check — a field that nothing filters, sorts, counts or validates is a tax on every item  [fields-earn-their-keep]
-│   ├── 16 One item belongs to one delivering checkpoint — with one owner it is always clear where the item stands and who plans it again  [one-item-one-checkpoint]
-│   ├── 17 Claimed work is not verified without proof — an agent saying work is done is a claim; a named run or review is what proves it  [claimed-is-not-verified]
-│   └── 24 Derive answers from shared project facts — a new question can reuse the same definitions, scope and relations across help, queries and views  [shared-meaning-across-views]
+│   ├── 15 What can be worked out is never stored — a stored copy of a derived fact drifts as soon as the truth moves  [derive-dont-store]
+│   ├── 16 Every field must be used by a view or a check — a field that nothing filters, sorts, counts or validates is a tax on every item  [fields-earn-their-keep]
+│   ├── 17 One item belongs to one delivering checkpoint — with one owner it is always clear where the item stands and who plans it again  [one-item-one-checkpoint]
+│   ├── 18 Claimed work is not verified without proof — an agent saying work is done is a claim; a named run or review is what proves it  [claimed-is-not-verified]
+│   └── 25 Derive answers from shared project facts — a new question can reuse the same definitions, scope and relations across help, queries and views  [shared-meaning-across-views]
 └── #cli
-    ├── 18 A command does one whole thing and prints little — an agent pays for every line it reads, and a task that takes several commands invites mistakes  [quiet-atomic-cli]
-    ├── 19 pmo reminds and never polices how people work — pmo refuses only what corrupts the store, and leaves how people and agents work to them  [remind-never-police]
-    ├── 20 pmo guides agents with one-line hints, not with skills or hooks — a skill is read once and forgotten, and a hook breaks easily; a hint is one line on stderr, so the output stays clean  [cli-hints-not-hooks]
-    ├── 21 Report the facts and guess no cutoffs — pmo gives raw counts, times and ages, so an agent judges the pace itself instead of trusting a number someone made up  [honest-facts-no-thresholds]
-    ├── 23 A project's own checks live in tasksets, not in pmo's hints — the hints that ship with pmo fit every project, and a taskset linked to an item or a kind runs what one project needs  [taskset-loop-not-hardcoded-prompts]
-    └── 25 A question is answered by composing general queries, never by a read of its own — filters on any field or derived fact, following any relation, sorting and grouping are shared by every read; a question such as what can start now is a combination of them  [general-queries]
+    ├── 19 A command does one whole thing and prints little — an agent pays for every line it reads, and a task that takes several commands invites mistakes  [quiet-atomic-cli]
+    ├── 20 pmo reminds and never polices how people work — pmo refuses only what corrupts the store, and leaves how people and agents work to them  [remind-never-police]
+    ├── 21 pmo guides agents with one-line hints, not with skills or hooks — a skill is read once and forgotten, and a hook breaks easily; a hint is one line on stderr, so the output stays clean  [cli-hints-not-hooks]
+    ├── 22 Report the facts and guess no cutoffs — pmo gives raw counts, times and ages, so an agent judges the pace itself instead of trusting a number someone made up  [honest-facts-no-thresholds]
+    ├── 24 A project's own checks live in tasksets, not in pmo's hints — the hints that ship with pmo fit every project, and a taskset linked to an item or a kind runs what one project needs  [taskset-loop-not-hardcoded-prompts]
+    └── 26 A question is answered by composing general queries, never by a read of its own — filters on any field or derived fact, following any relation, sorting and grouping are shared by every read; a question such as what can start now is a combination of them  [general-queries]
 ```
 
 ---
@@ -172,8 +173,25 @@ The owner asked for it on 2026-12-08: a label hangs in front and is no suffix, a
 
 ---
 
+<a id="one-grid"></a>
+## 12 Every panel stands on one grid
+
+`one-grid` · #dashboard
+
+an eye that moves to another panel or another row finds the name where the last one stood
+
+The owner saw names at many different places on 2026-12-17 and called the whole page uneven. Each panel had widths of its own, so two lists that were each even did not stand under one another.
+
+- A column is a symbol and the room after it. Every name starts a whole number of columns from the edge of its list, and a level of a tree is one column deeper.
+- The contents, the list and an opened item start at the same place on every panel, and their first lines are level.
+- What ends a row has a width of its own, such as a count, a stage or an age. It ends in one line down the list, whatever stands beside it.
+- A name that turns bold when it is picked keeps the room of the bold name, so that nothing beside it moves.
+- The widths are written once, as tokens of the theme, and a style sheet uses a token and no number of its own. A second number for the same width is how the panels drifted apart.
+
+---
+
 <a id="choices-lie-open"></a>
-## 12 Choices lie open on the page, and a menu is short
+## 13 Choices lie open on the page, and a menu is short
 
 `choices-lie-open` · #dashboard
 
@@ -188,7 +206,7 @@ The owner said on 2026-12-08: no nested menus, as much as possible at a glance, 
 ---
 
 <a id="logo-is-a-milestone"></a>
-## 13 The logo is the word pmo, and its o is a milestone
+## 14 The logo is the word pmo, and its o is a milestone
 
 `logo-is-a-milestone` · #brand
 
@@ -228,7 +246,7 @@ The first sheet of ideas for that image was drawn before there was a logo:
 ---
 
 <a id="derive-dont-store"></a>
-## 14 What can be worked out is never stored
+## 15 What can be worked out is never stored
 
 `derive-dont-store` · #model
 
@@ -244,7 +262,7 @@ Dates come from git (*Times come from git and are not stored*), numbers come fro
 ---
 
 <a id="fields-earn-their-keep"></a>
-## 15 Every field must be used by a view or a check
+## 16 Every field must be used by a view or a check
 
 `fields-earn-their-keep` · #model
 
@@ -259,7 +277,7 @@ Models read prose well. Keep nuance, context and edge cases in the body, and add
 ---
 
 <a id="one-item-one-checkpoint"></a>
-## 16 One item belongs to one delivering checkpoint
+## 17 One item belongs to one delivering checkpoint
 
 `one-item-one-checkpoint` · #model
 
@@ -280,7 +298,7 @@ Checkpoints stay one level (*Checkpoints have one level*), and an item is delive
 ---
 
 <a id="claimed-is-not-verified"></a>
-## 17 Claimed work is not verified without proof
+## 18 Claimed work is not verified without proof
 
 `claimed-is-not-verified` · #model
 
@@ -291,7 +309,7 @@ Every stage transition is earned in the commit that achieves it. Moving an item 
 ---
 
 <a id="quiet-atomic-cli"></a>
-## 18 A command does one whole thing and prints little
+## 19 A command does one whole thing and prints little
 
 `quiet-atomic-cli` · #cli
 
@@ -313,7 +331,7 @@ Only agents, git and CI run `pmo` (*Only agents run the pmo command*).
 ---
 
 <a id="remind-never-police"></a>
-## 19 pmo reminds and never polices how people work
+## 20 pmo reminds and never polices how people work
 
 `remind-never-police` · #cli
 
@@ -330,7 +348,7 @@ A broken structure, a kind that does not exist or a bad reference fails loudly. 
 ---
 
 <a id="cli-hints-not-hooks"></a>
-## 20 pmo guides agents with one-line hints, not with skills or hooks
+## 21 pmo guides agents with one-line hints, not with skills or hooks
 
 `cli-hints-not-hooks` · #cli
 
@@ -356,7 +374,7 @@ a skill is read once and forgotten, and a hook breaks easily; a hint is one line
 ---
 
 <a id="honest-facts-no-thresholds"></a>
-## 21 Report the facts and guess no cutoffs
+## 22 Report the facts and guess no cutoffs
 
 `honest-facts-no-thresholds` · #cli #model
 
@@ -380,7 +398,7 @@ Measures of pace depend on a team's own rhythm: the commits since the store was 
 ---
 
 <a id="dashboard-readonly-notes-for-model"></a>
-## 22 The dashboard only shows, and an agent's notes appear there quietly
+## 23 The dashboard only shows, and an agent's notes appear there quietly
 
 `dashboard-readonly-notes-for-model` · #dashboard
 
@@ -399,7 +417,7 @@ It follows *Notes are for agents, and people handle work in conversation*, *A no
 ---
 
 <a id="taskset-loop-not-hardcoded-prompts"></a>
-## 23 A project's own checks live in tasksets, not in pmo's hints
+## 24 A project's own checks live in tasksets, not in pmo's hints
 
 `taskset-loop-not-hardcoded-prompts` · #cli #dashboard #model
 
@@ -417,7 +435,7 @@ the hints that ship with pmo fit every project, and a taskset linked to an item 
 ---
 
 <a id="shared-meaning-across-views"></a>
-## 24 Derive answers from shared project facts
+## 25 Derive answers from shared project facts
 
 `shared-meaning-across-views` · #model
 
@@ -438,7 +456,7 @@ Use real questions as tests. Combine the underlying rules in the engine and keep
 ---
 
 <a id="general-queries"></a>
-## 25 A question is answered by composing general queries, never by a read of its own
+## 26 A question is answered by composing general queries, never by a read of its own
 
 `general-queries` · #cli
 

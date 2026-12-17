@@ -120,10 +120,10 @@
         const steps = PMO.storyScreens(it).filter((step) => visible.has(step.item.id));
         return { key: "story:" + it.id, label: ticks(it.title), items: steps.map((step) => step.item), mark: statusIcon(it.status), story: it, steps };
       }),
-      layers: LAYERS.map((kind) => screenFilter("layer:" + kind, layerName(kind), live.filter((it) => layer(it) === kind))),
+      layers: LAYERS.map((kind) => screenFilter("layer:" + kind, layerName(kind), live.filter((it) => layer(it) === kind), statusIcon(""))),
       gaps: [
-        screenFilter("gap:orphan", t("uiux.orphans", "Orphan screens"), gaps.orphans),
-        screenFilter("gap:no-files", t("uiux.no_files", "No files or visuals"), gaps.noFiles),
+        screenFilter("gap:orphan", t("uiux.orphans", "Orphan screens"), gaps.orphans, statusIcon("")),
+        screenFilter("gap:no-files", t("uiux.no_files", "No files or visuals"), gaps.noFiles, statusIcon("")),
       ].filter((f) => f.items.length),
     };
   }

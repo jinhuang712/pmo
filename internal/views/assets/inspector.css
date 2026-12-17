@@ -22,8 +22,8 @@
 .is-now.state { fill: var(--ink); font-weight: 650; }
 .state-date { font-size: 10.5px; font-weight: 400; fill: var(--ink-3); }
 .state-now { fill: var(--wash); stroke: var(--ink); stroke-width: 1.2; }
-.facts { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px 0; font-size: 13px; margin-bottom: 22px; }
-.road-facts { grid-template-columns: fit-content(36%) minmax(0, 1fr); column-gap: 20px; }
+/* The facts and the references share one column for their names. */
+.facts { display: grid; grid-template-columns: min(140px, 36%) minmax(0, 1fr); gap: 8px 0; font-size: 13px; margin-bottom: 22px; }
 .road-facts .fact-name, .delivery-gaps { overflow-wrap: anywhere; }
 .delivery-gaps { min-width: 0; display: grid; gap: 5px; line-height: 1.5; }
 .gap-reason { color: var(--ink-2); font-weight: 550; }
@@ -31,16 +31,16 @@
 .delivery-more summary:hover { text-decoration: underline; text-underline-offset: 3px; }
 .delivery-more .delivery-gap { margin-block: 6px; }
 .gap-owner { margin-top: 12px; }
-.gap-name { display: flex; align-items: flex-start; gap: 8px; line-height: 20px; }
-.gap-name > :is(.icon, .ring) { flex: none; margin: 2px; }
+.gap-name { display: flex; align-items: flex-start; gap: var(--gap); line-height: 20px; }
+.gap-name > :is(.icon, .ring) { flex: none; margin-top: 2px; }
 .gap-name .ref { text-decoration-color: transparent; }
 .gap-name .ref:hover { text-decoration-color: var(--ink); }
 .gap-name > strong { font-weight: 600; }
 .delivery-more > .gap-name { margin-block: 6px; }
 .delivery-more .delivery-gap .ref:not(:hover) { text-decoration-color: transparent; }
-.gap-list { padding: 4px 0 0 28px; }
+.gap-list { padding: 4px 0 0 var(--col); }
 .fact-name { color: var(--ink-3); }
-.fact-value { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fact-value { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--gap); }
 .ref { text-decoration: underline; text-decoration-color: var(--ink-3); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .ref:hover { text-decoration-color: var(--ink); }
 /* Where the item sits: its kind, and what it is in. */
@@ -51,7 +51,7 @@
 /* References: the name of a relation on the left, and its items on the right. */
 .ties {
   display: grid;
-  grid-template-columns: 116px minmax(0, 1fr);
+  grid-template-columns: min(140px, 36%) minmax(0, 1fr);
 }
 .ties-name,
 .ties-items {
@@ -76,7 +76,8 @@
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr);
   align-items: start;
-  gap: 0 10px;
+  gap: 0 var(--gap);
+  margin: 0 -8px;
   padding: 6px 8px;
   border-radius: 6px;
   font-size: 13px;
@@ -214,7 +215,7 @@
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr);
   align-items: start;
-  gap: 8px;
+  gap: var(--gap);
   margin: 0 -6px;
   padding: 5px 6px;
   border-radius: 6px;

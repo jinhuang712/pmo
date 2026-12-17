@@ -46,19 +46,19 @@
       return;
     }
     const th = (text) => h("th", { class: "matrix-head", text: text });
-    root.appendChild(h("table", { class: "matrix" },
+    root.appendChild(h("div", { class: "matrix-box" }, h("table", { class: "matrix" },
       h("thead", null, h("tr", null, th(""), P.efforts.map((e) => th(tk("effort", e, e))))),
-      h("tbody", null, P.classes.map((c) => h("tr", null, th(tk("type", c, c)), P.efforts.map((e) => cell(rated, c, e)))))));
+      h("tbody", null, P.classes.map((c) => h("tr", null, th(tk("type", c, c)), P.efforts.map((e) => cell(rated, c, e))))))));
     if (rated.length < rows.length) { root.appendChild(h("p", { class: "aside aside-after", text: tp("matrix.left_out", rows.length - rated.length, "{n} open feature without an effort is left out.", "{n} open features without an effort are left out.") })); }
   }
 
   /* ---- Docs: the docs of the project by folder, and the sections of the one that is read. They look like the contents of the other panels. ---- */
-  // INDENT is where the name of a doc starts, and STEP how far each level under it goes in.
-  const INDENT = 24, STEP = 16;
+  // STEP is how far each level of sections goes in under the name of its doc.
+  const STEP = 16;
   // file: the name of the file of a doc, shown only when another doc has the same title.
   function tocLine(it, depth, cls, file) {
     const name = h("span", { class: "toc-name" }, ticks(it.title));
-    return h("a", { class: "toc toc-item" + (cls || ""), href: hashFor({ id: it.id }), "data-id": it.id, title: name.textContent, style: depth ? "padding-left:" + (INDENT + STEP * depth) + "px" : null },
+    return h("a", { class: "toc toc-item" + (cls || ""), href: hashFor({ id: it.id }), "data-id": it.id, title: name.textContent, style: depth ? "padding-left:calc(10px + var(--col) + " + STEP * depth + "px)" : null },
       depth ? h("span", { class: "toc-num", text: PMO.sectionNumber(it) }) : null, name, file ? h("span", { class: "toc-file", text: file }) : null);
   }
   function sections(it, depth) { return (kids[it.id] || []).flatMap((k) => [tocLine(k, depth)].concat(sections(k, depth + 1))); }

@@ -222,17 +222,14 @@
     return parts.map((p) => h("div", { class: "branch" }, named(p), h("div", { class: "twigs" }, openFirst(p.items).map(twig))));
   }
   function gate(m, next) {
-    const { all, done } = awaited(m), cls = "row" + (isClosed(m.status) ? " is-done" : ""), mark = h("span", { class: "stop-node" }, gateMark(m, " gate-mark"));
-    const name = [h("span", { class: "row-title gate-name" }, PMO.ticks(m.title)), h("span", { class: "gate-bar" }, PMO.ticks(m.summary))];
-    if (!all.length) {
-      return h("section", { class: "stop" + (isClosed(m.status) ? " is-reached" : "") }, mark, h("a", { class: cls, href: hashFor({ id: m.id }), "data-id": m.id }, name, h("span", { class: "gate-line" })));
-    }
+    const { all, done } = awaited(m), mark = h("span", { class: "stop-node" }, gateMark(m, " gate-mark"));
     // A checkpoint of this road has a row of its own, so opening it unfolds no milestone.
     const shut = m !== next && m.id !== state.id && !all.some((it) => it.id === state.id && it.module !== m.module);
+    // The count stands under those of the checkpoints, so the place of their phase stays empty.
+    const meta = all.length ? [h("span", { class: "gate-count", text: fraction(done, all.length) }), h("span", { class: "phase" })] : null;
     return h("section", { class: "stop" + (isClosed(m.status) ? " is-reached" : "") }, mark,
-      h("div", { class: cls + " is-parent" }, h("a", { class: "gate-open", href: hashFor({ id: m.id }), "data-id": m.id }, name),
-        h("span", { class: "gate-count", text: fraction(done, all.length) }), h("span", { class: "gate-line" }), PMO.arrow(m.id, shut)),
-      branches(all, PMO.isFolded(m.id, shut)));
+      parent(m, { note: m.summary, cls: "is-gate-row", meta, flat: !all.length, shut }),
+      all.length ? branches(all, PMO.isFolded(m.id, shut)) : null);
   }
   function drawRoad(root, road, between) {
     const cps = road.filter(isCheckpoint), here = PMO.current(road), next = road.find((it) => it.kind === "milestone" && isOpen(it));
@@ -309,7 +306,7 @@
   function projectTabs() {
     const views = [["", t("road.by_module", "By module")], [SEQUENCE, t("road.by_sequence", "By sequence")]];
     return h("nav", { class: "tabs", "aria-label": t("aria.view", "View") }, views.map(([view, label]) =>
-      h("a", { class: "tab-view", href: hashFor({ view }), "aria-current": (state.view === SEQUENCE ? SEQUENCE : "") === view ? "page" : null }, label)));
+      h("a", { class: "tab-view", href: hashFor({ view }), "aria-current": (state.view === SEQUENCE ? SEQUENCE : "") === view ? "page" : null }, PMO.steady(label))));
   }
   function waveLanes(cps, allModules) {
     const rows = state.view === SEQUENCE ? sequenceLanes(cps) : roadLevels(cps).map((m) => {

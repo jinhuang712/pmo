@@ -149,7 +149,6 @@
       .row-rel,
       .why-brief,
       .why-tree,
-      .gate-bar,
       .leg:not(.is-aim) .leg-name
     ) {
     display: none;
@@ -198,11 +197,11 @@
 
 /* ---- nine panels need the room of their symbols on a small laptop ---- */
 @media (max-width: 1280px) {
+  :root {
+    --side: 248px;
+  }
   .tab > .icon {
     display: none;
-  }
-  .with-contents {
-    grid-template-columns: 248px minmax(0, 1fr);
   }
 }
 
@@ -242,9 +241,14 @@
     line-height: 27px;
   }
   .leg-name {
+    max-width: 108px;
     margin-top: 7px;
     padding-right: 0;
     font-size: 12px;
+  }
+  /* The tools wrap under the first of them, at the edge. */
+  .tools + .tools {
+    margin-left: 0;
   }
   /* A row with no summary gets room for a title on two lines. */
   .row {

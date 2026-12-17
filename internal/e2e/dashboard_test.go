@@ -404,7 +404,7 @@ const b2DashboardChecks = `<script>
     location.hash = value;
   });
   check(one(".b2-shell") && !one("#mid .contents"), "B2 takes the full list width");
-  eq(getComputedStyle(one(".b2-shell")).gridTemplateColumns.split(" ")[0], "236px", "wide rail");
+  eq(getComputedStyle(one(".b2-shell")).gridTemplateColumns.split(" ")[0], "308px", "the rail is as wide as the contents of every panel");
   eq(all(".b2-rail h2").map((h) => h.textContent).join(", "), "Stories, Layers, Gaps, Design base", "rail sections");
   eq(one(".b2-base").textContent, "guide.md", "design base file");
   eq(one('.b2-filter[data-filter=""]').textContent, "All screens7", "all screens count");
@@ -518,7 +518,7 @@ const wholeChecks = `<script>
     });
     document.querySelectorAll(".row, .twig, .tie, .toc").forEach((row) => {
       const title = row.querySelector(".row-title, .tie-title, .toc-name"), words = document.createRange();
-      if (!row.offsetParent || !title || row.querySelector(".gate-name")) { return; }
+      if (!row.offsetParent || !title) { return; }
       words.selectNodeContents(title);
       const middle = (box) => (box.top + box.bottom) / 2, lines = words.getClientRects(), line = middle(lines[0]), room = row.getBoundingClientRect();
       row.querySelectorAll(":scope > :is(.icon, .ring, .twig-node), :scope > .slot > svg").forEach((mark) => {
@@ -650,5 +650,130 @@ link edition ships first
 	gaps, _, _ = strings.Cut(gaps, "</dl>")
 	if strings.Count(gaps, "First step") != 1 || !strings.Contains(gaps, "One trouble") || !strings.Contains(gaps, "Two troubles") {
 		t.Errorf("the gaps of a release do not stand under their checkpoint: %s", gaps)
+	}
+}
+
+// oneGrid reads where things stand on every panel. A column is 28 px: a symbol and the room after it.
+const oneGrid = `<script>
+(async () => {
+  const hash = (value) => new Promise((resolve) => {
+    window.addEventListener("hashchange", () => setTimeout(resolve, 0), { once: true });
+    location.hash = value;
+  });
+  const COLUMN = 28, off = [], first = {};
+  const all = (query) => Array.from(document.querySelectorAll(query)).filter((el) => el.getClientRects().length);
+  const words = (el) => { const range = document.createRange(); range.selectNodeContents(el); return range.getClientRects()[0]; };
+  const near = (a, b) => Math.abs(a - b) <= 1;
+  const same = (what, where, x) => {
+    if (!(what in first)) { first[what] = x; }
+    if (!near(first[what], x)) { off.push(where + ": " + what + " at " + x.toFixed(1) + ", and at " + first[what].toFixed(1) + " before"); }
+  };
+  const onColumn = (where, el, x, from) => {
+    const step = (x - from) / COLUMN;
+    if (Math.abs(step - Math.round(step)) * COLUMN > 1) { off.push(where + ": " + (x - from).toFixed(1) + " px from the edge: " + el.textContent.slice(0, 40)); }
+  };
+  for (const panel of ["roadmap", "goals", "features", "tasks", "issues", "decisions", "designs", "uiux", "docs"]) {
+    await hash("panel=" + panel);
+    all(".tab").forEach((tab) => same("the tab " + tab.textContent, panel, words(tab).left));
+    const list = document.querySelector(".with-contents > .body, .b2-main, #side .paper"), edge = list.getBoundingClientRect().left;
+    same("the list", panel, edge);
+    all(".contents .toc-name, .folder-name, .folder > .toc:not(:has(.toc-num)) > .toc-name, .b2-filter-name").forEach((name) => onColumn(panel + " contents", name, words(name).left, 32));
+    all(".contents .ties-count, .folder-name .ties-count, .b2-count").forEach((count) => same("the end of a count", panel, words(count).right));
+    const top = all(".contents-label, .folder-name, .b2-filter-name")[0], opens = all(".line .run, .meter-bar, .tab-view, .why-head, .b2-main .b2-label, #side .d-top")[0];
+    const middle = (box) => (box.top + box.bottom) / 2, gap = middle(opens.getBoundingClientRect()) - middle(top.getBoundingClientRect());
+    if (Math.abs(gap - (opens.matches(".tab-view") ? 3.5 : 0)) > 1) { off.push(panel + ": opens " + gap.toFixed(1) + " px off the contents"); }
+    if (panel === "roadmap") {
+      all(".stop > .row.is-parent .row-title").forEach((title) => same("the name of a stop", panel, words(title).left));
+      all(".stop > .row.is-parent .gate-count").forEach((count) => same("the count of a stop", panel, words(count).right));
+      all(".stop > .row.is-parent .row-meta > .type").forEach((note) => same("the note of a stop", panel, note.getBoundingClientRect().left));
+    } else {
+      all("#mid .body .head > span:not(.twig-node, .icon), #mid .row .row-title, #mid .why-tie > span").forEach((name) => onColumn(panel, name, words(name).left, edge));
+    }
+  }
+  return off.length ? "off " + off.join(" | ") : "passed";
+})().catch((error) => "failed " + error.stack).then((said) => {
+  const out = document.createElement("output");
+  out.id = "grid-result";
+  out.textContent = said;
+  document.body.appendChild(out);
+});
+</script>`
+
+// gridItems gives every panel a list with rows of each shape: with and without a label, a summary, a count and a note.
+const gridItems = `
+add feature "Drawing" --id drawing
+add feature "Edges" --id edges --in drawing --class must-have --priority P1
+add feature "Corners" --id corners --in edges --status verified --proof run
+add feature "Alone" --id alone --status verified --proof run
+add checkpoint "Reached" --id reached --status verified --proof run
+add milestone "Cleared" --id cleared --summary "what was shown"
+add checkpoint "First step" --id first --priority P1 --note "read this"
+add checkpoint "Second step with a name that is long enough to be read" --id second
+add milestone "Soon" --id soon --priority P2
+link cleared waits-for reached
+link soon waits-for first
+link soon waits-for second
+add issue "One trouble" --id one --class todo --priority P2
+add bug "Two troubles" --id two
+add issue "Three troubles" --id three --class discussion --status verified --proof run
+plan edges one two three --in first
+plan corners --in reached
+add task "Run it" --id run-it
+plan run-it --in second
+add objective "It is quick" --id quick
+add eval "A page opens at once" --id opens --in quick --class benchmark --target "100 ms"
+add eval "A person says so" --id says --in quick --class verdict
+add taskset "Ten pages" --id ten
+link ten serves opens
+add decision "One file" --id one-file --summary "it can be sent"
+link one-file shapes edges
+add design "Quiet ink" --id ink --summary "colour means something"
+link one-file shapes ink
+add screen "The page" --id page
+add story "Read a page" --id read
+link read covers page
+add doc "Guide" --id guide --path GUIDE.md
+add section "Start" --id start --in guide
+`
+
+// Every panel stands on one grid: its list starts at one place, its names start on a column, what ends a row ends in one
+// line, and nothing moves sideways when another panel is picked.
+func TestDashboardStandsOnOneGrid(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	p := newProject(t)
+	p.pmoInOK(gridItems, "batch")
+	p.pmoOK("dashboard")
+	p.write("check-grid.html", strings.Replace(p.read("pmo.html"), "</body>", oneGrid+"</body>", 1))
+	for _, size := range []string{"1440,900", "1200,800"} {
+		dom := runDashboardDOMSized(t, filepath.Join(p.dir, "check-grid.html"), "panel=goals&view=tasksets", size, `!!document.getElementById("grid-result")`)
+		mark := regexp.MustCompile(`<output id="grid-result">([^<]*)</output>`).FindStringSubmatch(dom)
+		if len(mark) != 2 {
+			t.Fatalf("at %s the browser did not finish the checks", size)
+		}
+		if mark[1] != "passed" {
+			t.Errorf("at %s: %s", size, mark[1])
+		}
+	}
+}
+
+// On a phone the matrix scrolls by itself, and the page stays as wide as the screen.
+func TestDashboardMatrixScrollsByItself(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	p := newProject(t)
+	p.pmoOK("add", "feature", "Weighed", "effort=M")
+	p.pmoOK("dashboard")
+	p.write("check-wide.html", strings.Replace(p.read("pmo.html"), "</body>", `<script>
+setTimeout(() => {
+  const out = document.createElement("output"), root = document.documentElement;
+  out.id = "wide-result";
+  out.textContent = !document.querySelector(".matrix") ? "no matrix" : root.scrollWidth > root.clientWidth ? "the page is " + root.scrollWidth + " px wide" : "passed";
+  document.body.appendChild(out);
+}, 50);
+</script></body>`, 1))
+	dom := runDashboardDOMSized(t, filepath.Join(p.dir, "check-wide.html"), "panel=features&view=matrix", "390,844", `!!document.getElementById("wide-result")`)
+	if mark := regexp.MustCompile(`<output id="wide-result">([^<]*)</output>`).FindStringSubmatch(dom); len(mark) != 2 || mark[1] != "passed" {
+		t.Errorf("the matrix on a phone: %v", mark)
 	}
 }

@@ -1,7 +1,7 @@
 /* ---- the contents on the left of a long panel, which stay while the panel moves. They look like the list of the docs. ---- */
 .with-contents {
   display: grid;
-  grid-template-columns: 308px minmax(0, 1fr);
+  grid-template-columns: var(--side) minmax(0, 1fr);
   gap: 0 16px;
 }
 .with-contents > .body {
@@ -27,13 +27,13 @@
   display: flex;
   flex-direction: column;
   height: calc(100vh - 52px - var(--legend, 0px));
-  margin: -44px 0 -72px;
+  margin: -44px 0 -72px -10px;
   padding: 44px 32px 24px 10px;
   overflow: auto;
   scrollbar-width: none;
 }
 .contents-label {
-  margin: 0 0 6px -10px;
+  margin: 0 0 6px;
   color: var(--ink-3);
   font-size: 13px;
 }
@@ -66,9 +66,6 @@
 .contents-label + .contents-part .toc-item {
   padding-left: 10px;
 }
-.toc-top:has(> .icon) + .contents-part .toc-item {
-  padding-left: 36px;
-}
 
 /* ---- Decisions and Designs: one column beside the contents. The name of the group stays on top while its items pass under it. ---- */
 .why-all {
@@ -93,6 +90,7 @@
 .why-head .ties-count {
   font-weight: 400;
   margin-left: 10px;
+  white-space: nowrap;
 }
 .why {
   margin: 0 -14px;
@@ -120,19 +118,19 @@
 /* The tree under an item: a stem, and a branch to each name. The stem ends at the last branch. */
 .why-tree {
   list-style: none;
-  margin: 8px 0 0 6px;
+  margin: 8px 0 0 7.5px;
   padding: 0;
 }
 .why-leaf {
   position: relative;
-  padding: 3px 0 3px 24px;
+  padding: 3px 0 3px calc(var(--col) - 7.5px);
 }
 .why-leaf::before {
   content: "";
   position: absolute;
   left: 0;
   top: 0;
-  width: 16px;
+  width: 15px;
   height: 13px;
   border: solid var(--rail);
   border-width: 0 0 1px 1px;
@@ -147,7 +145,7 @@
 }
 .why-tie {
   display: inline-flex;
-  gap: 8px;
+  gap: var(--gap);
   max-width: 100%;
   text-wrap: pretty;
 }
@@ -172,7 +170,7 @@
 .tabs {
   display: flex;
   gap: 22px;
-  margin: -8px 0 22px;
+  margin: 0 0 22px;
 }
 .tab-view {
   padding-bottom: 5px;

@@ -1,7 +1,5 @@
 /* Project waves use the same rail, symbols, tabs and contents as the module roads. */
 .proj-road, .head-modules, .module-row { max-width: 880px; }
-.proj-road { margin-inline: auto; }
-.with-contents:has(.proj-road) { grid-template-columns: 200px minmax(0, 880px); column-gap: 36px; max-width: 1116px; margin-inline: auto; }
 .proj-road .line-wrap { margin-bottom: 28px; }
 .proj-road .leg.is-gate:not(.is-end) { min-width: 140px; }
 .proj-road .leg-meta { display: flex; align-items: baseline; gap: 8px; padding-right: 8px; }
@@ -15,7 +13,7 @@
 /* Folded waves keep the module names and counts in sight. */
 .wave-sec { margin-bottom: 32px; scroll-margin-top: 16px; }
 .wave-head { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 2px 6px 8px; margin-inline: -6px; border-bottom: 1px solid var(--line); }
-.wave-title-btn { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; font-weight: 600; }
+.wave-title-btn { display: inline-flex; align-items: center; gap: var(--gap); min-width: 0; font-size: 15px; font-weight: 600; }
 .wave-summary { flex: 1 1 0; color: var(--ink-3); font-size: 13px; }
 .wave-right { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 10px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .wave-unit { margin-left: -6px; font-size: 12px; }
@@ -25,13 +23,13 @@
 .wave-title-btn:hover, .branch-summary:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
 .wave-lanes { display: grid; }
-.lane { display: grid; grid-template-columns: 172px minmax(0, 1fr); align-items: start; gap: 8px 18px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.lane { display: grid; grid-template-columns: 178px minmax(0, 1fr); align-items: start; gap: 8px 18px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .lane-mod { display: grid; gap: 2px; min-width: 0; padding-top: 3px; }
-.mod-drill-btn { display: flex; align-items: center; gap: 8px; padding: 2px 6px; margin-inline: -6px; border-radius: 6px; font-weight: 600; }
+.mod-drill-btn { display: flex; align-items: center; gap: var(--gap); padding: 2px 6px; margin-inline: -6px; border-radius: 6px; font-weight: 600; }
 .mod-drill-btn:hover { background: var(--wash); }
 .mod-drill-arrow { margin-left: auto; opacity: 0; color: var(--ink-3); transform: rotate(-90deg); }
 .mod-drill-btn:hover .mod-drill-arrow, .mod-drill-btn:focus-visible .mod-drill-arrow { opacity: 1; }
-.lane-mod-sub { padding-left: 23px; font-variant-numeric: tabular-nums; }
+.lane-mod-sub { padding-left: var(--col); font-variant-numeric: tabular-nums; }
 .lane-mod-sub, .step-sub { font-size: 12px; color: var(--ink-3); }
 .step-label { font-weight: 600; color: var(--ink-2); font-size: 13px; }
 .step-sub:empty { display: none; }
@@ -67,9 +65,9 @@
 .peek-list { display: grid; gap: 6px; margin-top: 8px; }
 .peek-list-item { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink-2); }
 
-.gate-nav .nav-link { gap: 10px; padding: 5px 6px; margin-inline: -6px; border-radius: 6px; font-size: 12.5px; }
+.gate-nav .nav-link { padding: 5px 6px; margin-inline: -6px; border-radius: 6px; font-size: 12.5px; }
 .gate-nav .nav-link:hover { background: var(--wash); }
-.nav-here { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: 10px; line-height: 20px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--wash); font-size: 12.5px; font-weight: 600; }
+.nav-here { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: var(--gap); line-height: 20px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--wash); font-size: 12.5px; font-weight: 600; }
 .nav-here .nav-relation { font-weight: 400; }
 
 @media (min-width: 901px) {
@@ -82,7 +80,6 @@
 @media (max-width: 1080px) {
   .with-contents:has(.proj-road) { display: block; }
   .with-contents:has(.proj-road) .contents { display: none; }
-  .with-contents:has(.proj-road) > .body { margin-inline: auto; }
 }
 
 @media (max-width: 760px) {

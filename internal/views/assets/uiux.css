@@ -52,9 +52,12 @@
 }
 .screen-name {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: flex-start;
+  gap: var(--gap);
   min-width: 0;
+}
+.screen-name > .icon {
+  margin-top: 2px;
 }
 .screen-count {
   margin-left: auto;
@@ -66,15 +69,17 @@
 /* Layered UI/UX. The rail stays on the left of the gallery and hides while an item is open, matching contents. */
 .b2-shell {
   display: grid;
-  grid-template-columns: 236px minmax(0, 1fr);
+  grid-template-columns: var(--side) minmax(0, 1fr);
   align-items: start;
-  gap: 24px 32px;
+  gap: 24px 16px;
 }
 .b2-rail {
   position: sticky;
-  top: 0;
+  top: -5px;
   display: grid;
   gap: 16px;
+  margin: -5px 0 0 -10px;
+  padding: 0 32px 0 10px;
   max-height: calc(100vh - 84px - var(--legend, 0px));
   overflow: auto;
   scrollbar-width: thin;
@@ -93,13 +98,16 @@
 }
 .b2-filter {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 8px;
+  align-items: flex-start;
+  gap: var(--gap);
+  margin: 0 -10px;
+  padding: 5px 10px;
   border-radius: 6px;
   color: var(--ink-2);
-  font-size: 13px;
   text-align: start;
+}
+.b2-filter > .icon {
+  margin-top: 2px;
 }
 .b2-filter:disabled {
   opacity: 0.55;
@@ -126,7 +134,7 @@
 .b2-base {
   display: flex;
   align-items: start;
-  gap: 8px;
+  gap: var(--gap);
   padding: 3px 0;
   color: var(--ink-2);
   font-size: 12px;
@@ -223,7 +231,10 @@
   text-decoration: underline;
 }
 .story-targets {
-  padding: 0 0 8px 26px;
+  padding: 0 0 8px calc(2 * var(--col));
+}
+.body:not(:has(.slot-prio > svg)) .story-targets {
+  padding-left: var(--col);
 }
 .story-targets .kind,
 .story-strip .kind {
@@ -234,6 +245,10 @@
 }
 .app[data-open] .b2-rail {
   display: none;
+}
+/* The foot of the page stands under the gallery, as it stands under every list. */
+.app:not([data-open]) .b2-shell ~ .foot {
+  margin-left: calc(var(--side) + 16px);
 }
 .app[data-open] .b2-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
@@ -247,6 +262,9 @@
     position: static;
     grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
     align-items: start;
+    gap: 16px 36px;
+    margin: 0;
+    padding: 0;
     max-height: none;
   }
 }

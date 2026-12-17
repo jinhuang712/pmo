@@ -15,7 +15,7 @@
 }
 .stop {
   position: relative;
-  padding: 0 0 18px 46px;
+  padding: 0 0 18px 40px;
 }
 .stop::before {
   content: "";
@@ -39,6 +39,10 @@
 }
 
 /* The phase of a checkpoint: four marks and a name, or the tag that shipped it. */
+:is(.phase, .tag) {
+  flex: none;
+  width: 60px;
+}
 .phase {
   display: inline-flex;
   align-items: center;
@@ -52,6 +56,9 @@
 }
 .means .pip {
   width: 6px;
+}
+.means > .phase {
+  width: auto;
 }
 .is-on {
   background: var(--ink-2);
@@ -67,19 +74,23 @@
 .tag:hover {
   color: var(--ink);
 }
-/* A milestone is a gate across the road. */
-.gate-bar {
-  flex: 0 1 auto;
-  min-width: 0;
-  color: var(--ink-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* A milestone is a gate across the road: a line runs from its name to its count. */
+.is-gate-row > .row-text {
+  display: grid;
+  grid-template-columns: fit-content(100%) minmax(24px, 1fr);
+  column-gap: var(--gap);
 }
-.gate-line {
-  flex: 1;
-  min-width: 24px;
+.is-gate-row > .row-text::before {
+  content: "";
+  grid-area: 1 / 2;
+  margin-top: 10px;
   border-top: 1.5px solid var(--line);
+}
+.is-gate-row > .row-text > .row-title {
+  grid-area: 1 / 1;
+}
+.is-gate-row > .row-text > .row-note {
+  grid-column: 1 / -1;
 }
 
 /* Each sort of item under a checkpoint has an edge around it, so that a problem is not read as a feature. */
@@ -157,6 +168,10 @@
 .is-tall .tile-title {
   flex-basis: 100%;
 }
+/* A screen that is narrower than the matrix scrolls the matrix, and not the page. */
+.matrix-box {
+  overflow-x: auto;
+}
 .matrix {
   border-collapse: collapse;
   width: 100%;
@@ -166,8 +181,12 @@
   font-weight: 400;
   color: var(--ink-3);
   text-align: left;
+  vertical-align: top;
   white-space: nowrap;
-  padding: 8px 14px 8px 0;
+  padding: 8px 14px 8px 19px;
+}
+.matrix-head:first-child {
+  padding: 16px 14px 8px 0;
 }
 .matrix-cell {
   border-top: 1px solid var(--line);
@@ -222,14 +241,7 @@
 .level-menu .toc[aria-current] {
   background: var(--wash);
 }
-/* ---- what a milestone waits for: a branch for each module, and a twig for each point of its road ---- */
-.gate-open {
-  display: flex;
-  flex: 0 1 auto;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
+/* ---- what a milestone waits for: a twig for each point of its road, on the trunk, or on a branch of its module ---- */
 .gate-count {
   flex: none;
   color: var(--ink-3);
@@ -237,19 +249,19 @@
   font-variant-numeric: tabular-nums;
 }
 .branch {
-  margin: 4px 0 12px 4px;
+  margin-bottom: 12px;
 }
 .branch-row {
   display: flex;
   flex-wrap: wrap;
   gap: 0 28px;
-  margin: 0 0 6px 4px;
+  margin-bottom: 6px;
   color: var(--ink-2);
 }
 .branch-name {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--gap);
   height: 30px;
   font-weight: 600;
 }
@@ -260,25 +272,22 @@
   font-weight: 400;
   font-size: 13px;
 }
-.twigs {
-  margin-left: 7px;
-  border-left: 1.5px solid var(--rail);
-}
-/* The square, the tick and the first line of the name stand level, however many lines the name takes. */
+/* The square, the tick and the first line of the name stand level, however many lines the name takes. The square stands in the middle of a column, and the name starts on the next. */
 .twig {
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 4px 8px 4px 22px;
-  border-radius: 0 6px 6px 0;
+  gap: 8px;
+  margin: 0 -10px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 6px;
 }
 .twig::before {
   content: "";
   position: absolute;
-  left: 0;
+  left: -15px;
   top: 15px;
-  width: 14px;
+  width: 18px;
   border-top: 1.5px solid var(--rail);
 }
 .twig:hover,
@@ -292,6 +301,19 @@
 .twig > .icon {
   flex: none;
   margin: 4px;
+}
+/* The stem of a module falls from the middle of its ring. */
+.branch-name + .twigs {
+  margin-left: 7px;
+  border-left: 1.5px solid var(--rail);
+}
+.branch-name + .twigs > .twig {
+  margin-left: 0;
+  padding-left: 15.5px;
+}
+.branch-name + .twigs > .twig::before {
+  left: 0;
+  width: 12px;
 }
 .twig-node {
   flex: none;
@@ -322,13 +344,44 @@
 .on-trunk::before {
   content: "";
   position: absolute;
-  left: -20.5px;
+  left: -15px;
   top: 17px;
-  width: 22px;
+  width: 20px;
   border-top: 1.5px solid var(--rail);
 }
 .on-trunk.is-done::before {
   top: 14px;
+}
+/* A stem ends at its last tick, also where no stop follows. */
+.stop:last-child:has(> .on-trunk, > .branch > .twigs:first-child)::before {
+  display: block;
+  bottom: 18px;
+}
+.stop:last-child > .on-trunk:last-child::after,
+.twigs > .twig:last-child::after {
+  content: "";
+  position: absolute;
+  left: -18px;
+  top: 18.5px;
+  bottom: -2px;
+  width: 4px;
+  background: var(--bg);
+}
+.stop:last-child > .on-trunk.is-done:last-child::after {
+  top: 15.5px;
+}
+.branch-name + .twigs > .twig:last-child::after {
+  left: -2px;
+  top: 16.5px;
+  bottom: 0;
+  width: 2px;
+}
+.stop:not(:last-child) .twigs:first-child > .twig:last-child::after {
+  display: none;
+}
+.stop:last-child .twigs:first-child > .twig:last-child::after {
+  top: 16.5px;
+  bottom: -14px;
 }
 /* ---- a row for each module, on the page of the project ---- */
 .head-modules {

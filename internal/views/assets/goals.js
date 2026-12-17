@@ -108,7 +108,7 @@
   }
 
   function view() { return PMO.state.view === "tasksets" ? "tasksets" : ""; }
-  function tab(name, of) { return h("a", { class: "tab-view", href: hashFor({ view: of, id: "" }), "aria-current": view() === of ? "true" : null, text: name }); }
+  function tab(name, of) { return h("a", { class: "tab-view", href: hashFor({ view: of, id: "" }), "aria-current": view() === of ? "true" : null }, PMO.steady(name)); }
   function goals(root) {
     const evals = ofKind("eval");
     if (!evals.length && !ofKind("objective", "taskset").length) { root.appendChild(PMO.empty(t("empty.goals", "No goal is kept yet. A goal is an objective, with the evals that say whether it is reached."))); return; }

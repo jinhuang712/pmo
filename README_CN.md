@@ -15,7 +15,7 @@
 
 [English](README.md) · [为什么需要 pmo](#readme-cn-why-pmo) · [工作原理](#readme-cn-how-it-works) · [快速上手](#readme-cn-quick-start) · [架构与技术亮点](#readme-cn-architecture) · [文档地图](#readme-cn-docs) · [理念](PHILOSOPHY.md)
 
-![pmo 自身项目的看板视图：顶部是一条检查点与里程碑路线，下方是当前检查点、它必须通过的任务清单，以及它交付的工作](assets/dashboard.png)
+![pmo 自身项目的看板视图：顶部画出还没完成的检查点和里程碑，绿底的现在就能开始；下方是当前检查点、它必须通过的检查，以及它交付的工作](assets/dashboard.png)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | sh
@@ -47,7 +47,7 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 ![人与 Agent 围绕同一个存储协同工作的流程](assets/workflow.svg)
 
 - 任何能跑 shell 命令的编程 Agent 都能用 pmo：**Claude Code**、**Antigravity**、**Cursor**、**Codex**、**Gemini CLI** 等。
-- 你用平常的话说，Agent 负责维护 `project.pmo`。计划在面板上看：路线图、看板、目标、用户故事和界面。选中一个检查点、里程碑或版本，面板会画出它前面还没完成的事，并标出现在就能开始的那些。「按顺序」保留原排期，你也能看到哪些排在后面的工作已经可以开始。打开版本详情，可以分别查看交付内容、其他前置条件、必过检查和发布状态。
+- 你用平常的话说，Agent 负责维护 `project.pmo`。计划在面板上看：路线图、看板、目标、用户故事和界面。路线图顶部有一张图，画出还有哪些没完成、谁在等谁，以及现在就能开始的那些。所有依赖都在里程碑收束，里程碑没到，后面的就不能开始。打开一个检查点、里程碑或版本，可以看到它还在等什么。「按顺序」保留原排期，你也能看到哪些排在后面的工作已经可以开始。打开版本详情，可以分别查看交付内容、其他前置条件、必过检查和发布状态。
 - Agent 的批注留给下一个 Agent 看，要拍板的事在和你的对话里定。Agent 接手一项工作时，先用 `pmo show <id>` 读它：它属于哪个检查点，哪些决定和规则约束它（被取代的会标明），它在等什么，要过哪些检查。
 - 摘要按已记录的状态计数，也会标出按今天的要求仍有缺口的已验证事项。`pmo check <id>` 检查该事项的直接要求，`pmo check <id> --delivery` 还会追溯它交付的工作和依赖。例如，上游工作重新打开后，已发布的版本仍保留发布凭据，报告会指出哪个检查点依赖这项工作。加上 `--full` 可逐项核对要求和证据。
 

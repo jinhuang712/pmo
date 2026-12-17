@@ -663,6 +663,8 @@ const oneGrid = `<script>
   const all = (query) => Array.from(document.querySelectorAll(query)).filter((el) => el.getClientRects().length);
   const words = (el) => { const range = document.createRange(); range.selectNodeContents(el); return range.getClientRects()[0]; };
   const near = (a, b) => Math.abs(a - b) <= 1;
+  // The drawing of the road opens with the stops of its highest row.
+  const highest = (stops) => stops.toSorted((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
   const same = (what, where, x) => {
     if (!(what in first)) { first[what] = x; }
     if (!near(first[what], x)) { off.push(where + ": " + what + " at " + x.toFixed(1) + ", and at " + first[what].toFixed(1) + " before"); }
@@ -678,7 +680,7 @@ const oneGrid = `<script>
     same("the list", panel, edge);
     all(".contents .toc-name, .folder-name, .folder > .toc:not(:has(.toc-num)) > .toc-name, .b2-filter-name").forEach((name) => onColumn(panel + " contents", name, words(name).left, 32));
     all(".contents .ties-count, .folder-name .ties-count, .b2-count").forEach((count) => same("the end of a count", panel, words(count).right));
-    const top = all(".contents-label, .folder-name, .b2-filter-name")[0], opens = all(".line .run, .meter-bar, .tab-view, .why-head, .b2-main .b2-label, #side .d-top")[0];
+    const top = all(".contents-label, .folder-name, .b2-filter-name")[0], opens = highest(all(".graph-stop")) || all(".line .run, .meter-bar, .tab-view, .why-head, .b2-main .b2-label, #side .d-top")[0];
     const middle = (box) => (box.top + box.bottom) / 2, gap = middle(opens.getBoundingClientRect()) - middle(top.getBoundingClientRect());
     if (Math.abs(gap - (opens.matches(".tab-view") ? 3.5 : 0)) > 1) { off.push(panel + ": opens " + gap.toFixed(1) + " px off the contents"); }
     if (panel === "roadmap") {

@@ -15,7 +15,7 @@ The plan is one file in your repository, `project.pmo`, and git merges it item b
 
 [中文](README_CN.md) · [Why pmo](#readme-why-pmo) · [How it works](#readme-what-it-does) · [Quick start](#readme-how-to-use) · [Architecture](#readme-architecture) · [Docs](#readme-docs) · [Philosophy](PHILOSOPHY.md)
 
-![The dashboard of pmo's own project: a line of checkpoints and milestones on top, and under it the current checkpoint with the tasksets that must pass and the work it delivers](assets/dashboard.png)
+![The dashboard of pmo's own project: a drawing of the open checkpoints and milestones on top, with what can start now on a green ground, and under it the current checkpoint with the checks that must pass and the work it delivers](assets/dashboard.png)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | sh
@@ -47,7 +47,7 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 ![How a person and agents work around one store](assets/workflow.svg)
 
 - Any coding agent that runs shell commands can use pmo: **Claude Code**, **Antigravity**, **Cursor**, **Codex**, **Gemini CLI** and others.
-- You talk in plain words, and the agent keeps `project.pmo`. You read the plan on the dashboard: the roadmap, the boards, the goals, the user stories and the screens. For a checkpoint, a milestone or a release, it draws what still stands before it and marks what can start now. The sequence view keeps the plan in order and shows which later steps can already start. Open a release to see its contents, other prerequisites, required checks and publication status separately.
+- You talk in plain words, and the agent keeps `project.pmo`. You read the plan on the dashboard: the roadmap, the boards, the goals, the user stories and the screens. On top of the roadmap a drawing shows what is still open, what waits for what and what can start now. Everything comes together at a milestone, and nothing after it starts before it is reached. Open a checkpoint, a milestone or a release to see what it still waits for. The sequence view keeps the plan in order and shows which later steps can already start. Open a release to see its contents, other prerequisites, required checks and publication status separately.
 - An agent's notes are for the next agent, and decisions are made in talk with you. An agent that takes up an item reads it first with `pmo show <id>`: the checkpoint it serves, the decisions and rules that bind it, with a replaced one marked as replaced, what it waits on, and its checks.
 - The summary counts recorded statuses and flags verified items with gaps under today’s rules. `pmo check <id>` checks one item directly. `pmo check <id> --delivery` also traces the work and prerequisites behind it. For example, when a prerequisite reopens, a published release keeps its receipt and the report shows which checkpoint depends on that work. Add `--full` to compare the recorded evidence with the requirements.
 

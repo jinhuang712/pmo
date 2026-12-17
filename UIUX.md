@@ -8,7 +8,7 @@ Status: 💭 idea · ⬜ agreed · 📐 specced · 🟨 building · ❔ claimed 
 
 ```
 UI and UX
-├── ✅ 1 The line on top of the roadmap — the whole road in one look: where we are, what is behind, what is ahead and how far the next milestone is  [roadmap-line]
+├── ✅ 1 The drawing of the open road on top of the roadmap — what is open, what waits for what and what can start now, in one look  [roadmap-line]
 ├── ✅ 2 The roadmap — the open road first, and under each checkpoint what it delivers, what blocks it and what stands still  [roadmap-panel]
 ├── ✅ 3 The features — a tree, a board by stage and a matrix of type against effort  [features-panel]
 ├── ✅ 4 One item in full — its life, its facts, its text, its files and what it is tied to  [item-pane]
@@ -22,11 +22,11 @@ UI and UX
 ---
 
 <a id="roadmap-line"></a>
-## 1 The line on top of the roadmap
+## 1 The drawing of the open road on top of the roadmap
 
 `roadmap-line` · ✅ verified
 
-the whole road in one look: where we are, what is behind, what is ahead and how far the next milestone is
+what is open, what waits for what and what can start now, in one look
 
 | Tried | The owner's verdict on 2026-12-08 |
 |---|---|
@@ -41,17 +41,39 @@ What is built: a checkpoint is a solid square with its number, and a milestone i
 
 On 2026-12-10 the owner called the line of a road with 19 checkpoints ugly. Each stop was as wide as its name, so the squares stood at uneven gaps, the names broke into four lines, and the end of the road was cut off. With the pick of C for [The roadmap](#roadmap-panel) the line became a map: squares alone, each as wide as the next, and smaller. A checkpoint has no name on it, since the tree under the line names it beside the same number. A milestone has no number, so it keeps its name. The checkpoint the road is at no longer takes more room than the others.
 
-**Proof**: owner reviewed pmo.html on 2026-12-10
+On 2026-12-17 a drawing of the open road took the place of the line, since a line cannot say which checkpoints can go side by side. The owner shaped it from drawings on this project's own road:
 
-**Files** (3):
+| Tried | The owner's verdict on 2026-12-17 |
+|---|---|
+| one straight line through everything, with branches off it | no line has to run straight through |
+| lines that run past a milestone | no wait crosses a milestone: everything comes together there (*A milestone is a gate: it waits for everything before it on its road, and everything after it waits for it*) |
+| S-curves, then right angles | too winding, then uglier |
+| 45-degree slants with small bends, each line level where it starts | the direction |
+| names under the stops | no names: a stop alone, and its name while the pointer rests on it |
+| parallel checkpoints one to a column | in one column, since the numbers say their order |
+| milestones wherever their lines led | all on one level |
+
+What is built: only what is open is drawn. A checkpoint is a box in outline with its number, a milestone a small square in brackets, and both have one weight. What can start stands on a pale green ground, the opened stop has a green frame, and the line behind a held one is broken by two bars. More than five that can go side by side stand close together on one ground, which the owner has not seen before it was built.
+
+![The drawing as built, on the road of pmo and on harder ones](design/road-line/4-open-road.jpg)
+
+**Proof**: the owner approved the drawing on 2026-12-17, and TestTheDrawingOfARoadSaysWhatThePlanSays
+
+**Files** (4):
 
 - ![1-three-ideas.jpg](<design/road-line/1-three-ideas.jpg>)
 - ![2-milestones.jpg](<design/road-line/2-milestones.jpg>)
 - ![3-now.jpg](<design/road-line/3-now.jpg>)
+- ![4-open-road.jpg](<design/road-line/4-open-road.jpg>)
 
 **Draws** (1):
 
 - ✅ Milestones
+
+**Relates** (2):
+
+- ✅ See parallel checkpoints in the Project view
+- A milestone is a gate: it waits for everything before it on its road, and everything after it waits for it
 
 ---
 

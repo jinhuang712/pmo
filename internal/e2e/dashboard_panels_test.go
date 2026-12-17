@@ -51,7 +51,8 @@ func TestDashboardOfALargePlanShowsOneThingAtATime(t *testing.T) {
 		{"", `<span class="kind">feature: </span>Keep the context`, ""},
 		// the square with the number says checkpoint, so no row of this panel repeats the word
 		{"", `>Second step</a>`, `<span class="kind">checkpoint: </span>`},
-		{"", `data-id="far-ahead"`, `class="leg-name" href="#id=far-ahead"`},
+		// the drawing on top has the number of a checkpoint and not its name
+		{"", `data-id="far-ahead"`, `>Far ahead</text>`},
 		{"id=old-task", `data-id="old-task"`, ""},
 		{"panel=decisions", `<h2 class="why-head"><span class="kind">feature group: </span>Drawing<span class="ties-count">1 decision</span>`, ""},
 		{"panel=decisions", `<span class="kind">feature: </span>Edges`, `class="fold"`},
@@ -478,67 +479,64 @@ add issue "Review trade-off" --id review-trade-off --note "cross-session check a
 	}
 }
 
-func longRoadWithArchivedProject(t *testing.T) *project {
+// longRoad is a road with one checkpoint reached, a milestone that was archived, and twenty open checkpoints that wait for
+// one another in turn.
+func longRoad(t *testing.T) *project {
 	t.Helper()
 	p := newProject(t)
 	var batch strings.Builder
-	for i := 1; i <= 20; i++ {
-		fmt.Fprintf(&batch, "add checkpoint \"Done %d\" --id cp-%d --status verified\n", i, i)
-	}
+	batch.WriteString("add checkpoint \"Done\" --id done --status verified --proof run\n")
 	batch.WriteString("add milestone \"Legacy 1.0\" --id legacy-gate --status archived\n")
-	batch.WriteString("add checkpoint \"Current work\" --id cp-21 --status agreed\n")
-	batch.WriteString("add task \"First part\" --id part-1 --status verified --proof TestOne\n")
-	batch.WriteString("add task \"Second part\" --id part-2 --status building\n")
-	batch.WriteString("link cp-21 delivers part-1\nlink cp-21 delivers part-2\n")
-	for i := 22; i <= 24; i++ {
+	for i := 1; i <= 20; i++ {
 		fmt.Fprintf(&batch, "add checkpoint \"Ahead %d\" --id cp-%d --status agreed\n", i, i)
+		if i > 1 {
+			fmt.Fprintf(&batch, "link cp-%d waits-for cp-%d\n", i, i-1)
+		}
 	}
-	batch.WriteString("add milestone \"Next release\" --id next-gate --status agreed\n")
 	p.pmoInOK(batch.String(), "batch")
 	return p
 }
 
+// The drawing of a road that is wider than its room starts at the stop that is open, and a cue at each end counts the
+// stops out of sight, every one of which is hidden whole. What was archived is not drawn.
 func TestDashboardRoadmapLineScrollsAndSkipsArchived(t *testing.T) {
 	t.Parallel()
 	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
-	p := longRoadWithArchivedProject(t)
+	p := longRoad(t)
 	p.pmoOK("dashboard")
-	// The probe runs right after the first draw and before any frame, so the line must be placed by then and not one frame later.
+	// The probe runs right after the first draw and before any frame, so the drawing must be placed by then and not one frame later.
 	probe := `<script>document.documentElement.dataset.cueAtDraw = String(!!document.querySelector(".line-cue.is-left:not([hidden])"))</script>`
 	p.write("line-check.html", strings.Replace(p.read("pmo.html"), "</body>", probe+"</body>", 1))
-	dom := dumpDOMWhen(t, filepath.Join(p.dir, "line-check.html"), "", `document.documentElement.dataset.cueAtDraw !== undefined`)
+	dom := dumpDOMWhen(t, filepath.Join(p.dir, "line-check.html"), "id=cp-14", `document.documentElement.dataset.cueAtDraw !== undefined`)
 	if !strings.Contains(dom, `data-cue-at-draw="true"`) {
-		t.Error("the long line has no left cue when the page is first drawn")
+		t.Error("the long road has no left cue when the page is first drawn")
 	}
 
-	lineStart := strings.Index(dom, `<div class="line-wrap`)
-	lineEnd := strings.Index(dom, `<div class="road">`)
-	scriptStart := strings.Index(dom, `<script id="pmo-data"`)
-	if lineStart < 0 || lineEnd <= lineStart || scriptStart <= lineEnd {
+	start, end, script := strings.Index(dom, `<div class="line-wrap`), strings.Index(dom, `<div class="road">`), strings.Index(dom, `<script id="pmo-data"`)
+	if start < 0 || end <= start || script <= end {
 		t.Fatalf("could not locate .line-wrap / .road boundaries in DOM:\n%s", dom)
 	}
-	lineDOM, roadDOM := dom[lineStart:lineEnd], dom[lineEnd:scriptStart]
-	if strings.Contains(lineDOM, `legacy-gate`) || strings.Contains(lineDOM, `Legacy 1.0`) || strings.Contains(lineDOM, `way-done`) {
-		t.Errorf("top line still holds archived stop or split rail fill:\n%s", lineDOM)
+	drawing, roadDOM := dom[start:end], dom[end:script]
+	if strings.Contains(drawing, `legacy-gate`) || strings.Contains(drawing, `Legacy 1.0`) {
+		t.Errorf("the drawing holds an archived milestone:\n%s", drawing)
 	}
-	for _, want := range []string{`class="node is-aim"`, `class="node-ring"`, `stroke="var(--verified)"`, `class="node-ring-rest"`, `<span class="node-num">21</span>`, `class="leg-name leg-count"`, `<span class="st-verified">1</span>/2`} {
-		if !strings.Contains(lineDOM, want) {
-			t.Errorf("top roadmap line lacks %q:\n%s", want, lineDOM)
+	cue := func(side, label, text string) int {
+		m := regexp.MustCompile(`<button type="button" class="line-cue is-` + side + `" aria-label="` + label + `">` + text + `</button>`).FindStringSubmatch(drawing)
+		if m == nil {
+			t.Fatalf("the drawing has no cue on the %s:\n%s", side, drawing)
 		}
+		n, _ := strconv.Atoi(m[1])
+		return n
 	}
-	cue := regexp.MustCompile(`<button type="button" class="line-cue is-left" aria-label="Show earlier stops">‹ (\d+)</button>`).FindStringSubmatch(lineDOM)
-	if cue == nil {
-		t.Fatalf("long roadmap line lacks visible left jump cue:\n%s", lineDOM)
+	before, after := cue("left", "Show earlier stops", `‹ (\d+)`), cue("right", "Show later stops", `(\d+) ›`)
+	stops := regexp.MustCompile(`class="graph-stop[^"]*" href="#id=([^"]*)"`).FindAllStringSubmatch(drawing, -1)
+	if len(stops) != 20 || before == 0 || after == 0 || before+after >= 20 {
+		t.Fatalf("%d stops, %d hidden before and %d after", len(stops), before, after)
 	}
-	// The cue counts the stops hidden before it, and every one of them is hidden whole, so none shows cut in half.
-	legs := regexp.MustCompile(`<div class="leg[ "][^"]*"?`).FindAllString(lineDOM, -1)
-	hidden, _ := strconv.Atoi(cue[1])
-	if len(legs) <= hidden {
-		t.Fatalf("line has %d stops and the cue hides %d:\n%s", len(legs), hidden, lineDOM)
-	}
-	for i, leg := range legs[:hidden+1] {
-		if cut := strings.Contains(leg, "is-cut"); cut != (i < hidden) {
-			t.Errorf("stop %d of the line: is-cut is %v, want %v, since the cue says %d are hidden", i+1, cut, i < hidden, hidden)
+	for i, stop := range stops {
+		hidden := i < before || i >= len(stops)-after
+		if cut := strings.Contains(stop[0], "is-cut"); cut != hidden || (hidden && stop[1] == "cp-14") {
+			t.Errorf("stop %s: is-cut is %v, want %v, since the cues say %d and %d are hidden", stop[1], cut, hidden, before, after)
 		}
 	}
 	if strings.Contains(roadDOM, `data-id="legacy-gate"`) || !strings.Contains(roadDOM, `<span>1 archived</span>`) || !strings.Contains(roadDOM, `class="icon st-archived"`) {

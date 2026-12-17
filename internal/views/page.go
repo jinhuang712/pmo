@@ -105,9 +105,8 @@ type pageItem struct {
 	Checkpoints []string `json:"checkpoints,omitempty"`
 	// Replaced says what replaced a decision or a design rule, and which guidance is current now, as the CLI says it.
 	Replaced *index.Replaced `json:"replaced,omitempty"`
-	// Waits is, for an open checkpoint, milestone or release that waits for something open, the graph of its open
-	// prerequisites, as PrereqGraph says.
-	Waits *PrereqGraph `json:"waits,omitempty"`
+	// Waits is, for an open checkpoint, milestone or release that waits for something open, what it waits for.
+	Waits *OpenWaits `json:"waits,omitempty"`
 	// Inferred waits complement the explicit links. No stop occurs twice.
 	ByPlace    []string      `json:"by_place,omitempty"`
 	ByShipment []string      `json:"by_shipment,omitempty"`
@@ -213,7 +212,7 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 	}
 	d := &pageData{
 		Project: in.Project, Generated: in.Now.Format("2006-01-02 15:04"), BaseHref: pageBaseHref(in.Dir, in.OutDir), Preset: presetData(p), I18n: in.I18n,
-		DesignBase: x.DesignBases(), PrototypeDir: x.PrototypeDir(),
+		DesignBase: x.DesignBases(), PrototypeDir: x.PrototypeDir(), Items: make([]pageItem, 0, len(rows)),
 	}
 	road := newRoad(p, rows, links)
 	in.History = MemoHistory(in.History)

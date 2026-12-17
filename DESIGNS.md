@@ -101,6 +101,8 @@ the box stays, and what is drawn in it says how far the item has come
 
 the two stand on one line, and a person has to tell them apart at a glance
 
+A checkpoint is a solid square wherever it stands in a list, on the trunk and beside a name. In the drawing on top of the roadmap, where only lines stand between the stops, it is a box in outline of the same weight as the brackets, so that no stop looks heavier than another.
+
 **Shaped by** (1):
 
 - Milestones stand on the same road as the checkpoints

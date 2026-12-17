@@ -128,9 +128,14 @@
   }
   // A checkpoint that waits for another shows an arrow and the square of that checkpoint. The name of a module is said only when it is another one.
   function waitFor(cp, it) { return ["← ", it.module === cp.module ? null : levelTitle(it.module) + " ", cpSquare(it)]; }
-  function waitChips(cp) {
+  // On its own road a checkpoint stands under the milestones that hold it back, so what those wait for needs no mark: the marks say what else it waits for.
+  function besideGates(cp) {
+    const given = new Set((cp.by_place || []).flatMap((id) => Array.from(waitClosure(byId[id]))));
+    return upstreamOpenCps(cp).filter((it) => !given.has(it));
+  }
+  function waitChips(cp, onRoad) {
     if (!isOpen(cp)) { return null; }
-    const upstream = upstreamOpenCps(cp).filter((it) => it !== cp);
+    const upstream = (onRoad ? besideGates(cp) : upstreamOpenCps(cp)).filter((it) => it !== cp);
     if (!upstream.length) { return null; }
     const chips = upstream.length > MAX_WAIT_CHIPS
       ? waitChip(cp.id, upstream, t("road.waits_many", "← {n} waits", { n: upstream.length }))
@@ -191,7 +196,7 @@
       node(cp, here),
       parent(cp, {
         note: cp.summary,
-        meta: [waitChips(cp), count(cp), phaseMark(cp)],
+        meta: [waitChips(cp, true), count(cp), phaseMark(cp)],
         shut,
       }),
     );
@@ -200,7 +205,11 @@
     }
     return box;
   }
-  function awaited(m) { const all = waits(m).toSorted((a, b) => a.pos - b.pos); return { all, done: all.filter((x) => x.done).length }; }
+  // An earlier milestone on the same road adds nothing to what a milestone counts: the checkpoints before it are counted one by one.
+  function awaited(m) {
+    const earlier = (x) => x.kind === "milestone" && (m.by_place || []).includes(x.id), all = waits(m).filter((x) => !earlier(x)).toSorted((a, b) => a.pos - b.pos);
+    return { all, done: all.filter((x) => x.done).length };
+  }
   // This is the panel of the checkpoints, and the square with the number is theirs alone, so no row repeats the word.
   function twig(it) {
     const cp = isCheckpoint(it), past = isClosed(it.status), aim = cp && !past && PMO.current(roadOf(it.module)) === it;
@@ -234,7 +243,7 @@
   function drawRoad(root, road, between) {
     const cps = road.filter(isCheckpoint), here = PMO.current(road), next = road.find((it) => it.kind === "milestone" && isOpen(it));
     const draw = (it) => place(it.kind === "milestone" ? gate(it, next) : stop(it, here), { mark: pointMark(it), name: PMO.ticks(it.title), done: !isOpen(it) });
-    PMO.line(root, roadmapSaid(road, cps, here), { road, here });
+    PMO.roadGraph(root, roadmapSaid(road, cps, here), road);
     root.appendChild(h("div", { class: "road" }, road.filter(isOpen).map(draw)));
     add(root, between);
     root.appendChild(h("div", { class: "road road-behind" }, road.filter((it) => !isOpen(it)).map(draw)));
@@ -357,7 +366,7 @@
     }
     const waves = road.map((g) => ({ gate: g, cps: expandGateCps(g) })), first = road.find(isOpen) || road[0];
     const counts = new Map(waves.map(({ gate: g, cps }) => [g, cps.length ? fraction(cps.filter((c) => c.done).length, cps.length) : ""]));
-    PMO.line(project, t("road.project_stages", "Project stages"), { road, counts });
+    PMO.line(project, t("road.project_stages", "Project stages"), { stops: road, counts });
     add(project, [MODULES.length || waves.some(({ cps }) => cps.length) ? projectTabs() : null,
       waves.map(({ gate: g, cps }) => waveSection(g, cps, first)), ownOutsideWaves(waves), otherModules(waves), away]);
   }
@@ -429,6 +438,6 @@
     return roadOf(state.module).some(isCheckpoint) ? t("contents.checkpoints", "Checkpoints") : t("contents.milestones", "Milestones");
   }
 
-  Object.assign(PMO, { progress, share, blockers, markOf, pointMark, leadOf, before, awaited, moduleRows, projectGates, expandGateCps, wavePhase, isProjectGate, isGate, isProjectRoad, phasePips, cpSquare, moduleHref });
+  Object.assign(PMO, { progress, share, waitsOf: waits, blockers, markOf, pointMark, leadOf, before, awaited, moduleRows, projectGates, expandGateCps, wavePhase, isProjectGate, isGate, isProjectRoad, phasePips, cpSquare, moduleHref });
   PMO.panels.roadmap = { render: roadmap, contents: roadContents };
 })();

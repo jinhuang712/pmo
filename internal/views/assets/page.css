@@ -152,7 +152,7 @@ pre code { background: none; padding: 0; }
 a.key { margin: -3px -6px; padding: 3px 6px; border-radius: 6px; }
 a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .key-num { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-/* The line that opens the roadmap. --w is the weight of the rail. A checkpoint keeps even room, long roads scroll horizontally, a stop the edge would cut is hidden whole and counted by a cue, and the active stop wears a segmented progress ring. */
+/* What opens the roadmap. It scrolls when it is wider than its room, and a cue at each end counts the stops out of sight. */
 .line-wrap { position: relative; margin: -8px -4px 36px; }
 .line { --w: 2px; --tall: 28px; position: relative; display: flex; padding: 4px; overflow-x: auto; scrollbar-width: none; }
 .line::-webkit-scrollbar { display: none; }
@@ -160,19 +160,42 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .line-cue.is-left { left: 2px; }
 .line-cue.is-right { right: 2px; }
 .line-cue:hover { color: var(--ink); background: var(--wash); }
+/* The open stops of one road and what waits for what. The drawing starts at the edge of the list, its highest row level with the label of the contents, and fades where it goes on out of sight. */
+.line-wrap.is-graph { margin: -12px 0 32px; }
+.is-graph > .line { padding: 0; }
+.is-graph.has-left > .line { mask-image: linear-gradient(to right, transparent 24px, #000 52px); }
+.is-graph.has-right > .line { mask-image: linear-gradient(to left, transparent 24px, #000 52px); }
+.is-graph.has-left.has-right > .line { mask-image: linear-gradient(to right, transparent 24px, #000 52px, #000 calc(100% - 52px), transparent calc(100% - 24px)); }
+.is-graph > .line-cue:not([hidden]) { top: calc(50% - 12px); }
+.is-graph > .line-cue.is-left { left: -4px; }
+.is-graph > .line-cue.is-right { right: -4px; }
+.graph { flex: none; display: block; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.graph-line { stroke: light-dark(#9B9BA3, #8A8B91); stroke-width: 1.4; }
+.graph-pack { fill: var(--wash); }
+.graph-ready { fill: var(--verified); fill-opacity: .09; }
+.graph-ink { stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: miter; stroke-linecap: butt; }
+.graph-bars { stroke-linecap: round; }
+.graph-gap { fill: var(--bg); }
+.graph-gap.is-packed { fill: none; }
+.graph-box { fill: var(--bg); stroke: var(--ink); stroke-width: 1.6; }
+.graph-box.is-loop { stroke-dasharray: 3.2 2.4; }
+.graph-stop > text { fill: var(--ink); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.graph-stop { outline: none; pointer-events: all; cursor: pointer; }
+.graph-stop:hover > .graph-box { fill: var(--wash); }
+.graph-stop:hover > .graph-ink { stroke-width: 2; }
+.graph-stop.is-cut { visibility: hidden; }
+.graph-frame.is-open { stroke: var(--verified); stroke-width: 1.5; }
+.graph-stop:focus-visible > .graph-frame { stroke: var(--ink); stroke-width: 1.5; }
+.graph-say { margin: -20px 0 28px; font-size: 13px; line-height: 20px; color: var(--ink-3); }
+/* The milestones and releases of a project with modules. --w is the weight of the rail. */
 .leg { --on: var(--rail); flex: 1 0 0; min-width: 52px; }
 .leg.is-past { --on: var(--verified); }
 .leg.is-aim { --on: var(--ink); }
 .leg.is-end { flex: none; min-width: 0; }
 .run { display: flex; align-items: center; height: var(--tall); }
-.node, .held { flex: none; position: relative; display: grid; place-items: center; width: var(--tall); height: var(--tall); }
-.node { border-radius: 8px; background: light-dark(#FAFAFB, #17171B); border: 1px solid var(--rail); color: var(--ink-2); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.node.is-past, .twig-node.is-past { background: var(--verified); border-color: transparent; color: var(--bg); }
-.node.is-aim { isolation: isolate; background: transparent; border: 0; color: var(--ink); }
-.node-ring { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.node-ring-rest { stroke: light-dark(#C4C4CC, #454550); }
+.twig-node.is-past { background: var(--verified); border-color: transparent; color: var(--bg); }
 /* Brackets are two boxes with one side open. Their arms stay short: long ones nearly meet, and then they read as a camera frame. */
-.held { width: calc(var(--tall) + 6px); }
+.held { flex: none; position: relative; display: grid; place-items: center; width: calc(var(--tall) + 6px); height: var(--tall); }
 .held-in { width: 13px; height: 13px; border-radius: 4px; border: 1.5px solid var(--on); }
 .held.is-past .held-in { background: var(--on); }
 .held::before, .held::after { content: ""; position: absolute; top: 3px; bottom: 3px; width: 7px; border: var(--w) solid var(--on); }
@@ -180,15 +203,11 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .held::after { right: 0; border-left: 0; border-radius: 0 3px 3px 0; }
 .way-on { flex: 1 0 0; min-width: 8px; height: var(--w); margin: 0 4px; border-radius: 999px; background: var(--rail); }
 .way-on.is-done { background: var(--verified); opacity: .88; }
-/* Only a milestone or the active checkpoint shows a label below the line. Neither widens its leg, so every stop stays even. */
-.leg-name { display: block; width: max-content; max-width: 150px; margin-top: 7px; padding-right: 12px; font-size: 12px; line-height: 16px; color: var(--ink-3); text-wrap: balance; }
-.leg-name.leg-count { display: flex; justify-content: center; width: var(--tall); max-width: none; padding-right: 0; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.leg-name:hover { color: var(--ink); }
-.is-gate .leg-name { font-weight: 600; }
-.is-aim .leg-name:not(.leg-count) { font-weight: 600; color: var(--ink); }
-.is-end .leg-name:not(.leg-count) { width: auto; max-width: 110px; padding-right: 0; }
+.leg-name { display: block; width: max-content; max-width: 150px; margin-top: 7px; font-size: 12px; font-weight: 600; line-height: 16px; color: var(--ink-3); text-wrap: balance; }
+.leg-name:hover, .is-aim .leg-name { color: var(--ink); }
+.is-end .leg-name { width: auto; max-width: 110px; }
 /* A stop that the edge would cut is hidden whole: its mark and its label. */
-.leg.is-cut > .run > :first-child, .leg.is-cut > .leg-name { visibility: hidden; }
+.leg.is-cut > .run > :first-child, .leg.is-cut .leg-name { visibility: hidden; }
 .lead { font-size: 24px; line-height: 31px; font-weight: 600; letter-spacing: -.022em; max-width: 34em; margin: -5px 0 32px; }
 .lead-more { display: block; color: var(--ink-3); }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: -12px -6px 20px; }

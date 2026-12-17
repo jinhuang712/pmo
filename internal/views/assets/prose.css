@@ -263,8 +263,7 @@
     padding-block: 0;
   }
   .row-rel,
-  .gate-bar,
-  .leg:not(.is-gate):not(.is-aim) .leg-name {
+  .gate-bar {
     display: none;
   }
   .contents {

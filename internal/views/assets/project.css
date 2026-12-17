@@ -1,9 +1,8 @@
 /* Project waves use the same rail, symbols, tabs and contents as the module roads. */
 .proj-road, .head-modules, .module-row { max-width: 880px; }
 .proj-road .line-wrap { margin-bottom: 28px; }
-.proj-road .leg.is-gate:not(.is-end) { min-width: 140px; }
+.proj-road .leg:not(.is-end) { min-width: 140px; }
 .proj-road .leg-meta { display: flex; align-items: baseline; gap: 8px; padding-right: 8px; }
-.proj-road .leg-name { padding-right: 0; }
 .leg-frac { color: var(--ink-3); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .proj-road .held { border-radius: 6px; }
 .proj-road .held:hover { background: var(--wash); }
@@ -70,7 +69,7 @@
   .app[data-open] :is(.cp-start, .wave-unit) { display: none; }
   .app[data-open] .lane { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .app[data-open] :is(.cp-right, .wait-chips, .cp-mod-lead, .wave-summary, .wave-right .phase, .wave-right .gate-count, .leg-frac, .lane-mod-sub, .wave-folded-row .ties-count) { display: none; }
-  .app[data-open] .proj-road .leg.is-gate:not(.is-end) { min-width: 44px; }
+  .app[data-open] .proj-road .leg:not(.is-end) { min-width: 44px; }
 }
 
 @media (max-width: 1080px) {

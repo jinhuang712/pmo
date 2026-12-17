@@ -119,12 +119,7 @@
     return name === "waits-for" && it.kind === "milestone" ? [...new Set(PMO.before(it).concat(items))].toSorted((a, b) => a.pos - b.pos) : items;
   }
   // The open stops on the way to a stop, through every wait, in the order of the road. In a loop there is no order, so they come as a walk back meets them.
-  function openWaits(it) {
-    if (!it.waits) { return []; }
-    const walk = (branches) => (branches || []).flatMap((b) => [b.id].concat(walk(b.children)));
-    const ids = it.waits.loop ? walk(it.waits.tree) : it.waits.nodes.toSorted((a, b) => a.col - b.col).map((n) => n.id);
-    return [...new Set(ids)].filter((id) => id !== it.id && byId[id]).map((id) => byId[id]);
-  }
+  function openWaits(it) { return ((it.waits && it.waits.order) || []).map((id) => byId[id]).filter(Boolean); }
   function relations(it) {
     const list = [], first = (r) => Number(r.name !== "blocked-by");
     P.linkTypes.forEach((l) => {

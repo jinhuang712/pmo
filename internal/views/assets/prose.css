@@ -166,7 +166,7 @@
     line-height: 25px;
   }
   .app[data-open] .goal.row {
-    grid-template-columns: 16px minmax(0, 1fr) auto;
+    grid-template-columns: 16px minmax(0, 1fr);
   }
   .app[data-open] .contents {
     display: none;
@@ -252,7 +252,7 @@
     padding-right: 0;
     font-size: 12px;
   }
-  /* A row with no summary gets room for a title on two lines. A value goes under its title. */
+  /* A row with no summary gets room for a title on two lines. */
   .row {
     padding-block: 6px;
   }
@@ -261,13 +261,6 @@
   }
   .goal.row {
     grid-template-columns: 16px minmax(0, 1fr);
-    row-gap: 2px;
-  }
-  .goal-measure {
-    grid-column: 2;
-    white-space: normal;
-    color: var(--ink-2);
-    font-size: 13px;
   }
   .row-rel,
   .goal-type,

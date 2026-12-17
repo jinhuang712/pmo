@@ -50,15 +50,16 @@
   }
   function standingTasksets(it) { return PMO.DATA.items.filter((ts) => standingApplies(ts, it)); }
 
-  /* ---- an eval on one line: its type, its value against its target, and what it is tied to ---- */
+  /* ---- an eval in a row: its value against its target under its title, then its type and what it is tied to ---- */
   // An eval that nobody has measured says so by its mark, so its line only names the target.
   function measured(e) {
-    return h("span", { class: "goal-measure fades" }, e.value ? h("span", { class: "goal-value" }, ticks(e.value)) : null,
+    if (!e.value && !e.target) { return null; }
+    return h("span", { class: "row-note goal-measure" }, e.value ? h("span", { class: "goal-value" }, ticks(e.value)) : null,
       e.target ? h("span", { class: "goal-of" }, t("goal.target_prefix", "target "), h("span", { class: "goal-target" }, ticks(e.target))) : null);
   }
   function evalRow(e, kind, ties, type) {
-    return h("a", { class: "row goal" + (type ? " has-type" : ""), href: hashFor({ id: e.id }), "data-id": e.id }, evalMark(e), h("span", { class: "row-title" }, ticks(e.title)), type, measured(e),
-      h("span", { class: "goal-ties" }, ties.map((tie) => h("span", { class: "goal-tie" }, icon(kind), h("span", { class: "goal-name fades" }, ticks(tie.title))))));
+    return h("a", { class: "row goal" + (type ? " has-type" : ""), href: hashFor({ id: e.id }), "data-id": e.id }, evalMark(e), PMO.titled(h("span", { class: "row-title" }, ticks(e.title)), measured(e)), type,
+      h("span", { class: "goal-ties" }, ties.map((tie) => h("span", { class: "goal-tie" }, icon(kind), h("span", { class: "goal-name" }, ticks(tie.title))))));
   }
   function withSets(e) { return evalRow(e, "taskset", into(e, "serves"), h("span", { class: "goal-type", text: e.class })); }
   function withObjective(e) { return evalRow(e, "goals", wants(e)); }

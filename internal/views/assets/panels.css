@@ -188,44 +188,51 @@
 }
 .goal {
   display: grid;
-  grid-template-columns: 16px minmax(0, 5fr) minmax(0, 6fr) minmax(0, 5.5fr);
+  grid-template-columns: 16px minmax(0, 1fr) 208px;
 }
 .goal.has-type {
-  grid-template-columns: 16px minmax(0, 6fr) 84px minmax(0, 7fr) minmax(0, 4fr);
+  grid-template-columns: 16px minmax(0, 1fr) 76px 208px;
+}
+.goal.row > :is(.goal-type, .goal-ties) {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 20px;
 }
 .goal-type,
 .goal-of {
   color: var(--ink-3);
 }
-.goal-measure {
-  display: flex;
-  gap: 8px;
-  min-width: 0;
-  white-space: nowrap;
+/* A measure is one line by its nature. One that was written as a paragraph keeps two lines here, and the item in full has the rest. */
+.goal-measure > span {
+  display: -webkit-box;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.goal-value {
+  color: var(--ink-2);
 }
 .goal-ties {
   display: grid;
   min-width: 0;
-  color: var(--ink-2);
-  font-size: 13px;
+  color: var(--ink-3);
 }
 .goal-tie {
   display: flex;
   gap: 7px;
-  align-items: center;
+  align-items: flex-start;
   min-width: 0;
 }
 .goal-tie .icon {
   flex: none;
   width: 14px;
   height: 14px;
+  margin-top: 3px;
   color: var(--ink-3);
 }
 .goal-name {
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .gate-now {
   display: inline-flex;

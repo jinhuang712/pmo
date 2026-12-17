@@ -285,6 +285,10 @@
 .twig[aria-current] {
   background: var(--wash);
 }
+.twig > .row-title {
+  padding-block: 5px;
+  line-height: 19px;
+}
 .twig-node {
   flex: none;
   display: grid;

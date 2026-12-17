@@ -233,7 +233,7 @@
   }
   function drawRoad(root, road, between) {
     const cps = road.filter(isCheckpoint), here = PMO.current(road), next = road.find((it) => it.kind === "milestone" && isOpen(it));
-    const draw = (it) => place(it.kind === "milestone" ? gate(it, next) : stop(it, here), { mark: markOf(it), name: PMO.ticks(it.title), done: !isOpen(it) });
+    const draw = (it) => place(it.kind === "milestone" ? gate(it, next) : stop(it, here), { mark: pointMark(it), name: PMO.ticks(it.title), done: !isOpen(it) });
     PMO.line(root, roadmapSaid(road, cps, here), { road, here });
     root.appendChild(h("div", { class: "road" }, road.filter(isOpen).map(draw)));
     add(root, between);
@@ -420,6 +420,8 @@
   }
   const MARKS = { checkpoint: (it) => ring(share(it), 1, SMALL, tk("phase", it.phase, it.phase)), milestone: (it) => gateMark(it), release: () => icon("tag"), eval: (it) => PMO.evalMark(it), objective: (it) => PMO.objectiveMark(it), taskset: () => PMO.taskSetMark() };
   function markOf(it) { return MARKS[it.kind] ? MARKS[it.kind](it) : statusIcon(it.status); }
+  // Where a checkpoint is named in a list, its square carries its number, so that the list, the line and the tree name one point the same way.
+  function pointMark(it) { return isCheckpoint(it) ? cpSquare(it) : markOf(it); }
   function leadOf(it) { return it.status || MARKS[it.kind] ? markOf(it) : PMO.kindIcon(it); }
   function before(m) { const road = roadOf(m.module); return road.slice(0, road.indexOf(m)).filter(isCheckpoint); }
   function roadContents() {
@@ -427,6 +429,6 @@
     return roadOf(state.module).some(isCheckpoint) ? t("contents.checkpoints", "Checkpoints") : t("contents.milestones", "Milestones");
   }
 
-  Object.assign(PMO, { progress, share, blockers, markOf, leadOf, before, awaited, moduleRows, projectGates, expandGateCps, wavePhase, isProjectGate, isGate, isProjectRoad, phasePips, cpSquare, moduleHref });
+  Object.assign(PMO, { progress, share, blockers, markOf, pointMark, leadOf, before, awaited, moduleRows, projectGates, expandGateCps, wavePhase, isProjectGate, isGate, isProjectRoad, phasePips, cpSquare, moduleHref });
   PMO.panels.roadmap = { render: roadmap, contents: roadContents };
 })();

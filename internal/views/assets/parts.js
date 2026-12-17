@@ -65,9 +65,9 @@
     return cls.join(" ");
   }
   function note(text) { return text ? h("span", { class: "row-note" }, ticks(text)) : null; }
-  // A summary stands under its title, whole, so the two go in one block. A row with no summary keeps its title alone.
-  function titled(title, said) { return said ? h("span", { class: "row-text" }, title, said) : title; }
-  // opts: lead (a symbol in place of the status), said (what the groups of the list say already), note (quiet text after the title), meta (nodes at the end), cls, depth, and kind for a row that says what it is.
+  // A summary stands under its title, whole, and what the item holds back under that, so they go in one block. A row with neither keeps its title alone.
+  function titled(title, said, ties) { return said || (ties && ties.length) ? h("span", { class: "row-text" }, title, said, ties) : title; }
+  // opts: lead (a symbol in place of the status), said (what the groups of the list say already), note (quiet text under the title), ties (lines under that, for what the item holds back), meta (nodes at the end), cls, depth, and kind for a row that says what it is.
   // The labels of every row stand under one another, and the status and the title step in with the tree. They are its first step.
   function row(it, opts) {
     opts = opts || {};
@@ -93,6 +93,7 @@
           ticks(it.title),
         ),
         note(opts.note),
+        opts.ties,
       ),
       h("span", { class: "row-meta" }, opts.meta, noteMark(it), clip(it), when(it)),
     );

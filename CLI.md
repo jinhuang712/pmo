@@ -538,7 +538,7 @@ Writes the pmo dashboard: one HTML file that shows the project to a person.
 
 **Panels.** It has a panel for the roadmap, the goals, the features, the tasks, the issues, the decisions, the designs, the screens and the docs, and it shows each item in full with what it is tied to.
 
-- Contents on the left of a panel name its groups and go to them. An opened item takes their place, and a board or a matrix has none.
+- Contents on the left of a panel name its groups and go to them, each name whole, and a checkpoint by the square with its number that the roadmap draws. An opened item takes their place, and a board or a matrix has none.
 - Symbols stand with no word beside them, and a legend at the bottom of the page says what each symbol on it means.
 - The docs stand by the folder they are in, and two docs with one title show their files.
 
@@ -571,7 +571,7 @@ The page draws these, and a picture in an `img` is held in the page like any oth
 - A short menu sorts them by priority, status, effort, last change or title.
 - A list and a board both follow, the matrix follows the filter only, and the address of the page keeps the choice.
 - At first the features stand in their tree, the tasks by checkpoint and the issues by class, with the discussions first.
-- In every list the priority and the type of an item stand before its title, and the titles stand under one another. A title is never cut, and the summary of a row stands under its title, whole.
+- In every list the priority and the type of an item stand before its title, and the titles stand under one another. A title is never cut, and the summary of a row stands under its title, whole, and under it what an issue blocks.
 
 **Decisions and designs.** They stand under the group of features they affect most, or under the whole product when they affect none. Each item shows its summary, and under it a tree of the features, designs or decisions, and issues it is tied to.
 

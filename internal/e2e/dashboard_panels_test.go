@@ -55,7 +55,8 @@ func TestDashboardOfALargePlanShowsOneThingAtATime(t *testing.T) {
 		{"panel=decisions", `<h2 class="why-head"><span class="kind">feature group: </span>Drawing<span class="ties-count">1 decision</span>`, ""},
 		{"panel=decisions", `<span class="kind">feature: </span>Edges`, `class="fold"`},
 		{"panel=decisions", `<button class="toc toc-top" type="button" title="Drawing" aria-current="location"><span class="toc-name">Drawing</span>`, ""},
-		{"", `title="Far ahead"><svg`, ""},
+		// the contents name a checkpoint by the square with its number, as the line and the tree do
+		{"", `title="Far ahead"><span class="twig-node">3</span>`, ""},
 		{"panel=features", `<span class="toc-name">Drawing</span><span class="ties-count">1</span>`, ""},
 		{"panel=features&view=board", "", `class="contents"`},
 		{"panel=decisions&id=facts", `<span class="tie-title"><span class="kind">feature: </span>Edges</span>`, ""},

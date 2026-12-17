@@ -491,7 +491,9 @@ const b2DashboardChecks = `<script>
 });
 </script>`
 
-// wholeChecks visits four panels and names every title or summary that its row cuts, and every summary that is not under its title.
+// wholeChecks visits four panels, and the road with an item opened beside it. It names every title, summary, measure or
+// name in the contents that is cut, every summary that is not under its title, and every title that what an item blocks
+// leaves less than half of its row.
 const wholeChecks = `<script>
 (async () => {
   const hash = (value) => new Promise((resolve) => {
@@ -499,10 +501,14 @@ const wholeChecks = `<script>
     location.hash = value;
   });
   const cut = [];
-  for (const panel of ["roadmap", "issues", "goals", "features"]) {
-    await hash("panel=" + panel);
-    document.querySelectorAll(".row-title, .row-note").forEach((el) => {
+  for (const panel of ["roadmap", "issues", "goals", "features", "id=gate"]) {
+    await hash(panel.includes("=") ? panel : "panel=" + panel);
+    document.querySelectorAll(".row-title, .row-note, .toc-name, .goal-name, .row-rel").forEach((el) => {
       if (el.offsetParent && el.scrollWidth > el.clientWidth + 1) { cut.push(panel + ": " + el.textContent); }
+    });
+    document.querySelectorAll(".row-rel").forEach((el) => {
+      const row = el.closest(".row"), text = row.querySelector(".row-text");
+      if (el.offsetParent && (!text || text.clientWidth < row.clientWidth / 2)) { cut.push(panel + " squeezed by what it blocks: " + row.textContent); }
     });
     document.querySelectorAll(".row-note").forEach((el) => {
       const title = el.parentElement.querySelector(".row-title");
@@ -527,8 +533,14 @@ func TestDashboardKeepsEveryTitleAndSummaryWhole(t *testing.T) {
 add checkpoint "A checkpoint whose title runs well past the width of a phone screen" --id cp --priority P1 --summary "a summary that is long enough to be cut on one line beside its title, as it was before the owner chose to put it under the title"
 add issue "An issue whose title runs well past the width of a phone screen as well" --id iss --class todo --priority P1 --summary "an issue summary that is long enough to be cut on one line beside its title, as it was before, on every panel"
 plan iss --in cp
+add issue "Another issue whose title runs well past the width of a phone screen, and which the first one holds back" --id held --class todo
+link iss blocks held
+add milestone "A milestone whose title runs well past the width of the list beside an opened item" --id gate
+link gate waits-for cp
 add objective "An objective whose title runs well past the width of a phone screen" --id obj
-add eval "An eval whose title runs well past the width of a phone screen too" --id ev --in obj --value "a measured value that is long enough to push the title aside" --target "short"
+add taskset "A taskset whose title runs well past the width of its column" --id set
+add eval "An eval whose title runs well past the width of a phone screen too" --id ev --in obj --class benchmark --value "a measured value that is long enough to push the title aside" --target "a target that is as long as the people who set it wanted it to be, which is rarely short"
+link set serves ev
 add feature "A feature whose title runs well past the width of a phone screen" --id feat --priority P1 --summary "a feature summary that is long enough to be cut on one line beside its title, as it was before the owner chose"
 `, "batch")
 	p.pmoOK("dashboard")

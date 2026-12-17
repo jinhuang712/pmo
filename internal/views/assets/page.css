@@ -245,7 +245,7 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .row-note { flex: 1 1 0; min-width: 0; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-meta { flex: none; display: flex; align-items: center; gap: 14px; margin-left: auto; color: var(--ink-3); font-size: 13px; white-space: nowrap; }
 /* A title is never cut. A summary stands under its title, whole, and the symbols of the row stay level with the first line of the title. */
-:is(.row, .row-text) > .row-title { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+:is(.row, .row-text, .twig, .gate-open) > .row-title { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 .row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; padding-block: 7px; }
 .row-text > .row-title { line-height: 22px; }
 .row-text > .row-note { flex: none; white-space: normal; overflow: visible; overflow-wrap: anywhere; font-size: 13px; line-height: 19px; }
@@ -265,18 +265,21 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .is-dropped .row-title { color: var(--ink-3); text-decoration: line-through; }
 .is-parent .row-title { font-weight: 600; }
 .is-parent .row-title::after { content: ""; position: absolute; inset: 0; border-radius: 6px; }
-.row-rel, .type { display: inline-flex; align-items: center; gap: 6px; }
+.type { display: inline-flex; align-items: center; gap: 6px; }
+.row-rel { color: var(--ink-3); font-size: 13px; line-height: 19px; overflow-wrap: anywhere; }
 .when { width: 40px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
 .fold { position: relative; z-index: 1; display: flex; padding: 4px; margin: -4px; border-radius: 4px; color: var(--ink-3); }
 .fold:hover { color: var(--ink); }
 .is-folded { transform: rotate(-90deg); }
-.toc { display: flex; gap: 10px; align-items: center; min-height: 30px; margin: 0 -10px; padding: 0 10px; border-radius: 6px; }
+.toc { display: flex; gap: 10px; align-items: flex-start; min-height: 30px; margin: 0 -10px; padding: 5px 10px; border-radius: 6px; line-height: 20px; }
+.toc > :is(.icon, .ring) { flex: none; margin-top: 2px; }
+.toc > .twig-node { width: 20px; height: 20px; margin-inline: -2px; border-radius: 6px; font-size: 11px; }
 .toc:hover, .toc[aria-current] { background: var(--wash); }
 .toc-top { font-weight: 600; }
-.toc-item { height: 28px; min-height: 0; padding: 0 4px 0 24px; font-size: 13px; line-height: 28px; color: var(--ink-2); }
+.toc-item { min-height: 28px; padding: 5px 4px 5px 24px; font-size: 13px; line-height: 18px; color: var(--ink-2); }
 .toc-num { flex: none; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-/* The fade is on the name and not on the line, whose ground stays whole. */
-.toc-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+/* A name is written whole, since a name that is cut names nothing. */
+.toc-name { flex: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
 .is-long { mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
 .toc-name code { background: none; padding: 0; font-size: .92em; }
 .toc-file { flex: none; color: var(--ink-3); font: 11.5px var(--mono); }

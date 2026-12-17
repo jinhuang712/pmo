@@ -78,8 +78,8 @@ func TestDashboardShowsTheGoalsAndTheTaskSets(t *testing.T) {
 	p.pmoOK("dashboard")
 	page := filepath.Join(p.dir, "pmo.html")
 	for hash, wants := range map[string][]string{
-		"panel=goals":               {`aria-label="Of 2 evals, 0 are met and 1 is missed."`, `<span class="goal-value">98 ms</span>`, `<span class="goal-target">50 ms</span>`, `<span class="goal-name fades">Public brief</span>`},
-		"panel=goals&view=tasksets": {`data-id="public-brief">Public brief</a>`, `<span class="goal-name fades">A change is cheap</span>`},
+		"panel=goals":               {`aria-label="Of 2 evals, 0 are met and 1 is missed."`, `<span class="goal-value">98 ms</span>`, `<span class="goal-target">50 ms</span>`, `<span class="goal-name">Public brief</span>`},
+		"panel=goals&view=tasksets": {`data-id="public-brief">Public brief</a>`, `<span class="goal-name">A change is cheap</span>`},
 		"id=fast":                   {"1 eval must pass", "1 eval watched"},
 		"id=speed":                  {`<dt class="fact-name">Target</dt><dd class="fact-value">50 ms</dd>`, "must pass for"},
 	} {

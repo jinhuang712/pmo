@@ -18,7 +18,7 @@ Keep user stories, interface structure, and visual prototypes connected inside `
 
 - Create screens and sub-surfaces with `pmo add screen "<title>"`:
   - Top-level pages/views: `--class screen` (default when omitted). Tag primary entry points with `--tag entry`.
-  - Reusable or embedded sub-surfaces (nested up to **2 levels** under a parent screen with `--in <parent>`): `--class part | menu | state`.
+  - Use `--in <top-level-screen>` and `--class part | menu | state` for a sub-surface. Screens have **two levels in total**. Only a top-level screen can have children.
 - Connect screens and flows explicitly instead of dumping routing logic into prose:
   - Navigation: `pmo link <from-screen> leads-to <to-screen> [trigger=<one-word-action>]` (e.g., `trigger=save`, `trigger=open-menu`).
   - Shared/reused components: `pmo link <part-or-menu> used-in <host-screen>`.

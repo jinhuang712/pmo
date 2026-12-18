@@ -128,7 +128,7 @@ func review(mode, tag, commit string, dir *os.Root) error {
 func (a *assessment) checkDefects(e *engine.Engine, root views.DeliveryItem) error {
 	review := func(c views.Condition) bool { return c.Type == views.GapTaskset && c.ID == "clear-known-defects" }
 	if !slices.ContainsFunc(root.Conditions, review) {
-		if root.ID != "v0-2-0" {
+		if root.ID != "v0-2-0" && root.ID != "v0-2-1" {
 			return nil
 		}
 		a.direct = append(a.direct, "missing defect review on this release")

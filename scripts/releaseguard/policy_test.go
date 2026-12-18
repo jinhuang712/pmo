@@ -65,7 +65,7 @@ func assessReview(t *testing.T, tag string, items ...views.DeliveryItem) assessm
 
 func assertReviewAuthorization(t *testing.T, a assessment, check string, targets []string) {
 	t.Helper()
-	got := approval{Tag: "v0.2.0", Commit: "candidate", Approved: true, Coverage: make(map[string]coverage)}
+	got := approval{Tag: a.application.Tag, Commit: "candidate", Approved: true, Coverage: make(map[string]coverage)}
 	for _, invalid := range []coverage{
 		{Targets: targets[:len(targets)-1], Proof: "candidate run", Reviewed: true},
 		{Targets: []string{"other"}, Proof: "candidate run", Reviewed: true},
@@ -95,17 +95,20 @@ func TestDeferredSpeedCheckRequires020VerifiedMetAcceptance(t *testing.T) {
 	unpassed.ID = "first"
 	unpassed.Conditions = []views.Condition{speed}
 	unpassed.Conditions[0].Passed = false
-	a := assessReview(t, "v0.2.0", item, unpassed)
 	targets := []string{"first", "second"}
-	if got := a.application.Coverage[speed.ID].Targets; !slices.Equal(got, targets) {
-		t.Fatalf("speed review targets = %v, want %v", got, targets)
+	for _, tag := range []string{"v0.2.0", "v0.2.1"} {
+		a := assessReview(t, tag, item, unpassed)
+		if got := a.application.Coverage[speed.ID].Targets; !slices.Equal(got, targets) {
+			t.Fatalf("%s speed review targets = %v, want %v", tag, got, targets)
+		}
+		assertReviewAuthorization(t, a, speed.ID, targets)
 	}
 
 	for _, tc := range []struct {
 		name   string
 		change func(*string, *views.DeliveryItem, *views.Condition)
 	}{
-		{"different release", func(id *string, _ *views.DeliveryItem, _ *views.Condition) { *id = "v0-2-1" }},
+		{"different release", func(id *string, _ *views.DeliveryItem, _ *views.Condition) { *id = "v0-2-2" }},
 		{"open item", func(_ *string, i *views.DeliveryItem, _ *views.Condition) { i.Status = "building" }},
 		{"missing acceptance date", func(_ *string, i *views.DeliveryItem, _ *views.Condition) { i.AcceptedAt = "" }},
 		{"different type", func(_ *string, _ *views.DeliveryItem, c *views.Condition) { c.Type = views.GapTaskset }},
@@ -128,8 +131,6 @@ func TestDeferredSpeedCheckRequires020VerifiedMetAcceptance(t *testing.T) {
 			}
 		})
 	}
-
-	assertReviewAuthorization(t, a, speed.ID, targets)
 }
 
 func TestHistoricalPlaceOrderReviewRequiresVerifiedPlaceWait(t *testing.T) {

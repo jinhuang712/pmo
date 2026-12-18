@@ -144,7 +144,7 @@ $ pmo dashboard
 
 ### 升级到 0.2.0
 
-- **既有存储完全兼容。** `pmo 0.2.0` 可直接读取既有的第 1 版和第 2 版文本或打包存储，无需强制迁移；通过 `pmo init` 新建的仓库默认采用打包格式 2。需要转换旧存储时运行 `pmo upgrade`。
+- **既有存储完全兼容。** `pmo 0.2` 可直接读取既有的第 1 版和第 2 版文本或打包存储，无需强制迁移；通过 `pmo init` 新建的仓库默认采用打包格式 2。需要转换旧存储时运行 `pmo upgrade`。
 - **脚本 JSON 字段迁移（`pmo untag --everywhere --json`）。** 0.2.0 移除大写的 `items[].ID` 和 `items[].Tags`，统一使用小写的 `items[].id` 和 `items[].tags`，与其他标签命令保持一致。兼容新旧版本的 `jq` 示例见 [CLI.md](CLI.md#cli-pmo-tag) 与 [INSTALL.md](INSTALL.md#install-update)。
 - **升级后**，若生成文档头部版本号变化，建议单独运行一次 `pmo render` 并独立提交；同时运行 `pmo skills install`（或更新 Claude Code / Antigravity 插件）以同步 Agent 技能。
 

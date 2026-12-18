@@ -70,7 +70,7 @@ func laterDuty(item views.DeliveryItem, c views.Condition) bool {
 }
 
 func deferredSpeedCheck(rootID string, item views.DeliveryItem, c views.Condition) bool {
-	return rootID == "v0-2-0" && item.Status == "verified" && item.AcceptedAt != "" &&
+	return (rootID == "v0-2-0" || rootID == "v0-2-1") && item.Status == "verified" && item.AcceptedAt != "" &&
 		c.Type == views.GapEval && c.ID == "eval-check-suite-speed" &&
 		c.Evidence != nil && c.Evidence.Available && c.Evidence.Accepted != nil && c.Evidence.Accepted.Result == "met" &&
 		c.Failed && c.Unknown == "" && c.Review == ""

@@ -144,7 +144,7 @@ Some output is cut short here. `pmo init` also says what it set up in git, `pmo 
 
 ### Upgrading to 0.2.0
 
-- **Existing stores stay compatible.** `pmo 0.2.0` opens existing v1 and v2 text or packed stores without forced migration; new repositories created with `pmo init` start in packed format 2 by default. Run `pmo upgrade` when you want to convert an older store.
+- **Existing stores stay compatible.** `pmo 0.2` opens existing v1 and v2 text or packed stores without forced migration; new repositories created with `pmo init` start in packed format 2 by default. Run `pmo upgrade` when you want to convert an older store.
 - **Script JSON key migration (`pmo untag --everywhere --json`).** Capitalized `items[].ID` and `items[].Tags` are removed in 0.2.0 in favor of lowercase `items[].id` and `items[].tags` to match every other tag command. See [CLI.md](CLI.md#cli-pmo-tag) and [INSTALL.md](INSTALL.md#install-update) for the dual-version `jq` snippet.
 - **After updating**, run `pmo render` in a commit of its own if generated document headers change, and refresh agent skills with `pmo skills install` (or update the Claude Code / Antigravity plugin).
 

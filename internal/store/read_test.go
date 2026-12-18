@@ -2,9 +2,12 @@ package store
 
 import (
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/jinhuang712/pmo/internal/testutil"
 )
 
 func TestAFileIsReadUpToTheLimitAndRefusedOneByteMore(t *testing.T) {
@@ -53,5 +56,108 @@ func TestALoadOfAFileOverTheLimitIsRefused(t *testing.T) {
 	}
 	if _, err := Trial(path, func(*Model) error { return nil }, nil); !errors.As(err, new(*TooLargeError)) {
 		t.Errorf("Trial: %v", err)
+	}
+}
+
+func TestRegularReadersFollowSymlinks(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	path, link := filepath.Join(dir, "file"), filepath.Join(dir, "link")
+	const body = "plain file\n"
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Base(path), link); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{path, link} {
+		if data, err := ReadRegular(path); err != nil || string(data) != body {
+			t.Errorf("ReadRegular(%s) = %q, %v", path, data, err)
+		}
+		f, err := OpenRegular(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := io.ReadAll(f)
+		_ = f.Close()
+		if err != nil || string(data) != body {
+			t.Errorf("OpenRegular(%s) read %q, %v", path, data, err)
+		}
+	}
+}
+
+func TestRegularReadersPreserveMissingFileErrors(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	missing, link := filepath.Join(dir, "missing"), filepath.Join(dir, "dangling")
+	if err := os.Symlink(filepath.Base(missing), link); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{missing, link} {
+		_, openErr := OpenRegular(path)
+		_, readErr := ReadRegular(path)
+		for _, err := range []error{openErr, readErr} {
+			if !os.IsNotExist(err) || !errors.Is(err, os.ErrNotExist) {
+				t.Errorf("%s: want a missing file error, got %v", path, err)
+			}
+		}
+	}
+}
+
+func TestRegularReadersRefuseDirectories(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	if f, err := OpenRegular(dir); err == nil {
+		_ = f.Close()
+		t.Error("OpenRegular opened a directory")
+	}
+	if data, err := ReadRegular(dir); err == nil || data != nil {
+		t.Errorf("ReadRegular read a directory: %q, %v", data, err)
+	}
+}
+
+func TestReadersRefuseNamedPipesWithoutOpeningThem(t *testing.T) {
+	t.Parallel()
+	for _, reader := range []struct {
+		name string
+		read func(string) error
+		want string
+	}{
+		{"OpenRegular", func(path string) error {
+			f, err := OpenRegular(path)
+			if f != nil {
+				_ = f.Close()
+			}
+			return err
+		}, "expected a regular file, found a named pipe"},
+		{"ReadRegular", func(path string) error {
+			_, err := ReadRegular(path)
+			return err
+		}, "expected a regular file, found a named pipe"},
+		{"ReadCapped", func(path string) error {
+			_, err := ReadCapped(path)
+			return err
+		}, "expected a store file, found a named pipe"},
+	} {
+		for _, via := range []string{"direct", "symlink"} {
+			t.Run(reader.name+"/"+via, func(t *testing.T) {
+				t.Parallel()
+				dir := t.TempDir()
+				pipe := filepath.Join(dir, "pipe")
+				path := pipe
+				if via == "symlink" {
+					path = filepath.Join(dir, "link")
+					if err := os.Symlink(filepath.Base(pipe), path); err != nil {
+						t.Fatal(err)
+					}
+				}
+				testutil.CheckPipeUnopened(t, pipe, func() {
+					want := path + ": " + reader.want
+					if err := reader.read(path); err == nil || err.Error() != want {
+						t.Errorf("got %v, want %q", err, want)
+					}
+				})
+			})
+		}
 	}
 }

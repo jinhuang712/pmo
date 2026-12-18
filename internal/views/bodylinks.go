@@ -109,7 +109,7 @@ func (f files) anchorsForPath(p string) (map[string]bool, bool) {
 	if store.Contained(f.dir, p) != nil {
 		return nil, false
 	}
-	data, err := os.ReadFile(filepath.Clean(filepath.Join(f.dir, filepath.FromSlash(p))))
+	data, err := store.ReadRegular(filepath.Join(f.dir, filepath.FromSlash(p)))
 	if err != nil {
 		return nil, false
 	}

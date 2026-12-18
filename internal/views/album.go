@@ -99,7 +99,7 @@ func (a *album) picture(file string, size int) string {
 	if !render.IsPicture(file) || size > maxPicture || a.taken+size > maxPictures {
 		return ""
 	}
-	data, err := os.ReadFile(filepath.Clean(file))
+	data, err := store.ReadRegular(file)
 	if err != nil {
 		return ""
 	}

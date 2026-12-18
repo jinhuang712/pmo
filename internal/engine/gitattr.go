@@ -36,7 +36,7 @@ func wireAttrLine(dir string) ([]string, error) {
 
 // storeIsPacked says whether the store file is packed. A file that cannot be read is not.
 func storeIsPacked(path string) bool {
-	f, err := os.Open(filepath.Clean(path))
+	f, err := store.OpenRegular(path)
 	if err != nil {
 		return false
 	}
@@ -48,7 +48,7 @@ func storeIsPacked(path string) bool {
 
 // replaceLine puts line in the place of old in the file, and reports whether old was there.
 func replaceLine(path, old, line string) (bool, error) {
-	data, err := os.ReadFile(filepath.Clean(path))
+	data, err := store.ReadRegular(path)
 	if os.IsNotExist(err) {
 		return false, nil
 	}

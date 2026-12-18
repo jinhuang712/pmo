@@ -101,6 +101,166 @@ func TestAStoreNamedPipeIsRefusedWithoutAWriter(t *testing.T) {
 	}
 }
 
+func TestMarkdownAnchorNamedPipeDoesNotBlockCommands(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	if err := os.Mkdir(filepath.Join(p.dir, "notes"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	const guide = "notes/guide.md"
+	p.write(guide, "## Setup\n")
+	p.pmoInOK("Read the [setup guide](notes/guide.md#setup).\n",
+		"add", "feature", "Guide", "--id", "guide", "--body", "-")
+	p.pmoOK("check")
+	putFIFO(t, p, guide)
+	stored := p.storeText()
+
+	t.Run("JSONL dry run", func(t *testing.T) {
+		const input = `{"cmd":"add","args":["feature","Preview","--id","preview"]}` + "\n"
+		r := fifoBatch(t, p, input, "--jsonl", "--dry-run")
+		if files := dryLine(t, r); !slices.Equal(files, []string{"project.pmo"}) {
+			t.Errorf("would write %v, want project.pmo alone", files)
+		}
+	})
+	t.Run("empty dry run", func(t *testing.T) {
+		if files := dryLine(t, fifoBatch(t, p, "", "--dry-run")); len(files) != 0 {
+			t.Errorf("empty batch would write %v", files)
+		}
+	})
+	if got := p.storeText(); got != stored {
+		t.Error("a preview changed the store")
+	}
+	t.Run("add", func(t *testing.T) {
+		fifoOK(t, p, "add", "feature", "Actual", "--id", "actual")
+	})
+	t.Run("check", func(t *testing.T) {
+		fifoOK(t, p, "check")
+	})
+}
+
+func TestDashboardTranslationNamedPipeIsRefusedWithoutBlockingOtherCommands(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("upgrade")
+	const labels = "labels.json"
+	p.write(labels, `{"lang":"zh-CN","strings":{"panel.roadmap":"路线图"}}`)
+	p.pmoOK("dashboard", "--i18n", labels)
+	page := p.read("pmo.html")
+	p.add("feature", "Newer than the page", "--id", "newer")
+	if got := p.read("pmo.html"); got == page {
+		t.Fatal("fixture did not refresh the dashboard")
+	}
+	p.write("pmo.html", page)
+	putFIFO(t, p, labels)
+
+	t.Run("dashboard", func(t *testing.T) {
+		fifoRefusal(t, p, labels, "dashboard")
+	})
+	t.Run("list", func(t *testing.T) {
+		fifoOK(t, p, "list")
+	})
+	t.Run("add", func(t *testing.T) {
+		fifoOK(t, p, "add", "feature", "Actual", "--id", "actual")
+	})
+	if got := p.read("pmo.html"); got != page {
+		t.Error("the stale dashboard was replaced")
+	}
+}
+
+func TestDashboardOutputNamedPipeDoesNotBlockOtherCommands(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("dashboard")
+	putFIFO(t, p, "pmo.html")
+	t.Run("list", func(t *testing.T) {
+		fifoOK(t, p, "list")
+	})
+	t.Run("add", func(t *testing.T) {
+		fifoOK(t, p, "add", "feature", "Actual", "--id", "actual")
+	})
+}
+
+func TestCheckSkipsATestSourceNamedPipe(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.write("real_test.go", "package example\n\nimport \"testing\"\n\nfunc TestReal(t *testing.T) {}\n")
+	p.pmoOK("add", "feature", "Tested", "--id", "tested", "--status", "verified", "--proof", "TestReal")
+	putFIFO(t, p, "pipe_test.go")
+
+	t.Run("check", func(t *testing.T) {
+		r := fifoOK(t, p, "check")
+		if strings.Contains(r.err, "proof names a test or file") {
+			t.Errorf("the real test was missed:\n%s", r.err)
+		}
+	})
+	t.Run("evidence", func(t *testing.T) {
+		r := fifoOK(t, p, "list", "feature", "--evidence", ":any", "--titles")
+		if !strings.Contains(r.out, "tested") {
+			t.Errorf("the test proof was missed:\n%s", r.out)
+		}
+	})
+}
+
+func TestGitSetupRefusesNamedPipes(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, file, command string
+	}{
+		{"init ignore", ".gitignore", "init"},
+		{"init attributes", ".gitattributes", "init"},
+		{"init hook", filepath.Join(".git", "hooks", "post-merge"), "init"},
+		{"init store", "project.pmo", "init"},
+		{"dashboard ignore", ".gitignore", "dashboard"},
+		{"dashboard store", "project.pmo", "dashboard"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			p := newProject(t)
+			putFIFO(t, p, tc.file)
+			fifoRefusal(t, p, filepath.Base(tc.file), tc.command)
+		})
+	}
+}
+
+func putFIFO(t *testing.T, p *project, name string) {
+	t.Helper()
+	path := filepath.Join(p.dir, name)
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	if err := syscall.Mkfifo(path, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	before, err := os.Lstat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if after, err := os.Lstat(path); err != nil || !os.SameFile(before, after) || after.Mode()&os.ModeNamedPipe == 0 {
+			t.Errorf("%s: the named pipe changed: %v, %v", name, after, err)
+		}
+	})
+}
+
+func fifoOK(t *testing.T, p *project, args ...string) result {
+	t.Helper()
+	r := fifoCommand(t, p, "", args...)
+	if r.code != 0 {
+		t.Fatalf("%v: exit %d\nstdout: %s\nstderr: %s", args, r.code, r.out, r.err)
+	}
+	return r
+}
+
+func fifoRefusal(t *testing.T, p *project, file string, args ...string) {
+	t.Helper()
+	r := fifoCommand(t, p, "", args...)
+	if r.code != 1 || (!strings.Contains(r.err, "named pipe") && !strings.Contains(r.out, "named pipe")) ||
+		(!strings.Contains(r.err, file) && !strings.Contains(r.out, file)) {
+		t.Errorf("%v: exit %d, want 1 and a named pipe refusal for %s\nstdout: %s\nstderr: %s",
+			args, r.code, file, r.out, r.err)
+	}
+}
+
 func fifoBatch(t *testing.T, p *project, input string, flags ...string) result {
 	t.Helper()
 	r := fifoCommand(t, p, input, append([]string{"batch"}, flags...)...)

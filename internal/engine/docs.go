@@ -116,7 +116,7 @@ func (e *Engine) syncAttributes(dir string, names []string, mode syncMode) (attr
 	if specialFile(path) {
 		return attrsState{}, nil
 	}
-	old, err := os.ReadFile(filepath.Clean(path))
+	old, err := store.ReadRegular(path)
 	if os.IsNotExist(err) {
 		return attrsState{}, nil
 	}
@@ -224,11 +224,7 @@ func respell(dir, old, now string, mode syncMode) ([]DocResult, error) {
 
 // generated reports whether a file exists and starts with the comment of a generated doc.
 func generated(file string) bool {
-	// Opening a named pipe can block before the first read.
-	if st, err := os.Stat(file); err != nil || !st.Mode().IsRegular() {
-		return false
-	}
-	f, err := os.Open(filepath.Clean(file))
+	f, err := store.OpenRegular(file)
 	if err != nil {
 		return false
 	}
@@ -268,7 +264,7 @@ func readDocs(dir string, files []render.File) (map[string]onDisk, error) {
 			out[f.Name] = onDisk{handWritten: true}
 			continue
 		}
-		old, err := os.ReadFile(filepath.Clean(path))
+		old, err := store.ReadRegular(path)
 		switch {
 		case os.IsNotExist(err):
 			out[f.Name] = onDisk{missing: true}

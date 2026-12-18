@@ -152,7 +152,7 @@ func sameFile(a, b string) bool {
 
 // ensureLine appends the line to the file unless a line of it, or one of the others, is already there.
 func ensureLine(path, line string, others ...string) (bool, error) {
-	data, err := os.ReadFile(filepath.Clean(path))
+	data, err := store.ReadRegular(path)
 	if err != nil && !os.IsNotExist(err) {
 		return false, err
 	}

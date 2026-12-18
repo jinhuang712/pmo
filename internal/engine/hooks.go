@@ -70,7 +70,7 @@ func wireHooks(dir string, have gitConfig) ([]string, error) {
 }
 
 func writeHook(file, text string) (bool, error) {
-	old, err := os.ReadFile(filepath.Clean(file))
+	old, err := store.ReadRegular(file)
 	if err == nil && (string(old) == text || !strings.Contains(string(old), hookMark)) {
 		return false, nil
 	}

@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"os"
 	"path"
 	"path/filepath"
 	"strconv"
@@ -61,7 +60,7 @@ func collectPathsAndModules(all []index.Row, p *preset.Preset, managed map[strin
 }
 
 func computeWorkLag(dir, storeFile string, p *preset.Preset, pmoFiles map[string]bool, tree storeTreeState) (int, int64) {
-	curData, err := os.ReadFile(filepath.Clean(filepath.Join(dir, storeFile))) // #nosec G703
+	curData, err := store.ReadCapped(filepath.Join(dir, storeFile))
 	if err != nil || !hasTrackedItem(curData, p) {
 		return 0, 0
 	}

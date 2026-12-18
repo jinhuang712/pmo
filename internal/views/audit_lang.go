@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
 var (
@@ -56,7 +58,9 @@ func collectProofCatalog(dir string) proofCatalog {
 			}
 			return nil
 		}
-		cat.scanFile(path, d.Name())
+		if d.Type()&os.ModeNamedPipe == 0 {
+			cat.scanFile(path, d.Name())
+		}
 		return nil
 	})
 	return cat
@@ -65,11 +69,13 @@ func collectProofCatalog(dir string) proofCatalog {
 func (c *proofCatalog) scanFile(path, name string) {
 	switch {
 	case strings.HasSuffix(name, "_test.go"):
-		c.goT.has = true
-		scanFileLines(path, &c.goT, goTestDeclRe)
+		if scanFileLines(path, &c.goT, goTestDeclRe) {
+			c.goT.has = true
+		}
 	case isPythonTestFile(name):
-		c.pyT.has = true
-		scanFileLines(path, &c.pyT, pyTestFuncRe, pyTestClassRe)
+		if scanFileLines(path, &c.pyT, pyTestFuncRe, pyTestClassRe) {
+			c.pyT.has = true
+		}
 	case strings.HasSuffix(name, ".rs"):
 		scanRustTestFile(path, name, &c.rustT)
 	case isJSTestFile(name):
@@ -102,10 +108,10 @@ func isJSTestFile(name string) bool {
 	return false
 }
 
-func scanFileLines(path string, dst *langTests, res ...*regexp.Regexp) {
-	f, err := os.Open(filepath.Clean(path)) // #nosec G703
+func scanFileLines(path string, dst *langTests, res ...*regexp.Regexp) bool {
+	f, err := store.OpenRegular(path)
 	if err != nil {
-		return
+		return false
 	}
 	defer func() { _ = f.Close() }()
 	sc := bufio.NewScanner(f)
@@ -117,10 +123,11 @@ func scanFileLines(path string, dst *langTests, res ...*regexp.Regexp) {
 			}
 		}
 	}
+	return true
 }
 
 func scanRustTestFile(path, name string, dst *langTests) {
-	f, err := os.Open(filepath.Clean(path)) // #nosec G703
+	f, err := store.OpenRegular(path)
 	if err != nil {
 		return
 	}

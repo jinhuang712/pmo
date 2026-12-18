@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -27,7 +26,7 @@ func LoadI18n(dir, rel string) (*PageI18n, error) {
 	if err := store.Contained(dir, rel); err != nil {
 		return nil, err
 	}
-	data, err := os.ReadFile(filepath.Clean(filepath.Join(dir, p)))
+	data, err := store.ReadRegular(filepath.Join(dir, p))
 	if err != nil {
 		return nil, err
 	}

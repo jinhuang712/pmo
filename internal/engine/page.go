@@ -171,7 +171,7 @@ func (e *Engine) KeepPage() {
 }
 
 func storeStamp(path string) (string, error) {
-	data, err := os.ReadFile(filepath.Clean(path))
+	data, err := store.ReadCapped(path)
 	if err != nil {
 		return "", fail("%w", err)
 	}
@@ -180,7 +180,7 @@ func storeStamp(path string) (string, error) {
 
 // pageStampOf reads the stamp of the page, and says whether the file is a page of pmo at all.
 func pageStampOf(page string) (string, bool) {
-	f, err := os.Open(filepath.Clean(page))
+	f, err := store.OpenRegular(page)
 	if err != nil {
 		return "", false
 	}

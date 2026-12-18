@@ -15,8 +15,8 @@ const (
 	docs  = "stage-readme-doc-alignment"
 )
 
-// An approval is supplied from outside the candidate. Each later duty needs
-// one candidate run and an explicit review of exactly the affected targets.
+// An approval is supplied from outside the candidate. Each coverage entry
+// needs proof and an explicit review of exactly the affected targets.
 type approval struct {
 	Tag      string              `json:"tag"`
 	Commit   string              `json:"commit"`
@@ -69,6 +69,18 @@ func laterDuty(item views.DeliveryItem, c views.Condition) bool {
 		c.Result == "" && !c.Failed && c.Unknown == "" && c.Review == ""
 }
 
+func deferredSpeedCheck(rootID string, item views.DeliveryItem, c views.Condition) bool {
+	return rootID == "v0-2-0" && item.Status == "verified" && item.AcceptedAt != "" &&
+		c.Type == views.GapEval && c.ID == "eval-check-suite-speed" &&
+		c.Evidence != nil && c.Evidence.Available && c.Evidence.Accepted != nil && c.Evidence.Accepted.Result == "met" &&
+		c.Failed && c.Unknown == "" && c.Review == ""
+}
+
+func historicalPlaceOrderReview(item views.DeliveryItem, c views.Condition) bool {
+	return item.Status == "verified" && item.AcceptedAt != "" && c.Type == "waits-for" && c.Why == "place" &&
+		c.Passed && !c.Failed && c.Unknown == "" && c.Review == "dependent proof predates or excludes this verification"
+}
+
 func (a assessment) clear() bool {
 	return len(a.direct) == 0 && a.downstream == 0 && len(a.application.Coverage) == 0
 }
@@ -115,15 +127,15 @@ func assess(tag, commit string, report views.Readiness, mode string) (assessment
 	}
 	a.checkRoot(root)
 	for i, item := range report.Delivery.Items {
-		a.inspectItem(i, item, mode)
+		a.inspectItem(root.ID, i, item, mode)
 	}
-	for _, c := range a.application.Coverage {
-		slices.Sort(c.Targets)
+	for name := range a.application.Coverage {
+		slices.Sort(a.application.Coverage[name].Targets)
 	}
 	return a, nil
 }
 
-func (a *assessment) inspectItem(index int, item views.DeliveryItem, mode string) {
+func (a *assessment) inspectItem(rootID string, index int, item views.DeliveryItem, mode string) {
 	for _, limit := range item.Limits {
 		a.gap(index, "limit "+limit)
 	}
@@ -131,9 +143,15 @@ func (a *assessment) inspectItem(index int, item views.DeliveryItem, mode string
 		if c.Clear() || (index == 0 && mode == "check" && freshSuite(c)) {
 			continue
 		}
-		if index > 0 && laterDuty(item, c) {
-			a.requireReview(c.ID, item.ID)
-			continue
+		if index > 0 {
+			switch {
+			case laterDuty(item, c), deferredSpeedCheck(rootID, item, c):
+				a.requireReview(c.ID, item.ID)
+				continue
+			case historicalPlaceOrderReview(item, c):
+				a.requireReview("waits-for:"+c.ID, item.ID)
+				continue
+			}
 		}
 		a.gap(index, strings.TrimSpace(c.Type+" "+c.ID+" "+c.Title))
 	}

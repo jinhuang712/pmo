@@ -47,7 +47,7 @@ func (c *call) listSkills(home string) error {
 		c.printf("%-12s %s  %s\n", s.Agent, tilde(home, s.Dir), replaceHome(home, s.Text()))
 	}
 	if slicesHas(rep, engine.SkillStale) {
-		fmt.Fprintln(c.env.Stderr, "pmo: reminder: a stale copy is older than this pmo; `pmo skills install` writes the current one")
+		_, _ = fmt.Fprintln(c.env.Stderr, "pmo: reminder: a stale copy is older than this pmo; `pmo skills install` writes the current one")
 	}
 	return nil
 }
@@ -92,7 +92,7 @@ func (c *call) installSkills(home string, names []string, o engine.SkillOptions)
 		c.printInstall(home, res)
 	}
 	if o.DryRun {
-		fmt.Fprintf(c.env.Stderr, "pmo: dry run: nothing written; would write %s\n", count(len(res.Written), "file"))
+		_, _ = fmt.Fprintf(c.env.Stderr, "pmo: dry run: nothing written; would write %s\n", count(len(res.Written), "file"))
 	}
 	return nil
 }

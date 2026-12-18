@@ -185,20 +185,24 @@ func pageStampOf(page string) (string, bool) {
 // DefaultI18nCatalog returns the default English dashboard translation catalog.
 func DefaultI18nCatalog() views.PageI18n { return views.DefaultI18nCatalog() }
 
-// SetI18n configures a JSON translation file for the dashboard in a version 2 store.
-func (e *Engine) SetI18n(file string) (string, error) {
+// SetI18n configures a JSON translation file and reports its unknown catalog keys.
+func (e *Engine) SetI18n(file string) ([]string, error) {
 	storePath, err := e.storePath()
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	_, rel, err := e.underStore(file)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	if _, err := views.LoadI18n(filepath.Dir(storePath), rel); err != nil {
-		return "", fail("i18n %s: %w", file, err)
+	i18n, err := views.LoadI18n(filepath.Dir(storePath), rel)
+	if err != nil {
+		return nil, fail("i18n %s: %w", file, err)
 	}
-	return rel, e.mutateI18n(rel)
+	if err := e.mutateI18n(rel); err != nil {
+		return nil, err
+	}
+	return i18n.UnknownKeys(), nil
 }
 
 // ClearI18n removes the dashboard translation setting from the store.

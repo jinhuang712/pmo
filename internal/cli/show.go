@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"cmp"
 	"fmt"
 	"maps"
 	"reflect"
@@ -206,7 +205,8 @@ func (c *call) shownFields(it *engine.Item) []shownField {
 	}
 	result := ""
 	if k, ok := c.p.Kind(it.Kind); ok && k.Eval {
-		result = it.Mark(c.p) + " " + cmp.Or(it.Result, "none")
+		state := c.p.EvalState(it.Value, it.Result)
+		result = state.Mark + " " + state.Name
 	}
 	return []shownField{
 		{"title:    ", it.Title, []string{"title"}},

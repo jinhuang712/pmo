@@ -47,6 +47,23 @@ func TestAddKeepsAssignmentsOutOfTitles(t *testing.T) {
 	wantAll(t, p.pmoOK("show", "literal"), "title:    status=ok tags=fast")
 }
 
+func TestAddNormalisesPriorityAndStatus(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.add("feature", "From flags", "--priority", "p1", "--status", "wip")
+	p.add("feature", "From words", "priority=p2", "status=in_progress")
+	wantAll(t, p.pmoOK("show", "from-flags"), "status:   🟨 building", "priority: P1")
+	wantAll(t, p.pmoOK("show", "from-words"), "status:   🟨 building", "priority: P2")
+	before := p.pmoOK("list", "--json")
+	r := p.pmo("add", "feature", "Ambiguous", "--status", "done")
+	if r.code != 1 || !strings.Contains(r.err, "claimed (said to be done) or verified (proven)") {
+		t.Fatalf("ambiguous status: %+v", r)
+	}
+	if p.pmoOK("list", "--json") != before {
+		t.Fatal("a refusal changed the project")
+	}
+}
+
 func TestSetProtectsFieldsAndKeepsBodyInput(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)

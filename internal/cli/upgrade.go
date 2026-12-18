@@ -27,7 +27,7 @@ func (c *call) upgrade() error {
 	if err := c.printWrite(upgradedText(done), done); err != nil {
 		return err
 	}
-	fmt.Fprintf(c.env.Stderr, "pmo: reminder: every clone of this project needs a pmo that reads format %d, %s, from now on; `pmo version` names the formats a pmo reads\n", done.To, done.ToForm)
+	_, _ = fmt.Fprintf(c.env.Stderr, "pmo: reminder: every clone of this project needs a pmo that reads format %d, %s, from now on; `pmo version` names the formats a pmo reads\n", done.To, done.ToForm)
 	return nil
 }
 

@@ -352,7 +352,7 @@ Only agents, git and CI run `pmo` (*Only agents run the pmo command*).
 - Print only the lines the caller needs to act on. Leave out warnings that are mostly wrong, such as similar-name warnings on numbered tags.
 - Give one command for each common change to items and their links, such as input given inline to `batch`, removing an item together with its links, reordering siblings and merging items. A caller should not need a fragile script of several commands.
 - An import never breaks an existing link or ID silently, and it makes readable IDs even from headings that are not in Latin letters (*An ID is a name that people can read*).
-- Keep `stdout` and `--json` short and clean. Send contextual hints to `stderr` so an agent can recover guidance after compaction. Follow the limits in [pmo guides agents with one-line hints, not with skills or hooks](#cli-hints-not-hooks), including the exception for a batch. Nothing turns hints off (*A hint shows wherever an output shows an ID and nothing turns it off*).
+- Keep `stdout` and `--json` short and clean. Send contextual hints to `stderr` so an agent can recover guidance after compaction. Follow the limits in [pmo guides agents with one-line hints, not with skills or hooks](#cli-hints-not-hooks), including the exception for a batch. The command and its output determine which hints apply (*Tier plain-language hints across help, summary and reads*).
 
 **Shaped by** (3):
 
@@ -389,7 +389,7 @@ a skill is read once and forgotten, and a hook breaks easily; a hint is one line
 `SKILL.md` is dropped when a session is compacted, and attention fades in the middle of a long session. So `pmo` keeps agents on course through the window that lasts, the CLI (*pmo keeps reminding agents, and a skill only starts them*):
 
 - **Clean `stdout` and `--json`**: the output of a command and its JSON never carry instructions in prose.
-- **An output that shows an ID or a number of an item**, on any command and in `--json` too: the hint reminds the agent to talk to people in plain language, without internal IDs, numbers, CLI commands or `project.pmo` (just say "pmo"). `--no-ids` gives a read with no reference in it, and so with no such hint (*A hint shows wherever an output shows an ID and nothing turns it off*). `summary` also gives the count of open unplanned work.
+- **Guidance for human-facing replies** follows *Tier plain-language hints across help, summary and reads*. Give the full rule in global text help. Put the action first on stderr. Append a reminder about titles, IDs, item numbers, commands, the store filename and `--no-ids` to `summary`, which also reports open unplanned work. Use only a short cue on other reads showing internal references, including JSON. Omit the cue on writes and on `--no-ids` reads.
 - **Key changes**:
   - `add` of work that can be scheduled reminds the agent to run `pmo plan`.
   - `add` of a rule, or `edit` of a rule, a doc or a section, reminds it to record the options it rejected (`decision`) and code work that came up on the way (`issue`).

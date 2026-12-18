@@ -28,10 +28,10 @@ func checkReadHints(t *testing.T) {
 	p.pmoOK("add", "feature", "Loose feature", "--id", "loose-feat", "--note", "needs check")
 
 	sumUnp := p.pmo("summary")
-	if !strings.Contains(sumUnp.err, "1 unplanned open") || !strings.Contains(sumUnp.err, "1 unplanned open — run pmo list --open --schedulable true --owner :none") {
+	if !strings.HasPrefix(sumUnp.err, "pmo: hint: 1 unplanned open — run pmo list --open --schedulable true --owner :none; "+summaryVoiceHint) {
 		t.Errorf("summary unplanned hint = %q", sumUnp.err)
 	}
-	if ib := p.pmo("list", "--note", ":any"); !strings.Contains(ib.err, "pmo: hint:") || !strings.Contains(ib.err, "clear resolved notes with pmo set <id> note=") {
+	if ib := p.pmo("list", "--note", ":any"); !strings.HasPrefix(ib.err, "pmo: hint: clear resolved notes with pmo set <id> note=; "+shortVoiceHint) {
 		t.Errorf("list --note hint = %q", ib.err)
 	}
 	if ib := p.pmo("list", "--note", ":none"); strings.Contains(ib.err, "note=") {
@@ -39,7 +39,7 @@ func checkReadHints(t *testing.T) {
 	}
 	for _, cmd := range [][]string{{"list"}, {"tree"}, {"show", "loose-feat"}, {"find", "Loose"}} {
 		r := p.pmo(cmd...)
-		if r.code != 0 || !strings.Contains(r.err, "pmo: hint: talk to the user in plain language") || !strings.Contains(r.err, "CLI commands or project.pmo") {
+		if r.code != 0 || !strings.Contains(r.err, voiceHint) {
 			t.Errorf("%v hint missing: code=%d err=%q", cmd, r.code, r.err)
 		}
 	}
@@ -54,11 +54,11 @@ func checkTransitionAndBatchHints(t *testing.T) {
 	p.add("checkpoint", "Ship 1", "--id", "ship-1")
 
 	addR := p.pmo("add", "feature", "Alpha", "--id", "alpha")
-	if !strings.Contains(addR.err, "pmo plan alpha --in <checkpoint>") {
+	if !strings.Contains(addR.err, "pmo plan alpha --in <checkpoint>") || hasVoiceHint(addR.err) {
 		t.Errorf("add hint missing: %q", addR.err)
 	}
 	claimR := p.pmo("set", "alpha", "status=claimed")
-	if !strings.Contains(claimR.err, "status=verified") || !strings.Contains(claimR.err, "pmo add bug|issue|feature") {
+	if !strings.Contains(claimR.err, "status=verified") || !strings.Contains(claimR.err, "pmo add bug|issue|feature") || hasVoiceHint(claimR.err) {
 		t.Errorf("claimed hint missing: %q", claimR.err)
 	}
 	noProofR := p.pmo("set", "alpha", "status=verified")
@@ -93,7 +93,7 @@ func checkTransitionAndBatchHints(t *testing.T) {
 	if batchR.code != 0 {
 		t.Fatalf("batch failed: %+v", batchR)
 	}
-	if got := strings.Count(batchR.err, "pmo: hint:"); got != 2 {
+	if got := strings.Count(batchR.err, "pmo: hint:"); got != 2 || hasVoiceHint(batchR.err) {
 		t.Errorf("expected 2 deduplicated batch hints, got %d:\n%s", got, batchR.err)
 	}
 }
@@ -146,22 +146,32 @@ add feature "Feat C" --id feat-c --status building
 	}
 }
 
-// voiceHint is the hint to talk to people in plain language, which comes with every output that shows an ID.
-const voiceHint = `pmo: hint: talk to the user in plain language — never expose internal IDs, numbers, CLI commands or project.pmo (just say "pmo")`
+const (
+	shortVoiceHint   = "reply to humans in plain titles (no IDs/CLI)"
+	summaryVoiceHint = "reply to humans in plain titles: leave out IDs, numbers, CLI commands and project.pmo; use --no-ids when reading for a person"
+	voiceHint        = "pmo: hint: " + shortVoiceHint
+)
+
+func hasVoiceHint(stderr string) bool {
+	return strings.Contains(stderr, "reply to humans in plain titles")
+}
 
 // Nothing turns hints off: -q, --quiet and PMO_QUIET are accepted and silence nothing.
 func checkQuietSuppression(t *testing.T) {
 	t.Helper()
 	p := newProject(t)
 	p.add("checkpoint", "Ship 1", "--id", "ship-1")
-	for _, args := range [][]string{
-		{"--quiet", "summary"},
-		{"-q", "list"},
-		{"add", "--quiet", "feature", "Quiet feat", "--id", "quiet-feat"},
-		{"--quiet", "set", "quiet-feat", "status=claimed"},
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"--quiet", "summary"}, summaryVoiceHint},
+		{[]string{"-q", "list"}, shortVoiceHint},
+		{[]string{"add", "--quiet", "feature", "Quiet feat", "--id", "quiet-feat"}, "unplanned item"},
+		{[]string{"--quiet", "set", "quiet-feat", "status=claimed"}, "claimed work needs verification"},
 	} {
-		if r := p.pmo(args...); r.code != 0 || !strings.HasPrefix(r.err, voiceHint) {
-			t.Errorf("%v silenced the hint: %+v", args, r)
+		if r := p.pmo(tc.args...); r.code != 0 || !strings.Contains(r.err, tc.want) {
+			t.Errorf("%v silenced the hint: %+v", tc.args, r)
 		}
 	}
 	for _, env := range []string{"PMO_QUIET=1", "PMO_QUIET=true"} {
@@ -171,26 +181,46 @@ func checkQuietSuppression(t *testing.T) {
 	}
 }
 
-// The plain-language hint follows what the output shows: an ID or a number of an item, in text or in JSON, on any
-// command. An output with none, such as --no-ids, tags or version, carries none, and keeps its other hints.
+func TestHelpAndSummaryCarryPlainLanguageGuidance(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	if got := p.pmoOK("help"); strings.Count(got, "for people: use plain language and titles only") != 1 || !strings.Contains(got, "use --no-ids when reading for a person") {
+		t.Errorf("global help lacks the full guidance: %s", got)
+	}
+	if got := p.pmoOK("help", "list"); strings.Contains(got, "for people:") {
+		t.Errorf("command help repeats the guidance: %s", got)
+	}
+	if r := p.pmo("summary"); r.code != 0 || strings.Count(r.err, summaryVoiceHint) != 1 {
+		t.Errorf("an empty project's summary needs the anchor: %+v", r)
+	}
+}
+
 func TestTheVoiceHintFollowsTheIDsAnOutputShows(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
 	p.add("checkpoint", "Ship 1", "--id", "ship-1")
 	p.add("feature", "Loose feature", "--id", "loose", "--tag", "core")
+	p.add("doc", "Manual", "--path", "MANUAL.md")
 	shows := [][]string{
 		{"list"},
 		{"list", "--json"},
 		{"tree"},
 		{"show", "loose"},
 		{"show", "loose", "--json"},
-		{"summary"},
 		{"list", "--note", ":none"},
 		{"find", "Loose"},
-		{"set", "loose", "summary=s"},
-		{"link", "ship-1", "delivers", "loose"},
+		{"docs"},
+		{"docs", "--json"},
 	}
 	wantVoiceHint(t, p, shows)
+	for _, args := range [][]string{
+		{"set", "loose", "summary=s"},
+		{"link", "ship-1", "delivers", "loose"},
+	} {
+		if r := p.pmo(args...); r.code != 0 || hasVoiceHint(r.err) {
+			t.Errorf("%v: exit %d, a write needs no plain-title cue: %q", args, r.code, r.err)
+		}
+	}
 	hidden := [][]string{
 		{"list", "--no-ids"},
 		{"tree", "--no-ids"},
@@ -208,13 +238,17 @@ func TestTheVoiceHintFollowsTheIDsAnOutputShows(t *testing.T) {
 		t.Errorf("summary --no-ids lost its own hint: %q", r.err)
 	}
 	wantVoiceHintInHistory(t, p)
+	p.pmoOK("upgrade")
+	if r := p.pmo("docs", "--leave", "NOTES.md"); r.code != 0 || hasVoiceHint(r.err) {
+		t.Errorf("docs --leave is a write: %+v", r)
+	}
 }
 
 // wantVoiceHint runs each command and wants the plain-language hint once.
 func wantVoiceHint(t *testing.T, p *project, cmds [][]string) {
 	t.Helper()
 	for _, args := range cmds {
-		if r := p.pmo(args...); r.code != 0 || strings.Count(r.err, voiceHint) != 1 {
+		if r := p.pmo(args...); r.code != 0 || strings.Count(r.err, shortVoiceHint) != 1 {
 			t.Errorf("%v: exit %d, want the hint once: %q", args, r.code, r.err)
 		}
 	}
@@ -225,7 +259,7 @@ func wantNoVoiceHint(t *testing.T, p *project, cmds [][]string) {
 	t.Helper()
 	for _, args := range cmds {
 		r := p.pmo(args...)
-		if r.code != 0 || strings.Contains(r.err, "plain language") {
+		if r.code != 0 || hasVoiceHint(r.err) {
 			t.Errorf("%v: exit %d, want no plain-language hint: %q", args, r.code, r.err)
 		}
 		if strings.Contains(r.out, "loose") || strings.Contains(r.out, "ship-1") {
@@ -244,13 +278,40 @@ func wantVoiceHintInHistory(t *testing.T, p *project) {
 		t.Errorf("diff: exit %d %q", r.code, r.err)
 	}
 	// the checkpoint says its delivery link on the item it delivers, so its history names no other item
-	if r := p.pmo("history", "ship-1"); r.code != 0 || strings.Contains(r.err, "plain language") {
+	if r := p.pmo("history", "ship-1"); r.code != 0 || hasVoiceHint(r.err) {
 		t.Errorf("history with no other item: exit %d %q", r.code, r.err)
 	}
 	p.pmoOK("link", "loose", "relates", "ship-1")
 	p.commitAt(int(time.Now().Unix()) - 50)
 	if r := p.pmo("history", "loose"); r.code != 0 || !strings.HasPrefix(r.err, voiceHint) {
 		t.Errorf("history with a link: exit %d %q", r.code, r.err)
+	}
+}
+
+func TestBatchUIHintsFollowTheFinalLinks(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.add("feature", "Save changes")
+	r := p.pmoIn(`
+add story "Save a draft"
+add screen "Draft editor"
+link save-a-draft covers save-changes
+link draft-editor draws save-a-draft
+rename draft-editor composer
+`, "batch")
+	if r.code != 0 || strings.Contains(r.err, "link what the story covers") || strings.Contains(r.err, "link draws/leads-to/used-in") || !strings.Contains(r.err, "attach visuals") {
+		t.Fatalf("links in the final batch state should remove only the link advice: %+v", r)
+	}
+	r = p.pmoIn(`
+add story "Publish a draft"
+add screen "Publish editor"
+link publish-a-draft covers save-changes
+link publish-editor draws publish-a-draft
+unlink publish-a-draft covers save-changes
+unlink publish-editor draws publish-a-draft
+`, "batch", "--dry-run")
+	if r.code != 0 || !strings.Contains(r.err, "link what the story covers") || !strings.Contains(r.err, "link draws/leads-to/used-in") {
+		t.Fatalf("links removed before the batch ends should still be suggested: %+v", r)
 	}
 }
 

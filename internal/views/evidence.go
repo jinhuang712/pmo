@@ -337,6 +337,11 @@ func (c *evidenceCache) findInModel(m *store.Model, id string) *store.Item {
 	return nil
 }
 
+func (c *evidenceCache) uncommittedAcceptance(id string) bool {
+	move, _ := c.acceptanceMove(id)
+	return move != nil && !move.Unresolved && move.Commit == "" && c.inGit() && !c.unmerged()
+}
+
 func (c *evidenceCache) standingDuty(target, ts index.Row) DutyStatus {
 	if target.Status != c.p.DoneStatus {
 		return ""

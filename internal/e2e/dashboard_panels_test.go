@@ -432,6 +432,35 @@ func TestDashboardI18n(t *testing.T) {
 	}
 }
 
+func TestDashboardI18nWarnsAboutUnknownCatalogKeys(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("upgrade")
+	p.write("labels.json", `{"lang":"zh-CN","strings":{"panel.roadmapp":"typo","panel.roadmap":"路线图","future.key":"for a newer version"}}`)
+	r := p.pmo("dashboard", "--i18n", "labels.json", "--json")
+	var output struct {
+		Path string `json:"path"`
+	}
+	if err := json.Unmarshal([]byte(r.out), &output); r.code != 0 || err != nil || filepath.Base(output.Path) != "pmo.html" {
+		t.Fatalf("dashboard: exit %d stdout %q stderr %q", r.code, r.out, r.err)
+	}
+	const warn = "dashboard translation \"labels.json\" has unknown keys [\"future.key\" \"panel.roadmapp\"]"
+	if !strings.Contains(r.err, warn) {
+		t.Errorf("dashboard stderr %q, want %q", r.err, warn)
+	}
+
+	// Rebuilding uses the saved translation file without repeating the import warning.
+	if r := p.pmo("dashboard"); r.code != 0 || strings.Contains(r.err, "unknown keys") {
+		t.Fatalf("dashboard rebuild: exit %d stdout %q stderr %q", r.code, r.out, r.err)
+	}
+	data, _ := splitPage(t, p.read("pmo.html"))
+	for _, want := range []string{`"panel.roadmap":"路线图"`, `"panel.roadmapp":"typo"`, `"future.key":"for a newer version"`} {
+		if !strings.Contains(data, want) {
+			t.Errorf("dashboard data missing %s", want)
+		}
+	}
+}
+
 func checkMissingDashboardI18n(t *testing.T, p *project) {
 	t.Helper()
 	if err := os.Remove(filepath.Join(p.dir, "docs", "zh-CN.json")); err != nil {

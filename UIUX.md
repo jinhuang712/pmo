@@ -90,8 +90,6 @@ Features, tasks, blockers and what stands still each had a block with an edge, s
 
 On 2026-12-10 the owner saw the road of a module with 19 checkpoints and called it ugly: all but one checkpoint stood folded, and the numbers of the open ones jumped. A tree that stands open is better, the owner said. Three open trees were drawn, and the owner picked C: what is open comes first, under a line of squares.
 
-![Three options for the road of a module as an open tree: C was picked](design/road-tree/1-three-open-trees.jpg)
-
 As built:
 
 - Every open checkpoint shows its work without a press, and a reached one is one quiet line until it is opened.
@@ -102,11 +100,7 @@ As built:
 - The head of a checkpoint says how many of its items are verified, before the marks of its phase.
 - On the trunk, omit the arrow when the only open checkpoint upstream is the previous one. Keep jumps and waits across modules visible. Open the checkpoint for all prerequisites. See *Omit the arrow back to the previous checkpoint on the trunk*.
 
-![A long road as built: a module of a trial store](design/road-tree/2-built-long-road.jpg)
-
 The owner then asked whether what blocks a checkpoint and what is on hold should not have a faint colour. Three were drawn on the built page: a wash under the block, a bar on its edge, and the line of the block alone. The owner picked C on 2026-12-10: the line that names what blocks the checkpoint, and the one that names what is halted, are red, the colour of a halt. What is on hold stays as it was, since [Colour says a stage or a priority, and nothing else](DESIGNS.md#colour-has-meaning) gives a colour only to what asks someone to act.
-
-![Three options for a faint colour on what stops or holds a checkpoint: C was picked](design/road-tree/3-three-colours.jpg)
 
 
 On 2026-12-17 the same checks stood in boxes under every open checkpoint, and ways to make them stand out less were tried: names only for what has not passed, one table for all checkpoints, squares with no names, and then grey rows with no box among the work. The owner found the last one no better than before: without its box a check ran into the finished work, and its kind stood on every row. The owner had the boxes of the checks put back as they were, and asked for boxes of their own for features and issues too, in order.
@@ -404,19 +398,13 @@ Three options were drawn on 2026-12-08 with the goals of a real project: a list 
 
 a stage rail and foldable waves, with checkpoints by module or planned step and a separate indication of what can start
 
-What a person sees of a project with modules, as *The project has milestones and releases, which name the checkpoints of its modules* decided it. The pictures show the trial store of a project that uses pmo, with three milestones that were made up for the drawing: that project keeps none of its own yet.
+What a person sees of a project with modules, as *The project has milestones and releases, which name the checkpoints of its modules* decided it. The current pictures use a synthetic project.
 
-The level is chosen on the top left. The first sheet drew that switch with three pages for the project:
-
-![The switch on the top left, and three options for the page of the project](design/project-tree/1-switch-and-page.jpg)
+The level is chosen on the top left. The first study compared three layouts for the project.
 
 The page of the project was then drawn as milestones over a lane for each module. The owner turned it down on 2026-12-10 for four faults: it is no tree, a number stands where a name should, a tie shows only under the pointer, and the whole road of every module crowds a page that is about the project.
 
-![The page that was turned down: milestones over lanes](design/project-tree/2-lanes.jpg)
-
 Three trees followed, and the owner picked A on 2026-12-10: the trunk runs down, each milestone is a knot on it, and the checkpoints it waits for hang under it by module.
-
-![Three trees for the project: A was picked](design/project-tree/3-three-trees.jpg)
 
 As built:
 

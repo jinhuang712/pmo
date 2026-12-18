@@ -10,6 +10,7 @@ import (
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
+	"github.com/jinhuang712/pmo/internal/render"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
@@ -77,7 +78,7 @@ func (e *Engine) readDocFile(arg string) (rel, text string, err error) {
 	if err != nil {
 		return "", "", err
 	}
-	if generated(abs) {
+	if render.IsGenerated(data) {
 		return "", "", fail("%s is already a generated doc; change its items with pmo", arg)
 	}
 	return rel, string(data), nil

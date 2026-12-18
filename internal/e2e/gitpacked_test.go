@@ -77,7 +77,7 @@ func TestAConflictOnAPackedStoreIsSettled(t *testing.T) {
 		t.Fatal("the store that git stopped on is not packed")
 	}
 	wantAll(t, m.conflicts(), "1 conflict in 1 item", "ours         \"Ours\"", "theirs       \"Theirs\"")
-	if r := m.pmo("check"); r.code != 0 || !strings.Contains(r.err, "1 conflict is left") {
+	if r := m.pmo("check"); r.code != 0 || !strings.Contains(r.err, "1 original conflict") {
 		t.Errorf("check: %+v", r)
 	}
 	m.pmoOK("set", m.a, "title=Both")

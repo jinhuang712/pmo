@@ -27,6 +27,8 @@ func TestReleasePreflightBothEntries(t *testing.T) {
 		"other tag":         "missing owner authorization",
 		"checks fail":       "test check failure",
 		"missing review":    "missing documentation review",
+		"unassigned bug":    "open bug unexpected",
+		"missing bug proof": "bug without proof unexpected",
 		"open shipment":     "ships export",
 		"reopened wait":     "delivery conditions remain open",
 		"old omission":      "delivery conditions remain open",
@@ -53,6 +55,9 @@ add release v9.8.7 --id v9-8-7 --status agreed
 add release Other --id other --status agreed
 add taskset Documentation --id stage-readme-doc-alignment --on release
 add taskset Checks --id repo-seven-checks --on release
+add taskset Defects --id clear-known-defects
+add bug Repaired --id repaired --status verified --proof Checked
+link v9-8-7 must-pass clear-known-defects result=met
 add checkpoint Prepare --id prepare --status agreed
 add checkpoint Export --id export --status agreed
 link export waits-for prepare
@@ -86,6 +91,10 @@ func releaseTrial(t *testing.T, base []blankFile, change string) (*project, stri
 	switch change {
 	case "missing review":
 		p.pmoOK("unlink", "v9-8-7", "must-pass", "stage-readme-doc-alignment")
+	case "unassigned bug":
+		p.pmoOK("add", "bug", "Unexpected", "--id", "unexpected", "--status", "on-hold", "--tag", "later")
+	case "missing bug proof":
+		p.pmoOK("add", "bug", "Unexpected", "--id", "unexpected", "--status", "verified")
 	case "reopened wait":
 		p.pmoOK("set", "prepare", "status=building", "proof=")
 	case "explicit omission":

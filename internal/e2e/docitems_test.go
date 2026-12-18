@@ -36,6 +36,9 @@ func TestEditReplacesOneOccurrence(t *testing.T) {
 			t.Errorf("--old %q: exit %d %q", c.old, r.code, r.err)
 		}
 	}
+	if r := p.pmo("edit", "guide-one", "--old", "nXYZ", "--new", "x"); r.code != 1 || strings.Contains(r.err, "follows the body") {
+		t.Errorf("a single matching character should not locate the mismatch: %+v", r)
+	}
 	checkEditMisses(t, p)
 	// text from stdin, for either flag but not both; an empty --new deletes
 	if r := p.pmoIn("Second section.", "edit", "guide-two", "--old", "-", "--new", "Second, rewritten."); r.code != 0 {
@@ -228,6 +231,7 @@ func TestEditReadsAtFile(t *testing.T) {
 func checkEditMisses(t *testing.T, p *project) {
 	t.Helper()
 	for _, c := range []struct{ id, old, want string }{
+		{"guide-one", "First sample", "follows the body up to"},
 		{"guide-one", "Second section.", "not in the body of guide-one: the body of guide-two holds it"},
 		{"guide-two", "<a id=\"guide-two\"></a>\n## Two\nSecond section.", `it starts with the heading "## Two", which is the title of a section and no part of its body`},
 		{"guide-two", "## Two\nSecond section.", "without the heading, the body of guide-two holds it"},

@@ -3,7 +3,6 @@ package engine
 import (
 	"bytes"
 	"errors"
-	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -47,11 +46,7 @@ const (
 // allow is the file that import has just read, which its doc takes the place of: the one hand-written file pmo writes over.
 func (e *Engine) syncDocs(storePath string, x *index.Index, before []render.File, mode syncMode, allow string) ([]DocResult, error) {
 	dir := filepath.Dir(storePath)
-	files, err := render.Render(x, e.p)
-	if err != nil {
-		return nil, err
-	}
-	on, err := readDocs(dir, files)
+	files, on, err := e.docsOnDisk(dir, x)
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +88,7 @@ func (e *Engine) syncDocs(storePath string, x *index.Index, before []render.File
 // a link, or that is reserved, such as a path in .git. The store is data that comes with a clone, so a path in it, and
 // a link next to it, are no more to be trusted than any other file of a stranger.
 func guardWrite(dir, name string) error {
-	if err := store.Contained(dir, name); err != nil {
+	if err := docPathError(dir, name); err != nil {
 		return fail("refused: %v", err)
 	}
 	return nil
@@ -114,10 +109,13 @@ type attrsState struct {
 	result DocResult
 }
 
-// syncAttributes keeps the block of .gitattributes that names the docs. It does
-// nothing when there is no .gitattributes, since only git needs the block.
+// syncAttributes keeps the block of .gitattributes that names the docs.
+// The block is optional, and opening a named pipe could block the write.
 func (e *Engine) syncAttributes(dir string, names []string, mode syncMode) (attrsState, error) {
 	path := filepath.Join(dir, ".gitattributes")
+	if specialFile(path) {
+		return attrsState{}, nil
+	}
 	old, err := os.ReadFile(filepath.Clean(path))
 	if os.IsNotExist(err) {
 		return attrsState{}, nil
@@ -146,6 +144,13 @@ func unchangedOr(mode syncMode) string {
 		return "current"
 	}
 	return "unchanged"
+}
+
+// specialFile reports a device, pipe, or socket that opening as a regular file
+// could block. Directories are left for the existing read error to handle.
+func specialFile(path string) bool {
+	st, err := os.Stat(path)
+	return err == nil && !st.Mode().IsRegular() && !st.IsDir()
 }
 
 // removeStale removes the docs that were written and that no item makes any more.
@@ -217,20 +222,18 @@ func respell(dir, old, now string, mode syncMode) ([]DocResult, error) {
 	return []DocResult{{File: now, Action: "renamed"}}, nil
 }
 
-// headSize is how much of a file is read to tell whether pmo wrote it: the comment of a generated doc stands
-// at its start, or after its front matter.
-const headSize = 64 * 1024
-
 // generated reports whether a file exists and starts with the comment of a generated doc.
 func generated(file string) bool {
+	// Opening a named pipe can block before the first read.
+	if st, err := os.Stat(file); err != nil || !st.Mode().IsRegular() {
+		return false
+	}
 	f, err := os.Open(filepath.Clean(file))
 	if err != nil {
 		return false
 	}
 	defer func() { _ = f.Close() }()
-	head := make([]byte, headSize)
-	n, _ := io.ReadFull(f, head)
-	return render.IsGenerated(head[:n])
+	return render.IsGeneratedReader(f)
 }
 
 // onDisk is a doc as it lies on disk: its text without the version line, and the version that wrote it.
@@ -243,6 +246,16 @@ type onDisk struct {
 	handWritten bool
 }
 
+// docsOnDisk pairs the intended outputs with the files they would replace.
+func (e *Engine) docsOnDisk(dir string, x *index.Index) ([]render.File, map[string]onDisk, error) {
+	files, err := render.Render(x, e.p)
+	if err != nil {
+		return nil, nil, err
+	}
+	on, err := readDocs(dir, files)
+	return files, on, err
+}
+
 // readDocs reads the docs that pmo would write, as they lie on disk.
 func readDocs(dir string, files []render.File) (map[string]onDisk, error) {
 	out := make(map[string]onDisk, len(files))
@@ -250,7 +263,12 @@ func readDocs(dir string, files []render.File) (map[string]onDisk, error) {
 		if err := guardWrite(dir, f.Name); err != nil {
 			return nil, err
 		}
-		old, err := os.ReadFile(filepath.Clean(filepath.Join(dir, filepath.FromSlash(f.Name))))
+		path := filepath.Join(dir, filepath.FromSlash(f.Name))
+		if specialFile(path) {
+			out[f.Name] = onDisk{handWritten: true}
+			continue
+		}
+		old, err := os.ReadFile(filepath.Clean(path))
 		switch {
 		case os.IsNotExist(err):
 			out[f.Name] = onDisk{missing: true}

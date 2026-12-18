@@ -248,8 +248,8 @@ func TestEveryKeyOfAJSONResultIsDeclaredInHelp(t *testing.T) {
 	})
 }
 
-// Try the declared keys together. When only some fit this result shape, split the
-// selection until each remaining group either works or is a single rejected key.
+// Try the declared keys together. On a shape mismatch use the keys in
+// the diagnostic to group the retry, then verify that selection for real.
 func (f *keyFixture) refused(t *testing.T, c keyCase, risk string, keys []string) []string {
 	t.Helper()
 	if len(keys) == 0 {
@@ -259,11 +259,24 @@ func (f *keyFixture) refused(t *testing.T, c keyCase, risk string, keys []string
 	if r.code == 0 || r.code == 4 {
 		return nil
 	}
-	if len(keys) == 1 {
+	m := selectKeysRe.FindStringSubmatch(r.out + r.err)
+	if m == nil {
 		return keys
 	}
-	mid := len(keys) / 2
-	return slices.Concat(f.refused(t, c, risk, keys[:mid]), f.refused(t, c, risk, keys[mid:]))
+	offered := strings.Split(m[1], ", ")
+	var retry, left []string
+	for _, k := range keys {
+		if slices.Contains(offered, k) {
+			retry = append(retry, k)
+		} else {
+			left = append(left, k)
+		}
+	}
+	if len(retry) == len(keys) {
+		t.Errorf("%v rejected its listed keys %v: %s%s", c.args, keys, r.out, r.err)
+		return keys
+	}
+	return append(left, f.refused(t, c, risk, retry)...)
 }
 
 // Every key that help declares for a command is a key that --select takes on some shape of its result.
@@ -313,7 +326,7 @@ func TestHelpDeclaresEveryKeyThatSelectTakes(t *testing.T) {
 func TestHelpSaysTheKeysOfACommandInEveryForm(t *testing.T) {
 	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
-	p := newProject(t)
+	p := newHelpProject(t)
 	for _, cmd := range helpedCommands(t, p) {
 		t.Run(cmd.Name, func(t *testing.T) {
 			t.Parallel()

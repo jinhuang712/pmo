@@ -92,6 +92,39 @@ link second delivers swim
 	}
 }
 
+func TestCheckRemindsOfOpenGroupsWithOnlyClosedFeatures(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint Release
+add feature Editor --status agreed
+add feature Formatting --status archived --in editor
+add feature Indent --status archived --in formatting
+add feature Import --status not-planned --in editor
+add feature Empty --status idea
+`, "batch")
+	const reminder = "a feature group is open but all its features are closed"
+	if got := p.reminders(); got != reminder+" (1): editor\n" {
+		t.Fatalf("reminders: %q", got)
+	}
+	wantLines(t, p.pmoOK("check", "--reminders"), reminder+" (1)", "  editor  Editor")
+	if got := p.pmoOK("check", "--json"); got != "[]\n" {
+		t.Errorf("a reminder changed the check result: %s", got)
+	}
+	if got := p.pmoOK("list", "--open", "--schedulable", "true", "--owner", ":none", "--titles"); strings.Contains(got, "editor") {
+		t.Errorf("an open group became schedulable: %s", got)
+	}
+	p.pmoOK("set", "indent", "status=on-hold")
+	if got := p.reminders(); strings.Contains(got, reminder) {
+		t.Errorf("the group still reminds with an open nested feature: %s", got)
+	}
+	p.pmoOK("set", "indent", "status=archived")
+	p.pmoOK("set", "editor", "status=archived")
+	if got := p.reminders(); strings.Contains(got, reminder) {
+		t.Errorf("the group still reminds after it closes: %s", got)
+	}
+}
+
 // A path in a body is read from the folder of the doc that its item is written in. A move writes the path again, and
 // pmo check names the item when the file it links to is gone, until the body gives a path to a file that is there.
 func TestCheckRemindsOfALinkToAFileThatIsMissing(t *testing.T) {

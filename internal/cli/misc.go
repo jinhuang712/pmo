@@ -69,7 +69,7 @@ func (c *call) mergeFile() error {
 		return err
 	}
 	for _, cf := range conflicts {
-		fmt.Fprintln(c.env.Stderr, cf)
+		_, _ = fmt.Fprintln(c.env.Stderr, cf)
 	}
 	if len(conflicts) > 0 {
 		return &exitError{code: ExitFail, quiet: true}
@@ -93,7 +93,7 @@ func (c *call) mergeDoc() error {
 		if engine.IsUsage(err) {
 			return err
 		}
-		fmt.Fprintf(c.env.Stderr, "pmo: %s is out of date (%v) until `pmo render` writes it again, which the hooks of `pmo init` do\n", pos[3], err)
+		_, _ = fmt.Fprintf(c.env.Stderr, "pmo: %s is out of date (%v) until `pmo render` writes it again, which the hooks of `pmo init` do\n", pos[3], err)
 	}
 	return nil
 }

@@ -93,7 +93,7 @@ func (c *call) printWritten(results []engine.DocResult) {
 func (c *call) sayHandWritten(results []engine.DocResult) {
 	for _, r := range results {
 		if r.Action == "hand-written" {
-			fmt.Fprintf(c.env.Stderr, "pmo: kept %s: a file that pmo did not write lies where this doc goes, and pmo does not write over it; move it away and bring what it says into items, and the next write puts the doc there\n", r.File)
+			_, _ = fmt.Fprintf(c.env.Stderr, "pmo: kept %s: a file that pmo did not write lies where this doc goes, and pmo does not write over it; move it away and bring what it says into items, and the next write puts the doc there\n", r.File)
 		}
 	}
 }
@@ -113,7 +113,7 @@ func (c *call) sayDocsLeft(results []engine.DocResult) {
 	if n == 1 {
 		docs = "doc"
 	}
-	fmt.Fprintf(c.env.Stderr, "pmo: left %d %s as pmo %s wrote them; this is pmo %s, which is older and does not write over them: upgrade pmo\n", n, docs, by, Version)
+	_, _ = fmt.Fprintf(c.env.Stderr, "pmo: left %d %s as pmo %s wrote them; this is pmo %s, which is older and does not write over them: upgrade pmo\n", n, docs, by, Version)
 }
 
 // writer says what wrote the docs: render, or a change of the store.
@@ -148,7 +148,7 @@ func (c *call) sayDocsForVersion(results []engine.DocResult, by writer) {
 		what = "this change also wrote " + plural(len(files), "doc", "docs") + " again that it does not touch,"
 		apart = "apart from this change"
 	}
-	fmt.Fprintf(c.env.Stderr, "pmo: note: %s only because %s wrote %s and this pmo %s writes %s otherwise; commit %s on %s own, %s: %s\n",
+	_, _ = fmt.Fprintf(c.env.Stderr, "pmo: note: %s only because %s wrote %s and this pmo %s writes %s otherwise; commit %s on %s own, %s: %s\n",
 		what, olderWriters(older), them, Version, them, them, own, apart, strings.Join(files, ", "))
 }
 
@@ -214,7 +214,7 @@ func (c *call) checkStore(opts checkOptions) error {
 		if len(r.IDs) > 0 && !r.Files {
 			c.refs.Mark()
 		}
-		fmt.Fprintf(c.env.Stderr, "pmo: reminder: %s\n", r)
+		_, _ = fmt.Fprintf(c.env.Stderr, "pmo: reminder: %s\n", r)
 	}
 	return c.reportProblems(found.Problems)
 }
@@ -278,6 +278,9 @@ func (c *call) printReadiness(ready []engine.Readiness, opts checkOptions) error
 
 // gapWhy notes after a gap that no link records why the item waits, as a tree of the waits notes it.
 func gapWhy(g engine.Gap) string {
+	if g.Uncommitted {
+		return "  (uncommitted)"
+	}
 	if w, ok := waitWhy[g.Why]; ok {
 		return "  (" + w + ")"
 	}

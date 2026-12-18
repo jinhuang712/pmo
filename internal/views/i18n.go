@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/store"
@@ -41,6 +42,19 @@ func LoadI18n(dir, rel string) (*PageI18n, error) {
 		out.Strings = map[string]string{}
 	}
 	return &out, nil
+}
+
+// UnknownKeys lists the supplied strings that this version's dashboard catalog does not recognize.
+func (i PageI18n) UnknownKeys() []string {
+	catalog := DefaultI18nCatalog()
+	var unknown []string
+	for key := range i.Strings {
+		if _, ok := catalog.Strings[key]; !ok {
+			unknown = append(unknown, key)
+		}
+	}
+	slices.Sort(unknown)
+	return unknown
 }
 
 // DefaultI18nCatalog returns the complete built-in English key catalog for dashboard chrome.

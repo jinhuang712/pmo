@@ -273,7 +273,7 @@ func TestTheHintOfACheckpointNamesTheWalkThatGivesItsSubworkToo(t *testing.T) {
 	p := ownsProject(t)
 	const walk = "pmo list --from prepare --follow owns --depth 1 --select owner_via"
 	r := p.pmo("show", "prepare")
-	want := "; what it delivers and the work under each item, with its status, its module and what it comes through: " + walk + "\n"
+	want := "pmo: hint: what it delivers and the work under each item, with its status, its module and what it comes through: " + walk + "; " + shortVoiceHint + "\n"
 	if !strings.Contains(r.err, want) {
 		t.Errorf("show of a checkpoint with subwork:\n%s\nwant the line:\n%s", r.err, want)
 	}

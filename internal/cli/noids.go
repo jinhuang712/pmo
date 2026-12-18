@@ -94,7 +94,7 @@ func (c *call) markText(text string) {
 }
 
 // refKeys are the keys of a JSON result whose values are IDs or numbers of items.
-var refKeys = map[string]bool{"id": true, "ids": true, "number": true, "parent": true, "holds_up": true, "cells": true}
+var refKeys = map[string]bool{"id": true, "ids": true, "item": true, "number": true, "parent": true, "holds_up": true, "cells": true}
 
 // markJSON counts a reference when the JSON that a command prints holds a key of refKeys with a value that is not
 // empty, read from the value as it is printed.

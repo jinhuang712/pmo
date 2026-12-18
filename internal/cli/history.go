@@ -93,9 +93,10 @@ func (c *call) diff() error {
 	if err := c.need(pos, 0, 2, "[<from>] [<to>]"); err != nil {
 		return err
 	}
-	from, to := "HEAD", ""
+	var from *string
+	var to string
 	if len(pos) > 0 {
-		from = pos[0]
+		from = &pos[0]
 	}
 	if len(pos) > 1 {
 		to = pos[1]

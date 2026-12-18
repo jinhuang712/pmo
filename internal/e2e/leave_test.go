@@ -148,6 +148,7 @@ func TestDocsLeaveChangesNothingButTheList(t *testing.T) {
 	t.Parallel()
 	p := leaveProject(t)
 	p.pmoInOK("Notes.", "add", "doc", "Notes", "--id", "notes", "--path", "DOC.md", "--body", "-")
+	p.pmoOK("add", "checkpoint", "Start")
 	p.pmoOK("docs", "--write", "ROADMAP.md")
 	p.git("add", "-A")
 	p.git("commit", "-q", "-m", "base")
@@ -165,7 +166,7 @@ func TestDocsLeaveChangesNothingButTheList(t *testing.T) {
 		t.Errorf("docs:\n%s\nbefore:\n%s", got, docs)
 	}
 	wantLines(t, got, "DOC.md        written      written as a doc  [notes]", "ROADMAP.md    written      the project asked for it")
-	if !p.exists("DOC.md") {
+	if !p.exists("DOC.md") || !p.exists("ROADMAP.md") {
 		t.Errorf("a doc that pmo writes is gone: %v", p.docFiles())
 	}
 	if st := p.git("status", "--porcelain", "--", ":!project.pmo"); st != "" {

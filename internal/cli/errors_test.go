@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bufio"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -49,6 +50,29 @@ func TestTheFailureOnStdoutIsOneLineOfItsOwn(t *testing.T) {
 		_ = out.w.Flush()
 		if b.String() != c.want {
 			t.Errorf("%q then %v: %q, want %q", c.printed, c.err, b.String(), c.want)
+		}
+	}
+}
+
+type failedOutput struct{}
+
+func (failedOutput) Write([]byte) (int, error) { return 0, errors.New("output closed") }
+
+func TestRunReportsFailedOutput(t *testing.T) {
+	for _, args := range [][]string{{"help"}, {"version", "--json"}, {"unknown-command"}} {
+		var stderr strings.Builder
+		code := Run(args, Env{Stdout: failedOutput{}, Stderr: &stderr})
+		if args[0] == "unknown-command" {
+			if code != ExitUsage {
+				t.Errorf("lost original failure: %d %s", code, stderr.String())
+			}
+			continue
+		}
+		if code != ExitFail || !strings.Contains(stderr.String(), "output closed") {
+			t.Errorf("%v: got %d %s", args, code, stderr.String())
+		}
+		if args[0] == "version" && !json.Valid([]byte(stderr.String())) {
+			t.Errorf("invalid JSON error: %s", stderr.String())
 		}
 	}
 }

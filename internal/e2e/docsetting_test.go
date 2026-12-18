@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -34,6 +35,63 @@ func TestDocsListsEveryDocAndWhyItIsWritten(t *testing.T) {
 	if got := p.pmoOK("docs", "--json"); !strings.Contains(got, `{"file":"ROADMAP.md","written":false,"why":"plan"}`) ||
 		!strings.Contains(got, `{"file":"NOTES.md","written":true,"why":"item","item":"notes"}`) {
 		t.Errorf("docs --json: %s", got)
+	}
+}
+
+func TestDocsInventoryTracksGeneratedPresetContent(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoOK("upgrade")
+	p.pmoOK("add", "module", "App", "--path", "app")
+	p.pmoOK("docs", "--dir", "docs")
+
+	wantLines(t, p.pmoOK("docs"), "docs/UIUX.md       not written  no items to write")
+	p.wantDocInventory(inventoryDoc{File: "docs/UIUX.md", Why: "method", Written: false}, "docs/UIUX.md", "app/UIUX.md")
+
+	p.pmoOK("add", "screen", "Home")
+	p.wantDocInventory(inventoryDoc{File: "docs/UIUX.md", Why: "method", Written: true}, "docs/UIUX.md")
+	p.pmoOK("add", "screen", "Settings", "--in", "app")
+	p.pmoOK("rm", "home")
+	p.wantDocInventory(inventoryDoc{File: "docs/UIUX.md", Why: "method", Written: true}, "app/UIUX.md")
+	if p.exists("docs/UIUX.md") {
+		t.Error("root UIUX.md remains after the last root screen was removed")
+	}
+	p.pmoOK("rm", "settings")
+	p.wantDocInventory(inventoryDoc{File: "docs/UIUX.md", Why: "method", Written: false}, "docs/UIUX.md", "app/UIUX.md")
+
+	wantLines(t, p.pmoOK("docs", "--write", "FEATURES.md"), "docs/FEATURES.md  not written  no items to write")
+	p.wantDocInventory(inventoryDoc{File: "docs/FEATURES.md", Why: "asked", Written: false}, "docs/FEATURES.md", "app/FEATURES.md")
+	p.pmoOK("add", "feature", "Search", "--in", "app")
+	p.wantDocInventory(inventoryDoc{File: "docs/FEATURES.md", Why: "asked", Written: true}, "app/FEATURES.md")
+	p.pmoOK("rm", "search")
+	p.wantDocInventory(inventoryDoc{File: "docs/FEATURES.md", Why: "asked", Written: false}, "app/FEATURES.md")
+	p.pmoOK("docs", "--no-write", "FEATURES.md")
+	p.wantDocInventory(inventoryDoc{File: "docs/FEATURES.md", Why: "plan", Written: false}, "app/FEATURES.md")
+}
+
+type inventoryDoc struct {
+	File    string `json:"file"`
+	Written bool   `json:"written"`
+	Why     string `json:"why"`
+}
+
+func (p *project) wantDocInventory(want inventoryDoc, paths ...string) {
+	p.t.Helper()
+	var infos []inventoryDoc
+	if err := json.Unmarshal([]byte(p.pmoOK("docs", "--json")), &infos); err != nil {
+		p.t.Fatal(err)
+	}
+	i := slices.IndexFunc(infos, func(d inventoryDoc) bool { return d.File == want.File })
+	switch {
+	case i < 0:
+		p.t.Errorf("inventory is missing %s", want.File)
+	case infos[i] != want:
+		p.t.Errorf("inventory for %s: %+v, want %+v", want.File, infos[i], want)
+	}
+	for _, path := range paths {
+		if got := p.exists(path); got != want.Written {
+			p.t.Errorf("exists(%s) = %v, want %v", path, got, want.Written)
+		}
 	}
 }
 

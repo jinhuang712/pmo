@@ -101,3 +101,13 @@ func (c *call) summary() error {
 	c.emitSummaryHint(s)
 	return err
 }
+
+func (c *call) emitSummaryHint(s *engine.Summary) {
+	// The first line counts the whole project, or the one module that --in names.
+	if len(s.Scopes) > 0 && s.Scopes[0].Unplanned > 0 {
+		sc := s.Scopes[0]
+		c.emitHint(fmt.Sprintf("%d unplanned open — run %s", sc.Unplanned, sc.UnplannedCommand(c.refs)))
+		return
+	}
+	c.emitHint(`spotted a gap? log it with pmo add bug|issue|feature "<title>"; pmo help terms tells them apart`)
+}

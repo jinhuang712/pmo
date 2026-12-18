@@ -125,9 +125,10 @@ type DiffLine struct {
 	Link   string `json:"link,omitempty"`
 }
 
-// Diff compares the store as the commit from left it with the store as the commit to left it, or with the working
-// tree when to is "". The items come in the tree order of the later store, and those that were removed after them.
-func (e *Engine) Diff(from, to string) ([]DiffLine, error) {
+// Diff compares the store as the commit from left it (default HEAD) with the store as the commit to left it,
+// or with the working tree when to is "". The items come in the tree order of the later store, and those that
+// were removed after them.
+func (e *Engine) Diff(from *string, to string) ([]DiffLine, error) {
 	path, err := e.storePath()
 	if err != nil {
 		return nil, err
@@ -150,9 +151,15 @@ func (e *Engine) Diff(from, to string) ([]DiffLine, error) {
 }
 
 // diffSides reads the two stores to compare.
-func (e *Engine) diffSides(path, from, to string) (*store.Model, *store.Model, error) {
+func (e *Engine) diffSides(path string, from *string, to string) (*store.Model, *store.Model, error) {
 	git := gitAt(path)
-	a, err := history.StoreAt(git, path, from)
+	var a *store.Model
+	var err error
+	if from == nil {
+		a, err = history.StoreAtHead(git, path)
+	} else {
+		a, err = history.StoreAt(git, path, *from)
+	}
 	if err != nil {
 		return nil, nil, gitFailure(path, err)
 	}

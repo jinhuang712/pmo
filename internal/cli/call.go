@@ -15,6 +15,8 @@ type call struct {
 	args []string
 	fs   *flag.FlagSet
 	json bool
+	// readOnly allows the plain-title cue when the command prints item references.
+	readOnly bool
 	// literalArgs counts the trailing positional words after an explicit --.
 	literalArgs int
 	// labelVia says that a tree follows several relations, so each line names the one it was reached by.

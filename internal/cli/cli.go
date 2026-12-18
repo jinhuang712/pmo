@@ -3,7 +3,6 @@ package cli
 
 import (
 	"bufio"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -257,9 +256,17 @@ const stdoutBuffer = 64 * 1024
 func Run(args []string, env Env) int {
 	out := &stdoutTail{w: bufio.NewWriterSize(env.Stdout, stdoutBuffer), last: '\n'}
 	env.Stdout = out
-	defer func() { _ = out.w.Flush() }()
 	a := &app{env: env, p: engine.New(engine.Options{}).Preset(), json: wantsJSON(args), refs: &engine.Refs{Hidden: hasFlag(args, noIDsFlag)}}
-	return a.end(a.dispatch(args), out)
+	code := a.end(a.dispatch(args), out)
+	// Flush also reports the first failed buffered write. Preserve an earlier command error.
+	if err := out.w.Flush(); err != nil && code == ExitOK {
+		err = fmt.Errorf("could not write output (changes may already be saved): %w", err)
+		if a.json {
+			return printJSONFailure(env.Stderr, err)
+		}
+		return printTextFailure(env.Stderr, err)
+	}
+	return code
 }
 
 // end says how a command ended and gives its exit code. A failure is said on stderr and, without --json, on one
@@ -325,13 +332,15 @@ func (a *app) dispatch(args []string) error {
 		return a.noCommand()
 	case "help", "-h", "--help":
 		return a.help(rest)
+	case "--select":
+		return usageErr("--select goes after the command")
 	}
 	for _, cmd := range commands {
 		if cmd.name == name {
 			if err := a.checkNoIDs(name); err != nil {
 				return err
 			}
-			c := &call{app: a, name: name, args: rest}
+			c := &call{app: a, name: name, args: rest, readOnly: cmd.risk == riskRead}
 			err := cmd.run(c)
 			c.flushHints()
 			if err == nil && keepsPage(name) {
@@ -363,8 +372,7 @@ func (a *app) unknownCommand(name string, rest []string) error {
 // keepsPage reports whether a command looks after the page. Git calls the merge drivers while the store is half merged.
 func keepsPage(name string) bool { return !strings.HasPrefix(name, "merge-") }
 
-// splitCommand finds the command name. The global flags may stand before it; they move behind it.
-// leadValueFlags are the flags before a command that take a value.
+// leadValueFlags can be followed by --help before a command, even when the flag normally follows the command.
 var leadValueFlags = []string{"-C", "--C", "--select", "-select"}
 
 // helpWords keeps, of the words after a request for help, what help reads: the first word that is no flag, which names
@@ -401,6 +409,7 @@ func leadCommand(args []string, i int, lead []string) (string, []string, bool) {
 	return "", nil, false
 }
 
+// splitCommand finds the command name, moving any leading global flags behind it.
 func splitCommand(args []string) (string, []string) {
 	var lead []string
 	for i := 0; i < len(args); i++ {
@@ -408,11 +417,15 @@ func splitCommand(args []string) (string, []string) {
 		if name, rest, ok := leadCommand(args, i, lead); ok {
 			return name, rest
 		}
+		switch name, _, _ := strings.Cut(a, "="); name {
+		case "--select", "-select":
+			return "--select", nil
+		}
 		if !strings.HasPrefix(a, "-") {
 			return a, append(lead, args[i+1:]...)
 		}
 		lead = append(lead, a)
-		if (a == "-C" || a == "--C") && i+1 < len(args) {
+		if i+1 < len(args) && slices.Contains([]string{"-C", "--C"}, a) {
 			i++
 			lead = append(lead, args[i])
 		}
@@ -421,33 +434,24 @@ func splitCommand(args []string) (string, []string) {
 }
 
 func (a *app) usage(w io.Writer) {
-	fmt.Fprintln(w, "usage: pmo [-C <dir>] [--json] [--no-ids] <command> [arguments]")
+	_, _ = fmt.Fprintln(w, "usage: pmo [-C <dir>] [--json] [--no-ids] <command> [arguments]")
 	for _, g := range groups {
-		fmt.Fprintf(w, "\n%s\n", g.heading)
+		_, _ = fmt.Fprintf(w, "\n%s\n", g.heading)
 		for _, c := range commands {
 			if c.group == g && c.risk != riskGit {
-				fmt.Fprintf(w, "  %-11s %-26s %s\n", c.name, c.args, c.help)
+				_, _ = fmt.Fprintf(w, "  %-11s %-26s %s\n", c.name, c.args, c.help)
 			}
 		}
 	}
-	fmt.Fprintln(w)
-	fmt.Fprintln(w, "git runs merge-file, merge-doc and merge-attrs; `pmo init` sets them up")
-	fmt.Fprintln(w, "exit codes: 0 done, 1 failed, 2 called wrongly, 4 a report found something (check, render --check)")
-	fmt.Fprintln(w, "`pmo help --json` lists every command with its flags and risk, and the preset")
-	fmt.Fprintln(w, "`pmo help <command>` lists the flags of a command")
-	fmt.Fprintln(w, "`pmo help terms` lists the words of a project, and `pmo help terms <term>` says what one means")
-}
-
-// printJSON writes one JSON value.
-func (a *app) printJSON(v any) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	_, err = fmt.Fprintf(a.env.Stdout, "%s\n", b)
-	return err
+	_, _ = fmt.Fprintln(w)
+	_, _ = fmt.Fprintln(w, "git runs merge-file, merge-doc and merge-attrs; `pmo init` sets them up")
+	_, _ = fmt.Fprintln(w, "exit codes: 0 done, 1 failed, 2 called wrongly, 4 a report found something (check, render --check)")
+	_, _ = fmt.Fprintln(w, "`pmo help --json` lists every command with its flags and risk, and the preset")
+	_, _ = fmt.Fprintln(w, "`pmo help <command>` lists the flags of a command")
+	_, _ = fmt.Fprintln(w, "`pmo help terms` lists the words of a project, and `pmo help terms <term>` says what one means")
+	_, _ = fmt.Fprintln(w, humanVoiceHelp)
 }
 
 func (a *app) printf(format string, args ...any) {
-	fmt.Fprintf(a.env.Stdout, format, args...)
+	_, _ = fmt.Fprintf(a.env.Stdout, format, args...)
 }

@@ -17,8 +17,9 @@ import (
 
 // fileGuard keeps pmo from writing over a file that it did not write.
 type fileGuard struct {
-	p   *preset.Preset
-	dir string // the folder of the store
+	p       *preset.Preset
+	dir     string            // the folder of the store
+	planned map[string]string // folder spellings across this one change
 }
 
 // check fails when a change would put a doc in the place of such a file. old is the docs before the change, and
@@ -33,10 +34,79 @@ func (g fileGuard) check(before, after *index.Index, old []render.File, allow st
 	return g.refuseTakenDoc(old, after)
 }
 
+// docPathError checks existing folders only. A missing folder may be
+// created with the requested spelling, and a file can be renamed by respell.
+func docPathError(dir, name string) error {
+	if err := store.Contained(dir, name); err != nil {
+		return err
+	}
+	parts := strings.Split(name, "/")
+	for _, part := range parts[:len(parts)-1] {
+		next := filepath.Join(dir, part)
+		info, err := os.Lstat(next)
+		if os.IsNotExist(err) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if actual := folderAlias(dir, part, info); actual != "" {
+			return fmt.Errorf("path %s must use the folder spelling %s instead of %s", name, actual, part)
+		}
+		dir = next
+	}
+	return nil
+}
+
+// Only a confirmed alias is a mismatch. A searchable directory need
+// not be readable, and distinct folders can differ only in case.
+func folderAlias(dir, part string, info os.FileInfo) string {
+	entries, _ := os.ReadDir(dir)
+	for _, entry := range entries {
+		if entry.Name() == part {
+			return ""
+		}
+		if !strings.EqualFold(entry.Name(), part) {
+			continue
+		}
+		if other, err := entry.Info(); err == nil && os.SameFile(info, other) {
+			return entry.Name()
+		}
+	}
+	return ""
+}
+
+// checkPath also compares folders that a batch will create. Until the
+// first write the folder may not exist, so use the store itself to tell
+// whether the project filesystem resolves both spellings to the same file.
+func (g fileGuard) checkPath(name string) error {
+	if err := docPathError(g.dir, name); err != nil {
+		return err
+	}
+	for folder := path.Dir(name); folder != "."; folder = path.Dir(folder) {
+		key := strings.ToLower(folder)
+		if prior := g.planned[key]; prior != "" && prior != folder && foldsStoreName(g.dir) {
+			return fmt.Errorf("path %s must use the folder spelling %s instead of %s", name, prior, folder)
+		}
+		g.planned[key] = folder
+	}
+	return nil
+}
+
+func foldsStoreName(dir string) bool {
+	lower, err := os.Stat(filepath.Join(dir, store.FileName))
+	if err != nil {
+		return false
+	}
+	upper, err := os.Stat(filepath.Join(dir, strings.ToUpper(store.FileName)))
+	return err == nil && os.SameFile(lower, upper)
+}
+
 // refuseUnsafePaths fails when a doc would be written at a path that leaves the folder of the store, or that is
 // reserved, so that the change is refused before it is saved and not when its docs are written. It looks at the state
 // after the change alone: a store that holds such a path is mended by the change that takes it away.
 func (g fileGuard) refuseUnsafePaths(before, after *index.Index) error {
+	g.planned = make(map[string]string)
 	rows, err := g.docRows(after)
 	if err != nil {
 		return err
@@ -49,7 +119,7 @@ func (g fileGuard) refuseUnsafePaths(before, after *index.Index) error {
 		if r.Path == "" {
 			continue
 		}
-		if err := store.Contained(g.dir, r.Path); err != nil {
+		if err := g.checkPath(r.Path); err != nil {
 			return fail("refused: %s: %s", r.ID, intoOwnFile(err, was[r.ID]))
 		}
 	}
@@ -72,7 +142,7 @@ func (g fileGuard) refuseUnsafeFolder(x *index.Index, folder string) error {
 		if !render.Written(x, d) {
 			continue
 		}
-		if err := store.Contained(g.dir, name); err != nil {
+		if err := g.checkPath(name); err != nil {
 			return fail("refused: %s: %v", name, err)
 		}
 	}
@@ -206,4 +276,24 @@ func (g fileGuard) docRows(x *index.Index) ([]index.Row, error) {
 		}
 	}
 	return x.List(index.Filter{Kinds: kinds})
+}
+
+func (e *Engine) checkMutation(dir string, before, after *index.Index, files []render.File, imported string) error {
+	if err := e.refuseNewSince(after, before); err != nil {
+		return err
+	}
+	guard := fileGuard{p: e.p, dir: dir}
+	if err := guard.check(before, after, files, imported); err != nil || imported == "" {
+		return err
+	}
+	// Import can replace its source only during this write. If a newer writer
+	// prevents that, a later render would keep it as hand-written forever.
+	_, on, err := e.docsOnDisk(dir, after)
+	if err != nil {
+		return err
+	}
+	if by := newestWriter(on); newerThan(by, e.version) {
+		return fail("refused: cannot import %s because pmo %s wrote the docs; upgrade pmo and import again", imported, by)
+	}
+	return nil
 }

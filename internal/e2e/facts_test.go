@@ -9,15 +9,8 @@ import (
 // Prepare alone, a release shipping Review and Publish, Prepare delivering Export, and an open discussion blocking it.
 func waitsProject(t *testing.T) *project {
 	t.Helper()
-	p := newProject(t)
+	p := shipsOnlyProject(t)
 	p.pmoInOK(`
-add checkpoint Prepare --id prepare --status agreed
-add checkpoint Review --id review --status agreed
-add checkpoint Publish --id publish --status agreed
-link publish waits-for prepare
-add release v1 --id v1
-link v1 ships review
-link v1 ships publish
 link v1 waits-for publish
 link v1 waits-for review
 add feature Export --id export --status agreed

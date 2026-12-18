@@ -28,7 +28,7 @@ func (c *call) importDoc() error {
 		return err
 	}
 	for _, n := range done.Notes {
-		fmt.Fprintf(c.env.Stderr, "pmo: note: %s: %s\n", done.Path, n)
+		_, _ = fmt.Fprintf(c.env.Stderr, "pmo: note: %s: %s\n", done.Path, n)
 	}
 	text := fmt.Sprintf("%s  %d sections  %s\n", c.ref(done.ID), done.Sections, done.Path)
 	err = c.printWrite(text, importedJSON{ID: done.ID, Path: done.Path, Sections: done.Sections})

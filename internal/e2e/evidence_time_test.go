@@ -75,8 +75,8 @@ func TestStandingDutiesInPastAssessments(t *testing.T) {
 	}
 	uncommGit.pmoOK("add", "taskset", "Added uncommitted", "--id", "ts-uncomm", "--on", "checkpoint")
 	assertCheckGaps(t, uncommGit, "cp-uncomm", map[string]string{"ts-uncomm": "history-unavailable"})
-	if r := uncommGit.pmo("check", "cp-uncomm"); r.code != 4 || !strings.Contains(r.out, "(history unavailable)") {
-		t.Errorf("uncommitted standing check (code=%d) missing history unavailable:\n%s", r.code, r.out)
+	if r := uncommGit.pmo("check", "cp-uncomm"); r.code != 4 || !strings.Contains(r.out, "(uncommitted)") {
+		t.Errorf("uncommitted standing check (code=%d) missing uncommitted note:\n%s", r.code, r.out)
 	}
 }
 
@@ -187,13 +187,12 @@ func verifyUncommittedEvidenceChecks(t *testing.T, p *project) {
 	t.Helper()
 	p.pmoInOK("set ev-fast value=\"80 ms\" result=met proof=bench-4\nadd checkpoint \"Before commit\" --id cp-uncomm --status verified --proof TestUncomm\nadd checkpoint \"Uncomm edited\" --id cp-uncomm-edit --status verified --proof TestUncommEdit\nlink cp-uncomm must-pass ev-fast result=met\nlink cp-uncomm-edit must-pass ev-fast result=met\nset ev-fast value=\"Slow on Friday\" result=missed proof=bench-5\nlink cp-uncomm-edit must-pass ev-fast result=missed\n", "batch")
 	verifyEvalCLI(t, p, evalExpect{"cp-uncomm", 0, "acceptance evidence unavailable", "now: Slow on Friday (missed)"})
-	verifyEvalCLI(t, p, evalExpect{"cp-uncomm-edit", 4, "acceptance evidence unavailable", "now: Slow on Friday (missed)"})
-	if chk := p.pmo("check", "cp-uncomm-edit").out; strings.Contains(chk, "verified while an eval that must pass has not") {
+	want := evalExpect{"cp-uncomm-edit", 4, "acceptance evidence unavailable", "now: Slow on Friday (missed)"}
+	if chk := verifyEvalCLI(t, p, want); strings.Contains(chk, "verified while an eval that must pass has not") {
 		t.Errorf("uncommitted live link edit emitted contradictory unmet reminder:\n%s", chk)
 	}
 	p.pmoOK("link", "cp-uncomm-edit", "must-pass", "ev-fast", "result=")
-	verifyEvalCLI(t, p, evalExpect{"cp-uncomm-edit", 4, "acceptance evidence unavailable", "now: Slow on Friday (missed)"})
-	if chk := p.pmo("check", "cp-uncomm-edit").out; strings.Contains(chk, "verified while an eval that must pass has not") {
+	if chk := verifyEvalCLI(t, p, want); strings.Contains(chk, "verified while an eval that must pass has not") {
 		t.Errorf("uncommitted cleared live link emitted contradictory unmet reminder:\n%s", chk)
 	}
 }
@@ -201,18 +200,17 @@ func verifyUncommittedEvidenceChecks(t *testing.T, p *project) {
 func verifyLiveLinkEditsAfterEvidence(t *testing.T, p *project) {
 	t.Helper()
 	p.pmoOK("link", "cp-one", "must-pass", "ev-fast", "result=missed")
-	verifyEvalCLI(t, p, evalExpect{"cp-one", 4, "accepted: Fast on Monday (met)", "now: Slow on Friday (missed)"})
-	if chk := p.pmo("check", "cp-one").out; strings.Contains(chk, "verified while an eval that must pass has not") {
+	want := evalExpect{"cp-one", 4, "accepted: Fast on Monday (met)", "now: Slow on Friday (missed)"}
+	if chk := verifyEvalCLI(t, p, want); strings.Contains(chk, "verified while an eval that must pass has not") {
 		t.Errorf("committed pass got contradictory unmet reminder after live link edit:\n%s", chk)
 	}
 	p.pmoOK("link", "cp-one", "must-pass", "ev-fast", "result=")
-	verifyEvalCLI(t, p, evalExpect{"cp-one", 4, "accepted: Fast on Monday (met)", "now: Slow on Friday (missed)"})
-	if chk := p.pmo("check", "cp-one").out; strings.Contains(chk, "verified while an eval that must pass has not") {
+	if chk := verifyEvalCLI(t, p, want); strings.Contains(chk, "verified while an eval that must pass has not") {
 		t.Errorf("committed pass got contradictory unmet reminder after clearing live link:\n%s", chk)
 	}
 }
 
-func verifyEvalCLI(t *testing.T, p *project, want evalExpect) {
+func verifyEvalCLI(t *testing.T, p *project, want evalExpect) string {
 	t.Helper()
 	txtRes := p.pmo("check", want.id)
 	if txtRes.code != want.code || !strings.Contains(txtRes.out, want.accepted) || !strings.Contains(txtRes.out, want.now) {
@@ -229,6 +227,7 @@ func verifyEvalCLI(t *testing.T, p *project, want evalExpect) {
 	if len(r.Evidence) != 1 || (!r.Evidence[0].Changed && r.Evidence[0].Available) {
 		t.Fatalf("check %s JSON missing disclosed evidence: %+v", want.id, r.Evidence)
 	}
+	return txtRes.out
 }
 
 func TestHoldResumeShallowAndNonGitEvidence(t *testing.T) {
@@ -239,7 +238,7 @@ func TestHoldResumeShallowAndNonGitEvidence(t *testing.T) {
 		p := setupHoldResumeRepo(t)
 		assertCheckGaps(t, p, "cp-hold", map[string]string{"ts-during-hold": "after-acceptance"})
 		verifyEvalCLI(t, p, evalExpect{"cp-hold", 4, "accepted: 50 ms (met) [proof p-base]", "now: 95 ms (met) [proof p-resumed]"})
-		verifyShallowClonesAndSubfolder(t, p)
+		verifyShallowClones(t, p)
 
 		// Editing proof before hold -> hold -> plain resume still traces to original acceptance before hold.
 		p.pmoOK("set", "cp-hold", "proof=TestHold-edited")
@@ -252,30 +251,29 @@ func TestHoldResumeShallowAndNonGitEvidence(t *testing.T) {
 		assertCheckGaps(t, p, "cp-hold", map[string]string{"ts-during-hold": "after-acceptance", "ts-hold-two": "after-acceptance"})
 		verifyEvalCLI(t, p, evalExpect{"cp-hold", 4, "accepted: 50 ms (met) [proof p-base]", "now: 95 ms (met) [proof p-resumed]"})
 	})
+	t.Run("shallow-subfolder", verifyShallowSubfolder)
 	t.Run("non-git-and-late-link", verifyNonGitAndLateLinkCases)
 }
 
-func verifyShallowClonesAndSubfolder(t *testing.T, p *project) {
+func verifyShallowClones(t *testing.T, p *project) {
 	t.Helper()
-	t.Run("depths", func(t *testing.T) {
-		for _, depth := range []string{"1", "4"} {
-			t.Run("depth-"+depth, func(t *testing.T) {
-				t.Parallel()
-				sh := &project{t: t, dir: t.TempDir()}
-				p.withT(t).git("clone", "-q", "--depth="+depth, "file://"+p.dir, sh.dir)
-				assertCheckGaps(t, sh, "cp-hold", map[string]string{"ts-during-hold": "history-unavailable"})
-				verifyEvalCLI(t, sh, evalExpect{"cp-hold", 4, "acceptance evidence unavailable", "now: 95 ms (met) [target < 100 ms] [proof p-resumed]"})
-			})
-		}
-	})
+	for _, depth := range []string{"1", "4"} {
+		t.Run("depth-"+depth, func(t *testing.T) {
+			sh := &project{t: t, dir: t.TempDir()}
+			p.withT(t).git("clone", "-q", "--depth="+depth, "file://"+p.dir, sh.dir)
+			assertCheckGaps(t, sh, "cp-hold", map[string]string{"ts-during-hold": "history-unavailable"})
+			verifyEvalCLI(t, sh, evalExpect{"cp-hold", 4, "acceptance evidence unavailable", "now: 95 ms (met) [target < 100 ms] [proof p-resumed]"})
+			if depth == "1" {
+				sh.git("fetch", "-q", "--unshallow")
+				assertCheckGaps(t, sh, "cp-hold", map[string]string{"ts-during-hold": "after-acceptance"})
+				verifyEvalCLI(t, sh, evalExpect{"cp-hold", 4, "accepted: 50 ms (met) [proof p-base]", "now: 95 ms (met) [proof p-resumed]"})
+			}
+		})
+	}
+}
 
-	deepened := &project{t: t, dir: t.TempDir()}
-	p.git("clone", "-q", "--depth=1", "file://"+p.dir, deepened.dir)
-	assertCheckGaps(t, deepened, "cp-hold", map[string]string{"ts-during-hold": "history-unavailable"})
-	deepened.git("fetch", "-q", "--unshallow")
-	assertCheckGaps(t, deepened, "cp-hold", map[string]string{"ts-during-hold": "after-acceptance"})
-	verifyEvalCLI(t, deepened, evalExpect{"cp-hold", 4, "accepted: 50 ms (met) [proof p-base]", "now: 95 ms (met) [proof p-resumed]"})
-
+func verifyShallowSubfolder(t *testing.T) {
+	t.Parallel()
 	p2 := newPackedProject(t)
 	p2.pmoOK("add", "checkpoint", "Newer", "--id", "cp-new", "--status", "building")
 	p2.commitAt(day(1))

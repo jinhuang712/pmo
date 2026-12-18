@@ -111,8 +111,11 @@ func TestHelpListsCommandsInGroups(t *testing.T) {
 		t.Errorf("headings %v, want %v", headings, wantHeadings)
 	}
 	lines := strings.Split(strings.TrimSpace(out), "\n")
-	if !strings.HasPrefix(lines[0], "usage: pmo ") || lines[len(lines)-1] != "`pmo help terms` lists the words of a project, and `pmo help terms <term>` says what one means" {
+	if !strings.HasPrefix(lines[0], "usage: pmo ") || !strings.HasPrefix(lines[len(lines)-1], "for people: use plain language and titles only") {
 		t.Errorf("the first or the last line changed:\n%s", out)
+	}
+	if !strings.Contains(out, "`pmo help terms` lists the words of a project, and `pmo help terms <term>` says what one means\n") {
+		t.Errorf("help lost the terms guide:\n%s", out)
 	}
 	if !strings.Contains(out, "git runs merge-file, merge-doc and merge-attrs; `pmo init` sets them up\n") {
 		t.Errorf("help does not say who runs the merge drivers:\n%s", out)
@@ -133,7 +136,7 @@ func TestHelpListsCommandsInGroups(t *testing.T) {
 func TestHelpSaysTheRiskOfACommand(t *testing.T) {
 	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
-	p := newProject(t)
+	p := newHelpProject(t)
 	all := helpJSON(t, p, "help", "--json")
 	for _, c := range all.Commands {
 		want := wantRisk[c.Name]
@@ -184,7 +187,7 @@ func TestEveryCommandHasAGroupAndARisk(t *testing.T) {
 func TestHelpJSONListsEveryCommandWithItsFlags(t *testing.T) {
 	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
-	p := newProject(t)
+	p := newHelpProject(t)
 	all := helpJSON(t, p, "help", "--json")
 	_, names := listed(t, p.pmoOK("help"))
 	var want []string

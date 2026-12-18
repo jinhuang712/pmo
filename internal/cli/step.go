@@ -133,7 +133,7 @@ func (c *call) sayApplied(a engine.Applied) {
 		for i, k := range t.Near {
 			near[i] = fmt.Sprintf("%s (%d)", k.Tag, k.Items)
 		}
-		fmt.Fprintf(c.env.Stderr, "pmo: note: the tag %q is new to the project; close to it: %s\n", t.Tag, strings.Join(near, ", "))
+		_, _ = fmt.Fprintf(c.env.Stderr, "pmo: note: the tag %q is new to the project; close to it: %s\n", t.Tag, strings.Join(near, ", "))
 	}
 	c.sayPlanDocsRemoved(a.RemovedPlanDocs)
 	c.sayDocsLeft(a.DocsLeft)
@@ -147,10 +147,10 @@ func (c *call) sayApplied(a engine.Applied) {
 func (c *call) sayWaitsKept(waits []engine.KeptWait) {
 	for _, w := range waits {
 		if w.Why == engine.WaitShipped {
-			fmt.Fprintf(c.env.Stderr, "pmo: note: %s still waits for %s, which it ships, and no link makes that wait: pmo unlink %s ships %s changes it\n", w.From, w.To, w.From, w.To)
+			_, _ = fmt.Fprintf(c.env.Stderr, "pmo: note: %s still waits for %s, which it ships, and no link makes that wait: pmo unlink %s ships %s changes it\n", w.From, w.To, w.From, w.To)
 			continue
 		}
-		fmt.Fprintf(c.env.Stderr, "pmo: note: %s still waits for %s by its place on the road, and no link makes that wait: moving either of the two changes it\n", w.From, w.To)
+		_, _ = fmt.Fprintf(c.env.Stderr, "pmo: note: %s still waits for %s by its place on the road, and no link makes that wait: moving either of the two changes it\n", w.From, w.To)
 	}
 }
 
@@ -161,7 +161,7 @@ func (c *call) sayPlanDocsRemoved(files []string) {
 		return // nothing was removed
 	}
 	for _, f := range files {
-		fmt.Fprintf(c.env.Stderr, "pmo: removed %s, a doc of the plan, which pmo no longer writes\n", f)
+		_, _ = fmt.Fprintf(c.env.Stderr, "pmo: removed %s, a doc of the plan, which pmo no longer writes\n", f)
 	}
 }
 

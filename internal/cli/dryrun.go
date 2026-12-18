@@ -31,8 +31,8 @@ func (c *call) sayDryRun() {
 		files = c.preview.Files()
 	}
 	if len(files) == 0 {
-		fmt.Fprintln(c.env.Stderr, "pmo: dry run: nothing written; no file would change")
+		_, _ = fmt.Fprintln(c.env.Stderr, "pmo: dry run: nothing written; no file would change")
 		return
 	}
-	fmt.Fprintf(c.env.Stderr, "pmo: dry run: nothing written; would write %s\n", strings.Join(files, ", "))
+	_, _ = fmt.Fprintf(c.env.Stderr, "pmo: dry run: nothing written; would write %s\n", strings.Join(files, ", "))
 }

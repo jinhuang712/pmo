@@ -369,6 +369,7 @@ func (r *road) rules(rows []index.Row, f files, was past, ev *evidenceCache) []r
 		{"waits-for forms a cycle", r.waitCycle},
 		{"an eval has a result and no proof", func(row index.Row) bool { return row.Result != "" && row.Proof == "" }},
 		{"a feature is agreed and no checkpoint delivers it", r.offRoad(rows, groups)},
+		{"a feature group is open but all its features are closed", r.openGroupWithClosedFeatures(rows, groups)},
 		{remindAwayOnly, func(row index.Row) bool { return r.onlyAway(row, groups) }},
 		{remindInherited, func(row index.Row) bool {
 			return !r.p.IsClosed(row.Status) && r.schedulable(row, groups) && len(r.unusualPlacement(row)) > 0
@@ -409,6 +410,27 @@ func (r *road) offRoad(rows []index.Row, group map[string]bool) func(index.Row) 
 	hasRoad := slices.ContainsFunc(rows, func(row index.Row) bool { return row.Kind == r.p.CheckpointKind() })
 	return func(row index.Row) bool {
 		return hasRoad && !group[row.ID] && r.openFeature(row) && r.reached(row, stageAgreed) && !r.delivered(row)
+	}
+}
+
+// openGroupWithClosedFeatures finds groups with no open feature anywhere below them,
+// including beneath a closed subgroup.
+func (r *road) openGroupWithClosedFeatures(rows []index.Row, groups map[string]bool) func(index.Row) bool {
+	classes := r.p.ClassKinds()
+	openFeature := func(row index.Row) bool {
+		return slices.Contains(classes, row.Kind) && !r.p.IsClosed(row.Status)
+	}
+	hasOpenFeature := make(map[string]bool)
+	for _, row := range rows {
+		if !openFeature(row) {
+			continue
+		}
+		for id := row.EParent; groups[id] && !hasOpenFeature[id]; id = r.byID[id].EParent {
+			hasOpenFeature[id] = true
+		}
+	}
+	return func(row index.Row) bool {
+		return groups[row.ID] && openFeature(row) && !hasOpenFeature[row.ID]
 	}
 }
 

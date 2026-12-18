@@ -7,7 +7,7 @@ import (
 	"github.com/jinhuang712/pmo/internal/engine"
 )
 
-// conflicts lists what is left to settle in a store that git holds as unmerged. Listing is no failure, so it
+// conflicts lists the original conflicts in a store that git holds as unmerged. Listing is no failure, so it
 // exits 0 whether or not there is a conflict.
 func (c *call) conflicts() error {
 	c.flags()
@@ -39,12 +39,13 @@ func (c *call) printConflicts(found engine.Conflicts) {
 		return
 	}
 	c.printf("%s is unmerged in git, with %s in %s\n", found.Store, count(len(found.Conflicts), "conflict"), count(itemsOf(found.Conflicts), "item"))
+	c.printf("These are the original conflicts. Edits in the working tree do not change this list until you stage the file.\n")
 	c.printSides(found)
 	for _, cf := range found.Conflicts {
 		c.printf("\n%s  %s\n", c.ref(cf.ID), cf.Title)
 		c.printConflict(cf)
 	}
-	c.printf("\nSettle each with the ordinary commands, such as `pmo set`, then mark the store as merged with `git add %s` and let git go on.\n", found.Store)
+	c.printf("\nCheck your edits, settle any remaining differences with `pmo set`, then mark the store as merged with `git add %s` and let git go on.\n", found.Store)
 }
 
 // printSides says which side is which. In a rebase git's ours is the branch that is rebased onto.

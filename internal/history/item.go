@@ -2,6 +2,7 @@ package history
 
 import (
 	"errors"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -144,6 +145,26 @@ func StoreAt(git Git, path, ref string) (*store.Model, error) {
 		return nil, err
 	}
 	return store.Parse(data)
+}
+
+// StoreAtHead reads the default diff baseline, which is empty while the current branch is unborn.
+func StoreAtHead(git Git, path string) (*store.Model, error) {
+	m, err := StoreAt(git, path, "HEAD")
+	var unknown *UnknownRef
+	if errors.As(err, &unknown) && unbornHead(git) {
+		return store.New(), nil
+	}
+	return m, err
+}
+
+func unbornHead(git Git) bool {
+	ref, err := git("symbolic-ref", "--quiet", "HEAD").Output()
+	if err != nil || !strings.HasPrefix(string(ref), "refs/heads/") {
+		return false
+	}
+	err = git("show-ref", "--verify", "--quiet", "--", strings.TrimSpace(string(ref))).Run()
+	var status *exec.ExitError
+	return errors.As(err, &status) && status.ExitCode() == 1
 }
 
 // StoresAt reads the stores at the commits named, skipping commits with no readable store.

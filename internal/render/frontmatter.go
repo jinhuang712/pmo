@@ -1,8 +1,12 @@
 package render
 
 import (
+	"bufio"
 	"bytes"
+	"io"
 	"strings"
+
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
 // frontMatter splits a text whose first non-empty line is "---" and that has another such line: the block
@@ -27,12 +31,32 @@ func frontMatter(text string) (block, rest string, ok bool) {
 // IsGenerated reports whether the start of a file is the comment of a generated doc: at the very top, or right
 // after a block of front matter.
 func IsGenerated(head []byte) bool {
-	text := string(bytes.TrimLeft(head, " \t\r\n"))
-	if strings.HasPrefix(text, BannerStart) {
-		return true
+	return IsGeneratedReader(bytes.NewReader(head))
+}
+
+// IsGeneratedReader stops at the first content line. Front matter can span
+// many lines or contain a single line longer than Scanner's default buffer.
+func IsGeneratedReader(r io.Reader) bool {
+	lines := bufio.NewScanner(io.LimitReader(r, store.MaxFileBytes))
+	lines.Buffer(nil, store.MaxFileBytes)
+	nextContent := func() string {
+		for lines.Scan() {
+			if line := strings.TrimLeft(lines.Text(), " \t"); line != "" {
+				return line
+			}
+		}
+		return ""
 	}
-	_, rest, ok := frontMatter(text)
-	return ok && strings.HasPrefix(strings.TrimLeft(rest, " \t\r\n"), BannerStart)
+	first := nextContent()
+	if strings.TrimRight(first, " \t") != "---" {
+		return strings.HasPrefix(first, BannerStart)
+	}
+	for lines.Scan() {
+		if strings.TrimRight(lines.Text(), " \t") == "---" {
+			return strings.HasPrefix(nextContent(), BannerStart)
+		}
+	}
+	return false
 }
 
 // withBanner puts the comment of a generated doc before the text of a doc, or after its front matter when it has one.

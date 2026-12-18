@@ -2,7 +2,10 @@
 package main
 
 import (
+	"errors"
+	"flag"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -16,17 +19,45 @@ const (
 )
 
 func main() {
-	if len(os.Args) != 2 {
-		fmt.Fprintln(os.Stderr, "usage: pmo-synth <dir>")
-		os.Exit(2)
+	os.Exit(run(os.Args[1:], os.Stderr))
+}
+
+func run(args []string, stderr io.Writer) int {
+	flags := flag.NewFlagSet("pmo-synth", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	flags.Usage = func() {
+		_, _ = fmt.Fprintln(stderr, "usage: pmo-synth <dir>\nCreate a large synthetic project.pmo in <dir> without overwriting an existing file.")
 	}
-	dir := filepath.Clean(os.Args[1])
+	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return 0
+		}
+		return 2
+	}
+	if flags.NArg() != 1 || flags.Arg(0) == "" {
+		flags.Usage()
+		return 2
+	}
+	if err := generate(filepath.Clean(flags.Arg(0))); err != nil {
+		_, _ = fmt.Fprintln(stderr, err)
+		return 1
+	}
+	return 0
+}
+
+func generate(dir string) error {
 	if err := os.MkdirAll(dir, dirMode); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		return err
 	}
-	if err := os.WriteFile(filepath.Join(dir, "project.pmo"), synth.Store(synth.Large), fileMode); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return err
 	}
+	defer func() { _ = root.Close() }()
+	file, err := root.OpenFile("project.pmo", os.O_CREATE|os.O_WRONLY|os.O_EXCL, fileMode)
+	if err != nil {
+		return err
+	}
+	_, err = file.Write(synth.Store(synth.Large))
+	return errors.Join(err, file.Close())
 }

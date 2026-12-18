@@ -13,7 +13,7 @@ import (
 // Why a doc is written or not.
 const (
 	WhyItem   = "item"   // someone wrote it as a doc: an item of a kind that is written as the file at its path
-	WhyMethod = "method" // the method always writes it, for readers outside the work
+	WhyMethod = "method" // the method enables it, for readers outside the work
 	WhyAsked  = "asked"  // a doc of the plan that the settings of the project ask for
 	WhyPlan   = "plan"   // a doc of the plan, which is not written
 	WhyStray  = "stray"  // no doc of the plan: a name that a setting held and that --no-write took out of it
@@ -41,22 +41,17 @@ func (e *Engine) Docs() ([]DocInfo, error) {
 }
 
 func (e *Engine) docsOf(x *index.Index) ([]DocInfo, error) {
-	var out []DocInfo
-	for _, d := range e.p.Docs {
-		out = append(out, presetDocInfo(x, d))
-	}
-	var kinds []string
-	for _, k := range e.p.Kinds {
-		if k.IsDocFile() {
-			kinds = append(kinds, k.Name)
-		}
-	}
-	rows, err := x.List(index.Filter{Kinds: kinds})
+	rows, err := x.List(index.Filter{})
 	if err != nil {
 		return nil, err
 	}
+	written := render.PresetDocsWritten(x, e.p, rows)
+	var out []DocInfo
+	for _, d := range e.p.Docs {
+		out = append(out, presetDocInfo(x, d, written[d.File]))
+	}
 	for _, r := range rows {
-		if r.Path != "" {
+		if k, ok := e.p.Kind(r.Kind); ok && k.IsDocFile() && r.Path != "" {
 			out = append(out, DocInfo{File: r.Path, Written: true, Why: WhyItem, Item: r.ID})
 		}
 	}
@@ -66,13 +61,13 @@ func (e *Engine) docsOf(x *index.Index) ([]DocInfo, error) {
 	return out, nil
 }
 
-func presetDocInfo(x *index.Index, d preset.Doc) DocInfo {
+func presetDocInfo(x *index.Index, d preset.Doc, written bool) DocInfo {
 	file := x.DocPath(d.File, "")
 	switch {
 	case !d.Plan:
-		return DocInfo{File: file, Written: true, Why: WhyMethod}
+		return DocInfo{File: file, Written: written, Why: WhyMethod}
 	case render.Written(x, d):
-		return DocInfo{File: file, Written: true, Why: WhyAsked}
+		return DocInfo{File: file, Written: written, Why: WhyAsked}
 	}
 	return DocInfo{File: file, Why: WhyPlan}
 }
@@ -110,9 +105,8 @@ func (e *Engine) mutateDocsDir(clean string) ([]DocInfo, error) {
 	return e.docsOf(after)
 }
 
-// WriteDoc asks for a doc of the plan to be written as a file. The doc is written in the same step, next to the
-// store and in each module. Only a store of version 2 has settings. Asking for what is asked already changes nothing
-// and is no failure.
+// WriteDoc asks for a doc of the plan to be written in each scope that has items for it. Only a store of version 2
+// has settings. Asking for what is asked already changes nothing and is no failure.
 func (e *Engine) WriteDoc(file string) (DocInfo, error) {
 	list, err := e.WriteDocs([]string{file})
 	if err != nil {
@@ -149,9 +143,14 @@ func (e *Engine) WriteDocs(files []string) ([]DocInfo, error) {
 		return nil, err
 	}
 	defer after.Close()
+	rows, err := after.List(index.Filter{})
+	if err != nil {
+		return nil, err
+	}
+	written := render.PresetDocsWritten(after, e.p, rows)
 	out := make([]DocInfo, len(docs))
 	for i, d := range docs {
-		out[i] = presetDocInfo(after, d)
+		out[i] = presetDocInfo(after, d, written[d.File])
 	}
 	return out, nil
 }
@@ -249,7 +248,7 @@ func unwriteInfos(after *index.Index, targets []unwriteTarget) []DocInfo {
 	out := make([]DocInfo, len(targets))
 	for i, t := range targets {
 		if t.plan {
-			out[i] = presetDocInfo(after, t.doc)
+			out[i] = presetDocInfo(after, t.doc, false)
 		} else {
 			out[i] = DocInfo{File: t.file, Why: WhyStray}
 		}

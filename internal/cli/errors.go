@@ -132,15 +132,15 @@ func sayFailed(out *stdoutTail, err error) {
 		cause = fmt.Sprintf("line %d: %s", d.Line, cause)
 	}
 	if out.last != '\n' {
-		fmt.Fprintln(out)
+		_, _ = fmt.Fprintln(out)
 	}
-	fmt.Fprintf(out, "%s%s\n", failedPrefix, cause)
+	_, _ = fmt.Fprintf(out, "%s%s\n", failedPrefix, cause)
 }
 
 // printTextFailure says a failure on stderr as the lines "pmo: <message>", and returns the exit code.
 func printTextFailure(w io.Writer, err error) int {
 	code, msg := exitOf(err)
-	fmt.Fprintf(w, "pmo: %s\n", msg)
+	_, _ = fmt.Fprintf(w, "pmo: %s\n", msg)
 	return code
 }
 
@@ -153,7 +153,7 @@ func printJSONFailure(w io.Writer, err error) int {
 	if err := enc.Encode(struct {
 		Error jsonError `json:"error"`
 	}{d}); err != nil {
-		fmt.Fprintf(w, "pmo: %s\n", d.Message)
+		_, _ = fmt.Fprintf(w, "pmo: %s\n", d.Message)
 	}
 	return d.Exit
 }

@@ -50,7 +50,7 @@ type docsOpts struct {
 func (c *call) docs() error {
 	var opts docsOpts
 	c.flags()
-	c.fs.Var(&opts.write, "write", "write this doc of the plan as a file, next to the store and in each module (repeatable)")
+	c.fs.Var(&opts.write, "write", "enable this plan doc at the root and in modules with matching items (repeatable)")
 	c.fs.Var(&opts.noWrite, "no-write", "no longer write this doc of the plan, and remove its files (repeatable)")
 	c.fs.StringVar(&opts.dir, "dir", "", "write root generated preset docs under this subfolder relative to the store")
 	c.fs.BoolVar(&opts.noDir, "no-dir", false, "write root generated preset docs directly next to the store")
@@ -77,6 +77,7 @@ func (c *call) docs() error {
 	if err != nil {
 		return err
 	}
+	c.readOnly = true
 	return c.printDocInfos(list, list)
 }
 
@@ -108,7 +109,7 @@ func (c *call) unmanagedDocs() error {
 		return err
 	}
 	if left > 0 {
-		fmt.Fprintf(c.env.Stderr, "pmo: note: left out %s that a pattern of docs --leave matches; pmo docs lists the patterns\n", plural(left, "file", "files"))
+		_, _ = fmt.Fprintf(c.env.Stderr, "pmo: note: left out %s that a pattern of docs --leave matches; pmo docs lists the patterns\n", plural(left, "file", "files"))
 	}
 	if len(files) > 0 {
 		c.emitHint("bring a file into pmo as a doc with its sections: pmo import <file>")
@@ -192,20 +193,28 @@ func (c *call) printDocInfos(list []engine.DocInfo, js any) error {
 		width = max(width, len(d.File))
 	}
 	for _, d := range list {
-		state := "not written"
-		if d.Written {
-			state = "written"
-		}
-		if s, ok := patternStates[d.Why]; ok {
-			state = s
-		}
-		line := d.File + spaces(width-len(d.File)) + "  " + state + spaces(len("not written")-len(state)) + "  " + whyWords[d.Why]
+		state, why := docStatus(d)
+		line := d.File + spaces(width-len(d.File)) + "  " + state + spaces(len("not written")-len(state)) + "  " + why
 		if id := c.ref(d.Item); id != "" {
 			line += "  [" + id + "]"
 		}
 		text.WriteString(line + "\n")
 	}
 	return c.printWrite(text.String(), nil)
+}
+
+func docStatus(d engine.DocInfo) (state, why string) {
+	why = whyWords[d.Why]
+	if s, ok := patternStates[d.Why]; ok {
+		return s, why
+	}
+	if d.Written {
+		return "written", why
+	}
+	if d.Why == engine.WhyMethod || d.Why == engine.WhyAsked {
+		why = "no items to write"
+	}
+	return "not written", why
 }
 
 func spaces(n int) string {

@@ -42,7 +42,7 @@ func helpWords(t *testing.T, p *project) (commands, words []string) {
 func TestEveryLevelAnswersHelp(t *testing.T) {
 	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
-	p := newProject(t)
+	p := newHelpProject(t)
 	commands, words := helpWords(t, p)
 	for _, name := range commands {
 		t.Run("cmd-"+name, func(t *testing.T) {

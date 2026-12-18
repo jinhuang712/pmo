@@ -180,6 +180,22 @@ func TestHistoryWithoutCommitsAndOutsideGit(t *testing.T) {
 	}
 }
 
+func TestDiffWithAnUnbornHead(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	if out := p.pmoOK("diff"); out != "" {
+		t.Errorf("an empty first store prints nothing: %q", out)
+	}
+	p.add("feature", "One")
+	wantExactly(t, p.pmoOK("diff"), "+ one  feature  One")
+	for _, ref := range []string{"HEAD", "no-such-ref"} {
+		r := p.pmo("diff", ref)
+		if r.code != 1 || !strings.Contains(r.err, "git knows no commit "+ref) {
+			t.Errorf("explicit %s: %+v", ref, r)
+		}
+	}
+}
+
 func TestDiffBetweenCommitsAndTheWorkingTree(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)

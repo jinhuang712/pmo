@@ -73,15 +73,27 @@ func planAdd(c *call) (*step, error) {
 		return nil, err
 	}
 	sp.Kind, sp.Tags, sp.Scopes, sp.On = pos[0], tags, scopes, on
-	if err := c.takeWords(&sp, pos[1:]); err != nil {
+	if err := c.readAddInput(&sp, pos[1:], bodyFlag); err != nil {
 		return nil, err
 	}
-	if bodyFlag != "" || c.inlineBody != nil {
-		if sp.Body, err = c.readItemBody(bodyFlag); err != nil {
-			return nil, err
-		}
-	}
 	return stepOf(sp, itemLine), nil
+}
+
+func (c *call) readAddInput(sp *engine.Add, words []string, bodyFlag string) error {
+	if err := c.takeWords(sp, words); err != nil {
+		return err
+	}
+	fields := []engine.Field{{Name: "status", Value: sp.Status}, {Name: "priority", Value: sp.Priority}}
+	if err := c.readFieldWords(fields); err != nil {
+		return err
+	}
+	sp.Status, sp.Priority = fields[0].Value, fields[1].Value
+	if bodyFlag != "" || c.inlineBody != nil {
+		var err error
+		sp.Body, err = c.readItemBody(bodyFlag)
+		return err
+	}
+	return nil
 }
 
 // A single-letter equation such as a=b is title text. A trailing word

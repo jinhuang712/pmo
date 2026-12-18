@@ -170,6 +170,7 @@ func (e *Engine) Batch(changes []Change) (Applied, error) {
 	if err != nil {
 		return s.applied, err
 	}
+	s.applied.collectUILinks(changes, after)
 	after.Close()
 	return s.applied, nil
 }
@@ -360,10 +361,7 @@ func (s *session) applyMutation(storePath string, m *store.Model, mu mutation) (
 		return nil, nil, err
 	}
 	if mu.guard == guarded {
-		err = e.refuseNewSince(after, before)
-		if err == nil {
-			err = fileGuard{p: e.p, dir: filepath.Dir(storePath)}.check(before, after, files, mu.allowFile)
-		}
+		err = e.checkMutation(filepath.Dir(storePath), before, after, files, mu.allowFile)
 	}
 	if files == nil {
 		files = []render.File{} // a change, whose store made no doc before

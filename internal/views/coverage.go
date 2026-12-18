@@ -7,10 +7,7 @@ import (
 	"github.com/jinhuang712/pmo/internal/preset"
 )
 
-// The kind and the class that owe evidence, and the link by which an eval checks an item and the one by which an item only watches one.
 const (
-	kindFeature = "feature"
-	classMust   = "must-have"
 	linkChecks  = "checks"
 	linkWatches = "watches"
 )
@@ -56,16 +53,6 @@ func (e *evidence) of(row index.Row) []string {
 
 // EvidenceProof is the source of evidence that a proof which covers its item gives.
 const EvidenceProof = "proof"
-
-// owesEvidence reports whether an item of this kind and class should carry evidence while it is not put away. Only a must-have
-// feature does. A design rule binds every later change and is never proven once, so it never owes evidence: a count of rules
-// without evidence would never move.
-func owesEvidence(p *preset.Preset, row index.Row) bool {
-	if p.IsAway(row.Status) {
-		return false
-	}
-	return row.Kind == kindFeature && row.Class == classMust
-}
 
 // proofCovers reports whether a proof names a test symbol or a file and every one of them exists. A proof that names none covers nothing.
 func proofCovers(proof string, ps *proofScanner) bool {

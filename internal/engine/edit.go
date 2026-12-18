@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/render"
@@ -74,7 +75,7 @@ func findCopied(it *store.Item, m *store.Model, old string, titleOf render.Title
 		return render.Copied{}, fail("the old text is in the body of %s %d times, as a doc writes it; give more of it, so that it stands in one place", it.ID, len(found))
 	case len(found) == 1:
 		return found[0], nil
-	case miss.Matched == 0:
+	case utf8.RuneCountInString(old[:miss.Matched]) < 2:
 		return render.Copied{}, missed(fail("the old text is not in the body of %s", it.ID), it, m, old, titleOf)
 	}
 	return render.Copied{}, missed(fail("the old text is not in the body of %s: it follows the body up to %q, and then the body has %q where the old text has %q",

@@ -134,7 +134,7 @@ func TestCheckRemindsOfConflictsAndStaysAReminder(t *testing.T) {
 	if err != nil || len(checked.Problems) != 0 || len(checked.Reminders) != 1 {
 		t.Fatalf("after: %+v %v", checked, err)
 	}
-	if got := checked.Reminders[0].String(); !strings.Contains(got, "1 conflict is left") || !strings.Contains(got, "`pmo conflicts`") || !strings.HasSuffix(got, ": alpha") {
+	if got := checked.Reminders[0].String(); !strings.Contains(got, "1 original conflict") || !strings.Contains(got, "`pmo conflicts`") || !strings.HasSuffix(got, ": alpha") {
 		t.Errorf("reminder %q", got)
 	}
 }

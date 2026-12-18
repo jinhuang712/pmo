@@ -3,6 +3,7 @@ package main
 import (
 	"testing"
 
+	"github.com/jinhuang712/pmo/internal/engine"
 	"github.com/jinhuang712/pmo/internal/views"
 )
 
@@ -67,5 +68,19 @@ func TestExactReleaseRequired(t *testing.T) {
 	report.Delivery.Items[0].Kind = "milestone"
 	if _, err := assess("v1.2.30", "hash", report, "check"); err == nil {
 		t.Fatal("wrong kind")
+	}
+}
+
+func TestDefectReviewCannotBeUnlinkedFrom020(t *testing.T) {
+	e := engine.New(engine.Options{Dir: t.TempDir()})
+	var a assessment
+	if err := a.checkDefects(e, views.DeliveryItem{ID: "v0-1-17"}); err != nil || !a.clear() {
+		t.Fatalf("unrelated release requested a defect review: %v %+v", err, a)
+	}
+	if _, err := e.Init(); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.checkDefects(e, views.DeliveryItem{ID: "v0-2-0"}); err != nil || a.clear() {
+		t.Fatalf("missing review did not leave a direct gap: %v %+v", err, a)
 	}
 }

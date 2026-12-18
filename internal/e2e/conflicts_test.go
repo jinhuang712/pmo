@@ -149,7 +149,7 @@ func TestConflictsInTwoItems(t *testing.T) {
 	wantAll(t, got, "with 2 conflicts in 2 items", m.a+"  Alpha ours", m.b+"  Beta", "  summary\n",
 		"started from (none)", "\"Alpha theirs\"", "\"theirs\"")
 	check := m.pmo("check")
-	if check.code != 0 || !strings.Contains(check.err, "2 conflicts are left") || !strings.Contains(check.err, m.a+", "+m.b) {
+	if check.code != 0 || !strings.Contains(check.err, "2 original conflicts") || !strings.Contains(check.err, m.a+", "+m.b) {
 		t.Errorf("check: exit %d %q", check.code, check.err)
 	}
 }
@@ -260,11 +260,12 @@ func TestCheckRemindsOfConflictsAndStaysAReminder(t *testing.T) {
 	m.stopped(func() { m.pmoOK("set", m.a, "title=Theirs") }, func() { m.pmoOK("set", m.a, "title=Ours") })
 	m.rebaseStops()
 	r := m.pmo("check")
-	want := "pmo: reminder: git holds the store as unmerged and 1 conflict is left, which `pmo conflicts` lists (1): " + m.a + "\n"
+	want := "pmo: reminder: git holds the store as unmerged with 1 original conflict, which `pmo conflicts` lists (1): " + m.a + "\n"
 	if r.code != 0 || r.out != "" || noHints(r.err) != want {
 		t.Errorf("exit %d\nstdout %q\nstderr %q\nwant   %q", r.code, r.out, r.err, want)
 	}
 	m.pmoOK("set", m.a, "title=Settled")
+	wantAll(t, m.conflicts(), "the original conflicts", "working tree", "Ours", "Theirs")
 	m.git("add", "-A")
 	if r := m.pmo("check"); r.code != 0 || r.err != "" {
 		t.Errorf("once git is told: exit %d %q", r.code, r.err)
@@ -294,7 +295,7 @@ func TestConflictsOfAStoreInAFolder(t *testing.T) {
 	wantAll(t, m.conflicts(), "app/project.pmo is unmerged in git, with 1 conflict in 1 item",
 		"started from \"Alpha\"", "ours         \"Ours\"", "theirs       \"Theirs\"",
 		"git add app/project.pmo")
-	if r := m.pmo("check"); r.code != 0 || !strings.Contains(r.err, "1 conflict is left") {
+	if r := m.pmo("check"); r.code != 0 || !strings.Contains(r.err, "1 original conflict") {
 		t.Errorf("check: exit %d %q", r.code, r.err)
 	}
 	// from the repository root, the store of the folder is not the one that is asked about

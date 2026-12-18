@@ -60,7 +60,7 @@ func readChangeGuides() map[string]guide {
 			see: []string{"pmo diff --help", "pmo show <id>"},
 		},
 		"diff": {
-			args:   "<from> and <to> are commits, or anything that git takes as one; <from> is HEAD when it is not given, and <to> is the working tree",
+			args:   "<from> and <to> are commits, or anything that git takes as one; omitting <from> uses HEAD (an empty store on an unborn branch), and omitting <to> uses the working tree",
 			prints: "one line for each change of the plan: + <id>  <kind>  <title> for an item added, - for one removed, and ~ <id>  <change> for each change, including merged assignments and results on individual links. No difference prints nothing. A store outside git fails",
 			examples: []example{
 				{line: "pmo diff", does: "what changed in the plan since the last commit"},

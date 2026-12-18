@@ -65,7 +65,7 @@ func storeCheckGuides() map[string]guide {
 			see: []string{"pmo help ready", "pmo set --help", "pmo conflicts"},
 		},
 		"conflicts": {
-			prints: "what is left to settle in a store that git holds as unmerged: which side is which, then each conflict with its item and the values of both sides; one line when there is none; it exits 0 also when it lists conflicts",
+			prints: "the original conflicts from git until the store is staged, regardless of working-tree edits: which side is which, then each conflict with its item and the values of both sides; one line when there is none; it exits 0 also when it lists conflicts",
 			examples: []example{
 				{line: "pmo conflicts", does: "list what both sides changed, after a merge or a rebase stopped on the store"},
 				{line: "pmo conflicts --json", does: "the same as JSON, for a script"},

@@ -11,8 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	// The tests run the built program, which go cannot see. Importing its code makes a change to it run them again.
-	_ "github.com/jinhuang712/pmo/internal/cli"
+	"github.com/jinhuang712/pmo/internal/cli"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
@@ -141,8 +140,9 @@ func exitCode(err error) int {
 
 // project is a temp directory with a real git repository and one pmo store.
 type project struct {
-	t   *testing.T
-	dir string
+	t        *testing.T
+	dir      string
+	helpOnly bool
 }
 
 // packedRun runs the command fixtures on new packed projects instead of legacy text stores.
@@ -184,9 +184,35 @@ func skipIfPacked(t *testing.T, reason string) {
 }
 
 // withT returns a shallow copy of p bound to subtest t for parallel subtests.
-func (p *project) withT(t *testing.T) *project { return &project{t: t, dir: p.dir} }
+func (p *project) withT(t *testing.T) *project {
+	q := *p
+	q.t = t
+	return &q
+}
 
-func (p *project) pmo(args ...string) result { return run(p.dir, "", pmoBin, args...) }
+// Exhaustive help tables need the CLI parser and formatter, without a
+// process per spelling. A selected test binary always runs as supplied.
+func newHelpProject(t *testing.T) *project {
+	p := newProject(t)
+	p.helpOnly = true
+	return p
+}
+
+func runHelp(dir, stdin string, args ...string) result {
+	if strings.TrimSpace(os.Getenv("PMO_TEST_BIN")) != "" {
+		return run(dir, stdin, pmoBin, args...)
+	}
+	var out, errb bytes.Buffer
+	code := cli.Run(args, cli.Env{Dir: dir, Stdin: strings.NewReader(stdin), Stdout: &out, Stderr: &errb})
+	return result{out: out.String(), err: errb.String(), code: code}
+}
+
+func (p *project) pmo(args ...string) result {
+	if p.helpOnly {
+		return runHelp(p.dir, "", args...)
+	}
+	return run(p.dir, "", pmoBin, args...)
+}
 
 func (p *project) pmoIn(stdin string, args ...string) result {
 	return run(p.dir, stdin, pmoBin, args...)

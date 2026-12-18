@@ -55,8 +55,12 @@ func (c *call) printI18nKeys() error {
 func (c *call) writeDashboard(opts dashboardOpts) error {
 	e := c.engine()
 	if opts.i18nFile != "" {
-		if _, err := e.SetI18n(opts.i18nFile); err != nil {
+		unknown, err := e.SetI18n(opts.i18nFile)
+		if err != nil {
 			return err
+		}
+		if len(unknown) > 0 {
+			_, _ = fmt.Fprintf(c.env.Stderr, "pmo: warning: dashboard translation %q has unknown keys %q\n", opts.i18nFile, unknown)
 		}
 	} else if opts.noI18n {
 		if err := e.ClearI18n(); err != nil {

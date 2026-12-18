@@ -39,8 +39,8 @@ func versions(tag string) error {
 }
 
 // Use exactly the delivery assessment that backs pmo check --delivery.
-func readDelivery(tag string, dir *os.Root) (views.Readiness, error) {
-	reports, err := engine.New(engine.Options{Version: cli.Version}).Delivery([]string{strings.ReplaceAll(tag, ".", "-")})
+func readDelivery(e *engine.Engine, tag string, dir *os.Root) (views.Readiness, error) {
+	reports, err := e.Delivery([]string{strings.ReplaceAll(tag, ".", "-")})
 	if err != nil {
 		return views.Readiness{}, err
 	}
@@ -98,12 +98,16 @@ func run(args []string) error {
 }
 
 func review(mode, tag, commit string, dir *os.Root) error {
-	report, err := readDelivery(tag, dir)
+	e := engine.New(engine.Options{Version: cli.Version})
+	report, err := readDelivery(e, tag, dir)
 	if err != nil {
 		return err
 	}
 	a, err := assess(tag, commit, report, mode)
 	if err != nil {
+		return err
+	}
+	if err := a.checkDefects(e, report.Delivery.Items[0]); err != nil {
 		return err
 	}
 	if err := a.writeReview(dir); err != nil {
@@ -118,6 +122,30 @@ func review(mode, tag, commit string, dir *os.Root) error {
 		return nil
 	}
 	return a.checkApproval([]byte(os.Getenv("PMO_RELEASE_APPROVAL")))
+}
+
+// An earlier review cannot cover bugs filed outside the delivery graph since then.
+func (a *assessment) checkDefects(e *engine.Engine, root views.DeliveryItem) error {
+	review := func(c views.Condition) bool { return c.Type == views.GapTaskset && c.ID == "clear-known-defects" }
+	if !slices.ContainsFunc(root.Conditions, review) {
+		if root.ID != "v0-2-0" {
+			return nil
+		}
+		a.direct = append(a.direct, "missing defect review on this release")
+	}
+	bugs, err := e.List(engine.ListRequest{Kinds: []string{"bug"}})
+	if err != nil {
+		return err
+	}
+	for _, bug := range bugs {
+		switch {
+		case !e.Preset().IsClosed(bug.Status):
+			a.direct = append(a.direct, "open bug "+bug.ID+" "+bug.Title)
+		case bug.Status == e.Preset().DoneStatus && strings.TrimSpace(bug.Proof) == "":
+			a.direct = append(a.direct, "bug without proof "+bug.ID+" "+bug.Title)
+		}
+	}
+	return nil
 }
 
 func (a assessment) checkApproval(raw []byte) error {

@@ -10,7 +10,7 @@ import (
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
-// Conflicts is what is left to settle in a store that git holds as unmerged. The conflicts are worked out again
+// Conflicts describes the original sides of an unmerged store. The conflicts are worked out again
 // from the three versions that git keeps, so nothing is stored for them. A store that git does not hold as
 // unmerged has no conflicts, and neither has one whose conflicts the three versions no longer show.
 type Conflicts struct {
@@ -120,9 +120,9 @@ func (e *Engine) conflictReminders() []Reminder {
 			ids = append(ids, cf.ID)
 		}
 	}
-	text := "git holds the store as unmerged and " + strconv.Itoa(len(c.Conflicts)) + " conflicts are left, which `pmo conflicts` lists"
+	text := "git holds the store as unmerged with " + strconv.Itoa(len(c.Conflicts)) + " original conflicts, which `pmo conflicts` lists"
 	if len(c.Conflicts) == 1 {
-		text = "git holds the store as unmerged and 1 conflict is left, which `pmo conflicts` lists"
+		text = "git holds the store as unmerged with 1 original conflict, which `pmo conflicts` lists"
 	}
 	return []Reminder{{Text: text, IDs: ids}}
 }

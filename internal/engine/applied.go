@@ -1,11 +1,17 @@
 package engine
 
-import "github.com/jinhuang712/pmo/internal/views"
+import (
+	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/views"
+)
 
 // Applied is what a run of changes did. Results holds one value for each change, of a type that its change names.
 // NewTags and RemovedPlanDocs are for a person to be told, and they are filled also when a change fails.
 type Applied struct {
 	Results []any
+	// AddedUILinks maps surviving stories and screens added by a batch, under their original IDs,
+	// to their final outgoing link types.
+	AddedUILinks map[string][]string
 	// NewTags are the tags that no item had before, each with the tags of the project that are close to it.
 	NewTags []NewTag
 	// RemovedPlanDocs are the docs of the plan that an older pmo wrote and that this write removed.
@@ -53,3 +59,38 @@ type Applied struct {
 // KeptWait is a wait that no link makes, which an unlink leaves as it is: From waits for To, Why says why, place or
 // shipped.
 type KeptWait struct{ From, To, Why string }
+
+// collectUILinks lets batch guidance reflect final links without another read of the project.
+func (a *Applied) collectUILinks(changes []Change, after *index.Index) {
+	for i, change := range changes {
+		if _, ok := change.(Add); !ok {
+			continue
+		}
+		row, ok := a.Results[i].(Row)
+		if !ok || (row.Kind != "story" && row.Kind != "screen") {
+			continue
+		}
+		types, exists := finalLinkTypes(after, row)
+		if !exists {
+			continue
+		}
+		if a.AddedUILinks == nil {
+			a.AddedUILinks = make(map[string][]string)
+		}
+		a.AddedUILinks[row.ID] = types
+	}
+}
+
+// An item may have been renamed or removed in the same batch.
+func finalLinkTypes(x *index.Index, row Row) ([]string, bool) {
+	holders, _ := x.Holders(row.ID)
+	if len(holders) != 1 || holders[0].Row.Kind != row.Kind {
+		return nil, false
+	}
+	links, _ := x.LinksOut(holders[0].Row.ID)
+	types := make([]string, len(links))
+	for i, link := range links {
+		types[i] = link.Type
+	}
+	return types, true
+}

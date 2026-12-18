@@ -58,7 +58,7 @@ func Unwritten(x *index.Index, p *preset.Preset) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	folders := moduleFolders(all, p)
+	scopes := docScopes(p, all)
 	dir := x.DocsDir()
 	var out []string
 	for _, d := range p.Docs {
@@ -68,25 +68,28 @@ func Unwritten(x *index.Index, p *preset.Preset) ([]string, error) {
 		if dir != "" {
 			out = append(out, dir+"/"+d.File)
 		}
-		for _, folder := range folders {
-			out = append(out, folder+d.File)
+		out = append(out, d.File)
+		for _, scope := range scopes[1:] {
+			out = append(out, scope.path+"/"+d.File)
 		}
 	}
 	return out, nil
 }
 
-func moduleFolders(all []index.Row, p *preset.Preset) []string {
-	folders := []string{""}
+type docScope struct{ id, path string }
+
+func docScopes(p *preset.Preset, all []index.Row) []docScope {
+	scopes := []docScope{{}}
 	for _, r := range all {
 		if k, ok := p.Kind(r.Kind); ok && k.Role == preset.RoleModule && r.Path != "" {
-			folders = append(folders, r.Path+"/")
+			scopes = append(scopes, docScope{r.ID, r.Path})
 		}
 	}
-	return folders
+	return scopes
 }
 
-// Written reports whether a doc of the preset is written as a file: a doc for readers outside the work always is,
-// and a doc of the plan is when the settings of the project ask for it.
+// Written reports whether generation is enabled for a preset doc. Method docs are always enabled, and plan
+// docs are enabled when the project asks for them. A file is generated only for a scope with content.
 func Written(x *index.Index, d preset.Doc) bool {
 	return !d.Plan || slices.Contains(x.Writes(), d.File)
 }
@@ -118,40 +121,48 @@ func (g *gen) itemDocs(all []index.Row) []File {
 	return files
 }
 
-// scopedDocs builds the docs of the preset for the items under no module and for each module.
-func (g *gen) scopedDocs(all []index.Row) ([]File, error) {
-	scopes := []string{""}
-	for _, r := range all {
-		if _, ok := g.modulePath[r.ID]; ok && r.Path != "" {
-			scopes = append(scopes, r.ID)
-		}
+// PresetDocsWritten reports which enabled preset docs have content at the root or in a module.
+func PresetDocsWritten(x *index.Index, p *preset.Preset, all []index.Row) map[string]bool {
+	written := make(map[string]bool)
+	for _, d := range scopedPresetDocs(x, p, all) {
+		written[d.doc.File] = true
 	}
-	var files []File
-	for _, scope := range scopes {
-		more, err := g.scopeDocs(scope, all)
-		if err != nil {
-			return nil, err
-		}
-		files = append(files, more...)
-	}
-	return files, nil
+	return written
 }
 
-// scopeDocs builds the docs of the preset for one module, or for no module.
-func (g *gen) scopeDocs(scope string, all []index.Row) ([]File, error) {
-	var files []File
-	for _, d := range g.p.Docs {
-		parts := g.partsOf(d, scope, all)
-		if !Written(g.x, d) || len(parts) == 0 {
-			continue
+type scopedPresetDoc struct {
+	doc   preset.Doc
+	scope string
+	name  string
+	parts []part
+}
+
+// scopedPresetDocs finds the preset documents that will produce files.
+func scopedPresetDocs(x *index.Index, p *preset.Preset, all []index.Row) []scopedPresetDoc {
+	var docs []scopedPresetDoc
+	for _, scope := range docScopes(p, all) {
+		for _, d := range p.Docs {
+			if !Written(x, d) {
+				continue
+			}
+			if parts := partsOf(d, scope.id, all); len(parts) > 0 {
+				docs = append(docs, scopedPresetDoc{d, scope.id, x.DocPath(d.File, scope.path), parts})
+			}
 		}
-		name := g.x.DocPath(d.File, g.modulePath[scope])
-		g.current = name
-		text, err := g.kindDoc(d, scope, parts)
+	}
+	return docs
+}
+
+// scopedDocs builds preset files from the items under no module and in each module.
+func (g *gen) scopedDocs(all []index.Row) ([]File, error) {
+	var files []File
+	for _, d := range scopedPresetDocs(g.x, g.p, all) {
+		g.current = d.name
+		text, err := g.kindDoc(d.doc, d.scope, d.parts)
 		if err != nil {
 			return nil, err
 		}
-		files = append(files, File{Name: name, Data: []byte(text)})
+		files = append(files, File{Name: d.name, Data: []byte(text)})
 	}
 	return files, nil
 }
@@ -163,7 +174,7 @@ type part struct {
 }
 
 // partsOf lists the parts of a doc that have items in a scope.
-func (g *gen) partsOf(d preset.Doc, scope string, all []index.Row) []part {
+func partsOf(d preset.Doc, scope string, all []index.Row) []part {
 	var out []part
 	for _, pp := range d.Parts {
 		var rows []index.Row

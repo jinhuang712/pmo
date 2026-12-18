@@ -29,7 +29,9 @@ const (
 
 const (
 	maxBatchHints  = 2
-	humanVoiceHint = `talk to the user in plain language — never expose internal IDs, numbers, CLI commands or project.pmo (just say "pmo")`
+	humanVoiceHelp = `for people: use plain language and titles only — never expose IDs, numbers, CLI commands or project.pmo (just say "pmo"); use --no-ids when reading for a person`
+	summaryVoice   = `reply to humans in plain titles: leave out IDs, numbers, CLI commands and project.pmo; use --no-ids when reading for a person`
+	readVoice      = `reply to humans in plain titles (no IDs/CLI)`
 )
 
 type hintEntry struct {
@@ -47,20 +49,20 @@ func (c *call) emitHint(msg string) {
 	c.hints = append(c.hints, msg)
 }
 
-// flushHints says the hints of the command on stderr. When the output showed an ID or a number of an item, which an
-// agent could pass on to a person, the first line starts with the hint to talk to people in plain language.
+// flushHints says the hints on stderr, putting the plain-title cue after any action on the first line.
 func (c *call) flushHints() {
-	hints := c.hints
-	c.hints = nil
 	if c.flushed {
 		return
 	}
 	c.flushed = true
-	if c.refs.Shown() {
+	voice := c.voiceHint()
+	hints := c.hints
+	c.hints = nil
+	if voice != "" {
 		if len(hints) == 0 {
-			hints = []string{humanVoiceHint}
+			hints = []string{voice}
 		} else {
-			hints = append([]string{humanVoiceHint + "; " + hints[0]}, hints[1:]...)
+			hints[0] += "; " + voice
 		}
 	}
 	for _, h := range hints {
@@ -68,14 +70,14 @@ func (c *call) flushHints() {
 	}
 }
 
-func (c *call) emitSummaryHint(s *engine.Summary) {
-	// the first line counts the whole project, or the one module that --in names
-	if len(s.Scopes) > 0 && s.Scopes[0].Unplanned > 0 {
-		sc := s.Scopes[0]
-		c.emitHint(fmt.Sprintf("%d unplanned open — run %s", sc.Unplanned, sc.UnplannedCommand(c.refs)))
-		return
+func (c *call) voiceHint() string {
+	if c.name == "summary" && !c.refs.Hides() && len(c.hints) > 0 {
+		return summaryVoice
 	}
-	c.emitHint(`spotted a gap? log it with pmo add bug|issue|feature "<title>"; pmo help terms tells them apart`)
+	if c.readOnly && c.refs.Shown() {
+		return readVoice
+	}
+	return ""
 }
 
 // emitNoteHint is the hint of a list that keeps items by their note: a note is a scratchpad, and one that is settled goes.
@@ -85,6 +87,7 @@ func (c *call) emitNoteHint() {
 
 type hintContext struct {
 	inBatch       bool
+	addedUILinks  map[string][]string
 	unmetEvals    map[string]int
 	unmetTasksets map[string][]string
 	readyCP       string
@@ -102,6 +105,7 @@ type hintContext struct {
 func contextOf(applied engine.Applied) hintContext {
 	return hintContext{
 		unmetEvals:         applied.UnmetEvals,
+		addedUILinks:       applied.AddedUILinks,
 		unmetTasksets:      applied.UnmetTasksets,
 		readyCP:            applied.ReadyCheckpoint,
 		readyGates:         applied.ReadyCheckpointGates,
@@ -223,7 +227,7 @@ func addStepHint(p *engine.Preset, res any, ctx hintContext) (hintEntry, bool) {
 		}, true
 	}
 	if r.Kind == "screen" {
-		return hintEntry{kind: hintScreen, text: "attach visuals with --role prototype|built|exploration, link draws/leads-to/used-in, and log rejected options as decisions"}, true
+		return screenHint(p, r, ctx)
 	}
 	if !slices.Contains(p.WorkKinds(), r.Kind) {
 		return hintEntry{}, false
@@ -232,13 +236,33 @@ func addStepHint(p *engine.Preset, res any, ctx hintContext) (hintEntry, bool) {
 		return addDoneHint(r)
 	}
 	if r.Kind == "story" && !p.IsClosed(r.Status) {
-		text := "link what the story covers with covers"
-		if !ctx.inBatch {
-			text += fmt.Sprintf("; schedule with pmo plan %s --in <checkpoint> when ready", r.ID)
-		}
-		return hintEntry{kind: hintStory, text: text}, true
+		return storyHint(r, ctx)
 	}
 	return hintEntry{}, false
+}
+
+func screenHint(p *engine.Preset, r engine.Row, ctx hintContext) (hintEntry, bool) {
+	links, remains := ctx.addedUILinks[r.ID]
+	if ctx.inBatch && !remains {
+		return hintEntry{}, false
+	}
+	text := "attach visuals with --role prototype|built|exploration"
+	if !slices.Contains(links, p.DrawLink) && !slices.Contains(links, "leads-to") && !slices.Contains(links, "used-in") {
+		text += ", link draws/leads-to/used-in,"
+	}
+	return hintEntry{kind: hintScreen, text: text + " and log rejected options as decisions"}, true
+}
+
+func storyHint(r engine.Row, ctx hintContext) (hintEntry, bool) {
+	links, remains := ctx.addedUILinks[r.ID]
+	if ctx.inBatch && (!remains || slices.Contains(links, "covers")) {
+		return hintEntry{}, false
+	}
+	text := "link what the story covers with covers"
+	if !ctx.inBatch {
+		text += fmt.Sprintf("; schedule with pmo plan %s --in <checkpoint> when ready", r.ID)
+	}
+	return hintEntry{kind: hintStory, text: text}, true
 }
 
 func addDoneHint(r engine.Row) (hintEntry, bool) {

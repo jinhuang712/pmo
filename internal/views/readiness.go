@@ -23,7 +23,8 @@ type Gap struct {
 	Title string `json:"title"`
 	// Why says, of a wait that no link records, why the item waits: "place" when the place of the two on their road
 	// makes it.
-	Why string `json:"why,omitempty"`
+	Why         string `json:"why,omitempty"`
+	Uncommitted bool   `json:"-"`
 }
 
 // Readiness is what stands between one item and its done status. An item with no gap is ready.
@@ -66,6 +67,7 @@ func (g *GateFinder) readiness(id string, ev *evidenceCache) Readiness {
 		gap := Gap{Gap: c.Type, ID: c.ID, Title: c.Title, Why: c.Why}
 		if c.Type == GapTaskset && c.Source == standingSource {
 			gap.Why = string(ev.standingDuty(g.r.byID[id], g.r.byID[c.ID]))
+			gap.Uncommitted = gap.Why == string(DutyHistoryUnavailable) && ev.uncommittedAcceptance(id)
 		}
 		if c.Type == GapProof {
 			gap.Title = "no proof yet"

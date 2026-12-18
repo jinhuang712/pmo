@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"encoding/json"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -44,7 +45,7 @@ func TestANewValueDropsTheOldResult(t *testing.T) {
 	t.Parallel()
 	p := goalsProject(t)
 	p.pmoOK("set", "speed", "value=41 ms")
-	if shown := p.pmoOK("show", "speed"); !strings.Contains(shown, "result:   📊 none") || strings.Contains(shown, "proof:") {
+	if shown := p.pmoOK("show", "speed"); !strings.Contains(shown, "result:   📊 recorded") || strings.Contains(shown, "proof:") {
 		t.Errorf("the old result or its proof outlived its value:\n%s", shown)
 	}
 	p.pmoOK("set", "speed", "value=40 ms", "result=met", "proof=bench on 2026-12-08")
@@ -52,8 +53,27 @@ func TestANewValueDropsTheOldResult(t *testing.T) {
 		t.Errorf("a result given with its value was lost:\n%s", shown)
 	}
 	p.pmoOK("set", "speed", "target=30 ms")
-	if shown := p.pmoOK("show", "speed"); !strings.Contains(shown, "result:   📊 none") || !strings.Contains(shown, "proof:") {
+	if shown := p.pmoOK("show", "speed"); !strings.Contains(shown, "result:   📊 recorded") || !strings.Contains(shown, "proof:") {
 		t.Errorf("a new target must drop the result and keep the run:\n%s", shown)
+	}
+}
+
+func TestShowDisplaysARecordedMeasure(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.add("eval", "Fix rate", "--class", "measure")
+	wantAll(t, p.pmoOK("show", "fix-rate"), "result:   ⬜ not measured")
+	p.pmoOK("set", "fix-rate", "value=92%", "proof=run-123")
+	wantAll(t, p.pmoOK("show", "fix-rate"), "value:    92%", "proof:    run-123", "result:   📊 recorded")
+	var item map[string]any
+	if err := json.Unmarshal([]byte(p.pmoOK("show", "--json", "fix-rate")), &item); err != nil {
+		t.Fatal(err)
+	}
+	if item["value"] != "92%" || item["proof"] != "run-123" {
+		t.Fatalf("missing measurement or proof: %v", item)
+	}
+	if _, ok := item["result"]; ok {
+		t.Fatalf("a recorded measure has no verdict: %v", item)
 	}
 }
 

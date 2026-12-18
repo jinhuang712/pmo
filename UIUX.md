@@ -159,9 +159,9 @@ On desktop, a milestone summary wraps beneath its title. Its prerequisite count 
 **Relates** (4):
 
 - ✅ Polish the desktop roadmap and details where they obscure the plan
-- ⬜ Review the combined dashboard once for grouping, legibility and keyboard return
+- ⬜ Check desktop legibility and keyboard return
 - ✅ Show one failed check wherever the roadmap requires it
-- 💭 The checkpoint phase looks like a conflicting progress bar
+- 💭 Distinguish the current phase from the fraction of work verified
 
 **Covered by** (1):
 
@@ -192,7 +192,7 @@ Open work comes first in every group. The bar on top is cut by stage in the orde
 
 **Relates** (1):
 
-- ⬜ Review the combined dashboard once for grouping, legibility and keyboard return
+- ⬜ Check desktop legibility and keyboard return
 
 ---
 
@@ -246,8 +246,8 @@ The work detail keeps the local note with the work. Its references name direct d
 
 - ✅ A release can show full progress and delivery with failed acceptance and unfinished work
 - ✅ Read a release assessment without opening a stack of links
-- ⬜ Finish the desktop dashboard in one pass before the 0.2.0 candidate
-- ⬜ Review the combined dashboard once for grouping, legibility and keyboard return
+- ⬜ Complete one desktop review before the owner assesses the plan
+- ⬜ Check desktop legibility and keyboard return
 
 **Covered by** (1):
 
@@ -385,7 +385,7 @@ Three options were drawn on 2026-12-08 with the goals of a real project: a list 
 
 **Relates** (1):
 
-- ⬜ Review the combined dashboard once for grouping, legibility and keyboard return
+- ⬜ Check desktop legibility and keyboard return
 
 ---
 

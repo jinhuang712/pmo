@@ -35,8 +35,13 @@ func (e *TooLargeError) Error() string {
 func ReadCapped(path string) ([]byte, error) { return readCapped(path, MaxFileBytes) }
 
 func readCapped(path string, limit int64) ([]byte, error) {
-	// Opening a named pipe normally waits for a writer. Check the opened file without that wait.
-	f, err := os.OpenFile(filepath.Clean(path), os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	clean := filepath.Clean(path)
+	// Even a nonblocking open can wake a waiting writer. Refuse a pipe without opening it when possible.
+	if st, err := os.Stat(clean); err == nil && st.Mode()&os.ModeNamedPipe != 0 {
+		return nil, namedPipeError(path)
+	}
+	// The path may change before open, so also check the opened file without waiting for a writer.
+	f, err := os.OpenFile(clean, os.O_RDONLY|syscall.O_NONBLOCK, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -46,7 +51,7 @@ func readCapped(path string, limit int64) ([]byte, error) {
 		return nil, err
 	}
 	if st.Mode()&os.ModeNamedPipe != 0 {
-		return nil, fmt.Errorf("%s: expected a store file, found a named pipe", path)
+		return nil, namedPipeError(path)
 	}
 	over := &TooLargeError{Path: path, Max: limit}
 	if st.Mode().IsRegular() && st.Size() > limit {
@@ -60,4 +65,8 @@ func readCapped(path string, limit int64) ([]byte, error) {
 		return nil, over
 	}
 	return data, nil
+}
+
+func namedPipeError(path string) error {
+	return fmt.Errorf("%s: expected a store file, found a named pipe", path)
 }

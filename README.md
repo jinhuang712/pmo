@@ -11,9 +11,16 @@
 
 **The AI-native way of managing complex projects and builds.**
 
-The plan is one file in your repository, `project.pmo`, and git merges it item by item. Agents read and change it with short commands. People read it on a dashboard that works offline. Readers outside the work get Markdown docs that pmo writes from it.
+Your entire project plan lives in one file inside git, `project.pmo`, merged item by item across branches. Coding agents query and update it with concise, bounded commands; humans review it on a self-contained offline dashboard; external readers get clean Markdown docs generated directly from the store.
 
-[中文](README_CN.md) · [Why pmo](#readme-why-pmo) · [How it works](#readme-what-it-does) · [Quick start](#readme-how-to-use) · [Architecture](#readme-architecture) · [Docs](#readme-docs) · [Philosophy](PHILOSOPHY.md)
+| | |
+|---|---|
+| **One packed file in git** | New projects initialize in packed format 2 with a custom git merge driver — no duplicate status tables or scattered Markdown drift. |
+| **Safe edits & parallel merges** | Preview writes with `--dry-run`, refuse unsafe paths without touching prior files, preserve links across doc moves, and resolve real field conflicts with `pmo conflicts`. |
+| **Evidence that survives change** | Track acceptance provenance alongside live measurements (`pmo check --delivery`), flag stale proof when prerequisites reopen, and gate releases cleanly. |
+| **Built for humans and agents** | Agents read bounded context via `pmo show <id>` and composable general queries; people review roadmaps, decisions, designs, stories and screens offline in `pmo.html`. |
+
+[中文](README_CN.md) · [Why pmo](#readme-why-pmo) · [How it works](#readme-what-it-does) · [Quick start](#readme-how-to-use) · [Install & 0.2.0](#readme-install) · [Architecture](#readme-architecture) · [Docs](#readme-docs) · [Philosophy](PHILOSOPHY.md)
 
 ![The dashboard of pmo's own project: a drawing of the open checkpoints and milestones on top, with what can start now on a green ground, and under it the current checkpoint with the checks that must pass and the work it delivers](assets/dashboard.png)
 
@@ -24,9 +31,9 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 <a id="readme-why-pmo"></a>
 ## Why pmo
 
-A merge changed a test document from Unix to Windows line endings. pmo could no longer read the version at the end of the file and risked overwriting a newer document. One test caught the problem. A second test confirmed that pmo still ignored version numbers quoted in the body.
+A merge changed a test document from Unix to Windows line endings. pmo could no longer read the version marker at the end of the file and risked overwriting a newer document. One test caught the failure; a second confirmed that pmo still ignored version numbers quoted in body prose.
 
-The next agent needed to know **what changed, which result still held and what to check again**. We fixed the version check and recorded the decision and the test results with the work in pmo.
+The next agent needed to know **what changed, which earlier results still held, and what had to be checked again**. We fixed the version check and recorded the decision and test results right next to the work in pmo — so the next session picked up the exact state without reconstructing an old chat transcript.
 
 > [One monorepo we studied](PROPOSAL.md#proposal-one-fact-lives-in-several) had **526 Markdown files (7.3 MB)**. In three months its feature index changed **371 times** and its roadmap **320 times**. A single commit could touch both files. We did not measure how many edits only copied a status or how much time pmo could save.
 
@@ -34,22 +41,37 @@ The next agent needed to know **what changed, which result still held and what t
 
 | | Markdown in git | Hosted issue tracker | pmo |
 |---|---|---|---|
-| **Where the plan lives** | Documents in the repository | Issues and boards in a service | One file in the repository, merged item by item |
-| **How an agent works** | Reads and edits the relevant files | Reads and updates issues through an integration with the right permissions | Queries items and rules, then records changes alongside code |
-| **After a merge** | Review the relevant notes and links | Follow linked changes and check the issue status | Trace prerequisites and see missing proof or unmet checks |
-| **When it fits** | A short project with a few notes | Teams that coordinate across repositories | A long-running project whose plan needs to travel with each branch |
+| **Where the plan lives** | Scattered documents in the repository | Issues and boards in an external service | One file in the repository, merged item by item |
+| **How an agent works** | Greps and edits multiple files by hand | Calls remote APIs requiring tokens and permissions | Runs local bounded queries and commits plan changes with code |
+| **After a merge** | Re-read notes and manually reconcile links | Cross-check commits against remote issue states | Trace prerequisites, surface missing proof and see invalidated checks |
+| **When it fits** | Small projects with a handful of notes | Cross-repository teams centered on hosted trackers | Long-running AI-assisted builds whose plan must travel with every branch |
 
 <a id="readme-what-it-does"></a>
 ## How it works
 
 ![How a person and agents work around one store](assets/workflow.svg)
 
-- Any coding agent that runs shell commands can use pmo: **Claude Code**, **Antigravity**, **Cursor**, **Codex**, **Gemini CLI** and others.
-- You talk in plain words, and the agent keeps `project.pmo`. You read the plan on the dashboard: the roadmap, the boards, the goals, the user stories and the screens. On top of the roadmap a drawing shows what is still open, what waits for what and what can start now. Everything comes together at a milestone, and nothing after it starts before it is reached. Open a checkpoint, a milestone or a release to see what it still waits for. The sequence view keeps the plan in order and shows which later steps can already start. Open a release to see its contents, other prerequisites, required checks and publication status separately.
-- The project’s Decisions and Designs lists include every module. Choose `With premises` to read the assumptions behind current decisions. Open a feature or task to see which decisions and scoped rules apply, even after the work closes.
-- An agent's notes are for the next agent, and decisions are made in talk with you. An agent that takes up an item reads it first with `pmo show <id>`: the checkpoint it serves, the decisions and rules that bind it, with a replaced one marked as replaced, what it waits on, and its checks.
-- The summary separates the planned order from work that can start now and claims that still need proof. An unfinished subtask stays visible after its parent passes. The subtask alone does not reopen the parent.
-- The summary counts recorded statuses and flags verified items with gaps under today’s rules. `pmo check <id>` checks one item directly. `pmo check <id> --delivery` also traces the work and prerequisites behind it. For example, when a prerequisite reopens, a published release keeps its receipt and the report shows which checkpoint depends on that work. Add `--full` to compare the recorded evidence with the requirements.
+### For people — an offline dashboard with zero noise
+
+- **Talk in plain words.** You make product and engineering decisions in normal conversation; your coding agent maintains `project.pmo` behind the scenes.
+- **See the whole roadmap at once.** The offline dashboard (`pmo.html`) shows goals, roadmaps, boards, user stories, screens, decisions, designs and docs. A graph at the top highlights open checkpoints, milestones where dependencies converge, and what can start right now.
+- **Inspect decisions and releases clearly.** Project-wide **Decisions** and **Designs** span every module, with a `With premises` filter to see assumptions still needing evidence. Opening a feature or task shows every decision and scoped rule that binds it, even after completion. Opening a release separates its shipments, external prerequisites, required checks and publication status.
+
+### For coding agents — bounded, context-first CLI
+
+- **Works with any shell-capable agent:** **Claude Code**, **Antigravity**, **Cursor**, **Codex**, **Gemini CLI** and others.
+- **Start every task with one bounded read.** `pmo show <id>` returns the item's owning checkpoint, binding decisions and scoped rules (with superseded guidance explicitly marked), active waits, and required checks — keeping agent notes separate from owner decisions.
+- **Compose general queries instead of special-case commands.** Filter by any field or derived fact (`open_waits`, `owner`, `phase`, `evidence`, `away`), follow any link relation (`--follow`), sort, group and project (`--select`) identically in text and `--json`.
+
+### Safe edits and parallel branches
+
+- **Transactional writes and previews.** Preview mutations with `--dry-run`; refused writes, invalid selectors, self-links and unsafe non-regular file paths leave prior files untouched. Moving a document or section rewrites surviving body links automatically and reports broken targets explicitly.
+- **Field-level git merges.** Parallel branches merge item by item and field by field via `pmo merge-file`. When two branches edit the same field, `pmo conflicts` shows every conflicting side clearly so an agent can resolve and continue.
+
+### Evidence that survives change
+
+- **Planned order vs. ready work vs. verification.** `pmo summary` separates planned order from what can start now and claims still awaiting proof. Unfinished subtasks remain visible after their parent closes without silently reopening the parent.
+- **Acceptance provenance and delivery checks.** `pmo check <id>` verifies direct gates; `pmo check <id> --delivery` traces every shipment and prerequisite, distinguishing historical acceptance from live measurements, surfacing later standing duties, and flagging verified items with gaps under today's rules (`--full` compares all recorded evidence).
 
 ![Item lifecycle and proof gate](assets/lifecycle.svg)
 
@@ -114,29 +136,35 @@ Some output is cut short here. `pmo init` also says what it set up in git, `pmo 
 <a id="readme-install"></a>
 ## Install
 
-- **macOS and Linux**: the line at the top puts `pmo` in `~/.local/bin`.
+- **macOS and Linux (no Go required)**: the one-line installer at the top verifies SHA-256 checksums and installs `pmo` into `~/.local/bin`.
 - **With Go**: `go install github.com/jinhuang712/pmo/cmd/pmo@latest`
-- **Skills for your agent**: the plugin for Claude Code or Antigravity, or `pmo skills install` for Cursor, Codex and Gemini CLI.
-- **More**: [INSTALL.md](INSTALL.md) has every way to install, the skills for each agent, building from source, updating and removing.
-- **What changed in each version**: [the releases](https://github.com/jinhuang712/pmo/releases).
+- **Skills for your agent**: install the plugin for Claude Code or Antigravity, or run `pmo skills install` for Cursor, Codex and Gemini CLI.
+- **Full guide**: [INSTALL.md](INSTALL.md) covers every install method, multi-branch merge setup, building from source, updating and uninstalling.
+- **Release history**: [GitHub Releases](https://github.com/jinhuang712/pmo/releases).
+
+### Upgrading to 0.2.0
+
+- **Existing stores stay compatible.** `pmo 0.2.0` opens existing v1 and v2 text or packed stores without forced migration; new repositories created with `pmo init` start in packed format 2 by default. Run `pmo upgrade` when you want to convert an older store.
+- **Script JSON key migration (`pmo untag --everywhere --json`).** Capitalized `items[].ID` and `items[].Tags` are removed in 0.2.0 in favor of lowercase `items[].id` and `items[].tags` to match every other tag command. See [CLI.md](CLI.md#cli-pmo-tag) and [INSTALL.md](INSTALL.md#install-update) for the dual-version `jq` snippet.
+- **After updating**, run `pmo render` in a commit of its own if generated document headers change, and refresh agent skills with `pmo skills install` (or update the Claude Code / Antigravity plugin).
 
 <a id="readme-architecture"></a>
 ## Architecture
 
 ![An agent and git call the engine. The engine keeps project.pmo, and gives answers, docs and the dashboard.](assets/architecture.svg)
 
-- **The skill** gets an agent started: it points to `pmo summary` and `pmo help`. It is optional, and it holds no rule that must last, since an agent forgets a skill when its context is compacted.
-- **The commands** are what an agent sees all the time. `stdout` holds only the result, and one last line that says why when a command fails; `--json` holds only the result. At most one short hint goes to `stderr`, so a reminder reaches the agent again after each compaction.
-- **The engine** checks and merges the store, reads the times of changes from git, and writes `pmo.html` and the Markdown docs. All of it comes from one file, `project.pmo`, which may be packed.
+- **The skill** is a lightweight cold-start pointer to `pmo summary` and `pmo help`. It stays optional and holds no fragile rules, because agents lose skill text across context compactions.
+- **The CLI** is the durable interface an agent sees on every turn. `stdout` contains only the result (plus one final reason line on failure); `--json` emits strictly structured data. At most one short contextual hint goes to `stderr`, keeping reminders alive after every compaction.
+- **The engine** validates, queries and merges the store, reads change history from git, and writes `pmo.html` and generated Markdown docs — all from one `project.pmo` file (packed by default).
 
 ![Under the hood: a packed store in pure Go that keeps changes as deltas, queries that read the head of the file first, a three-way git merge and a page that works offline](assets/engine-highlights.svg)
 
-> **Measured:**
-> - Packed, the store takes `29.6%` of its size as text (`804 KB → 238 KB`).
-> - Reading the head of a packed store takes `0.13 ms`.
-> - A query takes `6–10 ms` on 697 items, and `13.9 ms` on 5,591 items.
-> - A release archive is under `3 MiB`, and the program uses `1` outside library.
-> - The licence is MIT. [specs/ENGINE.md](specs/ENGINE.md) has the measures and the spec, and [specs/FORMAT.md](specs/FORMAT.md) the format.
+> **Measured (packed format 2, pure Go):**
+> - **Compact on disk:** `29.6%` of text size on the 697-item benchmark store (`804 KB → 238 KB`).
+> - **Fast metadata reads:** `0.13 ms` to read a packed store header without unpacking bodies.
+> - **Low-latency queries at scale:** `7.0 ms` median for single-item `pmo show` on pmo's own 957-item store (`7.05 ms` on the 928-item sample); `9.3 ms` `pmo list` and `108.8 ms` `pmo set` on a 5,591-item store.
+> - **Lightweight distribution:** single pure-Go binary, release archives under `3 MiB`, and `1` external library (`github.com/klauspost/compress`).
+> - MIT licence. See [specs/ENGINE.md](specs/ENGINE.md) for benchmark methodology and [specs/FORMAT.md](specs/FORMAT.md) for the file and merge specification.
 
 <a id="readme-docs"></a>
 ## Docs

@@ -11,9 +11,16 @@
 
 **The AI-native way of managing complex projects and builds.** — 面向复杂工程与长期迭代的 AI 原生项目管理。
 
-计划就是仓库里的一个文件 `project.pmo`，git 按条目合并它。Agent 用简短的命令读写它。人在一个离线可用的面板上看它。工作之外的读者拿到的是 pmo 从它写出的 Markdown 文档。
+整个项目的计划就存在仓库里的一个文件 `project.pmo` 中，git 按条目合并它。编程 Agent 用简短、有边界的命令查询与更新；人在完全离线可用的看板页面上全局审阅；外部读者拿到的是直接从存储生成的干净 Markdown 文档。
 
-[English](README.md) · [为什么需要 pmo](#readme-cn-why-pmo) · [工作原理](#readme-cn-how-it-works) · [快速上手](#readme-cn-quick-start) · [架构与技术亮点](#readme-cn-architecture) · [文档地图](#readme-cn-docs) · [理念](PHILOSOPHY.md)
+| | |
+|---|---|
+| **仓库内单一打包文件** | 新项目默认以打包格式 2 初始化，配合专用 git 合并驱动——不再维护分散的 Markdown 列表与重复状态表。 |
+| **安全写入与并行合并** | 用 `--dry-run` 预演变更，拒绝非法或危险路径且不破坏原文件；移动文档自动重写链接，真冲突用 `pmo conflicts` 逐字段解决。 |
+| **变更后仍可追溯的证据** | 用 `pmo check --delivery` 将历史验收与实时观测分开呈现，上游重开或规则更新时立即标出缺口，严谨守护发布门禁。 |
+| **人与 Agent 各得其所** | Agent 通过 `pmo show <id>` 一次读齐上下文、用通用查询组合回答任何计划问题；人在离线 `pmo.html` 里审阅路线图、决策、设计规则、用户故事与界面。 |
+
+[English](README.md) · [为什么需要 pmo](#readme-cn-why-pmo) · [工作原理](#readme-cn-how-it-works) · [快速上手](#readme-cn-quick-start) · [安装与 0.2.0 升级](#readme-cn-install) · [架构与技术亮点](#readme-cn-architecture) · [文档地图](#readme-cn-docs) · [理念](PHILOSOPHY.md)
 
 ![pmo 自身项目的看板视图：顶部画出还没完成的检查点和里程碑，绿底的现在就能开始；下方是当前检查点、它必须通过的检查，以及它交付的工作](assets/dashboard.png)
 
@@ -24,9 +31,9 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 <a id="readme-cn-why-pmo"></a>
 ## 为什么需要 pmo
 
-一次合并把测试文档的换行符从 Unix 格式改成了 Windows 格式。pmo 读不出文件末尾的版本号了，可能会覆盖新版生成的文档。一项测试发现了这个问题，另一项测试确认 pmo 仍能正确忽略正文里引用的版本号。
+一次合并把测试文档的换行符从 Unix 格式改成了 Windows 格式。pmo 读不出文件末尾的版本标记，可能覆盖新版生成的文档。一项测试抓出了这个问题，另一项测试确认 pmo 仍能正确忽略正文里引用的版本号。
 
-接手的 Agent 得知道**哪里变了、哪些结果还有效、哪些需要重验**。我们修好了版本识别，把决策和测试结果一起记在 pmo 的对应事项里。
+接手的下一个 Agent 必须知道：**到底哪里变了、哪些既有结论仍然有效、哪些必须重新验证**。我们修好了版本识别，并把决策和测试证据直接记在 pmo 的对应事项旁——下一轮新会话无需翻找旧聊天记录，就能沿着准确事实继续推进。
 
 > [我们观察过的一个大型代码仓库](PROPOSAL.md#proposal-one-fact-lives-in-several)有 **526 个 Markdown 文件（7.3 MB）**。三个月内，功能索引改了 **371 次**，路线图改了 **320 次**。一次提交可能同时改动两个文件。单凭这些记录，无法知道有多少次只是在同步状态，也无法算出用 pmo 能省多少时间。
 
@@ -34,22 +41,37 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 
 | | 仓库里的 Markdown | 托管式任务管理工具 | pmo |
 |---|---|---|---|
-| **计划放在哪** | 仓库里的文档 | 在线服务里的任务和看板 | 仓库里的一个文件，按条目合并 |
-| **Agent 怎么工作** | 读写相关文件 | 获得授权后，通过集成接口读写任务 | 查询事项和规则，把计划变更和代码一起提交 |
-| **合并后怎么核对** | 检查相关记录和链接 | 查看关联的代码变更和任务状态 | 追溯前置条件，查看缺少的证据和未通过的检查 |
-| **适用场景** | 几份笔记就够用的短期项目 | 需要跨仓库协作的团队 | 计划需要随分支一起演进的长期项目 |
+| **计划放在哪** | 分散在仓库里的多份文档 | 外部在线服务里的任务与看板 | 仓库里的一个文件，按条目合并 |
+| **Agent 怎么工作** | 手工检索并同步修改多处文件 | 需要授权凭据，通过远程接口读写任务 | 本地运行有边界的查询命令，计划变更随代码一起提交 |
+| **合并后怎么核对** | 重读笔记并人工核对链接 | 将提交记录与远端状态交叉比对 | 自动追溯前置条件，标出缺失证明与失效检查 |
+| **适用场景** | 几份笔记就够用的短期项目 | 围绕托管平台跨仓库协作的团队 | 计划需要随每个分支一同演进的长期 AI 工程 |
 
 <a id="readme-cn-how-it-works"></a>
 ## 工作原理
 
 ![人与 Agent 围绕同一个存储协同工作的流程](assets/workflow.svg)
 
-- 任何能跑 shell 命令的编程 Agent 都能用 pmo：**Claude Code**、**Antigravity**、**Cursor**、**Codex**、**Gemini CLI** 等。
-- 你用平常的话说，Agent 负责维护 `project.pmo`。计划在面板上看：路线图、看板、目标、用户故事和界面。路线图顶部有一张图，画出还有哪些没完成、谁在等谁，以及现在就能开始的那些。所有依赖都在里程碑收束，里程碑没到，后面的就不能开始。打开一个检查点、里程碑或版本，可以看到它还在等什么。「按顺序」保留原排期，你也能看到哪些排在后面的工作已经可以开始。打开版本详情，可以分别查看交付内容、其他前置条件、必过检查和发布状态。
-- 项目里的「决策」和「设计规则」汇集了各模块的记录。选择「含假设的决策」，就能看到哪些判断还需要证据。打开功能或任务，可以查看相关决策和适用规则，工作完成后也能追溯。
-- Agent 的批注留给下一个 Agent 看，要拍板的事在和你的对话里定。Agent 接手一项工作时，先用 `pmo show <id>` 读它：它属于哪个检查点，哪些决定和规则约束它（被取代的会标明），它在等什么，要过哪些检查。
-- 摘要分开列出原定顺序、现在能做的事和还需验证的工作。父项验收后，没做完的子任务仍然可见，父项的验收结果也会保留。
-- 摘要按已记录的状态计数，也会标出按今天的要求仍有缺口的已验证事项。`pmo check <id>` 检查该事项的直接要求，`pmo check <id> --delivery` 还会追溯它交付的工作和依赖。例如，上游工作重新打开后，已发布的版本仍保留发布凭据，报告会指出哪个检查点依赖这项工作。加上 `--full` 可逐项核对要求和证据。
+### 给人的体验：零噪音的离线项目面板
+
+- **用平常的话沟通。** 你只在对话里做产品与工程决策，Agent 在后台自动维护 `project.pmo`。
+- **一屏看清完整路线图。** 离线面板（`pmo.html`）集中展示目标、路线图、看板、用户故事、界面原型、决策、设计规则与文档。顶部关系图清晰标出未完成检查点、依赖收束的里程碑，以及当下可以直接启动的工作。
+- **决策与发布状态一目了然。** 项目级的「决策」和「设计规则」汇集所有模块，切换「含假设的决策」即可看到仍需证据支撑的判断。打开任意功能或任务，即便已关闭也能回溯约束它的决策和路径规则；打开版本详情，可分别查看交付范围、外部前置条件、必过检查与发布状态。
+
+### 给 Agent 的界面：有边界、上下文优先的 CLI
+
+- **适配任意能执行 Shell 命令的编程 Agent：** **Claude Code**、**Antigravity**、**Cursor**、**Codex**、**Gemini CLI** 等。
+- **开工前一条命令读齐上下文。** `pmo show <id>` 一次返回所属检查点、约束决策与路径设计规则（已被取代的会明确标明）、当前等待项与必过检查，并把 Agent 批注与人的决策清晰隔离。
+- **用通用查询组合回答任何问题。** 支持按任意字段或派生事实（`open_waits`、`owner`、`phase`、`evidence`、`away`）筛选、沿任意关系遍历（`--follow`）、排序、分组与投影（`--select`），文本与 `--json` 语义完全一致。
+
+### 安全编辑与并行分支
+
+- **事务式写入与变更预演。** 用 `--dry-run` 预演改动；被拒绝的写入、无效字段选择、自引用链接或不安全的非普通文件路径均不会改动既有文件。移动文档或章节时自动重写正文中的有效链接，并明确报告失效目标。
+- **字段级 Git 三方合并。** 并行分支通过 `pmo merge-file` 按条目、按字段自动合并；当两个分支改动同一字段时，`pmo conflicts` 清晰列出冲突双方，便于 Agent 解决并继续。
+
+### 经得起变更考验的证据链
+
+- **区分排期、就绪工作与待验证声称。** `pmo summary` 将原定顺序、当下可启动工作和尚缺证明的已完成声称分开呈现；父项验收后，未完成的子任务仍保持可见，也不会悄悄重新打开父项。
+- **验收溯源与交付检查。** `pmo check <id>` 检查直接门禁，`pmo check <id> --delivery` 追溯全部交付内容与依赖，区分历史验收与最新观测、识别验收后新增的常驻检查、标出按当前规则存在缺口的已验证事项（加 `--full` 可逐项核对完整证据）。
 
 ![条目生命周期与证明门禁](assets/lifecycle.svg)
 
@@ -114,29 +136,35 @@ $ pmo dashboard
 <a id="readme-cn-install"></a>
 ## 安装
 
-- **macOS 和 Linux**：文首那一行命令会把 `pmo` 装到 `~/.local/bin`。
-- **用 Go 安装**：`go install github.com/jinhuang712/pmo/cmd/pmo@latest`
-- **给 Agent 装技能**：Claude Code 或 Antigravity 装插件，Cursor、Codex 和 Gemini CLI 运行 `pmo skills install`。
-- **更多**：[INSTALL.md](INSTALL.md) 写了全部安装方式、各个 Agent 的技能、源码编译、升级与卸载。
-- **每个版本改了什么**：见 [Releases](https://github.com/jinhuang712/pmo/releases)。
+- **macOS 与 Linux（无需 Go）**：文首一行安装脚本会自动校验 SHA-256 并将 `pmo` 安装到 `~/.local/bin`。
+- **使用 Go 安装**：`go install github.com/jinhuang712/pmo/cmd/pmo@latest`
+- **为 Agent 安装技能**：Claude Code 与 Antigravity 安装插件；Cursor、Codex 与 Gemini CLI 运行 `pmo skills install`。
+- **完整指南**：[INSTALL.md](INSTALL.md) 涵盖全部安装方式、多分支合并配置、源码编译、升级与卸载。
+- **版本变更记录**：见 [GitHub Releases](https://github.com/jinhuang712/pmo/releases)。
+
+### 升级到 0.2.0
+
+- **既有存储完全兼容。** `pmo 0.2.0` 可直接读取既有的第 1 版和第 2 版文本或打包存储，无需强制迁移；通过 `pmo init` 新建的仓库默认采用打包格式 2。需要转换旧存储时运行 `pmo upgrade`。
+- **脚本 JSON 字段迁移（`pmo untag --everywhere --json`）。** 0.2.0 移除大写的 `items[].ID` 和 `items[].Tags`，统一使用小写的 `items[].id` 和 `items[].tags`，与其他标签命令保持一致。兼容新旧版本的 `jq` 示例见 [CLI.md](CLI.md#cli-pmo-tag) 与 [INSTALL.md](INSTALL.md#install-update)。
+- **升级后**，若生成文档头部版本号变化，建议单独运行一次 `pmo render` 并独立提交；同时运行 `pmo skills install`（或更新 Claude Code / Antigravity 插件）以同步 Agent 技能。
 
 <a id="readme-cn-architecture"></a>
 ## 架构与技术亮点
 
 ![Agent 与 git 调用引擎；引擎管理 project.pmo 并输出查询结果、生成文档与离线面板](assets/architecture.svg)
 
-- **技能**让 Agent 开个头：它指向 `pmo summary` 和 `pmo help`。技能可以不装，也不放必须长期记住的规则，因为上下文压缩后 Agent 会忘掉技能。
-- **命令**是 Agent 一直看得到的东西。`stdout` 只放结果，命令失败时最后多一行说明原因；`--json` 只放结果。`stderr` 最多一行简短提示，这样每次压缩之后提醒还能再到 Agent 眼前。
-- **引擎**检查和合并存储，从 git 读出每次改动的时间，写出 `pmo.html` 和 Markdown 文档。这一切都来自一个文件 `project.pmo`，它可以是打包的。
+- **技能（Skill）** 只做轻量的冷启动引导，指向 `pmo summary` 和 `pmo help`。它保持可选，也不承载易遗忘的关键规则——因为上下文压缩后 Agent 会丢失技能正文。
+- **命令行（CLI）** 是 Agent 每轮都看得到的持久界面。`stdout` 只输出纯粹结果（失败时末尾附一行原因）；`--json` 仅输出结构化数据；`stderr` 最多附带一行简短上下文提示，在每次上下文压缩后依然持续生效。
+- **引擎（Engine）** 负责校验、查询与合并存储，从 git 读取变更历史，并写出 `pmo.html` 与生成的 Markdown 文档——全部来自默认打包的单个 `project.pmo` 文件。
 
 ![引擎内部：用纯 Go 写的打包存储，按增量保存改动；查询先读文件头部；git 三方合并；离线可用的页面](assets/engine-highlights.svg)
 
-> **实测：**
-> - 打包后，存储只有文本形式的 `29.6%`（`804 KB → 238 KB`）。
-> - 读出打包存储的头部要 `0.13 ms`。
-> - 697 个条目时一次查询 `6–10 ms`，5,591 个条目时 `13.9 ms`。
-> - 发布的压缩包小于 `3 MiB`，程序只用 `1` 个外部库。
-> - 许可证是 MIT。测量与规范见 [specs/ENGINE.md](specs/ENGINE.md)，格式见 [specs/FORMAT.md](specs/FORMAT.md)。
+> **实测数据（打包格式 2，纯 Go）：**
+> - **极致紧凑：** 697 条目基准库打包后仅为文本大小的 `29.6%`（`804 KB → 238 KB`）。
+> - **极速元数据读取：** 不解压正文即可读取打包文件头部，耗时 `0.13 ms`。
+> - **大规模低延迟查询：** pmo 自身 957 条目仓库单条 `pmo show` 中位数 `7.0 ms`（928 条目样本 `7.05 ms`）；5,591 条目大库 `pmo list` `9.3 ms`、`pmo set` `108.8 ms`。
+> - **轻量分发：** 单一纯 Go 二进制，发布压缩包小于 `3 MiB`，仅依赖 `1` 个外部库（`github.com/klauspost/compress`）。
+> - MIT 协议。基准方法见 [specs/ENGINE.md](specs/ENGINE.md)，文件与合并规范见 [specs/FORMAT.md](specs/FORMAT.md)。
 
 <a id="readme-cn-docs"></a>
 ## 文档地图

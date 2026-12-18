@@ -154,12 +154,12 @@ func (x pathChecker) pathProblems() []Problem {
 func (x pathChecker) pathProblemsOf(items []heldPath) []Problem {
 	byPath := map[string][]string{}
 	for _, h := range items {
-		key := strings.ToLower(h.path)
+		key := store.FoldPath(h.path)
 		byPath[key] = append(byPath[key], h.id)
 	}
 	taken := map[string]bool{}
 	for p := range x.presetPaths(items) {
-		taken[strings.ToLower(p)] = true
+		taken[store.FoldPath(p)] = true
 	}
 	out := x.folderProblems(items, taken)
 	dir := x.DocsDir()
@@ -171,13 +171,14 @@ func (x pathChecker) pathProblemsOf(items []heldPath) []Problem {
 				Message: fmt.Sprintf("path %s collides with docs-dir", h.path),
 			})
 		}
-		if taken[strings.ToLower(h.path)] {
+		key := store.FoldPath(h.path)
+		if taken[key] {
 			out = append(out, Problem{
 				ID: h.id, Code: CodePathCollides, Preset: true,
 				Message: fmt.Sprintf("path %s is where a doc of the preset is written", h.path),
 			})
 		}
-		if ids := byPath[strings.ToLower(h.path)]; len(ids) > 1 {
+		if ids := byPath[key]; len(ids) > 1 {
 			out = append(out, Problem{
 				ID: h.id, Code: CodePathTaken, Preset: true,
 				Message: fmt.Sprintf("path %s is held by %s", h.path, strings.Join(ids, ", ")),
@@ -189,7 +190,7 @@ func (x pathChecker) pathProblemsOf(items []heldPath) []Problem {
 
 // folderProblems finds an item whose path lies under a path where a file is written, by a doc item or as a doc of
 // the preset: that file would have to be a folder too, and writing the docs would fail after the store is saved.
-// presetFiles holds the paths of the docs of the preset, in lower case, as paths are compared everywhere here.
+// presetFiles holds the folded paths of the docs of the preset.
 func (x pathChecker) folderProblems(items []heldPath, presetFiles map[string]bool) []Problem {
 	files := map[string]string{}
 	for p := range presetFiles {
@@ -198,13 +199,13 @@ func (x pathChecker) folderProblems(items []heldPath, presetFiles map[string]boo
 	module := x.p.KindOfRole(preset.RoleModule)
 	for _, h := range items {
 		if h.kind != module {
-			files[strings.ToLower(h.path)] = h.id + " is written"
+			files[store.FoldPath(h.path)] = h.id + " is written"
 		}
 	}
 	var out []Problem
 	for _, h := range items {
 		for dir := path.Dir(h.path); dir != "." && dir != "/"; dir = path.Dir(dir) {
-			if what, ok := files[strings.ToLower(dir)]; ok {
+			if what, ok := files[store.FoldPath(dir)]; ok {
 				out = append(out, Problem{
 					ID: h.id, Code: CodePathCollides, Preset: true,
 					Message: fmt.Sprintf("path %s needs %s to be a folder, where %s as a file", h.path, dir, what),

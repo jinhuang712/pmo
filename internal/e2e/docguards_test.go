@@ -110,3 +110,33 @@ add doc Notes --path site/docs/notes/notes.md
 	}
 	p.pmoOK("render", "--check")
 }
+
+func TestBatchUnicodeDocPaths(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.add("doc", "About", "--id", "about", "path=ABOUT.md")
+	p.write("case-probe", "")
+	before := p.disk()
+
+	refuse := func(first, second, why string) {
+		t.Helper()
+		lines := "add doc Guide --path " + first + "\nadd doc Notes --path " + second + "\n"
+		r := p.pmoIn(lines, "batch")
+		if r.code == 0 || !strings.Contains(r.err, why) {
+			t.Fatalf("%s and %s: %+v", first, second, r)
+		}
+		if changed := p.changedSince(before); len(changed) != 0 {
+			t.Fatalf("refused batch changed %v", changed)
+		}
+	}
+	// File paths must be portable. Parent spellings depend on the volume.
+	refuse("σ.md", "ς.md", "is held by")
+	refuse("σ.md", "ς.md/child.md", "to be a folder")
+	if p.exists("CASE-PROBE") {
+		refuse("site/σ/guide.md", "site/ς/notes.md", "folder spelling")
+	}
+
+	// These names lowercase to the same string, but are distinct under EqualFold.
+	p.pmoInOK("add doc Guide --path site/İ/manual.md\nadd doc Notes --path site/i/manual.md\n", "batch")
+	p.pmoOK("render", "--check")
+}

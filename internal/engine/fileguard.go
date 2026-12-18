@@ -84,7 +84,7 @@ func (g fileGuard) checkPath(name string) error {
 		return err
 	}
 	for folder := path.Dir(name); folder != "."; folder = path.Dir(folder) {
-		key := strings.ToLower(folder)
+		key := store.FoldPath(folder)
 		if prior := g.planned[key]; prior != "" && prior != folder && foldsStoreName(g.dir) {
 			return fmt.Errorf("path %s must use the folder spelling %s instead of %s", name, prior, folder)
 		}

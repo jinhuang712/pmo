@@ -8,6 +8,7 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+	"unicode"
 )
 
 // PathRules says in words what a path may be.
@@ -35,6 +36,21 @@ func CleanPath(s string) (string, bool) {
 	}
 	c := path.Clean(s)
 	return c, ValidPath(c)
+}
+
+// FoldPath gives paths compared with strings.EqualFold the same map key.
+// Lowercasing alone splits σ from ς and conflates İ with i.
+func FoldPath(name string) string {
+	return strings.Map(func(r rune) rune {
+		// SimpleFold cycles through equivalent runes in increasing order.
+		for {
+			next := unicode.SimpleFold(r)
+			if next <= r {
+				return next
+			}
+			r = next
+		}
+	}, name)
 }
 
 // Reserved says why pmo never writes at a path of the store, or "" when it may. A path is reserved when one of its

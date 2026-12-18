@@ -60,10 +60,10 @@ func TestDashboardGroupsIssuesByClassAndByPriority(t *testing.T) {
 			t.Errorf("#%s\n got %s\nwant %s", hash, got, want)
 		}
 	}
-	// the labels of a row come before its status, and its status before its title
-	row := regexp.MustCompile(`data-id="it-broke"[^>]*><span class="slot slot-type">.*?data-sym="bug".*?data-sym="s-idea".*?<span class="row-title">It broke`)
+	// The status starts the row, followed by its class and title.
+	row := regexp.MustCompile(`data-id="it-broke"[^>]*><svg[^>]*data-sym="s-idea".*?<span class="slot slot-type"><svg[^>]*data-sym="bug".*?<span class="row-title">It broke`)
 	if dom := dumpDOM(t, page, "panel=issues&group=priority"); !row.MatchString(dom) {
-		t.Error("the class of an issue does not stand before its title")
+		t.Error("expected status, class and title in that order")
 	}
 }
 

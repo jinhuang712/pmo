@@ -46,12 +46,12 @@
   const ISSUE_CLASSES = ["discussion", "bug", "todo"], TYPED = P.classKinds.concat(["issue", "bug"]);
   function typeIcon(name) { return name && name !== P.plainClass ? icon(ISSUE_CLASSES.indexOf(name) >= 0 ? name : "t-" + name, { title: tk("type", name, name), cls: "is-quiet" }) : null; }
   function typeMark(it) { return TYPED.indexOf(it.kind) >= 0 ? typeIcon(classOf(it)) : null; }
-  // How soon and what it is worth stand first in a row, and the status stands beside the title. Each has a place of its own, also where a row has none, so that the titles stand under one another.
-  // said: what the groups of the list say already. Where they say the type, a closed item has its type in the place of the priority that it no longer has.
+  // A row starts with its status. Type and priority follow it, before the title.
+  // A type group already names the type, except in the group of closed items.
   function labels(it, said) {
     const slot = (name, mark) => h("span", { class: "slot slot-" + name }, mark);
     if (said === "type") { return slot("prio", isOpen(it) ? prioIcon(it) : typeMark(it)); }
-    return [said === "prio" ? null : slot("prio", prioIcon(it)), slot("type", typeMark(it))];
+    return [slot("type", typeMark(it)), said === "prio" ? null : slot("prio", prioIcon(it))];
   }
   // Roadmap rows leave change times to the detail. Other lists align them when Git history is available.
   function when(it) {
@@ -74,7 +74,7 @@
   // A summary stands under its title, whole, and what the item holds back under that. A title alone has the same block, since it may wrap too: the symbols stay level with its first line.
   function titled(title, said, ties) { return h("span", { class: "row-text" }, title, said, ties); }
   // opts: lead (a symbol in place of the status), said (what the groups of the list say already), note (quiet text under the title), ties (lines under that, for what the item holds back), meta (nodes at the end), cls, depth, and kind for a row that says what it is.
-  // The labels of every row stand under one another, and the status and the title step in with the tree. They are its first step.
+  // A nested row moves as a whole. Missing labels never shift the status.
   function row(it, opts) {
     opts = opts || {};
     return h(
@@ -87,9 +87,9 @@
         "data-peek-from": opts.peekFrom || null,
         "data-peek-rel": opts.peekRel || null,
       },
-      labels(it, opts.said),
       opts.depth > 1 ? h("span", { style: "width:calc(var(--col) * " + (opts.depth - 1) + " - var(--gap))" }) : null,
       opts.lead || statusIcon(it.status),
+      labels(it, opts.said),
       titled(
         h(
           "span",
@@ -120,8 +120,8 @@
       "div",
       { class: rowClass(it, "is-parent" + (opts.cls ? " " + opts.cls : "")) },
       opts.lead,
-      h("span", { class: "slot own-prio" }, prioIcon(it)),
       h("span", { class: "slot own-type" }, typeMark(it)),
+      h("span", { class: "slot own-prio" }, prioIcon(it)),
       titled(
         h("a", { class: "row-title", href: hashFor({ id: it.id }), "data-id": it.id }, opts.kind ? kindWord(it) : null, ticks(it.title)),
         note(opts.note),
@@ -134,7 +134,7 @@
   // The contents name a block with an edge as a part of what it stands in, and one that stands alone as a group of its own.
   function partPlace(box, count, name) { return place(box, { name: count + " " + name, sub: true }); }
   function groupPlace(line, count, name, mark) { return place(line, { mark: mark && mark.cloneNode(true), name: name[0].toUpperCase() + name.slice(1), count, done: true }); }
-  // opts: one and many (the name of the rows), cls (for the line), shut for a block that shows its line only until its arrow opens it, and box for a block with an edge: its classes, "block" and with it "is-work" where the rows keep the places of their labels.
+  // opts: one and many (the name of the rows), cls (for the line), shut for a block that shows its line only until its arrow opens it, and box for a block with an edge: its classes, "block" and with it "is-work" for the work a checkpoint delivers.
   function block(key, mark, rows, opts) {
     opts = opts || {};
     if (!rows.length) { return null; }

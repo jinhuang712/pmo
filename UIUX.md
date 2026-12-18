@@ -129,17 +129,23 @@ The studies illustrate one recorded case. The initial recommendation was A. Afte
 
 The comparison at 60b7a66 uses one 1440 × 960 browser viewport, the existing navigation and the full project titles. The current roadmap includes the entire history. The three studies focus on open stops for 0.2.0. The first short-label sketch missed a second use of the explanation check. All three new renderings show both affected milestones. See *Show one failed check wherever the roadmap requires it*. The diagram draws explicit dependencies only. Selecting the release review also shows the wait due to its place on the road.
 
-### Existing roadmap after the review
+### Current roadmap
+
+The desktop captures from 2026-12-18 show the open dependency graph above the tree and the aligned groups in the handoff checkpoint. Work rows follow [Status comes first, followed by labels and the title](DESIGNS.md#labels-first). The earlier `open-tree.png` shows a retired layout that used extra width for milestone names and removed the group borders. Keep it for historical comparison. The phase study reuses its two example counts. No replacement phase mark has been chosen.
 
 On desktop, a milestone summary wraps beneath its title. Its prerequisite count stays separate from the failed-check mark. Required checks that pass keep the mark and the link to the complete measurement. Missed results, watched values and differences between accepted and current evidence stay visible in the tree. After reviewing the updated tree, the owner chose to remove the column of relative times. Open an item to see its change date. See *Keep change times in roadmap details*.
 
 **Proof**: owner reviewed pmo.html on 2026-12-10
 
-**Files** (6):
+**Files** (10):
 
 - ![current-dark.png](<design/desktop-review/current-dark.png>) (exploration)
 - ![version.png](<design/desktop-review/version.png>) (exploration)
-- ![open-tree.png](<design/roadmap-home/open-tree.png>) (built)
+- ![current-dark.png](<design/roadmap-home/current-dark.png>) (built)
+- ![current-groups.png](<design/roadmap-home/current-groups.png>) (built)
+- ![current.png](<design/roadmap-home/current.png>) (built)
+- ![open-tree.png](<design/roadmap-home/open-tree.png>) (exploration)
+- [phase.html](<design/roadmap-home/phase.html>) (exploration)
 - [roadmap.html](<design/roadmap-home/roadmap.html>) (exploration)
 - ![same-project.png](<design/roadmap-home/same-project.png>) (exploration)
 - ![roadmap.jpg](<design/screens/roadmap.jpg>)
@@ -156,12 +162,14 @@ On desktop, a milestone summary wraps beneath its title. Its prerequisite count 
 - ✅ The pmo dashboard
 - ✅ See parallel checkpoints in the Project view
 
-**Relates** (4):
+**Relates** (6):
 
 - ✅ Polish the desktop roadmap and details where they obscure the plan
 - ⬜ Check desktop legibility and keyboard return
 - ✅ Show one failed check wherever the roadmap requires it
 - 💭 Distinguish the current phase from the fraction of work verified
+- ✅ The roadmap gallery presents an older layout as the current page
+- ✅ Start each work row with its status and place labels to the right
 
 **Covered by** (1):
 

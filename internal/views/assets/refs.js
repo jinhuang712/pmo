@@ -93,8 +93,8 @@
     return h(
       "a",
       refRowAttrs(it, r, owner),
-      r.soonest ? h("span", { class: "slot" }, WORK.has(r.name) ? PMO.prioIcon(it) : null) : null,
       tieLead(it, leadRes, r.name, hideLive),
+      r.soonest ? h("span", { class: "slot" }, WORK.has(r.name) ? PMO.prioIcon(it) : null) : null,
       h(
         "span",
         { class: "tie-title" },

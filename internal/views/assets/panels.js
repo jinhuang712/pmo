@@ -61,9 +61,9 @@
     const subs = subFeatures(top).filter((k) => !isAway(k));
     // A group that is verified shows it as every other item does. A ring says how much of an open one is done.
     const mark = () => (isOpen(top) && subs.length ? ring(verified(subs), subs.length, SMALL, t("summary.of_verified", "{done} of {total} verified", { done: verified(subs), total: subs.length })) : statusIcon(top.status));
-    const gone = PMO.openOnly() ? [] : awayUnder(top).filter(PMO.keeps), rows = subs.flatMap((k) => branch(k, 1));
+    const gone = PMO.openOnly() ? [] : awayUnder(top).filter(PMO.keeps), rows = subs.flatMap((k) => branch(k, 2));
     const box = h("section", { class: "tree" }, parent(top, { lead: mark(), note: top.summary }),
-      PMO.isFolded(top.id) ? null : [rows, awayBlocks(top.id, gone, (k) => row(k, { depth: 1, note: k.summary }), { cls: "head-block head-in" })]);
+      PMO.isFolded(top.id) ? null : [rows, awayBlocks(top.id, gone, (k) => row(k, { depth: 2, note: k.summary }), { cls: "head-block head-in" })]);
     return place(box, { mark: mark(), name: PMO.ticks(top.title), count: rows.length, done: !hasOpen(top) });
   }
   // Completed features that hold no other and stand in no group: one group for all of them, so that the contents name groups alone.

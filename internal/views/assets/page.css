@@ -313,11 +313,10 @@ a.key:hover, a.key[aria-current] { background: var(--wash); opacity: 1; }
 .row.is-done:not(.is-parent):has(> .row-text) > .row-meta { min-height: 30px; }
 .row.is-done:not(.is-parent):has(> .row-text) > .twig-node { margin-top: 5px; }
 .row:hover, .row[aria-current], .row:has(.row-title[aria-current]) { background: var(--wash); }
-/* The labels of a row each have a place of their own. A list or a block where no row has one gives its place up, but the tree of features keeps both: they are its first step. So do the boxes of work under a checkpoint, so that their titles stand under one another. */
+/* Status comes first. Each group keeps only the label columns it uses. */
 .slot { flex: none; display: flex; width: 16px; color: var(--ink-3); }
-:is(.body, .block:not(.is-work)):not(:has(.slot-prio > svg, .tree)) .slot-prio, :is(.body, .block:not(.is-work)):not(:has(.slot-type > svg, .tree)) .slot-type { display: none; }
-/* A column of the board is a list of its own. */
-.col:not(:has(.slot-prio > svg)) .slot-prio, .col:not(:has(.slot-type > svg)) .slot-type { display: none; }
+:is(.body, .col, .block):not(:has(.slot-prio > svg)) .slot-prio,
+:is(.body, .col, .block):not(:has(.slot-type > svg)) .slot-type { display: none; }
 /* The rows that hold others stand under one another, whether they have labels or not. */
 .body:not(:has(.own-prio > svg)) .own-prio, .body:not(:has(.own-type > svg)) .own-type { display: none; }
 /* What is done stays in sight and takes less room. */

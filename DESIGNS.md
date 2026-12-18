@@ -17,7 +17,7 @@ Designs
 │   ├── 8 A look in doubt is drawn as three options before it is built — the owner judges a picture in seconds, and a built page that misses costs a day  [three-options-first]
 │   ├── 9 An opened item takes more than half of the page — the list has the room until something is opened, and then the text has it  [opened-item-wide]
 │   ├── 10 Name the kind when the layout and symbol leave it unclear — a symbol alone does not tell an issue from a feature  [kind-in-words]
-│   ├── 11 Labels stand before the title, and titles stand under one another — a symbol at the far end of a row is a long way from the name it belongs to  [labels-first]
+│   ├── 11 Status comes first, followed by labels and the title — align status marks across groups and titles within each group  [labels-first]
 │   ├── 12 Every panel stands on one grid — an eye that moves to another panel or another row finds the name where the last one stood  [one-grid]
 │   ├── 13 Choices lie open on the page, and a menu is short — a person sees what there is to choose without opening anything  [choices-lie-open]
 │   └── 23 The dashboard only shows, and an agent's notes appear there quietly — work is handled in talk with an agent, so the page has no inbox; it marks an item that has notes and lets a person read them  [dashboard-readonly-notes-for-model]
@@ -186,19 +186,22 @@ Use this exception to [A symbol or a place says what it can, and words are kept 
 ---
 
 <a id="labels-first"></a>
-## 11 Labels stand before the title, and titles stand under one another
+## 11 Status comes first, followed by labels and the title
 
 `labels-first` · #dashboard
 
-a symbol at the far end of a row is a long way from the name it belongs to
+align status marks across groups and titles within each group
 
-The owner asked for it on 2026-12-08: a label hangs in front and is no suffix, as long as the text is aligned.
+Start each work row at its actual tree depth. Keep the status or leading symbol first, then the type, priority and title. Apply this order to lists, roadmap groups, board and matrix tiles, and references in a detail pane. See *Place row labels to the right of the status*.
 
-- The order is the priority, the type, the status and the title. The status stands beside the title, so a label that is missing leaves room at the edge and never a hole before a title.
-- Each label has a place of its own. A list or a block where no row has a label gives its place up.
-- A title may take several lines, and the labels, the status and what ends the row stay level with its first line.
-- A group starts at the edge, and the labels of its rows are the first step of the tree.
-- A group that says the priority or the class of its rows leaves that label out of them.
+- Leave out a mark that the group heading already supplies.
+- Keep titles aligned within each group. Drop a label column that is empty throughout that group, even if a neighbouring group uses it.
+- A missing label never moves the status. Only a child moves one step deeper.
+- Align symbols and trailing information with the first line of a wrapped title.
+
+**Shaped by** (1):
+
+- Place row labels to the right of the status
 
 ---
 

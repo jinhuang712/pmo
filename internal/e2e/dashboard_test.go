@@ -685,7 +685,24 @@ const oneGrid = `<script>
     const top = all(".contents-label, .folder-name, .b2-filter-name")[0], opens = highest(all(".graph-stop")) || all(".line .run, .meter-bar, .tab-view, .why-head, .b2-main .b2-label, #side .d-top")[0];
     const middle = (box) => (box.top + box.bottom) / 2, gap = middle(opens.getBoundingClientRect()) - middle(top.getBoundingClientRect());
     if (Math.abs(gap - (opens.matches(".tab-view") ? 3.5 : 0)) > 1) { off.push(panel + ": opens " + gap.toFixed(1) + " px off the contents"); }
+    all(".row, .tie").forEach((row) => {
+      const lead = row.querySelector(":scope > :is(.icon, .ring, .twig-node)");
+      if (!lead) { return; }
+      for (const slot of row.querySelectorAll(":scope > .slot")) {
+        if (slot.getClientRects().length && slot.getBoundingClientRect().left < lead.getBoundingClientRect().right) {
+          off.push(panel + ": label before status in " + row.textContent);
+        }
+      }
+    });
     if (panel === "roadmap") {
+      all(".block.is-work").forEach((box) => {
+        for (const name of ["prio", "type"]) {
+          const slots = Array.from(box.querySelectorAll(".slot-" + name));
+          if (slots.some((s) => s.offsetWidth) && !slots.some((s) => s.querySelector("svg"))) {
+            off.push("unused " + name + " column in " + box.textContent);
+          }
+        }
+      });
       all(".stop > .row.is-parent .row-title").forEach((title) => same("the name of a stop", panel, words(title).left));
       all(".stop > .row.is-parent .gate-count").forEach((count) => same("the count of a stop", panel, words(count).right));
       all(".stop > .row.is-parent .row-meta > .type").forEach((note) => same("the note of a stop", panel, note.getBoundingClientRect().left));

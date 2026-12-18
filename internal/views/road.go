@@ -42,29 +42,33 @@ const (
 
 // road knows what each checkpoint delivers, what blocks it and what ships it.
 type road struct {
-	p        *preset.Preset
-	byID     map[string]index.Row
-	replaced map[string]Replacement // what replaced each decision or design rule that another replaces
-	out      map[string][]string    // what a checkpoint delivers
-	stop     map[string][]string    // what blocks an item
-	hold     map[string][]string    // what an item blocks
-	ships    map[string][]string    // what each release ships, in link order
-	ship     map[string][]string    // the releases that ship an item
-	in       map[string][]string    // the checkpoints that deliver an item
-	at       map[[2]string]string   // the place of an item in the work of a checkpoint, by checkpoint and item
-	drew     map[string][]string    // the screens that draw a feature
-	pass     map[string][]string    // the evals or tasksets that must pass for an item or road stop
-	pending  map[[2]string]bool     // required observations awaiting confirmation on this checkpoint
-	passRes  map[[2]string]string   // per-link result value on must-pass links, by [src, dst]
-	wait     map[string][]string    // the stops on the roads that a checkpoint, milestone or release waits for
-	why      map[[2]string][]string // the reasons of each wait, by the stop and the stop it waits for
-	tasksets []index.Row            // standing tasksets declaring default applicability via On
+	p         *preset.Preset
+	byID      map[string]index.Row
+	replaced  map[string]Replacement // what replaced each decision or design rule that another replaces
+	checkedBy map[string][]string    // the evals that check each item
+	watched   map[string][]string    // the evals and tasksets each item watches
+	out       map[string][]string    // what a checkpoint delivers
+	ordered   map[string]bool        // whose deliveries are already in work order
+	stop      map[string][]string    // what blocks an item
+	hold      map[string][]string    // what an item blocks
+	ships     map[string][]string    // what each release ships, in link order
+	ship      map[string][]string    // the releases that ship an item
+	in        map[string][]string    // the checkpoints that deliver an item
+	at        map[[2]string]string   // the place of an item in the work of a checkpoint, by checkpoint and item
+	drew      map[string][]string    // the screens that draw a feature
+	pass      map[string][]string    // the evals or tasksets that must pass for an item or road stop
+	pending   map[[2]string]bool     // required observations awaiting confirmation on this checkpoint
+	passRes   map[[2]string]string   // per-link result value on must-pass links, by [src, dst]
+	wait      map[string][]string    // the stops on the roads that a checkpoint, milestone or release waits for
+	why       map[[2]string][]string // the reasons of each wait, by the stop and the stop it waits for
+	tasksets  []index.Row            // standing tasksets declaring default applicability via On
 }
 
 func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 	r := &road{
 		p: p, byID: make(map[string]index.Row, len(rows)), out: map[string][]string{}, stop: map[string][]string{}, hold: map[string][]string{}, ship: map[string][]string{},
 		ships: map[string][]string{}, in: map[string][]string{}, drew: map[string][]string{}, pass: map[string][]string{}, passRes: map[[2]string]string{}, wait: map[string][]string{}, at: map[[2]string]string{},
+		checkedBy: map[string][]string{}, watched: map[string][]string{},
 		why: map[[2]string][]string{}, pending: map[[2]string]bool{}, replaced: Replacements(p, links),
 	}
 	tsKind := p.TasksetKind()
@@ -78,9 +82,6 @@ func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 		r.readLink(l)
 	}
 	r.placeWaits(rows)
-	for cp, work := range r.out {
-		slices.SortStableFunc(work, func(a, b string) int { return index.CompareWork(r.workRow(cp, a), r.workRow(cp, b)) })
-	}
 	return r
 }
 
@@ -88,6 +89,10 @@ func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 func (r *road) readLink(l index.LinkRow) {
 	p := r.p
 	switch l.Type {
+	case linkChecks:
+		r.checkedBy[l.Dst] = append(r.checkedBy[l.Dst], l.Src)
+	case linkWatches:
+		r.watched[l.Src] = append(r.watched[l.Src], l.Dst)
 	case p.DeliveryLink:
 		r.out[l.Src] = append(r.out[l.Src], l.Dst)
 		r.in[l.Dst] = append(r.in[l.Dst], l.Src)
@@ -166,10 +171,8 @@ func (r *road) waitsOnlyFor(id, reason string) []string {
 // that was put away is not waited for.
 func (r *road) placeWaits(rows []index.Row) {
 	gate, cp := r.p.GateKind(), r.p.CheckpointKind()
-	placed := slices.DeleteFunc(slices.Clone(rows), func(row index.Row) bool { return !row.Placed() || (row.Kind != cp && row.Kind != gate) })
-	slices.SortStableFunc(placed, func(a, b index.Row) int { return strings.Compare(a.Order, b.Order) })
 	stops, gates := map[string][]string{}, map[string][]string{}
-	for _, row := range placed {
+	for _, row := range placedStops(rows, cp, gate) {
 		before := gates[row.Module]
 		if row.Kind == gate {
 			before = stops[row.Module]
@@ -187,23 +190,19 @@ func (r *road) placeWaits(rows []index.Row) {
 	}
 }
 
-// workRow is an item as the work of a checkpoint holds it: with its place in that work as its step.
-func (r *road) workRow(checkpoint, id string) index.Row {
-	row := r.byID[id]
-	row.Step = r.at[[2]string{checkpoint, id}]
-	return row
-}
-
-// owed lists what a checkpoint still has to deliver or has delivered. An item that was put away is not owed, and
-// neither is one that is never done, such as a decision: the link to it is a reference.
-func (r *road) owed(id string) []index.Row {
-	var out []index.Row
-	for _, dst := range r.out[id] {
-		if row, ok := r.byID[dst]; ok && !r.p.IsAway(row.Status) && r.completes(row) {
-			out = append(out, r.workRow(id, dst))
+func placedStops(rows []index.Row, checkpoint, milestone string) []*index.Row {
+	var placed []*index.Row
+	for i := range rows {
+		row := &rows[i]
+		if row.Placed() && (row.Kind == checkpoint || row.Kind == milestone) {
+			placed = append(placed, row)
 		}
 	}
-	return out
+	byPlace := func(a, b *index.Row) int { return strings.Compare(a.Order, b.Order) }
+	if !slices.IsSortedFunc(placed, byPlace) {
+		slices.SortStableFunc(placed, byPlace)
+	}
+	return placed
 }
 
 func (r *road) proven(rows []index.Row) int {
@@ -435,6 +434,12 @@ func (r *road) shipped(id string) bool {
 
 // phase reads the phase of a checkpoint from its work.
 func (r *road) phase(cp index.Row) string {
+	switch {
+	case r.shipped(cp.ID):
+		return PhaseDelivered
+	case r.p.IsClosed(cp.Status):
+		return PhaseDelivery
+	}
 	owed := r.owed(cp.ID)
 	// A delivered stop still counts towards completion, but its own stage
 	// cannot start implementation here or keep it running.
@@ -445,10 +450,6 @@ func (r *road) phase(cp index.Row) string {
 	started := func(row index.Row) bool { return staged(row) && r.reached(row, stageStarted) }
 	unclaimed := func(row index.Row) bool { return staged(row) && row.Kind != kindTask && !r.reached(row, stageClaimed) }
 	switch {
-	case r.shipped(cp.ID):
-		return PhaseDelivered
-	case r.p.IsClosed(cp.Status):
-		return PhaseDelivery
 	case !slices.ContainsFunc(owed, started):
 		return PhasePlanning
 	case slices.ContainsFunc(owed, unclaimed):

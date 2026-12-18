@@ -4,7 +4,6 @@ import (
 	"slices"
 
 	"github.com/jinhuang712/pmo/internal/index"
-	"github.com/jinhuang712/pmo/internal/preset"
 )
 
 const (
@@ -15,33 +14,14 @@ const (
 // evidence reads the sources of evidence of the items: the links that bear on them, the gates that apply, and the
 // proof scanner that says whether a proof covers.
 type evidence struct {
-	p *preset.Preset
-	r *road
-	// checkedBy are the evals that check an item, and watched the evals and tasksets an item watches.
-	checkedBy, watched map[string][]string
-	ps                 *proofScanner
-}
-
-func newEvidence(p *preset.Preset, rows []index.Row, links []index.LinkRow, r *road, ps *proofScanner) *evidence {
-	e := &evidence{p: p, r: r, checkedBy: map[string][]string{}, watched: map[string][]string{}, ps: ps}
-	for _, l := range links {
-		switch l.Type {
-		case linkChecks:
-			e.checkedBy[l.Dst] = append(e.checkedBy[l.Dst], l.Src)
-		case linkWatches:
-			e.watched[l.Src] = append(e.watched[l.Src], l.Dst)
-		}
-	}
-	if ps != nil {
-		ps.prefetch(rows)
-	}
-	return e
+	r  *road
+	ps *proofScanner
 }
 
 // of gives the sources of evidence of an item, each once: the evals that check it, the evals and tasksets it watches,
 // those it must pass and the standing tasksets that apply to it, and the word proof when its proof covers it.
 func (e *evidence) of(row index.Row) []string {
-	out := slices.Concat(e.checkedBy[row.ID], e.watched[row.ID])
+	out := slices.Concat(e.r.checkedBy[row.ID], e.r.watched[row.ID])
 	for _, g := range e.r.gates(row.ID, AllGates) {
 		out = append(out, g.ID)
 	}

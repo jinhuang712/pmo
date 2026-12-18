@@ -6,6 +6,7 @@
 package store
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"sort"
@@ -80,13 +81,20 @@ func (it *Item) SetFileRole(path, role string) {
 
 // normalizeFields sorts the repeated fields read from a text or packed item.
 func (it *Item) normalizeFields() {
-	it.Was = sortedStrings(it.Was)
-	it.Tags = sortedStrings(it.Tags)
-	it.Scopes = sortedStrings(it.Scopes)
-	it.On = sortedStrings(it.On)
-	it.Files = sortedStrings(it.Files)
-	it.Extra = sortedKVs(it.Extra)
-	it.Links = sortedLinks(it.Links)
+	// These slices belong to the parser and can be sorted in place.
+	it.Was = sortUnique(it.Was)
+	it.Tags = sortUnique(it.Tags)
+	it.Scopes = sortUnique(it.Scopes)
+	it.On = sortUnique(it.On)
+	it.Files = sortUnique(it.Files)
+	if !slices.IsSortedFunc(it.Extra, compareKV) {
+		slices.SortFunc(it.Extra, compareKV)
+	}
+	it.Extra = slices.Compact(it.Extra)
+	if !slices.IsSortedFunc(it.Links, compareLink) {
+		slices.SortFunc(it.Links, compareLink)
+	}
+	it.Links = slices.Compact(it.Links)
 	for file := range it.FileRoles {
 		if _, held := slices.BinarySearch(it.Files, file); !held {
 			it.SetFileRole(file, "")
@@ -131,7 +139,7 @@ type Model struct {
 	Form Form
 	// packed is the packed file the model was read from, or nil.
 	packed *packedFile
-	// lazy says that the items hold no bodies yet: Bodies unpacks them from packed.
+	// lazy says that the items hold no bodies yet: readers unpack them from packed.
 	lazy bool
 }
 
@@ -183,54 +191,45 @@ func CleanValue(field, v string) (string, error) {
 	return v, nil
 }
 
+func sortUnique(in []string) []string {
+	if !slices.IsSorted(in) {
+		slices.Sort(in)
+	}
+	return slices.Compact(in)
+}
+
 func sortedStrings(in []string) []string {
-	out := append([]string(nil), in...)
-	sort.Strings(out)
-	return slices.Compact(out)
+	if len(in) <= 1 {
+		return in
+	}
+	return sortUnique(slices.Clone(in))
+}
+
+func compareKV(a, b KV) int {
+	return cmp.Or(strings.Compare(a.Key, b.Key), strings.Compare(a.Value, b.Value))
 }
 
 func sortedKVs(in []KV) []KV {
-	out := append([]KV(nil), in...)
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Key != out[j].Key {
-			return out[i].Key < out[j].Key
-		}
-		return out[i].Value < out[j].Value
-	})
-	return dedupKV(out)
+	out := slices.Clone(in)
+	slices.SortFunc(out, compareKV)
+	return slices.Compact(out)
 }
 
-func dedupKV(in []KV) []KV {
-	var out []KV
-	for i, x := range in {
-		if i > 0 && x == in[i-1] {
-			continue
-		}
-		out = append(out, x)
-	}
-	return out
+func compareLink(a, b Link) int {
+	return cmp.Or(strings.Compare(a.Type, b.Type), strings.Compare(a.Target, b.Target))
 }
 
 func sortedLinks(in []Link) []Link {
-	out := append([]Link(nil), in...)
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Type != out[j].Type {
-			return out[i].Type < out[j].Type
-		}
-		return out[i].Target < out[j].Target
-	})
-	var res []Link
-	for i, x := range out {
-		if i > 0 && x == out[i-1] {
-			continue
-		}
-		res = append(res, x)
+	if len(in) <= 1 {
+		return in
 	}
-	return res
+	out := slices.Clone(in)
+	slices.SortFunc(out, compareLink)
+	return slices.Compact(out)
 }
 
 // Bodies gives the body of every item that has one, by ID. A model read without its bodies unpacks them now, and
-// checks every item against its fingerprint.
+// relies on the checksums verified when it was read.
 func (m *Model) Bodies() (map[string]string, error) {
 	if m.lazy {
 		return m.packedBodies()

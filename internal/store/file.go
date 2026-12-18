@@ -56,8 +56,8 @@ func Load(path string) (*Model, error) {
 }
 
 // LoadForReading reads the store at path for a question. A packed store is read without the bodies of its items,
-// and the model unpacks them when Bodies is called; its items must not be read for their bodies, nor the model
-// written. A store in text form is read whole.
+// and the model unpacks them on demand. The model must be hydrated before its item bodies are accessed directly.
+// A store in text form is read whole.
 func LoadForReading(path string) (*Model, error) {
 	data, err := ReadCapped(path)
 	if err != nil {

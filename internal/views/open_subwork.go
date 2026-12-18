@@ -77,7 +77,7 @@ func (s subworkIndex) appendBelow(out []Subwork, id, checkpoint string) []Subwor
 }
 
 func (s subworkIndex) inCheckpoint(out []Subwork, checkpoint string) []Subwork {
-	for _, id := range s.road.out[checkpoint] {
+	for _, id := range s.road.deliveryOrder(checkpoint) {
 		out = s.appendBelow(out, id, checkpoint)
 	}
 	return out

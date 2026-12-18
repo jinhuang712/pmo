@@ -1,7 +1,6 @@
 package index
 
 import (
-	"fmt"
 	"maps"
 	"slices"
 	"strconv"
@@ -26,6 +25,11 @@ func byRankAndID(a, b *store.Item) int {
 
 // orderWidth is the width of one level of Order.
 const orderWidth = 7
+
+func orderPosition(position int) string {
+	digits := strconv.Itoa(position)
+	return "0000000"[:max(0, orderWidth-len(digits))] + digits
+}
 
 // layout walks the tree from the root and fills the place of every item it reaches.
 type layout struct {
@@ -53,7 +57,7 @@ func (l *layout) place(parent string, t *Row) {
 		l.rows = append(l.rows, rowOf(it))
 		r := &l.rows[len(l.rows)-1]
 		r.EParent = parent
-		r.Order = fmt.Sprintf("%0*d", orderWidth, i+1)
+		r.Order = orderPosition(i + 1)
 		r.Number = strconv.Itoa(byKind[it.Kind])
 		r.Depth, r.KDepth = 1, 1
 		if t != nil {
@@ -82,11 +86,22 @@ func rowOf(it *store.Item) Row {
 		ID: it.ID, Kind: it.Kind, Title: it.Title, Summary: it.Summary, Status: it.Status, From: it.From,
 		Proof: it.Proof, Note: it.Note, Priority: it.Priority, Class: it.Class, Effort: it.Effort, Target: it.Target, Value: it.Value,
 		Result: it.Result, Parent: it.Parent, Rank: it.Rank, Step: it.Step, Path: it.Path,
-		Tags:   slices.Compact(slices.Sorted(slices.Values(it.Tags))),
-		Scopes: slices.Compact(slices.Sorted(slices.Values(it.Scopes))),
-		On:     slices.Compact(slices.Sorted(slices.Values(it.On))),
+		Tags:   rowLabels(it.Tags),
+		Scopes: rowLabels(it.Scopes),
+		On:     rowLabels(it.On),
 		Files:  it.Files, FileRoles: maps.Clone(it.FileRoles),
 	}
+}
+
+func rowLabels(values []string) []string {
+	if len(values) == 0 {
+		return nil
+	}
+	out := slices.Clone(values)
+	if len(out) > 1 {
+		slices.Sort(out)
+	}
+	return slices.Compact(out)
 }
 
 // layOut gives every item its row, laid out, and the rows in tree order.

@@ -125,7 +125,7 @@ func (r *road) conditions(id string) []Condition {
 			out = append(out, Condition{Type: GapBlockedBy, ID: src, Title: b.Title, Status: b.Status})
 		}
 	}
-	out = r.requireDone(out, id, r.p.DeliveryLink, r.out[id])
+	out = r.requireDone(out, id, r.p.DeliveryLink, r.deliveryOrder(id))
 	out = r.requireDone(out, id, r.p.ShipLink, r.ships[id])
 	out = r.requireDone(out, id, r.p.WaitLink, r.directWaits(id))
 	if k, ok := r.p.Kind(row.Kind); ok && k.Board {

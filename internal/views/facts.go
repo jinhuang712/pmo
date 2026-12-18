@@ -236,9 +236,9 @@ func (q *Query) Derive(rows []index.Row, names []string) error {
 	if err := q.prepare(); err != nil {
 		return err
 	}
-	b := newFactBuilder(q.road, q.rows, q.groups)
+	b := &factBuilder{r: q.road, groups: q.groups}
 	// The graph spans the project, but only the requested rows need proof files.
-	b.source(rows, q.links, q.src)
+	b.source(rows, q.src)
 	for i := range rows {
 		f := &index.Facts{}
 		for _, name := range names {

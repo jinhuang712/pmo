@@ -222,3 +222,35 @@ func sortRows(p *preset.Preset, rows []index.Row) {
 		return index.CompareTree(a, b)
 	})
 }
+
+// deliveryOrder lists a source's deliveries in work order, sorting them on first use.
+func (r *road) deliveryOrder(id string) []string {
+	work := r.out[id]
+	if len(work) > 1 && !r.ordered[id] {
+		slices.SortStableFunc(work, func(a, b string) int { return index.CompareWork(r.workRow(id, a), r.workRow(id, b)) })
+		if r.ordered == nil {
+			r.ordered = make(map[string]bool)
+		}
+		r.ordered[id] = true
+	}
+	return work
+}
+
+// workRow is an item as the work of a checkpoint holds it: with its place in that work as its step.
+func (r *road) workRow(checkpoint, id string) index.Row {
+	row := r.byID[id]
+	row.Step = r.at[[2]string{checkpoint, id}]
+	return row
+}
+
+// owed lists what a checkpoint still has to deliver or has delivered. An item that was put away is not owed, and
+// neither is one that is never done, such as a decision: the link to it is a reference.
+func (r *road) owed(id string) []index.Row {
+	var out []index.Row
+	for _, dst := range r.deliveryOrder(id) {
+		if row, ok := r.byID[dst]; ok && !r.p.IsAway(row.Status) && r.completes(row) {
+			out = append(out, r.workRow(id, dst))
+		}
+	}
+	return out
+}

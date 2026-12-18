@@ -8,6 +8,7 @@ import (
 // unpacked holds the parts of a base once they are unpacked.
 type unpacked struct {
 	headsDone bool
+	allDone   bool
 	headsRaw  []byte   // all heads
 	lead      []byte   // all heads and then the first segment
 	segRaw    [][]byte // each segment
@@ -109,6 +110,9 @@ func (b *base) near(id string, h half) ([]byte, error) {
 // unpackAll unpacks the heads, the first segment, and then every later
 // segment of the base at the same time.
 func (b *base) unpackAll() error {
+	if b.allDone {
+		return nil
+	}
 	if len(b.segs) == 0 {
 		_, err := b.allHeads()
 		return err
@@ -117,7 +121,7 @@ func (b *base) unpackAll() error {
 	if err != nil {
 		return err
 	}
-	return parallel(len(b.segs)-1, 1, func(lo, hi int) error {
+	err = parallel(len(b.segs)-1, 1, func(lo, hi int) error {
 		for s := lo + 1; s <= hi; s++ {
 			if b.segRaw[s] != nil {
 				continue
@@ -130,6 +134,8 @@ func (b *base) unpackAll() error {
 		}
 		return nil
 	})
+	b.allDone = err == nil
+	return err
 }
 
 // itemsPerTask is the fewest items a goroutine of Items is given, so that

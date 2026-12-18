@@ -72,6 +72,21 @@ var encoders = map[zstd.EncoderLevel][2]*pool[*encoder]{
 
 var decoders = newPool(newDecoder)
 
+// decodeBatch keeps a decoder and its dictionary for a range of entries.
+type decodeBatch struct {
+	dec  *zstd.Decoder
+	dict []byte
+}
+
+func (b *decodeBatch) release() {
+	if b.dec != nil {
+		if len(b.dict) > 0 {
+			_ = b.dec.ResetWithOptions(nil, zstd.WithDecoderDictDelete())
+		}
+		decoders.put(b.dec)
+	}
+}
+
 func encoderPools(lvl zstd.EncoderLevel) [2]*pool[*encoder] {
 	return [2]*pool[*encoder]{
 		newPool(func() *encoder { return newEncoder(lvl, nil) }),
@@ -136,6 +151,12 @@ func sameSlice(a, b []byte) bool {
 // must give exactly size bytes. It unpacks into room when room is not nil,
 // which then has a capacity of size.
 func decompress(part string, frame, dict []byte, size int, room []byte) ([]byte, error) {
+	var batch decodeBatch
+	defer batch.release()
+	return batch.unpack(part, frame, dict, size, room)
+}
+
+func (b *decodeBatch) unpack(part string, frame, dict []byte, size int, room []byte) ([]byte, error) {
 	if len(frame) == 0 {
 		if size != 0 {
 			return nil, damaged(part, "no data for %d bytes", size)
@@ -151,7 +172,7 @@ func decompress(part string, frame, dict []byte, size int, room []byte) ([]byte,
 	if into == nil {
 		into = make([]byte, 0, size)
 	}
-	out, err := decodeAll(full, dict, into)
+	out, err := b.decodeAll(full, dict, into)
 	if err != nil {
 		return nil, damaged(part, "cannot unpack: %v", err)
 	}
@@ -161,18 +182,21 @@ func decompress(part string, frame, dict []byte, size int, room []byte) ([]byte,
 	return out, nil
 }
 
-// decodeAll unpacks a whole frame on dict into dst, with a decoder of the
-// pool.
-func decodeAll(full, dict, dst []byte) ([]byte, error) {
-	dec := decoders.get()
-	defer decoders.put(dec)
-	if len(dict) > 0 {
-		if err := dec.ResetWithOptions(nil, zstd.WithDecoderDictRaw(0, dict)); err != nil {
+func (b *decodeBatch) decodeAll(full, dict, dst []byte) ([]byte, error) {
+	if b.dec == nil {
+		b.dec = decoders.get()
+	}
+	if len(dict) != len(b.dict) || len(dict) > 0 && !sameSlice(dict, b.dict) {
+		opt := zstd.WithDecoderDictDelete()
+		if len(dict) > 0 {
+			opt = zstd.WithDecoderDictRaw(0, dict)
+		}
+		if err := b.dec.ResetWithOptions(nil, opt); err != nil {
 			return nil, err
 		}
-		defer func() { _ = dec.ResetWithOptions(nil, zstd.WithDecoderDictDelete()) }()
+		b.dict = dict
 	}
-	return dec.DecodeAll(full, dst)
+	return b.dec.DecodeAll(full, dst)
 }
 
 // checkContentSize checks that a frame says it holds size bytes, before

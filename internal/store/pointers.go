@@ -112,17 +112,51 @@ func (m *Model) Normalized() *Model {
 	return c
 }
 
-// NormalizedHeads is Normalized for the pointers outside the bodies: the bodies of the copy are those of the model.
-// It also gives the function that puts the current ID for a pointer, with which a reader that needs a body with
-// current IDs rewrites it itself, or nil when no item has a former ID and the model itself is given.
+// NormalizedHeads gives a read-only view with current IDs in its parent and link pointers.
+// Unchanged items are shared with m. The returned function rewrites body references when read;
+// it is nil when there are no former IDs.
 func (m *Model) NormalizedHeads() (*Model, func(ptr string) string) {
 	if !m.hasFormerIDs() {
 		return m, nil
 	}
-	c := m.Copy()
+	c := *m
+	c.Items = make(map[string]*Item, len(m.Items))
 	current := m.Resolver().Current
-	c.rewriteHeads(current)
-	return c, current
+	for id, it := range m.Items {
+		c.Items[id] = it.normalizedHead(current)
+	}
+	return &c, current
+}
+
+func (it *Item) normalizedHead(current func(string) string) *Item {
+	parent := it.Parent
+	if parent != "" {
+		parent = current(parent)
+	}
+	changed := func(l Link) bool { return current(l.Target) != l.Target }
+	linksChanged := slices.ContainsFunc(it.Links, changed)
+	valuesChanged := false
+	for l := range it.LinkValues {
+		if changed(l) {
+			valuesChanged = true
+			break
+		}
+	}
+	if parent == it.Parent && !linksChanged && !valuesChanged {
+		return it
+	}
+	out := *it
+	out.Parent = parent
+	if linksChanged {
+		out.Links = slices.Clone(it.Links)
+		for i, l := range out.Links {
+			out.Links[i].Target = current(l.Target)
+		}
+	}
+	if valuesChanged {
+		out.LinkValues = rekeyed(it.LinkValues, current)
+	}
+	return &out
 }
 
 // rekeyed copies the values of the links, with each target changed by fn.

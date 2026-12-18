@@ -34,8 +34,8 @@ type Index struct {
 	prototypeDir []string
 	leaves       []string // the patterns of the files that pmo leaves alone
 
-	fetch      func() (map[string]string, error) // reads the bodies of the model
-	rewrite    func(ptr string) string           // puts a current ID for a former one in a body, or nil
+	source     *store.Model            // the snapshot supplying the raw bodies
+	rewrite    func(ptr string) string // puts a current ID for a former one in a body, or nil
 	bodiesOnce sync.Once
 	raw        map[string]string // the body of each item that has one, by ID, as the model holds it
 	bodiesErr  error
@@ -226,10 +226,14 @@ func (x *Index) List(f Filter) ([]Row, error) {
 	if k, ok := x.at[f.In]; ok && f.In != "" {
 		under = x.rows[k].Order
 	}
-	var out []Row
 	if f.In == "" && len(f.Kinds)+len(f.Statuses)+len(f.Priorities)+len(f.Classes)+len(f.Efforts)+len(f.Tags) == 0 {
-		out = make([]Row, 0, len(x.rows))
+		out := make([]Row, len(x.rows))
+		for i, r := range x.rows {
+			out[i] = x.out(r)
+		}
+		return out, nil
 	}
+	var out []Row
 	for _, r := range x.rows {
 		if f.keeps(r, under, x.p.ClassOf(r.Kind, r.Class)) {
 			out = append(out, x.out(r))
@@ -249,10 +253,8 @@ func (x *Index) Get(id string) (Row, bool, error) {
 
 // Body returns the body of an item.
 func (x *Index) Body(id string) (string, error) {
-	if err := x.ensureBodies(); err != nil {
-		return "", err
-	}
-	return x.current(x.raw[id]), nil
+	body, err := x.source.Body(id)
+	return x.current(body), err
 }
 
 // Children returns the items whose parent is id, in order.
@@ -350,35 +352,19 @@ func (x *Index) LinksIn(id string) ([]Edge, error) {
 	return out, nil
 }
 
-// ReferredBy returns the items whose body refers to id. It reads the references of the bodies that hold the
-// reference as text, and not of every body.
+// ReferredBy returns the items whose body refers to id, also by a former ID of it.
 func (x *Index) ReferredBy(id string) ([]Row, error) {
-	if err := x.ensureBodies(); err != nil {
+	names := []string{id}
+	for _, w := range x.was[id] {
+		if w != id && x.rewrite != nil && x.rewrite(w) == id {
+			names = append(names, w)
+		}
+	}
+	srcs, err := x.source.ReferredBy(names...)
+	if err != nil {
 		return nil, err
 	}
-	names := []string{"[[" + id + "]]"}
-	for _, w := range x.was[id] {
-		if x.rewrite != nil && x.rewrite(w) == id {
-			names = append(names, "[["+w+"]]")
-		}
-	}
-	var srcs []string
-	for src, body := range x.raw {
-		if slices.ContainsFunc(names, func(n string) bool { return strings.Contains(body, n) }) && x.refersTo(body, id) {
-			srcs = append(srcs, src)
-		}
-	}
 	return x.rowsOf(srcs), nil
-}
-
-// refersTo says whether a body refers to id, also by a former ID of it.
-func (x *Index) refersTo(body, id string) bool {
-	for _, dst := range store.Refs(body) {
-		if dst == id || x.rewrite != nil && x.rewrite(dst) == id {
-			return true
-		}
-	}
-	return false
 }
 
 // Blockers lists what stops an item from being removed: its children, the other

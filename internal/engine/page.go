@@ -114,6 +114,9 @@ func readTimes(path string, m *store.Model, now time.Time) map[string]*history.T
 			return nil
 		}
 	}
+	if err := m.Hydrate(); err != nil {
+		return nil
+	}
 	return history.Read(gitAt(path), path, m, now)
 }
 

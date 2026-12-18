@@ -21,17 +21,32 @@ type factBuilder struct {
 	factSources
 }
 
-func newFactBuilder(r *road, rows []index.Row, groups map[string]bool) *factBuilder {
-	b := &factBuilder{r: r, groups: groups, open: map[string]bool{}}
-	stops := r.p.RoadStopKinds()
-	for _, row := range rows {
-		if slices.Contains(stops, row.Kind) && !r.p.IsClosed(row.Status) {
-			b.open[row.ID] = true
+func (b *factBuilder) isOpenStop(id string) bool {
+	return b.isOpenStopRow(b.r.byID[id])
+}
+
+func (b *factBuilder) isOpenStopRow(row index.Row) bool {
+	return row.ID != "" && slices.Contains(b.r.p.RoadStopKinds(), row.Kind) && !b.r.p.IsClosed(row.Status)
+}
+
+func (b *factBuilder) openStops() map[string]bool {
+	if b.open == nil {
+		b.open = make(map[string]bool)
+		for id, row := range b.r.byID {
+			if b.isOpenStopRow(row) {
+				b.open[id] = true
+			}
 		}
 	}
-	b.cycle = b.cycles()
-	b.depth = b.depths()
-	return b
+	return b.open
+}
+
+func (b *factBuilder) waitCycles() map[string]bool {
+	if b.cycle == nil {
+		b.openStops()
+		b.cycle = b.cycles()
+	}
+	return b.cycle
 }
 
 // openNext lists the open stops that an open stop waits for directly.
@@ -40,10 +55,10 @@ func (b *factBuilder) openNext(id string) []string {
 }
 
 func (b *factBuilder) openWaits(row index.Row) *int {
-	if !b.open[row.ID] {
+	if !b.isOpenStop(row.ID) {
 		return nil
 	}
-	n := len(b.r.upstreamOpenStops(row.ID, b.open))
+	n := len(b.r.upstreamOpenStops(row.ID, b.openStops()))
 	return &n
 }
 
@@ -69,6 +84,13 @@ func (r *road) upstreamOpenStops(id string, open map[string]bool) []string {
 }
 
 func (b *factBuilder) roadDepth(row index.Row) *int {
+	if !b.isOpenStop(row.ID) {
+		return nil
+	}
+	if b.depth == nil {
+		b.waitCycles()
+		b.depth = b.depths()
+	}
 	d, ok := b.depth[row.ID]
 	if !ok {
 		return nil
@@ -77,10 +99,10 @@ func (b *factBuilder) roadDepth(row index.Row) *int {
 }
 
 func (b *factBuilder) waitCycle(row index.Row) *bool {
-	if !b.open[row.ID] {
+	if !b.isOpenStop(row.ID) {
 		return nil
 	}
-	in := b.cycle[row.ID]
+	in := b.waitCycles()[row.ID]
 	return &in
 }
 

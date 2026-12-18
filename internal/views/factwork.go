@@ -15,13 +15,16 @@ type factSources struct {
 }
 
 // source gives the builder what the facts of work read beyond the road.
-func (b *factBuilder) source(rows []index.Row, links []index.LinkRow, src FactSource) {
+func (b *factBuilder) source(rows []index.Row, src FactSource) {
 	b.evidence = sync.OnceValue(func() *evidence {
 		var ps *proofScanner
 		if src.At.Dir != "" {
 			ps = newProofScanner(src.At.Dir, src.At.Held)
+			if len(rows) > 1 {
+				ps.prefetch(rows)
+			}
 		}
-		return newEvidence(b.r.p, rows, links, b.r, ps)
+		return &evidence{r: b.r, ps: ps}
 	})
 	b.times = sync.OnceValue(func() map[string]*history.Times {
 		if src.Times == nil {

@@ -48,7 +48,7 @@ func (r *road) actionable(row index.Row) bool {
 // or ships that never is, and, when the item itself is never done, what it blocks.
 func (r *road) references(row index.Row) []string {
 	never := func(id string) bool { it, ok := r.byID[id]; return ok && !r.completes(it) }
-	out := slices.DeleteFunc(append(slices.Clone(r.out[row.ID]), r.ships[row.ID]...), func(id string) bool { return !never(id) })
+	out := slices.DeleteFunc(append(slices.Clone(r.deliveryOrder(row.ID)), r.ships[row.ID]...), func(id string) bool { return !never(id) })
 	if never(row.ID) {
 		out = append(out, r.hold[row.ID]...)
 	}

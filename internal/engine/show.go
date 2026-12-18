@@ -8,6 +8,7 @@ import (
 
 	"github.com/jinhuang712/pmo/internal/history"
 	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/pack"
 	"github.com/jinhuang712/pmo/internal/store"
 	"github.com/jinhuang712/pmo/internal/views"
 )
@@ -103,33 +104,74 @@ func (e *Engine) ShowItems(q ShowRequest) ([]*Item, error) {
 	if err != nil {
 		return nil, err
 	}
-	var m *store.Model
-	var src views.FactSource
-	if q.At == "" {
-		// Reverse references need all bodies. Use the same snapshot for dates.
-		m, err = store.Load(path)
-		if err != nil {
-			return nil, fail("%w", err)
-		}
-		src.At = folderOf(filepath.Dir(path))
-		src.Times = func() map[string]*history.Times { return readTimes(path, m, time.Now()) }
-	} else {
-		m, err = history.StoreAt(gitAt(path), path, q.At)
-		if err != nil {
-			return nil, gitFailure(path, err)
-		}
+	m, src, err := showSnapshot(path, q.At)
+	if err != nil {
+		return nil, err
 	}
 	if q.Titles != nil {
 		for id, item := range m.Items {
 			q.Titles[id] = item.Title
 		}
 	}
-	x, err := index.Build(m, e.p)
+	x, err := e.showIndex(path, m, q.At)
 	if err != nil {
 		return nil, err
 	}
 	defer x.Close()
-	return e.showItems(x, q, src)
+	items, err := e.showItems(x, q, src)
+	if _, ok := errors.AsType[*pack.FormatError](err); ok && q.At == "" {
+		return nil, fail("%s: %w", path, err)
+	}
+	return items, err
+}
+
+func (e *Engine) showIndex(path string, m *store.Model, at string) (*index.Index, error) {
+	var prepared <-chan error
+	if at == "" && m.Form == store.PackedForm {
+		var err error
+		prepared, err = prepareShowBodies(path, m)
+		if err != nil {
+			return nil, fail("%s: %w", path, err)
+		}
+	}
+	x, err := index.Build(m, e.p)
+	if prepared != nil {
+		if prepErr := <-prepared; prepErr != nil {
+			return nil, fail("%s: %w", path, prepErr)
+		}
+	}
+	return x, err
+}
+
+func showSnapshot(path, at string) (*store.Model, views.FactSource, error) {
+	if at != "" {
+		m, err := history.StoreAt(gitAt(path), path, at)
+		if err != nil {
+			return nil, views.FactSource{}, gitFailure(path, err)
+		}
+		return m, views.FactSource{}, nil
+	}
+	m, err := store.LoadForReading(path)
+	if err != nil {
+		return nil, views.FactSource{}, fail("%w", err)
+	}
+	return m, views.FactSource{
+		At:    folderOf(filepath.Dir(path)),
+		Times: func() map[string]*history.Times { return readTimes(path, m, time.Now()) },
+	}, nil
+}
+
+// A tracked read needs the whole snapshot for dates and can reuse those bodies for every displayed item.
+func prepareShowBodies(path string, m *store.Model) (<-chan error, error) {
+	if dir := resolveGitDir(filepath.Dir(path)); dir != "" {
+		if _, state := fastHeadSHA(dir); state != headUnborn {
+			return nil, m.Hydrate()
+		}
+	}
+	// The base segment scan and the index can prepare independently.
+	done := make(chan error, 1)
+	go func() { done <- m.PrepareBodySearch() }()
+	return done, nil
 }
 
 func (e *Engine) showItems(x *index.Index, q ShowRequest, src views.FactSource) ([]*Item, error) {

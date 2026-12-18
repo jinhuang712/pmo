@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/jinhuang712/pmo/internal/pack"
 )
@@ -41,6 +42,7 @@ const SettingsID = ".settings"
 
 // packedFile is the packed file a model was read from, which the next version is written on.
 type packedFile struct {
+	mu   sync.Mutex // serializes lazy unpacking across readers of this snapshot
 	data []byte
 	p    *pack.Pack
 }
@@ -58,8 +60,8 @@ func parsePacked(data []byte) (*Model, error) {
 	if err != nil {
 		return nil, err
 	}
-	m := New()
-	m.Version, m.Form, m.packed = FormatVersion, PackedForm, &packedFile{data: data, p: p}
+	m := &Model{Items: make(map[string]*Item, len(items)),
+		Version: FormatVersion, Form: PackedForm, packed: &packedFile{data: data, p: p}}
 	for _, pi := range items {
 		if err := m.putPacked(pi); err != nil {
 			return nil, err
@@ -75,15 +77,23 @@ func parseHeads(data []byte) (*Model, error) {
 	if err != nil {
 		return nil, err
 	}
-	heads, err := p.Heads()
+	items := make([]*Item, p.Len())
+	m := &Model{Items: make(map[string]*Item, p.Len()), lazy: true,
+		Version: FormatVersion, Form: PackedForm, packed: &packedFile{data: data, p: p}}
+	err = p.VisitHeads(func(i int, pi pack.Item) error {
+		if pi.ID == SettingsID {
+			return m.putPacked(pi)
+		}
+		var err error
+		items[i], err = ItemOfHead(pi.ID, pi.Head)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
-	m := New()
-	m.Version, m.Form, m.packed, m.lazy = FormatVersion, PackedForm, &packedFile{data: data, p: p}, true
-	for _, pi := range heads {
-		if err := m.putPacked(pi); err != nil {
-			return nil, err
+	for _, it := range items {
+		if it != nil {
+			m.Items[it.ID] = it
 		}
 	}
 	return m, nil
@@ -122,8 +132,10 @@ func ItemOfHead(id string, head []byte) (*Item, error) {
 		return nil, &PackedError{id, "not a valid item ID: " + IDRules}
 	}
 	it := &Item{ID: id}
-	for line := range strings.Lines(string(head)) {
-		if err := parseField(it, strings.TrimSuffix(line, "\n"), FormatVersion); err != nil {
+	for rest := string(head); rest != ""; {
+		var line string
+		line, rest, _ = strings.Cut(rest, "\n")
+		if err := parseField(it, line, FormatVersion); err != nil {
 			return nil, &PackedError{id, err.Error()}
 		}
 	}
@@ -206,6 +218,8 @@ func (m *Model) sameAs(p *pack.Pack, items []pack.Item) bool {
 // packedBodies unpacks the body of every item of a model read without them. It leaves the fingerprints unchecked,
 // since every checksum was checked when the file was read; Verify checks them.
 func (m *Model) packedBodies() (map[string]string, error) {
+	m.packed.mu.Lock()
+	defer m.packed.mu.Unlock()
 	items, err := m.packed.p.Unchecked()
 	if err != nil {
 		return nil, err

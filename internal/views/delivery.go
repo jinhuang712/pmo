@@ -43,7 +43,6 @@ type Observation struct {
 type deliveryReader struct {
 	r       *road
 	ev      *evidenceCache
-	signals *evidence
 	subwork subworkIndex
 	limits  map[string][]string
 }
@@ -66,7 +65,7 @@ func DeliveryOf(x *index.Index, p *preset.Preset, ids []string, src HistorySourc
 	r := newRoad(p, rows, links)
 	ev := newEvidenceCache(x, p, r, src)
 	d := &deliveryReader{
-		r: r, ev: ev, signals: newEvidence(p, rows, links, r, nil),
+		r: r, ev: ev,
 		subwork: r.indexSubwork(rows, r.featureGroupIDs(rows)), limits: map[string][]string{},
 	}
 	d.indexLimits(problems, reminders)
@@ -296,10 +295,10 @@ func (d *deliveryReader) observations(id string) []Observation {
 		}
 		out = append(out, o)
 	}
-	for _, dst := range d.signals.watched[id] {
+	for _, dst := range d.r.watched[id] {
 		add(linkWatches, dst)
 	}
-	for _, dst := range d.signals.checkedBy[id] {
+	for _, dst := range d.r.checkedBy[id] {
 		add("checked-by", dst)
 	}
 	for _, dst := range d.subwork.openBelow(id) {

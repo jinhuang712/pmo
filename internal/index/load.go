@@ -14,7 +14,7 @@ import (
 // read the first time a question needs them.
 func Build(m *store.Model, p *preset.Preset) (*Index, error) {
 	n, rewrite := m.NormalizedHeads()
-	x := &Index{p: p, m: n, version: m.Version, fetch: m.Bodies, rewrite: rewrite}
+	x := &Index{p: p, m: n, version: m.Version, source: m, rewrite: rewrite}
 	x.loadSettings()
 	x.rows = layOut(n, p)
 	x.at = make(map[string]int, len(x.rows))
@@ -89,17 +89,9 @@ func (x *Index) PrototypeDir() string {
 // loadLinks gathers every link, in the order of its source, its type and its target, with the place of the target
 // in the work of the source when the source delivers it. A link that is given twice counts once.
 func (x *Index) loadLinks() {
-	m := x.m
-	for _, it := range m.Items {
-		for _, l := range it.Links {
-			x.links = append(x.links, x.linkRow(it, l))
-		}
-	}
-	slices.SortFunc(x.links, func(a, b LinkRow) int {
-		return cmp.Or(strings.Compare(a.Src, b.Src), strings.Compare(a.Type, b.Type), strings.Compare(a.Dst, b.Dst))
-	})
-	x.links = slices.CompactFunc(x.links, func(a, b LinkRow) bool { return a.Src == b.Src && a.Type == b.Type && a.Dst == b.Dst })
-	x.linksOut, x.linksIn = map[string][]int{}, map[string][]int{}
+	sourceCount := x.collectLinks()
+	x.linksOut = make(map[string][]int, sourceCount)
+	x.linksIn = make(map[string][]int, min(len(x.links), len(x.rows)))
 	for i, l := range x.links {
 		x.linksOut[l.Src] = append(x.linksOut[l.Src], i)
 		x.linksIn[l.Dst] = append(x.linksIn[l.Dst], i)
@@ -114,6 +106,41 @@ func (x *Index) loadLinks() {
 			x.rows[i].Step = x.DeliveryStep(x.rows[i].ID)
 		}
 	}
+}
+
+// collectLinks groups canonical links by source, returning the number of sources.
+func (x *Index) collectLinks() int {
+	var sources []*store.Item
+	count := 0
+	for _, it := range x.m.Items {
+		if len(it.Links) > 0 {
+			sources = append(sources, it)
+			count += len(it.Links)
+		}
+	}
+	slices.SortFunc(sources, func(a, b *store.Item) int { return strings.Compare(a.ID, b.ID) })
+	if count > 0 {
+		x.links = make([]LinkRow, 0, count)
+	}
+	for _, it := range sources {
+		start := len(x.links)
+		for _, l := range it.Links {
+			x.links = append(x.links, x.linkRow(it, l))
+		}
+		work := x.links[start:]
+		if !slices.IsSortedFunc(work, compareLinkTargets) {
+			slices.SortFunc(work, compareLinkTargets)
+		}
+		work = slices.CompactFunc(work, func(a, b LinkRow) bool {
+			return a.Type == b.Type && a.Dst == b.Dst
+		})
+		x.links = x.links[:start+len(work)]
+	}
+	return len(sources)
+}
+
+func compareLinkTargets(a, b LinkRow) int {
+	return cmp.Or(strings.Compare(a.Type, b.Type), strings.Compare(a.Dst, b.Dst))
 }
 
 // SharedEval reports whether another checkpoint also requires this evaluation.
@@ -213,7 +240,7 @@ func (x *Index) loadFormer() {
 // holds its bodies gives them at once, and a model read without them reads them now.
 func (x *Index) ensureBodies() error {
 	x.bodiesOnce.Do(func() {
-		fetched, err := x.fetch()
+		fetched, err := x.source.Bodies()
 		if err != nil {
 			x.bodiesErr = err
 			return

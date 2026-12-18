@@ -132,26 +132,66 @@ func (p *Pack) Entries() []Entry {
 // It unpacks no body.
 func (p *Pack) Heads() ([]Item, error) {
 	out := make([]Item, len(p.view))
-	for i, e := range p.view {
-		h, err := p.text(e, headHalf)
-		if err != nil {
-			return nil, err
-		}
-		out[i] = Item{ID: e.id, Head: h}
+	err := p.VisitHeads(func(i int, it Item) error {
+		out[i] = it
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	return out, nil
+}
+
+// VisitHeads visits each of the Len heads at its index in ID order.
+// The callback can run concurrently for distinct indices.
+func (p *Pack) VisitHeads(visit func(int, Item) error) error {
+	if _, err := p.base.allHeads(); err != nil {
+		return err
+	}
+	return parallel(len(p.view), itemsPerTask, func(lo, hi int) error {
+		var batch decodeBatch
+		defer batch.release()
+		for i := lo; i < hi; i++ {
+			e := p.view[i]
+			h, err := p.textWith(e, headHalf, &batch)
+			if err != nil {
+				return err
+			}
+			if err := visit(i, Item{ID: e.id, Head: h}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 // Item returns one item whole, and false when the file does not hold it.
 // It unpacks the heads, at most two segments and at most one change entry,
 // and checks the item against its fingerprint.
 func (p *Pack) Item(id string) (Item, bool, error) {
-	k := sort.Search(len(p.view), func(k int) bool { return p.view[k].id >= id })
-	if k == len(p.view) || p.view[k].id != id {
+	e, ok := p.lookup(id)
+	if !ok {
 		return Item{}, false, nil
 	}
-	it, err := p.item(p.view[k])
+	it, err := p.item(e)
 	return it, err == nil, err
+}
+
+func (p *Pack) lookup(id string) (entry, bool) {
+	k := sort.Search(len(p.view), func(k int) bool { return p.view[k].id >= id })
+	if k == len(p.view) || p.view[k].id != id {
+		return entry{}, false
+	}
+	return p.view[k], true
+}
+
+// Body unpacks the active body of id, using the checksums verified by Read.
+func (p *Pack) Body(id string) ([]byte, error) {
+	e, ok := p.lookup(id)
+	if !ok {
+		return nil, nil
+	}
+	return p.text(e, bodyHalf)
 }
 
 // Items returns every item whole in ID order, each checked against its
@@ -218,6 +258,12 @@ func (p *Pack) unpackItem(e entry) (Item, error) {
 
 // text returns the head or the body of e.
 func (p *Pack) text(e entry, h half) ([]byte, error) {
+	var batch decodeBatch
+	defer batch.release()
+	return p.textWith(e, h, &batch)
+}
+
+func (p *Pack) textWith(e entry, h half, batch *decodeBatch) ([]byte, error) {
 	if e.ch < 0 {
 		return p.base.own(e.at, h)
 	}
@@ -235,5 +281,5 @@ func (p *Pack) text(e entry, h half) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return decompress("change "+e.id, pc.data, dict, pc.size, nil)
+	return batch.unpack("change "+e.id, pc.data, dict, pc.size, nil)
 }

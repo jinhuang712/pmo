@@ -156,8 +156,11 @@ func parseLink(it *Item, val string, version int) error {
 		return nil
 	}
 	it.Links = append(it.Links, l)
-	for _, kv := range vals {
-		it.SetLinkValue(l, kv.Key, kv.Value)
+	if len(vals) > 0 {
+		if it.LinkValues == nil {
+			it.LinkValues = make(map[Link][]KV)
+		}
+		it.LinkValues[l] = vals
 	}
 	return nil
 }
@@ -179,7 +182,7 @@ func linkValues(words []string) ([]KV, error) {
 		}
 		out = append(out, KV{k, v})
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
+	slices.SortFunc(out, compareKV)
 	return out, nil
 }
 

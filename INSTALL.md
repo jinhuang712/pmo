@@ -146,6 +146,8 @@ Install again in the way you installed:
 - **The plugin**: `claude plugin update pmo@pmo` for Claude Code, or `agy plugin install https://github.com/jinhuang712/pmo` for Antigravity.
 - **The skills in Cursor, Codex and Gemini CLI**: run `pmo skills install` again after the update. `pmo skills` says which agent holds an older copy.
 
+**Scripts upgrading to 0.2.0.** If you read JSON from `pmo untag --everywhere`, replace `items[].ID` with `items[].id` and `items[].Tags` with `items[].tags`. The old keys are removed. See [✅ `pmo tag <id> <tag>...` · `pmo untag <id> <tag>...`](CLI.md#cli-pmo-tag) for an example that accepts both versions. Stored project data needs no conversion for this change.
+
 [The releases page](https://github.com/jinhuang712/pmo/releases) says what changed in each version. A newer pmo reads the store of an older one. `pmo upgrade` changes a store to the newest format. A newer pmo may write the docs otherwise: after an update, run `pmo render` alone and commit the docs it rewrites in a commit of their own, before other work. `pmo check` reminds of such docs, and a write that rewrites them names them.
 
 <a id="install-remove"></a>

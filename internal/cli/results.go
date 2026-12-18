@@ -65,24 +65,6 @@ type renamedJSON struct {
 	To    string `json:"to"`
 }
 
-// taggedJSON is the tags of one item.
-type taggedJSON struct {
-	ID   string   `json:"id"`
-	Tags []string `json:"tags"`
-}
-
-// droppedTagsJSON is what tag --into and untag --everywhere say.
-type droppedTagsJSON struct {
-	Items []engine.Tagged `json:"items"`
-}
-
-// renamedTagsJSON is what tag --rename and tag --into say.
-type renamedTagsJSON struct {
-	From  []string     `json:"from"`
-	Items []taggedJSON `json:"items"`
-	To    string       `json:"to"`
-}
-
 // importedJSON is what import says.
 type importedJSON struct {
 	ID       string `json:"id"`

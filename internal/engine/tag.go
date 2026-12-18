@@ -35,18 +35,20 @@ type RenameTag struct {
 
 // Tagged is an item and the tags it has now, in order.
 type Tagged struct {
-	ID   string
-	Tags []string
+	ID   string   `json:"id"`
+	Tags []string `json:"tags"`
 }
 
 // DroppedTags lists the items changed by DropTag, in ID order.
-type DroppedTags struct{ Items []Tagged }
+type DroppedTags struct {
+	Items []Tagged `json:"items"`
+}
 
 // RenamedTags lists the items changed by RenameTag, in ID order.
 type RenamedTags struct {
 	From  []string `json:"from"`
-	To    string   `json:"to"`
 	Items []Tagged `json:"items"`
+	To    string   `json:"to"`
 }
 
 // tagOp is what to do with tags.

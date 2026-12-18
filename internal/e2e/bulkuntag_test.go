@@ -50,3 +50,28 @@ func TestBulkUntag(t *testing.T) {
 	wantAll(t, p.pmoOK("help", "untag"), "pmo untag <id> --all", "pmo untag --everywhere <tag>...", "before or after positional arguments")
 	wantAll(t, p.pmoOK("help", "tag"), "pmo tag --rename <old> <new>", "pmo tag --into <new> <old>...")
 }
+
+func TestBulkTagJSONUsesLowercaseItemKeys(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK("add feature One --id one --tag old,keep\nadd feature Two --id two --tag old\n", "batch")
+	// JSON decoding into a Go struct would also accept the old uppercase names.
+	const want = `{"items":[{"id":"one","tags":["keep"]},{"id":"two","tags":[]}]}` + "\n"
+	for _, args := range [][]string{
+		{"untag", "--everywhere", "old", "--json", "--dry-run"},
+		{"untag", "--everywhere", "old", "--json", "--select", "items"},
+	} {
+		if got := p.pmoOK(args...); got != want {
+			t.Errorf("%v returned %q, want %q", args, got, want)
+		}
+	}
+	for _, args := range [][]string{
+		{"tag", "--rename", "keep", "done"},
+		{"tag", "--into", "done", "keep"},
+	} {
+		got := p.pmoOK(append(args, "--json", "--dry-run", "--select", "items")...)
+		if got != `{"items":[{"id":"one","tags":["done"]}]}`+"\n" {
+			t.Errorf("%v returned %q", args, got)
+		}
+	}
+}

@@ -129,21 +129,15 @@ func showTags(t engine.Tagged) (string, any) {
 	if len(t.Tags) > 0 {
 		list = strings.Join(t.Tags, " ")
 	}
-	return t.ID + "  " + list + "\n", taggedJSON{ID: t.ID, Tags: t.Tags}
+	return t.ID + "  " + list + "\n", t
 }
 
 func showDroppedTags(d engine.DroppedTags) (string, any) {
-	items := nonNil(d.Items)
-	return formatTaggedLines(items), droppedTagsJSON{Items: items}
+	return formatTaggedLines(d.Items), d
 }
 
 func showRenamedTags(r engine.RenamedTags) (string, any) {
-	items := nonNil(r.Items)
-	jsonItems := make([]taggedJSON, len(items))
-	for i, it := range items {
-		jsonItems[i] = taggedJSON{ID: it.ID, Tags: nonNil(it.Tags)}
-	}
-	return formatTaggedLines(items), renamedTagsJSON{From: nonNil(r.From), Items: jsonItems, To: r.To}
+	return formatTaggedLines(r.Items), r
 }
 
 func formatTaggedLines(items []engine.Tagged) string {

@@ -280,7 +280,9 @@ Prints `merged <from> into <to>  <title>`.
 
 Adds, renames, merges, or removes tags. Adding one the item has, or removing one it lacks, changes nothing. Flags may appear before or after positional arguments: `pmo untag <id> --all` clears every tag on one item, `pmo untag --everywhere <tag>...` drops the named tags from every item, `pmo tag --rename <old> <new>` renames a tag store-wide, and `pmo tag --into <new> <old>...` merges one or more tags into `<new>` atomically. When a tag is new to the project and another tag is close to it, stderr names the close one, so a slip does not make a second tag. Sibling numbered tags that differ only in their trailing digits (such as `cp1` and `cp2`, or `phase-1` and `phase-2`) are not treated as close.
 
-Prints `<id>  <tags in order>` for each changed item (with `--json` on `--rename` / `--into`, `{"from", "to", "items"}`).
+Text output lists each changed item as `<id>  <tags in order>`. In JSON a single item has `id` and `tags`. Rename and merge return `from`, `to` and `items`. Removing tags everywhere returns `items`. Each element uses the same lowercase fields. After removing the final tag, `tags` is `[]`. When nothing changes, `items` is `[]`.
+
+**Migrating scripts to 0.2.0.** For `pmo untag --everywhere <tag> --json`, change `items[].ID` to `items[].id` and `items[].Tags` to `items[].tags`. The uppercase fields disappear in this release. For example, a jq filter becomes `.items[] | [.id, .tags]`. A script that must also read earlier versions can use `.items[] | [(.id // .ID), (.tags // .Tags)]` during rollout. The same change applies to previews and selected `items`. Other tag commands already use lowercase. Text output and stored tags are unchanged.
 
 <a id="cli-pmo-attach"></a>
 ### ✅ `pmo attach <id> <file>...` · `pmo detach <id> <file>...`

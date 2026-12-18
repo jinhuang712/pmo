@@ -177,11 +177,11 @@ func mutationCommands() []command {
 				"pmo help terms link lists every type, the kinds it joins and how it reads back."),
 		changing(changeWrite, "unlink", "<id> <type> <id>", "remove a relation", planUnlink).withKeys(writeTypeKeys[unlinkedJSON]()),
 		changing(changeDestroy, "merge", "<from> --into <to>", "merge one item into another", planMerge).withKeys(writeTypeKeys[mergedJSON]()),
-		changing(changeWrite, "tag", "<id> <tag>...", "add, rename, or merge tags", planTag).withKeys(unionKeys(writeTypeKeys[taggedJSON](), writeTypeKeys[renamedTagsJSON]())).withDetail(
+		changing(changeWrite, "tag", "<id> <tag>...", "add, rename, or merge tags", planTag).withKeys(unionKeys(writeTypeKeys[engine.Tagged](), writeTypeKeys[engine.RenamedTags]())).withDetail(
 			"Forms: pmo tag <id> <tag>...  |  pmo tag --rename <old> <new>  |  pmo tag --into <new> <old>...\n" +
 				"Flags may appear before or after positional arguments.",
 		),
-		changing(changeWrite, "untag", "<id> <tag>...", "remove tags from an item", planUntag).withKeys(unionKeys(writeTypeKeys[taggedJSON](), writeTypeKeys[droppedTagsJSON]())).withDetail(
+		changing(changeWrite, "untag", "<id> <tag>...", "remove tags from an item", planUntag).withKeys(unionKeys(writeTypeKeys[engine.Tagged](), writeTypeKeys[engine.DroppedTags]())).withDetail(
 			"Forms: pmo untag <id> <tag>...  |  pmo untag <id> --all  |  pmo untag --everywhere <tag>...\n" +
 				"Flags may appear before or after positional arguments.",
 		),

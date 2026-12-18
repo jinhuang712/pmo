@@ -47,7 +47,7 @@ func storeCheckGuides() map[string]guide {
 		"init": {
 			prints: "one line for each thing it did; running it again changes nothing that is already right",
 			examples: []example{
-				{line: "pmo init", does: "create project.pmo where there is none, and in git wire the merge drivers and the hooks"},
+				{line: "pmo init", does: "start a new project in packed format 2 or keep the existing store, and set up git"},
 				{line: "pmo init --json", does: "the same, with the result as JSON"},
 			},
 			see: []string{"pmo upgrade --help", "pmo help project"},

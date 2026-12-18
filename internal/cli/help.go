@@ -91,11 +91,10 @@ func (c *call) helpText() string {
 	return out.String()
 }
 
-// visitOffered visits the flags that help offers for the command: those it registers, less --no-ids where a run
-// refuses it. The flag stays registered there, so that a run that is given it says why it is refused.
+// visitOffered omits flags registered only to explain why a command refuses them.
 func (c *call) visitOffered(fn func(*flag.Flag)) {
 	c.fs.VisitAll(func(f *flag.Flag) {
-		if f.Name == noIDsFlag && !takesNoIDs(c.name) {
+		if f.Name == noIDsFlag && !takesNoIDs(c.name) || f.Name == "select" && !takesSelect(c.name) {
 			return
 		}
 		fn(f)

@@ -117,11 +117,17 @@ func (t *stdoutTail) Write(p []byte) (int, error) {
 	return t.w.Write(p)
 }
 
-// sayFailed writes the line on stdout that says a command failed and why: the cause as the error says it last, with
+// sayFailed writes the line on stdout that says a command failed and why: the cause before any details, with
 // the line of a batch that failed, on one line however long it is. It comes after anything the command printed.
 func sayFailed(out *stdoutTail, err error) {
 	d := describe(err)
-	cause := lastLine(d.Message)
+	// A prefixed diagnostic can follow suggestions. Its indented details are separate.
+	msg := strings.TrimSpace(d.Message)
+	if i := strings.LastIndex(msg, "\npmo: "); i >= 0 {
+		msg = msg[i+1:]
+	}
+	cause, _, _ := strings.Cut(msg, "\n")
+	cause = strings.TrimPrefix(strings.TrimSpace(cause), "pmo: ")
 	if d.Line > 0 {
 		cause = fmt.Sprintf("line %d: %s", d.Line, cause)
 	}
@@ -129,12 +135,6 @@ func sayFailed(out *stdoutTail, err error) {
 		fmt.Fprintln(out)
 	}
 	fmt.Fprintf(out, "%s%s\n", failedPrefix, cause)
-}
-
-// lastLine is the last line of a message that is not blank, without the "pmo: " that starts a line on stderr.
-func lastLine(msg string) string {
-	lines := strings.Split(strings.TrimRight(msg, "\n "), "\n")
-	return strings.TrimPrefix(strings.TrimSpace(lines[len(lines)-1]), "pmo: ")
 }
 
 // printTextFailure says a failure on stderr as the lines "pmo: <message>", and returns the exit code.

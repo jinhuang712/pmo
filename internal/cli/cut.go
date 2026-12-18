@@ -135,6 +135,10 @@ func (c *call) cutNote(k *cut, text []byte, at int) string {
 		c.refs.Mark() // the note names the items by ID, unless --no-ids
 		note += ", " + items
 	}
+	if c.refs.Hides() {
+		// The original arguments can contain IDs, and a title may match several items.
+		return fmt.Sprintf("%s; repeat the same read with `--page %d` for the next 8 KB or `--whole` for all of it", note, k.page+1)
+	}
 	base := c.argsWithout("page", "whole")
 	return fmt.Sprintf("%s; `%s --page %d` prints the next 8 KB, and `%s --whole` all of it", note, base, k.page+1, base)
 }
@@ -229,7 +233,11 @@ func (c *call) printFew(o cutOptions, n int, text func(*engine.Few) string) erro
 	return c.printCut(o, func(*cut) {
 		c.printf("%s", text(f))
 		if left := f.String(); left != "" {
-			c.printf("pmo: left out: %s; `%s --whole` prints them all\n", left, c.argsWithout("page", "whole"))
+			if c.refs.Hides() {
+				c.printf("pmo: left out: %s; repeat the same read with `--whole` to print them all\n", left)
+			} else {
+				c.printf("pmo: left out: %s; `%s --whole` prints them all\n", left, c.argsWithout("page", "whole"))
+			}
 		}
 	})
 }

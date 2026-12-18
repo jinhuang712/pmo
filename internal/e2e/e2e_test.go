@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
 // devVersion is what `pmo version` prints in a program built from a checkout and not by the release script.
@@ -37,6 +39,14 @@ func (fx *fixture) writtenDocs() {
 	fx.pmoInOK("Nothing in here refers to the plan.", "add", "doc", "Plain", "--id", "plain", "--path", "PLAIN.md", "--body", "-")
 }
 
+// The lines of .gitattributes for the store: textAttr for a store in text form, and packedAttr for a packed one.
+const (
+	textAttr   = "*.pmo merge=pmo"
+	packedAttr = "*.pmo binary merge=pmo diff=pmo"
+)
+
+// A new store is of the newest format, packed, and git takes it as binary, merges it with pmo and shows its diff as
+// text from the start.
 func TestInitInGitRepo(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -44,27 +54,107 @@ func TestInitInGitRepo(t *testing.T) {
 	p.git("init", "-q")
 	out := p.pmoOK("init")
 	for _, want := range []string{
-		"created project.pmo", "*.pmo merge=pmo", ".gitattributes merge=pmo-attrs",
-		"project.pmo.lock", "set merge.pmo.driver", "set merge.pmo-doc.driver", "set merge.pmo-attrs.driver",
+		"created project.pmo", "added `" + packedAttr + "` to .gitattributes", ".gitattributes merge=pmo-attrs",
+		"project.pmo.lock", "set diff.pmo.textconv", "set merge.pmo.driver", "set merge.pmo-doc.driver", "set merge.pmo-attrs.driver",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("init output lacks %q:\n%s", want, out)
 		}
 	}
-	if got := p.storeText(); got != "pmo 1\n" {
+	if !p.isPacked() {
+		t.Error("the new store is not packed")
+	}
+	if got := p.storeText(); got != "pmo 2\n" {
 		t.Errorf("project.pmo = %q", got)
 	}
-	if !strings.Contains(p.read(".gitattributes"), "*.pmo merge=pmo\n") {
-		t.Error(".gitattributes lacks the merge line")
+	if got := p.read(".gitattributes"); got != packedAttr+"\n.gitattributes merge=pmo-attrs\n" {
+		t.Errorf(".gitattributes = %q", got)
 	}
+	wantGitTakes(t, p, true)
 	if !strings.Contains(p.read(".gitignore"), "project.pmo.lock\n") {
 		t.Error(".gitignore lacks the lock file")
 	}
 	if drv := p.git("config", "--get", "merge.pmo.driver"); !strings.Contains(drv, "merge-file %O %A %B") {
 		t.Errorf("driver = %q", drv)
 	}
+	made := p.read("project.pmo")
 	if again := p.pmoOK("init"); again != "" {
 		t.Errorf("a second init must print nothing, got %q", again)
+	}
+	if p.read("project.pmo") != made {
+		t.Error("a second init changed the store")
+	}
+	p.commitAt(day(1))
+	p.add("feature", "First", "--id", "first")
+	diff := p.git("diff", "--", "project.pmo")
+	wantAll(t, diff, "+== first", "+title: First")
+	if strings.Contains(diff, "Binary files") {
+		t.Errorf("git diff says binary:\n%s", diff)
+	}
+}
+
+// wantGitTakes checks what git makes of the store: a packed one is binary, is merged with pmo and has its diff shown
+// as text by pmo; one in text form is merged with pmo and is text to git.
+func wantGitTakes(t *testing.T, p *project, packed bool) {
+	t.Helper()
+	got := p.git("check-attr", "binary", "merge", "diff", "--", "project.pmo")
+	if packed {
+		wantAll(t, got, "binary: set", "merge: pmo", "diff: pmo")
+	} else {
+		wantAll(t, got, "binary: unspecified", "merge: pmo", "diff: unspecified")
+	}
+	if drv := p.git("config", "--get", "diff.pmo.textconv"); !strings.HasSuffix(strings.TrimSpace(drv), " text") {
+		t.Errorf("diff.pmo.textconv = %q", drv)
+	}
+}
+
+// A store that is there, of format 1, of format 2 in text form or packed, stays as it is, byte for byte, through init
+// and a second init, which sets git up for the form the store has and upgrades nothing.
+func TestInitKeepsAStoreThatIsThere(t *testing.T) {
+	t.Parallel()
+	m, err := store.Parse([]byte(upgradeAfter))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.Pack()
+	packed, err := m.File()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name   string
+		packed bool
+		data   string
+	}{
+		{"format 1", false, upgradeBefore},
+		{"format 2 text", false, upgradeAfter},
+		{"packed", true, string(packed)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			p := &project{t: t, dir: t.TempDir()}
+			p.git("init", "-q")
+			p.write("project.pmo", tc.data)
+			out := p.pmoOK("init")
+			if strings.Contains(out, "created") {
+				t.Errorf("init made a store:\n%s", out)
+			}
+			line, other := textAttr, packedAttr
+			if tc.packed {
+				line, other = other, line
+			}
+			wantAll(t, out, "added `"+line+"` to .gitattributes", "set diff.pmo.textconv")
+			if attrs := p.read(".gitattributes"); strings.Count(attrs, line+"\n") != 1 || strings.Contains(attrs, other) {
+				t.Errorf(".gitattributes:\n%s", attrs)
+			}
+			wantGitTakes(t, p, tc.packed)
+			if again := p.pmoOK("init"); again != "" {
+				t.Errorf("a second init printed %q", again)
+			}
+			if p.read("project.pmo") != tc.data {
+				t.Error("init changed the store")
+			}
+		})
 	}
 }
 

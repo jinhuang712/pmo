@@ -4,7 +4,7 @@
 
 `project.pmo` is the store of a project: one file in the repository root, kept in git, in text form or packed. It holds every item. pmo reads it on each run and writes it back whole after a change. Nothing else is stored, so there is no cache to repair.
 
-The format has two versions. The sections up to [Merging](#format-merging) describe version 1, and [Version 2](#format-version-2) says what version 2 changes. A store of version 2 may be packed, as [The packed form](#format-the-packed-form) says: the same content in a smaller file that pmo reads in parts.
+The format has two versions. `pmo init` creates new stores in packed version 2 and leaves existing stores unchanged. The sections up to [Merging](#format-merging) describe version 1, and [Version 2](#format-version-2) says what version 2 changes. A store of version 2 may be packed, as [The packed form](#format-the-packed-form) says: the same content in a smaller file that pmo reads in parts.
 
 The format has two aims, and each rule below serves one of them:
 

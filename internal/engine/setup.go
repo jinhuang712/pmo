@@ -27,7 +27,8 @@ const (
 )
 
 // Init creates project.pmo in the start folder when there is none and, in a git repository, wires git to merge
-// it with pmo. It gives one sentence for each thing it did.
+// it with pmo. A new store is of the newest version of the format, packed, so it needs no upgrade; a store that is
+// there already is left as it is, whatever its version and form. It gives one sentence for each thing it did.
 func (e *Engine) Init() ([]string, error) {
 	dir, err := filepath.Abs(e.startDir())
 	if err != nil {
@@ -36,7 +37,13 @@ func (e *Engine) Init() ([]string, error) {
 	done := []string{}
 	path := filepath.Join(dir, store.FileName)
 	if _, err := os.Stat(path); os.IsNotExist(err) {
-		if err := store.WriteAtomic(path, store.New().Bytes()); err != nil {
+		m := store.New()
+		m.Pack()
+		data, err := m.File()
+		if err != nil {
+			return nil, fail("%w", err)
+		}
+		if err := store.WriteAtomic(path, data); err != nil {
 			return nil, fail("%w", err)
 		}
 		done = append(done, "created "+store.FileName)

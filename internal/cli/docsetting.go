@@ -200,8 +200,8 @@ func (c *call) printDocInfos(list []engine.DocInfo, js any) error {
 			state = s
 		}
 		line := d.File + spaces(width-len(d.File)) + "  " + state + spaces(len("not written")-len(state)) + "  " + whyWords[d.Why]
-		if d.Item != "" {
-			line += "  [" + d.Item + "]"
+		if id := c.ref(d.Item); id != "" {
+			line += "  [" + id + "]"
 		}
 		text.WriteString(line + "\n")
 	}

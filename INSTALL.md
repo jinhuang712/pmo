@@ -111,10 +111,10 @@ Run this once in every clone of a repository that pmo manages:
 pmo init
 ```
 
-In a repository without a store it creates `project.pmo`. In every clone it does 4 things:
+It creates a new `project.pmo` in packed format 2 or keeps the existing store as it is. In every clone it does 4 things:
 
 - It tells git to merge `project.pmo` and the generated docs with pmo, and to show a change to the store as text.
-- It adds `*.pmo merge=pmo` to `.gitattributes`.
+- It writes `*.pmo binary merge=pmo diff=pmo` in `.gitattributes` for packed stores and `*.pmo merge=pmo` for text stores.
 - It adds the lock file and `pmo.html` to `.gitignore`.
 - It writes 2 git hooks, `post-merge` and `post-rewrite`, which write the docs again after a merge or a rebase.
 
@@ -162,7 +162,7 @@ git config --remove-section diff.pmo
 rm .git/hooks/post-merge .git/hooks/post-rewrite
 ```
 
-Then delete the line `*.pmo merge=pmo` from `.gitattributes`. The store and the docs stay, since they are files in git.
+Then remove the store rule from `.gitattributes`, either `*.pmo binary merge=pmo diff=pmo` or `*.pmo merge=pmo`. The store and the docs stay, since they are files in git.
 
 <a id="install-when-it-fails"></a>
 ## When it fails
@@ -178,4 +178,4 @@ Then delete the line `*.pmo merge=pmo` from `.gitattributes`. The store and the 
 
 Anything else is a bug: [open an issue](https://github.com/jinhuang712/pmo/issues) with the command and what it printed.
 
-<!-- pmo-doc: 0.1.11 -->
+<!-- pmo-doc: 0.1.17 -->

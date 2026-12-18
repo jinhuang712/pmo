@@ -18,6 +18,12 @@ func TestRemoveWithUnlink(t *testing.T) {
 	p.pmoOK("link", "keep", "relates", "gone")
 	p.pmoOK("link", "gone", "blocks", "keep")
 
+	p.pmoOK("link", "keep", "relates", "parent")
+	if r := p.pmo("rm", "parent"); r.code != 1 || !failedOnly(r.out, "parent is still in use") ||
+		!strings.Contains(r.err, "child  sub") || !strings.Contains(r.err, "linked from  keep") {
+		t.Errorf("cause and removal details: %+v", r)
+	}
+
 	// Plain rm refuses while links exist; --unlink still refuses while a body cites [[gone]] or children exist.
 	if r := p.pmo("rm", "gone"); r.code != 1 || !strings.Contains(r.err, "linked from") {
 		t.Errorf("plain rm: exit %d %q", r.code, r.err)
@@ -25,7 +31,7 @@ func TestRemoveWithUnlink(t *testing.T) {
 	if r := p.pmo("rm", "--unlink", "gone"); r.code != 1 || !strings.Contains(r.err, "referred to by") || strings.Contains(r.err, "linked from") {
 		t.Errorf("unlink while cited: exit %d %q", r.code, r.err)
 	}
-	if r := p.pmo("rm", "--unlink", "parent"); r.code != 1 || !strings.Contains(r.err, "child  sub") {
+	if r := p.pmo("rm", "--unlink", "parent"); r.code != 1 || !failedOnly(r.out, "parent is still in use") || !strings.Contains(r.err, "child  sub") {
 		t.Errorf("unlink with child: exit %d %q", r.code, r.err)
 	}
 	if r := p.pmo("rm", "--force", "--unlink", "keep"); r.code != 2 || !strings.Contains(r.err, "contradict") {

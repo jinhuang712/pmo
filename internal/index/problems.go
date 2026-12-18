@@ -260,7 +260,11 @@ func (x checker) linkProblems() []Problem {
 		if k, ok := x.at[l.Dst]; ok {
 			to = x.rows[k].Kind
 		}
-		if rule := x.p.CheckLink(l.Type, x.rows[x.at[l.Src]].Kind, to); rule != "" {
+		rule := x.p.CheckLink(l.Type, x.rows[x.at[l.Src]].Kind, to)
+		if rule == "" && l.Src == l.Dst {
+			rule = "an item cannot link to itself"
+		}
+		if rule != "" {
 			out = append(out, Problem{ID: l.Src, Code: CodeLink, Message: fmt.Sprintf("link %s %s: %s", l.Type, l.Dst, rule), Preset: true})
 		}
 		out = append(out, x.linkValueProblems(l)...)

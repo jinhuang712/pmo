@@ -11,7 +11,13 @@ import (
 	"strings"
 )
 
-// checkSelect refuses --select where it cannot work: without --json on a command other than show, or with no field.
+// takesSelect follows the result shapes declared in help. Help itself is outside the command list.
+func takesSelect(name string) bool {
+	cmd, ok := lookup(name)
+	return !ok || len(cmd.keys) != 0
+}
+
+// checkSelect rejects a selection that cannot work before the command can change any files.
 func (c *call) checkSelect() error {
 	c.fs.Visit(func(f *flag.Flag) {
 		if f.Name == "select" {
@@ -26,6 +32,9 @@ func (c *call) checkSelect() error {
 	}
 	if len(c.selected) == 0 {
 		return usageErr("%s: --select needs at least one field", c.name)
+	}
+	if !takesSelect(c.name) {
+		return usageErr("%s: --select cannot select %q because the result has no fields", c.name, c.selected[0])
 	}
 	if !c.json && c.textKeys() {
 		return c.checkTextKeys()

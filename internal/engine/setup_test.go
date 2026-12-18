@@ -7,21 +7,17 @@ import (
 	"testing"
 
 	"github.com/jinhuang712/pmo/internal/engine"
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
-// newProject makes an empty project in a folder of its own, outside any git repository, and the engine that works on it.
+// Keep the engine fixtures on the legacy text format. New projects use packed stores.
 func newProject(t *testing.T) (*engine.Engine, string) {
 	t.Helper()
 	dir := t.TempDir()
-	e := engine.New(engine.Options{Dir: dir, WorkDir: dir})
-	done, err := e.Init()
-	if err != nil {
+	if err := os.WriteFile(filepath.Join(dir, store.FileName), store.New().Bytes(), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if len(done) != 1 || done[0] != "created project.pmo" {
-		t.Fatalf("init did %q", done)
-	}
-	return e, dir
+	return engine.New(engine.Options{Dir: dir, WorkDir: dir}), dir
 }
 
 // do makes one change and gives its result, of the type the change names.
@@ -38,13 +34,19 @@ func do[R any](t *testing.T, e *engine.Engine, ch engine.Change) R {
 	return r
 }
 
+// A new store is of the newest version of the format, in the packed form, and a second init leaves it as it is.
 func TestInitMakesTheStoreOnce(t *testing.T) {
-	e, dir := newProject(t)
-	if _, err := os.Stat(filepath.Join(dir, "project.pmo")); err != nil {
-		t.Fatal(err)
-	}
+	dir := t.TempDir()
+	e := engine.New(engine.Options{Dir: dir, WorkDir: dir})
 	done, err := e.Init()
-	if err != nil || len(done) != 0 {
+	if err != nil || len(done) != 1 || done[0] != "created project.pmo" {
+		t.Fatalf("init did %q, %v", done, err)
+	}
+	data, err := os.ReadFile(filepath.Clean(filepath.Join(dir, store.FileName)))
+	if err != nil || !store.IsPacked(data) {
+		t.Fatalf("expected a packed store, got error %v", err)
+	}
+	if done, err := e.Init(); err != nil || len(done) != 0 {
 		t.Errorf("a second init did %q, %v", done, err)
 	}
 }

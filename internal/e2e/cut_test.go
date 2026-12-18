@@ -77,3 +77,34 @@ func TestShowIsCutAt8KBAndNamesWhatIsLeftOut(t *testing.T) {
 		t.Error("--whole did not print the whole body")
 	}
 }
+
+func TestPlainReadContinuesWithoutDisclosingReferences(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`add doc Notes --id private-doc --path NOTES.md
+add checkpoint "First release" --id private-stop
+add checkpoint "First release" --id other-stop
+add task Trial --id private-task
+link private-stop delivers private-task
+`, "batch")
+	p.pmoInOK(strings.Repeat("A line of the body.\n", 450)+"Last line.", "set", "private-stop", "--body", "-")
+	plain := func(args ...string) string {
+		t.Helper()
+		r := p.pmo(append(args, "--no-ids")...)
+		if r.code != 0 || strings.Contains(r.out+r.err, "private-") {
+			t.Fatalf("plain %v: %+v", args, r)
+		}
+		return r.out
+	}
+	if !strings.Contains(plain("docs"), "NOTES.md") || !strings.Contains(p.pmoOK("docs"), "[private-doc]") {
+		t.Fatal("expected the document in both listings and a reference in the ordinary one")
+	}
+	first := plain("show", "private-stop")
+	if !strings.Contains(first, "«First release»") || !strings.Contains(first, "--page 2") ||
+		!strings.Contains(plain("show", "private-stop", "--page", "2"), "Last line.") {
+		t.Fatal("the continuation did not reach the same item")
+	}
+	if r := p.pmo("show", "private-stop"); !strings.Contains(r.out, "pmo show private-stop --page 2") || !strings.Contains(r.err, "--from private-stop") {
+		t.Fatal("ordinary read lost its follow-up commands")
+	}
+}

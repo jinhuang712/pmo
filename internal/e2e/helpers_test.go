@@ -145,8 +145,7 @@ type project struct {
 	dir string
 }
 
-// packedRun says that this run of the suite packs every store right after it is made, so that every test of the
-// commands runs on the packed form too. PMO_E2E_PACKED=1 asks for it.
+// packedRun runs the command fixtures on new packed projects instead of legacy text stores.
 func packedRun() bool { return os.Getenv("PMO_E2E_PACKED") == "1" }
 
 func newProject(t *testing.T) *project {
@@ -159,9 +158,9 @@ func newProject(t *testing.T) *project {
 // storeAttr is the line of .gitattributes for the store, in the form that this run gives it.
 func storeAttr() string {
 	if packedRun() {
-		return "*.pmo binary merge=pmo diff=pmo\n"
+		return packedAttr + "\n"
 	}
-	return "*.pmo merge=pmo\n"
+	return textAttr + "\n"
 }
 
 // initAttrs is the default .gitattributes lines written by pmo init for the store and .gitattributes itself.

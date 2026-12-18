@@ -27,6 +27,10 @@ func (c *call) printContext(id string, x *engine.ItemContext, at string) {
 		for _, o := range x.Omitted {
 			left = append(left, fmt.Sprintf("%d %s", o.Count, o.Part))
 		}
+		if c.refs.Hides() {
+			c.printf("  left out: %s; repeat the same read with --whole to print every part\n", strings.Join(left, ", "))
+			return
+		}
 		show := "pmo show " + c.named(id)
 		if at != "" {
 			show += " --at " + quoteWord(at)

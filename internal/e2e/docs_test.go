@@ -92,7 +92,7 @@ func TestInitTwiceChangesNothing(t *testing.T) {
 		t.Error("the second init changed something")
 	}
 	attrs := p.read(".gitattributes")
-	for _, want := range []string{"*.pmo merge=pmo\n", "# pmo: generated docs, do not edit this block\nNOTES.md merge=pmo-doc\n# pmo: end\n"} {
+	for _, want := range []string{packedAttr + "\n", "# pmo: generated docs, do not edit this block\nNOTES.md merge=pmo-doc\n# pmo: end\n"} {
 		if strings.Count(attrs, want) != 1 {
 			t.Errorf(".gitattributes should hold %q once:\n%s", want, attrs)
 		}

@@ -36,7 +36,7 @@ func (c *call) show() error {
 	if err := c.writeShown(items, at, o); err != nil {
 		return err
 	}
-	if at == "" {
+	if at == "" && !c.refs.Hides() {
 		c.emitDeliversHint(items)
 	}
 	return nil

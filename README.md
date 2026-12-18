@@ -65,7 +65,7 @@ You talk, and the agent runs pmo.
    - **Claude Code**: `claude plugin marketplace add jinhuang712/pmo`, then `claude plugin install pmo@pmo`
    - **Antigravity**: `agy plugin install https://github.com/jinhuang712/pmo`
    - **Cursor, Codex or Gemini CLI**: `pmo skills install`
-3. Run `pmo init` once in your repository.
+3. Run `pmo init` once in your repository. New projects start in packed format 2. Existing projects keep their format.
 4. Tell the agent what you want, in plain words. For example:
    - "Put the plan for the tide table in pmo, and tell me what comes first."
    - "What is left before the first release?"

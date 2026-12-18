@@ -65,7 +65,7 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
    - **Claude Code**：`claude plugin marketplace add jinhuang712/pmo`，再 `claude plugin install pmo@pmo`
    - **Antigravity**：`agy plugin install https://github.com/jinhuang712/pmo`
    - **Cursor、Codex 或 Gemini CLI**：`pmo skills install`
-3. 在你的仓库里运行一次 `pmo init`。
+3. 在你的仓库里运行一次 `pmo init`。新项目默认采用打包的第 2 版格式，已有项目保留原格式。
 4. 用平常的话告诉 Agent 你要什么。比如：
    - “把潮汐表的计划记进 pmo，告诉我先做哪件。”
    - “离第一个版本还差什么？”

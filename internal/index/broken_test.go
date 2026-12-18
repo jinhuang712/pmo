@@ -105,6 +105,7 @@ var brokenCases = []struct {
 		m.Items["c"].Links = append(m.Items["c"].Links, store.Link{Type: "delivers", Target: "d"}, store.Link{Type: "must-pass", Target: "e"})
 	}, []string{
 		"* c  bad-link  link delivers d: delivers links may not end at: module, doc, section",
+		"* k  bad-link  link relates k: an item cannot link to itself",
 		"* k  bad-link  link replaces t: replaces links may end only at: decision, design",
 		"* t  bad-link  link bogus e: link type \"bogus\" is not one of: delivers, ships, blocks, shapes, replaces, draws, must-pass, watches, waits-for, checks, serves, relates, covers, leads-to, used-in",
 		"* t  bad-link  link draws f1: draws links may start only at: screen",

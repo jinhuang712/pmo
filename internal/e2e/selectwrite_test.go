@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"maps"
 	"slices"
 	"testing"
 )
@@ -46,4 +47,27 @@ func TestASelectOfAWriteMayNameTheLinkKeys(t *testing.T) {
 	if got := p.pmoOK("add", "feature", "Plain", "--json", "--select", "id,kept_links,broken_links"); got != `{"id":"plain"}`+"\n" {
 		t.Fatalf("got %q", got)
 	}
+}
+
+func TestSelectWithoutResultFieldsFailsBeforeWriting(t *testing.T) {
+	t.Parallel()
+	p := &project{t: t, dir: t.TempDir()}
+	p.git("init", "-q", "--template=")
+	before := p.disk()
+	wantFailure(t, p.pmo("init", "--json", "--select", "typo"), 2, "usage")
+	if !maps.Equal(before, p.disk()) {
+		t.Fatal("invalid selection initialized the repository")
+	}
+
+	p = newProject(t)
+	before = p.disk()
+	const add = "add task Test --id test\n"
+	for _, args := range [][]string{{"batch"}, {"batch", "--dry-run"}, {"text"}} {
+		wantFailure(t, p.pmoIn(add, append(args, "--json", "--select", "id")...), 2, "usage")
+	}
+	if !maps.Equal(before, p.disk()) {
+		t.Fatal("invalid selection changed the project")
+	}
+	p.pmoInOK(add, "batch", "--json")
+	p.pmoOK("show", "test")
 }

@@ -28,8 +28,8 @@ func TestWantsJSONReadsTheRawArguments(t *testing.T) {
 	}
 }
 
-// The line of a failure starts a line of its own after a result printed in part, says the last line of a message of
-// several, and names the line of a batch.
+// The line of a failure starts a line of its own after a result printed in part, keeps the cause of a multiline
+// error, and names the line of a batch.
 func TestTheFailureOnStdoutIsOneLineOfItsOwn(t *testing.T) {
 	for _, c := range []struct {
 		printed string

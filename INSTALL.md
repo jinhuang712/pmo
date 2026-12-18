@@ -61,7 +61,7 @@ cd pmo
 go install ./cmd/pmo
 ```
 
-This is the way to run a change of your own. Check that it worked with `pmo version`, as above. `AGENTS.md` has the seven checks that a change must pass.
+This is the way to run a change of your own. Check that it worked with `pmo version`, as above. `AGENTS.md` explains which checks to run for a change, a checkpoint or a release.
 
 <a id="install-the-plugin"></a>
 ## The plugin for Claude Code and Antigravity

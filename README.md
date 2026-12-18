@@ -150,7 +150,7 @@ Some output is cut short here. `pmo init` also says what it set up in git, `pmo 
 | [CLI.md](CLI.md) | Every command and what it prints |
 | [specs/FORMAT.md](specs/FORMAT.md) and [specs/ENGINE.md](specs/ENGINE.md) | The format of the packed store, how a merge works, and the measures of speed and size |
 | [DESIGNS.md](DESIGNS.md) and [UIUX.md](UIUX.md) | The design rules, the screens in their layers, and the prototypes linked to them |
-| [AGENTS.md](AGENTS.md) | How to work on pmo, how to build it, and the seven checks |
+| [AGENTS.md](AGENTS.md) | How to build pmo and choose checks for development, checkpoints and releases |
 
 The plan has no file. Agents ask `pmo`, and people read the dashboard, which works offline.
 

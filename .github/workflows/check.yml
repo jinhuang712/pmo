@@ -1,6 +1,5 @@
-# The seven checks of AGENTS.md, and the run of the tests with -race and a random order. A push runs them on Linux. macOS runs only when someone starts the workflow by
-# hand: GitHub often has no macOS machine to give, and cancels the job after 15 minutes, which marked a good
-# commit as failed. Every change passes the seven checks on a Mac before it lands.
+# Review each PR with the seven checks. Test the integrated revision with
+# the race detector as well. A manual run also checks macOS.
 name: check
 on:
   push:
@@ -23,12 +22,9 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - run: go build -o bin/pmo ./cmd/pmo
-      - run: go vet ./...
-      - run: test -z "$(gofmt -l .)"
-      - run: bin/pmo check
-      - run: bin/pmo render --check
-      - run: go test ./...
-      # -race finds a data race, and -shuffle=on runs the tests in a random order, so a test that needs another to run first fails.
-      - run: go test -race -shuffle=on ./...
-      - run: PMO_E2E_PACKED=1 go test ./internal/e2e/
+      - name: Checkpoint suite
+        if: github.event_name == 'pull_request'
+        run: scripts/check.sh checkpoint
+      - name: Full suite and shuffled race tests
+        if: github.event_name != 'pull_request'
+        run: scripts/release-checks.sh

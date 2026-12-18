@@ -151,7 +151,7 @@ $ pmo dashboard
 | [CLI.md](CLI.md) | 每条命令和它印出什么 |
 | [specs/FORMAT.md](specs/FORMAT.md) 和 [specs/ENGINE.md](specs/ENGINE.md) | 打包存储的格式、合并怎么做，以及速度和大小的测量 |
 | [DESIGNS.md](DESIGNS.md) 和 [UIUX.md](UIUX.md) | 设计规则、分层的界面，以及链到它们的原型 |
-| [AGENTS.md](AGENTS.md) | 怎样参与 pmo、怎样构建，以及 7 项检查 |
+| [AGENTS.md](AGENTS.md) | 怎样构建 pmo，以及开发、检查点和发布时分别做哪些验证 |
 
 计划没有单独的文件。Agent 去问 `pmo`，人看离线可用的面板。
 

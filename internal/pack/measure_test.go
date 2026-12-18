@@ -51,6 +51,9 @@ func sameItems(a, b []Item) bool {
 }
 
 func TestOwnHistorySize(t *testing.T) {
+	if testing.Short() {
+		t.Skip("replay the repository history in the full suite")
+	}
 	checkReplay(t, history(t, ownRepo(t)), 36)
 }
 

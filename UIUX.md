@@ -125,7 +125,7 @@ The comparison at 60b7a66 uses one 1440 × 960 browser viewport, the existing na
 
 ### Current roadmap
 
-The desktop captures from 2026-12-18 show the open dependency graph above the tree and the aligned groups in the handoff checkpoint. Work rows follow [Status comes first, followed by labels and the title](DESIGNS.md#labels-first). The earlier `open-tree.png` shows a retired layout that used extra width for milestone names and removed the group borders. Keep it for historical comparison. The phase study reuses its two example counts. On 2026-12-18 the owner left the three alternatives open. Keep the existing phase mark until a choice is made. Resolve *Distinguish the current phase from the fraction of work verified* before release.
+The desktop captures from 2026-12-18 show the open dependency graph above the tree and the aligned groups in the handoff checkpoint. Work rows follow [Status comes first, followed by labels and the title](DESIGNS.md#labels-first). The earlier `open-tree.png` shows a retired layout that used extra width for milestone names and removed the group borders. Keep it for historical comparison. The phase study reuses its two example counts. On 2026-12-18 the owner accepted the existing dashboard. Keep the phase mark beside the verified count for 0.2.0. See *Review the phase mark beside the verified count*.
 
 On desktop, a milestone summary wraps beneath its title. Its prerequisite count stays separate from the failed-check mark. Required checks that pass keep the mark and the link to the complete measurement. Missed results, watched values and differences between accepted and current evidence stay visible in the tree. After reviewing the updated tree, the owner chose to remove the column of relative times. Open an item to see its change date. See *Keep change times in roadmap details*.
 
@@ -159,9 +159,9 @@ On desktop, a milestone summary wraps beneath its title. Its prerequisite count 
 **Relates** (6):
 
 - ✅ Polish the desktop roadmap and details where they obscure the plan
-- ⬜ Check desktop legibility and keyboard return
+- ✅ Check desktop legibility and keyboard return
 - ✅ Show one failed check wherever the roadmap requires it
-- ⬜ Distinguish the current phase from the fraction of work verified
+- ✅ Review the phase mark beside the verified count
 - ✅ The roadmap gallery presents an older layout as the current page
 - ✅ Start each work row with its status and place labels to the right
 
@@ -194,7 +194,7 @@ Open work comes first in every group. The bar on top is cut by stage in the orde
 
 **Relates** (1):
 
-- ⬜ Check desktop legibility and keyboard return
+- ✅ Check desktop legibility and keyboard return
 
 ---
 
@@ -248,8 +248,8 @@ The work detail keeps the local note with the work. Its references name direct d
 
 - ✅ A release can show full progress and delivery with failed acceptance and unfinished work
 - ✅ Read a release assessment without opening a stack of links
-- ⬜ Complete one desktop review before the owner assesses the plan
-- ⬜ Check desktop legibility and keyboard return
+- ✅ Complete one desktop review before the owner assesses the plan
+- ✅ Check desktop legibility and keyboard return
 
 **Covered by** (1):
 
@@ -387,7 +387,7 @@ Three options were drawn on 2026-12-08 with the goals of a real project: a list 
 
 **Relates** (1):
 
-- ⬜ Check desktop legibility and keyboard return
+- ✅ Check desktop legibility and keyboard return
 
 ---
 

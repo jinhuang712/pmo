@@ -310,7 +310,7 @@ set ev value="95 ms" result=met proof=p2
 `, "batch")
 	verifyEvalCLI(t, nonGit, evalExpect{"cp", 0, "saved as passed, original value unavailable", "now: 95 ms (met) [target < 100 ms] [proof p2]"})
 	nonGit.pmoOK("set", "ev", "value=140 ms", "result=missed", "proof=p3")
-	verifyEvalCLI(t, nonGit, evalExpect{"cp-open", 0, "saved as passed, original value unavailable", "now: 140 ms (missed) [target < 100 ms] [proof p3]"})
+	verifyEvalCLI(t, nonGit, evalExpect{"cp-open", 4, "not confirmed for this checkpoint", "now: 140 ms (missed) [target < 100 ms] [proof p3]"})
 	nonGit.pmoOK("dashboard")
 	if !strings.Contains(nonGit.read("pmo.html"), `"available":false`) {
 		t.Error("non-git pmo.html missing available=false disclosure")

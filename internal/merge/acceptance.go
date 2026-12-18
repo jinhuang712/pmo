@@ -158,6 +158,7 @@ func (mc mergeContext) clearLinkResults(evalID string, itemIDs []string) {
 	for _, itemID := range itemIDs {
 		if it := mc.out.Items[itemID]; it != nil {
 			it.SetLinkValue(link, store.ResultKey, "")
+			it.SetLinkValue(link, store.ReviewKey, "")
 		}
 	}
 }

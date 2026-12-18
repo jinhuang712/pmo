@@ -23,7 +23,7 @@ func TestGitMergeChangedCriterionAndOldResultConflicts(t *testing.T) {
 			m.git("commit", "-qam", "tighten target to 50 ms")
 
 			m.git("checkout", "-q", main)
-			m.pmoInOK("set speed value=\"80 ms\" result=met proof=run-80\nset cp1 status=verified proof=ship-cp1\n", "batch")
+			acceptSpeed(m, "cp1", "set speed value=\"80 ms\" result=met proof=run-80", "ship-cp1")
 			m.git("commit", "-qam", "pass 80 ms against 100 ms and verify cp1")
 
 			if into == "run-into-tight" {
@@ -121,6 +121,17 @@ link cp2 must-pass speed
 	return files, strings.TrimSpace(br.out), err
 }
 
+// A passing run must be confirmed for its checkpoint before acceptance.
+// Version 1 has no link values and exercises the historical fallback.
+func acceptSpeed(m *project, cp, run, proof string) {
+	m.t.Helper()
+	steps := run + "\n"
+	if packedRun() {
+		steps += "link " + cp + " must-pass speed result=met\n"
+	}
+	m.pmoInOK(steps+"set "+cp+" status=verified proof="+proof+"\n", "batch")
+}
+
 func mergeBranchStops(t *testing.T, m *project, branch string) {
 	t.Helper()
 	r := run(m.dir, "", "git", "merge", "--no-edit", branch)
@@ -196,7 +207,7 @@ func TestGitMergeBothMeasuredKeepsCritAtomicAndNotReady(t *testing.T) {
 			m.git("commit", "-qam", "new target 50 ms still missed at 70 ms")
 
 			m.git("checkout", "-q", main)
-			m.pmoInOK("set speed value=\"80 ms\" result=met proof=old-p\nset cp2 status=verified proof=cp2-done\n", "batch")
+			acceptSpeed(m, "cp2", "set speed value=\"80 ms\" result=met proof=old-p", "cp2-done")
 			m.git("commit", "-qam", "old target passed at 80 ms")
 
 			if into == "old-into-crit" {
@@ -261,7 +272,7 @@ func TestGitMergeBothChangedTargetClearsAcceptingCheckpoint(t *testing.T) {
 			m.git("commit", "-qam", "target 50 ms")
 
 			m.git("checkout", "-q", main)
-			m.pmoInOK("set speed target=\"80 ms\" value=\"70 ms\" result=met proof=run-70\nset cp1 status=verified proof=done-cp1\n", "batch")
+			acceptSpeed(m, "cp1", "set speed target=\"80 ms\" value=\"70 ms\" result=met proof=run-70", "done-cp1")
 			m.git("commit", "-qam", "target 80 ms and accept cp1")
 
 			if into == "run-into-tight" {
@@ -313,9 +324,9 @@ func verifyMergeProvenance(t *testing.T, tc mergeProvCase) {
 
 	m.git("checkout", "-q", main)
 	if tc.mainTarget != "" {
-		m.pmoInOK("set speed target=\""+tc.mainTarget+"\" value=\"80 ms\" result=met proof=main-run\nset cp1 status=verified proof=ship-cp1\n", "batch")
+		acceptSpeed(m, "cp1", "set speed target=\""+tc.mainTarget+"\" value=\"80 ms\" result=met proof=main-run", "ship-cp1")
 	} else {
-		m.pmoInOK("set speed value=\"80 ms\" result=met proof=main-run\nset cp1 status=verified proof=ship-cp1\n", "batch")
+		acceptSpeed(m, "cp1", "set speed value=\"80 ms\" result=met proof=main-run", "ship-cp1")
 	}
 	m.git("commit", "-qam", "verify cp1 on main")
 
@@ -361,7 +372,7 @@ func verifyMergedIntactHold(t *testing.T, into string) {
 	m.git("commit", "-qam", "unrelated edit on cp1")
 
 	m.git("checkout", "-q", main)
-	m.pmoInOK("set speed value=\"80 ms\" result=met proof=main-run\nset cp1 status=verified proof=ship-cp1\n", "batch")
+	acceptSpeed(m, "cp1", "set speed value=\"80 ms\" result=met proof=main-run", "ship-cp1")
 	m.git("commit", "-qam", "verify cp1 at 80 ms")
 	m.pmoOK("set", "cp1", "status=on-hold")
 	m.git("commit", "-qam", "pause cp1")
@@ -391,7 +402,7 @@ func TestGitMergeShallowUnresolvedHidesLaterRun(t *testing.T) {
 	m.git("commit", "-qam", "independent 40 ms on tight")
 
 	m.git("checkout", "-q", main)
-	m.pmoInOK("set speed value=\"80 ms\" result=met proof=main-run\nset cp1 status=verified proof=ship-cp1\n", "batch")
+	acceptSpeed(m, "cp1", "set speed value=\"80 ms\" result=met proof=main-run", "ship-cp1")
 	m.git("commit", "-qam", "verify cp1 at 80 ms on main")
 
 	m.git("checkout", "-q", "tight")

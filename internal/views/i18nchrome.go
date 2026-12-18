@@ -154,6 +154,7 @@ var defaultChromeCatalog = []i18nEntry{
 	{"goal.saved_missed_unavailable", "saved as missed, original value unavailable"},
 	{"goal.saved_passed_unavailable", "saved as passed, original value unavailable"},
 	{"goal.standing_cue", "standing"},
+	{"goal.unconfirmed", "not confirmed for this checkpoint"},
 	{"goal.standing_on", "on {kinds}"},
 	{"goal.target_obs", "[target {target}]"},
 	{"goal.tasksets", "Tasksets"},

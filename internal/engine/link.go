@@ -127,7 +127,7 @@ func (e *Engine) linkOrUnlink(m *store.Model, x *index.Index, l Link, op linkOp)
 			return nil, err
 		}
 		m.Items[from].AddLink(link)
-		l.setValues(m.Items[from], link)
+		l.setValues(e.p, x, m.Items[from], m.Items[to], link)
 		res.Result, res.Trigger, res.Step = l.Result, l.Trigger, l.Step
 	} else {
 		e.unlink(m, from, link)
@@ -155,9 +155,12 @@ func (e *Engine) checkLinkValues(l Link, version int) error {
 	return nil
 }
 
-func (l Link) setValues(it *store.Item, link store.Link) {
+func (l Link) setValues(p *preset.Preset, x *index.Index, it, dst *store.Item, link store.Link) {
 	if l.Result != "" || l.ClearResult {
 		it.SetLinkValue(link, store.ResultKey, l.Result)
+		if link.Type == p.PassLink && (x.SharedEval(it.ID, dst.ID) || it.LinkValue(link, store.ReviewKey) != "") {
+			it.SetLinkValue(link, store.ReviewKey, l.review(p, it, dst, link))
+		}
 	}
 	if l.Trigger != "" || l.ClearTrigger {
 		it.SetLinkValue(link, store.TriggerKey, l.Trigger)
@@ -165,6 +168,18 @@ func (l Link) setValues(it *store.Item, link store.Link) {
 	if l.Step != "" || l.ClearStep {
 		it.SetLinkValue(link, store.StepKey, l.Step)
 	}
+}
+
+// Bind a confirmation to the run the agent saw, even if a concurrent merge
+// supplies a different passing result. Clearing a result keeps a recorded omission.
+func (l Link) review(p *preset.Preset, it, dst *store.Item, link store.Link) string {
+	if p.Passes(l.Result) && dst.Proof != "" && p.EvalSatisfied(dst.Class, dst.Value, dst.Result, dst.Proof) {
+		return dst.ObservationID()
+	}
+	if p.Passes(l.Result) || l.ClearResult && it.LinkValue(link, store.ReviewKey) == store.PendingReview {
+		return store.PendingReview
+	}
+	return ""
 }
 
 // unlink removes a relation. Work that leaves a checkpoint leaves its place in the order there behind.

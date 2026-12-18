@@ -54,6 +54,7 @@ type road struct {
 	at       map[[2]string]string   // the place of an item in the work of a checkpoint, by checkpoint and item
 	drew     map[string][]string    // the screens that draw a feature
 	pass     map[string][]string    // the evals or tasksets that must pass for an item or road stop
+	pending  map[[2]string]bool     // required observations awaiting confirmation on this checkpoint
 	passRes  map[[2]string]string   // per-link result value on must-pass links, by [src, dst]
 	wait     map[string][]string    // the stops on the roads that a checkpoint, milestone or release waits for
 	why      map[[2]string][]string // the reasons of each wait, by the stop and the stop it waits for
@@ -64,7 +65,7 @@ func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 	r := &road{
 		p: p, byID: map[string]index.Row{}, out: map[string][]string{}, stop: map[string][]string{}, hold: map[string][]string{}, ship: map[string][]string{},
 		ships: map[string][]string{}, in: map[string][]string{}, drew: map[string][]string{}, pass: map[string][]string{}, passRes: map[[2]string]string{}, wait: map[string][]string{}, at: map[[2]string]string{},
-		why: map[[2]string][]string{}, replaced: Replacements(p, links),
+		why: map[[2]string][]string{}, pending: map[[2]string]bool{}, replaced: Replacements(p, links),
 	}
 	tsKind := p.TasksetKind()
 	for _, row := range rows {
@@ -104,7 +105,9 @@ func (r *road) readLink(l index.LinkRow) {
 		r.drew[l.Dst] = append(r.drew[l.Dst], l.Src)
 	case p.PassLink:
 		r.pass[l.Src] = append(r.pass[l.Src], l.Dst)
-		if l.Result != "" {
+		if l.Unconfirmed {
+			r.pending[[2]string{l.Src, l.Dst}] = true
+		} else if l.Result != "" {
 			r.passRes[[2]string{l.Src, l.Dst}] = l.Result
 		}
 	case p.WaitLink:
@@ -280,6 +283,9 @@ func (r *road) explicitGate(src, dst string) GateCheck {
 	res := r.passRes[[2]string{src, dst}]
 	if tsKind := r.p.TasksetKind(); tsKind != "" && target.Kind == tsKind {
 		return GateCheck{ID: dst, Kind: target.Kind, Title: target.Title, Standing: len(target.On) > 0, Result: res, Passed: r.p.Passes(res)}
+	}
+	if r.pending[[2]string{src, dst}] {
+		return GateCheck{ID: dst, Kind: target.Kind, Title: target.Title}
 	}
 	if res != "" {
 		return GateCheck{ID: dst, Kind: target.Kind, Title: target.Title, Result: res, Passed: r.p.Passes(res)}

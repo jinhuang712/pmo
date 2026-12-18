@@ -181,7 +181,10 @@ func (x *Index) Bodies() (map[string]string, error) {
 }
 
 // LinkRow is one link of the store, with its ordering step, pass result or navigation trigger.
-type LinkRow struct{ Src, Type, Dst, Step, Result, Trigger string }
+type LinkRow struct {
+	Src, Type, Dst, Step, Result, Trigger string
+	Unconfirmed                           bool
+}
 
 // Links returns every link of the store.
 func (x *Index) Links() ([]LinkRow, error) { return slices.Clone(x.links), nil }

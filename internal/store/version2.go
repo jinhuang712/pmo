@@ -1,6 +1,7 @@
 package store
 
 import (
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"slices"
@@ -20,6 +21,23 @@ const StepKey = "step"
 
 // ResultKey is the key of the value on a must-pass link that records whether the target passed for this item.
 const ResultKey = "result"
+
+// ReviewKey identifies the observation confirmed for a checkpoint. PendingReview
+// records that the checkpoint closed without confirming a shared observation.
+const (
+	ReviewKey     = "review"
+	PendingReview = "pending"
+)
+
+// ObservationID binds a review to the measured facts, independent of wording,
+// unrelated edits and the order in which two branches merge.
+func (it *Item) ObservationID() string {
+	h := sha256.New()
+	for _, s := range []string{it.Class, it.Target, it.Value, it.Result, it.Proof} {
+		fmt.Fprintf(h, "%d:%s", len(s), s)
+	}
+	return fmt.Sprintf("%x", h.Sum(nil))
+}
 
 // TriggerKey names the action that leads from one screen to another.
 const TriggerKey = "trigger"

@@ -325,6 +325,8 @@ func evidenceDetail(ev engine.EvalEvidence) string {
 
 func unavailableLabel(ev engine.EvalEvidence) string {
 	switch ev.Context {
+	case "unconfirmed":
+		return "not confirmed for this checkpoint"
 	case "open", "saved":
 		if ev.Result == "" {
 			return "acceptance evidence unavailable"

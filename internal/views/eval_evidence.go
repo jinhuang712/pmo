@@ -11,6 +11,11 @@ import (
 func (c *evidenceCache) evalEvidenceFor(src index.Row, linkRes string, eval index.Row) EvalEvidence {
 	now := snapOfRow(c.p, eval)
 	ev := EvalEvidence{ID: eval.ID, Title: eval.Title, Result: linkRes, Now: now.obs}
+	if c.r.pending[[2]string{src.ID, eval.ID}] {
+		ev.Context = "unconfirmed"
+		ev.Result = ""
+		return ev
+	}
 	if !isAcceptedRow(c.p, src) {
 		return c.unacceptedEvidence(ev, linkRes, now)
 	}

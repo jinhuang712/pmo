@@ -91,7 +91,7 @@ func TestEvalEvidenceSeparatesAcceptedFromLaterChanges(t *testing.T) {
 	if len(got[4].Evidence) != 1 || got[4].Evidence[0].Available || got[4].Evidence[0].Changed || got[4].Evidence[0].Result != "" || got[4].Evidence[0].Now.Value != "140 ms" {
 		t.Errorf("uncommitted acceptance = %+v, want unavailable without outcome", got[4].Evidence)
 	}
-	if len(got[5].Evidence) != 0 {
+	if e := got[5].Evidence; len(e) != 1 || e[0].Accepted != nil || e[0].Context != "unconfirmed" || e[0].Now.Proof != "p3" {
 		t.Errorf("open item should not show historical evidence: %+v", got[5].Evidence)
 	}
 	if got[0].Evidence[0].Accepted.Proof != "p1" || got[0].Evidence[0].Now.Proof != "p3" {
@@ -109,7 +109,7 @@ func TestEvalEvidenceSeparatesAcceptedFromLaterChanges(t *testing.T) {
 	if len(noGit[1].Evidence) != 1 || noGit[1].Evidence[0].Available || noGit[1].Evidence[0].Changed {
 		t.Errorf("verified non-git pass should disclose unavailable history: %+v", noGit[1].Evidence)
 	}
-	if len(noGit[2].Evidence) != 0 {
+	if e := noGit[2].Evidence; len(e) != 1 || e[0].Accepted != nil || e[0].Context != "unconfirmed" || e[0].Now.Proof != "p3" {
 		t.Errorf("open non-git item should emit no historical evidence: %+v", noGit[2].Evidence)
 	}
 }
@@ -191,8 +191,8 @@ func TestHoldResumeReopenAndLateLinkEvidence(t *testing.T) {
 	if len(got[0].Gaps) != 2 || got[0].Gaps[0].Why != string(DutyAfterAcceptance) || got[0].Gaps[1].Why != string(DutyAfterAcceptance) {
 		t.Errorf("hold resume after proof edit gaps = %+v, want 2 after-acceptance duties", got[0].Gaps)
 	}
-	if len(got[1].Evidence) != 0 {
-		t.Errorf("reopened item leaked historical accepted evidence: %+v", got[1].Evidence)
+	if e := got[1].Evidence; len(e) != 1 || e[0].Accepted != nil || e[0].Context != "unconfirmed" || e[0].Now.Proof != "p2" {
+		t.Errorf("reopened checkpoint must confirm the current observation: %+v", e)
 	}
 	if len(got[2].Evidence) != 1 || got[2].Evidence[0].Context != "late-link" || got[2].Evidence[0].Available {
 		t.Errorf("late-linked eval context = %+v, want context=late-link available=false", got[2].Evidence)

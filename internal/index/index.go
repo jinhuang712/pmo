@@ -298,7 +298,9 @@ func (x *Index) edge(typ, other, step string) Edge {
 func (x *Index) onLink(e Edge, l LinkRow) Edge {
 	if x.version >= 2 {
 		e.Step = l.Step
-		e.Result = l.Result
+		if !l.Unconfirmed {
+			e.Result = l.Result
+		}
 		e.Trigger = l.Trigger
 	}
 	return e

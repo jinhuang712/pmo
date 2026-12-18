@@ -36,6 +36,9 @@ func (r *road) classifyEvalLink(row index.Row, dst string, was past, ev *evidenc
 	if k, ok := r.p.Kind(target.Kind); !ok || !k.Eval {
 		return evalGateOK
 	}
+	if r.pending[[2]string{row.ID, dst}] {
+		return evalGateUnmetAtClosure
+	}
 	linkRes := r.passRes[[2]string{row.ID, dst}]
 	if status, handled := r.evalGateFromHistory(row, target, linkRes, ev); handled {
 		return status

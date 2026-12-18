@@ -104,11 +104,61 @@ func (x *Index) loadLinks() {
 		x.linksOut[l.Src] = append(x.linksOut[l.Src], i)
 		x.linksIn[l.Dst] = append(x.linksIn[l.Dst], i)
 	}
+	for i, l := range x.links {
+		if l.Type == x.p.PassLink {
+			x.links[i].Unconfirmed = x.Unconfirmed(l.Src, l.Dst)
+		}
+	}
 	if x.version >= 2 {
 		for i := range x.rows {
 			x.rows[i].Step = x.DeliveryStep(x.rows[i].ID)
 		}
 	}
+}
+
+// SharedEval reports whether another checkpoint also requires this evaluation.
+// It applies when adding a link as well as when checking one already in the index.
+func (x *Index) SharedEval(from, to string) bool {
+	if x.rows[x.at[from]].Kind != x.p.CheckpointKind() {
+		return false
+	}
+	dst, ok := x.at[to]
+	if !ok {
+		return false
+	}
+	if kind, _ := x.p.Kind(x.rows[dst].Kind); !kind.Eval {
+		return false
+	}
+	for _, n := range x.linksIn[to] {
+		l := x.links[n]
+		if l.Type == x.p.PassLink && l.Src != from && x.rows[x.at[l.Src]].Kind == x.p.CheckpointKind() {
+			return true
+		}
+	}
+	return false
+}
+
+// Unconfirmed reports whether the checkpoint still needs to review the run.
+// A legacy acceptance carries no review key.
+func (x *Index) Unconfirmed(from, to string) bool {
+	cp := x.m.Items[from]
+	link := store.Link{Type: x.p.PassLink, Target: to}
+	review := cp.LinkValue(link, store.ReviewKey)
+	if review == store.PendingReview {
+		return true
+	}
+	src := x.rows[x.at[from]]
+	if src.Status == x.p.DoneStatus || src.From == x.p.DoneStatus {
+		return false
+	}
+	if !x.SharedEval(from, to) {
+		return false
+	}
+	result := cp.LinkValue(link, store.ResultKey)
+	if !x.p.Passes(result) {
+		return result == ""
+	}
+	return review != x.m.Items[to].ObservationID()
 }
 
 // DeliveryStep gives the common position on the direct deliveries of id

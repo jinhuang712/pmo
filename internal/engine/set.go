@@ -234,13 +234,12 @@ func snapshotMustPassEvals(p *preset.Preset, m *store.Model, x *index.Index, it 
 	clearLinks := func() {
 		forEachMustPassEval(p, m, x, it, func(l store.Link, _ *store.Item) {
 			it.SetLinkValue(l, store.ResultKey, "")
+			it.SetLinkValue(l, store.ReviewKey, "")
 		})
 	}
 	stampLinks := func() {
 		forEachMustPassEval(p, m, x, it, func(l store.Link, dst *store.Item) {
-			if it.LinkValue(l, store.ResultKey) == "" && p.EvalSatisfied(dst.Class, dst.Value, dst.Result, dst.Proof) {
-				it.SetLinkValue(l, store.ResultKey, p.Results[0])
-			}
+			stampEval(p, x, it, dst, l)
 		})
 	}
 	switch {
@@ -253,6 +252,19 @@ func snapshotMustPassEvals(p *preset.Preset, m *store.Model, x *index.Index, it 
 		stampLinks()
 	case it.Status == p.DoneStatus && !wasVerified(p, was):
 		stampLinks()
+	}
+}
+
+// stampEval records what the checkpoint accepted without promoting an unreviewed run.
+func stampEval(p *preset.Preset, x *index.Index, it, dst *store.Item, l store.Link) {
+	if x.Unconfirmed(it.ID, dst.ID) {
+		// A status change cannot turn a missing review into acceptance.
+		it.SetLinkValue(l, store.ResultKey, "")
+		it.SetLinkValue(l, store.ReviewKey, store.PendingReview)
+		return
+	}
+	if it.LinkValue(l, store.ResultKey) == "" && p.EvalSatisfied(dst.Class, dst.Value, dst.Result, dst.Proof) {
+		it.SetLinkValue(l, store.ResultKey, p.Results[0])
 	}
 }
 

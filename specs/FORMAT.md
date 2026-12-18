@@ -203,6 +203,8 @@ link: delivers writing-the-docs
 
 **Pass result on a `must-pass` link.** A `must-pass` link may carry `result=met` or `result=missed` so reusable tasksets or evals keep an independent pass state per target item or road stop.
 
+An explicit confirmation of an eval shared by multiple checkpoints also records `review=<digest>` on the link. The digest identifies the observation the agent reviewed. Compute SHA-256 over the class, target, value, result and proof in that order. Encode each string as its decimal byte length, a colon, and its UTF-8 bytes. Write the digest as lowercase hexadecimal. A mismatch after an edit or merge leaves an open checkpoint awaiting confirmation. An attempt to confirm a missing or unsuccessful observation leaves `review=pending`. A checkpoint verified with confirmation outstanding also carries `review=pending`. Reopening clears both keys. Earlier accepted links without this key retain their historical interpretation.
+
 **The place in the work of a checkpoint.** An item has no field `step`. The place of an item in the work of a checkpoint is the value `step` on the `delivers` link of that checkpoint, so an item that two checkpoints deliver has a place in each. The value has the form of a rank, and the work is ordered by it as the rule **Step** above says.
 
 **Navigation and story coverage.** A `leads-to` link may carry `trigger=<action>`, with no whitespace. A `covers` link may carry `step=<rank>` to record its place in a story.

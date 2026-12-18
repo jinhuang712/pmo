@@ -20,7 +20,7 @@
   }
   // What needs a look comes first: the missed ones, and then those that nobody has measured.
   function worstEdgesFirst(edges) {
-    const rank = (ed) => ORDER.indexOf(ed.result || (ed.item.kind === "taskset" ? "not measured" : stateOf(ed.item)));
+    const rank = (ed) => ORDER.indexOf(savedResult(ed) || (ed.item.kind === "taskset" || showEvidence(ed) ? "not measured" : stateOf(ed.item)));
     return edges.toSorted((a, b) => rank(a) - rank(b) || a.item.pos - b.item.pos);
   }
   function evalsOf(o) { return (kids[o.id] || []).filter((k) => k.kind === "eval"); }
@@ -177,6 +177,9 @@
     return t("goal.evidence_unavailable", "acceptance evidence unavailable");
   }
   function acceptedText(acc) {
+    if (acc.context === "unconfirmed") {
+      return t("goal.unconfirmed", "not confirmed for this checkpoint");
+    }
     if (acc.available && acc.accepted) {
       return t("goal.accepted_obs", "accepted: {obs}", { obs: formatObs(acc.accepted, acc.now) });
     }
@@ -187,7 +190,7 @@
     return h(
       "span",
       { class: "gate-now", title: text },
-      evalMark(evalItem),
+      acc.context === "unconfirmed" ? null : evalMark(evalItem),
       h("span", { class: "gate-now-text", text }),
     );
   }

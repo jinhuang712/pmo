@@ -20,7 +20,7 @@ What changed in each version is on [the releases page](https://github.com/jinhua
 - **macOS or Linux, on arm64 or amd64.** pmo does not run on Windows.
 - **`git`.** The store lives in a git repository, and git calls pmo to merge it.
 - **For the script**: `curl`, `tar`, and `sha256sum` or `shasum`. macOS and the common Linux systems have them.
-- **For a build**: Go 1.27 or newer. The script needs no Go.
+- **For a build**: Go 1.27.5 or newer. The script needs no Go.
 
 <a id="install-with-the-script"></a>
 ## With the script

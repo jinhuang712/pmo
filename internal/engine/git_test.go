@@ -6,6 +6,34 @@ import (
 	"testing"
 )
 
+func TestHeadLookupDefersToGitWhenTheLocalRefIsUncertain(t *testing.T) {
+	t.Setenv("GIT_DIR", "")
+	t.Setenv("GIT_COMMON_DIR", "")
+	dir := t.TempDir()
+	writeHead := func(value string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, "HEAD"), []byte(value+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeHead("ref: refs/heads/../../config")
+	if _, state := fastHeadSHA(dir); state != headFallback {
+		t.Error("malformed ref treated as a local branch")
+	}
+	const detached = "1111111111111111111111111111111111111111"
+	writeHead(detached)
+	if sha, state := fastHeadSHA(dir); state != headExact || sha != detached {
+		t.Fatalf("ordinary detached HEAD: %q, %d", sha, state)
+	}
+	for _, key := range []string{"GIT_DIR", "GIT_COMMON_DIR"} {
+		t.Setenv(key, t.TempDir())
+		if _, state := fastHeadSHA(dir); state != headFallback {
+			t.Errorf("detached HEAD ignored %s", key)
+		}
+		t.Setenv(key, "")
+	}
+}
+
 func TestEmptyHistoryRequiresAnUnbornBranchAndNoOtherRefs(t *testing.T) {
 	t.Setenv("GIT_DIR", "")
 	t.Setenv("GIT_COMMON_DIR", "")

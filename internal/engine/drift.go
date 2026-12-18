@@ -2,6 +2,7 @@ package engine
 
 import (
 	"encoding/json"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -74,6 +75,10 @@ func measureStoreLag(t lagTarget) storeLagResult {
 	tree, n, at := computeStoreLag(t.dir, t.storeFile)
 	wn, wat := computeWorkLag(t.dir, t.storeFile, t.p, pmoManagedFiles(t.x, t.p, t.storeFile), tree)
 	res := storeLagResult{CommitsBehind: n, LastUpdatedAt: at, WorkCommitsBehind: wn, WorkUpdatedAt: wat}
+	// The fallback can refer to a different repository or index.
+	if t.state != headExact {
+		return res
+	}
 	writeDriftCache(t.gitDir, driftCache{
 		Version: driftCacheVersion, Head: headSHA, StoreMod: storeMod, StoreSize: storeSize,
 		IndexMod: indexMod, Count: n, LastAt: at, WorkCount: wn, WorkLastAt: wat,
@@ -149,6 +154,9 @@ func resolveGitDir(dir string) string {
 }
 
 func fastHeadSHA(gitDir string) (string, headState) {
+	if os.Getenv("GIT_DIR") != "" || os.Getenv("GIT_COMMON_DIR") != "" {
+		return "", headFallback
+	}
 	data, err := os.ReadFile(filepath.Clean(filepath.Join(gitDir, "HEAD"))) // #nosec G703
 	if err != nil {
 		return "", headFallback
@@ -176,11 +184,10 @@ func fastHeadSHA(gitDir string) (string, headState) {
 	return "", headFallback
 }
 
-// localBranchRef rules out alternate ref stores, shared refs in linked
-// worktrees and explicit overrides before consulting loose files.
+// localBranchRef rules out malformed paths, alternate ref stores and
+// shared refs in linked worktrees before consulting loose files.
 func localBranchRef(gitDir, ref string) bool {
-	if !strings.HasPrefix(ref, "refs/heads/") || !filepath.IsLocal(filepath.FromSlash(ref)) ||
-		os.Getenv("GIT_DIR") != "" || os.Getenv("GIT_COMMON_DIR") != "" {
+	if !strings.HasPrefix(ref, "refs/heads/") || !fs.ValidPath(ref) {
 		return false
 	}
 	for _, name := range []string{"commondir", "reftable"} {

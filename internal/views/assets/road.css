@@ -157,6 +157,12 @@
   flex: 1;
   min-width: 0;
 }
+.tile-parent {
+  display: block;
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 19px;
+}
 .is-done .tile-title {
   color: var(--ink-3);
 }
@@ -345,6 +351,12 @@
   background: var(--wash);
   border: 1.5px solid var(--ink);
   color: var(--ink);
+}
+.means .twig-node {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  font-size: 10px;
 }
 .stop-node .twig-node {
   width: 28px;

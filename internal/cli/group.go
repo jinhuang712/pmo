@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
 )
@@ -59,36 +60,44 @@ func (c *call) writeGrouped(rows []engine.Row, by, sorts []string, mode granular
 
 // writeHeadings prints a heading `key: value (N)` for each group, and under it its rows unless only counts are asked.
 func (c *call) writeHeadings(rows []engine.Row, key engine.RowKey, groups []engine.Group, mode granularity, num func(engine.Row) string) {
+	var name func(int) string
+	if mode != granCount {
+		name = c.listNames(rows, mode)
+	}
+	label := c.groupLabels(rows, key)
 	for _, g := range groups {
-		c.printf("%s: %s (%d)\n", key.Name, c.groupLabel(key, g.Value), len(g.Rows))
+		c.printf("%s: %s (%d)\n", key.Name, label(g.Value), len(g.Rows))
 		if mode == granCount {
 			continue
 		}
 		for _, i := range g.Rows {
-			c.writeListRow(rows[i], mode, num, "  ")
+			c.writeListRow(rows[i], name(i), mode, num, "  ")
 		}
 	}
 }
 
 // writeGrid prints groups of two keys as a grid: a row for each value of the first key, a column for each of the second.
 func (c *call) writeGrid(rows []engine.Row, keys []engine.RowKey, order []engine.SortKey, groups []engine.Group, mode granularity) {
-	titles := map[string]string{}
+	name := func(i int) string { return c.ref(rows[i].ID) }
+	if mode != granCount && c.refs.Hides() {
+		name = c.listNames(rows, granTitles)
+	}
 	cell := func(at []int) []string {
 		if mode == granCount {
 			return countCell(len(at))
 		}
 		out := make([]string, len(at))
 		for j, i := range at {
-			out[j] = c.nameOf(rows[i], titles)
+			out[j] = name(i)
 		}
 		return out
 	}
 	g := engine.GroupGrid(c.p, order[1], groups, cell)
-	for i, v := range g.Rows {
-		g.Rows[i] = c.groupLabel(keys[0], v)
-	}
-	for j, v := range g.Cols {
-		g.Cols[j] = c.groupLabel(keys[1], v)
+	for axis, values := range [][]string{g.Rows, g.Cols} {
+		label := c.groupLabels(rows, keys[axis])
+		for i, v := range values {
+			values[i] = label(v)
+		}
 	}
 	c.printf("%s", g.Text())
 }
@@ -101,21 +110,34 @@ func countCell(n int) []string {
 	return []string{strconv.Itoa(n)}
 }
 
-// nameOf names a row in a cell: by its ID, or by its title under --no-ids.
-func (c *call) nameOf(r engine.Row, titles map[string]string) string {
-	if id := c.ref(r.ID); id != "" {
-		return id
+// A tree number can occur under several kinds or modules. Preserve that
+// grouping and label it with all its members when references are hidden.
+func (c *call) groupLabels(rows []engine.Row, key engine.RowKey) func(string) string {
+	if c.refs.Hides() && (key.Name == "number" || key.Name == "id") {
+		return c.memberLabels(rows, key)
 	}
-	titles[r.ID] = r.Title
-	return r.Title
-}
-
-// groupLabel writes the value of a group: an ID by its title under --no-ids, and any other value as it is.
-func (c *call) groupLabel(key engine.RowKey, v string) string {
-	if !key.IDs || v == "" || v == engine.GroupNone {
+	return func(v string) string {
+		if v != "" && v != engine.GroupNone && (key.Name == "number" || key.IDs) {
+			return c.idText(v)
+		}
 		return v
 	}
-	return c.idText(v)
+}
+
+func (c *call) memberLabels(rows []engine.Row, key engine.RowKey) func(string) string {
+	labels := make(map[string][]string)
+	name := c.listNames(rows, granTitles)
+	for i, row := range rows {
+		for _, v := range key.Values(row) {
+			labels[v] = append(labels[v], name(i))
+		}
+	}
+	return func(v string) string {
+		if v == engine.GroupNone || len(labels[v]) == 0 {
+			return engine.GroupNone
+		}
+		return strings.Join(labels[v], ", ")
+	}
 }
 
 // writeGroupedJSON prints the groups as JSON, each row cut to the keys that --select names, and no rows under --count.

@@ -49,6 +49,7 @@ func (s *session) applySet(m *store.Model, x *index.Index, sp Set) (string, erro
 	if m.Version >= store.FormatVersion {
 		snapshotMustPassEvals(e.p, m, x, it, was)
 	}
+	s.trackOwnerChanges(it, was)
 	s.recordSetHintMeta(it, was)
 	if sp.Body != nil {
 		if it.Body, err = s.refs(x, id, store.NormalizeBody(*sp.Body)); err != nil {
@@ -56,6 +57,18 @@ func (s *session) applySet(m *store.Model, x *index.Index, sp Set) (string, erro
 		}
 	}
 	return id, nil
+}
+
+// A checkpoint leaving the road can affect every item it owns. Reopened
+// work can also expose a placement that was harmless while it was closed.
+func (s *session) trackOwnerChanges(it *store.Item, was store.Item) {
+	p := s.e.p
+	if it.Kind == p.CheckpointKind() && p.IsAway(was.Status) != p.IsAway(it.Status) {
+		s.checkOwnership = true
+	}
+	if p.IsClosed(was.Status) && !p.IsClosed(it.Status) {
+		s.checkOwnership = true
+	}
 }
 
 func (s *session) recordSetHintMeta(it *store.Item, was store.Item) {
@@ -91,9 +104,6 @@ func (s *session) finishHintMeta(after *index.Index) error {
 		return nil
 	}
 	s.pruneReopened(after)
-	if err := s.collectUnplanned(after); err != nil {
-		return err
-	}
 	if len(s.linked) > 0 {
 		refs, err := views.References(after, s.e.p, s.linked)
 		if err != nil {
@@ -113,40 +123,6 @@ func (s *session) finishHintMeta(after *index.Index) error {
 	}
 	s.collectReadyCheckpointGates(gf)
 	return nil
-}
-
-// collectUnplanned records which of the items the run added no checkpoint delivers, directly or through an item above
-// them, so that the hint to plan one reads the store as the run left it, as pmo list --open --schedulable true --owner :none does.
-func (s *session) collectUnplanned(after *index.Index) error {
-	if len(s.added) == 0 || !s.applied.HasOpenCheckpoint {
-		return nil
-	}
-	set, err := views.UnplannedSet(after, s.e.p)
-	if err != nil {
-		return err
-	}
-	for _, id := range s.added {
-		if !set[id] {
-			continue
-		}
-		if s.applied.Unplanned == nil {
-			s.applied.Unplanned = map[string]string{}
-		}
-		s.applied.Unplanned[id] = s.checkpointAbove(after, id)
-	}
-	return nil
-}
-
-// checkpointAbove names the checkpoint that an item sits under, or "" when its parent is not one.
-func (s *session) checkpointAbove(x *index.Index, id string) string {
-	r, ok, _ := x.Get(id)
-	if !ok || r.EParent == "" {
-		return ""
-	}
-	if up, ok, _ := x.Get(r.EParent); ok && up.Kind == s.e.p.CheckpointKind() {
-		return up.ID
-	}
-	return ""
 }
 
 func (s *session) pruneReopened(after *index.Index) {

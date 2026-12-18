@@ -146,10 +146,7 @@
   function storyScreens(it) {
     return coverEdges(it).filter((e) => e.item.kind === "screen").map((e, i) => ({ item: e.item, number: i + 1 }));
   }
-  function isActiveCP(cp) {
-    if (cp.status === "building" || cp.status === "claimed") { return true; }
-    return out(cp, "delivers").some((it) => !isAway(it) && (it.status === "building" || it.status === "claimed"));
-  }
+  function isActiveCP(cp) { return !!cp.active; }
   // The checkpoint that a road is at: the first open one with active work, else the first open one, else the last reached.
   function current(road) {
     const cps = road.filter((it) => it.kind === "checkpoint"), open = cps.filter(isOpen);

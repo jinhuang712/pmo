@@ -104,6 +104,24 @@
     kept = now;
     if (state.id && row && !narrow.matches) { row.scrollIntoView({ block: inSight(row) ? "nearest" : "center" }); }
   }
+  // The same item can be linked from several places. Remember the specific
+  // link and scroll position on the history entry the reader is leaving.
+  const DETAIL_LINK = 'a[data-peek][href^="#"]';
+  side.addEventListener("click", (e) => {
+    const link = e.target.closest(DETAIL_LINK);
+    if (!link || link.href === location.href || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { return; }
+    const index = Array.from(side.querySelectorAll(DETAIL_LINK)).indexOf(link);
+    const reading = { index, target: link.dataset.peek, top: side.scrollTop };
+    history.replaceState({ ...history.state, reading }, "");
+  });
+  function restoreDetail() {
+    const reading = history.state?.reading;
+    const link = reading && side.querySelectorAll(DETAIL_LINK)[reading.index];
+    if (!link || link.dataset.peek !== reading.target) { side.scrollTop = 0; return; }
+    link.focus({ preventScroll: true });
+    side.scrollTop = reading.top;
+    link.scrollIntoView({ block: "nearest" });
+  }
   function draw() {
     PMO.readHash();
     const panel = PMO.panels[state.panel] || PMO.panels.roadmap, body = h("div", { class: "body" }), at = whereNow();
@@ -120,8 +138,8 @@
     mid.querySelectorAll("[data-id]").forEach((a) => { if (a.dataset.id === id) { a.setAttribute("aria-current", "true"); } });
     PMO.clear(side);
     PMO.inspector(side, id);
-    side.scrollTop = 0;
     PMO.legend(app);
+    restoreDetail();
     settle(at);
     PMO.follow();
     document.documentElement.dataset.ready = DATA.items.length;

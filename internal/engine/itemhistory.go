@@ -17,10 +17,12 @@ const FieldItem = history.FieldItem
 
 // The fields of a change that name another item by its ID.
 const (
-	FieldID     = history.FieldID
-	FieldParent = history.FieldParent
-	FieldLink   = history.FieldLink
-	FieldPlan   = history.FieldPlan
+	FieldID         = history.FieldID
+	FieldParent     = history.FieldParent
+	FieldLink       = history.FieldLink
+	FieldMerge      = history.FieldMerge
+	FieldLinkResult = history.FieldLinkResult
+	FieldPlan       = history.FieldPlan
 )
 
 // The list fields of a change that adds or removes a tag, scope or standing kind.
@@ -38,6 +40,7 @@ type HistoryLine struct {
 	Field  string `json:"field"`
 	From   string `json:"from"`
 	To     string `json:"to"`
+	Link   string `json:"link,omitempty"`
 }
 
 // History gives the changes of one item, newest first, as git and the working tree tell them.
@@ -75,7 +78,7 @@ func (e *Engine) History(ref string) ([]HistoryLine, error) {
 }
 
 func historyLine(ev history.Event) HistoryLine {
-	l := HistoryLine{Date: "now", Change: ev.Words(), Field: ev.Field, From: ev.From, To: ev.To}
+	l := HistoryLine{Date: "now", Change: ev.Words(), Field: ev.Field, From: ev.From, To: ev.To, Link: ev.Link}
 	if ev.Commit != "" {
 		l.Date = views.Day(ev.At)
 		l.Commit = shortCommit(ev.Commit)
@@ -119,6 +122,7 @@ type DiffLine struct {
 	Field  string `json:"field"`
 	From   string `json:"from"`
 	To     string `json:"to"`
+	Link   string `json:"link,omitempty"`
 }
 
 // Diff compares the store as the commit from left it with the store as the commit to left it, or with the working
@@ -169,7 +173,10 @@ func (e *Engine) diffSides(path, from, to string) (*store.Model, *store.Model, e
 func diffLines(changes []history.Change, it *store.Item) []DiffLine {
 	out := make([]DiffLine, len(changes))
 	for i, c := range changes {
-		out[i] = DiffLine{ID: c.ID, Kind: it.Kind, Title: it.Title, Change: c.Words(), Field: c.Field, From: c.From, To: c.To}
+		out[i] = DiffLine{
+			ID: c.ID, Kind: it.Kind, Title: it.Title, Change: c.Words(),
+			Field: c.Field, From: c.From, To: c.To, Link: c.Link,
+		}
 	}
 	return out
 }

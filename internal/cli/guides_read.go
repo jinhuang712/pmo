@@ -4,7 +4,7 @@ package cli
 func readShowGuides() map[string]guide {
 	return map[string]guide{
 		"show": {
-			args:   "<id>... are the items to print, each by its ID or its number, or by its title when no ID fits; one that fails prints nothing",
+			args:   "<id>... names the items to print by full ID, former ID, unique ID prefix or, when no ID fits, title. Tree numbers are for display. If one reference fails, no item is printed.",
 			prints: "each item in full, with an empty line between two: its ID, number, kind, title, status, the derived facts that apply to it, links in both directions, children, its context and body; the text is cut at 8 KB, and --page and --whole print past it",
 			examples: []example{
 				{line: "pmo show <id>", does: "the first read of an item you take up: what it is, what owns it, binds it and holds it back, and its checks, in one call"},
@@ -52,7 +52,7 @@ func readChangeGuides() map[string]guide {
 	return map[string]guide{
 		"history": {
 			args:   "<id> is the item, also one that is gone or was renamed",
-			prints: "one line for each change, newest first: <date>  <commit>  <change>; what is not committed yet comes first as now  -  <change>; git keeps the history, so a store outside git fails",
+			prints: "one line for each change, newest first: <date>  <commit>  <change>. Uncommitted changes come first as now  -  <change>. Merges show the earlier and current assignments. Results on required checks name the link. A store outside git fails",
 			examples: []example{
 				{line: "pmo history <id>", does: "what changed in an item, newest first"},
 				{line: "pmo history <id> --limit 5", does: "the last 5 changes of an item"},
@@ -61,7 +61,7 @@ func readChangeGuides() map[string]guide {
 		},
 		"diff": {
 			args:   "<from> and <to> are commits, or anything that git takes as one; <from> is HEAD when it is not given, and <to> is the working tree",
-			prints: "one line for each change of the plan: + <id>  <kind>  <title> for an item added, - for one removed, and ~ <id>  <change> for each change of an item; no difference prints nothing; a store outside git fails",
+			prints: "one line for each change of the plan: + <id>  <kind>  <title> for an item added, - for one removed, and ~ <id>  <change> for each change, including merged assignments and results on individual links. No difference prints nothing. A store outside git fails",
 			examples: []example{
 				{line: "pmo diff", does: "what changed in the plan since the last commit"},
 				{line: "pmo diff HEAD~1 HEAD", does: "what the last commit changed in the plan"},
@@ -75,7 +75,7 @@ func readChangeGuides() map[string]guide {
 func readStandGuides() map[string]guide {
 	return map[string]guide{
 		"summary": {
-			prints: "where the project stands, in a few lines for each module: the current checkpoint, the item that comes next, what needs attention with one line of commands that lists it, the counts of items, what is missing, and the open P0 and P1 items; the text is cut at 8 KB, and --page and --whole print past it",
+			prints: "where the project stands, in a few lines for each module: the current checkpoint, planned order, next work, assignment conflicts, claims to verify, outstanding subwork, what needs attention, counts, missing fields and the open P0 and P1 items. The text is cut at 8 KB. Use --page or --whole to read further",
 			examples: []example{
 				{line: "pmo summary", does: "where the project stands"},
 				{line: "pmo summary --in <module>", does: "where one module stands"},

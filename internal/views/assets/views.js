@@ -8,8 +8,10 @@
   // by: the field of the columns. A tile shows its stage where the columns say something else. Three symbols stand over its title, since beside it they would leave no room.
   function tile(it, by) {
     const f = PMO.FIELDS[by];
+    const parent = by === "checkpoint" && it.subwork && PMO.byId[it.parent];
     return h("a", { class: "tile" + (isClosed(it.status) ? " is-done" : "") + (f.word ? " is-tall" : ""), href: hashFor({ id: it.id }), "data-id": it.id },
-      PMO.labels(it, f.said), by === "status" ? null : h("span", { class: "slot" }, statusIcon(it.status)), h("span", { class: "tile-title" }, ticks(it.title)));
+      PMO.labels(it, f.said), by === "status" ? null : h("span", { class: "slot" }, statusIcon(it.status)),
+      h("span", { class: "tile-title" }, parent ? h("small", { class: "tile-parent" }, ticks(parent.title)) : null, ticks(it.title)));
   }
   // The columns follow the stages, so the open ones come first and the closed ones last and quiet. A column of what is put away starts shut, and then it is as narrow as an empty one.
   function column(s, rows) {

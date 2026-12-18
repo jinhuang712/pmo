@@ -22,6 +22,9 @@ const (
 	hintScreen
 	hintLinkFormat
 	hintReference
+	hintConflict
+	hintAwayOnly
+	hintStory
 )
 
 const (
@@ -81,20 +84,16 @@ func (c *call) emitNoteHint() {
 }
 
 type hintContext struct {
-	openCheckpoint bool
-	planned        map[string]bool
-	unmetEvals     map[string]int
-	unmetTasksets  map[string][]string
-	readyCP        string
-	readyGates     []string
-	reopened       map[string]string
+	inBatch       bool
+	unmetEvals    map[string]int
+	unmetTasksets map[string][]string
+	readyCP       string
+	readyGates    []string
+	reopened      map[string]string
 	// upgrade says that the store's format holds no result on a link, and resultNeedsUpgrade names, for an item as
 	// the run named it, the tasksets the run made it pass whose result cannot be recorded until then.
 	upgrade            bool
 	resultNeedsUpgrade map[string][]string
-	// unplanned are the added items that no checkpoint delivers, directly or through an item above them, each with the
-	// checkpoint it sits under, if any.
-	unplanned map[string]string
 	// references are the links that the run made that ask for an item to be done that is never done.
 	references []engine.Reference
 }
@@ -102,7 +101,6 @@ type hintContext struct {
 // contextOf is what the hints of a run read from what it did.
 func contextOf(applied engine.Applied) hintContext {
 	return hintContext{
-		openCheckpoint:     applied.HasOpenCheckpoint,
 		unmetEvals:         applied.UnmetEvals,
 		unmetTasksets:      applied.UnmetTasksets,
 		readyCP:            applied.ReadyCheckpoint,
@@ -110,7 +108,6 @@ func contextOf(applied engine.Applied) hintContext {
 		reopened:           applied.Reopened,
 		upgrade:            applied.Format > 0 && applied.Format < engine.FormatVersion,
 		resultNeedsUpgrade: applied.ResultNeedsUpgrade,
-		unplanned:          applied.Unplanned,
 		references:         applied.References,
 	}
 }
@@ -119,13 +116,15 @@ func (c *call) emitStepHint(ch engine.Change, res any, applied engine.Applied) {
 	ctx := contextOf(applied)
 	if h, ok := stepHint(c.p, ch, res, ctx); ok {
 		c.emitHint(h.text)
+	} else if hints := ownershipHints(applied); len(hints) > 0 {
+		c.emitHint(hints[0].text)
 	}
 }
 
 func (c *call) emitBatchHints(steps []*step, applied engine.Applied) {
 	ctx := contextOf(applied)
-	ctx.planned = plannedIDsInBatch(steps, applied.Results)
-	var entries []hintEntry
+	ctx.inBatch = true
+	entries := ownershipHints(applied)
 	for i, st := range steps {
 		if i >= len(applied.Results) {
 			break
@@ -147,24 +146,6 @@ func (c *call) emitBatchHints(steps []*step, applied engine.Applied) {
 			break
 		}
 	}
-}
-
-func plannedIDsInBatch(steps []*step, results []any) map[string]bool {
-	out := map[string]bool{}
-	n := min(len(steps), len(results))
-	for i := range n {
-		if _, isPlan := steps[i].change.(engine.Plan); !isPlan {
-			continue
-		}
-		p, ok := results[i].(engine.Planned)
-		if !ok {
-			continue
-		}
-		for _, r := range p.Rows {
-			out[r.ID] = true
-		}
-	}
-	return out
 }
 
 func stepHint(p *engine.Preset, ch engine.Change, res any, ctx hintContext) (hintEntry, bool) {
@@ -250,26 +231,14 @@ func addStepHint(p *engine.Preset, res any, ctx hintContext) (hintEntry, bool) {
 	if r.Status == p.DoneStatus {
 		return addDoneHint(r)
 	}
-	return addPlanHint(p, r, ctx)
-}
-
-func addPlanHint(p *engine.Preset, r engine.Row, ctx hintContext) (hintEntry, bool) {
 	if r.Kind == "story" && !p.IsClosed(r.Status) {
 		text := "link what the story covers with covers"
-		if !ctx.planned[r.ID] {
+		if !ctx.inBatch {
 			text += fmt.Sprintf("; schedule with pmo plan %s --in <checkpoint> when ready", r.ID)
 		}
-		return hintEntry{kind: hintPlan, text: text}, true
+		return hintEntry{kind: hintStory, text: text}, true
 	}
-	under, unplanned := ctx.unplanned[r.ID]
-	if !ctx.openCheckpoint || !unplanned || r.Status == "" || p.IsClosed(r.Status) {
-		return hintEntry{}, false
-	}
-	text := fmt.Sprintf(`unplanned item — schedule with pmo plan %s --in <checkpoint> when ready`, r.ID)
-	if under != "" {
-		text = fmt.Sprintf(`unplanned item — it sits under %s, which delivers only what it links; schedule it there with pmo plan %s --in %s`, under, r.ID, under)
-	}
-	return hintEntry{kind: hintPlan, text: text}, true
+	return hintEntry{}, false
 }
 
 func addDoneHint(r engine.Row) (hintEntry, bool) {

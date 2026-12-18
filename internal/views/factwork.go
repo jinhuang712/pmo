@@ -1,7 +1,6 @@
 package views
 
 import (
-	"slices"
 	"sync"
 
 	"github.com/jinhuang712/pmo/internal/history"
@@ -35,9 +34,6 @@ func (b *factBuilder) source(rows []index.Row, links []index.LinkRow, src FactSo
 // ownerVia gives the item that a checkpoint delivers and that an owned item is owned through, empty when a
 // checkpoint delivers the item itself, and nil for an item that no checkpoint owns.
 func (b *factBuilder) ownerVia(row index.Row) *string {
-	if slices.Contains(b.r.stopKinds(), row.Kind) {
-		return nil
-	}
 	via, _ := b.r.owner(row.ID)
 	switch via {
 	case "":

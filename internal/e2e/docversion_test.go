@@ -49,6 +49,21 @@ func TestADocNamesTheVersionThatWroteItAndAnOlderPmoLeavesIt(t *testing.T) {
 	}
 }
 
+func TestNewerDocSurvivesCRLFCheckout(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.add("design", "Original rule", "--id", "rule")
+	doc := docVersionLine.ReplaceAllString(p.read("DESIGNS.md"), "\n<!-- pmo-doc: 99.0.0 -->\n")
+	newer := strings.ReplaceAll(doc, "\n", "\r\n")
+	p.write("DESIGNS.md", newer)
+	p.pmoOK("set", "rule", "title=Updated rule")
+	wantAll(t, p.pmoOK("show", "rule"), "Updated rule")
+	wantAll(t, p.pmoOK("render", "--json"), "\"action\":\"left\"", "\"by\":\"99.0.0\"")
+	if p.read("DESIGNS.md") != newer {
+		t.Fatal("an older writer changed the document after checkout")
+	}
+}
+
 func TestADocWhoseTextIsCurrentKeepsTheVersionThatWroteIt(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)

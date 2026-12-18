@@ -34,22 +34,93 @@ func WorkOf(x *index.Index, p *preset.Preset) (map[string]Work, error) {
 	return out, nil
 }
 
-// UnplannedSet reports which items are schedulable leaf work items with no delivering checkpoint,
-// either directly or through an ancestor item.
-func UnplannedSet(x *index.Index, p *preset.Preset) (map[string]bool, error) {
-	rows, err := x.List(index.Filter{})
-	if err != nil {
-		return nil, err
-	}
-	links, err := x.Links()
-	if err != nil {
-		return nil, err
-	}
-	return newRoad(p, rows, links).unplannedSet(rows), nil
+// OwnershipGaps records open work newly without a checkpoint, work left
+// only in archived or dropped checkpoints and new conflicts. An unplanned
+// item names its open parent checkpoint as a possible destination.
+type OwnershipGaps struct {
+	Unplanned map[string]string
+	Multiple  map[string][]string
+	AwayOnly  []string
 }
 
-func (r *road) unplannedSet(rows []index.Row) map[string]bool {
-	group := featureGroups(r.p, rows)
+// NewOwnershipGaps compares the endpoints of a write. Intermediate placements
+// in a batch do not count. An explicit child placement overrides inheritance.
+func NewOwnershipGaps(before, after *index.Index, p *preset.Preset, original map[string]string) (OwnershipGaps, error) {
+	old, _, oldGroups, err := readRoad(before, p)
+	if err != nil {
+		return OwnershipGaps{}, err
+	}
+	now, rows, groups, err := readRoad(after, p)
+	if err != nil {
+		return OwnershipGaps{}, err
+	}
+	gaps := now.ownershipGaps(old, now.unplannedSet(rows, groups), original)
+	for _, row := range rows {
+		if !now.onlyAway(row, groups) {
+			continue
+		}
+		prev, existed := old.byID[cmp.Or(original[row.ID], row.ID)]
+		if !existed || !old.onlyAway(prev, oldGroups) {
+			gaps.AwayOnly = append(gaps.AwayOnly, row.ID)
+		}
+	}
+	return gaps, nil
+}
+
+// onlyAway keeps schedulable open work with a recorded placement but no
+// owner left on the road. A direct placement still overrides a parent's.
+func (r *road) onlyAway(row index.Row, groups map[string]bool) bool {
+	return !r.p.IsClosed(row.Status) && r.schedulable(row, groups) && len(r.awayOwners(row)) > 0
+}
+
+func (r *road) awayOwners(row index.Row) []string {
+	_, owners := r.owner(row.ID)
+	for _, id := range owners {
+		cp, ok := r.byID[id]
+		if !ok || cp.Kind != r.p.CheckpointKind() || !r.p.IsAway(cp.Status) {
+			return nil
+		}
+	}
+	return owners
+}
+
+func (r *road) ownershipGaps(old *road, unplanned map[string]bool, original map[string]string) OwnershipGaps {
+	gaps := OwnershipGaps{Unplanned: map[string]string{}, Multiple: map[string][]string{}}
+	for id := range unplanned {
+		row := r.byID[id]
+		prev, existed := old.byID[cmp.Or(original[id], id)]
+		if r.p.IsClosed(row.Status) || (existed && !old.delivered(prev)) {
+			continue
+		}
+		gaps.Unplanned[id] = r.parentCheckpoint(row)
+	}
+	for id, links := range r.in {
+		if len(links) < 2 {
+			continue
+		}
+		owners := r.deliverers(r.byID[id])
+		prev := old.byID[cmp.Or(original[id], id)]
+		if len(owners) > 1 && gainedOwner(old.deliverers(prev), owners, original) {
+			gaps.Multiple[id] = owners
+		}
+	}
+	return gaps
+}
+
+func (r *road) parentCheckpoint(row index.Row) string {
+	if parent := r.byID[row.EParent]; parent.Kind == r.p.CheckpointKind() && !r.p.IsClosed(parent.Status) {
+		return parent.ID
+	}
+	return ""
+}
+
+func gainedOwner(before, after []string, original map[string]string) bool {
+	return slices.ContainsFunc(after, func(id string) bool {
+		return !slices.Contains(before, cmp.Or(original[id], id))
+	})
+}
+
+func (r *road) unplannedSet(rows []index.Row, group map[string]bool) map[string]bool {
 	out := map[string]bool{}
 	for _, row := range rows {
 		if r.schedulable(row, group) && !r.delivered(row) {
@@ -59,100 +130,17 @@ func (r *road) unplannedSet(rows []index.Row) map[string]bool {
 	return out
 }
 
-// next finds what comes next in a checkpoint: the first open item in the order of its work that nothing stops.
-// Where the first has no place in an order, nobody has said what comes next.
-func (r *road) next(checkpoint string) *OpenItem {
-	for _, row := range r.owed(checkpoint) {
-		if !r.actionable(row) || r.blocked(row.ID) {
-			continue
-		}
-		if row.Step == "" {
-			return nil
-		}
-		return &OpenItem{ID: row.ID, Priority: row.Priority, Status: row.Status, Title: row.Title}
-	}
-	return nil
-}
-
-// unordered counts the open items of the work of a checkpoint that nothing stops and that have no place in its order,
-// when that is why nothing comes next. Work in an order comes before work with none, so when the first such item has
-// no place, none of them has.
-func (r *road) unordered(checkpoint string) int {
-	if r.next(checkpoint) != nil {
-		return 0
-	}
-	n := 0
-	for _, row := range r.owed(checkpoint) {
-		if r.actionable(row) && !r.blocked(row.ID) && row.Step == "" {
-			n++
-		}
-	}
-	return n
-}
-
-// allBlocked counts the open items of the work of a checkpoint when every one of them is blocked, which is then why
-// nothing comes next. It gives 0 when one is not.
-func (r *road) allBlocked(checkpoint string) int {
-	n := 0
-	for _, row := range r.owed(checkpoint) {
-		if !r.actionable(row) {
-			continue
-		}
-		if !r.blocked(row.ID) {
-			return 0
-		}
-		n++
-	}
-	return n
-}
-
-// evalsLeft counts the evals of the work of a checkpoint that have not passed, when no other open item of its work can
-// be taken up, which is then why nothing comes next: a run measures an eval, and nobody takes it up as work.
-func (r *road) evalsLeft(checkpoint string) int {
-	n := 0
-	for _, row := range r.owed(checkpoint) {
-		if r.actionable(row) {
-			return 0
-		}
-		if k, ok := r.p.Kind(row.Kind); ok && k.Eval && !r.isDone(row) {
-			n++
-		}
-	}
-	return n
-}
-
-// paused counts the open items of the work of a checkpoint that are on hold or halted, when nothing else of its work
-// is open, which is then why nothing comes next.
-func (r *road) paused(checkpoint string) int {
-	n := 0
-	for _, row := range r.owed(checkpoint) {
-		switch {
-		case r.p.IsClosed(row.Status) || r.isDone(row):
-		case !r.p.IsSide(row.Status):
-			return 0
-		default:
-			n++
-		}
-	}
-	return n
-}
-
-// checkpointsOf lists the open checkpoints that an item is work for: itself, those that deliver it, or those of the
-// item it sits under.
+// Resolve the placement before filtering closed checkpoints. An explicit
+// placement still wins when closed. Containment alone never schedules work.
 func (r *road) checkpointsOf(id string) []index.Row {
-	for seen := map[string]bool{}; id != "" && !seen[id]; id = r.byID[id].EParent {
-		seen[id] = true
-		var out []index.Row
-		for _, cp := range append([]string{id}, r.in[id]...) {
-			if row := r.byID[cp]; row.Kind == r.p.CheckpointKind() && !r.p.IsClosed(row.Status) {
-				out = append(out, row)
-			}
-		}
-		if len(out) > 0 {
-			return out
+	_, owners := r.placement(id)
+	var out []index.Row
+	for _, cp := range append([]string{id}, owners...) {
+		if row := r.byID[cp]; row.Kind == r.p.CheckpointKind() && !r.p.IsClosed(row.Status) {
+			out = append(out, row)
 		}
 	}
-	return nil
+	return out
 }
 
 // distance is how far along the road the work is that an item holds up.

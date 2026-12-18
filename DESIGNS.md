@@ -16,7 +16,7 @@ Designs
 │   ├── 7 The dashboard is one file that loads nothing but itself — it can be sent to anyone, and it still opens in ten years  [one-file-page]
 │   ├── 8 A look in doubt is drawn as three options before it is built — the owner judges a picture in seconds, and a built page that misses costs a day  [three-options-first]
 │   ├── 9 An opened item takes more than half of the page — the list has the room until something is opened, and then the text has it  [opened-item-wide]
-│   ├── 10 Away from its own panel, an item says in a word what it is — a symbol alone does not tell an issue from a feature  [kind-in-words]
+│   ├── 10 Name the kind when the layout and symbol leave it unclear — a symbol alone does not tell an issue from a feature  [kind-in-words]
 │   ├── 11 Labels stand before the title, and titles stand under one another — a symbol at the far end of a row is a long way from the name it belongs to  [labels-first]
 │   ├── 12 Every panel stands on one grid — an eye that moves to another panel or another row finds the name where the last one stood  [one-grid]
 │   ├── 13 Choices lie open on the page, and a menu is short — a person sees what there is to choose without opening anything  [choices-lie-open]
@@ -78,10 +78,16 @@ The owner said on 2026-12-08: let the layout, the UI and the logos do the explai
 
 - Where a symbol says it, no word stands beside it: in a row, over a column of the board and under the bar that opens a panel.
 - A legend at the bottom of the page names every symbol that is on the page. It is read from the page itself, so it is never out of date. It stays in sight while the list scrolls, and on a phone it stands at the end.
-- An item in full says the word too, since it is there to be read.
+- In an opened item, keep the words that add meaning. This includes the title and any reason a reader cannot infer from the marks.
 - A symbol has to be told apart at 16 pixels. The type of a feature is a wand, a pin or a thumb up, in place of a star, an asterisk and a plus. A type that has no drawing yet shows its first letter, so a new one needs no work on the page.
 
-[Away from its own panel, an item says in a word what it is](#kind-in-words) is the exception: what sort of thing an item is.
+Use familiar SVG marks, alignment, spacing and position to explain a group's meaning before adding words. This applies to headings and lists inside an opened item too. For example, omit “Unfinished checkpoints” when the numbered squares, their state and the grouping already communicate both facts. Keep the item names, accessible names and the legend. If a distinction is still unclear, use the shortest useful label. See [Name the kind when the layout and symbol leave it unclear](#kind-in-words).
+
+Group content with whitespace, alignment and indentation. Keep the detail pane free of boxes and divider lines. On the roadmap, keep a box for each kind of work and check, as the owner chose on 2026-12-17 in [The roadmap](UIUX.md#roadmap-panel). Keep lines that convey a relationship, such as a dependency, and visible keyboard focus.
+
+**Shaped by** (1):
+
+- Finish backend work before the final 0.2.0 dashboard pass
 
 ---
 
@@ -138,6 +144,8 @@ the list has the room until something is opened, and then the text has it
 
 The owner asked for it on 2026-12-08, after reading the dashboard of a real project: most items hold large blocks of text, and a narrow pane made them hard to read. Beside an opened item the list keeps its symbols and titles only.
 
+The owner clarified on 2026-12-16 that readers can scroll. Give long lists the width of the pane and enough space between rows. Let the content determine the height. Group related rows by placement and spacing. Use a heading only if it adds meaning. Keep the primary information visible without extra clicks. A short menu and a scrollable page serve different purposes.
+
 The owner asked on 2026-12-17 for the pane itself to be polished, with the list and the pane left as they are:
 
 - The pane says each thing once. What the map of an item, or a strip over its text, says already is no fact and no reference.
@@ -148,10 +156,15 @@ The owner asked on 2026-12-17 for the pane itself to be polished, with the list 
 - A short fact takes one column, with its name over it, so that all of them stand on a row or two. One that takes lines has its name beside it.
 - A note that an agent keeps stands after the text, since it is the next agent who needs it.
 
+**Shaped by** (2):
+
+- Let release requirements use the width of the detail pane
+- Finish backend work before the final 0.2.0 dashboard pass
+
 ---
 
 <a id="kind-in-words"></a>
-## 10 Away from its own panel, an item says in a word what it is
+## 10 Name the kind when the layout and symbol leave it unclear
 
 `kind-in-words` · #dashboard
 
@@ -159,12 +172,16 @@ a symbol alone does not tell an issue from a feature
 
 The owner said on 2026-12-08 that away from their own place issues, features, feature groups and tasks cannot be told apart without a word.
 
-- In a list or a tree the word comes first, such as "issue: A heavy arrowhead". What belongs to an item stands under it as a tree.
+- When a kind label is needed in a list or tree, put it before the name. What belongs to an item stands under it as a tree.
 - In a sentence the word has no colon, and it is left out where the sentence says it already.
 - In its own panel, or in a block that is named for its kind, an item needs no word.
 - A list that holds only checkpoints and milestones needs no word, on the roadmap and away from it: the square with the number and the brackets are theirs alone, as [A checkpoint is a solid square with its number, and a milestone is a small square in brackets](#road-symbols) has it.
 
-This is the exception to [A symbol or a place says what it can, and words are kept for names](#form-before-words).
+Use this exception to [A symbol or a place says what it can, and words are kept for names](#form-before-words) only where the distinction matters.
+
+**Shaped by** (1):
+
+- Finish backend work before the final 0.2.0 dashboard pass
 
 ---
 
@@ -332,7 +349,7 @@ Only agents, git and CI run `pmo` (*Only agents run the pmo command*).
 - Print only the lines the caller needs to act on. Leave out warnings that are mostly wrong, such as similar-name warnings on numbered tags.
 - Give one command for each common change to items and their links, such as input given inline to `batch`, removing an item together with its links, reordering siblings and merging items. A caller should not need a fragile script of several commands.
 - An import never breaks an existing link or ID silently, and it makes readable IDs even from headings that are not in Latin letters (*An ID is a name that people can read*).
-- Keep `stdout` and `--json` short and clean. Give at most one `pmo: hint:` line on `stderr`, matched to the command, to renew the agent's attention after compaction ([pmo guides agents with one-line hints, not with skills or hooks](#cli-hints-not-hooks)). `batch` gives a hint once, not once a step. Nothing turns hints off (*A hint shows wherever an output shows an ID and nothing turns it off*).
+- Keep `stdout` and `--json` short and clean. Send contextual hints to `stderr` so an agent can recover guidance after compaction. Follow the limits in [pmo guides agents with one-line hints, not with skills or hooks](#cli-hints-not-hooks), including the exception for a batch. Nothing turns hints off (*A hint shows wherever an output shows an ID and nothing turns it off*).
 
 **Shaped by** (3):
 
@@ -375,7 +392,7 @@ a skill is read once and forgotten, and a hook breaks easily; a hint is one line
   - `add` of a rule, or `edit` of a rule, a doc or a section, reminds it to record the options it rejected (`decision`) and code work that came up on the way (`issue`).
   - `set ... status=claimed` reminds it what closing needs (`verified` and `proof`).
   - `set ... status=verified` reminds it to attach `proof=`, or to record follow-up work and decisions.
-- **No spam**: at most one `pmo: hint:` line for each command, matched to it. `pmo batch` gathers the hints of its steps into one or two lines at the end. Nothing turns hints off: `--quiet` and `PMO_QUIET=1` are accepted and silence nothing, and hints stay on `stderr`, where they do not reach a script that reads `stdout`.
+- A command may print one `pmo: hint:` line on `stderr`. The one exception is `pmo batch`, which collects hints across steps, removes duplicates and prints up to two lines at the end. Both `--quiet` and `PMO_QUIET=1` leave hints enabled.
 - **No new hooks**: never add `pre-commit` or IDE hooks to nudge or block agents. Checks against laziness belong in the commands that read (`pmo check`, `pmo summary`).
 
 **Shaped by** (2):

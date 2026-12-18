@@ -24,22 +24,20 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 <a id="readme-why-pmo"></a>
 ## Why pmo
 
-**In week 1**, work with coding agents feels easy. A few chats, a `README` and some notes are enough.
+A merge changed a test document from Unix to Windows line endings. pmo could no longer read the version at the end of the file and risked overwriting a newer document. One test caught the problem. A second test confirmed that pmo still ignored version numbers quoted in the body.
 
-**By month 2**, it breaks in one of two ways. Loose notes lose decisions when an agent's context is compacted. Markdown kept by hand gets dead links and clashes between branches.
+The next agent needed to know **what changed, which result still held and what to check again**. We fixed the version check and recorded the decision and the test results with the work in pmo.
 
-> **A real case:** in one real monorepo, the plans kept by hand grew to **526 Markdown files (7.3 MB)**. In three months, **691 edits** only copied a status from one file to another ([the full story](PROPOSAL.md#proposal-the-story)).
+> [One monorepo we studied](PROPOSAL.md#proposal-one-fact-lives-in-several) had **526 Markdown files (7.3 MB)**. In three months its feature index changed **371 times** and its roadmap **320 times**. A single commit could touch both files. We did not measure how many edits only copied a status or how much time pmo could save.
 
 ![Eight failures of complex AI builds](assets/eight-failures.svg)
 
-| | Loose Markdown and chat | Agile and scrum trackers | pmo |
+| | Markdown in git | Hosted issue tracker | pmo |
 |---|---|---|---|
-| **Where the plan lives** | In files here and there, and in old chats | In a hosted app, apart from git | In one file, `project.pmo`, merged item by item |
-| **With many agents** | Dead links, files that grow, and things lost without a sign | Meetings that agents cannot join | Each agent reads only the rules for its part of the code, changes the plan in one command, and git merges the plan |
-| **What keeps it true** | Reading whole files again | Moving cards by hand after a merge | An agent marks work `claimed` or `verified` and names the test or review that supports verification. pmo reports missing proof and unmet checks. It still records the status you set. |
-| **Best for** | Small scripts done in one session | Teams of people only | Long projects that many agents build |
-
-> **When to skip it:** for a small one-off script, skip `pmo`. Chat and a Markdown file are faster when the work is simple.
+| **Where the plan lives** | Documents in the repository | Issues and boards in a service | One file in the repository, merged item by item |
+| **How an agent works** | Reads and edits the relevant files | Reads and updates issues through an integration with the right permissions | Queries items and rules, then records changes alongside code |
+| **After a merge** | Review the relevant notes and links | Follow linked changes and check the issue status | Trace prerequisites and see missing proof or unmet checks |
+| **When it fits** | A short project with a few notes | Teams that coordinate across repositories | A long-running project whose plan needs to travel with each branch |
 
 <a id="readme-what-it-does"></a>
 ## How it works
@@ -48,7 +46,9 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 
 - Any coding agent that runs shell commands can use pmo: **Claude Code**, **Antigravity**, **Cursor**, **Codex**, **Gemini CLI** and others.
 - You talk in plain words, and the agent keeps `project.pmo`. You read the plan on the dashboard: the roadmap, the boards, the goals, the user stories and the screens. On top of the roadmap a drawing shows what is still open, what waits for what and what can start now. Everything comes together at a milestone, and nothing after it starts before it is reached. Open a checkpoint, a milestone or a release to see what it still waits for. The sequence view keeps the plan in order and shows which later steps can already start. Open a release to see its contents, other prerequisites, required checks and publication status separately.
+- The project’s Decisions and Designs lists include every module. Choose `With premises` to read the assumptions behind current decisions. Open a feature or task to see which decisions and scoped rules apply, even after the work closes.
 - An agent's notes are for the next agent, and decisions are made in talk with you. An agent that takes up an item reads it first with `pmo show <id>`: the checkpoint it serves, the decisions and rules that bind it, with a replaced one marked as replaced, what it waits on, and its checks.
+- The summary separates the planned order from work that can start now and claims that still need proof. An unfinished subtask stays visible after its parent passes. The subtask alone does not reopen the parent.
 - The summary counts recorded statuses and flags verified items with gaps under today’s rules. `pmo check <id>` checks one item directly. `pmo check <id> --delivery` also traces the work and prerequisites behind it. For example, when a prerequisite reopens, a published release keeps its receipt and the report shows which checkpoint depends on that work. Add `--full` to compare the recorded evidence with the requirements.
 
 ![Item lifecycle and proof gate](assets/lifecycle.svg)

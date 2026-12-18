@@ -5,6 +5,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -13,6 +14,33 @@ import (
 // The evidence files of the proofs below. widget.js is a real folder whose name ends in a file extension, and the
 // quoted path is how older proofs named the files they rest on.
 var evidenceFiles = []string{"docs/result.md", "docs/quoted-result.md", "widget.js/results.md"}
+
+func TestProofFileFollowsGitsUnicodeSpelling(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.git("config", "core.precomposeunicode", "true")
+	const stored = "docs/résumé.md"
+	const copied = "docs/re\u0301sume\u0301.md"
+	const folder = "docs/cafe\u0301.md"
+	p.writeEvidence(stored)
+	p.writeEvidence("docs/café.md/inside.md")
+	p.pmoOK("add", "task", "Original", "--status", "verified", "--proof", stored)
+	p.pmoOK("add", "task", "Copied", "--status", "verified", "--proof", copied)
+	p.pmoOK("add", "task", "Folder", "--status", "verified", "--proof", folder)
+	p.pmoOK("add", "task", "Other", "--status", "verified", "--proof", "docs/re\u0301sultat.md")
+	p.commitAt(1_765_000_000)
+	p.expectMissing(nil)
+	p.remove(stored)
+	want := map[string][]string{"original": {stored}}
+	if runtime.GOOS == "darwin" {
+		want["copied"] = []string{copied}
+	}
+	p.expectMissing(want)
+	p.git("config", "core.precomposeunicode", "false")
+	p.expectMissing(map[string][]string{"original": {stored}})
+	p.writeEvidence(stored)
+	p.expectMissing(nil)
+}
 
 // Proof reminders follow real files through deletion and restoration: each deleted file is named under each proof that
 // names it, in text and in JSON alike, a present or restored file is quiet, and a rejected input that never existed

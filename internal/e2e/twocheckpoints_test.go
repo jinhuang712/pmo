@@ -59,14 +59,19 @@ func TestTheNextItemOfEachRoadIsItsOwn(t *testing.T) {
 	t.Parallel()
 	p := twoRoads(t)
 	got := p.pmoOK("summary")
-	for _, want := range []string{"  next: ant  ", "  next: cat  "} {
-		if !strings.Contains(got, want) {
-			t.Errorf("summary lacks %q:\n%s", want, got)
-		}
+	wantAll(t, got, "planned: ant → bee → cat", "planned: cat → bee → ant")
+	if strings.Count(got, "no next: 3 assignment conflicts") != 2 || strings.Contains(got, "  next: ") {
+		t.Fatalf("both roads must report the conflict and withhold recommendations:\n%s", got)
 	}
 	if got := p.pmoOK("tree", "checkpoint"); !strings.Contains(got, "Root road  0 of 3 verified") || !strings.Contains(got, "App road  0 of 3 verified") {
 		t.Errorf("tree checkpoint:\n%s", got)
 	}
+
+	// Bee stays on both roads. Each road can now recommend its own first item.
+	p.pmoInOK("unlink app-road delivers ant\nunlink root-road delivers cat\n", "batch")
+	root, app, _ := strings.Cut(p.pmoOK("summary"), "\nApp [app]\n")
+	wantAll(t, root, "  next: ant  ", "planned: ant → bee")
+	wantAll(t, app, "  next: cat  ", "planned: cat → bee")
 }
 
 func TestTheDashboardHoldsTheWorkOfEachRoadInItsOrder(t *testing.T) {

@@ -14,9 +14,9 @@
 
   function stateOf(e) { return e.result || (e.value ? "recorded" : "not measured"); }
   function evalMark(e) { const st = stateOf(e), s = STATES[st]; return icon(s.mark, { title: tk("eval", st, st), cls: s.cls }); }
-  function tasksetGateMark(res) {
+  function tasksetGateMark(res, title) {
     const st = res || "not measured", s = STATES[st] || STATES["not measured"];
-    return icon(s.mark, { title: tk("eval", st, st), cls: s.cls });
+    return icon(s.mark, { title: title || tk("eval", st, st), cls: s.cls });
   }
   // What needs a look comes first: the missed ones, and then those that nobody has measured.
   function worstEdgesFirst(edges) {
@@ -192,15 +192,12 @@
     );
   }
 
-  // An eval says its value under its title. "standing" is a cue and no summary, so it stands with the other quiet facts at the end of the row.
-  function gateNote(ed) {
-    if (ed.item.kind === "taskset") {
-      return "";
-    }
+  // A passed requirement keeps its value in the detail. Changed evidence and watched values stay visible.
+  function requiredEvalNote(ed) {
     if (showEvidence(ed)) {
       return acceptedText(ed.accepted);
     }
-    return ed.item.value;
+    return (savedResult(ed) || ed.item.result) === "met" ? "" : ed.item.value;
   }
   function gateCue(ed) {
     if (showEvidence(ed)) {
@@ -226,11 +223,11 @@
       standingTasksets(cp).forEach((ts) => { if (!tsEdges.some((ed) => ed.item.id === ts.id)) { tsEdges.push({ item: ts, result: "", standing: true }); } });
     }
     const edgeRow = (ed) =>
-      PMO.row(ed.item, { lead: gateLead(ed), note: gateNote(ed), meta: gateCue(ed) });
+      PMO.row(ed.item, { lead: gateLead(ed), note: ed.item.kind === "taskset" ? "" : ed.item.value, meta: gateCue(ed) });
     const evalEdgeRow = (ed) =>
       PMO.row(ed.item, {
         lead: gateLead(ed),
-        note: gateNote(ed),
+        note: requiredEvalNote(ed),
         meta: gateCue(ed),
         peek: ed.item.id,
         peekFrom: cp.id,

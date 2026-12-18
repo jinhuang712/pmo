@@ -8,6 +8,7 @@ import (
 
 	"github.com/jinhuang712/pmo/internal/history"
 	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/store"
 	"github.com/jinhuang712/pmo/internal/views"
 )
@@ -128,7 +129,7 @@ func (e *Engine) readyIDs(x *index.Index, refs []string) ([]string, error) {
 			return nil, err
 		}
 		if k, ok := e.p.Kind(row.Kind); !ok || !k.Status {
-			return nil, usageErr("%s is a %s, which has no status to be ready for", id, row.Kind)
+			return nil, usageErr("%s is %s %s, which has no status to be ready for", id, preset.Article(row.Kind), row.Kind)
 		}
 		if !seen[id] {
 			seen[id] = true

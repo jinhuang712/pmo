@@ -84,8 +84,9 @@ type pageItem struct {
 	Summary  string `json:"summary"`
 	Status   string `json:"status"`
 	From     string `json:"from"`
-	Phase    string `json:"phase,omitempty"` // of a checkpoint
-	Seq      int    `json:"seq,omitempty"`   // the step of an open checkpoint on the one road of the project, as Sequence gives it
+	Phase    string `json:"phase,omitempty"`  // of a checkpoint
+	Active   bool   `json:"active,omitempty"` // checkpoint or its work in progress
+	Seq      int    `json:"seq,omitempty"`    // the step of an open checkpoint on the one road of the project, as Sequence gives it
 	Proof    string `json:"proof"`
 	Note     string `json:"note,omitempty"`
 	Priority string `json:"priority"`
@@ -103,8 +104,13 @@ type pageItem struct {
 	// Checkpoints are those that the item stands under when the page groups by checkpoint, by the rule of the fact
 	// owner, so that the page and the CLI cannot read it apart.
 	Checkpoints []string `json:"checkpoints,omitempty"`
+	Subwork     bool     `json:"subwork,omitempty"` // open work placed through an ancestor
 	// Replaced says what replaced a decision or a design rule, and which guidance is current now, as the CLI says it.
 	Replaced *index.Replaced `json:"replaced,omitempty"`
+	// Direct decisions already have an edge. The rest of the applicable
+	// guidance comes from the same context as the agent's first read.
+	Inherited []pageGuide `json:"inherited,omitempty"`
+	Rules     []pageGuide `json:"rules,omitempty"`
 	// Waits is, for an open checkpoint, milestone or release that waits for something open, what it waits for.
 	Waits *OpenWaits `json:"waits,omitempty"`
 	// Inferred waits complement the explicit links. No stop occurs twice.
@@ -232,6 +238,7 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 		road.stamp(&it, r, p, seq, groups)
 		d.Items = append(d.Items, it)
 	}
+	d.fillGuidance(road, rows, links)
 	if err := fillWaits(x, p, rows, d); err != nil {
 		return nil, err
 	}
@@ -241,12 +248,53 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 	return d, fillWas(x, d)
 }
 
+type pageGuide struct {
+	ID  string `json:"id"`
+	Via string `json:"via"`
+}
+
+// Build the decision index once and only compare work against design rules.
+func (d *pageData) fillGuidance(r *road, rows []index.Row, links []index.LinkRow) {
+	b := contextBuilder{r: r, links: links}
+	for _, row := range rows {
+		if k, ok := r.p.Kind(row.Kind); ok && k.Rule {
+			b.rows = append(b.rows, row)
+		}
+	}
+	shapedBy := b.shapedBy()
+	for i := range d.Items {
+		it := &d.Items[i]
+		if it.Status != "" {
+			b.id = it.ID
+			it.guidance(b, shapedBy)
+		}
+	}
+}
+
+func (it *pageItem) guidance(b contextBuilder, shapedBy map[string][]string) {
+	seen := map[string]bool{}
+	for _, d := range b.decisions(shapedBy) {
+		if d.Via != it.ID && !seen[d.ID] {
+			it.Inherited = append(it.Inherited, pageGuide{ID: d.ID, Via: d.Via})
+		}
+		seen[d.ID] = true
+	}
+	scopes := b.scopes()
+	for _, r := range b.rows {
+		if _, via := ruleMatch(r, scopes, it.Module); via != "" {
+			it.Rules = append(it.Rules, pageGuide{ID: r.ID, Via: via})
+		}
+	}
+}
+
 // stamp gives a page item what the road says of it, as the CLI reads it.
 func (r *road) stamp(it *pageItem, row index.Row, p *preset.Preset, seq map[string]int, groups map[string]bool) {
 	if row.Kind == p.CheckpointKind() {
 		it.Phase, it.Seq = r.phase(row), seq[row.ID]
+		it.Active = r.isActiveCheckpoint(row)
 	}
 	it.Never, it.Holds, it.Checkpoints = !r.completes(row), r.holds(row.ID), r.standsUnder(row, groups)
+	it.Subwork = len(it.Checkpoints) > 0 && len(r.in[row.ID]) == 0 && !p.IsClosed(row.Status)
 	it.Done = !it.Never && r.isDone(row)
 	it.ByPlace = r.waitsOnlyFor(row.ID, WaitPlace)
 	if len(r.ships[row.ID]) != 0 {

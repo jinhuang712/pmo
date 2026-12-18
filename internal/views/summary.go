@@ -32,6 +32,7 @@ type Scope struct {
 	Checkpoint *CheckpointState `json:"checkpoint,omitempty"`
 	// Incoming is the work of the module that checkpoints of other modules deliver.
 	Incoming *Incoming `json:"incoming,omitempty"`
+	Subwork  []Subwork `json:"subwork,omitempty"`
 	// Milestone is the next bar on the road that is not cleared.
 	Milestone        *MilestoneState `json:"milestone,omitempty"`
 	StandingOnly     int             `json:"standing_only,omitempty"`
@@ -51,6 +52,7 @@ type Scope struct {
 	Kinds          []KindCounts      `json:"kinds"`
 	Unplanned      int               `json:"unplanned,omitempty"`
 	UnplannedList  string            `json:"-"`
+	AwayOnly       []OpenItem        `json:"away_only,omitempty"`
 	Missing        *MissingSummary   `json:"missing,omitempty"`
 	Uncovered      *UncoveredSummary `json:"uncovered,omitempty"`
 	UncoveredList  string            `json:"-"`
@@ -90,7 +92,15 @@ type CheckpointState struct {
 	EvalsMet    int    `json:"evals_met,omitempty"`
 	Tasksets    int    `json:"tasksets,omitempty"`
 	TasksetsMet int    `json:"tasksets_met,omitempty"`
-	// Next is the open item that comes next in the order of its work, when the work has an order.
+	// Planned preserves the remaining order even when its first item cannot start.
+	Planned []PlannedItem `json:"planned,omitempty"`
+	// Verify lists unblocked claims separately from work to take up.
+	Verify []Claim `json:"verify,omitempty"`
+	// PendingStops are direct delivery requirements outside the work queue.
+	PendingStops []ContextItem `json:"pending_stops,omitempty"`
+	// AssignmentConflicts identifies work placed in several checkpoints.
+	AssignmentConflicts []AssignmentConflict `json:"assignment_conflicts,omitempty"`
+	// Next is the first unblocked, ordered item with an unambiguous assignment.
 	Next *OpenItem `json:"next,omitempty"`
 	// Unordered counts, when nothing is next since nobody has said the order, the open items that nothing stops and
 	// that have no place in the order of its work.
@@ -133,7 +143,7 @@ type StatusCount struct {
 	Count  int    `json:"count"`
 }
 
-// OpenItem is an item of high priority that is not closed.
+// OpenItem names an item and its current status and priority.
 type OpenItem struct {
 	ID       string `json:"id"`
 	Priority string `json:"priority"`
@@ -174,8 +184,9 @@ func newSummarizer(x *index.Index, p *preset.Preset, rows []index.Row) (*summari
 		return nil, err
 	}
 	s := &summarizer{p: p, byID: map[string]index.Row{}, road: newRoad(p, rows, links), replaced: Replacements(p, links)}
-	s.unplanned = s.road.unplannedSet(rows)
 	s.groups = s.road.featureGroupIDs(rows)
+	s.unplanned = s.road.unplannedSet(rows, s.groups)
+	s.subwork = s.road.indexSubwork(rows, s.groups)
 	for _, r := range rows {
 		s.byID[r.ID] = r
 	}
@@ -194,6 +205,7 @@ type summarizer struct {
 	road      *road
 	unplanned map[string]bool
 	groups    map[string]bool
+	subwork   subworkIndex
 	// replaced are the decisions and design rules that another replaces, which are records and no longer to follow.
 	replaced map[string]Replacement
 }
@@ -206,6 +218,14 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 	}
 	sc := &Scope{Name: name, Module: module, Kinds: s.kindCounts(rows), Open: s.openItems(rows)}
 	sc.State, sc.Checkpoint = s.checkpoint(rows)
+	for _, row := range rows {
+		if row.Kind == s.p.CheckpointKind() {
+			sc.Subwork = s.subwork.inCheckpoint(sc.Subwork, row.ID)
+		}
+		if s.road.onlyAway(row, s.groups) {
+			sc.AwayOnly = append(sc.AwayOnly, openItem(row))
+		}
+	}
 	s.countVerifiedGaps(sc, rows)
 	if module == "" {
 		sc.InModules = moduleCheckpoints(s.p, name, all)
@@ -292,7 +312,7 @@ func (s *summarizer) checkpoint(rows []index.Row) (string, *CheckpointState) {
 		return "none open", nil
 	}
 	for _, r := range open {
-		if s.isActiveCheckpoint(r) {
+		if s.road.isActiveCheckpoint(r) {
 			return "open", s.progress(r)
 		}
 	}
@@ -312,26 +332,29 @@ func (s *summarizer) openCheckpoints(rows []index.Row) (open []index.Row, anyCP 
 	return open, anyCP
 }
 
-func (s *summarizer) isActiveCheckpoint(cp index.Row) bool {
+func (r *road) isActiveCheckpoint(cp index.Row) bool {
 	if cp.Status == stageStarted || cp.Status == stageClaimed {
 		return true
 	}
-	return slices.ContainsFunc(s.road.owed(cp.ID), func(it index.Row) bool {
-		return it.Status == stageStarted || it.Status == stageClaimed
+	return slices.ContainsFunc(r.owed(cp.ID), func(it index.Row) bool {
+		return (it.Status == stageStarted || it.Status == stageClaimed) && !r.isStop(it.ID)
 	})
 }
 
-// milestone finds the next milestone that is not cleared, and counts the open checkpoints before it.
+// Choose the milestone in this scope, then count its direct checkpoint
+// prerequisites across the whole project, including waits by place.
 func (s *summarizer) milestone(rows []index.Row) *MilestoneState {
-	left := 0
 	for _, r := range rows {
-		switch {
-		case s.p.IsClosed(r.Status):
-		case r.Kind == s.p.CheckpointKind():
-			left++
-		case r.Kind == s.p.GateKind():
-			return &MilestoneState{ID: r.ID, Mark: s.p.Mark(r.Status), Title: r.Title, Left: left}
+		if r.Kind != s.p.GateKind() || s.p.IsClosed(r.Status) {
+			continue
 		}
+		m := &MilestoneState{ID: r.ID, Mark: s.p.Mark(r.Status), Title: r.Title}
+		for _, id := range s.road.directWaits(r.ID) {
+			if cp := s.byID[id]; cp.Kind == s.p.CheckpointKind() && !s.p.IsClosed(cp.Status) {
+				m.Left++
+			}
+		}
+		return m
 	}
 	return nil
 }
@@ -359,11 +382,13 @@ func (s *summarizer) progress(r index.Row) *CheckpointState {
 			evalsMet++
 		}
 	}
-	return &CheckpointState{
+	state := &CheckpointState{
 		ID: r.ID, Number: r.NumberOrMark(), Mark: s.p.Mark(r.Status), Title: r.Title,
 		Phase: s.road.phase(r), Delivered: len(owed), Done: s.road.proven(owed), Evals: evals, EvalsMet: evalsMet,
-		Tasksets: tasksets, TasksetsMet: tasksetsMet, Next: s.road.next(r.ID), Unordered: s.road.unordered(r.ID), Blocked: s.road.allBlocked(r.ID), Unmet: s.road.evalsLeft(r.ID), Paused: s.road.paused(r.ID),
+		Tasksets: tasksets, TasksetsMet: tasksetsMet,
 	}
+	s.road.nextWork(state, owed)
+	return state
 }
 
 // evalCounts says how many checks are met, missed, recorded and not measured.
@@ -418,7 +443,7 @@ func (s *summarizer) openItems(rows []index.Row) []OpenItem {
 	sortRows(s.p, in)
 	out := []OpenItem{}
 	for _, r := range in {
-		out = append(out, OpenItem{ID: r.ID, Priority: r.Priority, Status: r.Status, Title: r.Title})
+		out = append(out, openItem(r))
 	}
 	return out
 }

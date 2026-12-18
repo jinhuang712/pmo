@@ -113,7 +113,7 @@ set cut status=agreed
 plan export --in cut
 set export status=verified "proof=round-trip run"
 `, "batch")
-	if r := p.pmo("check", "export", "cut"); r.code != 0 || r.out != "export  ready\ncut  ready\n" {
+	if r := p.pmo("check", "export", "cut"); r.code != 0 || !strings.HasPrefix(r.out, "export  ready\n") || !strings.Contains(r.out, "\ncut  ready\n") {
 		t.Errorf("check of a verified parent with an open child: %+v", r)
 	}
 	if r := p.pmo(unplannedList...); strings.Contains(r.out, "rehearse") {

@@ -70,11 +70,8 @@ function checkWaves() {
     "model-wire core known interface after eval-run",
     "module lanes show open checkpoints first",
   );
-  eq(
-    textOf(".cp-line .cp-title .kind"),
-    "",
-    "the number squares of the project roadmap say checkpoint, and no row repeats it",
-  );
+  eq(textOf('.cp-line[data-id="core"] .cp-title'), "Core", "number replaces the kind prefix");
+  eq(find('.cp-line[data-id="core"] .twig-node').getAttribute("aria-label"), "checkpoint 2", "named square");
   check(!find(".cp-right", rowFor("known")), "verified checkpoint has no ratio or phase");
   eq(textOf(".ratio-num", rowFor("core")), "0/1", "delivered-work ratio");
   check(find(".wave-folded-row", wave("next-wave")) && find(".wave-folded-row", wave("done-wave")), "later waves start folded");
@@ -88,9 +85,9 @@ function checkWaves() {
 async function checkSequence() {
   await click('.tab-view[href="#view=sequence"]');
   const active = wave("desktop-wave");
-  eq(textOf(".step-label", active), "Planned step 1 | Planned step 2 | Planned step 3 | Planned step 4 | Verified", "planned steps before verified group");
-  eq(textOf(".step-sub", active), "1 verified", "planned position does not add a wait");
+  eq(textOf(".step-label", active), "Planned step 1 | Planned step 2 | Planned step 3 | Planned step 4 | 1 verified", "verified count appears once after the planned steps");
   eq(textOf(".cp-start", active), "Needs agreement | Needs agreement | Waiting | Waiting | Waiting", "actual waits for each open checkpoint");
+  check(find('.wait-chip[data-peek="interface"]', rowFor("after")), "sequence keeps the wait for the preceding checkpoint");
   eq(list(".lane", active).map((lane) => ids(".cp-line", lane)).join(" | "),
     "model-wire eval-run | core | interface | after | known", "topological batches");
   eq(find(".cp-mod-lead", rowFor("interface")).getAttribute("href"), "#module=desktop", "sequence module route clears view");
@@ -108,10 +105,9 @@ async function checkSequence() {
   await click('.trail-up[href="#module=desktop"]');
   check(find(".road") && !find(".proj-road"), "breadcrumb drills down to the module roadmap");
   check(find('.stop .wait-chip[data-peek-list]'), "single-module road keeps its wait chips");
-  const own = find('.stop .wait-chip[data-peek="interface"]');
-  check(own.querySelector(".twig-node") && /^← \d+$/.test(own.textContent), "a wait in its own module is an arrow and a square, with no module name: " + own.textContent);
-  await click('.stop .wait-chip[data-peek="interface"]');
-  eq(textOf(".d-title"), "Interface", "single wait chip navigates to its upstream checkpoint");
+  check(!find('.stop .wait-chip[data-peek="interface"]'), "the trunk omits a wait for the preceding checkpoint");
+  await click('.stop .row-title[data-id="after"]');
+  check(find('.tie[data-peek="interface"]', paneGroup("waits for")), "the inspector keeps the wait");
 }
 async function checkSelection() {
   await click('.top-name[href="#"]');
@@ -136,7 +132,7 @@ async function checkFallback() {
   await click('.tab-view[href="#view=sequence"]');
   const unresolved = list(".lane").find((lane) => textOf(".step-label", lane) === "Unresolved order");
   eq(ids(".cp-line", unresolved), "cycle-one cycle-two", "cycles remain visible without a false topological step");
-  eq(textOf(".step-label").split(" | ").at(-1), "Verified", "verified group stays last");
+  eq(textOf(".step-label").split(" | ").at(-1), list(".cp-row.is-done").length + " verified", "verified group stays last");
 }
 async function checkEdges() {
   eq(ids(".wave-title-btn"), "outer-wave", "release nested only through a checkpoint rolls into top wave");
@@ -145,6 +141,8 @@ async function checkEdges() {
   await click('.tab-view[href="#view=sequence"]');
   eq(list(".lane", wave("outer-wave")).map((lane) => ids(".cp-line", lane)).join(" | "),
     "base-cp | mid-cp | top-cp", "sequence orders dependencies that pass through gates");
+  await visit("#module=desktop");
+  eq(textOf(".stop .wait-chip"), "← Runtime 1", "through gates, keep the cross-module wait and omit the preceding local checkpoint");
 }
 async function checkClassicMenu() {
   const project = document.title.split(" · ")[0];
@@ -164,9 +162,140 @@ async function checkPlannedSteps() {
   eq(textOf(".cp-start", rowFor("help-page")), "Can start", "independent second step");
   eq(textOf(".cp-start", rowFor("test-export")), "Waiting", "real wait");
   eq(textOf(".cp-start", rowFor("translate")), "Blocked", "unplanned issue");
+  for (const el of list(".cp-title, .wave-title, .cp-start")) {
+    check(el.scrollWidth <= el.clientWidth + 1, "title cut: " + el.textContent);
+    check(el.getBoundingClientRect().right <= innerWidth, "row runs off screen: " + el.textContent);
+  }
   await click('.wave-title-btn[data-id="april"]');
   const waits = paneGroup("waits for"), ends = list(".tie", waits).map((a) => a.dataset.peek + ":" + find(".tie-end", a).textContent);
   eq(ends.toSorted().join(" | "), "choice:on hold | export:Can start | help-page:Can start | test-export: | translate:Blocked", "actionable starts, holds and blockers");
+  await visit("#module=reports");
+  const jump = find('.stop .wait-chip[data-peek="export"]');
+  check(jump.querySelector(".twig-node") && jump.textContent === "← 1", "a wait across Help keeps the local checkpoint square");
+  await click('.stop .wait-chip[data-peek="export"]');
+  check(textOf(".d-title").startsWith("Export very long reports"), "the wait opens its upstream checkpoint");
+}
+async function visit(hash) {
+  await new Promise((resolve) => {
+    window.addEventListener("hashchange", resolve, { once: true });
+    location.hash = hash;
+  });
+}
+async function checkKnowledge(mode) {
+  await click('[data-nav="decisions"]');
+  if (mode === "flat") {
+    await click('.tab-view[href*="premises"]');
+    eq(ids(".why-title"), "format", "one source, multiple premises");
+    eq(textOf(".why .premise"), "Premise First | Premise Second", "all premises in order");
+    return;
+  }
+  const expected = mode === "knowledge" ? "Early trial" : "Later trial";
+  const choice = '.why-title[data-id="format"]';
+  eq(list(".why-title").length, 4, "project has one row per decision including history");
+  check(!textOf(".why").includes("Local reminder"), "note leaked onto project page");
+  eq(textOf(".why .premise strong"), "假设", "only labelled current decision paragraphs");
+  check(textOf(".why .premise").includes(expected + " with"), "fresh multiline premise");
+  check(!textOf(".why .premise").includes("Keep the date"), "next paragraph leaked");
+  eq(textOf(".tabs .tab-view:last-child"), "含假设的决策1", "translated filter and count");
+  await click('.tab-view[href*="premises"]');
+  eq(ids(".why-title"), "format", "exclude inline, quoted, listed, empty, code and superseded labels");
+  await click('.premise [data-peek="feedback"]');
+  eq(PMO.state.id, "feedback", "premise link goes to evidence");
+  await click(choice);
+  eq(textOf("#side .premise"), textOf(".why .premise"), "original decision");
+  await click('#side .tie[data-peek="export"]');
+  check(textOf("#side .facts").includes("Local reminder"), "note stays with work");
+  eq(list('#side .tie[data-peek="format"]').length, 1, "no duplicate direct choice");
+  await click('#side .tie[data-peek="keep"]');
+  eq(textOf("#side .facts code"), "src/export", "rule source scope");
+  await visit("panel=decisions&module=reports&theme=dark");
+  eq(list(".why-title").length, 2, "own and project decisions");
+  await click('.tab-view[href*="premises"]');
+  await click(choice);
+  check(textOf("#side .premise").includes(expected), "module opens same source");
+  await visit("panel=designs&module=reports&id=dates&theme=dark");
+  eq(list(".why-title").length, 2, "module rules and matched path");
+  eq(textOf(".why-scope code"), "src/export", "path stays visible");
+  eq(textOf('#side .tie[data-peek="format"] .tie-quote'), "Export", "decision via parent");
+  eq(textOf('#side .tie[data-peek="keep"] .tie-quote'), "src/export", "inherited path");
+  check(textOf("#side .ties-name").includes("适用规则"), "translated rules");
+  await click('#side .tie[data-peek="format"]');
+  check(textOf("#side .premise").includes(expected), "indirect navigation");
+  await visit("panel=designs&module=help&id=guide");
+  eq(ids(".why-title"), "steps", "similar paths stay separate");
+  check(!find('#side .tie[data-peek="keep"]'), "unrelated rule");
+  await visit("panel=decisions&module=help");
+  eq(ids(".why-title"), "schedule", "other module control");
+  await visit("panel=search&q=" + expected.split(" ")[0]);
+  eq(ids("#mid [data-id]"), "format", "search original body");
+}
+async function checkAssessment() {
+  await visit("id=edition&theme=dark");
+  const panel = find("#side"), waits = paneGroup("waits for");
+  eq(peeks(waits).filter((id) => id.startsWith("cp-")).join(" "),
+    Array.from({ length: 24 }, (_, i) => "cp-" + (i + 1)).join(" "), "open checkpoints follow road order");
+  check(peeks(waits).includes("approve"), "open milestone stays visible");
+  eq(peeks(paneGroup("tasksets to pass")).join(" "), "inspect", "pending checklist");
+  eq(peeks(paneGroup("evals to pass")).join(" "), "offline", "pending evaluation");
+  check(find('#legend [data-means="checkpoint"]') && find('#legend [data-means="gate"]'), "road marks in the legend");
+  check(!find("#side details"), "open conditions are visible");
+  for (const row of list(".tie", waits)) {
+    check(row.offsetHeight && !find(".kind", row), "visible condition with a road mark");
+    eq(getComputedStyle(row).textDecorationLine, "none", "resting link");
+    check(row.scrollWidth <= row.clientWidth + 1, "title cut");
+  }
+  const target = '#side .ties-owed .tie[data-peek="cp-24"]';
+  find(target).scrollIntoView({ block: "center" });
+  const top = panel.scrollTop;
+  check(top > 0, "expected a scrollable pane");
+  await click(target);
+  eq(PMO.state.id, "cp-24", "linked condition");
+  eq(panel.scrollTop, 0, "new item opens at top");
+  eq(peeks(paneGroup("blocked by")).toSorted().join(" "), "cp-1 format language", "checkpoint shows the sources of its blockers");
+  await click('#side .ties-owed .tie[data-peek="language"]');
+  eq(PMO.state.id, "language", "linked blocker");
+  await goBack();
+  eq(PMO.state.id, "cp-24", "return to checkpoint");
+  await goBack();
+  eq(document.activeElement, find(target), "focus on return");
+  eq(panel.scrollTop, top, "reading position on return");
+}
+function goBack() {
+  return new Promise((resolve) => {
+    window.addEventListener("hashchange", resolve, { once: true });
+    history.back();
+  });
+}
+async function checkMilestone() {
+  const heading = '.is-gate-row .row-title[data-id="signoff"]';
+  const stop = () => find(heading).closest(".stop");
+  const summary = find(".row-note", stop());
+  check(summary.offsetHeight > parseFloat(getComputedStyle(summary).lineHeight) && summary.scrollWidth <= summary.clientWidth + 1, "milestone summary wraps");
+  const passed = '.block a[data-id="duration"]';
+  check(find(passed + " .st-verified") && !find(passed + " .row-note"), "passed requirement keeps its mark without the measurement");
+  eq(textOf('.block a[data-id="clarity"] .row-note'), "unclear", "missed requirement keeps its reason");
+  eq(textOf('.block a[data-id="size"] .row-note'), "large", "watched value stays visible");
+  eq(textOf(".gate-count", stop()), "1/1", "all prerequisites verified");
+  check(!find(".twig", stop()) && find(".row-meta .st-halted", stop()), "missed check stays visible with completed work folded");
+  eq(textOf(".row-meta .st-halted title", stop()), "Failed required check", "mark describes the check");
+  check(!find(".row-meta .st-halted", find('.is-gate-row .row-title[data-id="watch"]').closest(".stop")), "a watched failure is not required");
+  await click(heading);
+  check(!find(".twig", stop()), "opening the milestone keeps completed prerequisites folded");
+  find(".fold", stop()).click();
+  const name = find(".twig .row-title", stop());
+  check(name.scrollWidth <= name.clientWidth + 1 && !find(".kind", name), "long prerequisite wraps without a prefix");
+  check(find(".twig-node", stop()).getAttribute("aria-label") === "checkpoint 1", "checkpoint name retained");
+  const evals = paneGroup("evals to pass"), tasksets = paneGroup("tasksets to pass");
+  eq(peeks(evals).join(" "), "clarity speed", "failed and unmeasured evals are required");
+  eq(peeks(tasksets).join(" "), "inspect", "failed checklist is required");
+  check(find('.tie[data-peek="clarity"] .st-halted', evals), "failed evaluation carries its result");
+  check(find('.tie[data-peek="inspect"] .st-halted', tasksets), "failed checklist carries its result");
+  await click('#side .ties-owed .tie[data-peek="clarity"]');
+  eq(PMO.state.id, "clarity", "failed check opens");
+  await visit("id=earlier");
+  check(find('.twig[data-id="earlier"][aria-current="true"]'), "an external prerequisite is revealed");
+  await click(passed);
+  check(textOf("#side .fact-value").includes("Finished in 12 seconds"), "passed value opens from the roadmap");
 }
 async function checkProjectRoad(mode) {
   const output = document.body.appendChild(document.createElement("output"));
@@ -182,6 +311,12 @@ async function checkProjectRoad(mode) {
       await checkClassicMenu();
     } else if (mode === "plan") {
       await checkPlannedSteps();
+    } else if (mode === "assessment") {
+      await checkAssessment();
+    } else if (mode === "milestone") {
+      await checkMilestone();
+    } else if (["knowledge", "revised", "flat"].includes(mode)) {
+      await checkKnowledge(mode);
     } else {
       await checkFallback();
     }

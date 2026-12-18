@@ -26,6 +26,7 @@ func resolveIn(x *index.Index, in string) (string, error) {
 type FindRequest struct {
 	Text  string
 	Kinds []string
+	Refs  *Refs
 	// In keeps the descendants of this item.
 	In string
 	// Limit is the most hits to give; 0 is the default.
@@ -50,7 +51,7 @@ func (e *Engine) FindTotal(q FindRequest) ([]Hit, int, error) {
 		if err != nil {
 			return err
 		}
-		if hits, total, err = views.Find(x, views.FindOpts{Text: q.Text, Kinds: q.Kinds, In: id, Limit: q.Limit}); err != nil {
+		if hits, total, err = views.Find(x, views.FindOpts{Text: q.Text, Kinds: q.Kinds, In: id, Limit: q.Limit, Refs: q.Refs}); err != nil {
 			return err
 		}
 		rp, err := e.replacements(x)
@@ -109,7 +110,7 @@ func (e *Engine) requireModule(x *index.Index, id string) error {
 		return fail("item %s vanished", id)
 	}
 	if k, _ := e.p.Kind(r.Kind); k.Role != preset.RoleModule {
-		return fail("--in: %s is a %s, and summary shows a module", id, r.Kind)
+		return fail("--in: %s is %s %s, and summary shows a module", id, preset.Article(r.Kind), r.Kind)
 	}
 	return nil
 }

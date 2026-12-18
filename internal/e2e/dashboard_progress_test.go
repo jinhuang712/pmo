@@ -2,14 +2,14 @@ package e2e
 
 import (
 	"encoding/json"
+	"fmt"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
 )
 
-// Read only the rendered facts. Text in the rest of the page (especially
-// links and the embedded data) must not satisfy these assertions.
+// Read the rendered facts without matching links or embedded data.
 func dashboardFacts(t *testing.T, p *project, id string) string {
 	t.Helper()
 	p.pmoOK("dashboard")
@@ -131,9 +131,66 @@ link edition watches signal
 	wantAll(t, paneGroups(t, p, "edition"), "waits for: 1 Export Can start\n", "tasksets to pass: not measured Inspect\n")
 	p.pmoOK("upgrade")
 	p.pmoOK("link", "edition", "must-pass", "inspect", "result=met")
-	p.write("labels.json", `{"lang":"zh-CN","strings":{"fact.checks":"必过检查"}}`)
+	p.write("labels.json", `{"lang":"zh-CN","strings":{"fact.checks":"必过检查","link.waits-for":"等待"}}`)
 	p.pmoOK("dashboard", "--i18n", "labels.json")
 	wantAll(t, dashboardFacts(t, p, "edition"), "必过检查 1 of 1")
+	wantAll(t, paneGroups(t, p, "edition"), "等待: 1 Export Can start")
+}
+
+func TestMilestoneWithFailedRequirements(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "milestone layout is independent of store encoding")
+	p := newProject(t)
+	p.pmoOK("upgrade")
+	p.pmoInOK(`
+add checkpoint "Check the complete export including every row, each file name and all drawn examples for every available language" --id export --status verified --proof Reviewed
+add milestone Approval --id signoff --status agreed --summary "Check the complete export in every language, including every file name and all the examples that appear in the documentation, before approving the release"
+add milestone Followup --id watch --status agreed
+link watch waits-for signoff
+add release "Earlier edition" --id earlier
+link watch waits-for earlier
+add eval Clarity --id clarity --result missed --value unclear --proof Trial
+add eval Size --id size --result missed --value large --proof Measurement
+add eval Speed --id speed
+add taskset Inspect --id inspect
+link signoff must-pass clarity
+link signoff must-pass inspect result=missed
+link signoff must-pass speed
+link signoff watches size
+link watch watches size
+link watch must-pass inspect result=met
+add checkpoint Review --id review --status agreed
+add eval Duration --id duration --value "Finished in 12 seconds" --result met --proof Timer
+link review must-pass duration
+link review must-pass clarity
+link review watches size
+`, "batch")
+	checkProjectPage(t, p, "milestone")
+}
+
+func TestReleaseAssessmentNavigation(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "reading position is independent of store encoding")
+	p := newProject(t)
+	var plan strings.Builder
+	plan.WriteString(`
+add release Edition --id edition
+add milestone Approval --id approve --status agreed
+add eval Offline --id offline
+add taskset Inspect --id inspect
+add issue Format --id format
+add issue Language --id language
+link edition waits-for approve
+link edition must-pass inspect
+link edition must-pass offline
+`)
+	for i := 1; i <= 24; i++ {
+		fmt.Fprintf(&plan, "add checkpoint \"Prepare reports for period %d with a long title that needs room to wrap\" --id cp-%d --status agreed\n", i, i)
+		fmt.Fprintf(&plan, "link edition ships cp-%d\n", i)
+	}
+	plan.WriteString("link format blocks cp-24\nlink language blocks cp-24\nlink cp-1 blocks cp-24\n")
+	p.pmoInOK(plan.String(), "batch")
+	checkProjectPage(t, p, "assessment")
 }
 
 // Compare the stored publication with the live assessment after an
@@ -189,7 +246,7 @@ func TestPlannedStepsAndCurrentWaits(t *testing.T) {
 	skipIfPacked(t, "browser layout is independent of the store encoding")
 	assertProjectRoadDOM(t, `
 add module Reports --id reports --path reports
-add checkpoint Export --id export --in reports --status agreed
+add checkpoint "Export very long reports with several kinds of totals, heading rows and an explicit date column for each month of the year" --id export --in reports --status agreed
 add checkpoint Help --id help-page --in reports --status agreed
 add checkpoint Test --id test-export --in reports --status agreed
 add checkpoint Choice --id choice --in reports --status on-hold
@@ -197,7 +254,7 @@ add checkpoint Translate --id translate --in reports --status agreed
 add issue Language --id language --class discussion
 link language blocks translate
 link test-export waits-for export
-add release April --id april
+add release "April reports for every month including a comparison of individual years and a full set of breakdowns by delivery date" --id april
 link april ships export
 link april ships help-page
 link april ships test-export

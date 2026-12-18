@@ -2,6 +2,7 @@ package engine
 
 import (
 	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/preset"
 )
 
 // namedCheckpoint finds the checkpoint that a flag names.
@@ -12,7 +13,7 @@ func (e *Engine) namedCheckpoint(x *index.Index, flag, ref string) (index.Row, e
 	}
 	r, _, err := x.Get(id)
 	if err == nil && r.Kind != e.p.CheckpointKind() {
-		err = fail("%s: %s is a %s and not a %s", flag, id, r.Kind, e.p.CheckpointKind())
+		err = fail("%s: %s is %s %s and not a %s", flag, id, preset.Article(r.Kind), r.Kind, e.p.CheckpointKind())
 	}
 	return r, err
 }

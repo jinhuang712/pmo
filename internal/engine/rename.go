@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"slices"
 
 	"github.com/jinhuang712/pmo/internal/index"
@@ -35,6 +36,11 @@ func (r Rename) apply(s *session, m *store.Model, x *index.Index) (outcome, erro
 		policy = forgetFormer
 	}
 	renameItem(m, from, r.To, policy)
+	if s.original == nil {
+		s.original = map[string]string{}
+	}
+	s.original[r.To] = cmp.Or(s.original[from], from)
+	delete(s.original, from)
 	s.follow(from, r.To)
 	return func(*index.Index) (any, error) { return Renamed{From: from, To: r.To, Title: title}, nil }, nil
 }

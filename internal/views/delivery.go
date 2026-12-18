@@ -41,12 +41,11 @@ type Observation struct {
 }
 
 type deliveryReader struct {
-	r        *road
-	ev       *evidenceCache
-	signals  *evidence
-	groups   map[string]bool
-	children map[string][]string
-	limits   map[string][]string
+	r       *road
+	ev      *evidenceCache
+	signals *evidence
+	subwork subworkIndex
+	limits  map[string][]string
 }
 
 // DeliveryOf includes the direct result for each requested item. Reuse
@@ -67,10 +66,9 @@ func DeliveryOf(x *index.Index, p *preset.Preset, ids []string, src HistorySourc
 	r := newRoad(p, rows, links)
 	ev := newEvidenceCache(x, p, r, src)
 	d := &deliveryReader{
-		r: r, ev: ev, signals: newEvidence(p, rows, links, r, nil), groups: r.featureGroupIDs(rows),
-		children: map[string][]string{}, limits: map[string][]string{},
+		r: r, ev: ev, signals: newEvidence(p, rows, links, r, nil),
+		subwork: r.indexSubwork(rows, r.featureGroupIDs(rows)), limits: map[string][]string{},
 	}
-	d.indexChildren(rows)
 	d.indexLimits(problems, reminders)
 	g := GateFinder{r: r}
 	out := make([]Readiness, len(ids))
@@ -80,14 +78,6 @@ func DeliveryOf(x *index.Index, p *preset.Preset, ids []string, src HistorySourc
 		out[i].Delivery = a
 	}
 	return out, nil
-}
-
-func (d *deliveryReader) indexChildren(rows []index.Row) {
-	for _, row := range rows {
-		if row.EParent != "" && len(d.r.deliverers(row)) == 0 {
-			d.children[row.EParent] = append(d.children[row.EParent], row.ID)
-		}
-	}
 }
 
 func (d *deliveryReader) indexLimits(problems []index.Problem, reminders []Reminder) {
@@ -312,20 +302,8 @@ func (d *deliveryReader) observations(id string) []Observation {
 	for _, dst := range d.signals.checkedBy[id] {
 		add("checked-by", dst)
 	}
-	// A separate placement takes an entire subtree out of inherited work.
-	queue := slices.Clone(d.children[id])
-	seen := map[string]bool{id: true}
-	for i := 0; i < len(queue); i++ {
-		dst := queue[i]
-		if seen[dst] {
-			continue
-		}
-		seen[dst] = true
-		row := r.byID[dst]
-		if r.schedulable(row, d.groups) && !r.p.IsClosed(row.Status) {
-			add("subwork", dst)
-		}
-		queue = append(queue, d.children[dst]...)
+	for _, dst := range d.subwork.openBelow(id) {
+		add("subwork", dst)
 	}
 	return out
 }

@@ -1,13 +1,69 @@
 package e2e
 
 import (
+	"archive/tar"
+	"compress/gzip"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
+
+// A second build on another day or as another user must preserve the
+// manifest. Check the metadata responsible for the original mismatch.
+func TestReleaseArchiveHeaders(t *testing.T) {
+	t.Parallel()
+	root, releases := builtRelease(t)
+	for _, platform := range []string{"darwin_amd64", "darwin_arm64", "linux_amd64", "linux_arm64"} {
+		t.Run(platform, func(t *testing.T) {
+			archive := filepath.Join(releases, releaseVersion, "pmo_"+platform+".tar.gz")
+			file, err := os.Open(filepath.Clean(archive))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = file.Close() }()
+			z, err := gzip.NewReader(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = z.Close() }()
+			if z.Name != "" || !z.ModTime.IsZero() {
+				t.Fatal("gzip header depends on the build")
+			}
+			checkArchiveMembers(t, tar.NewReader(z), root)
+		})
+	}
+}
+
+func checkArchiveMembers(t *testing.T, archive *tar.Reader, root string) {
+	t.Helper()
+	for _, name := range []string{"pmo", "LICENSE", "LICENSE-klauspost-compress"} {
+		h, err := archive.Next()
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := int64(0o644)
+		if name == "pmo" {
+			want = 0o755
+		}
+		if h.Name != name || h.Typeflag != tar.TypeReg || h.Mode != want || h.Size <= 0 || h.Uid != 0 || h.Gid != 0 || h.Uname != "" || h.Gname != "" || !h.ModTime.Equal(time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)) {
+			t.Fatalf("unexpected member: %+v", h)
+		}
+		if name == "LICENSE" {
+			licence, err := io.ReadAll(archive)
+			p := project{t: t, dir: root}
+			if err != nil || string(licence) != p.read("LICENSE") {
+				t.Fatal("incorrect licence")
+			}
+		}
+	}
+	if _, err := archive.Next(); err != io.EOF {
+		t.Fatalf("expected end of archive, got %v", err)
+	}
+}
 
 // releaseVersion is the version that the test release is built as.
 const releaseVersion = "9.8.7"

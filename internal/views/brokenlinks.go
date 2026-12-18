@@ -5,6 +5,7 @@ import (
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
+	"github.com/jinhuang712/pmo/internal/store"
 )
 
 // BrokenLink is a link in the body of an item to a file, a heading or an anchor that is not there, as the body
@@ -54,11 +55,23 @@ func (f files) brokenLinks() ([]BrokenLink, error) {
 	return out, nil
 }
 
-// NewlyBroken gives the links of after that were not broken in before, in the item or in one it was before.
-func NewlyBroken(before, after []BrokenLink) []BrokenLink {
+// NewlyBroken compares links with the same item's old addresses, including
+// the previous spelling of a missing heading that moved with its file.
+func NewlyBroken(before, after []BrokenLink, kept ...KeptLink) []BrokenLink {
+	former := map[[2]string]string{}
+	for _, k := range kept {
+		was, ok := store.ParseLinkTarget(k.Was)
+		now, valid := store.ParseLinkTarget(k.Now)
+		if ok && valid && was.Fragment != "" && was.Fragment == now.Fragment {
+			former[[2]string{k.ID, linkText(now)}] = linkText(was)
+		}
+	}
 	var out []BrokenLink
 	for _, b := range after {
-		held := func(o BrokenLink) bool { return o.Link == b.Link && (o.ID == b.ID || slices.Contains(b.Was, o.ID)) }
+		old := former[[2]string{b.ID, b.Link}]
+		held := func(o BrokenLink) bool {
+			return (o.Link == b.Link || o.Link == old) && (o.ID == b.ID || slices.Contains(b.Was, o.ID))
+		}
 		if !slices.ContainsFunc(before, held) {
 			out = append(out, b)
 		}

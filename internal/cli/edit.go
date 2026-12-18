@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
@@ -72,7 +73,7 @@ func planAdd(c *call) (*step, error) {
 		return nil, err
 	}
 	sp.Kind, sp.Tags, sp.Scopes, sp.On = pos[0], tags, scopes, on
-	if err := takeWords(&sp, pos[1:]); err != nil {
+	if err := c.takeWords(&sp, pos[1:]); err != nil {
 		return nil, err
 	}
 	if bodyFlag != "" || c.inlineBody != nil {
@@ -83,22 +84,46 @@ func planAdd(c *call) (*step, error) {
 	return stepOf(sp, itemLine), nil
 }
 
-// takeWords reads the words after the kind. A word of the form <field>=<value>, for a field that set takes, sets that
-// field, as set does, so that no such word is absorbed into the title. The other words, joined by a space, are the title.
-func takeWords(sp *engine.Add, words []string) error {
+// A single-letter equation such as a=b is title text. A trailing word
+// shaped like a field may instead be a misspelled assignment.
+var fieldWord = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]+$`)
+
+func (c *call) takeWords(sp *engine.Add, words []string) error {
 	var title []string
-	for _, w := range words {
+	for i, w := range words {
 		name, value, ok := strings.Cut(w, "=")
-		if !ok || !addField(sp, name) {
+		switch {
+		case !ok || i >= len(words)-c.literalArgs:
 			title = append(title, w)
-			continue
-		}
-		if err := setAddField(sp, name, value); err != nil {
-			return err
+		case addField(sp, name):
+			if err := setAddField(sp, name, value); err != nil {
+				return err
+			}
+		case len(title) > 0 && fieldWord.MatchString(name):
+			return c.unknownAddWord(name, sp.Kind)
+		default:
+			title = append(title, w)
 		}
 	}
 	sp.Title = strings.Join(title, " ")
 	return nil
+}
+
+func (c *call) unknownAddWord(name, kind string) error {
+	hint := "see pmo add --help for the supported fields"
+	switch name {
+	case "id", "tag", "in", "before", "after", "body":
+		hint = "use --" + name
+	case "tags":
+		hint = "use --tag for each tag"
+	case "parent":
+		hint = "use --in for the parent"
+	case "checkpoint", "owner":
+		if c.p.DeliveryWork(kind) {
+			hint = "use pmo plan <id> --in <checkpoint> after adding the item"
+		}
+	}
+	return usageErr("add: unknown field %s=; %s, or put -- before literal title text", name, hint)
 }
 
 // addField reports whether name is a field that set takes.

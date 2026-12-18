@@ -128,6 +128,17 @@
   }
   // The open stops on the way to a stop, through every wait, in the order of the road. In a loop there is no order, so they come as a walk back meets them.
   function openWaits(it) { return ((it.waits && it.waits.order) || []).map((id) => byId[id]).filter(Boolean); }
+  function guidance(name, entries) {
+    const via = new Map(entries.map((e) => [byId[e.id], e.via]));
+    function quote(item) {
+      const source = via.get(item);
+      let reason = source;
+      if (name === "inherited") { reason = byId[source].title; }
+      else if (!item.scopes) { reason = PMO.levelTitle(source); }
+      return item.replaced ? reason + " · " + replacedTitle(item.replaced) : reason;
+    }
+    return { name, items: Array.from(via.keys()), quote };
+  }
   function relations(it) {
     const list = [], first = (r) => Number(r.name !== "blocked-by");
     P.linkTypes.forEach((l) => {
@@ -137,6 +148,8 @@
       const items = l.inverse === l.name ? out(it, l.name).concat(into(it, l.name)) : out(it, l.name);
       list.push({ name: l.name, items: withUnsaid(it, l.name, items), edges: edgeMap(outEdges(it, l.name)) });
     });
+    if (it.inherited) { list.push(guidance("inherited", it.inherited)); }
+    if (it.rules) { list.push(guidance("rules", it.rules)); }
     return list.concat([
       { name: "holds", items: (kids[it.id] || []).filter((k) => k.kind === it.kind || k.kind === "eval") },
       { name: "mentions", items: mentions(it) },
@@ -145,7 +158,7 @@
   // A blocker that holds the item back is the one relation that stops work, so its name wears the colour of a halt. pmo says
   // which hold, as the CLI reads them: an eval whose result does not pass does, and a decision or a design rule never does.
   // An eval has no stage, so its result says whether it is open.
-  function isFinished(it) { return isClosed(it.status) || Boolean(it.done); }
+  function isFinished(it) { return isClosed(it.status) || Boolean(it.done || it.replaced); }
   function group(r, owner) {
     const stops = r.name === "blocked-by" && r.items.some((x) => x.holds), shared = sharedKind(r);
     return [

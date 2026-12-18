@@ -181,6 +181,35 @@ func MapLinkAddrs(body string, fn func(addr string) (string, bool)) string {
 	return b.String()
 }
 
+// EditedLinkAddrs identifies explicit destination edits by position when
+// everything outside the link addresses is unchanged. Other edits can move
+// links, so the caller must then match them by their previous addresses.
+func EditedLinkAddrs(before, after string) map[int]bool {
+	if before == after || before == "" {
+		return nil
+	}
+	old, now := addrSpans(before), addrSpans(after)
+	if len(old) != len(now) {
+		return nil
+	}
+	edits := map[int]bool{}
+	a, b := 0, 0
+	for i, span := range now {
+		prev := old[i]
+		if before[a:prev[0]] != after[b:span[0]] {
+			return nil
+		}
+		if before[prev[0]:prev[1]] != after[span[0]:span[1]] {
+			edits[i] = true
+		}
+		a, b = prev[1], span[1]
+	}
+	if before[a:] != after[b:] {
+		return nil
+	}
+	return edits
+}
+
 // MapMarkdownLinks transforms non-image Markdown links outside code blocks and inline code spans.
 func MapMarkdownLinks(body string, fn func(label, addr string) (string, bool)) string {
 	if !strings.Contains(body, "](") {

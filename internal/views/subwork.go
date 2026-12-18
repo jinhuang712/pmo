@@ -12,19 +12,67 @@ import (
 // it, and an item that two checkpoints deliver has two owners, both kept. It gives "" for an item that no checkpoint
 // delivers, directly or through an item above it.
 func (r *road) owner(id string) (string, []string) {
-	for seen := map[string]bool{}; id != "" && !seen[id]; id = r.byID[id].EParent {
-		seen[id] = true
-		if cps := r.in[id]; len(cps) > 0 {
-			return id, cps
-		}
+	if !r.ownable(id) {
+		return "", nil
 	}
-	return "", nil
+	return r.placement(id)
+}
+
+// placement also finds links on a stop when locating the work below it.
+func (r *road) placement(id string) (string, []string) {
+	return index.Owner(id, func(id string) []string { return r.in[id] }, func(id string) string { return r.byID[id].EParent })
 }
 
 // delivered reports whether a checkpoint delivers the item, directly or through an item above it.
 func (r *road) delivered(row index.Row) bool {
 	via, _ := r.owner(row.ID)
 	return via != ""
+}
+
+// PlacementNote identifies an unusual source of inherited work. The
+// placement is still recorded even when its source no longer counts as work.
+type PlacementNote struct {
+	ContextItem
+	Reason string `json:"reason"`
+}
+
+func (r *road) placementNote(via string) *PlacementNote {
+	row, ok := r.byID[via]
+	if !ok {
+		return nil
+	}
+	var reason string
+	switch {
+	case r.p.IsAway(row.Status):
+		reason = "away"
+	case !r.completes(row):
+		reason = "reference"
+	case r.isStop(via):
+		reason = "road-stop"
+	default:
+		return nil
+	}
+	return &PlacementNote{ID: via, Kind: row.Kind, Status: row.Status, Title: row.Title, Reason: reason}
+}
+
+// Label describes the source immediately before its name.
+func (n PlacementNote) Label() string {
+	switch n.Reason {
+	case "reference":
+		return n.Kind + " reference"
+	case "road-stop":
+		return n.Kind
+	default:
+		return n.Status + " " + n.Kind
+	}
+}
+
+func (r *road) unusualPlacement(row index.Row) []string {
+	via, owners := r.owner(row.ID)
+	if via == row.ID || r.placementNote(via) == nil {
+		return nil
+	}
+	return append([]string{via}, owners...)
 }
 
 // schedulable reports whether an item is work that a checkpoint can deliver on its own: an item of a work kind that
@@ -37,6 +85,9 @@ func (r *road) schedulable(row index.Row, groups map[string]bool) bool {
 // schedulable. What is no work of its own, such as a group of features or a screen, stands only under the
 // checkpoints that deliver it.
 func (r *road) standsUnder(row index.Row, groups map[string]bool) []string {
+	if !r.ownable(row.ID) {
+		return nil
+	}
 	if !r.schedulable(row, groups) {
 		return r.in[row.ID]
 	}
@@ -76,5 +127,5 @@ func (r *road) ownedThrough(rows []index.Row) map[string][]string {
 // ownable reports whether a checkpoint can own an item: any item but a stop of the road, which the fact owner gives
 // no owner.
 func (r *road) ownable(id string) bool {
-	return !slices.Contains(r.stopKinds(), r.byID[id].Kind)
+	return !r.isStop(id)
 }

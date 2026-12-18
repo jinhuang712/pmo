@@ -24,6 +24,7 @@ func (c *call) parseFind() (engine.FindRequest, error) {
 		return q, err
 	}
 	q.Kinds = kinds
+	q.Refs = c.refs
 	if err := c.engine().CheckKinds(q.Kinds); err != nil {
 		return q, err
 	}
@@ -49,7 +50,7 @@ func (c *call) find() error {
 		return nil
 	}
 	for _, h := range hits {
-		c.printf("%s\n  %s\n", engine.Cols(c.ref(h.ID), h.Kind, h.Title, c.replacedNote(h.Replaced)), c.body(h.Snippet))
+		c.printf("%s\n  %s\n", engine.Cols(c.ref(h.ID), h.Kind, c.body(h.Title), c.replacedNote(h.Replaced)), h.Snippet)
 	}
 	return nil
 }

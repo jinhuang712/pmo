@@ -123,7 +123,7 @@ const (
 // isStop reports whether an item is a checkpoint, a milestone or a release: a stop that waits and is waited for.
 func (r *road) isStop(id string) bool {
 	row, ok := r.byID[id]
-	return ok && slices.Contains(r.stopKinds(), row.Kind)
+	return ok && slices.Contains(r.p.RoadStopKinds(), row.Kind)
 }
 
 // addWait records that a stop waits for another, for a reason.
@@ -135,6 +135,12 @@ func (r *road) addWait(from, to, why string) {
 	if !slices.Contains(r.why[key], why) {
 		r.why[key] = append(r.why[key], why)
 	}
+}
+
+// directWaits keeps a prerequisite once even when both its place and a
+// recorded link name it. Shipments are checked separately.
+func (r *road) directWaits(id string) []string {
+	return r.waitsFor(id, WaitRecorded, WaitPlace)
 }
 
 // waitsFor lists what a stop waits for for any of the reasons.
@@ -424,7 +430,12 @@ func (r *road) shipped(id string) bool {
 // phase reads the phase of a checkpoint from its work.
 func (r *road) phase(cp index.Row) string {
 	owed := r.owed(cp.ID)
-	staged := func(row index.Row) bool { k, ok := r.p.Kind(row.Kind); return !ok || k.Status }
+	// A delivered stop still counts towards completion, but its own stage
+	// cannot start implementation here or keep it running.
+	staged := func(row index.Row) bool {
+		k, ok := r.p.Kind(row.Kind)
+		return !ok || k.Status && !r.isStop(row.ID)
+	}
 	started := func(row index.Row) bool { return staged(row) && r.reached(row, stageStarted) }
 	unclaimed := func(row index.Row) bool { return staged(row) && row.Kind != kindTask && !r.reached(row, stageClaimed) }
 	switch {

@@ -23,7 +23,7 @@ type factBuilder struct {
 
 func newFactBuilder(r *road, rows []index.Row, groups map[string]bool) *factBuilder {
 	b := &factBuilder{r: r, groups: groups, open: map[string]bool{}}
-	stops := r.stopKinds()
+	stops := r.p.RoadStopKinds()
 	for _, row := range rows {
 		if slices.Contains(stops, row.Kind) && !r.p.IsClosed(row.Status) {
 			b.open[row.ID] = true
@@ -32,14 +32,6 @@ func newFactBuilder(r *road, rows []index.Row, groups map[string]bool) *factBuil
 	b.cycle = b.cycles()
 	b.depth = b.depths()
 	return b
-}
-
-// stopKinds are the kinds that wait for others on the road: checkpoints, milestones and releases.
-func (r *road) stopKinds() []string {
-	if lt, ok := r.p.LinkType(r.p.WaitLink); ok {
-		return lt.From
-	}
-	return nil
 }
 
 // openNext lists the open stops that an open stop waits for directly.
@@ -106,7 +98,7 @@ func (b *factBuilder) openBlockers(row index.Row) *int {
 }
 
 func (b *factBuilder) owner(row index.Row) *[]string {
-	if slices.Contains(b.r.stopKinds(), row.Kind) {
+	if !b.r.ownable(row.ID) {
 		return nil
 	}
 	_, cps := b.r.owner(row.ID)

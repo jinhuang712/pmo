@@ -75,6 +75,37 @@
 .why-all {
   max-width: 720px;
   margin-top: -9px;
+  overflow-wrap: anywhere;
+}
+.why-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--ink-3);
+  font-size: 13px;
+  margin: 4px 0;
+}
+.why-scope code {
+  white-space: normal;
+}
+.premise {
+  padding-left: 12px;
+  border-left: 2px solid var(--rail);
+}
+.why .premise {
+  margin: 10px 0;
+  color: var(--ink-2);
+}
+.premise strong:first-child {
+  margin-right: 4px;
+  color: var(--ink);
+}
+.why .premise a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tab-view .ties-count {
+  margin-left: 6px;
 }
 .why-group {
   margin-bottom: 34px;

@@ -135,11 +135,14 @@
     frag.appendChild(ul);
     return i;
   }
-  function para(lines, i, frag) {
+  function para(lines, i, frag, kind) {
     const text = [];
     const stops = (l) => !l.trim() || /^ {0,3}(`{3,}|~{3,}|#{1,6}\s|>)/.test(l) || ITEM.test(l);
     for (; i < lines.length && !stops(lines[i]); i++) { text.push(lines[i]); }
-    frag.appendChild(h("p", null, inline(text.join(" "))));
+    const src = text.join(" "), premise = kind === "decision" && /^ {0,3}\*\*Premise\.\*\*\s+(\S.*)$/.exec(src);
+    frag.appendChild(premise
+      ? h("p", { class: "premise" }, h("strong", { text: t("why.premise", "Premise") }), " ", inline(premise[1]))
+      : h("p", null, inline(src)));
     return i;
   }
   // The line on which a block in a tag ends: the one that closes the tag, with the same tag inside it counted. -1 when it is never closed.
@@ -174,7 +177,9 @@
     if (line.indexOf("|") >= 0 && i + 1 < lines.length && TABLE_RULE.test(lines[i + 1])) { return table; }
     return para;
   }
-  function markdown(src) {
+  // Nested blocks render without an item kind. Only a top-level paragraph
+  // in a decision can label a premise.
+  function markdown(src, kind) {
     const lines = src.replace(/\r\n/g, "\n").split("\n"), frag = document.createDocumentFragment();
     let i = 0;
     while (i < lines.length) {
@@ -182,11 +187,11 @@
       if (m) { frag.appendChild(h("h" + Math.min(6, m[1].length + 2), null, inline(m[2]))); i++; }
       else if (RULE.test(lines[i])) { frag.appendChild(h("hr")); i++; }
       else if (!lines[i].trim() || COMMENT.test(lines[i])) { i++; }
-      else { i = reader(lines, i)(lines, i, frag); }
+      else { i = reader(lines, i)(lines, i, frag, kind); }
     }
     return frag;
   }
 
   // The body of an item.
-  PMO.markdown = (it) => { pictures = it.pictures || {}; return markdown(it.body); };
+  PMO.markdown = (it) => { pictures = it.pictures || {}; return markdown(it.body, it.kind); };
 })();

@@ -73,14 +73,14 @@ Five assumptions sat underneath them:
 - **Coding is the bottleneck**, so teams estimate story points, split tickets up front and track velocity.
 - **The worker remembers**: context and past trade-offs live in people's heads for weeks.
 - **A two-week time-box aligns the team**: planning, standups and retrospectives keep everyone's memory in step.
-- **Plans can live outside git**: a hosted web app sits apart from the code, joined to it by links made by hand.
+- **Plans can live outside git** when the team can follow the links between an issue and the code it describes.
 - **Schedule slip is the main risk**, not a fast worker that drifts from the spec or calls untested work done.
 
-With AI agents, every one of those assumptions turns around:
+Working with agents changes what the team needs to coordinate.
 
 - **Human attention, intent, taste and checking** are now what is scarce, not typing code.
 - **Two-week sprints and story points become dead weight** when an iteration takes an hour.
-- **Ticket queues in a browser keep agents away** from the repository, where the work happens.
+- **Branch context matters.** An authorized agent can read and update a hosted tracker. When branches diverge, it still needs to know which revision a decision or test result applies to.
 
 The spirit of agile still holds: small steps, working software, fast feedback and openness.
 
@@ -141,6 +141,7 @@ Three views, each apart from the others, show how a store runs from day to day:
 
 - **Main line**: `idea` → `agreed` → `specced` (by a person) → `building` → `claimed` (by an agent) → the gate of **`proof`, `eval` and `taskset`** → `verified`.
 - Verification records a judgement. pmo allows the write even if proof or checks are missing. A reviewer checks the direct requirements and can follow the delivery to its prerequisites. A later change can call for another review while the original acceptance remains in history.
+- An unfinished child stays visible under its parent. It holds up the parent only when an explicit dependency requires it. If the child has its own place in the plan, its checkpoint is responsible for it.
 - **Side states**: `on-hold`; `halted`, which must have a `blocks` link; `not-planned`, which keeps its reason so that a fresh agent never proposes it again; and `archived`.
 - **Breaker signals**: a `halted` item and a `missed` eval come first in the attention line of `summary` and in the lists it names, and `pmo check` reminds of a `halted` item with no open blocker and of a broken `scope` path. A `verified` item or checkpoint also shows any `must-pass` or standing `taskset` it has not passed.
 - **The phase of a checkpoint**: `planning` → `implementation` → `testing` → `delivery` → `delivered`. It is computed from the work and never reported by hand.

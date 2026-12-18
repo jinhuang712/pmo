@@ -11,9 +11,9 @@
 <a id="proposal-in-short"></a>
 ## In short
 
-You rename one feature. Its title sits in a file name, in the feature tree, in the roadmap and in every link that points at it. You or your agent spend the next ten minutes finding them all, and one is still missed.
+A feature name can appear in a plan, a roadmap and links across several documents. Rename it in one place and the others can still point to the old name.
 
-pmo keeps each fact once, as an item in one file of the repository, and writes the docs from it. For a simple build that is done in one go, plain Markdown and chat are lighter. On a complex project that runs for a long time, keeping each fact in one structured place stops eight ways such a project fails: **rot, misinformation, bloat, laziness, drift, hallucination, collision and opacity**.
+pmo keeps the feature in the repository as an item with a stable ID. It uses that item to update the plan and the generated documents together. For work that fits in one session, a short Markdown file may be all the context you need.
 
 ---
 
@@ -22,14 +22,15 @@ pmo keeps each fact once, as an item in one file of the repository, and writes t
 
 ![How informal notes and hand-kept Markdown quietly break at scale](assets/markdown-decay.svg)
 
-- **Day 1: chat and rough notes are enough.** Most teams start an AI-assisted build with chat windows, a `README` and a few scratch notes. There is no formal roadmap and nothing to set up. Like spreadsheets before trackers existed, it works well while the project is small.
-- **Week 3: gaps open while the context is hot.** The build moves fast. While a session still holds its context, the agent has no reason to stop and write down trade-offs, rejected paths or follow-ups it left half done. AI writes ten times more code and prose than a person can check by hand, so nobody notices what is missing.
-- **Month 2: loose notes and careful Markdown both break.** If you stay with chat and scratch notes, a fresh session forgets the rules, repeats rejected work and calls half-tested tasks done. If you keep Markdown checklists, design docs or roadmaps by hand, a rename leaves broken links, copies go stale and parallel branches clash on the same files.
-- **Month 3: the breaking point of a real project.** Keeping the plan in prose at that size turns the docs into upkeep that never ends.
+A project can start with a README and a few notes. As branches diverge, the same feature may appear in a checklist, a roadmap and a release note. A rename can leave a link pointing to the wrong place. A test result can stay in the notes long after the input changed.
 
-> **Measured in real repositories:** one project grew to **76 Markdown files**, which cite 37 IDs **219 times** and link to each other **191 times**. One monorepo reached **526 Markdown files (7.3 MB)**. In three months its feature index changed **371 times** and its roadmap **320 times**, copying status from file to file.
+In one repository, **76 Markdown files** mentioned 37 item IDs **219 times** and linked to one another **191 times**. A separate monorepo held **526 Markdown files (7.3 MB)**. We counted changes to its [feature index and roadmap](#proposal-one-fact-lives-in-several) separately.
 
-pmo was built for that turning point. Chat and notes no longer scale, and keeping dozens of Markdown docs by hand has become a full-time tax.
+pmo gives each item a stable identity. An agent can change its title once, and pmo updates references in the documents it generates.
+
+**What a handoff showed.** In a local exercise, four fresh sessions picked up a document fix after a merge changed the test input from LF to CRLF. Two received a handoff note through pmo and two received the same text in Markdown. All four could read pmo for the project rules and task details.
+
+All four fixes passed independent checks. One reader in each group reproduced the failure before editing. The other two tested after their first edit. The exercise did not measure the cost of maintaining two independent sets of notes, compare hosted trackers or establish a time saving.
 
 ---
 
@@ -67,9 +68,9 @@ In one project of 76 Markdown files, the docs mention 37 item IDs 219 times and 
 <a id="proposal-one-fact-lives-in-several"></a>
 #### One fact lives in several places
 
-That monorepo has three product lines, each with its own roadmap. Its root roadmap is a table kept by hand: each line's current state, its open issues and its open discussions. Every cell could be counted from the other docs, and every cell goes stale when they change.
+A monorepo with three product lines kept a feature index, a roadmap for each line and a project roadmap. When a feature changed status, someone had to decide which other documents needed the same update.
 
-In the same repo, the feature index was changed 371 times in three months and the roadmap 320 times. Many of those changes copy a status from one doc to the other.
+Over three months the feature index changed **371 times** and the roadmap **320 times**. Many changes involved copying a status. We did not count how many involved only that work, how often the two files changed together or how long the updates took.
 
 ---
 
@@ -167,3 +168,5 @@ An item has an ID that never changes. Other items point at the ID. The title, th
 - **The store's format outlives every version**: a mistake in it is paid for in every repo that uses it. The format carries a version, and the first release covers few item kinds so the format is used before it grows.
 - **The scope runs away**: item kinds, views and a web page are each easy to add. The first release covers features and the roadmap on one real project.
 - **The project half moves**: while some docs are generated and others are still written by hand, the hand-written ones link to items the old way. The remaining docs move in as the store proves itself.
+
+<!-- pmo-doc: 0.1.17 -->

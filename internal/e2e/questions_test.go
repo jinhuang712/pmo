@@ -5,6 +5,39 @@ import (
 	"testing"
 )
 
+func TestQuestionsFollowTheNearestPlacementBeforeFiltering(t *testing.T) {
+	t.Parallel()
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint First --status agreed
+add checkpoint Later
+add checkpoint Old --status archived
+add feature Parent
+add task Child --in parent
+plan parent --in later
+plan child --in old
+add issue "Check override" --class discussion
+link check-override blocks child
+add task Loose --in later
+add issue "Check loose" --class discussion
+link check-loose blocks loose
+add task Inherited --in parent
+add issue "Check later" --class discussion
+link check-later blocks inherited
+add issue "Check checkpoint" --class discussion
+link check-checkpoint blocks later
+`, "batch")
+	for _, stage := range []string{"archived", "verified", "not-planned"} {
+		p.pmoOK("set", "old", "status="+stage, "proof=review")
+		out := p.pmoOK("summary")
+		wantAll(t, out, "questions: 2 hold up work", "Check override — holds up child", "Check loose — holds up loose")
+	}
+	p.pmoOK("unlink", "old", "delivers", "child")
+	wantAll(t, p.pmoOK("summary"), "questions: 1 holds up work", "Check loose — holds up loose")
+	p.pmoOK("set", "first", "status=verified", "proof=review")
+	wantAll(t, p.pmoOK("summary", "--json"), `"id":"check-override"`, `"id":"check-loose"`, `"id":"check-later"`, `"id":"check-checkpoint"`)
+}
+
 // What waits for the owner is a question that holds up work and that can be answered now.
 func TestSummaryNamesTheQuestionsThatHoldUpWork(t *testing.T) {
 	t.Parallel()

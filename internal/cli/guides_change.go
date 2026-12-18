@@ -4,7 +4,7 @@ package cli
 func changeItemGuides() map[string]guide {
 	return map[string]guide{
 		"add": {
-			args:   "<kind> is a kind of item, such as feature, task, issue or decision (pmo help terms lists them); <title> is its title, one argument, in quotes when it has spaces; after it, <field>=<value> words set fields as pmo set does",
+			args:   "<kind> is a kind of item, such as feature, task, issue or decision (pmo help terms lists them); quote a title with spaces. After it, <field>=<value> words set fields. Put -- before literal title text such as status=ok",
 			prints: "<id>  <status>  <title> of the new item",
 			examples: []example{
 				{line: "pmo add task <title> --in <feature>", does: "add a task under a feature, with the first status"},
@@ -14,7 +14,7 @@ func changeItemGuides() map[string]guide {
 			see: []string{"pmo help terms", "pmo plan --help", "pmo set --help"},
 		},
 		"set": {
-			args:   "<id> is the item, by its ID or its number; after it, <field>=<value> words change fields (title, summary, status, proof, note, priority, class, effort, target, value, result, path, scope, on, kind), and an empty value removes one; --body - or --body @<file> replaces the body",
+			args:   "<id> is the item, by its ID or its number; after it, <field>=<value> words change fields (title, summary, status, proof, note, priority, class, effort, target, value, result, path, scope, on, kind), and an empty value removes one. Only --body - or --body @<file> reads the body. Use -- note=@example for a literal leading @",
 			prints: "<id>  <status>  <title>; parent= alone moves the item and prints the line of move",
 			examples: []example{
 				{line: "pmo set <id> status=verified proof=<test>", does: "mark an item verified, with what proved it"},
@@ -50,7 +50,7 @@ func changeWhereGuides() map[string]guide {
 	return map[string]guide{
 		"plan": {
 			args:   "<id>... are the items to put in the checkpoint, each by its ID or its number, in the order they are to take there",
-			prints: "one line for each item, <id>  <checkpoint>  <title>; with --changes, <id>  <was> -> <checkpoint>  changed|unchanged  <title>",
+			prints: "one line for each item, <id>  <checkpoint>  <title>. With --changes, <id>  <was> -> <checkpoint>  changed|unchanged  <title>. Inherited work names its ancestor. Additional rows say which other steps changed and where",
 			examples: []example{
 				{line: "pmo plan <feature> --in <checkpoint>", does: "make a checkpoint deliver a feature; work new to it with no place comes last, with no order yet"},
 				{line: "pmo plan <id> --in <checkpoint> --changes", does: "say where each item was, and whether the plan changed its place, so that a move and a plan that changed nothing differ"},

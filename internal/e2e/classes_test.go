@@ -29,7 +29,7 @@ func TestAnIssueHasAClass(t *testing.T) {
 }
 
 // The titles in the order of the page, and the groups they stand under.
-var issueOrderRe = regexp.MustCompile(`<h2 class="head[^"]*">(?:<svg.*?</svg>|<span class="icon"></span>|<span class="twig-node[^"]*">[0-9]+</span>)(?:<span>)?(?:<span class="kind">[^<]*</span>)?([A-Za-z0-9 ]+)|<span class="row-title">([^<]+)</span>`)
+var issueOrderRe = regexp.MustCompile(`<h2 class="head[^"]*">(?:<svg.*?</svg>|<span class="icon"></span>|` + checkpointMarkRe.String() + `)(?:<span>)?(?:<span class="kind">[^<]*</span>)?([A-Za-z0-9 ]+)|<span class="row-title">([^<]+)</span>`)
 
 func issueOrder(dom string) string {
 	_, list, _ := strings.Cut(dom, `class="body"`)

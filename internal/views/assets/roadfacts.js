@@ -95,5 +95,11 @@
       fact(t("fact.wave_phase", "Wave phase"), [PMO.phasePips(phase), tk("phase", phase, phase)]);
     }
   }
-  Object.assign(PMO, { roadFacts, restrictionOf, startState, startWord, gapOn, gapWord, recheck });
+  // The milestone's count reports prerequisites. Failed checks have their own mark.
+  function missedMark(it) {
+    const missed = it.kind === "milestone" && PMO.isOpen(it) && PMO.outEdges(it, "must-pass")
+      .some((ed) => (ed.result || ed.item.result) === "missed");
+    return missed ? PMO.tasksetGateMark("missed", t("gate.failed_check", "Failed required check")) : null;
+  }
+  Object.assign(PMO, { roadFacts, restrictionOf, startState, startWord, gapOn, gapWord, recheck, missedMark });
 })();

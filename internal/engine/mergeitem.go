@@ -39,6 +39,7 @@ func (mi MergeItem) apply(s *session, m *store.Model, x *index.Index) (outcome, 
 	if err := mergeItems(m, fromID, intoID); err != nil {
 		return nil, err
 	}
+	s.checkOwnership = true
 	s.follow(fromID, intoID)
 	return func(after *index.Index) (any, error) {
 		r, err := rowOf(after, intoID)

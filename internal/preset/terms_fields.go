@@ -210,7 +210,7 @@ var derivedTerms = []Term{
 	},
 	{
 		Name: "next", Group: "derived", Fact: Derived, Source: "the order of the work and of the checkpoints, the statuses and the blocks links",
-		Means:    "what can be taken up now: in a checkpoint, the first open item of its work that nothing stops; on the road, the first open checkpoint not at work, on hold or halted",
+		Means:    "in a checkpoint, the first ordered item available to work on. The summary skips work assigned to multiple checkpoints still on the road and names the conflicting assignments. It keeps the planned order and shows unblocked claims to verify separately. A delivered checkpoint, milestone or release remains a delivery requirement outside the work queue. On the road, the first open checkpoint not at work, on hold or halted",
 		Not:      "ready, which says an item can close; priority, which someone chose",
 		Commands: []string{"pmo summary", "pmo list --from <checkpoint> --follow delivers --depth 1"},
 		Stored:   "nothing: pmo reads it from the steps, the ranks, the waits-for links and the statuses",
@@ -231,7 +231,7 @@ var derivedTerms = []Term{
 	},
 	{
 		Name: "subwork", Group: "derived", Fact: Derived, Source: "the parents, and the delivers links of every checkpoint",
-		Means:    "an item under another, such as a task under a feature: it belongs to the checkpoint that delivers the item above it, unless a checkpoint delivers it itself",
+		Means:    "an item under another, such as a task under a feature: it belongs to the checkpoint that delivers the nearest planned ancestor, unless a checkpoint delivers it itself. The summary and direct checks show open subwork even after the parent was verified",
 		Not:      "a gate: open subwork holds back neither the verification of the item above it nor the readiness of either; not unplanned; not counted in the work of the checkpoint, which pmo list --from <checkpoint> --follow delivers --depth 1 gives; owns adds the items under what it delivers, each after the item it comes through, which owner_via names",
 		Commands: []string{"pmo list --from <checkpoint> --follow owns --depth 1 --select owner_via", "pmo tree --open", "pmo plan <id> --in <checkpoint>"},
 		Stored:   "nothing of its own: the parent of the item, and the delivers links",

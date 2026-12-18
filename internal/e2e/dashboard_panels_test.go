@@ -59,7 +59,7 @@ func TestDashboardOfALargePlanShowsOneThingAtATime(t *testing.T) {
 		{"panel=decisions", `<span class="kind">feature: </span>Edges`, `class="fold"`},
 		{"panel=decisions", `<button class="toc toc-top" type="button" title="Drawing" aria-current="location"><span class="toc-name">Drawing</span>`, ""},
 		// the contents name a checkpoint by the square with its number, as the line and the tree do
-		{"", `title="Far ahead"><span class="twig-node">3</span>`, ""},
+		{"", `title="Far ahead"><span class="twig-node" data-sym="checkpoint" data-word="checkpoint" role="img" aria-label="checkpoint 3">3</span>`, ""},
 		{"panel=features", `<span class="toc-name">Drawing</span><span class="ties-count">1</span>`, ""},
 		{"panel=features&view=board", "", `class="contents"`},
 		{"panel=decisions&id=facts", `<span class="tie-title"><span class="kind">feature: </span>Edges</span>`, ""},
@@ -213,24 +213,25 @@ link composer delivers text-box
 //go:embed testdata/project.test.js
 var projectRoadChecks string
 
+func checkProjectPage(t *testing.T, p *project, mode string) {
+	t.Helper()
+	p.pmoOK("dashboard")
+	script := `<script data-mode="` + mode + `">` + projectRoadChecks + "</script>"
+	p.write("road-check.html", strings.Replace(p.read("pmo.html"), "</body>", script+"</body>", 1))
+	dom := dumpDOMWhen(t, filepath.Join(p.dir, "road-check.html"), "", `document.getElementById("project-result") && document.getElementById("project-result").textContent !== ""`)
+	if report := regexp.MustCompile(`<output id="project-result">(.*?)</output>`).FindStringSubmatch(dom); len(report) < 2 || report[1] != "passed" {
+		t.Fatalf("%s browser checks: %v", mode, report)
+	}
+}
+
 func assertProjectRoadDOM(t *testing.T, plan, mode, after string) {
 	t.Helper()
 	p := newProject(t)
 	p.pmoInOK(plan, "batch")
-	run := func(targetMode string) {
-		t.Helper()
-		p.pmoOK("dashboard")
-		script := `<script data-mode="` + targetMode + `">` + projectRoadChecks + "</script>"
-		p.write("road-check.html", strings.Replace(p.read("pmo.html"), "</body>", script+"</body>", 1))
-		dom := dumpDOMWhen(t, filepath.Join(p.dir, "road-check.html"), "", `document.getElementById("project-result") && document.getElementById("project-result").textContent !== ""`)
-		if report := regexp.MustCompile(`<output id="project-result">(.*?)</output>`).FindStringSubmatch(dom); len(report) < 2 || report[1] != "passed" {
-			t.Fatalf("%s roadmap browser checks: %v", targetMode, report)
-		}
-	}
-	run(mode)
+	checkProjectPage(t, p, mode)
 	if after != "" {
 		p.pmoInOK(after, "batch")
-		run("fallback")
+		checkProjectPage(t, p, "fallback")
 	}
 }
 

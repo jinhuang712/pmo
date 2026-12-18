@@ -1,5 +1,7 @@
 package engine
 
+import "github.com/jinhuang712/pmo/internal/views"
+
 // Applied is what a run of changes did. Results holds one value for each change, of a type that its change names.
 // NewTags and RemovedPlanDocs are for a person to be told, and they are filled also when a change fails.
 type Applied struct {
@@ -17,11 +19,7 @@ type Applied struct {
 	DocsForVersion []DocResult
 	// HasOpenCheckpoint reports whether the resulting store has at least one open checkpoint.
 	HasOpenCheckpoint bool
-	// Unplanned holds the items the run added that no checkpoint delivers, directly or through an item above them, by
-	// the rule of pmo list --open --schedulable true --owner :none, as the store stands when the run ends. It is filled only when a checkpoint is open.
-	// Each names the checkpoint that the item sits under, which is not its work until that checkpoint delivers it, or
-	// "" when it sits under none.
-	Unplanned map[string]string
+	views.OwnershipGaps
 	// References are the links that the run made that ask for an item to be done that is never done.
 	References []Reference
 	// UnmetEvals maps item/checkpoint IDs transitioned to claimed/verified in this run to their unmet must-pass eval count.

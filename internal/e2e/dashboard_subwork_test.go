@@ -49,9 +49,37 @@ link c2 delivers ff
 }
 
 var (
-	tags    = regexp.MustCompile(`<[^>]*>`)
-	squares = regexp.MustCompile(`<span class="twig-node[^"]*">[0-9]+</span>`)
+	tags             = regexp.MustCompile(`<[^>]*>`)
+	checkpointMarkRe = regexp.MustCompile(`<span class="twig-node[^"]*"[^>]*>[0-9]+</span>`)
 )
+
+func TestCheckpointBoardNamesParentOfOpenSubwork(t *testing.T) {
+	t.Parallel()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	p := newProject(t)
+	p.pmoInOK(`
+add checkpoint "First stop" --id first
+add feature "Export" --id export --status verified --proof checked
+add task "Quote titles" --id quote --in export --status building
+add task "Check links" --id links --in export --status verified --proof checked
+add task "Own place" --id own --in export
+plan export own --in first
+`, "batch")
+	p.pmoOK("dashboard")
+	dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), "panel=tasks&view=board&group=checkpoint")
+	body, _, _ := strings.Cut(dom, `<script id="pmo-data"`)
+	if !strings.Contains(body, "First stop") {
+		t.Fatal("a single checkpoint must remain visible for inherited work")
+	}
+	for id, title := range map[string]string{"quote": "Export Quote titles", "links": "Check links", "own": "Own place"} {
+		_, row, _ := strings.Cut(body, `data-id="`+id+`"`)
+		row, _, _ = strings.Cut(row, "</a>")
+		_, row, _ = strings.Cut(row, `<span class="tile-title">`)
+		if got := strings.Join(strings.Fields(tags.ReplaceAllString(row, " ")), " "); got != title {
+			t.Errorf("%s: got %q, want %q", id, got, title)
+		}
+	}
+}
 
 // checkpointGroups reads the groups of a panel grouped by checkpoint: the rows of each, by the title of its checkpoint,
 // or by "No checkpoint".
@@ -61,7 +89,7 @@ func checkpointGroups(t *testing.T, page, hash string) map[string]string {
 	groups := map[string]string{}
 	for _, part := range strings.Split(body, `<h2 class="head place">`)[1:] {
 		head, rows, _ := strings.Cut(part, "</h2>") // a checkpoint's head is the square with its number and its title, and the last is "No checkpoint"
-		groups[tags.ReplaceAllString(squares.ReplaceAllString(head, ""), "")] = rows
+		groups[tags.ReplaceAllString(checkpointMarkRe.ReplaceAllString(head, ""), "")] = rows
 	}
 	return groups
 }

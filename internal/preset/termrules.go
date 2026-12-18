@@ -104,14 +104,14 @@ func (p *Preset) classRules() []string {
 	}
 	for _, k := range p.Kinds {
 		if k.DefaultClass != "" {
-			out = append(out, fmt.Sprintf("%s %s with no class counts as %s", article(k.Name), k.Name, k.DefaultClass))
+			out = append(out, fmt.Sprintf("%s %s with no class counts as %s", Article(k.Name), k.Name, k.DefaultClass))
 		}
 	}
 	return out
 }
 
-// article gives the indefinite article of a word: an before a vowel, else a.
-func article(word string) string {
+// Article gives the indefinite article for a preset kind name.
+func Article(word string) string {
 	if word != "" && strings.ContainsRune("aeiou", rune(word[0])) {
 		return "an"
 	}

@@ -150,6 +150,8 @@
       .row-rel,
       .story-targets,
       .why-brief,
+      .why-scope,
+      .why .premise,
       .why-tree,
       .leg:not(.is-aim) .leg-name
     ) {

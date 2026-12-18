@@ -54,8 +54,9 @@ type session struct {
 	verifiedWork []string
 	// wrote are the docs that the store made before the run.
 	wrote []string
-	// added are the items that the run added, whose plan the hints read once it ends.
-	added []string
+	// Compare ownership once per write, following renames within a batch.
+	checkOwnership bool
+	original       map[string]string
 	// linked are the links that the run made, which the hints read once it ends for those that are references.
 	linked []Reference
 }
@@ -370,6 +371,9 @@ func (s *session) applyMutation(storePath string, m *store.Model, mu mutation) (
 	if err == nil {
 		s.wrote = render.Names(files)
 		after, err = s.keepLinks(m, views.Write{Before: before, After: after, Preset: e.p, Dir: filepath.Dir(storePath), Wrote: s.wrote})
+	}
+	if err == nil && s.checkOwnership {
+		s.applied.OwnershipGaps, err = views.NewOwnershipGaps(before, after, e.p, s.original)
 	}
 	return after, files, err
 }

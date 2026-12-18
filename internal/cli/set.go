@@ -40,19 +40,22 @@ func planSet(c *call) (*step, error) {
 
 // readAssigns reads the changes of set, with the words of other tools for a status and a priority as pmo says them.
 func (c *call) readAssigns(words []string) ([]engine.Field, error) {
-	fields, err := parseAssigns(words)
+	fields, err := parseAssigns(words, c.literalArgs)
 	if err != nil {
 		return nil, err
 	}
 	return fields, c.readFieldWords(fields)
 }
 
-func parseAssigns(words []string) ([]engine.Field, error) {
+func parseAssigns(words []string, literal int) ([]engine.Field, error) {
 	var out []engine.Field
-	for _, w := range words {
+	for i, w := range words {
 		field, value, ok := strings.Cut(w, "=")
 		if !ok || field == "" {
 			return nil, usageErr("set: expected <field>=<value>, found %q", w)
+		}
+		if i < len(words)-literal && strings.HasPrefix(value, "@") && len(value) > 1 {
+			return nil, usageErr("set: %s= takes text; only --body @<file> reads a file. Give the text directly or use -- %s=@<text> for a literal leading @", field, field)
 		}
 		out = append(out, engine.Field{Name: field, Value: value})
 	}

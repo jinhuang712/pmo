@@ -6,6 +6,20 @@ import (
 	"testing"
 )
 
+func TestAddressEditsKeepTheirPositionOutsideCode(t *testing.T) {
+	t.Parallel()
+	const before = "See [one](a.md) and [two](b.md).\n\n[three]: a.md\n"
+	const after = "See [one](b.md) and [two](b.md).\n\n[three]: longer.md\n"
+	if edits := EditedLinkAddrs(before, after); len(edits) != 2 || !edits[0] || !edits[2] {
+		t.Fatal(edits)
+	}
+	for _, changed := range []string{"New " + after, after + "Tail", after + "\n[more](c.md)"} {
+		if edits := EditedLinkAddrs(before, changed); len(edits) != 0 {
+			t.Fatalf("guessed a position despite a change outside the addresses: %v", edits)
+		}
+	}
+}
+
 func TestFileLinksAreThePathsABodyLinksTo(t *testing.T) {
 	t.Parallel()
 	body := "See [the format](specs/FORMAT.md#format-ids) and ![a flow](images/flow.png \"How it flows\").\n" +

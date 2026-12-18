@@ -45,7 +45,7 @@ func (s *session) keepLinks(m *store.Model, w views.Write) (*index.Index, error)
 	w.After.Close()
 	w.After = next
 	s.applied.KeptLinks = kept
-	s.applied.BrokenLinks, err = brokenBy(w)
+	s.applied.BrokenLinks, err = brokenBy(w, kept...)
 	return next, err
 }
 
@@ -58,7 +58,7 @@ func (e *Engine) tellLinks(a Applied) {
 
 // brokenBy gives the links in bodies that are broken after a change and were not before. Most stores have none
 // broken, so the state before is read only when the state after has some.
-func brokenBy(w views.Write) ([]BrokenLink, error) {
+func brokenBy(w views.Write, kept ...views.KeptLink) ([]BrokenLink, error) {
 	now, err := views.BrokenLinksIn(w.After, w.Preset, w.Dir, w.Wrote)
 	if err != nil || len(now) == 0 {
 		return nil, err
@@ -67,7 +67,7 @@ func brokenBy(w views.Write) ([]BrokenLink, error) {
 	if err != nil {
 		return nil, err
 	}
-	return views.NewlyBroken(was, now), nil
+	return views.NewlyBroken(was, now, kept...), nil
 }
 
 // stillBroken keeps the links that the docs just written did not mend: a body may link to a doc that the change made.

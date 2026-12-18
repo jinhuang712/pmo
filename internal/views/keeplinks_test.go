@@ -48,24 +48,37 @@ func TestKeepLinksWritesAgainOnlyTheLinksThatStillReachSomething(t *testing.T) {
 	before := buildIndex(t, m)
 	m.Items["looks"].Parent = "top"
 	w := Write{Before: before, After: buildIndex(t, m), Preset: preset.V1, Dir: dir, Wrote: []string{"TOP.md", "plan/NOTES.md"}}
-	broken, err := BrokenLinksIn(w.After, w.Preset, dir, w.Wrote)
-	if err != nil {
-		t.Fatal(err)
-	}
-	moved, err := MovedBodies(w)
-	if err != nil {
-		t.Fatal(err)
-	}
-	bodies, kept, err := KeepLinks(w, broken, moved)
+	changes, err := RepairLinks(w)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := "![a](plan/evidence/a%20b.png?v=1) [p](plan/NOTES.md#part) [x](evidence/lost.png) [w](https://e.com/a.png) `[c](evidence/a b.png)`"
-	if bodies["looks"] != want {
-		t.Errorf("body:\n%s\nwant:\n%s", bodies["looks"], want)
+	if changes.Bodies["looks"] != want {
+		t.Errorf("body:\n%s\nwant:\n%s", changes.Bodies["looks"], want)
 	}
+	kept := changes.Kept
 	if len(kept) != 2 || kept[0] != (KeptLink{ID: "looks", Was: "evidence/a%20b.png?v=1", Now: "plan/evidence/a%20b.png?v=1"}) ||
 		kept[1] != (KeptLink{ID: "looks", Was: "#part", Now: "plan/NOTES.md#part"}) {
 		t.Errorf("kept = %+v", kept)
+	}
+}
+
+func TestRepairLinksFindsTheFirstLocalLinkOfAProject(t *testing.T) {
+	t.Parallel()
+	m := store.New()
+	m.Put(&store.Item{
+		ID: "notes", Kind: "doc", Title: "Notes", Path: "NOTES.md", Rank: "a0",
+		Body: "See [[notes]], [web](https://example.com), and `[code](ignored.md)`.",
+	})
+	before := buildIndex(t, m)
+	m = m.Copy()
+	m.Items["notes"].Body += "\n\n[guide]: absent.md"
+	after := buildIndex(t, m)
+	changes, err := RepairLinks(Write{Before: before, After: after, Preset: preset.V1, Dir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(changes.Broken) != 1 || changes.Broken[0].ID != "notes" || changes.Broken[0].Link != "absent.md" {
+		t.Errorf("broken = %+v", changes.Broken)
 	}
 }

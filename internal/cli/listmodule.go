@@ -24,16 +24,11 @@ func (c *call) numberColumn(anchor string) (func(engine.Row) string, error) {
 	if at.Kind == c.p.KindOfRole(engine.RoleModule) {
 		home = at.ID
 	}
-	titles := map[string]string{}
 	return func(r engine.Row) string {
 		if r.Module == "" || r.Module == home {
 			return plain(r)
 		}
-		name := c.ref(r.Module)
-		if name == "" {
-			name = c.titleOnce(titles, r.Module)
-		}
-		return moduleBeforeNumber(name, plain(r))
+		return moduleBeforeNumber(c.knownName(r.Module), plain(r))
 	}, nil
 }
 
@@ -46,15 +41,13 @@ func numberAnchor(w engine.Walk) string {
 	return ""
 }
 
-// titleOnce reads the title of an item once.
-func (c *call) titleOnce(titles map[string]string, id string) string {
-	if t, ok := titles[id]; ok {
-		return t
+// knownName prints an already resolved ID without looking up the whole item.
+func (c *call) knownName(id string) string {
+	if !c.refs.Hides() {
+		return c.ref(id)
 	}
-	if m, err := c.engine().Show(id); err == nil {
-		titles[id] = m.Title
-	}
-	return titles[id]
+	title, _ := c.itemTitle(id)
+	return title
 }
 
 // named names an item in a note by its ID, whatever form of reference named it, or by its title under --no-ids.

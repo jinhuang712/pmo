@@ -18,13 +18,10 @@ func (c *call) version() error {
 	if err := c.need(pos, 0, 0, "no arguments"); err != nil {
 		return err
 	}
-	sf, found := c.engine().StoreForm()
-	if found {
-		sf.Path = c.shownPath(sf.Path)
-	}
 	if c.json {
 		out := versionJSON{Format: engine.FormatVersion, Formats: engine.FormatVersions(), Packed: engine.PackedVersion, Pmo: shownVersion()}
-		if found {
+		if sf, found := c.engine().StoreForm(); found {
+			sf.Path = c.shownPath(sf.Path)
 			out.Store = &sf
 		}
 		return c.printJSON(out)

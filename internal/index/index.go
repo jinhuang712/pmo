@@ -227,6 +227,9 @@ func (x *Index) List(f Filter) ([]Row, error) {
 		under = x.rows[k].Order
 	}
 	var out []Row
+	if f.In == "" && len(f.Kinds)+len(f.Statuses)+len(f.Priorities)+len(f.Classes)+len(f.Efforts)+len(f.Tags) == 0 {
+		out = make([]Row, 0, len(x.rows))
+	}
 	for _, r := range x.rows {
 		if f.keeps(r, under, x.p.ClassOf(r.Kind, r.Class)) {
 			out = append(out, x.out(r))

@@ -74,11 +74,12 @@ func (e *Engine) Summary(in string) (*Summary, error) {
 			return err
 		}
 		dir := filepath.Dir(path)
-		s, err = views.MakeSummary(x, e.p, projectName(dir), id)
+		query := views.NewQuery(x, e.p, factSource(path))
+		s, err = query.Summary(projectName(dir), id)
 		if err != nil {
 			return err
 		}
-		if err := e.countLists(x, path, s); err != nil {
+		if err := e.countLists(x, query, s); err != nil {
 			return err
 		}
 		if lag := storeLag(filepath.Dir(path), filepath.Base(path), x, e.p); lag.CommitsBehind > 0 || lag.WorkCommitsBehind > 0 {
@@ -195,10 +196,10 @@ func (e *Engine) summaryLists() []summaryList {
 // countLists counts, for each line of the summary, what needs attention and the unplanned work by the lists that the
 // line names: for the line of the project the whole project, and for the line of a module the module, which its
 // commands name with --in. A part that counts nothing names no command.
-func (e *Engine) countLists(x *index.Index, path string, s *Summary) error {
+func (e *Engine) countLists(x *index.Index, query *views.Query, s *Summary) error {
 	lists := e.summaryLists()
 	for i := range s.Scopes {
-		if err := e.countScope(x, path, &s.Scopes[i], lists); err != nil {
+		if err := e.countScope(x, query, &s.Scopes[i], lists); err != nil {
 			return err
 		}
 	}
@@ -206,12 +207,12 @@ func (e *Engine) countLists(x *index.Index, path string, s *Summary) error {
 }
 
 // countScope counts the lists of one line.
-func (e *Engine) countScope(x *index.Index, path string, sc *views.Scope, lists []summaryList) error {
+func (e *Engine) countScope(x *index.Index, query *views.Query, sc *views.Scope, lists []summaryList) error {
 	sc.Attention, sc.AttentionLists, sc.Unplanned, sc.UnplannedList = nil, nil, 0, ""
 	sc.Uncovered, sc.UncoveredList = nil, ""
 	for _, l := range lists {
 		l.req.In = sc.Module
-		rows, err := e.list(x, l.req, path)
+		rows, err := e.list(x, l.req, query)
 		if err != nil {
 			return err
 		}

@@ -23,13 +23,16 @@ func (c *call) show() error {
 	if err := c.need(pos, 1, -1, "<id>..."); err != nil {
 		return err
 	}
-	items, err := c.engine().ShowItems(engine.ShowRequest{Refs: pos, At: at, Whole: o.whole})
+	if c.refs.Hides() {
+		c.titles = make(map[string]string)
+	}
+	items, err := c.engine().ShowItems(engine.ShowRequest{Refs: pos, At: at, Whole: o.whole, Titles: c.titles})
 	if err != nil {
 		return err
 	}
 	for _, it := range items {
 		if it.ByTitle != "" && !c.refs.Hides() {
-			_, _ = fmt.Fprintf(c.env.Stderr, "pmo: note: %q is the title of %s; its ID names it for certain\n", it.ByTitle, c.named(it.ID))
+			_, _ = fmt.Fprintf(c.env.Stderr, "pmo: note: %q is the title of %s; its ID names it for certain\n", it.ByTitle, c.ref(it.ID))
 		}
 	}
 	if err := c.writeShown(items, at, o); err != nil {

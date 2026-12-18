@@ -135,13 +135,13 @@ func (e *Engine) List(q ListRequest) ([]Row, error) {
 	var rows []Row
 	err := e.read(func(path string, x *index.Index) error {
 		var err error
-		rows, err = e.list(x, q, path)
+		rows, err = e.list(x, q, views.NewQuery(x, e.p, factSource(path)))
 		return err
 	})
 	return rows, err
 }
 
-func (e *Engine) list(x *index.Index, q ListRequest, path string) ([]Row, error) {
+func (e *Engine) list(x *index.Index, q ListRequest, query *views.Query) ([]Row, error) {
 	f, err := listFilter(x, q)
 	if err != nil {
 		return nil, err
@@ -153,7 +153,7 @@ func (e *Engine) list(x *index.Index, q ListRequest, path string) ([]Row, error)
 	if rows, err = e.keepFields(x, rows, q.FieldFilter); err != nil {
 		return nil, err
 	}
-	if rows, err = e.filterFacts(x, path, rows, q.Facts, q.factNames()); err != nil {
+	if rows, err = e.filterFacts(x, query, rows, q.Facts, q.factNames()); err != nil {
 		return nil, err
 	}
 	if rows, err = e.walkList(x, rows, q.Walk); err != nil {

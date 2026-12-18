@@ -63,7 +63,7 @@ type road struct {
 
 func newRoad(p *preset.Preset, rows []index.Row, links []index.LinkRow) *road {
 	r := &road{
-		p: p, byID: map[string]index.Row{}, out: map[string][]string{}, stop: map[string][]string{}, hold: map[string][]string{}, ship: map[string][]string{},
+		p: p, byID: make(map[string]index.Row, len(rows)), out: map[string][]string{}, stop: map[string][]string{}, hold: map[string][]string{}, ship: map[string][]string{},
 		ships: map[string][]string{}, in: map[string][]string{}, drew: map[string][]string{}, pass: map[string][]string{}, passRes: map[[2]string]string{}, wait: map[string][]string{}, at: map[[2]string]string{},
 		why: map[[2]string][]string{}, pending: map[[2]string]bool{}, replaced: Replacements(p, links),
 	}

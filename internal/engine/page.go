@@ -4,7 +4,6 @@ import (
 	"errors"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"time"
 
@@ -101,17 +100,26 @@ func (e *Engine) makePage(path, outDir string) ([]byte, error) {
 
 // readTimes reads from git when each item of the store was added, changed and moved.
 func readTimes(path string, m *store.Model, now time.Time) map[string]*history.Times {
-	git := func(args ...string) *exec.Cmd { return gitCmd(filepath.Dir(path), args...) }
-	return history.Read(git, path, m, now)
+	// An unborn branch has no item dates. Other branches can still hold
+	// proof files, which are checked separately against all refs.
+	if dir := resolveGitDir(filepath.Dir(path)); dir != "" {
+		if _, state := fastHeadSHA(dir); state == headUnborn {
+			return nil
+		}
+	}
+	if m == nil {
+		var err error
+		m, err = store.Load(path)
+		if err != nil {
+			return nil
+		}
+	}
+	return history.Read(gitAt(path), path, m, now)
 }
 
-// timesOf is readTimes for a store that is not at hand. A store that cannot be read has no times.
+// timesOf reads dates when no complete model is at hand.
 func timesOf(path string) map[string]*history.Times {
-	m, err := store.Load(path)
-	if err != nil {
-		return nil
-	}
-	return readTimes(path, m, time.Now())
+	return readTimes(path, nil, time.Now())
 }
 
 // pagePath says where the page goes: the file asked for, taken from the work folder, or the default next to the store.

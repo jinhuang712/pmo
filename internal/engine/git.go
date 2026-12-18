@@ -21,10 +21,39 @@ func gitCmd(dir string, args ...string) *exec.Cmd {
 // folderOf is the folder of a project with its history, for the views that check the files a proof names.
 func folderOf(dir string) views.Folder { return views.Folder{Dir: dir, Held: heldBy(dir)} }
 
+// A new repository has no commit to check. An orphan branch alone
+// proves nothing about refs on other branches or linked worktrees.
+func emptyHistory(dir string) bool {
+	gitDir := filepath.Join(dir, ".git")
+	if _, state := fastHeadSHA(gitDir); state != headUnborn {
+		return false
+	}
+	if _, err := os.Stat(filepath.Join(gitDir, "worktrees")); !os.IsNotExist(err) {
+		return false
+	}
+	refs := filepath.Join(gitDir, "refs")
+	dirs, err := os.ReadDir(refs)
+	if err != nil {
+		return false
+	}
+	for _, d := range dirs {
+		if !d.IsDir() || (d.Name() != "heads" && d.Name() != "tags") {
+			return false
+		}
+		if entries, err := os.ReadDir(filepath.Join(refs, d.Name())); err != nil || len(entries) != 0 {
+			return false
+		}
+	}
+	return true
+}
+
 // historyOf says whether the history of dir is whole, and whether it holds a commit at all: on a branch or a tag, or
 // at HEAD alone, as in a clone of a commit with no branch. A HEAD on a new branch with no commit yet, beside branches
 // that have commits, still has their history.
 func historyOf(dir string) (whole, ok bool) {
+	if emptyHistory(dir) {
+		return false, false
+	}
 	probe, err := gitCmd(dir, "rev-parse", "--is-shallow-repository", "--all").Output()
 	lines := strings.Fields(string(probe))
 	if err != nil || len(lines) == 0 {

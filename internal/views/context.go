@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"github.com/jinhuang712/pmo/internal/index"
-	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
@@ -89,28 +88,24 @@ type Omission struct {
 	Count int    `json:"count"`
 }
 
-// ContextOf reads the context of an item whole; Bound cuts it to the first read.
-func ContextOf(x *index.Index, p *preset.Preset, id string) (Context, error) {
-	r, rows, groups, err := readRoad(x, p)
-	if err != nil {
+// Context reads the context of an item whole. Bound cuts it to the first read.
+func (q *Query) Context(id string) (Context, error) {
+	if err := q.prepare(); err != nil {
 		return Context{}, err
 	}
-	links, err := x.Links()
-	if err != nil {
-		return Context{}, err
-	}
+	x, r := q.x, q.road
 	body, err := x.Body(id)
 	if err != nil {
 		return Context{}, err
 	}
-	b := contextBuilder{r: r, rows: rows, links: links, id: id}
+	b := contextBuilder{r: r, rows: q.rows, links: q.links, id: id}
 	c := Context{
 		Work: b.work(), Decisions: b.decisions(b.shapedBy()), Waits: b.chains(direction{next: r.stop, up: true}), Holds: b.chains(direction{next: r.hold}),
 		Checks: b.checks(), Mentions: b.mentions(x, body),
 	}
 	c.Rules, c.RulesForAll, c.ScopedUnread = b.rules()
 	c.Scopes = b.scopes()
-	c.Unplanned = len(c.Work) == 0 && r.schedulable(r.byID[id], groups)
+	c.Unplanned = len(c.Work) == 0 && r.schedulable(r.byID[id], q.groups)
 	return c, nil
 }
 

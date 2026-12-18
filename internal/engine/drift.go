@@ -158,14 +158,37 @@ func fastHeadSHA(gitDir string) (string, headState) {
 	if !isRef {
 		return head, headExact
 	}
+	if !localBranchRef(gitDir, ref) {
+		return "", headFallback
+	}
 	refPath := filepath.Clean(filepath.Join(gitDir, filepath.FromSlash(ref)))
 	if b, err := os.ReadFile(refPath); err == nil { // #nosec G703
+		if strings.HasPrefix(string(b), "ref:") {
+			return "", headFallback
+		}
 		return strings.TrimSpace(string(b)), headExact
+	} else if !os.IsNotExist(err) {
+		return "", headFallback
 	}
 	if _, err := os.Stat(filepath.Clean(filepath.Join(gitDir, "packed-refs"))); os.IsNotExist(err) { // #nosec G703
 		return "", headUnborn
 	}
 	return "", headFallback
+}
+
+// localBranchRef rules out alternate ref stores, shared refs in linked
+// worktrees and explicit overrides before consulting loose files.
+func localBranchRef(gitDir, ref string) bool {
+	if !strings.HasPrefix(ref, "refs/heads/") || !filepath.IsLocal(filepath.FromSlash(ref)) ||
+		os.Getenv("GIT_DIR") != "" || os.Getenv("GIT_COMMON_DIR") != "" {
+		return false
+	}
+	for _, name := range []string{"commondir", "reftable"} {
+		if _, err := os.Stat(filepath.Join(gitDir, name)); !os.IsNotExist(err) {
+			return false
+		}
+	}
+	return true
 }
 
 func fileStatKey(p string) (modNano, size int64) {

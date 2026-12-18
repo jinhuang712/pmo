@@ -92,7 +92,7 @@ func (e *Engine) gatherTree(x *index.Index, path string, q TreeRequest) ([]*Tree
 	if rows, err = e.keepFields(x, rows, q.FieldFilter); err != nil {
 		return nil, err
 	}
-	if rows, err = e.filterFacts(x, path, rows, q.Facts, (ListRequest{Facts: q.Facts, Derive: q.Derive, Sort: q.Sort}).factNames()); err != nil {
+	if rows, err = e.filterFacts(x, views.NewQuery(x, e.p, factSource(path)), rows, q.Facts, (ListRequest{Facts: q.Facts, Derive: q.Derive, Sort: q.Sort}).factNames()); err != nil {
 		return nil, err
 	}
 	if err := e.markReplaced(x, rows); err != nil {

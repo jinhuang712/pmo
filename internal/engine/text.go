@@ -15,16 +15,20 @@ import (
 // also when the file has merge markers. A packed file is given as the text of version 2.
 func (e *Engine) Text(file string) ([]byte, error) {
 	path := file
+	var data []byte
+	var err error
 	if path == "" {
-		p, err := e.storePath()
+		path, err = e.storePath()
 		if err != nil {
 			return nil, err
 		}
-		path = p
-	} else if !filepath.IsAbs(path) {
-		path = filepath.Join(e.workDir(), path)
+		data, err = store.ReadCapped(path)
+	} else {
+		if !filepath.IsAbs(path) {
+			path = filepath.Join(e.workDir(), path)
+		}
+		data, err = StoreFileLimit.ReadFile(path, path)
 	}
-	data, err := StoreFileLimit.ReadFile(path, path)
 	if err != nil {
 		return nil, err
 	}

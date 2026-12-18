@@ -7,36 +7,26 @@ import (
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
-// RetargetedBodies lists the items with a body that links to a heading of a doc which, after a write, is another
+// bodies lists the items with a body that links to a heading of a doc which, after a write, is another
 // heading than before, in the same file: the first of two "Added" headings moved to another doc leaves its anchor to
 // the second, and a link to the first would reach the second with no word. Such a link is whole, so only a check of
 // what it reaches finds it. lost are the links whose heading the write removed while another heading took its anchor:
 // none can follow it, and each is said. Only the docs that items write are read: their anchors are known with their
 // owners.
-func RetargetedBodies(w Write) (bodies []string, lost []BrokenLink, err error) {
-	bf, err := filesOf(w.Before, w.Preset, w.Dir)
-	if err != nil {
-		return nil, nil, err
-	}
-	af, err := filesOf(w.After, w.Preset, w.Dir)
-	if err != nil {
-		return nil, nil, err
-	}
-	s := retarget{bf: bf, af: af, w: w, pairs: headingPairs{}}
-	for _, r := range af.rows {
+func (s retarget) bodies() (bodies []string, lost []BrokenLink) {
+	for _, r := range s.af.rows {
 		moved, gone := s.headingsOf(r.ID)
 		if moved {
 			bodies = append(bodies, r.ID)
 		}
 		lost = append(lost, gone...)
 	}
-	return bodies, lost, nil
+	return bodies, lost
 }
 
-// retarget is what RetargetedBodies reads a write with: the files before and after it, and the headings it paired.
+// retarget compares where links point before and after a write, using its pairs of matching headings.
 type retarget struct {
 	bf, af files
-	w      Write
 	pairs  headingPairs
 }
 
@@ -81,7 +71,7 @@ func (s retarget) retargeted(id string, t store.LinkTarget) int {
 	if before == "" {
 		return headingKept
 	}
-	holders, err := s.w.After.Holders(before)
+	holders, err := af.x.Holders(before)
 	if err != nil || len(holders) == 0 {
 		return headingKept
 	}

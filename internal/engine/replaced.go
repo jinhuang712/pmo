@@ -70,7 +70,7 @@ func (e *Engine) Context(q ContextRequest) (views.Context, error) {
 		if err != nil {
 			return fail("%w", err)
 		}
-		if c, err = views.ContextOf(x, e.p, id); err != nil {
+		if c, err = views.NewQuery(x, e.p, views.FactSource{}).Context(id); err != nil {
 			return err
 		}
 		if !q.Whole {

@@ -193,22 +193,52 @@ type FactSource struct {
 	Times Past
 }
 
-// Derive gives each row the facts named, read from the whole project.
-func Derive(x *index.Index, p *preset.Preset, rows []index.Row, names []string, src FactSource) error {
-	if len(names) == 0 {
+// Query shares one project's rows, links and roadmap across the parts of
+// a single read. Plain field filters do not need to build the roadmap.
+type Query struct {
+	x      *index.Index
+	p      *preset.Preset
+	src    FactSource
+	rows   []index.Row
+	links  []index.LinkRow
+	road   *road
+	groups map[string]bool
+}
+
+// NewQuery starts a read over one index and its external sources of evidence.
+func NewQuery(x *index.Index, p *preset.Preset, src FactSource) *Query {
+	return &Query{x: x, p: p, src: src}
+}
+
+func (q *Query) prepare() error {
+	if q.road != nil {
 		return nil
 	}
-	all, err := x.List(index.Filter{})
+	rows, err := q.x.List(index.Filter{})
 	if err != nil {
 		return err
 	}
-	links, err := x.Links()
+	links, err := q.x.Links()
 	if err != nil {
 		return err
 	}
-	r := newRoad(p, all, links)
-	b := newFactBuilder(r, all, featureGroups(p, all))
-	b.source(all, links, src)
+	q.rows, q.links = rows, links
+	q.road = newRoad(q.p, rows, links)
+	q.groups = featureGroups(q.p, rows)
+	return nil
+}
+
+// Derive gives each row the facts named, read from the whole project.
+func (q *Query) Derive(rows []index.Row, names []string) error {
+	if len(names) == 0 || len(rows) == 0 {
+		return nil
+	}
+	if err := q.prepare(); err != nil {
+		return err
+	}
+	b := newFactBuilder(q.road, q.rows, q.groups)
+	// The graph spans the project, but only the requested rows need proof files.
+	b.source(rows, q.links, q.src)
 	for i := range rows {
 		f := &index.Facts{}
 		for _, name := range names {

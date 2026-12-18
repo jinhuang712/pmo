@@ -119,6 +119,24 @@ func TestListIsInTreeOrderWithNumbers(t *testing.T) {
 	}
 }
 
+func TestTreeOrderKeepsUnreachableItemsLast(t *testing.T) {
+	m := store.New()
+	for id, parent := range map[string]string{
+		"z": "", "root": "missing", "child": "root",
+		"a": "b", "b": "a", "under": "b",
+	} {
+		m.Put(&store.Item{ID: id, Kind: "task", Parent: parent, Rank: "same"})
+	}
+	rows := layOut(m, preset.V1)
+	var got []string
+	for _, r := range rows {
+		got = append(got, r.ID+"="+r.Number)
+	}
+	if strings.Join(got, " ") != "root=1 child=1.1 z=2 a= b= under=" {
+		t.Fatalf("tree order and numbering: %v", got)
+	}
+}
+
 func TestResolve(t *testing.T) {
 	x := build(t, sample)
 	if id, err := x.Resolve("e"); err != nil || id != "e0000" {

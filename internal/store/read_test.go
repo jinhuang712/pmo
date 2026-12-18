@@ -16,6 +16,13 @@ func TestAFileIsReadUpToTheLimitAndRefusedOneByteMore(t *testing.T) {
 	if got, err := readCapped(path, 8); err != nil || string(got) != "12345678" {
 		t.Fatalf("at the limit: %q, %v", got, err)
 	}
+	link := filepath.Join(filepath.Dir(path), "link")
+	if err := os.Symlink(filepath.Base(path), link); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := readCapped(link, 8); err != nil || string(got) != "12345678" {
+		t.Fatalf("through a link: %q, %v", got, err)
+	}
 	_, err := readCapped(path, 7)
 	if te, ok := errors.AsType[*TooLargeError](err); !ok || te.Max != 7 {
 		t.Fatalf("over the limit: %v", err)

@@ -60,7 +60,9 @@ The numbers were measured on 2026-12-09 on the store of a real project with 697 
 | What git keeps of a young store after it packs | 2.54 times the text form | at most 1.5 times the text form | **missed**: 1.92 times on the 98 versions of pmo's own store; `TestRebaseShares` prints it and no test holds it, see the issue A young store costs git twice its text after a gc (`young-store-git-cost`) |
 | One run of the end-to-end tests | 78 s | no limit set | 26 s, since the tests run in parallel |
 
-The last column was measured on 2026-12-09 on the packed form, as the median of 31 runs of the built program, with `PMO_BENCH_REPO` naming the real project. A program that only starts and ends took 5.9 ms before the packed form and 4.1 ms then, so the commands above have little room left above that floor. The floor is part of the measure: what the engine does not need for a command, it does not start.
+The last column was measured on 2026-12-09 on the packed form, as the median of 31 runs of the built program, with `PMO_BENCH_REPO` naming the real project. A program that only starts and ends took 5.9 ms before the packed form and 4.1 ms then, so the commands above have little room left above that floor. The floor is part of the measure. A command should start only what it needs.
+
+For new measurements, plain `pmo version` reports startup without loading the store. The real-project read trial packs the sample in a temporary repository with no commits. Check the selected item against every search hit before timing search with the default limit. Measure reads with committed history separately. The large-write trial alternates two document titles so each timed command changes both the store and its output. Check the rendered documents after the trial. Keep the sample revision, item count and history state with each result. The figures above describe the original trials.
 
 ---
 
@@ -246,4 +248,4 @@ Six things the numbers showed, written down on 2026-12-09 so that the next chang
 
 The price of all this is about ten thousand more lines of Go, and a store that no editor opens: `pmo text` prints it.
 
-<!-- pmo-doc: 0.1.10 -->
+<!-- pmo-doc: 0.1.17 -->

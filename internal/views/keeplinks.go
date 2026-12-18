@@ -8,7 +8,6 @@ import (
 
 	"github.com/jinhuang712/pmo/internal/index"
 	"github.com/jinhuang712/pmo/internal/preset"
-	"github.com/jinhuang712/pmo/internal/render"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
@@ -20,15 +19,64 @@ type KeptLink struct {
 	Now string `json:"now"`
 }
 
-// KeepLinks writes again the links of the bodies that a write broke and that still have somewhere to go: a file that is
-// still there, a doc that pmo writes at another path, a heading whose item is written in another doc. It does the same
-// for an unchanged link of a body that the write moved to another folder, when it reaches another file of the same
-// name, even if its heading was already missing. It gives the bodies it changed, by ID, and the links it kept.
-func KeepLinks(w Write, broken []BrokenLink, moved []string) (map[string]string, []KeptLink, error) {
-	k, err := newKeeper(w)
-	if err != nil {
-		return nil, nil, err
+// LinkChanges describes the links affected by a write. Bodies holds the repaired bodies by item ID.
+type LinkChanges struct {
+	Bodies       map[string]string
+	Kept         []KeptLink
+	Broken, Lost []BrokenLink
+}
+
+// RepairLinks finds the links a write broke or redirected and rewrites the ones that can still reach their old
+// file or heading. Broken describes newly broken links before those repairs. Lost describes links whose anchor now
+// belongs to a different heading and whose original heading is gone.
+func RepairLinks(w Write) (LinkChanges, error) {
+	var result LinkChanges
+	bodies, err := w.After.Bodies()
+	if err != nil || !hasFileLinks(bodies) {
+		return result, err
 	}
+	bf, err := filesOf(w.Before, w.Preset, w.Dir)
+	if err != nil {
+		return result, err
+	}
+	af, err := filesOf(w.After, w.Preset, w.Dir)
+	if err != nil {
+		return result, err
+	}
+	bf, af = bf.forWrite(nil), af.forWrite(w.Wrote)
+	now, err := af.brokenLinks()
+	if err != nil {
+		return result, err
+	}
+	if len(now) > 0 {
+		was, err := bf.brokenLinks()
+		if err != nil {
+			return result, err
+		}
+		result.Broken = NewlyBroken(was, now)
+	}
+	moved := movedBodies(bf, af)
+	retargeted, lost := (retarget{bf: bf, af: af, pairs: headingPairs{}}).bodies()
+	result.Lost = lost
+	moved = append(moved, retargeted...)
+	if len(result.Broken)+len(moved) > 0 {
+		result.Bodies, result.Kept = newKeeper(bf, af).repairs(result.Broken, moved)
+	}
+	return result, nil
+}
+
+// Only local links in surviving bodies can be broken or need repair.
+func hasFileLinks(bodies map[string]string) bool {
+	for _, body := range bodies {
+		if len(store.FileLinkTargets(body)) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func (k *keeper) repairs(broken []BrokenLink, moved []string) (map[string]string, []KeptLink) {
+	broken = slices.Clip(broken)
 	for _, id := range moved {
 		k.moved[id] = true
 		broken = append(broken, BrokenLink{ID: id})
@@ -45,7 +93,7 @@ func KeepLinks(w Write, broken []BrokenLink, moved []string) (map[string]string,
 			kept = append(kept, links...)
 		}
 	}
-	return bodies, kept, nil
+	return bodies, kept
 }
 
 // Write is a write to the store as the links of the bodies see it: the states before and after it, and the docs that
@@ -70,45 +118,29 @@ type keeper struct {
 	addresses map[string]map[string]bool
 }
 
-// MovedBodies lists the items with a body whose folder a write changed, as a doc that moves or a section put in a doc
+// movedBodies lists the items whose folder a write changed, as a doc that moves or a section put in a doc
 // elsewhere: a relative link of such a body may now reach another file than before, though it is not broken.
-func MovedBodies(w Write) ([]string, error) {
-	before, err := w.Before.List(index.Filter{})
-	if err != nil {
-		return nil, err
-	}
-	after, err := w.After.List(index.Filter{})
-	if err != nil {
-		return nil, err
-	}
-	was := foldersOf(before, render.Places(w.Before, w.Preset, before))
-	now := foldersOf(after, render.Places(w.After, w.Preset, after))
+func movedBodies(before, after files) []string {
+	was := foldersOf(before.rows, before.places)
+	now := foldersOf(after.rows, after.places)
 	var out []string
-	for _, r := range after {
+	for _, r := range after.rows {
 		if folder, ok := was[r.ID]; ok && folder != now[r.ID] {
 			out = append(out, r.ID)
 		}
 	}
-	return out, nil
+	return out
 }
 
-func newKeeper(w Write) (*keeper, error) {
-	bf, err := filesOf(w.Before, w.Preset, w.Dir)
-	if err != nil {
-		return nil, err
-	}
-	af, err := filesOf(w.After, w.Preset, w.Dir)
-	if err != nil {
-		return nil, err
-	}
+func newKeeper(bf, af files) *keeper {
 	k := &keeper{
-		after: w.After, bf: bf.forWrite(nil), af: af.forWrite(w.Wrote), paths: map[docKey]string{},
+		after: af.x, bf: bf, af: af, paths: map[docKey]string{},
 		moved: map[string]bool{}, pairs: headingPairs{}, addresses: map[string]map[string]bool{},
 	}
 	for file, key := range af.keys {
 		k.paths[key] = file
 	}
-	return k, nil
+	return k
 }
 
 func filesOf(x *index.Index, p *preset.Preset, dir string) (files, error) {

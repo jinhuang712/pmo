@@ -13,29 +13,16 @@ import (
 // of bodies it moved to another folder that reach something else now, and notes those it kept and those it broke. It
 // does its work only when the change broke a link or moved a body, and gives the state after it.
 func (s *session) keepLinks(m *store.Model, w views.Write) (*index.Index, error) {
-	broken, err := brokenBy(w)
-	s.applied.BrokenLinks = broken
+	links, err := views.RepairLinks(w)
 	if err != nil {
 		return w.After, err
 	}
-	moved, err := views.MovedBodies(w)
-	if err != nil {
-		return w.After, err
-	}
-	retargeted, lost, err := views.RetargetedBodies(w)
-	if err != nil {
-		return w.After, err
-	}
-	s.applied.LostLinks = lost
-	moved = append(moved, retargeted...)
-	if len(broken)+len(moved) == 0 {
+	s.applied.BrokenLinks = links.Broken
+	s.applied.LostLinks = links.Lost
+	if len(links.Kept) == 0 {
 		return w.After, nil
 	}
-	bodies, kept, err := views.KeepLinks(w, broken, moved)
-	if err != nil || len(kept) == 0 {
-		return w.After, err
-	}
-	for id, body := range bodies {
+	for id, body := range links.Bodies {
 		m.Items[id].Body = body
 	}
 	next, err := index.Build(m, s.e.p)
@@ -44,8 +31,8 @@ func (s *session) keepLinks(m *store.Model, w views.Write) (*index.Index, error)
 	}
 	w.After.Close()
 	w.After = next
-	s.applied.KeptLinks = kept
-	s.applied.BrokenLinks, err = brokenBy(w, kept...)
+	s.applied.KeptLinks = links.Kept
+	s.applied.BrokenLinks, err = brokenBy(w, links.Kept...)
 	return next, err
 }
 

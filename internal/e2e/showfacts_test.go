@@ -101,7 +101,8 @@ func TestShowGivesTheDerivedFactsOfAnItem(t *testing.T) {
 		"export  1  feature\nstatus:   ⬜ agreed\nfacts:    owner=prepare\n" {
 		t.Errorf("--select in text:\n%s", got)
 	}
-	if got := p.pmoOK("--no-ids", "show", "quote", "--select", "owner,owner_via"); got != "task\nfacts:    owner=Prepare  owner_via=Export\n" {
+	const owners = "task\nfacts:    owner=Prepare  owner_via=Export\n"
+	if got := p.pmoOK("--no-ids", "show", "quote", "--select", "owner,owner_via"); got != owners {
 		t.Errorf("--no-ids:\n%s", got)
 	}
 	if got := p.pmoOK("show", "publish", "--json", "--select", "phase,open_waits"); got != `{"phase":"planning","open_waits":1}`+"\n" {
@@ -113,5 +114,9 @@ func TestShowGivesTheDerivedFactsOfAnItem(t *testing.T) {
 	}
 	if string(shown["away"]) != "true" || string(shown["evidence"]) != "[]" || shown["context"] == nil || shown["title"] == nil {
 		t.Errorf("JSON: %v", shown)
+	}
+	p.pmoInOK("set prepare title=Later\nset export title=Renamed\n", "batch")
+	if got := p.pmoOK("--no-ids", "show", "quote", "--at", "HEAD", "--select", "owner,owner_via"); got != owners {
+		t.Errorf("historical names changed after an edit:\n%s", got)
 	}
 }

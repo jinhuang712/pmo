@@ -26,7 +26,7 @@ func (s *summarizer) ruleStats(kind string, rows []index.Row) RuleCount {
 		if r.Kind != kind {
 			continue
 		}
-		if _, ok := s.replaced[r.ID]; ok {
+		if _, ok := s.road.replaced[r.ID]; ok {
 			rc.Replaced++
 			continue
 		}

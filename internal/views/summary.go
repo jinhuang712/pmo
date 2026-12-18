@@ -151,17 +151,15 @@ type OpenItem struct {
 	Title    string `json:"title"`
 }
 
-// MakeSummary collects the summary. project names the part for the items under no module; in, when it is
-// not empty, is the ID of the one module to show.
-func MakeSummary(x *index.Index, p *preset.Preset, project, in string) (*Summary, error) {
-	rows, err := x.List(index.Filter{})
-	if err != nil {
+// Summary collects the summary of a project or the module named by in.
+func (q *Query) Summary(project, in string) (*Summary, error) {
+	if err := q.prepare(); err != nil {
 		return nil, err
 	}
-	s, err := newSummarizer(x, p, rows)
-	if err != nil {
-		return nil, err
-	}
+	rows := q.rows
+	s := &summarizer{p: q.p, road: q.road, groups: q.groups}
+	s.unplanned = s.road.unplannedSet(rows, s.groups)
+	s.subwork = s.road.indexSubwork(rows, s.groups)
 	out := &Summary{}
 	if in == "" {
 		root := s.scope(project, "", rows)
@@ -178,21 +176,6 @@ func MakeSummary(x *index.Index, p *preset.Preset, project, in string) (*Summary
 	return out, nil
 }
 
-func newSummarizer(x *index.Index, p *preset.Preset, rows []index.Row) (*summarizer, error) {
-	links, err := x.Links()
-	if err != nil {
-		return nil, err
-	}
-	s := &summarizer{p: p, byID: map[string]index.Row{}, road: newRoad(p, rows, links), replaced: Replacements(p, links)}
-	s.groups = s.road.featureGroupIDs(rows)
-	s.unplanned = s.road.unplannedSet(rows, s.groups)
-	s.subwork = s.road.indexSubwork(rows, s.groups)
-	for _, r := range rows {
-		s.byID[r.ID] = r
-	}
-	return s, nil
-}
-
 func (s *Summary) add(sc *Scope) {
 	if sc != nil {
 		s.Scopes = append(s.Scopes, *sc)
@@ -201,13 +184,10 @@ func (s *Summary) add(sc *Scope) {
 
 type summarizer struct {
 	p         *preset.Preset
-	byID      map[string]index.Row
 	road      *road
 	unplanned map[string]bool
 	groups    map[string]bool
 	subwork   subworkIndex
-	// replaced are the decisions and design rules that another replaces, which are records and no longer to follow.
-	replaced map[string]Replacement
 }
 
 // scope summarizes the items of one module, or the items under none; it is nil when there are none.
@@ -350,7 +330,7 @@ func (s *summarizer) milestone(rows []index.Row) *MilestoneState {
 		}
 		m := &MilestoneState{ID: r.ID, Mark: s.p.Mark(r.Status), Title: r.Title}
 		for _, id := range s.road.directWaits(r.ID) {
-			if cp := s.byID[id]; cp.Kind == s.p.CheckpointKind() && !s.p.IsClosed(cp.Status) {
+			if cp := s.road.byID[id]; cp.Kind == s.p.CheckpointKind() && !s.p.IsClosed(cp.Status) {
 				m.Left++
 			}
 		}

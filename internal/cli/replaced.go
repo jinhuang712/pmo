@@ -15,7 +15,7 @@ func (c *call) replacedNote(r *engine.Replacement) string {
 	names := func(ids []string) string {
 		out := make([]string, len(ids))
 		for i, id := range ids {
-			out[i] = c.named(id)
+			out[i] = c.knownName(id)
 		}
 		return strings.Join(out, " and ")
 	}

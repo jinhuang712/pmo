@@ -2,7 +2,9 @@ package engine
 
 import (
 	"errors"
+	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/jinhuang712/pmo/internal/history"
 	"github.com/jinhuang712/pmo/internal/index"
@@ -90,33 +92,44 @@ type ShowRequest struct {
 	Refs  []string
 	At    string
 	Whole bool
+	// Titles, when supplied, receives the names for rendering references
+	// from this same snapshot, including when At selects an earlier commit.
+	Titles map[string]string
 }
 
 // ShowItems gives the items in full, with their facts and context, from the working store or a single git commit.
 func (e *Engine) ShowItems(q ShowRequest) ([]*Item, error) {
-	var items []*Item
-	if q.At == "" {
-		err := e.read(func(path string, x *index.Index) error {
-			var err error
-			items, err = e.showItems(x, q, factSource(path))
-			return err
-		})
-		return items, err
-	}
 	path, err := e.storePath()
 	if err != nil {
 		return nil, err
 	}
-	m, err := history.StoreAt(gitAt(path), path, q.At)
-	if err != nil {
-		return nil, gitFailure(path, err)
+	var m *store.Model
+	var src views.FactSource
+	if q.At == "" {
+		// Reverse references need all bodies. Use the same snapshot for dates.
+		m, err = store.Load(path)
+		if err != nil {
+			return nil, fail("%w", err)
+		}
+		src.At = folderOf(filepath.Dir(path))
+		src.Times = func() map[string]*history.Times { return readTimes(path, m, time.Now()) }
+	} else {
+		m, err = history.StoreAt(gitAt(path), path, q.At)
+		if err != nil {
+			return nil, gitFailure(path, err)
+		}
+	}
+	if q.Titles != nil {
+		for id, item := range m.Items {
+			q.Titles[id] = item.Title
+		}
 	}
 	x, err := index.Build(m, e.p)
 	if err != nil {
 		return nil, err
 	}
 	defer x.Close()
-	return e.showItems(x, q, views.FactSource{})
+	return e.showItems(x, q, src)
 }
 
 func (e *Engine) showItems(x *index.Index, q ShowRequest, src views.FactSource) ([]*Item, error) {
@@ -124,10 +137,11 @@ func (e *Engine) showItems(x *index.Index, q ShowRequest, src views.FactSource) 
 	if err != nil {
 		return nil, err
 	}
-	if err := e.deriveShown(x, items, src); err != nil {
+	query := views.NewQuery(x, e.p, src)
+	if err := deriveShown(query, items); err != nil {
 		return nil, err
 	}
-	if err := e.attachContexts(x, items, q); err != nil {
+	if err := attachContexts(query, items, q); err != nil {
 		return nil, err
 	}
 	return items, nil
@@ -157,9 +171,9 @@ func (e *Engine) gatherUniqueItems(x *index.Index, refs []string) ([]*Item, erro
 	return items, nil
 }
 
-func (e *Engine) attachContexts(x *index.Index, items []*Item, q ShowRequest) error {
+func attachContexts(query *views.Query, items []*Item, q ShowRequest) error {
 	for _, it := range items {
-		ctx, err := views.ContextOf(x, e.p, it.ID)
+		ctx, err := query.Context(it.ID)
 		if err != nil {
 			return err
 		}

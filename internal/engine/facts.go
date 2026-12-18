@@ -24,12 +24,12 @@ func factSource(path string) views.FactSource {
 }
 
 // filterFacts gives the rows the derived facts named, and keeps those that pass every filter.
-func (e *Engine) filterFacts(x *index.Index, path string, rows []index.Row, filters []views.KeyFilter, names []string) ([]index.Row, error) {
+func (e *Engine) filterFacts(x *index.Index, query *views.Query, rows []index.Row, filters []views.KeyFilter, names []string) ([]index.Row, error) {
 	filters, err := resolveFilterIDs(x, filters)
 	if err != nil {
 		return nil, err
 	}
-	if err := views.Derive(x, e.p, rows, names, factSource(path)); err != nil {
+	if err := query.Derive(rows, names); err != nil {
 		return nil, err
 	}
 	now := time.Now()
@@ -153,11 +153,11 @@ var ParseAge = views.ParseAge
 // that selects a fact never disagree.
 func (e *Engine) DeriveShown(items []*Item) error {
 	return e.read(func(path string, x *index.Index) error {
-		return e.deriveShown(x, items, factSource(path))
+		return deriveShown(views.NewQuery(x, e.p, factSource(path)), items)
 	})
 }
 
-func (e *Engine) deriveShown(x *index.Index, items []*Item, src views.FactSource) error {
+func deriveShown(query *views.Query, items []*Item) error {
 	names := make([]string, len(views.FactDefs))
 	for i, d := range views.FactDefs {
 		names[i] = d.Name
@@ -166,7 +166,7 @@ func (e *Engine) deriveShown(x *index.Index, items []*Item, src views.FactSource
 	for i, it := range items {
 		rows[i] = it.Row
 	}
-	if err := views.Derive(x, e.p, rows, names, src); err != nil {
+	if err := query.Derive(rows, names); err != nil {
 		return err
 	}
 	for i, it := range items {

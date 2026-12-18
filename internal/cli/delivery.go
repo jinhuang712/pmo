@@ -9,11 +9,13 @@ import (
 
 type deliveryPrinter struct {
 	*call
-	full bool
+	full  bool
+	shown map[string]engine.EvalObs
 }
 
 func (p deliveryPrinter) print(r engine.Readiness) {
 	p.refs.Mark()
+	p.shown = make(map[string]engine.EvalObs)
 	direct, delivery := "ready", "ready"
 	if !r.Ready {
 		direct = "gaps"
@@ -158,6 +160,15 @@ func (p deliveryPrinter) evidence(c engine.Condition) {
 }
 
 func (p deliveryPrinter) measurement(ev engine.EvalEvidence) {
+	// One eval can affect many checkpoints. Keep each acceptance and
+	// current result on its own path, but print the same run only once.
+	if !p.full && (ev.Now.Value != "" || ev.Now.Proof != "") {
+		if p.shown[ev.ID] == ev.Now {
+			ev.Now.Value, ev.Now.Proof = "same observation above (--full for details)", ""
+		} else {
+			p.shown[ev.ID] = ev.Now
+		}
+	}
 	if !ev.Show() {
 		p.printf("  now: %s", formatObs(ev.Now, engine.EvalObs{}))
 		return

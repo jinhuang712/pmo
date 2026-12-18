@@ -159,7 +159,7 @@ func TestTheStoreFileAndTheMergeDriversAreBoundedToo(t *testing.T) {
 	if err := os.Truncate(filepath.Join(q.dir, "project.pmo"), 256*mib+1); err != nil {
 		t.Fatal(err)
 	}
-	for _, args := range [][]string{{"list"}, {"summary"}, {"add", "feature", "X"}, {"check"}, {"render"}} {
+	for _, args := range [][]string{{"list"}, {"summary"}, {"add", "feature", "X"}, {"check"}, {"render"}, {"text"}} {
 		wantTooLarge(t, q.pmo(args...), "256 MiB")
 	}
 }

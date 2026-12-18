@@ -31,7 +31,7 @@ func (c *call) printContext(id string, x *engine.ItemContext, at string) {
 			c.printf("  left out: %s; repeat the same read with --whole to print every part\n", strings.Join(left, ", "))
 			return
 		}
-		show := "pmo show " + c.named(id)
+		show := "pmo show " + c.ref(id)
 		if at != "" {
 			show += " --at " + quoteWord(at)
 		}
@@ -44,7 +44,7 @@ func (c *call) work(ws []engine.ContextWork) {
 	for _, w := range ws {
 		line := engine.Cols(c.ctxItem(w.Checkpoint), "phase "+w.Phase)
 		if w.Via != "" {
-			via := c.named(w.Via)
+			via := c.knownName(w.Via)
 			if w.PlacementNote != nil {
 				via = w.PlacementNote.Label() + " " + via
 			}
@@ -99,7 +99,7 @@ func (c *call) via(v string) string {
 	if strings.HasPrefix(v, "scope ") || strings.HasPrefix(v, "module ") {
 		return v
 	}
-	return c.named(v)
+	return c.knownName(v)
 }
 
 // chains prints each chain of blocks links on one line, the nearest item first, with arrows in its direction.
@@ -139,7 +139,7 @@ func (c *call) checkSource(src string) string {
 	case "must-pass", "standing", "checks it", "watched":
 		return src
 	}
-	return "for " + c.named(src)
+	return "for " + c.knownName(src)
 }
 
 func checkState(k engine.ContextCheck) string {

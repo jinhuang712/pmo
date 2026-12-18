@@ -97,15 +97,9 @@ func (r *road) standsUnder(row index.Row, groups map[string]bool) []string {
 
 // readRoad reads the items and the links of the store into a road, with the items and the groups of features.
 func readRoad(x *index.Index, p *preset.Preset) (*road, []index.Row, map[string]bool, error) {
-	rows, err := x.List(index.Filter{})
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	links, err := x.Links()
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	return newRoad(p, rows, links), rows, featureGroups(p, rows), nil
+	q := NewQuery(x, p, FactSource{})
+	err := q.prepare()
+	return q.road, q.rows, q.groups, err
 }
 
 // ownedThrough gives, by each item that a checkpoint delivers, the items under it that its checkpoints own through

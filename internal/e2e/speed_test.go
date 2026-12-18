@@ -22,41 +22,30 @@ import (
 // speedRuns is how many times each command runs; the median counts.
 const speedRuns = 31
 
-// medianRun runs pmo in dir many times and gives the median time of one run.
-func medianRun(t *testing.T, dir string, args ...string) time.Duration {
+// medianRun cycles through the given commands and times each fresh process.
+func medianRun(t *testing.T, dir string, commands ...[]string) time.Duration {
 	t.Helper()
-	times := make([]time.Duration, 0, speedRuns)
-	for range speedRuns {
+	times := make([]time.Duration, speedRuns)
+	for i := range times {
+		args := commands[i%len(commands)]
 		start := time.Now()
-		if r := run(dir, "", pmoBin, args...); r.code != 0 && r.code != 4 {
+		r := run(dir, "", pmoBin, args...)
+		times[i] = time.Since(start)
+		if r.code != 0 {
 			t.Fatalf("pmo %v: exit %d: %s", args, r.code, r.err)
 		}
-		times = append(times, time.Since(start))
 	}
 	slices.Sort(times)
 	return times[len(times)/2]
 }
 
-// wantSpeed measures commands against their limits and logs every one, with the time of a pmo that only prints
-// its version, which is the floor.
-func wantSpeed(t *testing.T, dir string, limits []speedLimit) {
+func wantSpeed(t *testing.T, dir, name string, limit time.Duration, commands ...[]string) {
 	t.Helper()
-	t.Logf("%-28s %6.1f ms (the floor)", "pmo version", ms(medianRun(t, dir, "version")))
-	for _, l := range limits {
-		got := medianRun(t, dir, l.args...)
-		t.Logf("%-28s %6.1f ms, at most %v ms", l.name, ms(got), l.limit.Milliseconds())
-		if got > l.limit {
-			t.Errorf("%s takes %v, over %v", l.name, got.Round(time.Microsecond*100), l.limit)
-		}
+	got := medianRun(t, dir, commands...)
+	t.Logf("%-28s %6.1f ms, at most %v ms", name, ms(got), limit.Milliseconds())
+	if got > limit {
+		t.Errorf("%s takes %v, over %v", name, got.Round(time.Microsecond*100), limit)
 	}
-}
-
-// speedLimit is a command, the name it is logged by, and its limit. The name hides what the command names in a store
-// that is not this project's.
-type speedLimit struct {
-	name  string
-	args  []string
-	limit time.Duration
 }
 
 func ms(d time.Duration) float64 { return float64(d.Microseconds()) / 1000 }
@@ -73,6 +62,7 @@ func packedCopy(t *testing.T, text []byte) *project {
 	if !p.isPacked() {
 		t.Fatal("the upgrade did not pack the store")
 	}
+	t.Logf("%-28s %6.1f ms (startup)", "pmo version", ms(medianRun(t, p.dir, []string{"version"})))
 	return p
 }
 
@@ -85,12 +75,10 @@ func TestSpeedOfAPackedRealStore(t *testing.T) {
 	}
 	p := packedCopy(t, []byte(r.out))
 	id, word := someItemAndWord(t, p)
-	wantSpeed(t, p.dir, []speedLimit{
-		{"pmo show <id>", []string{"show", id}, 8 * time.Millisecond},
-		{"pmo list --open", []string{"list", "--open"}, 9 * time.Millisecond},
-		{"pmo summary", []string{"summary"}, 12 * time.Millisecond},
-		{"pmo find <word>", []string{"find", word}, 15 * time.Millisecond},
-	})
+	wantSpeed(t, p.dir, "pmo show <id>", 8*time.Millisecond, []string{"show", id})
+	wantSpeed(t, p.dir, "pmo list --open", 9*time.Millisecond, []string{"list", "--open"})
+	wantSpeed(t, p.dir, "pmo summary", 12*time.Millisecond, []string{"summary"})
+	wantSpeed(t, p.dir, "pmo find <word>", 15*time.Millisecond, []string{"find", word})
 }
 
 // someItemAndWord picks the item in the middle of the store, and the longest word of its title, which find finds.
@@ -130,8 +118,10 @@ func TestSpeedOfALargePackedStore(t *testing.T) {
 	testutil.BenchRepo(t)
 	p := packedCopy(t, synth.Store(synth.Large))
 	p.pmoOK("render")
-	wantSpeed(t, p.dir, []speedLimit{
-		{"a read: pmo list", []string{"list"}, 45 * time.Millisecond},
-		{"a write: pmo set", []string{"set", "doc-0007", "title=Renamed"}, 150 * time.Millisecond},
-	})
+	wantSpeed(t, p.dir, "a read: pmo list", 45*time.Millisecond, []string{"list"})
+	// Every sample must change the store and the generated document.
+	wantSpeed(t, p.dir, "a write: pmo set", 150*time.Millisecond,
+		[]string{"set", "doc-0007", "title=Renamed A"},
+		[]string{"set", "doc-0007", "title=Renamed B"})
+	p.pmoOK("render", "--check")
 }

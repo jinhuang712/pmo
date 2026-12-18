@@ -55,6 +55,7 @@
 }
 .ties-name {
   padding-top: 4px;
+  padding-right: 12px;
   white-space: nowrap;
   font-size: 13px;
   line-height: 20px;
@@ -328,6 +329,12 @@
     white-space: normal;
     overflow-wrap: anywhere;
     text-align: start;
+  }
+  .ties {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ties-name {
+    padding-right: 0;
   }
   .nav-strip {
     grid-template-columns: minmax(0, 1fr);

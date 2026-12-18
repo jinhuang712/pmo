@@ -22,7 +22,16 @@ func newMergeTestRepo(t *testing.T) *mergeTestRepo {
 	r := &mergeTestRepo{t: t, dir: t.TempDir()}
 	r.path = filepath.Join(r.dir, "project.pmo")
 	r.run(exec.CommandContext(t.Context(), "git", "init", "-q", "-b", "main"))
+	r.run(exec.CommandContext(t.Context(), "git", "config", "user.name", "t"))
+	r.run(exec.CommandContext(t.Context(), "git", "config", "user.email", "t@t"))
+	r.run(exec.CommandContext(t.Context(), "git", "config", "commit.gpgsign", "false"))
 	return r
+}
+
+func (r *mergeTestRepo) startMerge(branch string) {
+	r.t.Helper()
+	_ = r.readGit("merge", "--no-commit", branch).Run() // both branches changed project.pmo; conflict is resolved by the caller
+	r.run(r.readGit("rev-parse", "-q", "--verify", "MERGE_HEAD"))
 }
 
 func (r *mergeTestRepo) run(cmd *exec.Cmd) string {
@@ -62,10 +71,7 @@ func TestMergeMovesResolvesSideBranchVerificationCommit(t *testing.T) {
 	verifyCommit := r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: TestMain\n")
 
 	r.run(exec.CommandContext(t.Context(), "git", "checkout", "-q", "tight"))
-	mergeCmd := exec.CommandContext(t.Context(), "git", "merge", "--no-commit", "main")
-	mergeCmd.Dir = r.dir
-	_ = mergeCmd.Run() // both branches changed project.pmo; conflict is resolved below
-	r.run(exec.CommandContext(t.Context(), "git", "rev-parse", "-q", "--verify", "MERGE_HEAD"))
+	r.startMerge("main")
 	curBody := "pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: TestMain\n\nsummary: tight target\n"
 	mergeCommit := r.commit(curBody)
 
@@ -90,9 +96,7 @@ func TestMergeOriginCollapsesIntactHold(t *testing.T) {
 
 	r.run(exec.CommandContext(t.Context(), "git", "checkout", "-q", "main"))
 	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: building\n\nsummary: main summary\n")
-	mergeCmd := exec.CommandContext(t.Context(), "git", "merge", "--no-commit", "hold")
-	mergeCmd.Dir = r.dir
-	_ = mergeCmd.Run()
+	r.startMerge("hold")
 	curBody := "pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: TestMain\n\nsummary: main summary\n"
 	mergeCommit := r.commit(curBody)
 
@@ -139,9 +143,7 @@ func TestShallowMergeWithoutOriginMarksMoveUnresolved(t *testing.T) {
 	src.run(exec.CommandContext(t.Context(), "git", "checkout", "-q", "main"))
 	src.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: TestMain\n")
 	src.run(exec.CommandContext(t.Context(), "git", "checkout", "-q", "tight"))
-	mergeCmd := exec.CommandContext(t.Context(), "git", "merge", "--no-commit", "main")
-	mergeCmd.Dir = src.dir
-	_ = mergeCmd.Run()
+	src.startMerge("main")
 	src.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: TestMain\n\nsummary: tight\n")
 	curBody := "pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: TestMain\n\nsummary: tight later\n"
 	src.commit(curBody)
@@ -170,9 +172,7 @@ func TestFromBaseHoldDoesNotBorrowPostSplitVerificationOnFirstParent(t *testing.
 	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: building\n")
 	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: ship-95\n")
 	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: building\n")
-	mergeCmd := exec.CommandContext(t.Context(), "git", "merge", "--no-commit", "side")
-	mergeCmd.Dir = r.dir
-	_ = mergeCmd.Run()
+	r.startMerge("side")
 	curBody := "pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: ship-80\n"
 	mergeCommit := r.commit(curBody)
 
@@ -199,9 +199,7 @@ func TestFromBaseHoldRewindsPriorMainHold(t *testing.T) {
 
 	r.run(exec.CommandContext(t.Context(), "git", "checkout", "-q", "main"))
 	r.commit("pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: building\n")
-	mergeCmd := exec.CommandContext(t.Context(), "git", "merge", "--no-commit", "side")
-	mergeCmd.Dir = r.dir
-	_ = mergeCmd.Run()
+	r.startMerge("side")
 	curBody := "pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: verified\n\nproof: ship-80\n"
 	mergeCommit := r.commit(curBody)
 

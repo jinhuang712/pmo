@@ -351,7 +351,7 @@
     if (a && !a.contains(e.relatedTarget)) { card.hidden = true; }
   }
   document.body.appendChild(card);
-  if (window.matchMedia("(hover: hover)").matches) {
+  if (window.matchMedia("(hover: hover), (pointer: none)").matches) {
     document.addEventListener("mouseover", show);
     document.addEventListener("mouseout", hide);
   }

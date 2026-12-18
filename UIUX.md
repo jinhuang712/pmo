@@ -159,7 +159,7 @@ On desktop, a milestone summary wraps beneath its title. Its prerequisite count 
 **Relates** (4):
 
 - ✅ Polish the desktop roadmap and details where they obscure the plan
-- 💭 Keep long names, results and their controls legible on desktop
+- ⬜ Review the combined dashboard once for grouping, legibility and keyboard return
 - ✅ Show one failed check wherever the roadmap requires it
 - 💭 The checkpoint phase looks like a conflicting progress bar
 
@@ -192,7 +192,7 @@ Open work comes first in every group. The bar on top is cut by stage in the orde
 
 **Relates** (1):
 
-- 💭 Keep long names, results and their controls legible on desktop
+- ⬜ Review the combined dashboard once for grouping, legibility and keyboard return
 
 ---
 
@@ -205,7 +205,7 @@ its life, its facts, its text, its files and what it is tied to
 
 The life of an item is drawn as one line. The full state machine was drawn first, and the owner found it ugly and unclear. A state beside the line shows only when the item is in it.
 
-The release pane starts with publication status and separate counts for contents, other prerequisites and checks. The list below uses the full width. Numbered squares and brackets identify the open checkpoints and milestones. Their headings remain for screen readers. Evaluations and checklists use the same result marks, so a short heading distinguishes them. Blockers and evidence problems keep their labels. Long titles wrap. The whole row opens the linked record. Back returns to the row and its position in the pane. Deeper conditions open under related work, grouped by source. The dependency graph and wave facts follow. Later failures leave the publication record intact.
+The release pane separates publication from the counts for contents, other prerequisites and checks. Full-width rows show outstanding work before the text. A numbered square identifies a checkpoint and brackets identify a milestone. Distinct labels explain blockers, checks and evidence that needs another look. Long titles wrap. Follow a row to inspect the requirement on its source item. Going back restores keyboard focus and the reading position. The dependency graph stays on the roadmap. A later failure leaves the publication record intact.
 
 The owner rejected the cramped list of underlined links and asked for space to scroll. The three studies show the same work. The layout choice was delegated.
 
@@ -246,8 +246,8 @@ The work detail keeps the local note with the work. Its references name direct d
 
 - ✅ A release can show full progress and delivery with failed acceptance and unfinished work
 - ✅ Read a release assessment without opening a stack of links
-- 🟨 Finish the desktop dashboard in one pass before the 0.2.0 candidate
-- 💭 Keep long names, results and their controls legible on desktop
+- ⬜ Finish the desktop dashboard in one pass before the 0.2.0 candidate
+- ⬜ Review the combined dashboard once for grouping, legibility and keyboard return
 
 **Covered by** (1):
 
@@ -385,7 +385,7 @@ Three options were drawn on 2026-12-08 with the goals of a real project: a list 
 
 **Relates** (1):
 
-- 💭 Keep long names, results and their controls legible on desktop
+- ⬜ Review the combined dashboard once for grouping, legibility and keyboard return
 
 ---
 

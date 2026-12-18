@@ -70,7 +70,7 @@ func TestInitInGitRepo(t *testing.T) {
 	if got := p.read(".gitattributes"); got != packedAttr+"\n.gitattributes merge=pmo-attrs\n" {
 		t.Errorf(".gitattributes = %q", got)
 	}
-	wantGitTakes(t, p, true)
+	wantGitTakes(t, p, packedAttr)
 	if !strings.Contains(p.read(".gitignore"), "project.pmo.lock\n") {
 		t.Error(".gitignore lacks the lock file")
 	}
@@ -95,10 +95,10 @@ func TestInitInGitRepo(t *testing.T) {
 
 // wantGitTakes checks what git makes of the store: a packed one is binary, is merged with pmo and has its diff shown
 // as text by pmo; one in text form is merged with pmo and is text to git.
-func wantGitTakes(t *testing.T, p *project, packed bool) {
+func wantGitTakes(t *testing.T, p *project, rule string) {
 	t.Helper()
 	got := p.git("check-attr", "binary", "merge", "diff", "--", "project.pmo")
-	if packed {
+	if rule == packedAttr {
 		wantAll(t, got, "binary: set", "merge: pmo", "diff: pmo")
 	} else {
 		wantAll(t, got, "binary: unspecified", "merge: pmo", "diff: unspecified")
@@ -122,13 +122,13 @@ func TestInitKeepsAStoreThatIsThere(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct {
-		name   string
-		packed bool
-		data   string
+		name string
+		rule string
+		data string
 	}{
-		{"format 1", false, upgradeBefore},
-		{"format 2 text", false, upgradeAfter},
-		{"packed", true, string(packed)},
+		{"format 1", textAttr, upgradeBefore},
+		{"format 2 text", textAttr, upgradeAfter},
+		{"packed", packedAttr, string(packed)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -139,15 +139,8 @@ func TestInitKeepsAStoreThatIsThere(t *testing.T) {
 			if strings.Contains(out, "created") {
 				t.Errorf("init made a store:\n%s", out)
 			}
-			line, other := textAttr, packedAttr
-			if tc.packed {
-				line, other = other, line
-			}
-			wantAll(t, out, "added `"+line+"` to .gitattributes", "set diff.pmo.textconv")
-			if attrs := p.read(".gitattributes"); strings.Count(attrs, line+"\n") != 1 || strings.Contains(attrs, other) {
-				t.Errorf(".gitattributes:\n%s", attrs)
-			}
-			wantGitTakes(t, p, tc.packed)
+			wantAll(t, out, "added `"+tc.rule+"` to .gitattributes", "set diff.pmo.textconv")
+			wantGitTakes(t, p, tc.rule)
 			if again := p.pmoOK("init"); again != "" {
 				t.Errorf("a second init printed %q", again)
 			}

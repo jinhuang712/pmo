@@ -87,7 +87,7 @@ func TestAFailureIsOneLineOfJSONWithTheFlag(t *testing.T) {
 
 func TestEveryUsageErrorIsSaidAsJSON(t *testing.T) {
 	t.Parallel()
-	p := jsonProject(t)
+	p := jsonProject(t).inProcess()
 	for _, args := range [][]string{
 		{"nosuchcommand", "--json"},
 		{"--json", "nosuchcommand"},
@@ -213,7 +213,7 @@ func TestAFailureSaysWhyOnStdout(t *testing.T) {
 // that say it in their own words.
 func TestNotFoundSurvivesEveryCommandThatLooksUpAnID(t *testing.T) {
 	t.Parallel()
-	p := jsonProject(t)
+	p := jsonProject(t).inProcess()
 	for _, args := range [][]string{
 		{"show", "nope"},
 		{"set", "nope", "title=X"},

@@ -33,7 +33,7 @@ func TestACommandSaysWhichFlagsItTakes(t *testing.T) {
 func TestEveryCommandCanBeAsked(t *testing.T) {
 	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	for line := range strings.SplitSeq(p.pmoOK("help"), "\n") {
 		name, ok := strings.CutPrefix(line, "  ")
 		if !ok {

@@ -7,7 +7,7 @@ import (
 
 func TestSelfLinksAreRefusedAndOldOnesCanBeRemoved(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK("add checkpoint First\nadd checkpoint Second\nlink first relates second\n", "batch")
 	before := p.disk()
 	for _, rel := range []string{"blocks", "blocked-by", "waits-for", "awaited-by", "relates"} {

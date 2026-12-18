@@ -48,7 +48,7 @@ func TestATitleReadsInTheDocsAsItWasTyped(t *testing.T) {
 // A word of the form field=value after the title of add sets the field, as set does, and never joins the title.
 func TestAddTakesFieldWordsAfterTheTitle(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoOK("add", "issue", "Two", "word title", "summary=Why it matters", "priority=P2", "a=b")
 	got := p.pmoOK("--quiet", "show", "two-word-title-a-b")
 	wantLines(t, got, "title:    Two word title a=b", "summary:  Why it matters", "priority: P2")

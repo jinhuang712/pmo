@@ -8,7 +8,7 @@ import (
 
 func TestIDsAreMadeFromTitles(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	cases := []struct{ title, id string }{
 		{"Push back", "push-back"},
 		{"  Writing the docs, with you!  ", "writing-the-docs-with-you"},
@@ -29,7 +29,7 @@ func TestIDsAreMadeFromTitles(t *testing.T) {
 
 func TestIDThatCannotBeMadeOrIsTakenFailsAndNamesTheHolder(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.add("task", "Push back")
 	count := func() int { return strings.Count(p.pmoOK("list"), "\n") }
 	for _, title := range []string{"文", "2nd pass", "A", "!!!"} {

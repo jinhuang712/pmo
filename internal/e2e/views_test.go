@@ -169,7 +169,7 @@ func wantMissingCountsAreTheRowsOfTheirLists(t *testing.T, p *project, summary s
 // one scope counts only itself, as its text says no "in the whole project".
 func TestAProjectWithoutModulesMarksNoCountAsWhole(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.add("feature", "Loose", "--status", "building")
 	if got := p.pmoOK("summary", "--json"); strings.Contains(got, "whole_project") || !strings.Contains(got, `"attention":{"building":1}`) {
 		t.Errorf("summary --json:\n%s", got)
@@ -208,7 +208,7 @@ func TestTheGridOfOpenFeaturesByClassAndEffort(t *testing.T) {
 
 func TestTheGridAndSummaryExcludeParentFeatureGroups(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add module "App" --id app --path docs/app
 add feature "Elements" --id elements --in app
@@ -240,7 +240,7 @@ add feature "Done group" --id done-feat --in app --status verified --proof TestD
 
 func TestTheGridWrapsAWideCellAndLinesUp(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	for i := 1; i <= 5; i++ {
 		p.add("feature", "Feature "+string(rune('0'+i)), "--id", "aaaaaaaaaaaa-"+string(rune('0'+i)), "--class", "magical", "--effort", "M")
 	}

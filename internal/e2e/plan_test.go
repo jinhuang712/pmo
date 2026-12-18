@@ -266,7 +266,7 @@ func TestShowPrintsTheStepThatALinkHolds(t *testing.T) {
 // the run prints, and the output without the flag is what it was.
 func TestPlanSaysWhereEachItemWasAndWhetherItMoved(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add checkpoint C1 --id c1
 add checkpoint C2 --id c2
@@ -291,7 +291,7 @@ plan ff --in c1
 // the place, so the store is as it was and --changes says unchanged.
 func TestAPlanToWhereItemsStandChangesNothing(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add checkpoint C1 --id c1
 add feature Aa --id aa

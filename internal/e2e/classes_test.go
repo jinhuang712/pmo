@@ -17,7 +17,7 @@ add issue "Old talk" --class discussion --status verified --proof "the owner"
 
 func TestAnIssueHasAClass(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(classesSetup, "batch")
 	wantLines(t, p.pmoOK("list", "--class", "discussion"), "which-way-to-go  1  idea  P2  issue  Which way to go")
 	if r := p.pmo("set", "no-hurry", "class=magical"); r.code == 0 || !strings.Contains(r.err, "is not one of: discussion, todo") {
@@ -153,7 +153,7 @@ func TestDashboardShowsATypeItDoesNotKnow(t *testing.T) {
 // counts as, normal for a feature and todo for an issue, while the stored field stays empty where a read prints it.
 func TestAnItemWithNoClassCountsAsTheDefaultOfItsKind(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add feature "Loved" --id loved --class magical --effort S
 add feature "Plain" --id plain --effort S

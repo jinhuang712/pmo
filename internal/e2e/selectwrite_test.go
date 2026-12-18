@@ -43,7 +43,7 @@ func TestAMisspeltSelectOfAWriteLeavesEverythingAsItWas(t *testing.T) {
 // The links in bodies that a write keeps and breaks are keys of its result, even when this write kept and broke none.
 func TestASelectOfAWriteMayNameTheLinkKeys(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	if got := p.pmoOK("add", "feature", "Plain", "--json", "--select", "id,kept_links,broken_links"); got != `{"id":"plain"}`+"\n" {
 		t.Fatalf("got %q", got)
 	}

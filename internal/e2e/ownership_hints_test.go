@@ -74,7 +74,7 @@ func checkAwayAssignments(t *testing.T, p *project) {
 
 func TestOnlyAwayOwnersWarnOnTheFinalPlacement(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add checkpoint Draft --id draft
 add feature Export --id export
@@ -107,7 +107,7 @@ plan export --in draft
 
 func TestRemovingCheckpointWarnsAboutNewlyUnplannedWork(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add checkpoint Draft
 add checkpoint Later
@@ -123,7 +123,7 @@ link later delivers kept
 
 func TestAwayOwnerReminderTracksReopeningAndTheLastLiveLink(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add checkpoint Old --status archived
 add checkpoint New
@@ -147,7 +147,7 @@ plan hidden --in old
 
 func TestOwnershipHintOnLostCoverage(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add checkpoint "Ship parent" --id ship-parent
 add checkpoint "Ship detail" --id ship-detail
@@ -199,7 +199,7 @@ plan scheduled-feature --in ship-work
 
 func TestOwnershipHintOnSecondDirectAssignment(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add checkpoint "Ship feature" --id ship-feature
 add checkpoint "Ship detail" --id ship-detail
@@ -229,7 +229,7 @@ plan detail-task --in ship-detail
 
 func TestOwnershipHintUsesFinalNamesAndOnlyNewConflicts(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add checkpoint First
 add checkpoint Later

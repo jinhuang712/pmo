@@ -17,8 +17,8 @@ type keyCase struct {
 	prep  [][]string
 	// fresh runs the command in an empty git repository, where no store is yet.
 	fresh bool
-	// inProc runs a read of the shared project through runCLI, with no process. Only a read of the store that needs
-	// no HOME, git history, stdin or environment of its own takes it; every other case keeps the real binary.
+	// inProc runs an isolated CLI contract. Reads can share the fixture. Writes still get a private copy.
+	// Cases involving paths, stdin, executable identity, Git or HOME use the real binary.
 	inProc bool
 }
 
@@ -27,34 +27,34 @@ type keyCase struct {
 // those of the design need.
 var keyCases = map[string][]keyCase{
 	"init":   {{args: []string{"init"}, fresh: true}},
-	"add":    {{args: []string{"add", "task", "Another", "--id", "another", "--in", "ff"}}},
-	"set":    {{args: []string{"set", "tt", "summary=hi"}}},
-	"edit":   {{args: []string{"edit", "tt", "--old", "hello", "--new", "bye"}}},
+	"add":    {{args: []string{"add", "task", "Another", "--id", "another", "--in", "ff"}, inProc: true}},
+	"set":    {{args: []string{"set", "tt", "summary=hi"}, inProc: true}},
+	"edit":   {{args: []string{"edit", "tt", "--old", "hello", "--new", "bye"}, inProc: true}},
 	"import": {{args: []string{"import", "why.md"}}},
-	"rename": {{args: []string{"rename", "tt", "tt-new"}}},
-	"move":   {{args: []string{"move", "t2", "--before", "tt"}}},
-	"order":  {{args: []string{"order", "tt", "t2"}}},
-	"plan":   {{args: []string{"plan", "tt", "--in", "cc"}}, {args: []string{"plan", "tt", "--in", "cc", "--changes"}}},
+	"rename": {{args: []string{"rename", "tt", "tt-new"}, inProc: true}},
+	"move":   {{args: []string{"move", "t2", "--before", "tt"}, inProc: true}},
+	"order":  {{args: []string{"order", "tt", "t2"}, inProc: true}},
+	"plan":   {{args: []string{"plan", "tt", "--in", "cc"}, inProc: true}, {args: []string{"plan", "tt", "--in", "cc", "--changes"}, inProc: true}},
 	"link": {
-		{args: []string{"link", "dec", "shapes", "des"}},
-		{args: []string{"link", "cc", "must-pass", "ee", "result=met"}, prep: [][]string{{"upgrade"}}},
+		{args: []string{"link", "dec", "shapes", "des"}, inProc: true},
+		{args: []string{"link", "cc", "must-pass", "ee", "result=met"}, inProc: true, prep: [][]string{{"upgrade"}}},
 	},
-	"unlink": {{args: []string{"unlink", "cc", "must-pass", "ts"}}},
-	"merge":  {{args: []string{"merge", "t2", "--into", "tt"}}},
+	"unlink": {{args: []string{"unlink", "cc", "must-pass", "ts"}, inProc: true}},
+	"merge":  {{args: []string{"merge", "t2", "--into", "tt"}, inProc: true}},
 	"tag": {
-		{args: []string{"tag", "tt", "newtag"}},
-		{args: []string{"tag", "--rename", "tagged", "renamed"}},
+		{args: []string{"tag", "tt", "newtag"}, inProc: true},
+		{args: []string{"tag", "--rename", "tagged", "renamed"}, inProc: true},
 	},
 	"untag": {
-		{args: []string{"untag", "tt", "tagged"}},
-		{args: []string{"untag", "--everywhere", "tagged"}},
+		{args: []string{"untag", "tt", "tagged"}, inProc: true},
+		{args: []string{"untag", "--everywhere", "tagged"}, inProc: true},
 	},
 	"attach": {
 		{args: []string{"attach", "tt", "why.md"}},
 		{args: []string{"attach", "tt", "why.md", "--role", "prototype"}, prep: [][]string{{"upgrade"}}},
 	},
 	"detach": {{args: []string{"detach", "tt", "notes.md"}}},
-	"rm":     {{args: []string{"rm", "bb"}}},
+	"rm":     {{args: []string{"rm", "bb"}, inProc: true}},
 	"batch":  {{args: []string{"batch"}, stdin: "add task Batched --id batched\n"}},
 	"show": {
 		{args: []string{"show", "tt"}, inProc: true},
@@ -114,7 +114,6 @@ var keySkipped = map[string]string{
 // helpedCommand is what `pmo help --json` says of a command that a test needs.
 type helpedCommand struct {
 	Name string
-	Risk string
 	Keys []string
 }
 
@@ -168,13 +167,13 @@ func pmoAt(dir, stdin, home string, args ...string) result {
 }
 
 // ready gives the folder where a case runs, made ready: the project itself for a read, which changes nothing, and a
-// copy of it for the rest.
-func (f *keyFixture) ready(t *testing.T, c keyCase, risk string) string {
+// copy of it for the rest. Use the expected risk: an error in help must not let a write change the shared project.
+func (f *keyFixture) ready(t *testing.T, c keyCase) string {
 	t.Helper()
 	switch {
 	case c.fresh:
 		return emptyRepo(t)
-	case risk == "read" && len(c.prep) == 0:
+	case wantRisk[c.args[0]] == "read" && len(c.prep) == 0:
 		return f.p.dir
 	}
 	dir := f.copyOf(t)
@@ -187,14 +186,11 @@ func (f *keyFixture) ready(t *testing.T, c keyCase, risk string) string {
 }
 
 // runCase runs a case with --json and the extra arguments, in a folder that ready made.
-func (f *keyFixture) runCase(t *testing.T, c keyCase, risk string, extra ...string) result {
+func (f *keyFixture) runCase(t *testing.T, c keyCase, extra ...string) result {
 	t.Helper()
-	dir := f.ready(t, c, risk)
+	dir := f.ready(t, c)
 	args := append(append(slices.Clone(c.args), "--json"), extra...)
-	if c.inProc {
-		if dir != f.p.dir || c.stdin != "" {
-			t.Fatalf("pmo %v: inProc is only for a read of the shared project with no stdin", c.args)
-		}
+	if c.inProc && c.stdin == "" && explicitTestBinary() == "" {
 		return runCLI(dir, "", args...)
 	}
 	return pmoAt(dir, c.stdin, t.TempDir(), args...)
@@ -246,7 +242,7 @@ func TestEveryKeyOfAJSONResultIsDeclaredInHelp(t *testing.T) {
 	f := newKeyFixture(t)
 	f.eachCommand(t, func(t *testing.T, cmd helpedCommand, cases []keyCase) {
 		for _, c := range cases {
-			r := f.runCase(t, c, cmd.Risk)
+			r := f.runCase(t, c)
 			if r.code != 0 && r.code != 4 {
 				t.Errorf("pmo %v --json: exit %d: %s%s", c.args, r.code, r.out, r.err)
 				continue
@@ -262,12 +258,12 @@ func TestEveryKeyOfAJSONResultIsDeclaredInHelp(t *testing.T) {
 
 // Try the declared keys together. On a shape mismatch use the keys in
 // the diagnostic to group the retry, then verify that selection for real.
-func (f *keyFixture) refused(t *testing.T, c keyCase, risk string, keys []string) []string {
+func (f *keyFixture) refused(t *testing.T, c keyCase, keys []string) []string {
 	t.Helper()
 	if len(keys) == 0 {
 		return nil
 	}
-	r := f.runCase(t, c, risk, "--select", strings.Join(keys, ","))
+	r := f.runCase(t, c, "--select", strings.Join(keys, ","))
 	if r.code == 0 || r.code == 4 {
 		return nil
 	}
@@ -288,7 +284,7 @@ func (f *keyFixture) refused(t *testing.T, c keyCase, risk string, keys []string
 		t.Errorf("%v rejected its listed keys %v: %s%s", c.args, keys, r.out, r.err)
 		return keys
 	}
-	return append(left, f.refused(t, c, risk, retry)...)
+	return append(left, f.refused(t, c, retry)...)
 }
 
 // Every key that help declares for a command is a key that --select takes on some shape of its result.
@@ -298,7 +294,7 @@ func TestSelectTakesEveryKeyThatHelpDeclares(t *testing.T) {
 	f.eachCommand(t, func(t *testing.T, cmd helpedCommand, cases []keyCase) {
 		left := slices.Clone(cmd.Keys)
 		for _, c := range cases {
-			left = f.refused(t, c, cmd.Risk, left)
+			left = f.refused(t, c, left)
 		}
 		if len(left) > 0 {
 			t.Errorf("--select takes no shape of %s with the keys %v, which help declares", cmd.Name, left)
@@ -319,7 +315,7 @@ func TestHelpDeclaresEveryKeyThatSelectTakes(t *testing.T) {
 			return
 		}
 		for _, c := range cases {
-			r := f.runCase(t, c, cmd.Risk, "--select", "no_such_key")
+			r := f.runCase(t, c, "--select", "no_such_key")
 			m := selectKeysRe.FindStringSubmatch(r.out + r.err)
 			if m == nil {
 				continue // a shape that is no object, or a run that failed before it read --select

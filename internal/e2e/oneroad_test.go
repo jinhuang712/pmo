@@ -33,7 +33,7 @@ link c1-twin waits-for c1
 // of the project draws its By sequence view. The summary says how many are building at once, and names the list.
 func TestTheCheckpointsOfAllModulesReadAsOneRoad(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(oneRoadPlan, "batch")
 	// in the order of their waits, by road depth: a cycle of waits has no depth, and the done are their own question
 	want := "road_depth: 1 (4)\n" +
@@ -90,7 +90,7 @@ func pageSequence(t *testing.T, p *project, want string) string {
 // 1, and the show of the checkpoint points at that list.
 func TestTheWorkOfACheckpointNamesTheModuleOfAnItemFromAnother(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(crossDeliveryPlan, "batch")
 	want := "cache  runtime 1  idea  -  feature  The cache\nnotices  1  idea  -  feature  Notices\n"
 	if got := p.pmoOK("list", "--from", "events", "--follow", "delivers", "--depth", "1"); got != want {
@@ -143,7 +143,7 @@ func TestTheRoadOfAModuleShowsTheWorkThatOthersDeliver(t *testing.T) {
 // check reminds of an open checkpoint whose text names an item it delivers, and of no other.
 func TestCheckRemindsOfACheckpointsTextThatRestatesItsWork(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(crossDeliveryPlan, "batch")
 	const reminder = "pmo: reminder: an open checkpoint's text names items it delivers, which its delivers links already hold (1): events\n"
 	if r := p.pmo("check"); strings.Contains(r.err, "names items it delivers") {

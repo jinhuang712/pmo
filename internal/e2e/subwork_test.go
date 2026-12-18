@@ -39,7 +39,7 @@ func subworkProject(t *testing.T) *project {
 // the unplanned leave it out, so each open item is in one answer once. An empty answer says why it is empty.
 func TestTheSubworkOfACheckpointIsListedOnceWithWhereItComesFrom(t *testing.T) {
 	t.Parallel()
-	p := subworkProject(t)
+	p := subworkProject(t).inProcess()
 	wantLines(t, p.pmoOK(workOf("prepare")...), "export  1  idea  -  feature  Export")
 	wantLines(t, p.pmoOK(ownedBy("prepare")...), subworkDirect, subworkChild)
 	wantLines(t, p.pmoOK(workOf("prepare", "--count")...), "1")
@@ -64,7 +64,7 @@ func TestTheSubworkOfACheckpointIsListedOnceWithWhereItComesFrom(t *testing.T) {
 // subwork of an item that is verified, or of one in another module, is still found.
 func TestTheSubworkOfACheckpointFollowsWhereEachItemIsPlaced(t *testing.T) {
 	t.Parallel()
-	p := subworkProject(t)
+	p := subworkProject(t).inProcess()
 
 	// Moving the child alone, twice, makes it work of Review itself; taking the place away gives it back to Prepare.
 	p.pmoOK("plan", "quote-titles", "--in", "review", "--dry-run")
@@ -104,7 +104,7 @@ func TestTheSubworkOfACheckpointFollowsWhereEachItemIsPlaced(t *testing.T) {
 // items that are not schedulable and have no owner, which the filters narrow as they narrow any list.
 func TestNoWorkOfItsOwnIsListedWithTheFacts(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add module Alpha --id ma --path alpha
 add module Beta --id mb --path beta

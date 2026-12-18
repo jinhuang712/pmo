@@ -84,7 +84,7 @@ func TestWalkRefusals(t *testing.T) {
 // it only ships gives what can start for it through ships and waits-for together.
 func TestWaitsAcrossModules(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add module Sync --id sync --path sync
 add module Editor --id editor --path editor

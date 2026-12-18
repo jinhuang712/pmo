@@ -74,7 +74,7 @@ func checkPendingStops(t *testing.T, text string) {
 
 func TestDeliveredStopDoesNotActivateItsCheckpoint(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add checkpoint "First" --id first --status agreed
 add checkpoint "Later" --id later --status agreed

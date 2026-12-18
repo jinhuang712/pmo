@@ -14,19 +14,20 @@ func TestHelpOffersNoIDsExactlyWhereARunTakesIt(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
 	p.add("feature", "One")
+	helpCLI := p.inProcess()
 	var help struct {
 		Commands []struct {
 			Name  string     `json:"name"`
 			Flags []helpFlag `json:"flags"`
 		} `json:"commands"`
 	}
-	if err := json.Unmarshal([]byte(p.pmoOK("help", "--json")), &help); err != nil {
+	if err := json.Unmarshal([]byte(helpCLI.pmoOK("help", "--json")), &help); err != nil {
 		t.Fatal(err)
 	}
 	offered := 0
 	for _, c := range help.Commands {
 		inJSON := slices.ContainsFunc(c.Flags, func(f helpFlag) bool { return f.Name == "--no-ids" })
-		inText := strings.Contains(p.pmoOK("help", c.Name), "--no-ids")
+		inText := strings.Contains(helpCLI.pmoOK("help", c.Name), "--no-ids")
 		r := p.pmo(c.Name, "--no-ids")
 		refused := strings.Contains(r.err, "does not take --no-ids")
 		if inJSON != inText || inJSON == refused {
@@ -45,7 +46,7 @@ func TestHelpOffersNoIDsExactlyWhereARunTakesIt(t *testing.T) {
 // truth; a key that a row can have prints [] on an empty list.
 func TestASelectOfAnEmptyListIsCheckedLikeAFullOne(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.add("feature", "One")
 	p.add("checkpoint", "Empty")
 	for _, args := range [][]string{{"list"}, {"list", "--from", "empty", "--follow", "delivers", "--depth", "1"}} {

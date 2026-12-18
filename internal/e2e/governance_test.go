@@ -8,7 +8,7 @@ import (
 
 func TestMultiCheckpointDeliveryReminder(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add module "App" --id app --path docs/app
 add module "Web" --id web --path docs/web

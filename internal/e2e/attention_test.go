@@ -171,7 +171,7 @@ func TestTheSummaryScopesItsCommandsToTheModule(t *testing.T) {
 // checkpoint and a halted screen need a person, so the list of stops holds them.
 func TestTheBuildingListLeavesOutGroupsAndTheStopsKeepEveryKind(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add checkpoint "Alpha" --id alpha
 add eval "Fast builds" --id fast-eval --target "< 60s" --value "42s" --result met --proof TestFast
@@ -208,7 +208,7 @@ add screen "Login" --id login --status halted
 // that prints it all; --whole holds every item.
 func TestSummaryShowsAFewOfEachGroup(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	var batch strings.Builder
 	batch.WriteString("add module \"Core\" --id core --path core\n")
 	for i := range 12 {

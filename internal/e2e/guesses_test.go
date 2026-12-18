@@ -75,7 +75,7 @@ var takenGuesses = []struct {
 // refused with the form that pmo takes when it has more.
 func TestGuessedCommandShapes(t *testing.T) {
 	t.Parallel()
-	p := guessProject(t)
+	p := guessProject(t).inProcess()
 	for i, tc := range takenGuesses {
 		r := p.pmo(tc.args...)
 		if r.code != 0 || !strings.Contains(r.out, tc.want) {
@@ -112,7 +112,7 @@ func TestGuessedCommandShapes(t *testing.T) {
 // A guess with no meaning in pmo still fails, and says what pmo takes.
 func TestGuessesWithNoMeaningFailAndNameTheForm(t *testing.T) {
 	t.Parallel()
-	p := guessProject(t)
+	p := guessProject(t).inProcess()
 	for _, tc := range []struct {
 		args []string
 		code int

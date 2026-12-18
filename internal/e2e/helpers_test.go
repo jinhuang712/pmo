@@ -25,6 +25,11 @@ func TestMain(m *testing.M) {
 	os.Exit(buildAndRun(m))
 }
 
+// An explicit test binary takes precedence over both CLI calls and a build supplied by the check script.
+func explicitTestBinary() string {
+	return strings.TrimSpace(os.Getenv("PMO_TEST_BIN"))
+}
+
 func buildAndRun(m *testing.M) int {
 	defer endBrowsers()
 	defer func() {
@@ -32,7 +37,7 @@ func buildAndRun(m *testing.M) int {
 			_ = os.RemoveAll(releaseCacheDir)
 		}
 	}()
-	bin := strings.TrimSpace(os.Getenv("PMO_TEST_BIN"))
+	bin := explicitTestBinary()
 	if bin == "" {
 		bin = os.Getenv("PMO_E2E_BUILD")
 	}
@@ -213,7 +218,7 @@ func (p *project) inProcess() *project {
 }
 
 func runCLI(dir, stdin string, args ...string) result {
-	if strings.TrimSpace(os.Getenv("PMO_TEST_BIN")) != "" {
+	if explicitTestBinary() != "" {
 		return run(dir, stdin, pmoBin, args...)
 	}
 	var out, errb bytes.Buffer

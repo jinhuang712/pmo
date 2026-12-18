@@ -84,7 +84,7 @@ add task "Bare" --id bare --in parent
 // at every depth and on the items of groups. A count, and show, keep only what is named.
 func TestARowInJSONKeepsItsIDBesideTheSelectedKeys(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add feature "Parent" --id parent
 add task "Child" --id child --in parent

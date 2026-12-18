@@ -25,7 +25,7 @@ type helpWithTerms struct {
 func TestTheCommandsOfTheTermsExist(t *testing.T) {
 	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	var help helpWithTerms
 	if err := json.Unmarshal([]byte(p.pmoOK("help", "--json")), &help); err != nil {
 		t.Fatal(err)
@@ -61,7 +61,7 @@ func TestTheCommandsOfTheTermsExist(t *testing.T) {
 func TestHelpTermsReadsFromTheProjectDown(t *testing.T) {
 	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	list := p.pmoOK("help", "terms")
 	if !strings.HasPrefix(list, "project:\n  project ") || strings.Index(list, "module ") > strings.Index(list, "note ") {
 		t.Errorf("list:\n%s", list)
@@ -87,7 +87,7 @@ func TestHelpTermsReadsFromTheProjectDown(t *testing.T) {
 func TestHelpSaysTheExitCodes(t *testing.T) {
 	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	if over := p.pmoOK("help"); !strings.Contains(over, "exit codes: 0 done, 1 failed, 2 called wrongly, 4 a report found something") {
 		t.Errorf("overview:\n%s", over)
 	}
@@ -131,7 +131,7 @@ set export status=verified "proof=round-trip run"
 // say the words and the items they keep.
 func TestTheHelpOfTheQueriesSaysWhatTheyDo(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add checkpoint Ship --id ship
 add feature Group --id grp

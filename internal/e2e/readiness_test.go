@@ -170,7 +170,7 @@ func TestCheckWithIDsJSON(t *testing.T) {
 
 func TestReopenAsksForTheReason(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add feature "Was verified" --id was-verified --status verified --proof TestV
 add feature "Was claimed" --id was-claimed --status claimed
@@ -206,7 +206,7 @@ add feature "Claimed noted" --id claimed-noted --status claimed
 
 func TestVerifiedProofOnHoldAndAfterResuming(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	for _, tc := range []struct {
 		id, next, newProof, wantProof string
 		hold                          bool
@@ -247,7 +247,7 @@ func TestVerifiedProofOnHoldAndAfterResuming(t *testing.T) {
 
 func TestReopenNoteReachesTheListOfNotesAndShow(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add feature "Sent back" --id sent-back --status claimed
 `, "batch")

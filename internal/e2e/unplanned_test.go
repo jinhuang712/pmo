@@ -8,7 +8,7 @@ import (
 
 func TestTheUnplannedAreOpenWorkThatNoCheckpointOwns(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add module "Web" --path web --id web
 add checkpoint "Alpha" --id alpha --in web

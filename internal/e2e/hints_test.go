@@ -18,7 +18,7 @@ func TestContextualCLIHints(t *testing.T) {
 
 func checkReadHints(t *testing.T) {
 	t.Helper()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.add("checkpoint", "Ship 1", "--id", "ship-1")
 
 	sumClean := p.pmo("summary")
@@ -50,7 +50,7 @@ func checkReadHints(t *testing.T) {
 
 func checkTransitionAndBatchHints(t *testing.T) {
 	t.Helper()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.add("checkpoint", "Ship 1", "--id", "ship-1")
 
 	addR := p.pmo("add", "feature", "Alpha", "--id", "alpha")
@@ -100,7 +100,7 @@ func checkTransitionAndBatchHints(t *testing.T) {
 
 func checkRuleDocAndVerifiedAddHints(t *testing.T) {
 	t.Helper()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 
 	ruleR := p.pmo("add", "design", "No magic numbers", "--id", "no-magic")
 	if ruleR.code != 0 || !strings.Contains(ruleR.err, "pmo add decision") || !strings.Contains(ruleR.err, "shapes no-magic") {
@@ -119,7 +119,7 @@ func checkRuleDocAndVerifiedAddHints(t *testing.T) {
 
 func checkEvalGateHaltAndReopenHints(t *testing.T) {
 	t.Helper()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add checkpoint "Ship 1" --id ship-1
 add eval "Quality bar" --id qual-eval --target "all pass"
@@ -183,7 +183,7 @@ func checkQuietSuppression(t *testing.T) {
 
 func TestHelpAndSummaryCarryPlainLanguageGuidance(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	if got := p.pmoOK("help"); strings.Count(got, "for people: use plain language and titles only") != 1 || !strings.Contains(got, "use --no-ids when reading for a person") {
 		t.Errorf("global help lacks the full guidance: %s", got)
 	}
@@ -318,7 +318,7 @@ unlink publish-editor draws publish-a-draft
 // --no-ids says a link and a reference in a body by the title they lead to, and names no number.
 func TestNoIDsSaysItemsByTheirTitles(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.add("checkpoint", "Ship one", "--id", "ship-1")
 	p.add("feature", "Loose feature", "--id", "loose")
 	p.pmoOK("link", "ship-1", "delivers", "loose")
@@ -342,7 +342,7 @@ func TestNoIDsSaysItemsByTheirTitles(t *testing.T) {
 
 func TestFindHidesReferencesBeforeHighlightingAndClipping(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	long := strings.Repeat("private-", 4) + "needle"
 	p.add("feature", "Save changes", "--id", "keep-files")
 	p.add("feature", "Publish report", "--id", long)
@@ -397,7 +397,7 @@ func TestNoIDsIsRefusedWhereIDsCannotGo(t *testing.T) {
 // gets the hint.
 func TestAnAddedChildOfPlannedWorkIsNotCalledUnplanned(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoOK("add", "feature", "F", "--id", "ff")
 	p.pmoOK("add", "checkpoint", "C", "--id", "cc")
 	p.pmoOK("plan", "ff", "--in", "cc")
@@ -422,7 +422,7 @@ func TestAnAddedChildOfPlannedWorkIsNotCalledUnplanned(t *testing.T) {
 // that checkpoint to plan it in.
 func TestAnItemPutUnderACheckpointIsToldHowToScheduleIt(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoOK("add", "checkpoint", "C", "--id", "cc")
 	p.pmoOK("add", "milestone", "M", "--id", "mm")
 	tell := "a checkpoint delivers its work by a link, and an item under it is not its work, so put crash where it may sit and run pmo plan crash --in cc, or both in one pmo batch"

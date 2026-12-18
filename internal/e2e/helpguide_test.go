@@ -57,8 +57,8 @@ func (f exampleProject) runExample(t *testing.T, line, stdin string) (result, st
 	}
 	args := strings.Fields(filled)[1:]
 	dir := f.p.dir
-	if isPureHelpArgs(args) {
-		return runCLI(dir, stdin, args...), ""
+	if stdin == "" && isPureHelpArgs(args) {
+		return runCLI(dir, "", args...), ""
 	}
 	if len(args) == 0 || wantRisk[args[0]] != "read" {
 		dir = f.copyOf(t)
@@ -67,7 +67,25 @@ func (f exampleProject) runExample(t *testing.T, line, stdin string) (result, st
 }
 
 func isPureHelpArgs(args []string) bool {
+	if end := slices.Index(args, "--"); end >= 0 {
+		args = args[:end]
+	}
 	return len(args) > 0 && (args[0] == "help" || slices.Contains(args, "--help") || slices.Contains(args, "-h"))
+}
+
+func TestExampleWithALiteralHelpFlagUsesItsOwnProject(t *testing.T) {
+	skipIfPacked(t, "the option separator is independent of the store format")
+	t.Parallel()
+	p := newProject(t)
+	f := examplesFrom(t, p)
+	before := p.read("project.pmo")
+	r, left := f.runExample(t, "pmo add task -- --help", "")
+	if left != "" || r.code != 0 || !strings.Contains(r.out, "--help") {
+		t.Fatalf("literal title: leftover %q, result %+v", left, r)
+	}
+	if p.read("project.pmo") != before {
+		t.Fatal("the example wrote to the shared project")
+	}
 }
 
 // The help of every command but the git merge drivers says what its arguments are, what it prints, how it is used

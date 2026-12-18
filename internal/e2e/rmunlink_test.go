@@ -7,7 +7,7 @@ import (
 
 func TestRemoveWithUnlink(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoOK("add", "checkpoint", "CP", "--id", "cp")
 	p.pmoOK("add", "feature", "Keep", "--id", "keep")
 	p.pmoOK("add", "issue", "Gone", "--id", "gone")

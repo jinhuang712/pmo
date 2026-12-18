@@ -7,7 +7,7 @@ import (
 
 func TestHiddenTaskContext(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add feature "Send tickets" --id job-ticket
 add task "Check entrance" --id review-foot --in job-ticket
@@ -52,7 +52,7 @@ add task "Confirm date" --id date-check
 
 func TestHiddenSingleTitle(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoOK("add", "task", "Confirm date", "--id", "date-check")
 	if got := p.pmoOK("--no-ids", "list", "task", "--titles"); got != "Confirm date\n" {
 		t.Fatal(got)
@@ -61,7 +61,7 @@ func TestHiddenSingleTitle(t *testing.T) {
 
 func TestHiddenTaskContextAmbiguous(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoOK("add", "task", "Confirm date", "--id", "date-first")
 	p.pmoOK("add", "task", "Confirm date", "--id", "date-second")
 	want := "Confirm date (ambiguous)\nConfirm date (ambiguous)\n"
@@ -75,7 +75,7 @@ func TestHiddenTaskContextAmbiguous(t *testing.T) {
 
 func TestHiddenTaskContextBeyondParent(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`add module "Main Hall" --id main --path main
 add module "Back Hall" --id back --path back
 add feature "Entrance" --id main-door --in main
@@ -94,7 +94,7 @@ add task "Check entrance" --id staff-entrance --in back-door --summary "Staff ac
 
 func TestHiddenNumberGroups(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add feature "Tickets" --id ticket-job
 add task "Check" --in ticket-job --id ticket-gate

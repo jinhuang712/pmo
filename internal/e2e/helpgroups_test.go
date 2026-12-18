@@ -97,7 +97,7 @@ func helpJSON(t *testing.T, p *project, args ...string) helpAll {
 func TestHelpListsCommandsInGroups(t *testing.T) {
 	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	out := p.pmoOK("help")
 	headings, names := listed(t, out)
 	var wantHeadings []string
@@ -157,7 +157,7 @@ func TestHelpSaysTheRiskOfACommand(t *testing.T) {
 func TestEveryCommandHasAGroupAndARisk(t *testing.T) {
 	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	all := helpJSON(t, p, "help", "--json")
 	group := map[string]string{}
 	for _, g := range wantGroups {
@@ -252,7 +252,7 @@ func checkFlags(t *testing.T, c helpCommand, text string) {
 func TestHelpJSONHoldsThePreset(t *testing.T) {
 	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	all := helpJSON(t, p, "help", "--json")
 	// add names the kinds that it accepts when it refuses another.
 	r := p.pmo("add", "nosuchkind", "Title")

@@ -8,7 +8,7 @@ import (
 
 func TestBulkUntag(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoOK("add", "feature", "One", "--id", "one", "--tag", "cp1,keep,old")
 	p.pmoOK("add", "feature", "Two", "--id", "two", "--tag", "cp1,cp2,stay")
 	p.pmoOK("add", "feature", "Three", "--id", "three", "--tag", "stay")
@@ -53,7 +53,7 @@ func TestBulkUntag(t *testing.T) {
 
 func TestBulkTagJSONUsesLowercaseItemKeys(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK("add feature One --id one --tag old,keep\nadd feature Two --id two --tag old\n", "batch")
 	// JSON decoding into a Go struct would also accept the old uppercase names.
 	const want = `{"items":[{"id":"one","tags":["keep"]},{"id":"two","tags":[]}]}` + "\n"

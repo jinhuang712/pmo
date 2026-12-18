@@ -9,15 +9,17 @@ import (
 func shapingProject(t *testing.T) *project {
 	t.Helper()
 	p := newProject(t)
-	p.add("feature", "Alpha thing", "--summary", "first")
-	p.add("feature", "Beta thing", "--summary", "second", "--status", "agreed")
-	p.add("feature", "Gamma thing", "--summary", "third")
+	// Only setup runs in process. A caller may need the real working directory for file arguments.
+	setup := p.inProcess()
+	setup.add("feature", "Alpha thing", "--summary", "first")
+	setup.add("feature", "Beta thing", "--summary", "second", "--status", "agreed")
+	setup.add("feature", "Gamma thing", "--summary", "third")
 	return p
 }
 
 func TestShowSeveral(t *testing.T) {
 	t.Parallel()
-	p := shapingProject(t)
+	p := shapingProject(t).inProcess()
 	one := func(id string) string { return p.pmoOK("--quiet", "show", id) }
 	if got, want := p.pmoOK("--quiet", "show", "alpha-thing", "gamma-thing"), one("alpha-thing")+"\n"+one("gamma-thing"); got != want {
 		t.Errorf("two items in text:\n%s\nwant:\n%s", got, want)
@@ -126,7 +128,7 @@ func TestFindLimit(t *testing.T) {
 
 func TestSelect(t *testing.T) {
 	t.Parallel()
-	p := shapingProject(t)
+	p := shapingProject(t).inProcess()
 	// an object, in the order selected
 	if got := p.pmoOK("--quiet", "show", "alpha-thing", "--json", "--select", "status,id"); got != `{"status":"idea","id":"alpha-thing"}`+"\n" {
 		t.Errorf("object: %s", got)

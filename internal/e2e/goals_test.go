@@ -60,7 +60,7 @@ func TestANewValueDropsTheOldResult(t *testing.T) {
 
 func TestShowDisplaysARecordedMeasure(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.add("eval", "Fix rate", "--class", "measure")
 	wantAll(t, p.pmoOK("show", "fix-rate"), "result:   ⬜ not measured")
 	p.pmoOK("set", "fix-rate", "value=92%", "proof=run-123")

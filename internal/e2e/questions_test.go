@@ -7,7 +7,7 @@ import (
 
 func TestQuestionsFollowTheNearestPlacementBeforeFiltering(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add checkpoint First --status agreed
 add checkpoint Later
@@ -41,7 +41,7 @@ link check-checkpoint blocks later
 // What waits for the owner is a question that holds up work and that can be answered now.
 func TestSummaryNamesTheQuestionsThatHoldUpWork(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add feature "Fly" --id fly
 add feature "Swim" --id swim

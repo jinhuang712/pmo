@@ -35,7 +35,7 @@ func roadFacts(t *testing.T, p *project, fact string) string {
 // cycle has no depth.
 func TestDerivedFactsReadTheWaits(t *testing.T) {
 	t.Parallel()
-	p := waitsProject(t)
+	p := waitsProject(t).inProcess()
 	start := p.pmoOK("list", "--kind", "checkpoint", "--open", "--open-waits", "0", "--titles")
 	if start != "prepare  Prepare\nreview  Review\n" {
 		t.Errorf("the checkpoints with no open wait:\n%s", start)

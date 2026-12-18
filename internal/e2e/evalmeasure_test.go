@@ -7,7 +7,7 @@ import (
 
 func TestMeasureEvalSatisfiesMustPass(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoOK("add", "feature", "Work", "--id", "work", "--status", "verified", "--proof", "TestWork")
 	p.pmoOK("add", "checkpoint", "Ship", "--id", "ship")
 	p.pmoOK("link", "ship", "delivers", "work")

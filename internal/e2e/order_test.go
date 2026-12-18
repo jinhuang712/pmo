@@ -8,7 +8,7 @@ import (
 
 func TestOrderSiblings(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoOK("add", "module", "App", "--id", "app", "--path", "app")
 	p.pmoOK("add", "checkpoint", "First", "--id", "c1", "--in", "app")
 	p.pmoOK("add", "milestone", "M1", "--id", "m1", "--in", "app")

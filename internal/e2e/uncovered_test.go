@@ -175,7 +175,7 @@ func TestSummaryUncoveredLine(t *testing.T) {
 // not listed, not counted by the summary, and the summary has no number of rules in it.
 func TestADesignRuleIsNeverCountedAsLackingEvidence(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
+	p := newProject(t).inProcess()
 	p.pmoInOK(`
 add design "A rule nothing checks" --id bare-rule
 add design "Another rule" --id other-rule

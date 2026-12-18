@@ -160,6 +160,13 @@ func chrome(t *testing.T) string {
 
 var chromeSlots = make(chan struct{}, 4)
 
+// Skip a DOM-only test before setting up its project. Mixed tests can still
+// check the packed store before dumpDOMWhen skips the browser step.
+func skipPackedDOM(t *testing.T) {
+	t.Helper()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on the store format")
+}
+
 // dumpDOM runs the page in a headless browser, which shows no window, and returns the page as it stands once it has
 // drawn.
 func dumpDOM(t *testing.T, page, hash string) string {
@@ -171,7 +178,7 @@ func dumpDOM(t *testing.T, page, hash string) string {
 // the page is done, such as the result that a script injected into it writes.
 func dumpDOMWhen(t *testing.T, page, hash, ready string) string {
 	t.Helper()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	return renderPage(t, page, hash, "1440,900", ready)
 }
 
@@ -187,6 +194,7 @@ var ownLookFrame = regexp.MustCompile(`<iframe hidden="" src="file://[^"]*\?look
 
 func TestDashboardPageRunsInABrowserAndRunsNothingFromTheStore(t *testing.T) {
 	t.Parallel()
+	skipPackedDOM(t)
 	p := evilProject(t)
 	p.pmoOK("dashboard")
 	page := filepath.Join(p.dir, "pmo.html")
@@ -241,7 +249,7 @@ func TestDashboardPageRunsInABrowserAndRunsNothingFromTheStore(t *testing.T) {
 
 func TestDashboardShowsTheNewKindsWithTheirPicturesAndTimes(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	p := roadProject(t)
 	p.write("look.png", "\x89PNG\r\n\x1a\n")
 	p.pmoInOK(`
@@ -542,7 +550,7 @@ const wholeChecks = `<script>
 // A title is never cut, and a summary stands whole under its title, on a phone and on a wide screen.
 func TestDashboardKeepsEveryTitleAndSummaryWhole(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.pmoInOK(`
 add checkpoint "A checkpoint whose title runs well past the width of a phone screen" --id cp --priority P1 --summary "a summary that is long enough to be cut on one line beside its title, as it was before the owner chose to put it under the title"
@@ -591,7 +599,7 @@ setTimeout(() => {
 // under a milestone nor unfolds the milestones that wait for it.
 func TestDashboardOpensACheckpointAtItsPlaceOnTheRoad(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	p := newProject(t)
 	plan := "add checkpoint \"First step\" --id first\nadd milestone \"Soon\" --id soon\nlink soon waits-for first\nadd checkpoint \"Second step\" --id cp\n"
 	for i := range 40 {
@@ -610,7 +618,7 @@ func TestDashboardOpensACheckpointAtItsPlaceOnTheRoad(t *testing.T) {
 // wait names its module only where there are modules, and what a checkpoint lacks is no row of the release that ships it.
 func TestDashboardSaysWhatRepeatsOnce(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.pmoInOK(`
 add feature "Drawing" --id drawing --status verified --proof run
@@ -760,7 +768,7 @@ add section "Start" --id start --in guide
 // line, and nothing moves sideways when another panel is picked.
 func TestDashboardStandsOnOneGrid(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.pmoInOK(gridItems, "batch")
 	p.pmoOK("dashboard")
@@ -780,7 +788,7 @@ func TestDashboardStandsOnOneGrid(t *testing.T) {
 // On a phone the matrix scrolls by itself, and the page stays as wide as the screen.
 func TestDashboardMatrixScrollsByItself(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.pmoOK("add", "feature", "Weighed", "effort=M")
 	p.pmoOK("dashboard")
@@ -836,7 +844,7 @@ setTimeout(() => {
 // what is behind it after. Room parts the groups, and no line does.
 func TestDashboardOpensACheckpointWithWhatIsLeftFirst(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.pmoInOK(`
 add checkpoint "Before it" --id before-it --status verified --proof run

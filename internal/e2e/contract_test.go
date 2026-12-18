@@ -51,6 +51,7 @@ var headingCommand = regexp.MustCompile("`pmo ([a-z][a-z-]*)([^`]*)`")
 // cliCommandSections splits the part of CLI.md that holds the commands into one section for each `###` heading.
 func cliCommandSections(t *testing.T) (global string, sections []cliSection) {
 	t.Helper()
+	skipIfPacked(t, "compares CLI.md with command help, independent of the store format")
 	data, err := os.ReadFile(filepath.Join(moduleRootOrFail(t), "CLI.md"))
 	if err != nil {
 		t.Fatal(err)

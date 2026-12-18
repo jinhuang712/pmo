@@ -172,7 +172,7 @@ link cur-cp delivers feat-cli
 
 func TestDashboardRendersTasksetGatesAndStanding(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.pmoOK("upgrade")
 	p.pmoInOK(`

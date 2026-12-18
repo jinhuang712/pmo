@@ -1,4 +1,5 @@
-// Package e2e runs the real pmo binary against real git repositories.
+// Package e2e exercises pmo in real repositories. CLI contract tables can opt
+// into running in process. Tests of process behavior always run the binary.
 package e2e
 
 import (
@@ -140,9 +141,9 @@ func exitCode(err error) int {
 
 // project is a temp directory with a real git repository and one pmo store.
 type project struct {
-	t        *testing.T
-	dir      string
-	helpOnly bool
+	t      *testing.T
+	dir    string
+	inProc bool
 }
 
 // packedRun runs the command fixtures on new packed projects instead of legacy text stores.
@@ -190,15 +191,16 @@ func (p *project) withT(t *testing.T) *project {
 	return &q
 }
 
-// Exhaustive help tables need the CLI parser and formatter, without a
-// process per spelling. A selected test binary always runs as supplied.
-func newHelpProject(t *testing.T) *project {
-	p := newProject(t)
-	p.helpOnly = true
-	return p
+// inProcess runs CLI contracts against the same store, with no process per case.
+// Keep process state (working directory, HOME, hooks, signals) and stdin
+// fixtures on the real binary. An explicitly selected binary always wins.
+func (p *project) inProcess() *project {
+	q := *p
+	q.inProc = true
+	return &q
 }
 
-func runHelp(dir, stdin string, args ...string) result {
+func runCLI(dir, stdin string, args ...string) result {
 	if strings.TrimSpace(os.Getenv("PMO_TEST_BIN")) != "" {
 		return run(dir, stdin, pmoBin, args...)
 	}
@@ -208,8 +210,8 @@ func runHelp(dir, stdin string, args ...string) result {
 }
 
 func (p *project) pmo(args ...string) result {
-	if p.helpOnly {
-		return runHelp(p.dir, "", args...)
+	if p.inProc {
+		return runCLI(p.dir, "", args...)
 	}
 	return run(p.dir, "", pmoBin, args...)
 }

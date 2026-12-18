@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -99,16 +100,32 @@ func someItemAndWord(t *testing.T, p *project) (string, string) {
 	if err := json.Unmarshal([]byte(p.pmoOK("list", "--json")), &rows); err != nil {
 		t.Fatal(err)
 	}
+	if len(rows) == 0 {
+		t.Fatal("the benchmark project has no items")
+	}
 	it := rows[len(rows)/2]
 	words := strings.FieldsFunc(strings.ToLower(it.Title), func(r rune) bool { return !unicode.IsLetter(r) })
 	slices.SortStableFunc(words, func(a, b string) int { return len(b) - len(a) })
-	if len(words) == 0 || !strings.Contains(p.pmoOK("find", words[0]), it.ID) {
-		t.Fatal("no word of the title of the item in the middle finds it")
+	if len(words) == 0 {
+		t.Fatal("the middle item has no word in its title")
 	}
-	return it.ID, words[0]
+	// A common word may put the item beyond the default first 20 hits.
+	// Check all IDs here, leaving the timed search at its usual limit.
+	var hits []struct{ ID string }
+	out := p.pmoOK("find", words[0], "--limit", strconv.Itoa(len(rows)), "--json", "--select", "id")
+	if err := json.Unmarshal([]byte(out), &hits); err != nil {
+		t.Fatal(err)
+	}
+	for _, hit := range hits {
+		if hit.ID == it.ID {
+			return it.ID, words[0]
+		}
+	}
+	t.Fatal("the longest word of the middle item's title did not find it")
+	return "", ""
 }
 
-// TestSpeedOfALargePackedStore measures a read and a write on the synthetic store of 5,591 items, packed.
+// TestSpeedOfALargePackedStore measures a read and a write on the large synthetic store, packed.
 func TestSpeedOfALargePackedStore(t *testing.T) {
 	testutil.BenchRepo(t)
 	p := packedCopy(t, synth.Store(synth.Large))

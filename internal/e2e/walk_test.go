@@ -10,7 +10,7 @@ import (
 // part of what the walk reaches.
 func TestListFollowsRelations(t *testing.T) {
 	t.Parallel()
-	p := waitsProject(t)
+	p := waitsProject(t).inProcess()
 	for _, c := range []struct {
 		args []string
 		want string
@@ -64,7 +64,7 @@ func TestTreeFollowsRelations(t *testing.T) {
 // that is no count, and a list that follows relations from nowhere.
 func TestWalkRefusals(t *testing.T) {
 	t.Parallel()
-	p := waitsProject(t)
+	p := waitsProject(t).inProcess()
 	for _, args := range [][]string{
 		{"list", "--from", "prepare"},
 		{"list", "--follow", "waits-for"},
@@ -123,7 +123,7 @@ link v1 ships publish
 // comes with each item, so a reader of a walk pays for the keys it named alone.
 func TestATreeKeepsTheSelectedKeysAtEveryDepth(t *testing.T) {
 	t.Parallel()
-	p := waitsProject(t)
+	p := waitsProject(t).inProcess()
 	want := `[{"id":"prepare","children":[{"id":"export","via":"delivers","children":[{"id":"quote","via":"children","children":[]}]}]}]` + "\n"
 	if got := p.pmoOK("tree", "--from", "prepare", "--follow", "delivers,children", "--json", "--select", "id,via,children"); got != want {
 		t.Errorf("a walk:\n%s\nwant:\n%s", got, want)

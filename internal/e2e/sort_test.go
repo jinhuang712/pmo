@@ -24,7 +24,7 @@ link second waits-for first
 plan alpha --in first
 plan delta --in second
 `, "batch")
-	return p
+	return p.inProcess()
 }
 
 // A list sorts by a field in the order of the preset, keeps ties in tree order, and puts a missing value last,

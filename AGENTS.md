@@ -49,7 +49,11 @@ pmo check
 pmo render --check
 ```
 
-All seven must pass before work lands. The third runs the end-to-end tests again with every store packed, and `PMO_BENCH_REPO`, the path of a repository with a large store, adds the measures of speed and size. `go install ./cmd/pmo` puts the program on the `PATH`, and `pmo init` once per clone lets git merge the store with pmo.
+Test each behavior at the lowest level that catches its failure. Use unit tests for one rule, in-process integration tests for CLI, engine and store contracts, and real processes for exit codes, working directories, Git, browser interactions and installation. Keep both storage formats where they exercise different paths. When moving a test, show that the same regression still fails.
+
+An eval states the outcome to judge. A taskset describes the procedure. Cite the run and its limits as proof. A command test alone cannot establish what an agent understood or what the owner accepted.
+
+All seven must pass before work lands. The third repeats the applicable integration and end-to-end tests with packed project fixtures. `PMO_BENCH_REPO`, the path of a repository with a large store, adds the measures of speed and size. `go install ./cmd/pmo` puts the program on the `PATH`, and `pmo init` once per clone lets git merge the store with pmo.
 
 ### Preparing a release
 

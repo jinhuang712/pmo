@@ -11,6 +11,7 @@ import (
 // left on 2026-12-10, when the search and the checks came to plain Go: the file went from 14.2 MB to 7.9 MB.
 func TestTheProgramLinksNoWebStackAndNoDatabase(t *testing.T) {
 	t.Parallel()
+	skipIfPacked(t, "the dependency graph is independent of the store format")
 	root, err := moduleRoot()
 	if err != nil {
 		t.Fatal(err)

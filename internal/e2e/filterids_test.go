@@ -11,8 +11,9 @@ import (
 // --evidence takes its word proof beside IDs, and refuses a value that is neither.
 func TestAFilterByAnItemThatDoesNotExistNamesTheClosestIDs(t *testing.T) {
 	t.Parallel()
-	p := subworkProject(t)
-	p.pmoOK("add", "checkpoint", "Preview", "--id", "preview")
+	fixture := subworkProject(t)
+	fixture.pmoOK("add", "checkpoint", "Preview", "--id", "preview")
+	p := fixture.inProcess()
 	if got := firstWords(p.pmoOK("list", "--owner", "prep", "--titles")); !slices.Equal(got, []string{"export", "quote-titles"}) {
 		t.Errorf("--owner by the start of an ID: %v", got)
 	}

@@ -57,6 +57,7 @@ func TestOrdinaryCommandsKeepTheBytesOfTheBase(t *testing.T) {
 func TestADamagedPackedFileIsRefused(t *testing.T) {
 	t.Parallel()
 	fx := packedFixture(t)
+	cli := fx.inProcess()
 	good := fx.read("project.pmo")
 	baseLen := len(good) - packedHeader
 	if _, changes := baseOf(t, good); changes > 0 {
@@ -73,28 +74,30 @@ func TestADamagedPackedFileIsRefused(t *testing.T) {
 		{"cut short", good[:len(good)/2], "pack: header: the file has"},
 	} {
 		fx.write("project.pmo", c.bad)
-		for _, args := range [][]string{
-			{"list"},
-			{"show", fx.f2},
-			{"summary"},
-			{"find", "context"},
-			{"tree"},
-			{"text"},
-			{"add", "task", "Never"},
-			{"set", fx.f2, "title=Never"},
-			{"render"},
-			{"dashboard"},
-			{"upgrade"},
-			{"check"},
-		} {
-			r := fx.pmo(args...)
-			if r.code != 1 || !strings.Contains(r.err, "project.pmo: "+c.part) {
-				t.Errorf("%s: pmo %v: exit %d %q", c.name, args, r.code, r.err)
+		check := func(p *project, args ...string) {
+			t.Helper()
+			r := p.pmo(args...)
+			cause := "project.pmo: " + c.part
+			if r.code != 1 || !strings.Contains(r.err, cause) || !failedOnly(r.out, cause) {
+				t.Errorf("%s: pmo %v: exit %d, stdout %q, stderr %q", c.name, args, r.code, r.out, r.err)
+			}
+			if fx.read("project.pmo") != c.bad {
+				t.Fatalf("%s: pmo %v changed the damaged file", c.name, args)
 			}
 		}
-		if fx.read("project.pmo") != c.bad {
-			t.Errorf("%s: a command changed the damaged file", c.name)
-		}
+		// Exercise process exit and both output streams on a read and a write.
+		check(fx.project, "list")
+		check(fx.project, "set", fx.f2, "title=Never")
+		check(cli, "show", fx.f2)
+		check(cli, "summary")
+		check(cli, "find", "context")
+		check(cli, "tree")
+		check(cli, "text")
+		check(cli, "add", "task", "Never")
+		check(cli, "render")
+		check(cli, "dashboard")
+		check(cli, "upgrade")
+		check(cli, "check")
 	}
 	fx.write("project.pmo", good)
 	fx.pmoOK("check")

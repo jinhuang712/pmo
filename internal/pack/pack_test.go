@@ -3,6 +3,7 @@ package pack
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -97,6 +98,7 @@ func TestHeader(t *testing.T) {
 		{append([]byte(Magic), 2), "format is 2"},
 		{func() []byte { d := slices.Clone(data); d[len(Magic)] = Version + 1; return d }(), "a newer pmo"},
 		{[]byte(Magic), "cut short"},
+		{data[:len(data)-1], fmt.Sprintf("the file has %d bytes, not %d", len(data)-1, len(data))},
 		{nil, "not a packed store"},
 	} {
 		_, err := Read(c.data)

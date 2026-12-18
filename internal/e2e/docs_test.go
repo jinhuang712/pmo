@@ -205,6 +205,7 @@ func TestReferencesInsideCodeAreNotReferences(t *testing.T) {
 
 func TestMergeDocAlwaysExitsZero(t *testing.T) {
 	t.Parallel()
+	skipIfPacked(t, "merges Markdown files without a project store")
 	dir := t.TempDir()
 	write := func(name, text string) string {
 		path := filepath.Join(dir, name)

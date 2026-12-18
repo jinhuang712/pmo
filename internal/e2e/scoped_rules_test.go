@@ -26,8 +26,9 @@ add decision "CLI boundary" --id cli-decision --tag architecture --scope interna
 func TestScopedRulesAndGranularity(t *testing.T) {
 	t.Parallel()
 	p := setupScopedRulesProject(t)
-	checkScopedFiltering(t, p)
-	checkGranularityModes(t, p)
+	queries := p.inProcess()
+	checkScopedFiltering(t, queries)
+	checkGranularityModes(t, queries)
 	checkSummaryGuidance(t, p)
 	checkScopeSetAndShow(t, p)
 }

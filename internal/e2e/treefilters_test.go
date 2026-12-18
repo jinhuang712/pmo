@@ -22,8 +22,9 @@ set do note="ask about the scope"
 // draws a kept item whose parent is not kept as a root, while --by and --limit stay with list.
 func TestATreeFiltersByTheFieldsAListFiltersBy(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
-	p.pmoInOK(treeFiltersSetup, "batch")
+	fixture := newProject(t)
+	fixture.pmoInOK(treeFiltersSetup, "batch")
+	p := fixture.inProcess()
 	for _, c := range []struct {
 		filter      []string
 		want, count string

@@ -277,6 +277,7 @@ func TestABatchLineSaysItsNumberInTheError(t *testing.T) {
 
 func TestNoStoreIsSaidAsNoStore(t *testing.T) {
 	t.Parallel()
+	skipIfPacked(t, "runs in an empty directory with no project store")
 	r := run(t.TempDir(), "", pmoBin, "list", "--json")
 	f := wantFailure(t, r, 1, "no-store")
 	if !strings.Contains(f.Message, "no project.pmo") {

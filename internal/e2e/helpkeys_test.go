@@ -326,7 +326,7 @@ func TestHelpDeclaresEveryKeyThatSelectTakes(t *testing.T) {
 func TestHelpSaysTheKeysOfACommandInEveryForm(t *testing.T) {
 	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
-	p := newHelpProject(t)
+	p := newProject(t).inProcess()
 	for _, cmd := range helpedCommands(t, p) {
 		t.Run(cmd.Name, func(t *testing.T) {
 			t.Parallel()

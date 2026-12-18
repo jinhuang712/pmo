@@ -18,6 +18,7 @@ type machine struct {
 
 func newMachine(t *testing.T) *machine {
 	t.Helper()
+	skipIfPacked(t, "skill installation uses an isolated home and no project store")
 	home := t.TempDir()
 	return &machine{t: t, home: home, env: []string{"HOME=" + home, "PATH=" + t.TempDir(), "CLAUDE_CONFIG_DIR="}}
 }

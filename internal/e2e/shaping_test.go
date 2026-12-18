@@ -46,7 +46,7 @@ func TestShowSeveral(t *testing.T) {
 
 func TestShowSeveralJSON(t *testing.T) {
 	t.Parallel()
-	p := shapingProject(t)
+	p := shapingProject(t).inProcess()
 	a := strings.TrimSpace(p.pmoOK("--quiet", "show", "alpha-thing", "--json"))
 	g := strings.TrimSpace(p.pmoOK("--quiet", "show", "gamma-thing", "--json"))
 	if !strings.HasPrefix(a, "{") {
@@ -67,7 +67,7 @@ func TestShowSeveralJSON(t *testing.T) {
 
 func TestListLimit(t *testing.T) {
 	t.Parallel()
-	p := shapingProject(t)
+	p := shapingProject(t).inProcess()
 	all := strings.Split(strings.TrimSpace(p.pmoOK("--quiet", "list")), "\n")
 	if len(all) != 3 {
 		t.Fatalf("list:\n%v", all)
@@ -107,7 +107,7 @@ func TestListLimit(t *testing.T) {
 
 func TestFindLimit(t *testing.T) {
 	t.Parallel()
-	p := shapingProject(t)
+	p := shapingProject(t).inProcess()
 	r := p.pmo("--quiet", "find", "thing", "--limit", "2")
 	if r.code != 0 || strings.Count(r.out, "  feature  ") != 2 || noHints(r.err) != "pmo: showing 2 of 3\n" {
 		t.Errorf("find --limit 2: exit %d out %q err %q", r.code, r.out, r.err)

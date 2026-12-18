@@ -196,6 +196,7 @@ echo called >>"$CALLS"`)
 }
 
 func TestTaggedWorkflowChecksBeforePublishing(t *testing.T) {
+	skipIfPacked(t, "checks the workflow file without a project store")
 	root, err := moduleRoot()
 	if err != nil {
 		t.Fatal(err)

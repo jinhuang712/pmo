@@ -11,7 +11,7 @@ import (
 // the issues. In a box the open ones come first, the soonest on top, and of the finished ones the latest.
 func TestTheRoadBoxesTheWorkOfACheckpointByKind(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.git("init", "-q")
 	p.pmoInOK(`

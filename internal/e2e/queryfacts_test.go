@@ -22,7 +22,7 @@ set fast target="10 ms" value="9 ms" result=met proof="run 3"
 set small result=missed
 set noted note="ask about the scope"
 `, "batch")
-	return p
+	return p.inProcess()
 }
 
 // A field with no flag of its own keeps items by its words, or by whether it has a value: --result by the results of

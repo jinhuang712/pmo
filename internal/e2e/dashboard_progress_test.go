@@ -39,6 +39,7 @@ func paneGroups(t *testing.T, p *project, id string) string {
 
 func TestReleaseProgressAndPublication(t *testing.T) {
 	t.Parallel()
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.pmoInOK(`
 add checkpoint Format --id format --status verified --proof "Reviewed"
@@ -82,6 +83,7 @@ link edition watches timing
 
 func TestWaveAndDirectPrerequisites(t *testing.T) {
 	t.Parallel()
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.pmoInOK(`
 add module Reports --id reports --path reports
@@ -106,6 +108,7 @@ link export waits-for upstream
 
 func TestReleaseProgressCountsEachRequirementInScope(t *testing.T) {
 	t.Parallel()
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.pmoInOK(`
 add release Edition --id edition

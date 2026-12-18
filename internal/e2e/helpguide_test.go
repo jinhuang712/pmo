@@ -58,7 +58,7 @@ func (f exampleProject) runExample(t *testing.T, line, stdin string) (result, st
 	args := strings.Fields(filled)[1:]
 	dir := f.p.dir
 	if isPureHelpArgs(args) {
-		return runHelp(dir, stdin, args...), ""
+		return runCLI(dir, stdin, args...), ""
 	}
 	if len(args) == 0 || wantRisk[args[0]] != "read" {
 		dir = f.copyOf(t)

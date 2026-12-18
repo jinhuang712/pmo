@@ -17,7 +17,7 @@ import (
 // under none.
 func TestTheDashboardGroupsWorkUnderEveryCheckpointThatOwnsIt(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.pmoInOK(`
 add checkpoint "First stop" --id c1
@@ -55,7 +55,7 @@ var (
 
 func TestCheckpointBoardNamesParentOfOpenSubwork(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.pmoInOK(`
 add checkpoint "First stop" --id first
@@ -99,7 +99,7 @@ func checkpointGroups(t *testing.T, page, hash string) map[string]string {
 // while pmo knows when the blocker is done and it is not, so a decision blocks nothing and an unmet eval does.
 func TestTheDashboardCountsWorkAsTheCLIDoes(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.pmoInOK(`
 add checkpoint "First stop" --id c1 --status agreed
@@ -164,7 +164,7 @@ func blockersOf(body string) string {
 // under the checkpoints that deliver it, and a group under planned work does not take the checkpoint of that work.
 func TestTheDashboardPutsAGroupOfFeaturesUnderItsOwnCheckpointsAlone(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.pmoInOK(`
 add checkpoint "First" --id c1
@@ -201,7 +201,7 @@ plan sc --in c1
 // checkpoint: a blocker outside the plan stands under none and still says what it blocks.
 func TestAnIssueSaysWhatItBlocksUnlessItStandsUnderIt(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.pmoInOK(`
 add checkpoint "First" --id c1

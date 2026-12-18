@@ -79,7 +79,7 @@ func showsInOrder(out string, shows []string) bool {
 // Each command of the quick start runs in a new git repository, in order, exits 0 and prints the lines the README shows.
 func TestReadmeQuickStartRuns(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "the quick start makes a store in text form, as a newcomer does")
+	skipIfPacked(t, "the quick start creates its own store with the default format")
 	steps := readmeSteps(t, readmeSmokeBlock(t, "README.md"))
 	dir := t.TempDir()
 	if r := run(dir, "", "git", "init", "-q"); r.code != 0 {
@@ -104,6 +104,7 @@ func TestReadmeQuickStartRuns(t *testing.T) {
 // README_CN.md says the same as README.md, so its quick start is the same block, which the test above runs.
 func TestReadmeQuickStartIsTheSameInChinese(t *testing.T) {
 	t.Parallel()
+	skipIfPacked(t, "compares two README files without running the commands")
 	en := readmeSmokeBlock(t, "README.md")
 	cn := readmeSmokeBlock(t, "README_CN.md")
 	if !slices.Equal(en, cn) {

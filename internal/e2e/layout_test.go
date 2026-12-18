@@ -113,7 +113,7 @@ func runChecks(t *testing.T, p *project, checks, id, size string) string {
 // desk, on a small laptop and on a phone.
 func TestNoTextOfTheDashboardCoversAnotherOrWidensThePage(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.pmoInOK(longNames, "batch")
 	p.pmoOK("dashboard")
@@ -150,7 +150,7 @@ const onceChecks = `<script>
 // an opened item repeats neither its own module nor the screens that are drawn over its references.
 func TestAnOpenedItemSaysOnceWhatItsRowsShare(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.pmoInOK(longNames, "batch")
 	p.pmoOK("dashboard")
@@ -174,7 +174,7 @@ func TestAnOpenedItemSaysOnceWhatItsRowsShare(t *testing.T) {
 // A bar with a backslash before it is text of its cell, as GitHub reads it, so it neither ends the cell nor the code in it.
 func TestATableOfADocKeepsAnEscapedBar(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.write("guide.md", "# Guide\n\n| Flag | Says |\n|---|---|\n| `--why` | `moved\\|kept`, and then `why` |\n| a\\|b | c |\n")
 	p.pmoOK("import", "guide.md")
@@ -196,7 +196,7 @@ func TestATableOfADocKeepsAnEscapedBar(t *testing.T) {
 // once, and the second names them.
 func TestASecondAcceptanceOnTheSameResultSaysSo(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.git("init", "-q")
 	p.pmoInOK(`
@@ -291,7 +291,7 @@ link mixed relates write
 // group whose rows are all of one kind is named for it, so that the word stands once, and an eval that is not met comes first.
 func TestAWideScreenKeepsOneGridAndNamesAKindOnce(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on packed store")
+	skipPackedDOM(t)
 	p := newProject(t)
 	p.pmoInOK(deskProject, "batch")
 	p.pmoOK("dashboard")

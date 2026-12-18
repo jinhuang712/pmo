@@ -136,7 +136,7 @@ func TestHelpListsCommandsInGroups(t *testing.T) {
 func TestHelpSaysTheRiskOfACommand(t *testing.T) {
 	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
-	p := newHelpProject(t)
+	p := newProject(t).inProcess()
 	all := helpJSON(t, p, "help", "--json")
 	for _, c := range all.Commands {
 		want := wantRisk[c.Name]
@@ -187,7 +187,7 @@ func TestEveryCommandHasAGroupAndARisk(t *testing.T) {
 func TestHelpJSONListsEveryCommandWithItsFlags(t *testing.T) {
 	skipIfPacked(t, "help output does not depend on packed store")
 	t.Parallel()
-	p := newHelpProject(t)
+	p := newProject(t).inProcess()
 	all := helpJSON(t, p, "help", "--json")
 	_, names := listed(t, p.pmoOK("help"))
 	var want []string

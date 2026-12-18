@@ -336,8 +336,8 @@ func (r *road) pageEdges(links []index.LinkRow, ev *evidenceCache) map[string][]
 			edges[l.Src] = append(edges[l.Src], pageEdge{Type: l.Type, Target: l.Dst, Result: l.Result, Trigger: l.Trigger, Step: l.Step, Accepted: r.edgeAccepted(l, ev)})
 		}
 	}
-	for src, work := range r.out {
-		for _, dst := range work {
+	for src := range r.out {
+		for _, dst := range r.deliveryOrder(src) {
 			edges[src] = append(edges[src], pageEdge{Type: r.p.DeliveryLink, Target: dst, Step: r.at[[2]string{src, dst}]})
 		}
 	}

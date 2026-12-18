@@ -74,6 +74,8 @@ func Reminders(x *index.Index, p *preset.Preset, at Folder, src HistorySource) (
 	memoSrc := MemoHistory(src)
 	was := newPast(p, memoSrc.Times)
 	ev := newEvidenceCache(x, p, r, memoSrc)
+	// The eval and standing-duty reminders inspect the same acceptance history.
+	ev.preloadItems(matchingIDs(rows, func(row index.Row) bool { return row.Status == p.DoneStatus }))
 	var out []Reminder
 	others := r.others()
 	tagRules, tagOthers := newTagWords(rows).tagRules()
@@ -457,7 +459,6 @@ func (r *road) standingTasksetUnpassed(row, ts index.Row, ev *evidenceCache) boo
 	if slices.Contains(r.pass[row.ID], ts.ID) || !r.standingApplies(ts, row) {
 		return false
 	}
-	ev.preloadStanding()
 	return ev.standingDuty(row, ts) != DutyAfterAcceptance
 }
 

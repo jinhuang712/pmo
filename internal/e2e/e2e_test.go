@@ -20,15 +20,21 @@ type fixture struct {
 	f1, f11, f2, c1, c2 string
 }
 
-func newFixture(t *testing.T) *fixture {
-	p := newProject(t)
-	fx := &fixture{project: p}
+var featureSeed = seededProject(func(p *project) fixture {
+	var fx fixture
 	fx.f1 = p.add("feature", "Writing the docs", "--summary", "the first thing", "--priority", "P1")
 	fx.f11 = p.add("feature", "Push back", "--in", fx.f1, "--status", "verified")
 	fx.f2 = p.add("feature", "Keeping the context")
 	fx.c1 = p.add("checkpoint", "Alpha")
 	fx.c2 = p.add("checkpoint", "Beta")
 	return fx
+})
+
+func newFixture(t *testing.T) *fixture {
+	t.Helper()
+	p, fx := featureSeed(t)
+	fx.project = p
+	return &fx
 }
 
 // writtenDocs adds two docs that pmo writes, since the docs of the plan are not written: NOTES.md refers to features

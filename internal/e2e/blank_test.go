@@ -115,6 +115,33 @@ func (b *blankProject) build() ([]blankFile, error) {
 	return snapshotDir(dir)
 }
 
+// seededProject runs fixed setup once. Each test gets a private copy of
+// the files, including Git history and hooks, and the IDs or branch name
+// returned by prepare. Only immutable values may be shared between tests.
+func seededProject[T any](prepare func(*project) T) func(*testing.T) (*project, T) {
+	var once sync.Once
+	var files []blankFile
+	var info T
+	return func(t *testing.T) (*project, T) {
+		t.Helper()
+		once.Do(func() {
+			p := newProject(t)
+			info = prepare(p)
+			snapshot, err := snapshotDir(p.dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			files = snapshot
+		})
+		if files == nil {
+			t.Fatal("project setup failed in another test")
+		}
+		p := &project{t: t, dir: t.TempDir()}
+		copyBlankFiles(t, p.dir, files)
+		return p, info
+	}
+}
+
 func snapshotDir(dir string) ([]blankFile, error) {
 	root, err := os.OpenRoot(dir)
 	if err != nil {

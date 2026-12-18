@@ -52,17 +52,16 @@ type evalSnap struct {
 }
 
 type evidenceCache struct {
-	x              *index.Index
-	p              *preset.Preset
-	r              *road
-	src            HistorySource
-	loaded         bool
-	standingLoaded bool
-	unmergedOnce   sync.Once
-	unmergedVal    bool
-	times          map[string]*history.Times
-	stores         map[string]*store.Model
-	former         map[string][]string
+	x            *index.Index
+	p            *preset.Preset
+	r            *road
+	src          HistorySource
+	loaded       bool
+	unmergedOnce sync.Once
+	unmergedVal  bool
+	times        map[string]*history.Times
+	stores       map[string]*store.Model
+	former       map[string][]string
 }
 
 func newEvidenceCache(x *index.Index, p *preset.Preset, r *road, src HistorySource) *evidenceCache {
@@ -191,6 +190,11 @@ func (c *evidenceCache) loadCommits(commits []string) {
 		return
 	}
 	loaded := c.src.Stores(missing)
+	if loaded == nil && len(missing) > 1 {
+		// A failed batch says nothing about individual commits. Let storeAt
+		// try each one on demand. A successful batch can omit missing blobs.
+		return
+	}
 	for _, sha := range missing {
 		c.stores[sha] = loaded[sha]
 	}
@@ -233,25 +237,6 @@ func (c *evidenceCache) preloadItems(ids []string) {
 		}
 		if sha := c.evidenceCommit(id); sha != "" {
 			commits = append(commits, sha)
-		}
-	}
-	c.loadCommits(commits)
-}
-
-func (c *evidenceCache) preloadStanding() {
-	if c.standingLoaded {
-		return
-	}
-	c.standingLoaded = true
-	var commits []string
-	for _, row := range c.r.byID {
-		if row.Status != c.p.DoneStatus {
-			continue
-		}
-		if acc, hasGit := c.acceptanceMove(row.ID); hasGit && c.hasUnpassedStanding(row) {
-			if commit := moveCommit(acc); commit != "" {
-				commits = append(commits, commit)
-			}
 		}
 	}
 	c.loadCommits(commits)

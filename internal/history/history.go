@@ -77,10 +77,11 @@ func Read(git Git, path string, cur *store.Model, now time.Time) map[string]*Tim
 // new since the last time. It gives nothing when there is none.
 func (p place) walked() *walk {
 	if old, w := p.remember(); old != nil {
+		if old.Commit == p.head {
+			return w
+		}
 		if blob, err := p.walk(w, old.Commit+".."+p.head); err == nil {
-			if old.Commit != p.head {
-				p.keep(w, cmp.Or(blob, old.Blob))
-			}
+			p.keep(w, cmp.Or(blob, old.Blob))
 			return w
 		}
 	}

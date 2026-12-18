@@ -2,11 +2,8 @@ package e2e
 
 import (
 	"encoding/json"
-	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/jinhuang712/pmo/internal/engine"
@@ -57,43 +54,7 @@ func TestGitMergeChangedCriterionAndUnrelatedWordingIsClean(t *testing.T) {
 	}
 }
 
-type acceptanceFixtureCache struct {
-	once   sync.Once
-	files  []blankFile
-	branch string
-	err    error
-}
-
-var acceptanceFixture acceptanceFixtureCache
-
-func newAcceptanceMergeFixture(t *testing.T) (*project, string) {
-	t.Helper()
-	return acceptanceFixture.open(t)
-}
-
-func (f *acceptanceFixtureCache) open(t *testing.T) (*project, string) {
-	t.Helper()
-	f.once.Do(func() { f.files, f.branch, f.err = makeAcceptanceMergeBase() })
-	if f.err != nil {
-		t.Fatalf("acceptance merge fixture: %v", f.err)
-	}
-	m := &project{t: t, dir: t.TempDir()}
-	copyBlankFiles(t, m.dir, f.files)
-	return m, f.branch
-}
-
-func makeAcceptanceMergeBase() ([]blankFile, string, error) {
-	dir, err := os.MkdirTemp("", "pmo-e2e-acc-")
-	if err != nil {
-		return nil, "", err
-	}
-	defer func() { _ = os.RemoveAll(dir) }()
-	if err := blank.ensure(); err != nil {
-		return nil, "", err
-	}
-	if err := writeBlankFiles(dir, blank.files); err != nil {
-		return nil, "", err
-	}
+var newAcceptanceMergeFixture = seededProject(func(p *project) string {
 	const seed = `
 add eval "Speed" --id speed --class threshold --target "100 ms"
 add checkpoint "CP 1" --id cp1 --status agreed
@@ -105,21 +66,11 @@ link cp2 delivers f2
 link cp1 must-pass speed
 link cp2 must-pass speed
 `
-	if r := run(dir, seed, pmoBin, "batch"); r.code != 0 {
-		return nil, "", fmt.Errorf("batch: exit %d\n%s%s", r.code, r.out, r.err)
-	}
-	for _, args := range [][]string{{"add", "-A"}, {"commit", "-qm", "base"}} {
-		if r := run(dir, "", "git", args...); r.code != 0 {
-			return nil, "", fmt.Errorf("git %v: exit %d\n%s%s", args, r.code, r.out, r.err)
-		}
-	}
-	br := run(dir, "", "git", "branch", "--show-current")
-	if br.code != 0 {
-		return nil, "", fmt.Errorf("git branch: exit %d\n%s%s", br.code, br.out, br.err)
-	}
-	files, err := snapshotDir(dir)
-	return files, strings.TrimSpace(br.out), err
-}
+	p.pmoInOK(seed, "batch")
+	p.git("add", "-A")
+	p.git("commit", "-qm", "base")
+	return strings.TrimSpace(p.git("branch", "--show-current"))
+})
 
 // A passing run must be confirmed for its checkpoint before acceptance.
 // Version 1 has no link values and exercises the historical fallback.

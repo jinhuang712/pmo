@@ -7,16 +7,15 @@ import (
 	"testing"
 )
 
-// mergeFixture is a repository with a committed store of two features on its main branch.
+// mergeFixture is a repository with a committed store of three features on its main branch.
 type mergeFixture struct {
 	*project
 	main    string
 	a, b, c string
 }
 
-func newMergeFixture(t *testing.T) *mergeFixture {
-	p := newProject(t)
-	m := &mergeFixture{project: p}
+var mergeSeed = seededProject(func(p *project) mergeFixture {
+	var m mergeFixture
 	m.a = p.add("feature", "Alpha", "--summary", "the first")
 	m.b = p.add("feature", "Beta")
 	m.c = p.add("feature", "Gamma")
@@ -24,10 +23,17 @@ func newMergeFixture(t *testing.T) *mergeFixture {
 	p.git("add", "-A")
 	p.git("commit", "-q", "-m", "base")
 	if st := p.git("status", "--porcelain"); st != "" {
-		t.Fatalf("the lock file or a generated file is not ignored:\n%s", st)
+		p.t.Fatalf("the lock file or a generated file is not ignored:\n%s", st)
 	}
 	m.main = strings.TrimSpace(p.git("branch", "--show-current"))
 	return m
+})
+
+func newMergeFixture(t *testing.T) *mergeFixture {
+	t.Helper()
+	p, m := mergeSeed(t)
+	m.project = p
+	return &m
 }
 
 func (m *mergeFixture) commit(msg string) {

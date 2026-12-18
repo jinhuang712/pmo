@@ -1,10 +1,34 @@
 package history
 
 import (
+	"os/exec"
 	"testing"
+	"time"
 
 	"github.com/jinhuang712/pmo/internal/store"
 )
+
+func TestCachedHeadStillSeesUncommittedChanges(t *testing.T) {
+	t.Parallel()
+	repo := newMergeTestRepo(t)
+	const body = "pmo 2\n\n== ship\nkind: checkpoint\n\nstatus: building\n"
+	commit := repo.commit(body)
+	cur := modelOf(t, body)
+	now := time.Now()
+	Read(repo.readGit, repo.path, cur, now)
+	cur.Items["ship"].Status = "claimed"
+	git := func(args ...string) *exec.Cmd {
+		if args[0] == "log" {
+			t.Errorf("unexpected history walk on unchanged HEAD: %v", args)
+		}
+		return repo.readGit(args...)
+	}
+	got := Read(git, repo.path, cur, now)["ship"]
+	if got == nil || len(got.Moves) != 2 || got.Moves[0].Commit != commit ||
+		got.Moves[1].Status != "claimed" || got.Moves[1].Commit != "" {
+		t.Fatalf("cached history with a local edit: %+v", got)
+	}
+}
 
 // The first version of a store records what a project brought to pmo, so the items in it are marked, and an item
 // that a later version adds is not. An incremental walk, which starts after the first version, marks nothing.

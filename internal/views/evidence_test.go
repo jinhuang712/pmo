@@ -76,6 +76,51 @@ func TestStandingDutyDistinguishesAtAfterAndUnavailable(t *testing.T) {
 	}
 }
 
+func TestRemindersReadAcceptanceCommitsTogether(t *testing.T) {
+	cur, src := evalEvidenceFixture()
+	var batches [][]string
+	read := src.Stores
+	src.Stores = func(commits []string) map[string]*store.Model {
+		batches = append(batches, slices.Clone(commits))
+		return read(commits)
+	}
+	rems, err := Reminders(buildIndex(t, cur), preset.V1, Folder{Dir: t.TempDir()}, src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(batches) != 1 || !slices.Equal(batches[0], []string{"c1", "c2"}) {
+		t.Fatalf("acceptance reads = %v, want one batch of the two distinct commits", batches)
+	}
+	for _, rem := range rems {
+		if rem.Text == "an eval that must pass regressed after verification" {
+			if !slices.Equal(rem.IDs, []string{"cp1", "cp2"}) {
+				t.Errorf("regressions = %v", rem.IDs)
+			}
+			return
+		}
+	}
+	t.Error("missing regression reminder")
+}
+
+func TestFailedBatchKeepsReadableEvidence(t *testing.T) {
+	cur, src := evalEvidenceFixture()
+	read := src.Stores
+	src.Stores = func(commits []string) map[string]*store.Model {
+		if len(commits) != 1 || commits[0] != "c1" {
+			return nil
+		}
+		return read(commits)
+	}
+	got, err := ReadinessOf(buildIndex(t, cur), preset.V1, []string{"cp1", "cp2"}, src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertEvidenceMatch(t, got[0], wantEv{true, "80 ms", "140 ms", "met"})
+	if e := got[1].Evidence; len(e) != 1 || e[0].Available || e[0].Accepted != nil {
+		t.Fatalf("unreadable commit: %+v", e)
+	}
+}
+
 func TestStandingDutyRemindersIgnoreAfterAcceptanceAndMarkUnavailable(t *testing.T) {
 	cur, src := standingDutyFixture()
 	x := buildIndex(t, cur)

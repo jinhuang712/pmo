@@ -74,6 +74,7 @@ func TestRefusedWriteLeavesTheDocsAlone(t *testing.T) {
 }
 
 func TestInitTwiceChangesNothing(t *testing.T) {
+	skipIfPacked(t, "init creates its own project with the default format")
 	t.Parallel()
 	p := &project{t: t, dir: t.TempDir()}
 	p.git("init", "-q")

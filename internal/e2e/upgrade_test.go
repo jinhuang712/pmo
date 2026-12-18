@@ -192,6 +192,7 @@ func TestUpgradeRefusesAnUnmergedStore(t *testing.T) {
 }
 
 func TestUpgradeRefusesAStoreThatDoesNotRead(t *testing.T) {
+	skipIfPacked(t, "uses a fixed text fixture in either run")
 	t.Parallel()
 	p := newProject(t)
 	p.write("project.pmo", "pmo 1\n\nhello\n")

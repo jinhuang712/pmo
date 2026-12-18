@@ -57,10 +57,7 @@ func countObjects(t *testing.T, out, key string) int {
 // TestBenchGitCost replays the history of PMO_BENCH_REPO into a scratch
 // repository twice, as text and packed, and compares what git keeps.
 func TestBenchGitCost(t *testing.T) {
-	versions := history(t, benchRepo(t))
-	if _, err := exec.LookPath("git"); err != nil {
-		t.Skip("no git")
-	}
+	versions := history(t, benchRepo(t)) // skips when there is no git
 	texts := make([][]byte, len(versions))
 	for k, v := range versions {
 		texts[k] = v.text

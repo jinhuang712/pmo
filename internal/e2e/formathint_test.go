@@ -43,6 +43,7 @@ func TestATasksetResultSaysTheUpgradeItNeeds(t *testing.T) {
 
 // The first edit in a new project can record a result for just one of two targets.
 func TestANewProjectRecordsAResultForEachTargetWithoutAnUpgrade(t *testing.T) {
+	skipIfPacked(t, "init creates its own project with the default format")
 	t.Parallel()
 	p := &project{t: t, dir: t.TempDir()}
 	p.pmoOK("init")

@@ -11,6 +11,7 @@ import (
 // Substitute the already built binary and a controllable check instead of
 // calling the release suite recursively from inside that same suite.
 func TestRehearsalKeepsAcceptanceOpen(t *testing.T) {
+	extended(t, "rehearse the tag in a disposable clone")
 	t.Parallel()
 	p := newProject(t)
 	p.pmoInOK(`

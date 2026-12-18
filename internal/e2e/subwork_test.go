@@ -134,22 +134,3 @@ plan sd fb --in cpa
 		}
 	}
 }
-
-// TestListCheckpointAndSubworkAreGone pins the usage errors of --checkpoint and --subwork, which name the walks that
-// replace them.
-func TestListCheckpointAndSubworkAreGone(t *testing.T) {
-	t.Parallel()
-	p := subworkProject(t)
-	for _, c := range []struct {
-		args []string
-		want string
-	}{
-		{[]string{"list", "--checkpoint", "prepare"}, "pmo: list: --checkpoint is no longer a flag; what a checkpoint delivers, in the order of its work, is pmo list --from <checkpoint> --follow delivers --depth 1, and with the work under it pmo list --from <checkpoint> --follow owns --depth 1 --select owner_via\n"},
-		{[]string{"list", "--checkpoint", "prepare", "--subwork"}, "pmo: list: --checkpoint is no longer a flag; what a checkpoint delivers, in the order of its work, is pmo list --from <checkpoint> --follow delivers --depth 1, and with the work under it pmo list --from <checkpoint> --follow owns --depth 1 --select owner_via\n"},
-		{[]string{"list", "--subwork"}, "pmo: list: --subwork is no longer a flag; the work of a checkpoint with the work under what it delivers is pmo list --from <checkpoint> --follow owns --depth 1 --select owner_via\n"},
-	} {
-		if r := p.pmo(c.args...); r.code != 2 || r.err != c.want {
-			t.Errorf("%v: exit %d, stderr %q", c.args, r.code, r.err)
-		}
-	}
-}

@@ -39,6 +39,7 @@ add task "Fifth" --id fifth
 
 // Outside git pmo has no times at all: every time is absent, prints -, sorts last either way and goes in the group -.
 func TestOutsideGitNoItemHasATime(t *testing.T) {
+	skipIfPacked(t, "init creates its own project with the default format")
 	t.Parallel()
 	p := &project{t: t, dir: t.TempDir()}
 	p.pmoOK("init")

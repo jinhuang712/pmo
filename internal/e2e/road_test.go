@@ -33,7 +33,7 @@ func roadProject(t *testing.T) *project {
 
 func TestMilestonesStandBetweenCheckpoints(t *testing.T) {
 	t.Parallel()
-	p := roadProject(t)
+	p := roadProject(t).inProcess()
 	// the roadmap and the releases are docs of the plan: they are read with the commands, and no file is written
 	if got := p.docFiles(); len(got) != 0 {
 		t.Errorf("docs: %v", got)

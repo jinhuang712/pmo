@@ -59,7 +59,7 @@ func randomRoads(n int) string {
 // pale ground lies under what can start and nothing else, and no line runs through a stop.
 func TestTheDrawingOfARoadSaysWhatThePlanSays(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := newProject(t)
 	p.pmoInOK(randomRoads(60), "batch")
 	p.pmoOK("dashboard")
@@ -92,7 +92,7 @@ plan a-part --in second
 // text of the drawing, and shows with the card of the stop. What is reached is not drawn.
 func TestEachStopOfTheDrawingSaysWhatItIs(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := newProject(t)
 	p.pmoInOK(openRoad, "batch")
 	p.pmoOK("dashboard")
@@ -128,7 +128,7 @@ func TestEachStopOfTheDrawingSaysWhatItIs(t *testing.T) {
 // leads into them and out of them once.
 func TestManyStopsSideBySideStandCloseTogether(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := newProject(t)
 	var b strings.Builder
 	for i := range 20 {
@@ -150,7 +150,7 @@ func TestManyStopsSideBySideStandCloseTogether(t *testing.T) {
 // The page of a project that holds nothing yet opens, and says so.
 func TestThePageOfAnEmptyProjectOpens(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := newProject(t)
 	p.pmoOK("dashboard")
 	if dom := dumpDOM(t, filepath.Join(p.dir, "pmo.html"), ""); !strings.Contains(dom, "<p>This project has no checkpoint yet.</p>") {

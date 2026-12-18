@@ -39,7 +39,7 @@ func waitRows(dom string) string {
 // no such list, and a loop is said in words, since it has no order.
 func TestPageListsWhatAStopWaitsFor(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := shipsOnlyProject(t)
 	p.pmoOK("dashboard")
 	page := filepath.Join(p.dir, "pmo.html")
@@ -66,7 +66,7 @@ func TestPageListsWhatAStopWaitsFor(t *testing.T) {
 // start before it is reached.
 func TestPageListsWaitsAcrossAMilestone(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := newProject(t)
 	p.pmoInOK(`
 add checkpoint Prepare --id prepare --status agreed

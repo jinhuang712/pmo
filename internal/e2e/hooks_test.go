@@ -72,6 +72,7 @@ func TestGitHooksKeepToTheStoresThatInitSetUp(t *testing.T) {
 
 // A hook of somebody else stays as it is, and so does a folder of hooks that belongs to the project.
 func TestInitLeavesOtherHooksAlone(t *testing.T) {
+	skipIfPacked(t, "init creates its own project with the default format")
 	t.Parallel()
 	p := &project{t: t, dir: t.TempDir()}
 	p.git("init", "-q")

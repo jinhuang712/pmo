@@ -105,10 +105,15 @@ func benchRepo(t testing.TB) string { return testutil.BenchRepo(t) }
 // replay writes every version on the one before, and returns the files.
 func replay(t testing.TB, versions []version) [][]byte {
 	t.Helper()
+	return baseRule{RebaseShare, MinBase}.replay(t, versions)
+}
+
+func (rule baseRule) replay(t testing.TB, versions []version) [][]byte {
+	t.Helper()
 	var files [][]byte
 	var prev *Pack
 	for _, v := range versions {
-		data, err := Write(prev, v.items)
+		data, err := rule.write(prev, v.items)
 		if err != nil {
 			t.Fatal(err)
 		}

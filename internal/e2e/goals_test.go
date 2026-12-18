@@ -93,7 +93,7 @@ func TestACheckpointWaitsForTheEvalsThatMustPass(t *testing.T) {
 
 func TestDashboardShowsTheGoalsAndTheTaskSets(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := goalsProject(t)
 	p.pmoOK("dashboard")
 	page := filepath.Join(p.dir, "pmo.html")
@@ -130,7 +130,7 @@ func TestDashboardShowsTheGoalsAndTheTaskSets(t *testing.T) {
 // The evals stand in the groups that the address names, in the order of the plan. What an eval came to orders nothing here.
 func TestDashboardGroupsTheEvals(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := goalsProject(t)
 	p.pmoInOK(`
 add eval "Fast start" --id fast-start --class threshold --target "1 s" --value "0.4 s" --result met --proof bench
@@ -155,7 +155,7 @@ add eval "People agree" --id people-agree --class verdict --target "the owner sa
 // Where every eval has the same type, the type groups nothing, so the objectives do.
 func TestEvalsOfOneTypeStandUnderTheirObjectives(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := goalsProject(t)
 	p.pmoOK("set", "diff-size", "class=threshold")
 	p.pmoOK("dashboard")

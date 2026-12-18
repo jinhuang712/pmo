@@ -47,7 +47,7 @@ func issueOrder(dom string) string {
 
 func TestDashboardGroupsIssuesByClassAndByPriority(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := newProject(t)
 	p.pmoInOK(classesSetup, "batch")
 	p.pmoOK("dashboard")
@@ -71,7 +71,7 @@ func TestDashboardGroupsIssuesByClassAndByPriority(t *testing.T) {
 // The list follows the filter, the grouping and the sorting that its address names.
 func TestDashboardArrangesAList(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := newProject(t)
 	p.pmoInOK(classesSetup+`
 add checkpoint "First light"
@@ -104,7 +104,7 @@ var keyRe = regexp.MustCompile(`<a class="key( is-off)?"[^>]*>.*?data-sym="([^"]
 // The numbers that filter a list: each says what the list would show of it, and a pale one is left out.
 func TestDashboardFiltersByItsNumbers(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := newProject(t)
 	p.pmoInOK(classesSetup, "batch")
 	p.pmoOK("dashboard")

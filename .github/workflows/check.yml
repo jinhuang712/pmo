@@ -1,10 +1,12 @@
-# Review each PR with the seven checks. Test the integrated revision with
-# the race detector as well. A manual run also checks macOS.
+# Pull requests exercise integration. Main retains the full compatibility
+# and stress suites. Scheduled and manual runs also check shuffled races.
 name: check
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '17 3 * * 1'
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,6 +27,9 @@ jobs:
       - name: Checkpoint suite
         if: github.event_name == 'pull_request'
         run: scripts/check.sh checkpoint
+      - name: Full suite
+        if: github.event_name == 'push'
+        run: scripts/check.sh full
       - name: Full suite and shuffled race tests
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: scripts/release-checks.sh

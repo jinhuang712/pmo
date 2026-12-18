@@ -32,15 +32,19 @@ func buildAndRun(m *testing.M) int {
 			_ = os.RemoveAll(releaseCacheDir)
 		}
 	}()
-	if bin := strings.TrimSpace(os.Getenv("PMO_TEST_BIN")); bin != "" {
+	bin := strings.TrimSpace(os.Getenv("PMO_TEST_BIN"))
+	if bin == "" {
+		bin = os.Getenv("PMO_E2E_BUILD")
+	}
+	if bin != "" {
 		abs, err := filepath.Abs(filepath.Clean(bin))
 		if err != nil {
 			panic(err)
 		}
 		abs = filepath.Clean(abs)
-		info, err := os.Stat(abs) // #nosec G703 -- PMO_TEST_BIN explicitly selects the prebuilt binary under test
+		info, err := os.Stat(abs) // #nosec G703 -- the test runner explicitly selects the prebuilt binary
 		if err != nil || info.IsDir() || info.Mode()&0o111 == 0 {
-			panic("PMO_TEST_BIN must point to an executable binary: " + bin)
+			panic("expected an executable pmo test binary: " + bin)
 		}
 		pmoBin = abs
 		return m.Run()
@@ -172,6 +176,14 @@ func (p *project) textOnly(reason string) {
 	p.t.Helper()
 	if packedRun() {
 		p.t.Skip("text form only: " + reason)
+	}
+}
+
+// extended marks expensive trials. An explicitly selected test runs in full.
+func extended(t *testing.T, why string) {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("full suite: " + why)
 	}
 }
 

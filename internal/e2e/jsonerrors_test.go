@@ -104,7 +104,7 @@ func TestEveryUsageErrorIsSaidAsJSON(t *testing.T) {
 
 func TestTheFlagIsReadOnlyWhereItIsAFlag(t *testing.T) {
 	t.Parallel()
-	p := jsonProject(t)
+	p := jsonProject(t).inProcess()
 	for _, args := range [][]string{
 		{"show", "zzz"},
 		{"show", "zzz", "--json=false"},

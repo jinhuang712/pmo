@@ -63,18 +63,6 @@ func TestTheItemsByStageAreAList(t *testing.T) {
 	}
 }
 
-// TestTheBoardIsGone pins the usage error of the board, which names the list of the items by stage.
-func TestTheBoardIsGone(t *testing.T) {
-	t.Parallel()
-	p := newProject(t)
-	for _, args := range [][]string{{"board"}, {"board", "task", "--by", "priority", "--all"}, {"help", "board"}} {
-		r := p.pmo(args...)
-		if want := "pmo: board is no longer a command; the items by stage are pmo list --open --by status --sort priority, each stage split by a field is --by status,<field>, and with the closed stages too it is the list without --open\n"; r.code != 2 || r.err != want {
-			t.Errorf("%v: exit %d, stderr %q", args, r.code, r.err)
-		}
-	}
-}
-
 func TestSummary(t *testing.T) {
 	t.Parallel()
 	p := viewsProject(t)
@@ -215,18 +203,6 @@ func TestTheGridOfOpenFeaturesByClassAndEffort(t *testing.T) {
 		"good-to-have  ·  ·  1   ·\n"+
 		"normal        ·  ·  ·   1\n"; got != want {
 		t.Errorf("grid --count:\n%s\nwant:\n%s", got, want)
-	}
-}
-
-// TestTheMatrixIsGone pins the usage error of the matrix, which names the list that draws the same grid.
-func TestTheMatrixIsGone(t *testing.T) {
-	t.Parallel()
-	p := newProject(t)
-	for _, args := range [][]string{{"matrix"}, {"matrix", "--in", "app"}, {"help", "matrix"}} {
-		r := p.pmo(args...)
-		if want := "pmo: matrix is no longer a command; the open features by class and effort are pmo list feature --open --schedulable true --by class,effort\n"; r.code != 2 || r.err != want {
-			t.Errorf("%v: exit %d, stderr %q", args, r.code, r.err)
-		}
 	}
 }
 

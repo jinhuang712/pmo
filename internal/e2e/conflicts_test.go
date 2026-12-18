@@ -274,6 +274,7 @@ func TestCheckRemindsOfConflictsAndStaysAReminder(t *testing.T) {
 
 // A store that lies in a folder of the repository works the same way.
 func TestConflictsOfAStoreInAFolder(t *testing.T) {
+	skipIfPacked(t, "init creates its own project with the default format")
 	t.Parallel()
 	root := t.TempDir()
 	if r := run(root, "", "git", "init", "-q"); r.code != 0 {

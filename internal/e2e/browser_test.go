@@ -150,6 +150,44 @@ func (d *devtools) end() {
 	_ = os.RemoveAll(d.profile)
 }
 
+// The checkpoint still opens real pages and checks their safety and layout.
+// Keep the exhaustive panel and viewport matrix for a focused or full run.
+func browserMatrix(t *testing.T) {
+	t.Helper()
+	extended(t, "browser panel and viewport matrix")
+	skipPackedDOM(t)
+}
+
+// Mixed tests can check the packed store before skipping a redundant DOM read.
+func skipPackedDOM(t *testing.T) {
+	t.Helper()
+	skipIfPacked(t, "dashboard DOM behavior does not depend on the store format")
+}
+
+// dumpDOM runs the page in a headless browser, which shows no window, and returns the page as it stands once it has
+// drawn.
+func dumpDOM(t *testing.T, page, hash string) string {
+	t.Helper()
+	return dumpDOMWhen(t, page, hash, readyDrawn)
+}
+
+// dumpDOMWhen is dumpDOM for a page that has more to do than draw: ready is a JavaScript expression that holds when
+// the page is done, such as the result that a script injected into it writes.
+func dumpDOMWhen(t *testing.T, page, hash, ready string) string {
+	t.Helper()
+	skipPackedDOM(t)
+	return renderPage(t, page, hash, "1440,900", ready)
+}
+
+// runDashboardDOMSized runs the page in a window of the given width and height, such as "390,844" for a phone, once it
+// has drawn and ready, if it is not empty, holds.
+func runDashboardDOMSized(t *testing.T, page, hash, size, ready string) string {
+	t.Helper()
+	return renderPage(t, page, hash, size, "("+readyDrawn+") && ("+ready+")")
+}
+
+var chromeSlots = make(chan struct{}, 4)
+
 // idleBrowsers holds the browsers that no page uses now. Starting Chrome costs far more than a page in it, so a
 // browser serves one page after another, and each page gets a browser context of its own: a fresh profile in memory,
 // with no cache, storage or cookie of an earlier page.

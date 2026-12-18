@@ -1,4 +1,4 @@
-package e2e
+package cli
 
 import (
 	"strings"
@@ -62,7 +62,7 @@ func TestTheListGroupsByTwoKeysIntoAGrid(t *testing.T) {
 	if got := p.pmoOK("list", "--by", "kind,priority", "--count"); got != counts {
 		t.Errorf("--by kind,priority --count:\n%s\nwant:\n%s", got, counts)
 	}
-	if r := p.pmo("list", "--by", "kind,priority", "--titles"); r.code != 2 || !strings.Contains(r.err, "--by with two keys draws a grid of IDs, and takes no --titles, --summary or --full") {
+	if r := p.invoke("", "list", "--by", "kind,priority", "--titles"); r.code != 2 || !strings.Contains(r.err, "--by with two keys draws a grid of IDs, and takes no --titles, --summary or --full") {
 		t.Errorf("--by of two keys with --titles: exit %d %s", r.code, r.err)
 	}
 }
@@ -98,7 +98,7 @@ func TestAGroupingThatCannotBeMadeIsRefused(t *testing.T) {
 		{[]string{"tree", "--by", "status"}, "tree: --by is no longer a flag; the checkpoints in the order of their waits are pmo list checkpoint --open --by road_depth --select module"},
 		{[]string{"show", "alpha", "--by", "status"}, "show: unknown flag --by"},
 	} {
-		if r := p.pmo(c.args...); r.code != 2 || !strings.Contains(r.err, c.want) {
+		if r := p.invoke("", c.args...); r.code != 2 || !strings.Contains(r.err, c.want) {
 			t.Errorf("%v: exit %d\n%s", c.args, r.code, r.err)
 		}
 	}
@@ -134,11 +134,11 @@ func TestTheGroupsOrderByTheirNumberOfItems(t *testing.T) {
 		t.Errorf("a grid by its totals:\n%s\nwant:\n%s", got, grid)
 	}
 	for _, args := range [][]string{{"list", "--sort", "-count"}, {"tree", "--sort", "count"}} {
-		if r := p.pmo(args...); r.code != 2 || !strings.Contains(r.err, "--sort: count is no key of a row: it orders the groups of --by by their number of items") {
+		if r := p.invoke("", args...); r.code != 2 || !strings.Contains(r.err, "--sort: count is no key of a row: it orders the groups of --by by their number of items") {
 			t.Errorf("%v: exit %d\n%s", args, r.code, r.err)
 		}
 	}
-	if r := p.pmo("list", "--by", "status", "--sort", "count,-count"); r.code != 2 || !strings.Contains(r.err, "give count once") {
+	if r := p.invoke("", "list", "--by", "status", "--sort", "count,-count"); r.code != 2 || !strings.Contains(r.err, "give count once") {
 		t.Errorf("count twice: exit %d\n%s", r.code, r.err)
 	}
 }

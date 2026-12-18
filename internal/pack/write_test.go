@@ -68,6 +68,11 @@ func write(t testing.TB, prev *Pack, items []Item) ([]byte, *Pack) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return readWritten(t, data, items)
+}
+
+func readWritten(t testing.TB, data []byte, items []Item) ([]byte, *Pack) {
+	t.Helper()
 	p, err := Read(data)
 	if err != nil {
 		t.Fatal(err)
@@ -96,6 +101,9 @@ func readsBack(p *Pack, items []Item) error {
 	heads, err := p.Heads()
 	if err != nil {
 		return err
+	}
+	if len(heads) != len(want) {
+		return fmt.Errorf("read %d heads, want %d", len(heads), len(want))
 	}
 	for i := range heads {
 		if heads[i].ID != want[i].ID || !bytes.Equal(heads[i].Head, want[i].Head) || heads[i].Body != nil {
@@ -319,33 +327,124 @@ func packedWith(t *testing.T, p *Pack, it Item, c compressor) []byte {
 	return append(slices.Clone(ch.head.data), ch.body.data...)
 }
 
-// TestNewBaseRule changes more and more items, and checks that a version
-// has a new base exactly when its changes would pass the share, and that
-// its content is the same either way.
+// The last permitted byte is specified independently of needsNewBase.
+func TestNeedsNewBaseBoundaries(t *testing.T) {
+	for _, c := range []struct{ share, min, base, last int }{
+		{100, 8192, 0, 8192},
+		{100, 8192, 100, 8192},
+		{100, 8192, 8192, 8192},
+		{100, 8192, 8193, 8193},
+		{100, 8192, 20000, 20000},
+		{150, 8192, 10000, 15000},
+		{33, 0, 10001, 3300}, // 3300.33 bytes
+		{1, 0, 150, 1},
+		{100, 0, 0, 0},
+	} {
+		rule := baseRule{c.share, c.min}
+		if rule.needsNewBase(c.base, 0) || rule.needsNewBase(c.base, c.last) || !rule.needsNewBase(c.base, c.last+1) {
+			t.Errorf("share %d%%, minimum %d, base %d: expected a new base only above %d bytes",
+				c.share, c.min, c.base, c.last)
+		}
+	}
+}
+
+// Measure the encoded change once and move the floor across it by one byte.
+// write checks every read path after each real write.
+func TestWriteNewBaseAtTheShare(t *testing.T) {
+	rng := testutil.NewRng(17)
+	head := []byte("title: A\n")
+	_, p := write(t, nil, []Item{{ID: "a", Head: head}})
+	next := []Item{{ID: "a", Head: head, Body: randomText(rng, 2000)}}
+
+	atFloor := func(floor int, prev *Pack, items []Item) ([]byte, *Pack) {
+		t.Helper()
+		data, err := (baseRule{100, floor}).write(prev, items)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return readWritten(t, data, items)
+	}
+	data, kept := atFloor(1<<30, p, next)
+	if !bytes.Equal(kept.base.raw, p.base.raw) {
+		t.Fatal("a new base under a floor of 1 GB")
+	}
+	changesLen := len(data) - headerSize - len(p.base.raw)
+	if changesLen <= len(p.base.raw) {
+		t.Fatalf("changes of %d bytes on a base of %d: the base must be the smaller, so that the floor sets the limit",
+			changesLen, len(p.base.raw))
+	}
+
+	if _, q := atFloor(changesLen, p, next); !bytes.Equal(q.base.raw, p.base.raw) || len(q.changes) != 1 {
+		t.Fatalf("changes of %d bytes at a limit of %d: new base, %d changes", changesLen, changesLen, len(q.changes))
+	}
+	if _, q := atFloor(changesLen-1, p, next); bytes.Equal(q.base.raw, p.base.raw) || len(q.changes) != 0 {
+		t.Fatalf("changes of %d bytes at a limit of %d: base kept, %d changes", changesLen, changesLen-1, len(q.changes))
+	}
+
+	// With no floor the actual encoded base must still absorb a small edit.
+	_, large := write(t, nil, next)
+	_, small := atFloor(0, large, append(next, Item{ID: "b", Head: head}))
+	if !bytes.Equal(large.base.raw, small.base.raw) || len(small.changes) != 1 {
+		t.Fatal("a small edit replaced the larger base")
+	}
+}
+
+// TestNewBaseRule changes the 400 items of a store one by one, and checks
+// over the whole sequence that a version has a new base exactly when its
+// changes would pass the share, and that its content is the same either
+// way. It is slow, so it runs only in the full suite; the two tests above
+// check the rule fast.
 func TestNewBaseRule(t *testing.T) {
+	if testing.Short() {
+		t.Skip("change 400 items one by one in the full suite")
+	}
 	rng := testutil.NewRng(9)
 	items := randomItems(rng, 400)
 	_, p := write(t, nil, items)
 	rebased := 0
 	for k := range items {
 		items[k].Body = randomText(rng, len(items[k].Body)+10)
-		changes, err := diff(p, mustSort(t, items), sumsOf(mustSort(t, items)))
+		sorted := mustSort(t, items)
+		data, err := Write(p, items)
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := needsNewBase(len(p.base.raw), len(appendChanges(nil, changes)))
-		baseBefore := p.base.raw
-		_, p = write(t, p, items)
-		got := !bytes.Equal(p.base.raw, baseBefore)
-		if got != want || (got && len(p.changes) != 0) {
-			t.Fatalf("change %d: new base %v, the rule says %v", k, got, want)
+		next, err := Read(data)
+		if err != nil {
+			t.Fatal(err)
 		}
-		if got {
+		newBase := !bytes.Equal(next.base.raw, p.base.raw)
+		var changesLen int
+		if newBase {
+			if len(next.changes) != 0 {
+				t.Fatalf("change %d: a new base with %d changes", k, len(next.changes))
+			}
+			// The changes this version would have put on the old base.
+			changes, err := diff(p, sorted, sumsOf(sorted))
+			if err != nil {
+				t.Fatal(err)
+			}
+			changesLen = len(appendChanges(nil, changes))
 			rebased++
+		} else {
+			changesLen = len(data) - headerSize - len(p.base.raw)
 		}
+		// allowed is the most bytes of changes the base may carry: RebaseShare
+		// percent of it, counted as MinBase when smaller, rounded down. A whole
+		// number of bytes passes a share exactly when it passes its floor.
+		allowed := max(len(p.base.raw), MinBase) * RebaseShare / 100
+		if newBase != (changesLen > allowed) {
+			t.Fatalf("change %d: new base %v with %d bytes of changes, %d allowed", k, newBase, changesLen, allowed)
+		}
+		if newBase || k == len(items)-1 {
+			checkReads(t, next, items)
+		} else if got, err := next.Items(); err != nil || !sameItems(got, sorted) {
+			t.Fatalf("change %d does not read back: %v", k, err)
+		}
+		p = next
 	}
-	if rebased == 0 {
-		t.Fatal("no new base was written")
+	if rebased == 0 || rebased == len(items) {
+		t.Fatalf("%d new bases in %d versions: the sequence must both keep and replace its base", rebased, len(items))
 	}
 }
 
@@ -359,6 +458,28 @@ func TestTinyStoreKeepsItsBase(t *testing.T) {
 	_, p2 := write(t, p, items)
 	if !bytes.Equal(p.base.raw, p2.base.raw) {
 		t.Fatalf("a store of %d bytes wrote a new base", len(p.base.raw))
+	}
+}
+
+// TestTinyStoreTakesNewBase checks, with the shipped share, that a store
+// smaller than MinBase writes a new base once its changes pass MinBase: a
+// body of 9000 bytes that do not compress is stored as it is, so the
+// changes take more than the 8192 bytes a small base counts as.
+func TestTinyStoreTakesNewBase(t *testing.T) {
+	rng := testutil.NewRng(19)
+	items := []Item{{ID: "a", Head: []byte("title: A\n")}, {ID: "b", Head: []byte("title: B\n")}}
+	_, p := write(t, nil, items)
+	if len(p.base.raw) >= MinBase {
+		t.Fatalf("a base of %d bytes is not tiny", len(p.base.raw))
+	}
+	noise := make([]byte, 9000)
+	for i := range noise {
+		noise[i] = byte(rng.Intn(256) & 0xff)
+	}
+	items[1].Body = noise
+	_, p2 := write(t, p, items)
+	if bytes.Equal(p.base.raw, p2.base.raw) || len(p2.changes) != 0 {
+		t.Fatalf("changes of over 9000 bytes kept a base of %d bytes", len(p.base.raw))
 	}
 }
 

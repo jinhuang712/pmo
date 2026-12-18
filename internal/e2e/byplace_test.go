@@ -93,7 +93,7 @@ func TestCheckReadsTheWaitsByPlace(t *testing.T) {
 // milestone's wait by place for a checkpoint that another wait reaches already goes, and what the walk reaches stays.
 func TestAReducedTreeDrawsOnlyTheWaitsNoOtherPathGives(t *testing.T) {
 	t.Parallel()
-	p := placeProject(t)
+	p := placeProject(t).inProcess()
 	for _, c := range []struct {
 		args       []string
 		full, want string

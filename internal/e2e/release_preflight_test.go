@@ -13,6 +13,7 @@ const approvedTag = "v" + releaseVersion
 // Both entry points use the real guard, the real delivery walk and local
 // git. Mock the recursive checks, publication service and its retry delay.
 func TestReleasePreflightBothEntries(t *testing.T) {
+	extended(t, "exercise the release approval matrix")
 	t.Parallel()
 	skipIfPacked(t, "release approval requires per-target results and already uses packed stores")
 	guard := buildReleaseGuard(t)

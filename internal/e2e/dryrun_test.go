@@ -271,13 +271,3 @@ func TestADryRunLeavesThePageAndTheStoreOfAnotherFolderAlone(t *testing.T) {
 		t.Errorf("printed %q", r.out)
 	}
 }
-
-func TestOnlyACommandThatChangesTheStoreTakesDryRun(t *testing.T) {
-	t.Parallel()
-	p := dryProject(t)
-	for _, name := range []string{"list", "show", "render", "check", "upgrade", "init", "dashboard"} {
-		if r := p.pmo(name, "--dry-run"); r.code != 2 || !strings.Contains(r.err, "unknown flag --dry-run") {
-			t.Errorf("%s --dry-run: exit %d %q", name, r.code, r.err)
-		}
-	}
-}

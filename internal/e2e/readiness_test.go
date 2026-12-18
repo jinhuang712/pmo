@@ -67,7 +67,7 @@ type readyJSON struct {
 
 func TestCheckWithIDsListsEachKindOfGap(t *testing.T) {
 	t.Parallel()
-	p := readyProject(t)
+	p := readyProject(t).inProcess()
 	cases := []struct {
 		id   string
 		want []string
@@ -139,7 +139,7 @@ func TestCheckWithIDsOrderDuplicatesAndErrors(t *testing.T) {
 
 func TestCheckWithIDsJSON(t *testing.T) {
 	t.Parallel()
-	p := readyProject(t)
+	p := readyProject(t).inProcess()
 	var one readyJSON
 	r := p.pmo("check", "held-up", "--json")
 	if r.code != 4 {

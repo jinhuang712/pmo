@@ -111,33 +111,46 @@ func flipAt(s string, i int) string {
 
 // A write that is killed part way leaves the store as it was, or as the write made it, and never between.
 func TestAWriteCutShortLeavesTheOldFile(t *testing.T) {
+	extended(t, "kill writers at 40 points during a large write")
 	t.Parallel()
 	skipIfPacked(t, "already exercises packed stores directly")
 	p := packedCopy(t, synth.Store(synth.Spec{Modules: 2, Docs: 120, Items: 2500, BodyBytes: 1300}))
+	// Both complete outcomes are known. A partial file can contain the new
+	// title and even parse, so compare every byte with a successful write.
+	before := p.read("project.pmo")
+	p.pmoOK("check")
 	start := time.Now()
-	p.pmoOK("set", "doc-0007", "title=Timed")
-	whole := time.Since(start) // the kills are spread over one and a half times a whole write
+	p.pmoOK("set", "doc-0007", "title=Changed")
+	whole := time.Since(start)
+	after := p.read("project.pmo")
+	p.pmoOK("check")
+	if after == before || !strings.Contains(p.pmoOK("show", "doc-0007"), "Changed") {
+		t.Fatal("control write did not change the document")
+	}
 	cut, landed, left := 0, 0, 0
 	const runs = 40
 	for i := range runs {
-		before := p.read("project.pmo")
-		title := fmt.Sprintf("Title %d", i)
-		c := startPmo(p.dir, "set", "doc-0007", "title="+title)
-		time.Sleep(whole * 3 / 2 * time.Duration(i) / runs)
-		_ = c.cmd.Process.Signal(syscall.SIGKILL)
-		r := c.wait()
-		after := p.read("project.pmo")
-		switch {
-		case after == before:
+		p.write("project.pmo", before)
+		c := startPmo(p.dir, "set", "doc-0007", "title=Changed")
+		delay := whole * 3 / 2 * time.Duration(i) / runs
+		// The machine may now be busier than it was for the control.
+		if i >= runs*3/4 && landed == 0 {
+			delay *= 2
+		}
+		killed := interruptWriter(t, c, delay)
+		switch p.read("project.pmo") {
+		case before:
+			if !killed {
+				t.Fatalf("run %d: successful write left the old file", i)
+			}
 			cut++
-		case strings.Contains(p.pmoOK("show", "doc-0007"), title):
+		case after:
 			landed++
 		default:
-			t.Fatalf("run %d (exit %d): the store is neither the old one nor the new one", i, r.code)
+			t.Fatalf("run %d: the store is neither the old one nor the new one", i)
 		}
-		left += len(tempFiles(t, p.dir)) // before the check, which writes nothing and so removes nothing
-		if r := p.pmo("check"); r.code == 1 {
-			t.Fatalf("run %d: check: %s", i, r.err)
+		if len(tempFiles(t, p.dir)) > 0 {
+			left++
 		}
 	}
 	t.Logf("%d writes cut short, %d landed", cut, landed)
@@ -149,6 +162,21 @@ func TestAWriteCutShortLeavesTheOldFile(t *testing.T) {
 	if still := tempFiles(t, p.dir); len(still) > 0 {
 		t.Errorf("the write after the killed ones left their temporary files: %v", still)
 	}
+}
+
+func interruptWriter(t *testing.T, c *cmdRun, delay time.Duration) bool {
+	t.Helper()
+	time.Sleep(delay)
+	err := c.cmd.Process.Signal(syscall.SIGKILL)
+	r := c.wait()
+	if r.code == 0 {
+		return false
+	}
+	status, ok := c.cmd.ProcessState.Sys().(syscall.WaitStatus)
+	if err != nil || !ok || status.Signal() != syscall.SIGKILL {
+		t.Fatalf("unexpected writer failure: %v (kill: %v): %s", c.cmd.ProcessState, err, r.err)
+	}
+	return true
 }
 
 // tempFiles lists the temporary files of pmo under a folder.

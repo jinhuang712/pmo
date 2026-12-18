@@ -55,6 +55,7 @@ func TestDocsUnmanaged(t *testing.T) {
 
 // TestDocsUnmanagedOutsideGit refuses, since git says what .gitignore leaves out.
 func TestDocsUnmanagedOutsideGit(t *testing.T) {
+	skipIfPacked(t, "init creates its own project with the default format")
 	t.Parallel()
 	dir := t.TempDir()
 	if r := run(dir, "", pmoBin, "init"); r.code != 0 {

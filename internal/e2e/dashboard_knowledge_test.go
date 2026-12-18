@@ -49,7 +49,7 @@ link schedule shapes guide
 
 func TestPremiseWithoutModules(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := newProject(t)
 	p.pmoOK("add", "decision", "Format", "--id", "format")
 	p.pmoInOK("**Premise.** First\n\n**Premise.** Second", "set", "format", "--body", "-")

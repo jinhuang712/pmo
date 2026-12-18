@@ -12,7 +12,13 @@ case "$GOFLAGS" in *-run*) exit 1 ;; esac
 case "$1" in
 	list) printf '%s\n' example/core example/internal/e2e ;;
 	test)
+		[ "$PMO_E2E_BUILD" = "$PWD/bin/pmo" ] && [ -z "$PMO_TEST_BIN" ] || exit 1
 		echo "${PMO_E2E_PACKED:-0} $*" >> calls
+		case "$*" in
+			*TestParent*)
+				echo '    --- SKIP: TestParent/child (0.00s)'
+				echo '--- PASS: TestParent (0.00s)' ;;
+		esac
 		case "$*" in *TestRead*) echo '--- PASS: TestRead (0.00s)' ;; esac
 		case "$*" in
 			*TestTextOnly*)
@@ -53,7 +59,7 @@ func runChecks(t *testing.T, args ...string) (string, error) {
 	cmd := exec.CommandContext(t.Context(), "/bin/bash", "scripts/check.sh")
 	cmd.Args = append(cmd.Args, args...)
 	cmd.Dir = dir.Name()
-	cmd.Env = []string{"PATH=" + dir.Name() + "/bin:/usr/bin:/bin", "PMO_E2E_PACKED=1", "GOFLAGS=-run=Nothing"}
+	cmd.Env = []string{"PATH=" + dir.Name() + "/bin:/usr/bin:/bin", "PMO_E2E_PACKED=1", "PMO_TEST_BIN=other", "GOFLAGS=-run=Nothing"}
 	out, err := cmd.CombinedOutput()
 	t.Logf("%s", out)
 	calls, readErr := dir.ReadFile("calls")
@@ -64,7 +70,7 @@ func runChecks(t *testing.T, args ...string) (string, error) {
 }
 
 func TestCheckLevels(t *testing.T) {
-	for _, mode := range []string{"dev", "checkpoint", "release"} {
+	for _, mode := range []string{"dev", "checkpoint", "full", "release"} {
 		calls, err := runChecks(t, mode)
 		if err != nil {
 			t.Fatalf("%s: %v", mode, err)
@@ -76,6 +82,9 @@ func TestCheckLevels(t *testing.T) {
 			continue
 		}
 		want := "0 test -count=1 ./...\n1 test -count=1 ./internal/e2e/\n"
+		if mode == "checkpoint" {
+			want = strings.ReplaceAll(want, "-count=1", "-count=1 -short")
+		}
 		if mode == "release" {
 			want += "0 test -count=1 -race -shuffle=on ./...\n"
 		}
@@ -92,6 +101,9 @@ func TestFocusedChecksRequireEveryNamedTest(t *testing.T) {
 	}
 	if _, err := runChecks(t, "dev", "TestRead", "TestMissing"); err == nil {
 		t.Error("accepted a missing test alongside a passing one")
+	}
+	if _, err := runChecks(t, "dev", "TestParent"); err == nil {
+		t.Error("accepted a skipped child under a passing parent")
 	}
 	calls, err = runChecks(t, "dev", "--both", "TestRead", "TestTextOnly")
 	if err == nil || !strings.Contains(calls, "1 test ") {

@@ -144,16 +144,6 @@ func TestListUncoveredComposesWithOtherFlags(t *testing.T) {
 	}
 }
 
-// TestListUncoveredIsGone pins the usage error of --uncovered, which names the list of general flags that replaces it.
-func TestListUncoveredIsGone(t *testing.T) {
-	t.Parallel()
-	p := coverageProject(t)
-	r := p.pmo("list", "--uncovered", "--count")
-	if want := "pmo: list: --uncovered is no longer a flag; the must-have features with no evidence are pmo list feature --class must-have --away false --evidence :none\n"; r.code != 2 || r.err != want {
-		t.Errorf("exit %d, stderr %q", r.code, r.err)
-	}
-}
-
 func TestSummaryUncoveredLine(t *testing.T) {
 	t.Parallel()
 	p := coverageProject(t)

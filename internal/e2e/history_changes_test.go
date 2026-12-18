@@ -76,6 +76,7 @@ plan two --in second
 
 func TestHistoryLinkResultsBelongToOneTarget(t *testing.T) {
 	t.Parallel()
+	skipIfPacked(t, "the fixture uses packed stores directly")
 	p := newPackedProject(t)
 	p.pmoInOK(`
 add feature One

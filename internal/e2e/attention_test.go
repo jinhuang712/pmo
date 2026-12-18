@@ -204,18 +204,6 @@ add screen "Login" --id login --status halted
 	wantCountsAreTheRowsOfTheirLists(t, p, sum)
 }
 
-// TestTheInboxIsGone pins the usage error of the inbox, which names the summary, whose attention line names the lists.
-func TestTheInboxIsGone(t *testing.T) {
-	t.Parallel()
-	p := newProject(t)
-	for _, args := range [][]string{{"inbox"}, {"inbox", "--in", "core"}, {"help", "inbox"}} {
-		r := p.pmo(args...)
-		if want := "pmo: inbox is no longer a command; pmo summary counts what needs attention, and its attention line names the commands that list it; the recent changes are pmo list --changed 7d --sort -changed --select changed\n"; r.code != 2 || r.err != want {
-			t.Errorf("%v: exit %d, stderr %q", args, r.code, r.err)
-		}
-	}
-}
-
 // The text of summary shows a few items of each group, and says on its last line what it left out and the command
 // that prints it all; --whole holds every item.
 func TestSummaryShowsAFewOfEachGroup(t *testing.T) {

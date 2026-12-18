@@ -38,9 +38,10 @@ const RebaseShare = 100
 // so a tiny store does not write a new base on every change.
 const MinBase = 8 << 10
 
-// rebaseShare and minBase are RebaseShare and MinBase, which a test may
-// change to measure others.
-var rebaseShare, minBase = RebaseShare, MinBase
+// A replay can try a different rule without changing other writers.
+type baseRule struct {
+	share, minBytes int
+}
 
 // Write returns the bytes of a file that holds items, written on prev. The
 // order of items does not matter, and no ID may be given twice.
@@ -50,6 +51,10 @@ var rebaseShare, minBase = RebaseShare, MinBase
 // Otherwise it keeps the base of prev byte for byte, and every change entry
 // of prev whose item has not changed since, and packs only the rest.
 func Write(prev *Pack, items []Item) ([]byte, error) {
+	return baseRule{RebaseShare, MinBase}.write(prev, items)
+}
+
+func (rule baseRule) write(prev *Pack, items []Item) ([]byte, error) {
 	sorted, err := sortItems(items)
 	if err != nil {
 		return nil, err
@@ -66,15 +71,15 @@ func Write(prev *Pack, items []Item) ([]byte, error) {
 		return nil, err
 	}
 	part := appendChanges(nil, changes)
-	if needsNewBase(len(prev.base.raw), len(part)) {
+	if rule.needsNewBase(len(prev.base.raw), len(part)) {
 		return writeBase(sorted, sums)
 	}
 	return assemble(prev.base.raw, part)
 }
 
 // needsNewBase says whether changes of this size call for a new base.
-func needsNewBase(baseLen, changesLen int) bool {
-	return changesLen*100 > max(baseLen, minBase)*rebaseShare
+func (rule baseRule) needsNewBase(baseLen, changesLen int) bool {
+	return changesLen*100 > max(baseLen, rule.minBytes)*rule.share
 }
 
 func writeBase(items []Item, sums []Sum) ([]byte, error) {

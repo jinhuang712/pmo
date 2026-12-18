@@ -17,6 +17,9 @@ type keyCase struct {
 	prep  [][]string
 	// fresh runs the command in an empty git repository, where no store is yet.
 	fresh bool
+	// inProc runs a read of the shared project through runCLI, with no process. Only a read of the store that needs
+	// no HOME, git history, stdin or environment of its own takes it; every other case keeps the real binary.
+	inProc bool
 }
 
 // keyCases are the runs of every command that `pmo help --json` lists, on the project of termFixture, with its items.
@@ -54,24 +57,24 @@ var keyCases = map[string][]keyCase{
 	"rm":     {{args: []string{"rm", "bb"}}},
 	"batch":  {{args: []string{"batch"}, stdin: "add task Batched --id batched\n"}},
 	"show": {
-		{args: []string{"show", "tt"}},
-		{args: []string{"show", "tt", "t2"}},
+		{args: []string{"show", "tt"}, inProc: true},
+		{args: []string{"show", "tt", "t2"}, inProc: true},
 		{args: []string{"show", "tt", "--at", "HEAD"}},
 	},
 	"list": {
-		{args: []string{"list"}},
-		{args: []string{"list", "--count"}},
-		{args: []string{"list", "--by", "kind"}},
-		{args: []string{"list", "--from", "c2", "--follow", "owns", "--depth", "1"}},
+		{args: []string{"list"}, inProc: true},
+		{args: []string{"list", "--count"}, inProc: true},
+		{args: []string{"list", "--by", "kind"}, inProc: true},
+		{args: []string{"list", "--from", "c2", "--follow", "owns", "--depth", "1"}, inProc: true},
 	},
 	"tree": {
-		{args: []string{"tree"}},
-		{args: []string{"tree", "--count"}},
+		{args: []string{"tree"}, inProc: true},
+		{args: []string{"tree", "--count"}, inProc: true},
 	},
-	"find":    {{args: []string{"find", "hello"}}},
+	"find":    {{args: []string{"find", "hello"}, inProc: true}},
 	"history": {{args: []string{"history", "tt"}}},
 	"diff":    {{args: []string{"diff"}}},
-	"summary": {{args: []string{"summary"}}},
+	"summary": {{args: []string{"summary"}, inProc: true}},
 	// dashboard --i18n-keys prints the catalog of words, whose keys are the words and no part of the result. It
 	// ignores --json, so it has no case.
 	"dashboard": {{args: []string{"dashboard"}}},
@@ -92,7 +95,7 @@ var keyCases = map[string][]keyCase{
 	},
 	"conflicts": {{args: []string{"conflicts"}}},
 	"upgrade":   {{args: []string{"upgrade"}}},
-	"text":      {{args: []string{"text"}}},
+	"text":      {{args: []string{"text"}, inProc: true}},
 	"replace":   {{args: []string{"replace", "project.pmo"}}},
 	"version":   {{args: []string{"version"}}},
 	"skills": {
@@ -135,11 +138,14 @@ func helpedCommands(t *testing.T, p *project) []helpedCommand {
 // newKeyFixture makes the project and reads what help says of every command.
 func newKeyFixture(t *testing.T) *keyFixture {
 	t.Helper()
+	if !packedRun() {
+		extended(t, "repeat the JSON key matrix on legacy projects")
+	}
 	p := termProject(t)
 	p.git("add", "-A")
 	p.git("commit", "-q", "-m", "fixture")
 	p.pmoOK("set", "ff", "summary=changed after the commit")
-	return &keyFixture{exampleProject: examplesFrom(t, p), commands: helpedCommands(t, p)}
+	return &keyFixture{exampleProject: examplesFrom(t, p), commands: helpedCommands(t, p.inProcess())}
 }
 
 // emptyRepo is a git repository that has no store.
@@ -184,8 +190,14 @@ func (f *keyFixture) ready(t *testing.T, c keyCase, risk string) string {
 func (f *keyFixture) runCase(t *testing.T, c keyCase, risk string, extra ...string) result {
 	t.Helper()
 	dir := f.ready(t, c, risk)
-	args := append(slices.Clone(c.args), "--json")
-	return pmoAt(dir, c.stdin, t.TempDir(), append(args, extra...)...)
+	args := append(append(slices.Clone(c.args), "--json"), extra...)
+	if c.inProc {
+		if dir != f.p.dir || c.stdin != "" {
+			t.Fatalf("pmo %v: inProc is only for a read of the shared project with no stdin", c.args)
+		}
+		return runCLI(dir, "", args...)
+	}
+	return pmoAt(dir, c.stdin, t.TempDir(), args...)
 }
 
 // resultKeys gives the top-level keys of an output that is an object, or an array of objects. Any other output has none.

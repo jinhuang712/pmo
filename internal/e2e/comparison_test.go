@@ -86,17 +86,6 @@ func checkComparisonReads(t *testing.T, p *project, first, second string) {
 	}
 }
 
-func TestComparisonTermsSeparateJudgementFromRecordedFacts(t *testing.T) {
-	t.Parallel()
-	p := newProject(t)
-	for _, term := range []string{"importance", "urgency", "cost", "benefit", "ranking"} {
-		wantAll(t, p.pmoOK("help", term), term+"  (judgement:")
-	}
-	wantAll(t, p.pmoOK("help", "comparison"), "comparison is a value of class")
-	wantAll(t, p.pmoOK("help", "priority"), "If priority already reflects urgency")
-	wantAll(t, p.pmoOK("help", "ranking", "--json"), `"fact":"judgement"`, "--sort effort", "--sort priority")
-}
-
 func TestDeliveryStepFollowsItsCheckpoint(t *testing.T) {
 	t.Parallel()
 	p := planned(t)

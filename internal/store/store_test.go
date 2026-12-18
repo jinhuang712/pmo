@@ -395,13 +395,38 @@ func TestFindLoadUpdate(t *testing.T) {
 	if rp, _ := filepath.EvalSymlinks(got); rp != mustEval(t, path) {
 		t.Fatalf("Find gave %s want %s", got, path)
 	}
-	// a failing fn leaves the file alone
-	boom := errors.New("boom")
-	if err := Update(path, func(m *Model) error { m.Put(&Item{ID: "a0000"}); return boom }, nil); !errors.Is(err, boom) {
-		t.Fatal(err)
-	}
-	if b, _ := os.ReadFile(filepath.Clean(path)); string(b) != "pmo 1\n" {
-		t.Fatalf("file changed: %q", b)
+}
+
+func TestRejectedUpdateDoesNotPublish(t *testing.T) {
+	for _, form := range []string{"text", "packed"} {
+		t.Run(form, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), FileName)
+			m := New()
+			if form == "packed" {
+				m.Pack()
+			}
+			before, err := m.File()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, before, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			rejected := errors.New("rejected")
+			err = Update(path, func(m *Model) error {
+				m.Put(&Item{ID: "new", Kind: "task", Title: "Never published", Rank: "a"})
+				return rejected
+			}, func(*Model) error {
+				t.Error("reported a rejected update as saved")
+				return nil
+			})
+			if !errors.Is(err, rejected) {
+				t.Fatalf("got %v, want the original rejection", err)
+			}
+			if after, err := os.ReadFile(filepath.Clean(path)); err != nil || !bytes.Equal(before, after) {
+				t.Fatalf("rejection did not preserve the original file: %v", err)
+			}
+		})
 	}
 }
 

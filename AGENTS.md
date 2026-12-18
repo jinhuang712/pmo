@@ -39,17 +39,21 @@ Every file in this table is written by pmo from `project.pmo`. The plan is writt
 <a id="agents-build-and-check"></a>
 ## Build and check
 
-Test each behavior at the lowest level that catches its failure. Use unit tests for one rule, in-process integration tests for CLI, engine and store contracts, and real processes for exit codes, working directories, Git, browser interactions and installation. Keep both storage formats where they exercise different paths. When moving a test, show that the same regression still fails.
+Test each behavior at the lowest level that catches its failure. Test a rule against independent expected values. Exercise CLI parsing, storage and output together in process. Keep real binaries for process state, Git, interrupted writes, browsers and installation.
 
-While editing, run just the affected tests. Before landing, choose the widest applicable run once.
+While editing, run the smallest affected tests. Before landing, choose the widest applicable run once.
 
-- **Development** — `scripts/check.sh dev` builds pmo, runs short tests outside `internal/e2e`, checks static analysis and formatting, and validates the project and rendered docs. For CLI, file, Git or browser changes, include the relevant top-level tests by name, e.g. `scripts/check.sh dev TestDashboardStandsOnOneGrid`. Use `scripts/check.sh dev --both TestBulkTagJSONUsesLowercaseItemKeys` when both formats matter. A missing or skipped selection fails.
-- **Checkpoint** — `scripts/check.sh checkpoint` runs all seven checks with fresh test results, including the full suite and the packed run. Require this at checkpoint closure and for storage, merge, acceptance, shared test infrastructure or uncertain impact. Reuse an equivalent full run on unchanged inputs after reviewing coverage for this checkpoint.
-- **Release** — `scripts/check.sh release` adds the shuffled race run. Use it for release tooling and concurrency changes. Pull requests run the checkpoint suite. Pushes to main and manual CI add the race run, as does release preflight on the exact candidate. These checks grant no publication approval.
+- **Development** — `scripts/check.sh dev` builds pmo, runs short package tests outside `internal/e2e` and checks static analysis, formatting, project integrity and rendered docs.
+- **Affected behavior** — add exact top-level end-to-end names to that run, e.g. `scripts/check.sh dev TestDashboardStandsOnOneGrid`. Selected tests run without shortening. Use `dev --both TestBulkTagJSONUsesLowercaseItemKeys` for both formats. A missing or skipped selection, including a skipped child, fails.
+- **Checkpoint** — `scripts/check.sh checkpoint` runs fresh short integration tests including both formats, real Git operations and browser smoke tests. Review the omitted trials against this change. Supply applicable evidence for them or run the full suite.
+- **Full** — `scripts/check.sh full` runs the complete seven checks. Use it for storage, merge, acceptance, shared test infrastructure, broad UI changes, missing evidence or uncertain impact. Only this workload counts toward the one-minute target. Record the build cache state.
+- **Release** — `scripts/check.sh release` adds the shuffled race run. Use it for concurrency and release tooling. Release preflight always does this on the exact candidate. These checks grant no publication approval.
 
-An eval states the outcome. A taskset gives the procedure. Cite the revision, scope, results and limits. Development checks cannot close a checkpoint. A command test alone cannot establish what an agent understood or what the owner accepted.
+Pull requests run the checkpoint suite. Pushes to main run the full seven. Weekly and manual CI add the race run. A change to a deferred behavior needs its test before landing, even if the next scheduled run is near.
 
-Measure the one-minute target on the seven checks alone and name the build cache state. Run optional performance trials separately on a quiet machine, e.g. `PMO_BENCH_REPO=/path/to/sample go test -p 1 -count=1 -v -run '^Test(Bench|RebaseShares|SpeedOf)' ./internal/pack ./internal/e2e`.
+An eval states the outcome. A taskset gives the procedure. Cite the revision, scope, inputs and limits. Keep timing, fault detection and observed stability separate. Confirm reuse per target. A short run alone cannot close a checkpoint or establish human acceptance.
+
+Run optional performance trials separately on a quiet machine, e.g. `PMO_BENCH_REPO=/path/to/sample go test -p 1 -count=1 -v -run '^Test(Bench|RebaseShares|SpeedOf)' ./internal/pack ./internal/e2e`.
 
 `go install ./cmd/pmo` puts the program on the `PATH`, and `pmo init` once per clone lets git merge the store with pmo.
 

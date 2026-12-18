@@ -61,19 +61,6 @@ func TestTheCheckpointsOfAllModulesReadAsOneRoad(t *testing.T) {
 // roadList is the read that replaces tree checkpoint --by sequence, as the summary names it.
 const roadList = "pmo list checkpoint --open --by road_depth --select module"
 
-// TestTheSequenceViewIsGone pins the usage error of tree --by, with sequence and with module, which names the list of
-// the checkpoints by road depth.
-func TestTheSequenceViewIsGone(t *testing.T) {
-	t.Parallel()
-	p := newProject(t)
-	for _, args := range [][]string{{"tree", "checkpoint", "--by", "sequence"}, {"tree", "checkpoint", "--by", "module"}, {"tree", "checkpoint", "--by", "sequence", "--open", "--titles"}} {
-		r := p.pmo(args...)
-		if want := "pmo: tree: --by is no longer a flag; the checkpoints in the order of their waits are pmo list checkpoint --open --by road_depth --select module, and the tree of a kind is drawn by module already: pmo tree checkpoint\n"; r.code != 2 || !strings.HasPrefix(r.err, want) {
-			t.Errorf("%v: exit %d, stderr %q", args, r.code, r.err)
-		}
-	}
-}
-
 // pageOrdersTheRoadAs checks that the By sequence view of the page lists the checkpoints in this order, in six groups.
 func pageOrdersTheRoadAs(t *testing.T, p *project, want string) {
 	t.Helper()

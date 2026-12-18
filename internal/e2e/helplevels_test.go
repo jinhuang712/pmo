@@ -155,7 +155,8 @@ func TestAWordThatAsksNoHelpSaysWhereHelpIs(t *testing.T) {
 
 func TestHelpItselfCanBeReadAsJSON(t *testing.T) {
 	t.Parallel()
-	p := &project{t: t, dir: t.TempDir()}
+	skipIfPacked(t, "help needs no store")
+	p := &project{t: t, dir: t.TempDir(), inProc: true}
 	plain := p.pmoOK("help", "--help")
 	wantAll(t, plain, "usage: pmo help [<command> | <term>]", "risk: read", "pmo help terms <term>...")
 	if got := p.pmoOK("help", "-h"); got != plain {

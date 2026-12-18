@@ -115,13 +115,3 @@ func TestShowGivesTheDerivedFactsOfAnItem(t *testing.T) {
 		t.Errorf("JSON: %v", shown)
 	}
 }
-
-// The context is part of show, so --context is a usage error that names show alone, with no alias left.
-func TestShowContextIsAUsageErrorThatNamesShow(t *testing.T) {
-	t.Parallel()
-	p := everyKindProject(t)
-	r := p.pmo("show", "quote", "--context")
-	if r.code != 2 || !strings.Contains(r.err, "show: --context is no longer a flag; the context is part of show now: pmo show <id>") || strings.Contains(r.out, "Quote titles") {
-		t.Errorf("exit %d\nstdout: %s\nstderr: %s", r.code, r.out, r.err)
-	}
-}

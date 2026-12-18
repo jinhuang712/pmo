@@ -84,13 +84,3 @@ func checkTheSummaryCountsTheUnplanned(t *testing.T, p *project, gotOpen string)
 // unplannedList is the read that replaces list --unplanned --open: the open work that a checkpoint plans and no
 // checkpoint owns.
 var unplannedList = []string{"list", "--open", "--schedulable", "true", "--owner", ":none"}
-
-// TestListUnplannedIsGone pins the usage error of --unplanned, which names the list of general flags that replaces it.
-func TestListUnplannedIsGone(t *testing.T) {
-	t.Parallel()
-	p := newProject(t)
-	r := p.pmo("list", "--unplanned", "--open")
-	if want := "pmo: list: --unplanned is no longer a flag; the open work that no checkpoint owns is pmo list --open --schedulable true --owner :none\n"; r.code != 2 || r.err != want {
-		t.Errorf("exit %d, stderr %q", r.code, r.err)
-	}
-}

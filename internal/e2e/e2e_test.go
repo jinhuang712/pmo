@@ -54,6 +54,7 @@ const (
 // A new store is of the newest format, packed, and git takes it as binary, merges it with pmo and shows its diff as
 // text from the start.
 func TestInitInGitRepo(t *testing.T) {
+	skipIfPacked(t, "init creates its own project with the default format")
 	t.Parallel()
 	dir := t.TempDir()
 	p := &project{t: t, dir: dir}
@@ -158,6 +159,7 @@ func TestInitKeepsAStoreThatIsThere(t *testing.T) {
 }
 
 func TestInitOutsideGit(t *testing.T) {
+	skipIfPacked(t, "init creates its own project with the default format")
 	t.Parallel()
 	p := &project{t: t, dir: t.TempDir()}
 	out := p.pmoOK("init")
@@ -622,6 +624,7 @@ func TestUsageAndFailureCodes(t *testing.T) {
 }
 
 func TestStoreOfUnknownFormatIsRefused(t *testing.T) {
+	skipIfPacked(t, "uses a fixed text fixture in either run")
 	t.Parallel()
 	p := newProject(t)
 	// a store of a format this pmo does not know is refused
@@ -732,6 +735,7 @@ func titles(list string) string {
 }
 
 func TestPlacingAmongEqualAndCrowdedRanks(t *testing.T) {
+	skipIfPacked(t, "uses a fixed text fixture in either run")
 	t.Parallel()
 	cases := []struct {
 		what  string

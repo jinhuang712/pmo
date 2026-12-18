@@ -7,27 +7,6 @@ import (
 	"testing"
 )
 
-func TestSelectMustFollowTheCommand(t *testing.T) {
-	t.Parallel()
-	dir := t.TempDir()
-	for _, args := range [][]string{
-		{"--json", "--select", "store", "version"},
-		{"--select=store", "version", "--json"},
-		{"--select", "store", "version"},
-	} {
-		r := run(dir, "", pmoBin, args...)
-		if r.code != 2 || !strings.Contains(r.err, "--select goes after the command") {
-			t.Errorf("%v: %+v", args, r)
-		}
-	}
-	if r := run(dir, "", pmoBin, "--select", "--help"); r.code != 0 || !strings.Contains(r.out, "usage: pmo") {
-		t.Errorf("help: %+v", r)
-	}
-	if r := run(dir, "", pmoBin, "--json", "version", "--select", "pmo"); r.code != 0 || !strings.HasPrefix(r.out, `{"pmo":`) {
-		t.Errorf("selection: %+v", r)
-	}
-}
-
 // Help offers --no-ids on a command exactly when a run of that command takes it, in text and in JSON, on the reads
 // and on the writes: an agent that picks its flags from help never learns a restriction by failing.
 func TestHelpOffersNoIDsExactlyWhereARunTakesIt(t *testing.T) {

@@ -90,7 +90,7 @@ link stream replaces temp-files
 // guidance current now, as the CLI says it.
 func TestThePageQuietsALinkToAReplacedDecision(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := replacedProject(t)
 	p.pmoInOK(`
 link export relates naming-1

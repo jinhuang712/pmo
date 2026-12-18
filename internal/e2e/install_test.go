@@ -103,6 +103,7 @@ func cachedRelease() (root, dist string, err error) {
 // builtRelease copies the cached release archives into a per-test directory so destructive checksum tests stay isolated.
 func builtRelease(t *testing.T) (root, releases string) {
 	t.Helper()
+	extended(t, "cross-build and install the release archives")
 	skipIfPacked(t, "release archive install does not depend on packed store")
 	root, srcDist, err := cachedRelease()
 	if err != nil {

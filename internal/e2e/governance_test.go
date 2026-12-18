@@ -149,19 +149,6 @@ add issue "No tags" --id no-tags
 	checkTagRenameMergeAndReminder(t, p)
 }
 
-// TestTheTagsCommandIsGone pins the usage error of tags, with or without --audit, which names the list that counts the
-// tags and the check that reminds of them.
-func TestTheTagsCommandIsGone(t *testing.T) {
-	t.Parallel()
-	p := newProject(t)
-	for _, args := range [][]string{{"tags"}, {"tags", "--audit"}, {"tags", "--kind", "task", "--open"}, {"help", "tags"}} {
-		r := p.pmo(args...)
-		if want := "pmo: tags is no longer a command; the tags with their counts, the most used first, are pmo list --by tag,kind --count --sort -count, the count of open work with no tag is pmo list --missing tags --count, and pmo check reminds of a tag close to another\n"; r.code != 2 || r.err != want {
-			t.Errorf("%v: exit %d, stderr %q", args, r.code, r.err)
-		}
-	}
-}
-
 func checkTagsInventoryAndAudit(t *testing.T, p *project) {
 	t.Helper()
 	if got, want := p.pmoOK("list", "--by", "tag,kind", "--count"), "             module  feature  issue  bug\n"+

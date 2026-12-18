@@ -68,7 +68,7 @@ plan toolbar --before upload
 // the start has its module before its number, in a list and in a tree, by its title under --no-ids.
 func TestAWalkAlongOwnsGivesWhatACheckpointOwnsInTheOrderOfItsWork(t *testing.T) {
 	t.Parallel()
-	p := ownsProject(t)
+	p := ownsProject(t).inProcess()
 	if got := p.pmoOK("list", "--from", "prepare", "--follow", "owns", "--select", "owner_via"); got != `shared  editor 1  idea  -  feature  Shared  owner_via=-
 sharedpart  editor 1.1  idea  -  task  Shared part  owner_via=shared
 crash  1  idea  -  bug  Crash  owner_via=-
@@ -270,7 +270,7 @@ func TestAnEmptyWalkSaysWhyItIsEmpty(t *testing.T) {
 // takes for all that is left.
 func TestTheHintOfACheckpointNamesTheWalkThatGivesItsSubworkToo(t *testing.T) {
 	t.Parallel()
-	p := ownsProject(t)
+	p := ownsProject(t).inProcess()
 	const walk = "pmo list --from prepare --follow owns --depth 1 --select owner_via"
 	r := p.pmo("show", "prepare")
 	want := "pmo: hint: what it delivers and the work under each item, with its status, its module and what it comes through: " + walk + "; " + shortVoiceHint + "\n"

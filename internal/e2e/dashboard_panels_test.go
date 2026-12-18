@@ -43,7 +43,7 @@ link facts shapes edges
 
 func TestDashboardOfALargePlanShowsOneThingAtATime(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	page := largePlanPage(t)
 	for i, c := range []struct{ hash, want, not string }{
 		// every open checkpoint shows its work without a press, and a reached one is folded until something of it is opened
@@ -135,7 +135,7 @@ func TestAnOpenDashboardCanAskItsFileWhenItWasWritten(t *testing.T) {
 // is what the tests of the store text leave out, and it is no more than that.
 func TestAFocusedDashboardHoldsOnlyItsOwnLookFrame(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := roadProject(t)
 	p.pmoOK("dashboard")
 	probe := `<script>window.dispatchEvent(new Event("focus")); document.documentElement.dataset.focused = "1"</script>`
@@ -164,7 +164,7 @@ func TestAWorktreeHasTheNameOfItsRepository(t *testing.T) {
 // A project with modules is read one level at a time, and a milestone of the project shows the checkpoints it waits for, by module.
 func TestDashboardReadsAProjectWithModulesOneLevelAtATime(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := newProject(t)
 	p.pmoInOK(`
 add module "The harness" --id harness --path docs/harness
@@ -239,7 +239,7 @@ func assertProjectRoadDOM(t *testing.T, plan, mode, after string) {
 
 func TestDashboardCrossModuleRoadmapBPlus(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	assertProjectRoadDOM(t, projectRoadPlan, "waves", projectRoadFallbackPatch)
 	assertProjectRoadDOM(t, projectRoadEdgesPlan, "edges", "")
 	assertProjectRoadDOM(t, projectRoadClassicPlan, "classic", "")
@@ -324,7 +324,7 @@ var ownFrame = regexp.MustCompile(`<iframe hidden="" src="file://[^"]*/pmo\.html
 
 func TestDashboardDrawsTheHTMLOfADocAndNothingElse(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := newProject(t)
 	p.write("look.png", "\x89PNG\r\n\x1a\n")
 	p.write("body.md", "<!-- a note for the writer -->\n<div align=\"center\">\n\n<img src=\"look.png\" alt=\"The look\" width=\"120\">\n\n**Bold** in the middle.\n\n"+
@@ -362,7 +362,7 @@ func TestDashboardDrawsTheHTMLOfADocAndNothingElse(t *testing.T) {
 // What blocks a checkpoint and what is halted name their block in the colour of a halt. What is on hold has no colour.
 func TestDashboardNamesWhatStopsACheckpointInTheColourOfAHalt(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := newProject(t)
 	p.pmoInOK(`
 add checkpoint "The step" --id the-step
@@ -485,7 +485,7 @@ func checkMissingDashboardI18n(t *testing.T, p *project) {
 
 func TestDashboardReadOnlyNotesScopesAndCJKSnippet(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := roadProject(t)
 	cjkBody := strings.Repeat("前面背景说明文字", 10) + "这里是离线面板关键词后续解释文字"
 	p.pmoInOK(`
@@ -536,7 +536,7 @@ func longRoad(t *testing.T) *project {
 // stops out of sight, every one of which is hidden whole. What was archived is not drawn.
 func TestDashboardRoadmapLineScrollsAndSkipsArchived(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := longRoad(t)
 	p.pmoOK("dashboard")
 	// The probe runs right after the first draw and before any frame, so the drawing must be placed by then and not one frame later.
@@ -581,7 +581,7 @@ func TestDashboardRoadmapLineScrollsAndSkipsArchived(t *testing.T) {
 
 func TestDashboardMatrixExcludesParentFeatureGroups(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := newProject(t)
 	p.pmoInOK(`
 add feature "Group" --id grp

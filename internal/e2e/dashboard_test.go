@@ -154,39 +154,11 @@ func chrome(t *testing.T) string {
 	if c, err := exec.LookPath("google-chrome"); err == nil {
 		return c
 	}
+	if os.Getenv("PMO_REQUIRE_BROWSER") == "1" {
+		t.Fatal("Chrome is required for this verification run")
+	}
 	t.Skip("no Chrome on this machine")
 	return ""
-}
-
-var chromeSlots = make(chan struct{}, 4)
-
-// Skip a DOM-only test before setting up its project. Mixed tests can still
-// check the packed store before dumpDOMWhen skips the browser step.
-func skipPackedDOM(t *testing.T) {
-	t.Helper()
-	skipIfPacked(t, "dashboard DOM behavior does not depend on the store format")
-}
-
-// dumpDOM runs the page in a headless browser, which shows no window, and returns the page as it stands once it has
-// drawn.
-func dumpDOM(t *testing.T, page, hash string) string {
-	t.Helper()
-	return dumpDOMWhen(t, page, hash, readyDrawn)
-}
-
-// dumpDOMWhen is dumpDOM for a page that has more to do than draw: ready is a JavaScript expression that holds when
-// the page is done, such as the result that a script injected into it writes.
-func dumpDOMWhen(t *testing.T, page, hash, ready string) string {
-	t.Helper()
-	skipPackedDOM(t)
-	return renderPage(t, page, hash, "1440,900", ready)
-}
-
-// runDashboardDOMSized runs the page in a window of the given width and height, such as "390,844" for a phone, once it
-// has drawn and ready, if it is not empty, holds.
-func runDashboardDOMSized(t *testing.T, page, hash, size, ready string) string {
-	t.Helper()
-	return renderPage(t, page, hash, size, "("+readyDrawn+") && ("+ready+")")
 }
 
 // ownLookFrame is the frame that fresh.js adds to the page to look at its own file: hidden, and of the same file.
@@ -249,7 +221,7 @@ func TestDashboardPageRunsInABrowserAndRunsNothingFromTheStore(t *testing.T) {
 
 func TestDashboardShowsTheNewKindsWithTheirPicturesAndTimes(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := roadProject(t)
 	p.write("look.png", "\x89PNG\r\n\x1a\n")
 	p.pmoInOK(`
@@ -346,7 +318,7 @@ func TestDashboardOptionB2(t *testing.T) {
 	}
 	nested := filepath.Join(p.dir, "nested", "dash.html")
 	p.pmoOK("dashboard", "--out", nested)
-	if dom := dumpDOM(t, nested, "id=home"); !strings.Contains(dom, `href="../shots/home%20%231.html"`) || !strings.Contains(dom, `src="../shots/home%20%231.html"`) {
+	if dom := renderPage(t, nested, "id=home", "1440,900", readyDrawn); !strings.Contains(dom, `href="../shots/home%20%231.html"`) || !strings.Contains(dom, `src="../shots/home%20%231.html"`) {
 		t.Errorf("nested --out page missing relative prototype href/src:\n%s", dom)
 	}
 }
@@ -367,12 +339,12 @@ add story "Paused flow" --id s-hold --status on-hold
 `, "batch")
 	p.pmoOK("dashboard")
 	page := filepath.Join(p.dir, "pmo.html")
+	if !strings.Contains(p.read("pmo.html"), `"role":"built"`) {
+		t.Error("expected role=built file in dashboard data")
+	}
 	if dom := dumpDOM(t, page, "panel=features&view=stories"); !strings.Contains(dom, `<h2 class="head head-block st-halted">`) ||
 		!strings.Contains(dom, `<span>1 halted</span>`) || !strings.Contains(dom, `<span>1 on hold</span>`) {
 		t.Errorf("Stories view did not separate halted/on-hold blocks:\n%s", dom)
-	}
-	if !strings.Contains(p.read("pmo.html"), `"role":"built"`) {
-		t.Error("expected role=built file in dashboard data")
 	}
 	// Flat grid mode (no stories) still prefers built over exploration.
 	p2 := newProject(t)
@@ -550,7 +522,7 @@ const wholeChecks = `<script>
 // A title is never cut, and a summary stands whole under its title, on a phone and on a wide screen.
 func TestDashboardKeepsEveryTitleAndSummaryWhole(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := newProject(t)
 	p.pmoInOK(`
 add checkpoint "A checkpoint whose title runs well past the width of a phone screen" --id cp --priority P1 --summary "a summary that is long enough to be cut on one line beside its title, as it was before the owner chose to put it under the title"
@@ -599,7 +571,7 @@ setTimeout(() => {
 // under a milestone nor unfolds the milestones that wait for it.
 func TestDashboardOpensACheckpointAtItsPlaceOnTheRoad(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := newProject(t)
 	plan := "add checkpoint \"First step\" --id first\nadd milestone \"Soon\" --id soon\nlink soon waits-for first\nadd checkpoint \"Second step\" --id cp\n"
 	for i := range 40 {
@@ -618,7 +590,7 @@ func TestDashboardOpensACheckpointAtItsPlaceOnTheRoad(t *testing.T) {
 // wait names its module only where there are modules, and what a checkpoint lacks is no row of the release that ships it.
 func TestDashboardSaysWhatRepeatsOnce(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := newProject(t)
 	p.pmoInOK(`
 add feature "Drawing" --id drawing --status verified --proof run
@@ -788,7 +760,7 @@ func TestDashboardStandsOnOneGrid(t *testing.T) {
 // On a phone the matrix scrolls by itself, and the page stays as wide as the screen.
 func TestDashboardMatrixScrollsByItself(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := newProject(t)
 	p.pmoOK("add", "feature", "Weighed", "effort=M")
 	p.pmoOK("dashboard")
@@ -844,7 +816,7 @@ setTimeout(() => {
 // what is behind it after. Room parts the groups, and no line does.
 func TestDashboardOpensACheckpointWithWhatIsLeftFirst(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := newProject(t)
 	p.pmoInOK(`
 add checkpoint "Before it" --id before-it --status verified --proof run

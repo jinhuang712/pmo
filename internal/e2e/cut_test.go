@@ -23,7 +23,7 @@ func bigProject(t *testing.T) *project {
 // that print the next page and all of it. The pages hold the whole text, and --json is never cut.
 func TestTreeIsCutAt8KBAndSaysHowToReadTheRest(t *testing.T) {
 	t.Parallel()
-	p := bigProject(t)
+	p := bigProject(t).inProcess()
 	whole := p.pmoOK("tree", "--whole")
 	if len(whole) < 8192+4096 {
 		t.Fatalf("the tree is only %d bytes", len(whole))

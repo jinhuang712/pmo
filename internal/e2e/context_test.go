@@ -63,7 +63,7 @@ link write watches latency
 // the items its text names; the note stays its own line, apart from the settled guidance.
 func TestTheFirstReadOfAnItemSaysWhatBindsIt(t *testing.T) {
 	t.Parallel()
-	p := contextProject(t)
+	p := contextProject(t).inProcess()
 	got := p.pmoOK("show", "write")
 	if !strings.Contains(got, "note:     the old writer must keep working until c1 closes\n") {
 		t.Errorf("the note is not its own line:\n%s", got)
@@ -97,6 +97,15 @@ func TestTheFirstReadOfAnItemSaysWhatBindsIt(t *testing.T) {
 	if !strings.Contains(got, want) {
 		t.Errorf("show:\n%s\nwant within it:\n%s", got, want)
 	}
+	checkFirstReadJSON(t, p)
+	if got := p.pmoOK("--no-ids", "show", "write"); !strings.Contains(got, "    checkpoint  ⬜ agreed  First stop  phase planning  through Export\n") ||
+		strings.Contains(got, "c1  checkpoint") || strings.Contains(got, "which-format") {
+		t.Errorf("--no-ids:\n%s", got)
+	}
+}
+
+func checkFirstReadJSON(t *testing.T, p *project) {
+	t.Helper()
 	var shown struct {
 		Context struct {
 			Work []struct {
@@ -121,12 +130,8 @@ func TestTheFirstReadOfAnItemSaysWhatBindsIt(t *testing.T) {
 	}
 	c := shown.Context
 	if len(c.Work) != 1 || c.Work[0].Checkpoint.ID != "c1" || c.Work[0].Via != "export" || len(c.Rules) != 2 ||
-		c.Rules[1].Replaced == nil || c.Rules[1].Replaced.Current[0] != "memory-only" || c.RulesForAll != 1 || len(c.Waits) != 2 || !c.Waits[0].Loop {
+		c.Rules[1].Replaced == nil || len(c.Rules[1].Replaced.Current) == 0 || c.Rules[1].Replaced.Current[0] != "memory-only" || c.RulesForAll != 1 || len(c.Waits) != 2 || !c.Waits[0].Loop {
 		t.Errorf("JSON: %+v", c)
-	}
-	if got := p.pmoOK("--no-ids", "show", "write"); !strings.Contains(got, "    checkpoint  ⬜ agreed  First stop  phase planning  through Export\n") ||
-		strings.Contains(got, "c1  checkpoint") || strings.Contains(got, "which-format") {
-		t.Errorf("--no-ids:\n%s", got)
 	}
 }
 
@@ -196,7 +201,7 @@ func TestTheFirstReadFollowsARenameAndAReopenedQuestion(t *testing.T) {
 // that several items have fails with each of them, told apart by kind, status and parent.
 func TestShowReadsATitleWhenNoIDFits(t *testing.T) {
 	t.Parallel()
-	p := contextProject(t)
+	p := contextProject(t).inProcess()
 	r := p.pmo("show", "keep files on disk")
 	if r.code != 0 || !strings.HasPrefix(r.out, "keep-files  1  decision\n") || !strings.Contains(r.err, `pmo: note: "keep files on disk" is the title of keep-files; its ID names it for certain`) {
 		t.Errorf("one item with the title: %+v", r)

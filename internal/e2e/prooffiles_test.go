@@ -164,6 +164,7 @@ add task "Rejected input" --id rejected --status verified --proof "refused Guide
 
 // Before the first commit there is no history, and an absent file a proof names is one that git cannot place.
 func TestBeforeTheFirstCommitAnAbsentProofFileIsNamed(t *testing.T) {
+	skipIfPacked(t, "init creates its own project with the default format")
 	t.Parallel()
 	p := newProject(t)
 	p.git("init", "-q", "--initial-branch=fresh", "fresh")

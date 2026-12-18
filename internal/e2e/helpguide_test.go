@@ -82,7 +82,7 @@ func TestTheHelpOfEveryCommandGuidesItsUse(t *testing.T) {
 	p.git("commit", "-qam", "a priority")
 	f := examplesFrom(t, p)
 	var all struct{ Commands []guidedCommand }
-	if err := json.Unmarshal([]byte(p.pmoOK("help", "--json")), &all); err != nil {
+	if err := json.Unmarshal([]byte(p.inProcess().pmoOK("help", "--json")), &all); err != nil {
 		t.Fatal(err)
 	}
 	for _, cmd := range all.Commands {

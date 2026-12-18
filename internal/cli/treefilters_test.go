@@ -1,4 +1,4 @@
-package e2e
+package cli
 
 import (
 	"strings"
@@ -22,9 +22,7 @@ set do note="ask about the scope"
 // draws a kept item whose parent is not kept as a root, while --by and --limit stay with list.
 func TestATreeFiltersByTheFieldsAListFiltersBy(t *testing.T) {
 	t.Parallel()
-	fixture := newProject(t)
-	fixture.pmoInOK(treeFiltersSetup, "batch")
-	p := fixture.inProcess()
+	p := newQueryProject(t, treeFiltersSetup)
 	for _, c := range []struct {
 		filter      []string
 		want, count string
@@ -51,7 +49,7 @@ func TestATreeFiltersByTheFieldsAListFiltersBy(t *testing.T) {
 		}
 	}
 	for _, flag := range []string{"--by", "--limit"} {
-		if r := p.pmo("tree", flag, "2"); r.code != 2 || !strings.Contains(r.err, flag) {
+		if r := p.invoke("", "tree", flag, "2"); r.code != 2 || !strings.Contains(r.err, flag) {
 			t.Errorf("tree %s: exit %d, stderr %q", flag, r.code, r.err)
 		}
 	}

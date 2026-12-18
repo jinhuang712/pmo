@@ -85,7 +85,7 @@ link gate waits-for review
 // checkpoint's phase; in JSON under their names, and refused when a value does not fit.
 func TestDerivedFactsOfWork(t *testing.T) {
 	t.Parallel()
-	p := waitsProject(t)
+	p := waitsProject(t).inProcess()
 	if got := p.pmoOK("list", "--open", "--open-blockers", ":any", "--select", "open_blockers", "--titles"); got != "export  Export  open_blockers=1\n" {
 		t.Errorf("open blockers:\n%s", got)
 	}

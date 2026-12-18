@@ -11,7 +11,6 @@ import (
 // runs only when PMO_BENCH_REPO is set.
 func TestRebaseShares(t *testing.T) {
 	bench := benchRepo(t)
-	defer func() { rebaseShare = RebaseShare }()
 	for _, dir := range []string{ownRepo(t), bench} {
 		versions := history(t, dir)
 		texts := make([][]byte, len(versions))
@@ -22,14 +21,13 @@ func TestRebaseShares(t *testing.T) {
 		t.Logf("%d versions, from %d to %d bytes of text", len(versions),
 			itemText(versions[0].items), itemText(versions[len(versions)-1].items))
 		for _, share := range []int{20, 40, 80, 100, 150, 200, 400, neverRebase} {
-			rebaseShare = share
 			t.Log(shareLine(t, versions, share, textLoose, textPacked))
 		}
 	}
 }
 
 func shareLine(t *testing.T, versions []version, share, textLoose, textPacked int) string {
-	files := replay(t, versions)
+	files := baseRule{share, MinBase}.replay(t, versions)
 	bases, worst := 0, 0.0
 	for k, data := range files {
 		if p, err := Read(data); err == nil && len(p.changes) == 0 {

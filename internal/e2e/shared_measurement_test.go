@@ -56,6 +56,7 @@ link second must-pass speed
 
 func TestSharedMeasurementNeedsConfirmationAtClosure(t *testing.T) {
 	t.Parallel()
+	skipIfPacked(t, "the fixture uses packed stores directly")
 	p := newPackedProject(t)
 	p.pmoInOK(`add checkpoint First
 add checkpoint Second

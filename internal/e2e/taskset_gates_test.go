@@ -172,7 +172,7 @@ link cur-cp delivers feat-cli
 
 func TestDashboardRendersTasksetGatesAndStanding(t *testing.T) {
 	t.Parallel()
-	skipPackedDOM(t)
+	browserMatrix(t)
 	p := newProject(t)
 	p.pmoOK("upgrade")
 	p.pmoInOK(`

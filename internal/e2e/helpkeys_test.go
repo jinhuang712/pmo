@@ -3,8 +3,6 @@ package e2e
 import (
 	"bytes"
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -120,8 +118,7 @@ type helpedCommand struct {
 // keyFixture is the project of termFixture, with a change after its commit, so that diff has lines to print. The reads
 // run in the project, and git writes its index there while they do, so the copies for the writes come from a snapshot.
 type keyFixture struct {
-	p        *project
-	snapshot string
+	exampleProject
 	commands []helpedCommand
 }
 
@@ -138,30 +135,11 @@ func helpedCommands(t *testing.T, p *project) []helpedCommand {
 // newKeyFixture makes the project and reads what help says of every command.
 func newKeyFixture(t *testing.T) *keyFixture {
 	t.Helper()
-	p := newProject(t)
-	for name, text := range map[string]string{"notes.md": "# Notes\n\nhello\n", "why.md": "why\n", "file.md": "hello\n", "text.md": "hello\n"} {
-		p.write(name, text)
-	}
-	p.pmoInOK(termFixture, "batch")
-	p.pmoInOK("hello\n", "set", "ss", "--body", "-")
+	p := termProject(t)
 	p.git("add", "-A")
 	p.git("commit", "-q", "-m", "fixture")
 	p.pmoOK("set", "ff", "summary=changed after the commit")
-	f := &keyFixture{p: p, snapshot: filepath.Join(t.TempDir(), "snapshot"), commands: helpedCommands(t, p)}
-	if err := os.CopyFS(f.snapshot, os.DirFS(p.dir)); err != nil {
-		t.Fatal(err)
-	}
-	return f
-}
-
-// copyOf copies the snapshot of the project into a folder of its own, where a write may run.
-func (f *keyFixture) copyOf(t *testing.T) string {
-	t.Helper()
-	dir := filepath.Join(t.TempDir(), "w")
-	if err := os.CopyFS(dir, os.DirFS(f.snapshot)); err != nil {
-		t.Fatal(err)
-	}
-	return dir
+	return &keyFixture{exampleProject: examplesFrom(t, p), commands: helpedCommands(t, p)}
 }
 
 // emptyRepo is a git repository that has no store.
@@ -270,28 +248,22 @@ func TestEveryKeyOfAJSONResultIsDeclaredInHelp(t *testing.T) {
 	})
 }
 
-// accepts says whether --select takes the keys on a case: it exits 0, or 4 for a report, and not 2 for a key that no
-// result has.
-func (f *keyFixture) accepts(t *testing.T, c keyCase, risk string, keys []string) bool {
-	t.Helper()
-	r := f.runCase(t, c, risk, "--select", strings.Join(keys, ","))
-	return r.code == 0 || r.code == 4
-}
-
-// refused gives the keys that --select does not take on a case. It tries them all at once first, which is the run of
-// most cases, and one by one when that fails.
+// Try the declared keys together. When only some fit this result shape, split the
+// selection until each remaining group either works or is a single rejected key.
 func (f *keyFixture) refused(t *testing.T, c keyCase, risk string, keys []string) []string {
 	t.Helper()
-	if len(keys) == 0 || f.accepts(t, c, risk, keys) {
+	if len(keys) == 0 {
 		return nil
 	}
-	var left []string
-	for _, k := range keys {
-		if !f.accepts(t, c, risk, []string{k}) {
-			left = append(left, k)
-		}
+	r := f.runCase(t, c, risk, "--select", strings.Join(keys, ","))
+	if r.code == 0 || r.code == 4 {
+		return nil
 	}
-	return left
+	if len(keys) == 1 {
+		return keys
+	}
+	mid := len(keys) / 2
+	return slices.Concat(f.refused(t, c, risk, keys[:mid]), f.refused(t, c, risk, keys[mid:]))
 }
 
 // Every key that help declares for a command is a key that --select takes on some shape of its result.

@@ -2,8 +2,6 @@ package e2e
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -67,12 +65,8 @@ type helpTerm struct {
 // for a value on a link only when its term says that such a value needs version 2.
 func TestEveryCommandOfTheTermsRuns(t *testing.T) {
 	t.Parallel()
-	p := newProject(t)
-	for name, text := range map[string]string{"notes.md": "# Notes\n\nhello\n", "why.md": "why\n", "file.md": "hello\n", "text.md": "hello\n"} {
-		p.write(name, text)
-	}
-	p.pmoInOK(termFixture, "batch")
-	p.pmoInOK("hello\n", "set", "ss", "--body", "-")
+	p := termProject(t)
+	f := examplesFrom(t, p)
 	var terms []helpTerm
 	if err := json.Unmarshal([]byte(p.pmoOK("help", "terms", "--json")), &terms); err != nil {
 		t.Fatal(err)
@@ -80,32 +74,27 @@ func TestEveryCommandOfTheTermsRuns(t *testing.T) {
 	for _, term := range terms {
 		t.Run(term.Name, func(t *testing.T) {
 			t.Parallel()
-			checkTermCommands(t, p.withT(t), term)
+			checkTermCommands(t, f, term)
 		})
 	}
 }
 
-func checkTermCommands(t *testing.T, p *project, term helpTerm) {
+func checkTermCommands(t *testing.T, f exampleProject, term helpTerm) {
 	t.Helper()
 	says := term.Source + term.Means + term.Not + term.Stored
 	for _, command := range term.Commands {
-		line, left := fillTermCommand(command)
+		r, left := f.runExample(t, command, "")
 		if left != "" {
 			t.Errorf("term %s: %q has the placeholder %s, which no item stands for", term.Name, command, left)
 			continue
 		}
-		w := &project{t: t, dir: filepath.Join(t.TempDir(), "w")}
-		if err := os.CopyFS(w.dir, os.DirFS(p.dir)); err != nil {
-			t.Fatal(err)
-		}
-		r := w.pmo(strings.Fields(line)[1:]...)
 		if r.code == 0 || r.code == 4 {
 			continue
 		}
 		if strings.Contains(r.err, "require format 2") && strings.Contains(says, "version 2") {
 			continue
 		}
-		t.Errorf("term %s: %q exits %d: %s", term.Name, line, r.code, strings.TrimSpace(r.err))
+		t.Errorf("term %s: %q exits %d: %s", term.Name, command, r.code, strings.TrimSpace(r.err))
 	}
 }
 

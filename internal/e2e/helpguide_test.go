@@ -2,8 +2,6 @@ package e2e
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -16,8 +14,7 @@ type guidedCommand struct {
 	See                           []string
 }
 
-// termProject is the project of termFixture with the files that its commands read, committed twice, as a project
-// in use is, so that the commands that read git have a history to read.
+// termProject is the project of termFixture with the files that its commands read, ready for examples.
 func termProject(t *testing.T) *project {
 	t.Helper()
 	p := newProject(t)
@@ -26,29 +23,44 @@ func termProject(t *testing.T) *project {
 	}
 	p.pmoInOK(termFixture, "batch")
 	p.pmoInOK("hello\n", "set", "ss", "--body", "-")
-	p.git("add", "-A")
-	p.git("commit", "-qm", "the items")
-	p.pmoOK("set", "tt", "priority=P1")
-	p.git("commit", "-qam", "a priority")
 	return p
 }
 
-// runOnCopy runs a command line of help, its placeholders filled, on a copy of the project.
-func runOnCopy(t *testing.T, p *project, line, stdin string) (result, string) {
+// A read shares the fixture. Each write gets its own copy of the same starting files.
+type exampleProject struct {
+	p     *project
+	files []blankFile
+}
+
+func examplesFrom(t *testing.T, p *project) exampleProject {
+	t.Helper()
+	files, err := snapshotDir(p.dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return exampleProject{p, files}
+}
+
+func (f exampleProject) copyOf(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	copyBlankFiles(t, dir, f.files)
+	return dir
+}
+
+// runExample fills the placeholders of a command in a guide or a term.
+func (f exampleProject) runExample(t *testing.T, line, stdin string) (result, string) {
 	t.Helper()
 	filled, left := fillTermCommand(line)
 	if left != "" {
 		return result{code: -1}, left
 	}
 	args := strings.Fields(filled)[1:]
-	if isPureHelpArgs(args) {
-		return p.pmoIn(stdin, args...), ""
+	dir := f.p.dir
+	if len(args) == 0 || !isPureHelpArgs(args) && wantRisk[args[0]] != "read" {
+		dir = f.copyOf(t)
 	}
-	w := &project{t: t, dir: filepath.Join(t.TempDir(), "w")}
-	if err := os.CopyFS(w.dir, os.DirFS(p.dir)); err != nil {
-		t.Fatal(err)
-	}
-	return w.pmoIn(stdin, args...), ""
+	return run(dir, stdin, pmoBin, args...), ""
 }
 
 func isPureHelpArgs(args []string) bool {
@@ -61,6 +73,11 @@ func isPureHelpArgs(args []string) bool {
 func TestTheHelpOfEveryCommandGuidesItsUse(t *testing.T) {
 	t.Parallel()
 	p := termProject(t)
+	p.git("add", "-A")
+	p.git("commit", "-qm", "the items")
+	p.pmoOK("set", "tt", "priority=P1")
+	p.git("commit", "-qam", "a priority")
+	f := examplesFrom(t, p)
 	var all struct{ Commands []guidedCommand }
 	if err := json.Unmarshal([]byte(p.pmoOK("help", "--json")), &all); err != nil {
 		t.Fatal(err)
@@ -71,12 +88,12 @@ func TestTheHelpOfEveryCommandGuidesItsUse(t *testing.T) {
 		}
 		t.Run(cmd.Name, func(t *testing.T) {
 			t.Parallel()
-			checkGuidedCommand(t, p.withT(t), cmd)
+			checkGuidedCommand(t, f, cmd)
 		})
 	}
 }
 
-func checkGuidedCommand(t *testing.T, p *project, cmd guidedCommand) {
+func checkGuidedCommand(t *testing.T, f exampleProject, cmd guidedCommand) {
 	t.Helper()
 	if cmd.Prints == "" || len(cmd.Examples) == 0 || len(cmd.See) == 0 || (cmd.Args != "" && cmd.Arguments == "") {
 		t.Errorf("%s: the help says no prints, examples, see or arguments: %+v", cmd.Name, cmd)
@@ -86,19 +103,19 @@ func checkGuidedCommand(t *testing.T, p *project, cmd guidedCommand) {
 		if !strings.HasPrefix(ex.Command, "pmo "+cmd.Name) || ex.Does == "" {
 			t.Errorf("%s: an example of another command, or one that says nothing: %+v", cmd.Name, ex)
 		}
-		checkHelpLine(t, p, cmd.Name, ex.Command, ex.Stdin)
+		checkHelpLine(t, f, cmd.Name, ex.Command, ex.Stdin)
 	}
 	for _, see := range cmd.See {
 		if strings.HasPrefix(see, "pmo ") {
-			checkHelpLine(t, p, cmd.Name, see, "")
+			checkHelpLine(t, f, cmd.Name, see, "")
 		}
 	}
 }
 
 // checkHelpLine runs a line that the help of a command gives, and says when it does not run.
-func checkHelpLine(t *testing.T, p *project, name, line, stdin string) {
+func checkHelpLine(t *testing.T, f exampleProject, name, line, stdin string) {
 	t.Helper()
-	r, left := runOnCopy(t, p, line, stdin)
+	r, left := f.runExample(t, line, stdin)
 	switch {
 	case left != "":
 		t.Errorf("%s: %q has the placeholder %s, which no item stands for", name, line, left)

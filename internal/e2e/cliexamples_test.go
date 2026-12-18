@@ -56,7 +56,7 @@ func readmeUpToSummary(t *testing.T) []readmeStep {
 
 func TestCLIExamplesRun(t *testing.T) {
 	t.Parallel()
-	skipIfPacked(t, "the examples are taken from a store in text form, as a newcomer makes it")
+	skipIfPacked(t, "the examples already start with a fresh packed project")
 	blocks := markedBlocks(t, "CLI.md", cliExampleMarker)
 	if len(blocks) < 1 {
 		t.Fatalf("CLI.md marks %d examples to run, want the summary", len(blocks))

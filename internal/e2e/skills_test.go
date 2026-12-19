@@ -94,14 +94,16 @@ func TestSkillsInstallWritesOneCopyForCodexGeminiAndCursor(t *testing.T) {
 	if r.code != 0 {
 		t.Fatalf("exit %d: %s", r.code, r.err)
 	}
-	for _, line := range []string{
+	wantLines(t, r.out,
 		"wrote ~/.agents/skills/pmo/SKILL.md  (codex, gemini, cursor)",
 		"wrote ~/.agents/skills/pmo-dashboard/SKILL.md  (codex, gemini, cursor)",
-		"wrote ~/.agents/skills/pmo-uiux/SKILL.md  (codex, gemini, cursor)",
-	} {
-		if !strings.Contains(r.out, line+"\n") {
-			t.Errorf("no line %q in\n%s", line, r.out)
-		}
+	)
+	entries, err := os.ReadDir(filepath.Join(m.home, ".agents", "skills"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 2 || entries[0].Name() != "pmo" || entries[1].Name() != "pmo-dashboard" {
+		t.Errorf("installed skill folders: %v", entries)
 	}
 	if m.has(".cursor/skills") {
 		t.Error("Cursor holds a second copy")
@@ -134,18 +136,26 @@ func TestSkillsInstalledUnderAPrefixCarryTheirFolderNameAndTheBareNamesStayFree(
 	t.Parallel()
 	m := newMachine(t)
 	m.put(".codex/config.toml", "")
-	m.put(".agents/skills/dashboard/SKILL.md", "my own dashboard skill\n")
-	m.put(".agents/skills/uiux/SKILL.md", "my own uiux skill\n")
-	if r := m.pmo("skills", "install"); r.code != 0 || strings.Count(r.out, "wrote ") != 3 || strings.Contains(r.out, "skipped") {
+	preserved := map[string]string{
+		".agents/skills/dashboard/SKILL.md": "my own dashboard skill\n",
+		".agents/skills/uiux/SKILL.md":      "my own uiux skill\n",
+		".agents/skills/pmo-uiux/SKILL.md":  "---\nname: pmo-uiux\n---\n\nold\n\n<!-- pmo-skill: 0.1.17 -->\n",
+	}
+	for path, body := range preserved {
+		m.put(path, body)
+	}
+	if r := m.pmo("skills", "install"); r.code != 0 || strings.Count(r.out, "wrote ") != 2 || strings.Contains(r.out, "skipped") {
 		t.Fatalf("exit %d\n%s", r.code, r.out)
 	}
-	for _, name := range []string{"pmo", "pmo-dashboard", "pmo-uiux"} {
+	for _, name := range []string{"pmo", "pmo-dashboard"} {
 		if got := m.read(".agents/skills/" + name + "/SKILL.md"); !strings.HasPrefix(got, "---\nname: "+name+"\n") {
 			t.Errorf("%s does not carry its folder name:\n%.60s", name, got)
 		}
 	}
-	if m.read(".agents/skills/dashboard/SKILL.md") != "my own dashboard skill\n" || m.read(".agents/skills/uiux/SKILL.md") != "my own uiux skill\n" {
-		t.Error("a skill of the person was touched")
+	for path, body := range preserved {
+		if m.read(path) != body {
+			t.Errorf("%s was changed", path)
+		}
 	}
 	if got := m.states()["codex"]; got != "current" {
 		t.Errorf("codex is %q", got)
@@ -182,7 +192,7 @@ func TestSkillsTellsAStaleCopyAndInstallBringsItUp(t *testing.T) {
 	m := newMachine(t)
 	m.put(".codex/config.toml", "")
 	m.pmo("skills", "install")
-	path := ".agents/skills/pmo-uiux/SKILL.md"
+	path := ".agents/skills/pmo-dashboard/SKILL.md"
 	old := strings.Replace(m.read(path), "<!-- pmo-skill: "+version(t, m)+" -->", "<!-- pmo-skill: 0.0.1 -->", 1)
 	m.put(path, old)
 	if got := m.states()["codex"]; got != "stale (0.0.1)" {
@@ -192,7 +202,7 @@ func TestSkillsTellsAStaleCopyAndInstallBringsItUp(t *testing.T) {
 		t.Errorf("no reminder on stderr: %q", r.err)
 	}
 	r := m.pmo("skills", "install")
-	if r.code != 0 || strings.Count(r.out, "wrote ") != 1 || !strings.Contains(r.out, "uiux") {
+	if r.code != 0 || r.out != "wrote ~/"+path+"  (codex)\n" {
 		t.Errorf("install: exit %d\n%s", r.code, r.out)
 	}
 	if got := m.states()["codex"]; got != "current" {
@@ -216,7 +226,7 @@ func TestSkillsLeavesTheAgentsThatThePluginServes(t *testing.T) {
 	if m.has(".claude/skills") || m.has(".gemini/config/skills") {
 		t.Error("a plugin agent got a second copy")
 	}
-	if r := m.pmo("skills", "install", "claude-code"); r.code != 0 || strings.Count(r.out, "wrote ~/.claude/skills/") != 3 {
+	if r := m.pmo("skills", "install", "claude-code"); r.code != 0 || strings.Count(r.out, "wrote ~/.claude/skills/") != 2 {
 		t.Errorf("a named plugin agent: exit %d\n%s", r.code, r.out)
 	}
 }
@@ -227,7 +237,7 @@ func TestSkillsInstallKeepsASkillThatPmoDidNotWrite(t *testing.T) {
 	m.put(".codex/config.toml", "")
 	m.put(".agents/skills/pmo-dashboard/SKILL.md", "my own dashboard skill\n")
 	r := m.pmo("skills", "install")
-	if !strings.Contains(r.out, "skipped ~/.agents/skills/pmo-dashboard/SKILL.md (codex): not written by pmo") || strings.Count(r.out, "wrote ") != 2 {
+	if !strings.Contains(r.out, "skipped ~/.agents/skills/pmo-dashboard/SKILL.md (codex): not written by pmo") || strings.Count(r.out, "wrote ") != 1 {
 		t.Errorf("%s", r.out)
 	}
 	if m.read(".agents/skills/pmo-dashboard/SKILL.md") != "my own dashboard skill\n" {
@@ -249,7 +259,7 @@ func TestSkillsInstallDryRunWritesNothingAndPrintsTheLinesOfARealRun(t *testing.
 	if dry.code != 0 || m.has(".agents") {
 		t.Fatalf("dry run: exit %d, wrote %v", dry.code, m.has(".agents"))
 	}
-	if !strings.Contains(dry.err, "pmo: dry run: nothing written; would write 3 files") {
+	if !strings.Contains(dry.err, "pmo: dry run: nothing written; would write 2 files") {
 		t.Errorf("stderr %q", dry.err)
 	}
 	done := m.pmo("skills", "install")
@@ -277,7 +287,7 @@ func TestSkillsSaysItAsJSON(t *testing.T) {
 		Skipped []any `json:"skipped"`
 	}
 	r := m.pmo("skills", "install", "--json", "--dry-run")
-	if err := json.Unmarshal([]byte(r.out), &done); err != nil || !done.DryRun || len(done.Written) != 3 || done.Written[0].Action != "would write" {
+	if err := json.Unmarshal([]byte(r.out), &done); err != nil || !done.DryRun || len(done.Written) != 2 || done.Written[0].Action != "would write" {
 		t.Fatalf("install: %v %+v", err, done)
 	}
 	if r := m.pmo("skills", "install", "--json", "--select", "written"); strings.Contains(r.out, "skipped") {

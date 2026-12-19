@@ -90,14 +90,14 @@ func TestAnAgentThatIsNotFoundIsNotServedByAFolderItWouldRead(t *testing.T) {
 }
 
 func TestEverySkillButPmoTakesThePrefix(t *testing.T) {
-	for in, want := range map[string]string{"pmo": "pmo", "dashboard": "pmo-dashboard", "uiux": "pmo-uiux", "pmo-x": "pmo-x"} {
+	for in, want := range map[string]string{"pmo": "pmo", "dashboard": "pmo-dashboard", "pmo-x": "pmo-x"} {
 		if got := installedName(in); got != want {
 			t.Errorf("installedName(%q) = %q, want %q", in, got, want)
 		}
 	}
 	// A name line below the frontmatter is body text, and stays.
-	body := string(render([]byte("---\nname: uiux\ndescription: d\n---\n\nname: uiux\n"), "pmo-uiux", "1"))
-	if !strings.HasPrefix(body, "---\nname: pmo-uiux\ndescription: d\n---\n\nname: uiux\n") {
+	body := string(render([]byte("---\nname: dashboard\ndescription: d\n---\n\nname: dashboard\n"), "pmo-dashboard", "1"))
+	if !strings.HasPrefix(body, "---\nname: pmo-dashboard\ndescription: d\n---\n\nname: dashboard\n") {
 		t.Errorf("%s", body)
 	}
 }

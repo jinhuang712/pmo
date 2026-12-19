@@ -1018,11 +1018,10 @@ The state is one of `current`, `stale (<version>)` for a copy that an older pmo 
 $ pmo skills install
 wrote ~/.agents/skills/pmo-dashboard/SKILL.md  (codex, gemini, cursor)
 wrote ~/.agents/skills/pmo/SKILL.md  (codex, gemini, cursor)
-wrote ~/.agents/skills/pmo-uiux/SKILL.md  (codex, gemini, cursor)
 skipped claude-code: served by plugin
 ```
 
-A file that is current is not written again. `--json` prints `{"pmo":"0.1.8","dry_run":false,"written":[{"path":"...","skill":"pmo","action":"wrote","agents":["codex","gemini","cursor"]}],"skipped":[{"agents":["claude-code"],"reason":"served by plugin"}]}`.
+A file that is current is not written again. The command checks only the skills bundled with this version. Folders from retired skills can still be present when the state is `current`. The installer leaves them untouched. `--json` prints `{"pmo":"0.1.8","dry_run":false,"written":[{"path":"...","skill":"pmo","action":"wrote","agents":["codex","gemini","cursor"]}],"skipped":[{"agents":["claude-code"],"reason":"served by plugin"}]}`.
 
 | Agent | Folder (below the home folder) | Source |
 |---|---|---|
@@ -1032,7 +1031,7 @@ A file that is current is not written again. `--json` prints `{"pmo":"0.1.8","dr
 | `gemini` | `.agents/skills`, which Gemini CLI reads as the alias of `.gemini/skills` | https://geminicli.com/docs/cli/skills/ |
 | `cursor` | `.agents/skills`, the folder that both surfaces of Cursor read | https://docs.grok.com/build/agents-window/skills, where https://cursor.com/docs/skills leads |
 
-These facts live in the documentation of the agents, which change often, and the sources say where to look when an agent stops finding the skills. Every skill is a folder with a `SKILL.md`, as each of them reads it. These folders are shared with the skills of other people, so every skill but `pmo` goes into a folder with the prefix `pmo-`: `pmo`, `pmo-dashboard` and `pmo-uiux`. The `name` in the frontmatter of each file written is set to the name of its folder, as the Agent Skills format asks (https://agentskills.io/specification), and the plugins keep the names `pmo:dashboard` and `pmo:uiux`.
+These facts live in the documentation of the agents, which change often, and the sources say where to look when an agent stops finding the skills. Every skill is a folder with a `SKILL.md`, as each of them reads it. The installer writes `pmo` and `pmo-dashboard`. The prefix keeps the dashboard skill distinct from a personal skill named `dashboard`. The `name` in the frontmatter of each file written is set to the name of its folder, as the Agent Skills format asks (https://agentskills.io/specification), and the plugins keep the original folder name `dashboard`.
 
 An agent never holds two copies:
 
@@ -1165,4 +1164,4 @@ Any status may follow any other. Priorities are `P0` to `P3`.
 
 A number is an item's place in its tree, such as `1.4`. Each part counts the item among the siblings of its own kind, so the first feature and the first checkpoint are both `1`. It is shown and never taken as input, since it changes when items move.
 
-<!-- pmo-doc: 0.1.17 -->
+<!-- pmo-doc: 0.2.1 -->

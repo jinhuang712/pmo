@@ -22,8 +22,8 @@ func TestTheBinaryCarriesEverySkillOfTheRepository(t *testing.T) {
 			t.Errorf("%s/SKILL.md does not open with its name", e.Name())
 		}
 	}
-	if got := strings.Join(names, " "); got != "dashboard pmo uiux" {
-		t.Errorf("skills = %q, want dashboard pmo uiux", got)
+	if got := strings.Join(names, " "); got != "dashboard pmo" {
+		t.Errorf("skills = %q, want dashboard pmo", got)
 	}
 }
 

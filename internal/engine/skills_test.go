@@ -30,7 +30,7 @@ func TestSkillsAreWrittenBelowTheHomeFolderThatHomeNames(t *testing.T) {
 		t.Fatal(err)
 	}
 	res, err := InstallSkills("7.7.7", nil, SkillOptions{})
-	if err != nil || len(res.Written) != 3 {
+	if err != nil || len(res.Written) != 2 {
 		t.Fatalf("install: %v %+v", err, res)
 	}
 	got, err := os.ReadFile(filepath.Clean(filepath.Join(home, ".agents", "skills", "pmo", "SKILL.md")))

@@ -96,7 +96,7 @@ Cursor, Codex and Gemini CLI have no plugin of pmo, and the program carries the 
 pmo skills install
 ```
 
-It writes the skills of pmo for each of these agents that it finds on the machine, in `~/.agents/skills`, which all three read, so they share one copy. The folders are `pmo`, `pmo-dashboard` and `pmo-uiux`: the prefix keeps them from clashing with a skill of your own that is called `dashboard` or `uiux`. Cursor is left alone when a copy in `~/.cursor/skills` serves it already. Name an agent to write for it whether or not it is found, as in `pmo skills install cursor`, and add `--dry-run` to see the files first.
+It writes the skills of pmo for each of these agents that it finds on the machine, in `~/.agents/skills`, which all three read, so they share one copy. The folders are `pmo` and `pmo-dashboard`. The prefix leaves the name `dashboard` free for your own skill. Cursor is left alone when a copy in `~/.cursor/skills` serves it already. Name an agent to write for it whether or not it is found, as in `pmo skills install cursor`, and add `--dry-run` to see the files first.
 
 Check that it worked: `pmo skills` names each agent with its folder and the state `current`.
 
@@ -146,6 +146,8 @@ Install again in the way you installed:
 - **The plugin**: `claude plugin update pmo@pmo` for Claude Code, or `agy plugin install https://github.com/jinhuang712/pmo` for Antigravity.
 - **The skills in Cursor, Codex and Gemini CLI**: run `pmo skills install` again after the update. `pmo skills` says which agent holds an older copy.
 
+**Older standalone skills.** An earlier install may have left `~/.agents/skills/pmo-uiux` or `~/.claude/skills/pmo-uiux` in place. Check the skills folder shown for your agent, save any local changes and remove the old `pmo-uiux` folder if present. Stories, screens, prototypes and design settings remain available in pmo.
+
 **Scripts upgrading to 0.2.0.** If you read JSON from `pmo untag --everywhere`, replace `items[].ID` with `items[].id` and `items[].Tags` with `items[].tags`. The old keys are removed. See [✅ `pmo tag <id> <tag>...` · `pmo untag <id> <tag>...`](CLI.md#cli-pmo-tag) for an example that accepts both versions. Stored project data needs no conversion for this change.
 
 [The releases page](https://github.com/jinhuang712/pmo/releases) says what changed in each version. A newer pmo reads the store of an older one. `pmo upgrade` changes a store to the newest format. A newer pmo may write the docs otherwise: after an update, run `pmo render` alone and commit the docs it rewrites in a commit of their own, before other work. `pmo check` reminds of such docs, and a write that rewrites them names them.
@@ -180,4 +182,4 @@ Then remove the store rule from `.gitattributes`, either `*.pmo binary merge=pmo
 
 Anything else is a bug: [open an issue](https://github.com/jinhuang712/pmo/issues) with the command and what it printed.
 
-<!-- pmo-doc: 0.1.17 -->
+<!-- pmo-doc: 0.2.1 -->

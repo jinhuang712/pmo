@@ -32,7 +32,7 @@ const (
 )
 
 // installedName is the name that a skill has where it is installed, which is also its folder. The folders of several
-// agents are shared with the skills of other people, and a bare `dashboard` or `uiux` would clash with one of them, so
+// agents are shared with the skills of other people, and a bare `dashboard` could clash with one of them, so
 // every skill but `pmo` takes the prefix `pmo-`. The plugins keep the bare names, since they name them `pmo:<skill>`.
 func installedName(name string) string {
 	if name == "pmo" || strings.HasPrefix(name, "pmo-") {

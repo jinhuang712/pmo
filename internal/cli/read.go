@@ -51,7 +51,7 @@ func (c *call) list() error {
 	var limit string
 	var o cutOptions
 	c.flags()
-	c.cutFlags(&o.whole, &o.page)
+	c.cutFlags(&o)
 	c.fs.Var(&ins, "module", "the same as --in")
 	c.fs.StringVar(&limit, "limit", "", "print at most this many items; --count ignores it")
 	queries := c.queryFlags("keep the items that the relations lead to from --from, in the order a walk reaches them, nearest first")
@@ -66,6 +66,9 @@ func (c *call) list() error {
 	pickMode := c.listModeFlags(&q.Full)
 	pos, err := c.parse()
 	if err != nil {
+		return err
+	}
+	if err := c.validateCut(o); err != nil {
 		return err
 	}
 	mode, err := pickMode()
@@ -195,8 +198,9 @@ func (c *call) writeList(rows []engine.Row, out listOutput) error {
 		return c.printRowsJSON(rows, jsonKeys(reflect.TypeOf(rows)), "")
 	}
 	if out.mode == granCount {
-		c.printf("%d\n", len(rows))
-		return nil
+		return c.printCut(out.cut, func(*cut) {
+			c.printf("%d\n", len(rows))
+		})
 	}
 	return c.printCut(out.cut, func(k *cut) {
 		name := c.listNames(rows, out.mode)

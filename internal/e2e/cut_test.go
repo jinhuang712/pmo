@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 // bigProject has 150 features with long titles, so that its tree is past the 8 KB that text is cut at.
@@ -198,5 +199,46 @@ func TestDeliveryReportIsCutAt8KBAndKeepsExitCode(t *testing.T) {
 	}
 	if r := p.pmo("check", "big-cp", "--delivery", "--page", "99"); r.code != 2 || !strings.Contains(r.err, "past the end") {
 		t.Errorf("delivery past end: %+v", r)
+	}
+}
+
+func TestCutPreservesUTF8OnOversizedLineAndSeparatesFooter(t *testing.T) {
+	t.Parallel()
+	p := newProject(t).inProcess()
+	// Make a single body line over 8 KB filled with 2-byte UTF-8 middle dots so byte 8192 falls mid-rune.
+	longLine := "a" + strings.Repeat("·", 5000)
+	p.pmoInOK("add feature \"Wide\" --id wide\n", "batch")
+	p.pmoInOK(longLine, "set", "wide", "--body", "-")
+
+	p1 := p.pmoOK("show", "wide", "--page", "1")
+	p2 := p.pmoOK("show", "wide", "--page", "2")
+	if !utf8.ValidString(p1) || !utf8.ValidString(p2) {
+		t.Fatalf("split oversized line produced invalid UTF-8: p1Valid=%v p2Valid=%v", utf8.ValidString(p1), utf8.ValidString(p2))
+	}
+	if !strings.Contains(p1, "\npmo: cut at 8 KB;") {
+		t.Errorf("footer was attached to content instead of starting on its own line:\n%q", p1[max(0, len(p1)-200):])
+	}
+}
+
+func TestPaginationAndLimitValidationIsUniform(t *testing.T) {
+	t.Parallel()
+	p := newProject(t).inProcess()
+	p.pmoInOK("add feature \"One\" --id one\n", "batch")
+	for _, args := range [][]string{
+		{"list", "--count", "--page", "9"},
+		{"list", "--count", "--page", "0"},
+		{"list", "--count", "--whole", "--page", "2"},
+		{"list", "--whole", "--page", "1"},
+		{"list", "--json", "--whole", "--page", "2"},
+		{"tree", "--count", "--page", "2"},
+		{"check", "--reminders", "--json", "--whole", "--page", "2"},
+		{"find", "One", "--whole", "--limit="},
+	} {
+		if r := p.pmo(args...); r.code != 2 {
+			t.Errorf("%v: exit %d (want 2), err=%q", args, r.code, r.err)
+		}
+	}
+	if r := p.pmo("summary", "--page", "99"); r.code != 2 || strings.Contains(r.err, "pmo: hint:") || strings.Contains(r.err, "pmo: note:") {
+		t.Errorf("failed summary should not emit hints or notes: %+v", r)
 	}
 }

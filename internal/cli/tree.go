@@ -24,6 +24,9 @@ func (c *call) tree() error {
 	if err != nil {
 		return err
 	}
+	if err := c.validateCut(o); err != nil {
+		return err
+	}
 	if err := c.treeWords(&q, append(pos, kinds...)); err != nil {
 		return err
 	}
@@ -76,7 +79,7 @@ func (c *call) drawTree(q engine.TreeRequest, mode granularity, o cutOptions) er
 // treeFlags are the flags of a tree that choose its items.
 func (c *call) treeFlags(q *engine.TreeRequest, tags, kinds *stringList, o *cutOptions) {
 	c.flags()
-	c.cutFlags(&o.whole, &o.page)
+	c.cutFlags(o)
 	c.fs.Var(tags, "tag", "keep items with this tag; the flag may repeat")
 	c.fs.Var(kinds, "kind", "the same as a kind named as a word; a comma separates several")
 	c.fs.StringVar(&q.For, "for", "", "keep items matching this path prefix (plus global items)")
@@ -92,7 +95,7 @@ func (c *call) writeTree(q engine.TreeRequest, t *engine.Tree, mode granularity,
 	var err error
 	switch {
 	case mode == granCount:
-		err = c.writeCount(n)
+		err = c.writeCount(n, o)
 	case c.json:
 		err = c.printRowsJSON(t.Roots, jsonKeys(reflect.TypeOf(t.Roots)), "children")
 	default:
@@ -111,13 +114,14 @@ func (c *call) writeTree(q engine.TreeRequest, t *engine.Tree, mode granularity,
 	return nil
 }
 
-// writeCount prints a count, as a number or as JSON.
-func (c *call) writeCount(n int) error {
+// writeCount prints a count, as a single page of text or as JSON.
+func (c *call) writeCount(n int, o cutOptions) error {
 	if c.json {
 		return c.printJSON(countJSON{Count: n})
 	}
-	c.printf("%d\n", n)
-	return nil
+	return c.printCut(o, func(*cut) {
+		c.printf("%d\n", n)
+	})
 }
 
 func countTreeNodes(ns []*engine.TreeNode) int {

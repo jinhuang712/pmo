@@ -174,12 +174,15 @@ type checkOptions struct {
 func (c *call) check() error {
 	var opts checkOptions
 	c.flags()
-	c.cutFlags(&opts.cut.whole, &opts.cut.page)
+	c.cutFlags(&opts.cut)
 	c.fs.BoolVar(&opts.delivery, "delivery", false, "with IDs, also assess required work and prerequisites through verified items. Exit 4 for gaps, failed observations, review or uncertainty")
 	c.fs.BoolVar(&opts.full, "full", false, "with --delivery, show every condition and proof in text. JSON always includes them")
 	c.fs.BoolVar(&opts.reminders, "reminders", false, "print every reminder whole on stdout, in place of the problems")
 	pos, err := c.parse()
 	if err != nil {
+		return err
+	}
+	if err := c.validateCut(opts.cut); err != nil {
 		return err
 	}
 	if err := opts.validate(pos); err != nil {

@@ -19,11 +19,14 @@ type showOptions struct {
 func (c *call) parseShow() ([]string, showOptions, error) {
 	var o showOptions
 	c.flags()
-	c.cutFlags(&o.cut.whole, &o.cut.page)
+	c.cutFlags(&o.cut)
 	c.fs.BoolVar(&o.bone, "bone", false, "print a skeleton of each part (size and first line) instead of its full text")
 	c.fs.StringVar(&o.at, "at", "", "show the item as this git commit left it")
 	pos, err := c.parse()
 	if err != nil {
+		return nil, o, err
+	}
+	if err := c.validateCut(o.cut); err != nil {
 		return nil, o, err
 	}
 	if o.bone && o.cut.whole {
@@ -40,7 +43,7 @@ func (c *call) show() error {
 	if c.refs.Hides() {
 		c.titles = make(map[string]string)
 	}
-	items, err := c.engine().ShowItems(engine.ShowRequest{Refs: pos, At: o.at, Whole: o.cut.whole, Titles: c.titles})
+	items, err := c.engine().ShowItems(engine.ShowRequest{Refs: pos, At: o.at, Whole: o.cut.whole || o.bone, Titles: c.titles})
 	if err != nil {
 		return err
 	}
@@ -215,10 +218,14 @@ func (c *call) printSelectedExtraFields(it *engine.Item, keep keySet) {
 	if keep == nil {
 		return
 	}
+	mod := it.Module
+	if mod != "" && c.refs.Hides() {
+		mod = c.idText(mod)
+	}
 	for _, f := range []shownField{
 		{"rank:     ", it.Rank, []string{"rank"}},
 		{"step:     ", it.Step, []string{"step"}},
-		{"module:   ", it.Module, []string{"module"}},
+		{"module:   ", mod, []string{"module"}},
 	} {
 		if f.value != "" && keep.has(f.keys...) {
 			c.printf("%s%s\n", f.label, f.value)
@@ -254,9 +261,13 @@ func (c *call) shownFields(it *engine.Item) []shownField {
 		state := c.p.EvalState(it.Value, it.Result)
 		result = state.Mark + " " + state.Name
 	}
+	was := ""
+	if !c.refs.Hides() {
+		was = strings.Join(it.Was, ", ")
+	}
 	return []shownField{
 		{"title:    ", it.Title, []string{"title"}},
-		{"was:      ", strings.Join(it.Was, ", "), []string{"was"}},
+		{"was:      ", was, []string{"was"}},
 		{"summary:  ", it.Summary, []string{"summary"}},
 		{"status:   ", status, []string{"status", "from"}},
 		{"target:   ", it.Target, []string{"target"}},

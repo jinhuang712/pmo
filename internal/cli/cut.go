@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/jinhuang712/pmo/internal/engine"
 )
@@ -40,21 +42,61 @@ type cutMark struct {
 	name string
 }
 
+// pageFlag tracks a --page value and whether the caller explicitly supplied it.
+type pageFlag struct {
+	val int
+	set bool
+}
+
+func (p *pageFlag) String() string {
+	if p == nil || !p.set {
+		return "1"
+	}
+	return strconv.Itoa(p.val)
+}
+
+func (p *pageFlag) Set(s string) error {
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		return err
+	}
+	p.val, p.set = n, true
+	return nil
+}
+
 // cutOptions are the flags that print past the budget.
 type cutOptions struct {
 	whole bool
-	page  int
+	page  pageFlag
+}
+
+func (o cutOptions) pageNum() int {
+	if !o.page.set {
+		return 1
+	}
+	return o.page.val
 }
 
 // cutFlags adds --whole and --page to a command whose text is cut.
-func (c *call) cutFlags(whole *bool, page *int) {
-	c.fs.BoolVar(whole, "whole", false, wholeHelp)
-	c.fs.IntVar(page, "page", 1, pageHelp)
+func (c *call) cutFlags(o *cutOptions) {
+	c.fs.BoolVar(&o.whole, "whole", false, wholeHelp)
+	c.fs.Var(&o.page, "page", pageHelp)
+}
+
+// validateCut checks --page and --whole once after parsing, before JSON or count paths branch.
+func (c *call) validateCut(o cutOptions) error {
+	if o.page.set && o.page.val < 1 {
+		return usageErr("%s: --page is 1 or more", c.name)
+	}
+	if o.whole && o.page.set {
+		return usageErr("%s: give only one of --whole and --page", c.name)
+	}
+	return nil
 }
 
 // printCut runs write with stdout sent to a cut, and then prints the page of it that o asks for.
 func (c *call) printCut(o cutOptions, write func(k *cut)) error {
-	k, err := c.startCut(o.whole, o.page)
+	k, err := c.startCut(o)
 	if err != nil {
 		return err
 	}
@@ -63,16 +105,14 @@ func (c *call) printCut(o cutOptions, write func(k *cut)) error {
 }
 
 // startCut sends stdout to a cut of the given page, unless whole asks for all of it. It returns nil when nothing is cut.
-func (c *call) startCut(whole bool, page int) (*cut, error) {
-	switch {
-	case page < 1:
-		return nil, usageErr("%s: --page is 1 or more", c.name)
-	case whole && page > 1:
-		return nil, usageErr("%s: give only one of --whole and --page", c.name)
-	case whole || c.json:
+func (c *call) startCut(o cutOptions) (*cut, error) {
+	if err := c.validateCut(o); err != nil {
+		return nil, err
+	}
+	if o.whole || c.json {
 		return nil, nil
 	}
-	k := &cut{out: c.env.Stdout, page: page}
+	k := &cut{out: c.env.Stdout, page: o.pageNum()}
 	c.env.Stdout = &k.buf
 	return k, nil
 }
@@ -110,12 +150,16 @@ func (c *call) finish(k *cut) error {
 	to := from + cutAt(text[from:], textBudget)
 	_, _ = k.out.Write(text[from:to])
 	if to < len(text) {
+		if to > from && text[to-1] != '\n' {
+			_, _ = k.out.Write([]byte("\n"))
+		}
 		_, _ = fmt.Fprintln(k.out, c.cutNote(k, text, to))
 	}
 	return nil
 }
 
-// cutAt is where text is cut: after the last whole line that fits in budget, or at the budget when the first line is longer.
+// cutAt is where text is cut: after the last whole line that fits in budget, or at the last UTF-8 rune boundary
+// within budget when a single line is longer.
 func cutAt(text []byte, budget int) int {
 	if len(text) <= budget {
 		return len(text)
@@ -123,7 +167,15 @@ func cutAt(text []byte, budget int) int {
 	if nl := bytes.LastIndexByte(text[:budget], '\n'); nl >= 0 {
 		return nl + 1
 	}
-	return budget
+	n := budget
+	for n > 0 && !utf8.RuneStart(text[n]) {
+		n--
+	}
+	if n == 0 {
+		_, width := utf8.DecodeRune(text)
+		return width
+	}
+	return n
 }
 
 // cutNote says how much was left out, of which items, and the command that prints all of it.
@@ -136,11 +188,30 @@ func (c *call) cutNote(k *cut, text []byte, at int) string {
 		note += ", " + items
 	}
 	if c.refs.Hides() {
+		if c.hasArgFlag("bone") {
+			return fmt.Sprintf("%s; repeat the same read with `--page %d` for the next 8 KB, or without `--bone` and with `--whole` for all of it", note, k.page+1)
+		}
 		// The original arguments can contain IDs, and a title may match several items.
 		return fmt.Sprintf("%s; repeat the same read with `--page %d` for the next 8 KB or `--whole` for all of it", note, k.page+1)
 	}
-	base := c.argsWithout("page", "whole")
-	return fmt.Sprintf("%s; `%s --page %d` prints the next 8 KB, and `%s --whole` all of it", note, base, k.page+1, base)
+	nextCmd := c.argsWithFlags([]string{"page", "whole"}, fmt.Sprintf("--page %d", k.page+1))
+	wholeCmd := c.argsWithFlags([]string{"page", "whole", "bone"}, "--whole")
+	return fmt.Sprintf("%s; `%s` prints the next 8 KB, and `%s` all of it", note, nextCmd, wholeCmd)
+}
+
+func (c *call) hasArgFlag(target string) bool {
+	for _, a := range c.args {
+		if a == "--" {
+			return false
+		}
+		if strings.HasPrefix(a, "-") {
+			name, _, _ := strings.Cut(strings.TrimLeft(a, "-"), "=")
+			if name == target {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // leftOut names the item that the cut fell in and the items after it.
@@ -186,22 +257,46 @@ func size(n int) string {
 }
 
 // argsWithout is the command as it was run, without the named flags, so that an agent can run it again with others.
-func (c *call) argsWithout(flags ...string) string {
+func (c *call) argsWithout(flags ...string) string { return c.argsWithFlags(flags) }
+
+// argsWithFlags rebuilds the command as run, dropping the named flags and placing add before any "--" terminator.
+func (c *call) argsWithFlags(remove []string, add ...string) string {
 	words := []string{"pmo", c.name}
 	args := c.args
+	var tail []string
 	for len(args) > 0 {
 		a := args[0]
 		args = args[1:]
-		name, _, hasValue := strings.Cut(strings.TrimLeft(a, "-"), "=")
-		if strings.HasPrefix(a, "-") && slices.Contains(flags, name) {
-			if (name == "page" || name == "select") && !hasValue && len(args) > 0 {
+		if a == "--" {
+			tail = append([]string{"--"}, args...)
+			break
+		}
+		if skipFlagArg(a, remove) {
+			if flagNeedsSeparateValue(a) && len(args) > 0 {
 				args = args[1:]
 			}
 			continue
 		}
 		words = append(words, quoteWord(a))
 	}
+	words = append(words, add...)
+	for _, a := range tail {
+		words = append(words, quoteWord(a))
+	}
 	return strings.Join(words, " ")
+}
+
+func skipFlagArg(a string, remove []string) bool {
+	if !strings.HasPrefix(a, "-") {
+		return false
+	}
+	name, _, _ := strings.Cut(strings.TrimLeft(a, "-"), "=")
+	return slices.Contains(remove, name)
+}
+
+func flagNeedsSeparateValue(a string) bool {
+	name, _, hasValue := strings.Cut(strings.TrimLeft(a, "-"), "=")
+	return !hasValue && (name == "page" || name == "select")
 }
 
 // quoteWord puts a word that a shell would split or read in single quotes.
@@ -220,7 +315,7 @@ const summaryFew = 5
 // fewFlags adds --whole and --page to a command whose text shows a few items of each group and is cut.
 func (c *call) fewFlags(o *cutOptions) {
 	c.fs.BoolVar(&o.whole, "whole", false, "print every item of every group, and all of the text past 8 KB")
-	c.fs.IntVar(&o.page, "page", 1, pageHelp)
+	c.fs.Var(&o.page, "page", pageHelp)
 }
 
 // printFew prints a text with a few items of each group, unless --whole asks for all, then a line that says what was
@@ -236,7 +331,7 @@ func (c *call) printFew(o cutOptions, n int, text func(*engine.Few) string) erro
 			if c.refs.Hides() {
 				c.printf("pmo: left out: %s; repeat the same read with `--whole` to print them all\n", left)
 			} else {
-				c.printf("pmo: left out: %s; `%s --whole` prints them all\n", left, c.argsWithout("page", "whole"))
+				c.printf("pmo: left out: %s; `%s` prints them all\n", left, c.argsWithFlags([]string{"page", "whole"}, "--whole"))
 			}
 		}
 	})

@@ -61,10 +61,11 @@ func appendUnique(dst, src []string) []string {
 func (c *call) boneFooter(parts []string) string {
 	list := strings.Join(parts, ", ")
 	if c.refs.Hides() {
-		return fmt.Sprintf("pmo: skeleton; repeat the same read with `--select <part>` (%s) to read a part whole, or without `--bone` for all", list)
+		return fmt.Sprintf("pmo: skeleton; repeat the same read without `--bone`, adding `--select <part> --whole` (%s) to read a part whole, or without `--bone` for all", list)
 	}
-	base := c.argsWithout("bone", "page", "whole", "select")
-	return fmt.Sprintf("pmo: skeleton; read a part whole with `%s --select <part>` (%s) or `%s` for all", base, list, base)
+	partCmd := c.argsWithFlags([]string{"bone", "page", "whole", "select"}, "--select <part>", "--whole")
+	allCmd := c.argsWithFlags([]string{"bone", "page", "whole", "select"})
+	return fmt.Sprintf("pmo: skeleton; read a part whole with `%s` (%s) or `%s` for all", partCmd, list, allCmd)
 }
 
 func (c *call) printBoneItem(it *engine.Item, keep keySet, at string) []string {

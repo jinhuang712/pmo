@@ -11,17 +11,17 @@ import (
 func (c *call) parseFind() (engine.FindRequest, error) {
 	var q engine.FindRequest
 	var kinds stringList
-	var limit string
+	var limit textFlag
 	c.flags()
 	c.fs.Var(&kinds, "kind", "keep items of this kind")
 	c.fs.StringVar(&q.In, "in", "", "keep the descendants of this item")
-	c.fs.StringVar(&limit, "limit", "", "the most hits to print; 20 when it is not given")
+	c.fs.Var(&limit, "limit", "the most hits to print; 20 when it is not given")
 	c.fs.BoolVar(&q.Whole, "whole", false, "print all matching hits instead of the default 20")
 	pos, err := c.parse()
 	if err != nil {
 		return q, err
 	}
-	if q.Whole && limit != "" {
+	if q.Whole && limit.set {
 		return q, usageErr("find: give only one of --limit and --whole")
 	}
 	if err := c.need(pos, 1, -1, "<text>"); err != nil {
@@ -33,8 +33,12 @@ func (c *call) parseFind() (engine.FindRequest, error) {
 		return q, err
 	}
 	q.Text = strings.Join(pos, " ")
-	q.Limit, err = parseLimit(limit)
-	return q, err
+	if limit.set {
+		if q.Limit, err = parseRequiredLimit(limit.val); err != nil {
+			return q, err
+		}
+	}
+	return q, nil
 }
 
 func (c *call) find() error {
@@ -71,6 +75,10 @@ func parseLimit(s string) (int, error) {
 	if s == "" {
 		return 0, nil
 	}
+	return parseRequiredLimit(s)
+}
+
+func parseRequiredLimit(s string) (int, error) {
 	n, err := strconv.Atoi(s)
 	if err != nil || n < 1 {
 		return 0, usageErr("--limit takes a number of 1 or more, not %q", s)
@@ -88,6 +96,9 @@ func (c *call) summary() error {
 	if err != nil {
 		return err
 	}
+	if err := c.validateCut(o); err != nil {
+		return err
+	}
 	if err := c.need(pos, 0, 0, "no arguments"); err != nil {
 		return err
 	}
@@ -102,9 +113,11 @@ func (c *call) summary() error {
 		c.emitSummaryHint(s)
 		return nil
 	}
-	err = c.printFew(o, summaryFew, func(f *engine.Few) string { return s.TextFew(c.p, c.refs, f) })
+	if err := c.printFew(o, summaryFew, func(f *engine.Few) string { return s.TextFew(c.p, c.refs, f) }); err != nil {
+		return err
+	}
 	c.emitSummaryHint(s)
-	return err
+	return nil
 }
 
 func (c *call) emitSummaryHint(s *engine.Summary) {

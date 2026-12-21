@@ -164,7 +164,7 @@ Recommended: A. `hints.go` holds the two wordings, `summaryVoice` and `readVoice
 
 ## How the counts are made
 
-`reference/counts.py` says at its top how each thing is counted. It was run as:
+`reference/counts.py` says at its top how each thing is counted, and `reference/test_counts.py` checks it on a session made for the test. It was run as:
 
 ```sh
 pmo -C <store> list --json --select id > <store>.json    # once for each store whose IDs must not leak

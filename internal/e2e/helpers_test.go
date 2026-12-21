@@ -33,8 +33,10 @@ func explicitTestBinary() string {
 func buildAndRun(m *testing.M) int {
 	defer endBrowsers()
 	defer func() {
-		if releaseCacheDir != "" {
-			_ = os.RemoveAll(releaseCacheDir)
+		for _, dir := range []string{releaseCacheDir, releaseGuardCache.dir} {
+			if dir != "" {
+				_ = os.RemoveAll(dir)
+			}
 		}
 	}()
 	bin := explicitTestBinary()

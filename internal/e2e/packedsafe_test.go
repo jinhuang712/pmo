@@ -4,8 +4,10 @@ import (
 	"encoding/binary"
 	"fmt"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -109,6 +111,17 @@ func flipAt(s string, i int) string {
 	return string(b)
 }
 
+type cutSpec struct {
+	before, after string
+	whole         time.Duration
+	runs, step    int
+}
+
+type cutWorkerResult struct {
+	cut, landed, left int
+	err               error
+}
+
 // A write that is killed part way leaves the store as it was, or as the write made it, and never between.
 func TestAWriteCutShortLeavesTheOldFile(t *testing.T) {
 	extended(t, "kill writers at 40 points during a large write")
@@ -127,61 +140,111 @@ func TestAWriteCutShortLeavesTheOldFile(t *testing.T) {
 	if after == before || !strings.Contains(p.pmoOK("show", "doc-0007"), "Changed") {
 		t.Fatal("control write did not change the document")
 	}
+	spec := cutSpec{before: before, after: after, whole: whole, runs: 40, step: 4}
+	results := make([]cutWorkerResult, spec.step)
+	var wg sync.WaitGroup
+	for w := range spec.step {
+		dir := t.TempDir()
+		wg.Go(func() { results[w] = spec.runWorker(dir, w) })
+	}
+	wg.Wait()
 	cut, landed, left := 0, 0, 0
-	const runs = 40
-	for i := range runs {
-		p.write("project.pmo", before)
-		c := startPmo(p.dir, "set", "doc-0007", "title=Changed")
-		delay := whole * 3 / 2 * time.Duration(i) / runs
-		// The machine may now be busier than it was for the control.
-		if i >= runs*3/4 && landed == 0 {
-			delay *= 2
+	for _, r := range results {
+		if r.err != nil {
+			t.Fatal(r.err)
 		}
-		killed := interruptWriter(t, c, delay)
-		switch p.read("project.pmo") {
-		case before:
-			if !killed {
-				t.Fatalf("run %d: successful write left the old file", i)
-			}
-			cut++
-		case after:
-			landed++
-		default:
-			t.Fatalf("run %d: the store is neither the old one nor the new one", i)
-		}
-		if len(tempFiles(t, p.dir)) > 0 {
-			left++
-		}
+		cut += r.cut
+		landed += r.landed
+		left += r.left
 	}
 	t.Logf("%d writes cut short, %d landed", cut, landed)
 	if cut == 0 || landed == 0 {
 		t.Errorf("%d writes cut short and %d landed: the test must see both", cut, landed)
 	}
-	t.Logf("a temporary file lay there after %d of the %d runs", left, runs)
-	p.pmoOK("set", "doc-0007", "title=Last")
-	if still := tempFiles(t, p.dir); len(still) > 0 {
-		t.Errorf("the write after the killed ones left their temporary files: %v", still)
-	}
+	t.Logf("a temporary file lay there after %d of the %d runs", left, spec.runs)
 }
 
-func interruptWriter(t *testing.T, c *cmdRun, delay time.Duration) bool {
-	t.Helper()
+func (s cutSpec) runWorker(dir string, start int) cutWorkerResult {
+	var res cutWorkerResult
+	storePath := filepath.Join(dir, "project.pmo")
+	for i := start; i < s.runs; i += s.step {
+		if err := os.WriteFile(storePath, []byte(s.before), 0o600); err != nil {
+			res.err = err
+			return res
+		}
+		delay := s.whole * 3 / 2 * time.Duration(i) / time.Duration(s.runs)
+		// The machine may now be busier than it was for the control.
+		if i >= s.runs*3/4 && res.landed == 0 {
+			delay *= 2
+		}
+		if err := s.runTrial(dir, storePath, delay, &res); err != nil {
+			res.err = fmt.Errorf("run %d: %w", i, err)
+			return res
+		}
+	}
+	if r := run(dir, "", pmoBin, "set", "doc-0007", "title=Last"); r.code != 0 {
+		res.err = fmt.Errorf("final set failed: exit %d %s", r.code, r.err)
+		return res
+	}
+	still, err := listTempFiles(dir)
+	if err != nil {
+		res.err = err
+	} else if len(still) > 0 {
+		res.err = fmt.Errorf("the write after the killed ones left their temporary files: %v", still)
+	}
+	return res
+}
+
+func (s cutSpec) runTrial(dir, storePath string, delay time.Duration, res *cutWorkerResult) error {
+	c := startPmo(dir, "set", "doc-0007", "title=Changed")
+	killed, err := interruptWriter(c, delay)
+	if err != nil {
+		return err
+	}
+	gotBytes, err := os.ReadFile(filepath.Clean(storePath))
+	if err != nil {
+		return err
+	}
+	switch string(gotBytes) {
+	case s.before:
+		if !killed {
+			return fmt.Errorf("successful write left the old file")
+		}
+		res.cut++
+	case s.after:
+		res.landed++
+	default:
+		return fmt.Errorf("the store is neither the old one nor the new one")
+	}
+	temps, err := listTempFiles(dir)
+	if err != nil {
+		return err
+	}
+	if len(temps) > 0 {
+		res.left++
+	}
+	return nil
+}
+
+func interruptWriter(c *cmdRun, delay time.Duration) (bool, error) {
 	time.Sleep(delay)
 	err := c.cmd.Process.Signal(syscall.SIGKILL)
 	r := c.wait()
 	if r.code == 0 {
-		return false
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("kill writer: %w", err)
 	}
 	status, ok := c.cmd.ProcessState.Sys().(syscall.WaitStatus)
-	if err != nil || !ok || status.Signal() != syscall.SIGKILL {
-		t.Fatalf("unexpected writer failure: %v (kill: %v): %s", c.cmd.ProcessState, err, r.err)
+	if !ok || status.Signal() != syscall.SIGKILL {
+		return false, fmt.Errorf("unexpected writer failure: %v: %s", c.cmd.ProcessState, r.err)
 	}
-	return true
+	return true, nil
 }
 
-// tempFiles lists the temporary files of pmo under a folder.
-func tempFiles(t *testing.T, dir string) []string {
-	t.Helper()
+// listTempFiles lists the temporary files of pmo under a folder.
+func listTempFiles(dir string) ([]string, error) {
 	var out []string
 	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err == nil && !d.IsDir() && strings.Contains(d.Name(), ".tmp-") {
@@ -189,10 +252,7 @@ func tempFiles(t *testing.T, dir string) []string {
 		}
 		return err
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return out
+	return out, err
 }
 
 // Writers at once on a packed store wait for each other, and every change lands.

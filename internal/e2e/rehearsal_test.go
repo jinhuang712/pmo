@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -69,16 +70,44 @@ func checkRehearsalReport(t *testing.T, repo *project, tmp string) {
 	}
 }
 
+type guardCache struct {
+	once sync.Once
+	dir  string
+	bin  string
+	err  error
+}
+
+var releaseGuardCache guardCache
+
+func (c *guardCache) get() (string, error) {
+	c.once.Do(func() {
+		root, err := moduleRoot()
+		if err != nil {
+			c.err = err
+			return
+		}
+		dir, err := os.MkdirTemp("", "pmo-e2e-guard-")
+		if err != nil {
+			c.err = err
+			return
+		}
+		c.dir = dir
+		bin := filepath.Join(dir, "releaseguard")
+		flags := "-X github.com/jinhuang712/pmo/internal/cli.Version=" + releaseVersion
+		if r := run(root, "", "go", "build", "-ldflags", flags, "-o", bin, "./scripts/releaseguard"); r.code != 0 {
+			c.err = os.ErrInvalid
+			panic("build releaseguard: " + r.out + r.err)
+		}
+		c.bin = bin
+	})
+	return c.bin, c.err
+}
+
 func buildReleaseGuard(t *testing.T) string {
 	t.Helper()
-	root, err := moduleRoot()
+	bin, err := releaseGuardCache.get()
 	if err != nil {
 		t.Fatal(err)
-	}
-	bin := filepath.Join(t.TempDir(), "releaseguard")
-	flags := "-X github.com/jinhuang712/pmo/internal/cli.Version=" + releaseVersion
-	if r := run(root, "", "go", "build", "-ldflags", flags, "-o", bin, "./scripts/releaseguard"); r.code != 0 {
-		t.Fatal(r.err)
 	}
 	return bin
 }

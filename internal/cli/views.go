@@ -16,9 +16,13 @@ func (c *call) parseFind() (engine.FindRequest, error) {
 	c.fs.Var(&kinds, "kind", "keep items of this kind")
 	c.fs.StringVar(&q.In, "in", "", "keep the descendants of this item")
 	c.fs.StringVar(&limit, "limit", "", "the most hits to print; 20 when it is not given")
+	c.fs.BoolVar(&q.Whole, "whole", false, "print all matching hits instead of the default 20")
 	pos, err := c.parse()
 	if err != nil {
 		return q, err
+	}
+	if q.Whole && limit != "" {
+		return q, usageErr("find: give only one of --limit and --whole")
 	}
 	if err := c.need(pos, 1, -1, "<text>"); err != nil {
 		return q, err
@@ -42,12 +46,13 @@ func (c *call) find() error {
 	if err != nil {
 		return err
 	}
-	c.noteCut(len(hits), total)
+	if len(hits) < total && !q.Whole && q.Limit == 0 {
+		_, _ = fmt.Fprintf(c.env.Stderr, "pmo: showing %d of %d (--whole prints all)\n", len(hits), total)
+	} else {
+		c.noteCut(len(hits), total)
+	}
 	if c.json {
-		if err := c.printJSON(hits); err != nil {
-			return err
-		}
-		return nil
+		return c.printJSON(hits)
 	}
 	for _, h := range hits {
 		c.printf("%s\n  %s\n", engine.Cols(c.ref(h.ID), h.Kind, c.body(h.Title), c.replacedNote(h.Replaced)), h.Snippet)

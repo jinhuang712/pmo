@@ -29,8 +29,9 @@ type FindRequest struct {
 	Refs  *Refs
 	// In keeps the descendants of this item.
 	In string
-	// Limit is the most hits to give; 0 is the default.
+	// Limit is the most hits to give; 0 is the default. Whole returns every hit.
 	Limit int
+	Whole bool
 }
 
 // Find searches titles, summaries and bodies.
@@ -51,7 +52,7 @@ func (e *Engine) FindTotal(q FindRequest) ([]Hit, int, error) {
 		if err != nil {
 			return err
 		}
-		if hits, total, err = views.Find(x, views.FindOpts{Text: q.Text, Kinds: q.Kinds, In: id, Limit: q.Limit, Refs: q.Refs}); err != nil {
+		if hits, total, err = views.Find(x, views.FindOpts{Text: q.Text, Kinds: q.Kinds, In: id, Limit: q.Limit, Whole: q.Whole, Refs: q.Refs}); err != nil {
 			return err
 		}
 		rp, err := e.replacements(x)

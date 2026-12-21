@@ -13,6 +13,7 @@ type FindOpts struct {
 	Kinds []string
 	In    string
 	Limit int
+	Whole bool
 	Refs  *Refs
 }
 
@@ -107,7 +108,10 @@ func Find(x *index.Index, o FindOpts) ([]Hit, int, error) {
 		q.names = x
 	}
 	limit := o.Limit
-	if limit <= 0 {
+	switch {
+	case o.Whole:
+		limit = len(ids)
+	case limit <= 0:
 		limit = DefaultLimit
 	}
 	var hits []Hit

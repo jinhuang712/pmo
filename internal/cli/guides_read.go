@@ -42,6 +42,7 @@ func readShowGuides() map[string]guide {
 			examples: []example{
 				{line: "pmo find <text>", does: "search titles, summaries, bodies and notes"},
 				{line: "pmo find <text> --kind task --limit 5", does: "keep one kind, and the first 5 items found"},
+				{line: "pmo find <text> --whole", does: "print every matching hit instead of the default 20"},
 			},
 			see: []string{"pmo list --help", "pmo show --help"},
 		},

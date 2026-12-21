@@ -1,6 +1,8 @@
 package e2e
 
 import (
+	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -123,6 +125,31 @@ func TestFindLimit(t *testing.T) {
 	}
 	if r := p.pmo("find", "thing", "--limit", "0"); r.code != 2 {
 		t.Errorf("bad n: exit %d", r.code)
+	}
+	if r := p.pmo("find", "thing", "--limit", "2", "--whole"); r.code != 2 {
+		t.Errorf("limit with whole: exit %d", r.code)
+	}
+}
+
+func TestFindWholeReturnsAllHits(t *testing.T) {
+	t.Parallel()
+	p := newProject(t).inProcess()
+	var b strings.Builder
+	for i := range 25 {
+		fmt.Fprintf(&b, "add task \"Needle item %02d\" --id needle-%02d\n", i, i)
+	}
+	p.pmoInOK(b.String(), "batch")
+	r := p.pmo("find", "Needle")
+	if r.code != 0 || strings.Count(r.out, "  task  ") != 20 || noHints(r.err) != "pmo: showing 20 of 25 (--whole prints all)\n" {
+		t.Fatalf("default find: code=%d hits=%d err=%q", r.code, strings.Count(r.out, "  task  "), r.err)
+	}
+	all := p.pmo("find", "Needle", "--whole")
+	if all.code != 0 || strings.Count(all.out, "  task  ") != 25 || noHints(all.err) != "" {
+		t.Fatalf("find --whole: code=%d hits=%d err=%q", all.code, strings.Count(all.out, "  task  "), all.err)
+	}
+	var hits []any
+	if err := json.Unmarshal([]byte(p.pmoOK("find", "Needle", "--whole", "--json")), &hits); err != nil || len(hits) != 25 {
+		t.Errorf("find --whole --json: len=%d err=%v", len(hits), err)
 	}
 }
 

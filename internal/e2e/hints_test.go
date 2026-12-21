@@ -205,35 +205,53 @@ func TestTheVoiceHintFollowsTheIDsAnOutputShows(t *testing.T) {
 	p.add("feature", "Loose feature", "--id", "loose", "--tag", "core")
 	p.add("doc", "Manual", "--path", "MANUAL.md")
 	// Routine reads and writes emit no plain-language cue, keeping pmo: hint: strictly for actions.
-	routine := [][]string{
-		{"list"}, {"list", "--json"}, {"tree"}, {"show", "loose"}, {"show", "loose", "--json"},
-		{"list", "--note", ":none"}, {"find", "Loose"}, {"docs"}, {"docs", "--json"},
-		{"set", "loose", "summary=s"}, {"link", "ship-1", "delivers", "loose"},
-	}
-	for _, args := range routine {
-		if r := p.pmo(args...); r.code != 0 || hasVoiceHint(r.err) {
-			t.Errorf("%v: exit %d, routine read/write should carry no plain-title cue: %q", args, r.code, r.err)
-		}
-	}
-	wantNoVoiceHint(t, p, [][]string{
-		{"list", "--no-ids"}, {"tree", "--no-ids"}, {"show", "loose", "--no-ids"}, {"summary", "--no-ids"},
-		{"list", "--note", ":none", "--no-ids"}, {"find", "Loose", "--no-ids"},
-		{"list", "--by", "tag,kind", "--count"}, {"list", "--by", "tag,kind", "--count", "--no-ids"},
-		{"version"}, {"find", "nothing-like-it"},
-	})
+	wantQuietVoice(t, p, routineVoiceCmds)
+	wantNoVoiceHint(t, p, hiddenVoiceCmds)
 	if r := p.pmo("summary", "--no-ids"); r.err != "pmo: hint: spotted a gap? log it with pmo add bug|issue|feature \"<title>\"; pmo help terms tells them apart\n" {
 		t.Errorf("summary --no-ids lost its own action hint or leaked note: %q", r.err)
 	}
 	p.commitAt(int(time.Now().Unix()) - 100)
 	p.pmoOK("set", "loose", "summary=other")
-	for _, args := range [][]string{{"diff"}, {"history", "loose"}} {
-		if r := p.pmo(args...); r.code != 0 || hasVoiceHint(r.err) {
-			t.Errorf("%v: exit %d %q", args, r.code, r.err)
-		}
-	}
+	wantQuietVoice(t, p, [][]string{{"diff"}, {"history", "loose"}})
 	p.pmoOK("upgrade")
 	if r := p.pmo("docs", "--leave", "NOTES.md"); r.code != 0 || hasVoiceHint(r.err) {
 		t.Errorf("docs --leave is a write: %+v", r)
+	}
+}
+
+var routineVoiceCmds = [][]string{
+	{"list"},
+	{"list", "--json"},
+	{"tree"},
+	{"show", "loose"},
+	{"show", "loose", "--json"},
+	{"list", "--note", ":none"},
+	{"find", "Loose"},
+	{"docs"},
+	{"docs", "--json"},
+	{"set", "loose", "summary=s"},
+	{"link", "ship-1", "delivers", "loose"},
+}
+
+var hiddenVoiceCmds = [][]string{
+	{"list", "--no-ids"},
+	{"tree", "--no-ids"},
+	{"show", "loose", "--no-ids"},
+	{"summary", "--no-ids"},
+	{"list", "--note", ":none", "--no-ids"},
+	{"find", "Loose", "--no-ids"},
+	{"list", "--by", "tag,kind", "--count"},
+	{"list", "--by", "tag,kind", "--count", "--no-ids"},
+	{"version"},
+	{"find", "nothing-like-it"},
+}
+
+func wantQuietVoice(t *testing.T, p *project, cmds [][]string) {
+	t.Helper()
+	for _, args := range cmds {
+		if r := p.pmo(args...); r.code != 0 || hasVoiceHint(r.err) {
+			t.Errorf("%v: exit %d, routine read/write should carry no plain-title cue: %q", args, r.code, r.err)
+		}
 	}
 }
 

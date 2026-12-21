@@ -106,14 +106,6 @@ func (c *call) parse() ([]string, error) {
 	return pos, c.checkSelect()
 }
 
-// Give scheduling advice only once the kind of the item is known.
-func (c *call) flagAdvice(name string, pos []string) string {
-	if c.name == "add" && name == "checkpoint" && len(pos) > 0 && c.p.DeliveryWork(pos[0]) {
-		return "; add puts the item in no checkpoint: run pmo plan <id> --in <checkpoint> after it, or both in one pmo batch"
-	}
-	return ""
-}
-
 // flagGone says, of a flag that a command took and no longer takes, what asks it now. No alias stays, so that there
 // is one way to ask.
 var flagGone = map[[2]string]string{

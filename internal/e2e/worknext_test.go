@@ -14,7 +14,7 @@ func TestTheSummarySaysWhyNothingComesNext(t *testing.T) {
 	p.pmoInOK(`
 add checkpoint Prepare --id prepare
 add feature Export --id export --status agreed
-plan export --in prepare
+link prepare delivers export
 add issue Format --id format
 `, "batch")
 	nextOf := func() string {
@@ -76,5 +76,28 @@ plan speed --in prepare
 	p.pmoOK("set", "speed", "value=fast", "result=met", "proof=run1")
 	if got := nextOf(); got != paused {
 		t.Errorf("a met eval and work on hold: %q", got)
+	}
+}
+
+func TestPlanFirstItemInEmptyCheckpointIsNext(t *testing.T) {
+	t.Parallel()
+	p := newProject(t).inProcess()
+	p.pmoInOK(`
+add checkpoint First --id c1
+add feature Export --id export --status agreed
+plan export --in c1
+`, "batch")
+	if got := p.pmoOK("summary"); !strings.Contains(got, "  next: export  -  agreed  Export\n") {
+		t.Errorf("lone item in empty checkpoint not next:\n%s", got)
+	}
+	// Multiple items planned with no position into an empty checkpoint stay unordered.
+	p.pmoInOK(`
+add checkpoint Second --id c2
+add feature One --id one --status agreed
+add feature Two --id two --status agreed
+plan one two --in c2
+`, "batch")
+	if got := p.pmoOK("show", "c2", "--select", "links"); strings.Contains(got, "step=") {
+		t.Errorf("multiple items without position should stay unordered:\n%s", got)
 	}
 }

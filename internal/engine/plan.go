@@ -169,30 +169,46 @@ func (pl placing) stepCheckpoints(checkpoint string, version int) []string {
 
 // putWork makes the change and gives the checkpoint and any unnamed work whose step changed.
 func (e *Engine) putWork(m *store.Model, x *index.Index, ids []string, wp Plan) (string, []string, error) {
-	beside := ""
-	if ref := wp.Before + wp.After; ref != "" {
-		var err error
-		if beside, err = x.Resolve(ref); err != nil {
-			return "", nil, fail("%w", err)
-		}
-		if slices.Contains(ids, beside) {
-			return "", nil, fail("%s cannot stand next to itself", beside)
-		}
+	beside, err := resolveBeside(x, wp, ids)
+	if err != nil {
+		return "", nil, err
 	}
 	cp, err := e.workCheckpoint(x, wp, beside, ids[0])
 	if err != nil {
 		return "", nil, err
 	}
+	autoFirst := len(ids) == 1 && !e.hasDeliveries(m.Items[cp.ID])
 	for _, id := range ids {
 		if err := e.takeOver(m, x, cp, id); err != nil {
 			return "", nil, err
 		}
 	}
-	if !wp.ordered() {
+	if !wp.ordered() && !autoFirst {
 		return cp.ID, nil, nil
 	}
 	extra, err := e.orderWork(m, x, workOrder{checkpoint: cp.ID, ids: ids, beside: beside, after: wp.After != ""})
 	return cp.ID, extra, err
+}
+
+func resolveBeside(x *index.Index, wp Plan, ids []string) (string, error) {
+	ref := wp.Before + wp.After
+	if ref == "" {
+		return "", nil
+	}
+	beside, err := x.Resolve(ref)
+	if err != nil {
+		return "", fail("%w", err)
+	}
+	if slices.Contains(ids, beside) {
+		return "", fail("%s cannot stand next to itself", beside)
+	}
+	return beside, nil
+}
+
+func (e *Engine) hasDeliveries(cp *store.Item) bool {
+	return slices.ContainsFunc(cp.Links, func(l store.Link) bool {
+		return l.Type == e.p.DeliveryLink
+	})
 }
 
 // workCheckpoint finds the checkpoint: the one that --in names, or else the one that delivers the item to stand

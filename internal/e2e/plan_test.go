@@ -118,8 +118,8 @@ plan ant --in lib-step
 		p.pmoOK("plan", "bee", "--in", "lib-step", "--first")
 		p.wantWork("near", "cat dog")
 		p.wantWork("lib-step", "bee ant")
-		if n := countSteps(p.storeText()); !packedRun() && n != 1 {
-			t.Errorf("upgraded %v: %d places, want the one of bee in lib-step:\n%s", upgraded, n, p.storeText())
+		if n := countSteps(p.storeText()); !packedRun() && n != 2 {
+			t.Errorf("upgraded %v: %d places, want bee and ant in lib-step:\n%s", upgraded, n, p.storeText())
 		}
 		p.pmoOK("link", "near", "delivers", "ant")
 		if r := p.pmo("plan", "ant", "--first"); r.code != 1 || !strings.Contains(r.err, "more than one checkpoint delivers ant; name one with --in") {
@@ -278,7 +278,7 @@ plan ff --in c1
 	wantLines(t, p.pmoOK("plan", "ff", "--in", "c2", "--dry-run", "--changes"), "ff  c1 -> c2  changed  F")
 	wantLines(t, p.pmoOK("plan", "ff", "--in", "c2", "--changes"), "ff  c1 -> c2  changed  F")
 	wantLines(t, p.pmoOK("plan", "ff", "--in", "c2", "--changes"), "ff  c2 -> c2  unchanged  F")
-	if got := p.pmoOK("plan", "ff", "nt", "--in", "c2", "--first", "--changes", "--json"); got != `[{"id":"ff","title":"F","was":["c2"],"checkpoint":"c2","changed":true},{"id":"nt","title":"New","was":[],"checkpoint":"c2","changed":true}]`+"\n" {
+	if got := p.pmoOK("plan", "ff", "nt", "--in", "c2", "--first", "--changes", "--json"); got != `[{"id":"ff","title":"F","was":["c2"],"checkpoint":"c2","changed":false},{"id":"nt","title":"New","was":[],"checkpoint":"c2","changed":true}]`+"\n" {
 		t.Errorf("--changes --json: %s", got)
 	}
 	got := p.pmoOK("plan", "ff", "--in", "c2", "--json")

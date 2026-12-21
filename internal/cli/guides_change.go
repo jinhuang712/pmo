@@ -53,7 +53,7 @@ func changeWhereGuides() map[string]guide {
 			args:   "<id>... are the items to put in the checkpoint, each by its ID or its number, in the order they are to take there",
 			prints: "one line for each item, <id>  <checkpoint>  <title>. With --changes, <id>  <was> -> <checkpoint>  changed|unchanged  <title>. Inherited work names its ancestor. Additional rows say which other steps changed and where",
 			examples: []example{
-				{line: "pmo plan <feature> --in <checkpoint>", does: "make a checkpoint deliver a feature; work new to it with no place comes last, with no order yet"},
+				{line: "pmo plan <feature> --in <checkpoint>", does: "make a checkpoint deliver a feature; a lone item planned into an empty checkpoint takes first place, while other work new to a checkpoint with no place comes last with no order yet"},
 				{line: "pmo plan <id> --in <checkpoint> --changes", does: "say where each item was, and whether the plan changed its place, so that a move and a plan that changed nothing differ"},
 				{line: "pmo plan <id> <id> --in <checkpoint> --first", does: "put two items first in the work of a checkpoint, in this order"},
 				{line: "pmo plan <id> --after <feature>", does: "put an item right after another, in the checkpoint that delivers that one"},

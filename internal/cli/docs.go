@@ -168,11 +168,13 @@ func olderWriters(by []string) string {
 
 type checkOptions struct {
 	reminders, delivery, full bool
+	cut                       cutOptions
 }
 
 func (c *call) check() error {
 	var opts checkOptions
 	c.flags()
+	c.cutFlags(&opts.cut.whole, &opts.cut.page)
 	c.fs.BoolVar(&opts.delivery, "delivery", false, "with IDs, also assess required work and prerequisites through verified items. Exit 4 for gaps, failed observations, review or uncertainty")
 	c.fs.BoolVar(&opts.full, "full", false, "with --delivery, show every condition and proof in text. JSON always includes them")
 	c.fs.BoolVar(&opts.reminders, "reminders", false, "print every reminder whole on stdout, in place of the problems")
@@ -208,7 +210,7 @@ func (c *call) checkStore(opts checkOptions) error {
 		return err
 	}
 	if opts.reminders {
-		return c.printReminders(found.Reminders)
+		return c.printReminders(found.Reminders, opts.cut)
 	}
 	for _, r := range found.Reminders {
 		if len(r.IDs) > 0 && !r.Files {
@@ -216,27 +218,35 @@ func (c *call) checkStore(opts checkOptions) error {
 		}
 		_, _ = fmt.Fprintf(c.env.Stderr, "pmo: reminder: %s\n", r)
 	}
-	return c.reportProblems(found.Problems)
+	return c.reportProblems(found.Problems, opts.cut)
 }
 
 // reportProblems prints the problems, and ends the command with the code that says there are some.
-func (c *call) reportProblems(problems []engine.Problem) error {
+func (c *call) reportProblems(problems []engine.Problem, o cutOptions) error {
+	var err error
 	if c.json {
-		if err := c.printJSON(problems); err != nil {
-			return err
-		}
+		err = c.printJSON(problems)
 	} else {
+		err = c.printProblemsText(problems, o)
+	}
+	if err != nil {
+		return err
+	}
+	if len(problems) > 0 {
+		return reported()
+	}
+	return nil
+}
+
+func (c *call) printProblemsText(problems []engine.Problem, o cutOptions) error {
+	return c.printCut(o, func(*cut) {
 		for _, p := range problems {
 			if p.ID != "" && p.ID[0] != '.' { // .settings is no item
 				c.refs.Mark()
 			}
 			c.printf("%s\n", p)
 		}
-	}
-	if len(problems) > 0 {
-		return reported()
-	}
-	return nil
+	})
 }
 
 // checkReady says for each item what stands between it and its done status, and ends the command with the code that
@@ -261,14 +271,16 @@ func (c *call) checkReady(ids []string, opts checkOptions) error {
 
 func (c *call) printReadiness(ready []engine.Readiness, opts checkOptions) error {
 	if !c.json {
-		for _, r := range ready {
-			if r.Delivery != nil {
-				deliveryPrinter{call: c, full: opts.full}.print(r)
-			} else {
-				c.printReady(r)
+		return c.printCut(opts.cut, func(k *cut) {
+			for _, r := range ready {
+				if r.Delivery != nil {
+					deliveryPrinter{call: c, full: opts.full, cut: k}.print(r)
+				} else {
+					k.mark(r.ID, r.ID, c.refs)
+					c.printReady(r)
+				}
 			}
-		}
-		return nil
+		})
 	}
 	if len(ready) == 1 {
 		return c.printJSON(ready[0])

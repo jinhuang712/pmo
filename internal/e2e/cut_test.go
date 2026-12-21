@@ -108,3 +108,95 @@ link private-stop delivers private-task
 		t.Fatal("ordinary read lost its follow-up commands")
 	}
 }
+
+func collectPages(t *testing.T, p *project, wantCode int, args ...string) (string, int) {
+	t.Helper()
+	var pages strings.Builder
+	count := 0
+	for page := 1; ; page++ {
+		call := append(append([]string(nil), args...), "--page", fmt.Sprint(page))
+		r := p.pmo(call...)
+		if r.code != wantCode {
+			t.Fatalf("page %d (%v): exit %d (want %d), stderr %q", page, call, r.code, wantCode, r.err)
+		}
+		if len(r.out) > 8192+400 {
+			t.Fatalf("page %d is %d bytes", page, len(r.out))
+		}
+		text, _, cut := strings.Cut(r.out, "pmo: cut at 8 KB; left out: ")
+		pages.WriteString(text)
+		count++
+		if !cut {
+			break
+		}
+	}
+	return pages.String(), count
+}
+
+func TestListIsCutAt8KBAndContinuesInOrder(t *testing.T) {
+	t.Parallel()
+	p := bigProject(t).inProcess()
+	whole := p.pmoOK("list", "--whole")
+	if len(whole) < 8192+4096 {
+		t.Fatalf("list is only %d bytes", len(whole))
+	}
+	joined, pageCount := collectPages(t, p, 0, "list")
+	if pageCount < 2 || joined != whole {
+		t.Fatalf("list pages=%d joined!=whole", pageCount)
+	}
+	if first := p.pmoOK("list"); !strings.Contains(first, "`pmo list --page 2` prints the next 8 KB, and `pmo list --whole` all of it") {
+		t.Errorf("default list missing cut note:\n%s", first[max(0, len(first)-250):])
+	}
+	groupedWhole := p.pmoOK("list", "--by", "status", "--whole")
+	groupedJoined, gPages := collectPages(t, p, 0, "list", "--by", "status")
+	if gPages < 2 || groupedJoined != groupedWhole {
+		t.Errorf("grouped list pages=%d joined!=whole", gPages)
+	}
+	var rows []any
+	if err := json.Unmarshal([]byte(p.pmoOK("list", "--json")), &rows); err != nil || len(rows) != 150 {
+		t.Errorf("list --json: %d rows, %v", len(rows), err)
+	}
+	if r := p.pmo("list", "--page", "99"); r.code != 2 || !strings.Contains(r.err, "past the end") {
+		t.Errorf("list past end: %+v", r)
+	}
+	if r := p.pmo("list", "--page", "2", "--whole"); r.code != 2 {
+		t.Errorf("list --page --whole: %+v", r)
+	}
+}
+
+func TestDeliveryReportIsCutAt8KBAndKeepsExitCode(t *testing.T) {
+	t.Parallel()
+	p := newProject(t).inProcess()
+	var b strings.Builder
+	b.WriteString("add checkpoint \"Big release checkpoint\" --id big-cp\n")
+	for i := range 120 {
+		fmt.Fprintf(&b, "add feature \"Delivery feature %03d with a title long enough to fill a delivery report line\" --id df%03d\n", i, i)
+		fmt.Fprintf(&b, "plan df%03d --in big-cp\n", i)
+	}
+	p.pmoInOK(b.String(), "batch")
+
+	whole := p.pmo("check", "big-cp", "--delivery", "--whole")
+	if whole.code != 4 || len(whole.out) < 8192+2048 || strings.Contains(whole.out, "pmo: cut") {
+		t.Fatalf("whole delivery: code=%d len=%d", whole.code, len(whole.out))
+	}
+	joined, pageCount := collectPages(t, p, 4, "check", "big-cp", "--delivery")
+	if pageCount < 2 || joined != whole.out {
+		t.Fatalf("delivery pages=%d joined!=whole", pageCount)
+	}
+	first := p.pmo("check", "big-cp", "--delivery")
+	if first.code != 4 || !strings.Contains(first.out, "`pmo check big-cp --delivery --page 2`") {
+		t.Errorf("first delivery page: code=%d tail=%q", first.code, first.out[max(0, len(first.out)-250):])
+	}
+	fullWhole := p.pmo("check", "big-cp", "--delivery", "--full", "--whole")
+	fullJoined, fullPages := collectPages(t, p, 4, "check", "big-cp", "--delivery", "--full")
+	if fullWhole.code != 4 || fullPages < 2 || fullJoined != fullWhole.out {
+		t.Errorf("delivery --full pages=%d joined!=whole", fullPages)
+	}
+	rawJSON := p.pmo("check", "big-cp", "--delivery", "--json")
+	var parsed map[string]any
+	if rawJSON.code != 4 || json.Unmarshal([]byte(rawJSON.out), &parsed) != nil {
+		t.Errorf("delivery --json: code=%d len=%d", rawJSON.code, len(rawJSON.out))
+	}
+	if r := p.pmo("check", "big-cp", "--delivery", "--page", "99"); r.code != 2 || !strings.Contains(r.err, "past the end") {
+		t.Errorf("delivery past end: %+v", r)
+	}
+}

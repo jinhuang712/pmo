@@ -54,7 +54,7 @@ func storeCheckGuides() map[string]guide {
 		},
 		"check": {
 			args:   "<id>... are the items to say what stands between each and done, each by its ID or its number; with none, check lists the problems of the store",
-			prints: "with no ID, one line for each problem of the store. With IDs, <id>  <gap>  <other-id>  <title> for each gap, or <id>  ready when there is none. Open subwork is listed separately and does not change readiness. --delivery separates direct and wider results, with one path per item",
+			prints: "with no ID, one line for each problem of the store. With IDs, <id>  <gap>  <other-id>  <title> for each gap, or <id>  ready when there is none. Open subwork is listed separately and does not change readiness. --delivery separates direct and wider results, with one path per item. The text is cut at 8 KB, and --page and --whole print past it",
 			exits:  "4 for a store problem or a direct gap. With --delivery this includes unmet conditions, evidence needing review and incomplete history",
 			examples: []example{
 				{line: "pmo check", does: "list the problems of the store; reminders go to stderr"},

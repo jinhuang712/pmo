@@ -17,7 +17,7 @@ func readShowGuides() map[string]guide {
 		},
 		"list": {
 			args:   "<kind>... keep the items of these kinds, the same as --kind",
-			prints: "one line for each item, <id>  <number>  <status>  <priority>  <kind>  <title>, in tree order, or in the order a walk reaches them",
+			prints: "one line for each item, <id>  <number>  <status>  <priority>  <kind>  <title>, in tree order, or in the order a walk reaches them; the text is cut at 8 KB, and --page and --whole print past it",
 			examples: []example{
 				{line: "pmo list --open --kind task", does: "the tasks that are not done and not put away"},
 				{line: "pmo list --from <checkpoint> --follow owns --depth 1 --open --select owner_via", does: "the open work of a checkpoint, with the work under what it delivers; pmo check <checkpoint> names all that stands between it and done, an eval that has not passed among it"},

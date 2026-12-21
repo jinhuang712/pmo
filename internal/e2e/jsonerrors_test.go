@@ -180,7 +180,7 @@ func TestAFailureSaysWhyOnStdout(t *testing.T) {
 		out   string
 		jcode string
 	}{
-		{"a usage error", []string{"set", "alpha"}, 2, "pmo: failed: set: nothing to change; give <field>=<value> or --body\n", "usage"},
+		{"a usage error", []string{"set", "alpha"}, 2, "pmo: failed: set: nothing to change; give <field>=<value>, --body or --append\n", "usage"},
 		{
 			"a refused write of two rules",
 			[]string{"add", "doc", "Second", "--path", "docs/first.md"},

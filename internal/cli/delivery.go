@@ -10,6 +10,7 @@ import (
 type deliveryPrinter struct {
 	*call
 	full  bool
+	cut   *cut
 	shown map[string]engine.EvalObs
 }
 
@@ -38,10 +39,19 @@ func (p deliveryPrinter) print(r engine.Readiness) {
 
 func (p deliveryPrinter) printItem(item engine.DeliveryItem) int {
 	path := strings.Join(item.Path, " ")
+	marked := false
+	mark := func() {
+		if !marked {
+			p.cut.mark(item.ID, item.Title, p.refs)
+			marked = true
+		}
+	}
 	if len(item.Path) == 1 || p.full {
+		mark()
 		p.heading(path, item)
 	}
 	for _, limit := range item.Limits {
+		mark()
 		p.printf("  limit  %s  %s\n", path, limit)
 	}
 	hidden := 0
@@ -50,9 +60,11 @@ func (p deliveryPrinter) printItem(item engine.DeliveryItem) int {
 			hidden++
 			continue
 		}
+		mark()
 		p.printCondition(path, item, c)
 	}
 	for _, o := range item.Observations {
+		mark()
 		p.printf("  observation  %s %s %s  %s  %s\n", path, o.Source, o.ID, o.Title, p.observed(o))
 	}
 	return hidden

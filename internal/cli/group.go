@@ -31,7 +31,7 @@ type groupJSON struct {
 // writeGrouped prints rows grouped by the keys that --by names: under a heading for each value of one key, or as a
 // grid of two, with the IDs or, under --count, the counts in its cells. The values of a key that sorts from the
 // highest down, with a - in --sort, come in that order.
-func (c *call) writeGrouped(rows []engine.Row, by, sorts []string, mode granularity, num func(engine.Row) string) error {
+func (c *call) writeGrouped(rows []engine.Row, by, sorts []string, out listOutput) error {
 	keys, err := engine.ParseBy(by)
 	if err != nil {
 		return err
@@ -47,31 +47,34 @@ func (c *call) writeGrouped(rows []engine.Row, by, sorts []string, mode granular
 	}
 	switch {
 	case c.json:
-		return c.writeGroupedJSON(rows, keys, groups, mode)
+		return c.writeGroupedJSON(rows, keys, groups, out.mode)
 	case len(keys) == 1:
-		c.writeHeadings(rows, keys[0], groups, mode, num)
-		return nil
-	case mode != granDefault && mode != granCount:
+		return c.printCut(out.cut, func(k *cut) {
+			c.writeHeadings(k, rows, keys[0], groups, out)
+		})
+	case out.mode != granDefault && out.mode != granCount:
 		return usageErr("list: --by with two keys draws a grid of IDs, and takes no --titles, --summary or --full")
 	}
-	c.writeGrid(rows, keys, order, groups, mode)
-	return nil
+	return c.printCut(out.cut, func(*cut) {
+		c.writeGrid(rows, keys, order, groups, out.mode)
+	})
 }
 
 // writeHeadings prints a heading `key: value (N)` for each group, and under it its rows unless only counts are asked.
-func (c *call) writeHeadings(rows []engine.Row, key engine.RowKey, groups []engine.Group, mode granularity, num func(engine.Row) string) {
+func (c *call) writeHeadings(k *cut, rows []engine.Row, key engine.RowKey, groups []engine.Group, out listOutput) {
 	var name func(int) string
-	if mode != granCount {
-		name = c.listNames(rows, mode)
+	if out.mode != granCount {
+		name = c.listNames(rows, out.mode)
 	}
 	label := c.groupLabels(rows, key)
 	for _, g := range groups {
 		c.printf("%s: %s (%d)\n", key.Name, label(g.Value), len(g.Rows))
-		if mode == granCount {
+		if out.mode == granCount {
 			continue
 		}
 		for _, i := range g.Rows {
-			c.writeListRow(rows[i], name(i), mode, num, "  ")
+			k.mark(rows[i].ID, rows[i].Title, c.refs)
+			c.writeListRow(rows[i], name(i), out.mode, out.num, "  ")
 		}
 	}
 }

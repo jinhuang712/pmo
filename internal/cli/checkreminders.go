@@ -19,28 +19,33 @@ type listedReminder struct {
 // printReminders prints every reminder whole on stdout, each item it names on a line of its own with its title,
 // since the reminders on stderr name ten items and count the rest. A reminder breaks no rule, so it ends the command
 // with no failure.
-func (c *call) printReminders(found []engine.Reminder) error {
+func (c *call) printReminders(found []engine.Reminder, o cutOptions) error {
 	if c.json {
-		out := make([]listedReminder, len(found))
-		for i, r := range found {
-			out[i] = listedReminder{Text: r.Text, IDs: nonNil(r.IDs), Others: r.Others}
-			if r.Files {
-				out[i].IDs, out[i].Files = nil, r.IDs
-			}
-		}
-		return c.printJSON(out)
+		return c.printJSON(remindersJSON(found))
 	}
 	titles, err := c.titlesByID()
 	if err != nil {
 		return err
 	}
-	for _, r := range found {
-		c.printf("%s (%d)\n", r.Text, len(r.IDs))
-		for _, id := range r.IDs {
-			c.printReminded(r, id, titles)
+	return c.printCut(o, func(*cut) {
+		for _, r := range found {
+			c.printf("%s (%d)\n", r.Text, len(r.IDs))
+			for _, id := range r.IDs {
+				c.printReminded(r, id, titles)
+			}
+		}
+	})
+}
+
+func remindersJSON(found []engine.Reminder) []listedReminder {
+	out := make([]listedReminder, len(found))
+	for i, r := range found {
+		out[i] = listedReminder{Text: r.Text, IDs: nonNil(r.IDs), Others: r.Others}
+		if r.Files {
+			out[i].IDs, out[i].Files = nil, r.IDs
 		}
 	}
-	return nil
+	return out
 }
 
 func (c *call) printReminded(r engine.Reminder, id string, titles map[string]string) {

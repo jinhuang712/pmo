@@ -49,7 +49,9 @@ func (c *call) list() error {
 	var q engine.ListRequest
 	var kinds, tags, ins, sorts, by stringList
 	var limit string
+	var o cutOptions
 	c.flags()
+	c.cutFlags(&o.whole, &o.page)
 	c.fs.Var(&ins, "module", "the same as --in")
 	c.fs.StringVar(&limit, "limit", "", "print at most this many items; --count ignores it")
 	queries := c.queryFlags("keep the items that the relations lead to from --from, in the order a walk reaches them, nearest first")
@@ -87,7 +89,7 @@ func (c *call) list() error {
 	}
 	q.Tags, q.Facts = c.keyFilters(tags, qs.facts, kept)
 	q.Full = q.Full || c.selectsBody()
-	return c.runList(q, ins, mode, limit)
+	return c.runList(q, ins, mode, limit, o)
 }
 
 // groupSort takes the word count out of the words of --sort, which orders the groups of --by, and refuses it with no
@@ -132,8 +134,14 @@ func (c *call) listModeFlags(full *bool) func() (granularity, error) {
 	}
 }
 
+type listOutput struct {
+	mode granularity
+	num  func(engine.Row) string
+	cut  cutOptions
+}
+
 // runList reads the rows that q keeps, cuts them to the limit that the flag gave, and prints them.
-func (c *call) runList(q engine.ListRequest, ins []string, mode granularity, limit string) error {
+func (c *call) runList(q engine.ListRequest, ins []string, mode granularity, limit string, o cutOptions) error {
 	n, err := parseLimit(limit)
 	if err != nil {
 		return err
@@ -155,10 +163,11 @@ func (c *call) runList(q engine.ListRequest, ins []string, mode granularity, lim
 	if err != nil {
 		return err
 	}
+	out := listOutput{mode: mode, num: num, cut: o}
 	if len(q.By) > 0 {
-		return c.writeGrouped(rows, q.By, q.Sort, mode, num)
+		return c.writeGrouped(rows, q.By, q.Sort, out)
 	}
-	return c.writeList(rows, mode, num)
+	return c.writeList(rows, out)
 }
 
 // noteLeftOut says on stderr why a walk from one start kept nothing.
@@ -178,25 +187,24 @@ func (c *call) cut(rows []engine.Row, n int) []engine.Row {
 	return rows[:n]
 }
 
-func (c *call) writeList(rows []engine.Row, mode granularity, num func(engine.Row) string) error {
+func (c *call) writeList(rows []engine.Row, out listOutput) error {
 	if c.json {
-		if mode == granCount {
-			if err := c.printJSON(countJSON{Count: len(rows)}); err != nil {
-				return err
-			}
-			return nil
+		if out.mode == granCount {
+			return c.printJSON(countJSON{Count: len(rows)})
 		}
 		return c.printRowsJSON(rows, jsonKeys(reflect.TypeOf(rows)), "")
 	}
-	if mode == granCount {
+	if out.mode == granCount {
 		c.printf("%d\n", len(rows))
 		return nil
 	}
-	name := c.listNames(rows, mode)
-	for i, r := range rows {
-		c.writeListRow(r, name(i), mode, num, "")
-	}
-	return nil
+	return c.printCut(out.cut, func(k *cut) {
+		name := c.listNames(rows, out.mode)
+		for i, r := range rows {
+			k.mark(r.ID, r.Title, c.refs)
+			c.writeListRow(r, name(i), out.mode, out.num, "")
+		}
+	})
 }
 
 // writeListRow prints the line of a row, after indent, and under it its summary and body when the mode asks for them.

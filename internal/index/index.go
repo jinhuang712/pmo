@@ -434,6 +434,8 @@ type Facts struct {
 	// Evidence are the sources of evidence of an item: the evals that check it, the evals and tasksets it watches or
 	// must pass, the standing tasksets that apply to it, and the word proof when its proof covers it.
 	Evidence *[]string `json:"evidence,omitempty"`
+	// DirectGaps counts the direct readiness gaps that stand between an active or verified item and its done status.
+	DirectGaps *int `json:"direct_gaps,omitempty"`
 	// Away says that the status of an item is one that the preset puts away.
 	Away *bool `json:"away,omitempty"`
 	// Changed is when the item last changed, in seconds since 1970, as git saw it, or now when the change is not

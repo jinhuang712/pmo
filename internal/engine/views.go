@@ -191,6 +191,12 @@ func (e *Engine) summaryLists() []summaryList {
 			func(sc *views.Scope, rows []Row) { sc.Uncovered = &views.UncoveredSummary{Features: len(rows)} },
 			func(sc *views.Scope, cmd string) { sc.UncoveredList = cmd },
 		},
+		{
+			"--status " + e.p.DoneStatus + " --direct-gaps :any",
+			ListRequest{Statuses: []string{e.p.DoneStatus}, Facts: []KeyFilter{{Name: "direct_gaps", Want: []string{FactAny}}}},
+			func(sc *views.Scope, rows []Row) { sc.VerifiedWithGaps = len(rows) },
+			func(sc *views.Scope, cmd string) { sc.EvidenceList = cmd },
+		},
 	}
 }
 
@@ -210,7 +216,7 @@ func (e *Engine) countLists(x *index.Index, query *views.Query, s *Summary) erro
 // countScope counts the lists of one line.
 func (e *Engine) countScope(x *index.Index, query *views.Query, sc *views.Scope, lists []summaryList) error {
 	sc.Attention, sc.AttentionLists, sc.Unplanned, sc.UnplannedList = nil, nil, 0, ""
-	sc.Uncovered, sc.UncoveredList = nil, ""
+	sc.Uncovered, sc.UncoveredList, sc.EvidenceList = nil, "", ""
 	for _, l := range lists {
 		l.req.In = sc.Module
 		rows, err := e.list(x, l.req, query)

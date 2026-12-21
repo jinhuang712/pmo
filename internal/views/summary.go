@@ -37,6 +37,7 @@ type Scope struct {
 	Milestone        *MilestoneState `json:"milestone,omitempty"`
 	StandingOnly     int             `json:"standing_only,omitempty"`
 	VerifiedWithGaps int             `json:"verified_with_gaps,omitempty"`
+	EvidenceList     string          `json:"-"`
 	State            string          `json:"state"` // "open", "none open" or "none"
 	// InModules counts the checkpoints of the modules, for the items under no module, whose road is theirs.
 	InModules *ModuleCheckpoints `json:"in_modules,omitempty"`
@@ -64,7 +65,7 @@ type Scope struct {
 }
 
 // wholeProjectKeys are the keys of the scope of the items under no module that count the whole project.
-var wholeProjectKeys = []string{"attention", "unplanned", "missing", "uncovered"}
+var wholeProjectKeys = []string{"attention", "unplanned", "missing", "uncovered", "verified_with_gaps", "standing_only"}
 
 // Whole says that the attention, unplanned, missing and uncovered lines of the scope count the whole project.
 func (sc Scope) Whole() bool { return len(sc.WholeProject) > 0 }
@@ -206,7 +207,7 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 			sc.AwayOnly = append(sc.AwayOnly, openItem(row))
 		}
 	}
-	s.countVerifiedGaps(sc, rows)
+	s.countVerifiedGaps(sc, module, rows, all)
 	if module == "" {
 		sc.InModules = moduleCheckpoints(s.p, name, all)
 	} else {
@@ -221,13 +222,16 @@ func (s *summarizer) scope(name, module string, all []index.Row) *Scope {
 
 // countVerifiedGaps counts the direct obligations in force today. A new
 // standing taskset can apply to older work without changing its history.
-func (s *summarizer) countVerifiedGaps(sc *Scope, rows []index.Row) {
+func (s *summarizer) countVerifiedGaps(sc *Scope, module string, rows, all []index.Row) {
+	if module == "" {
+		rows = all
+	}
 	for _, row := range rows {
 		if row.Status != s.p.DoneStatus {
 			continue
 		}
-		gap, standingOnly := directGaps(s.road.conditions(row.ID))
-		if gap {
+		n, standingOnly := directGaps(s.road.conditions(row.ID))
+		if n > 0 {
 			sc.VerifiedWithGaps++
 			if standingOnly {
 				sc.StandingOnly++
@@ -236,15 +240,15 @@ func (s *summarizer) countVerifiedGaps(sc *Scope, rows []index.Row) {
 	}
 }
 
-func directGaps(conditions []Condition) (gap, standingOnly bool) {
+func directGaps(conditions []Condition) (count int, standingOnly bool) {
 	standingOnly = true
 	for _, c := range conditions {
 		if !c.Passed {
-			gap = true
+			count++
 			standingOnly = standingOnly && c.Source == standingSource
 		}
 	}
-	return gap, gap && standingOnly
+	return count, count > 0 && standingOnly
 }
 
 // missing counts the open work that lacks a field as pmo list --missing keeps it, scoped as the line's commands are:

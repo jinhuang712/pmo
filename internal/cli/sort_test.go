@@ -80,7 +80,7 @@ func TestASortByAnUnknownKeyNamesTheKeys(t *testing.T) {
 	for _, cmd := range []string{"list", "tree"} {
 		r := p.invoke("", cmd, "--sort", "priority,bogus")
 		if r.code != 2 || !strings.Contains(r.err, `--sort: no row has the key "bogus"; the keys are id, number, kind, title,`) ||
-			!strings.Contains(r.err, "open_waits, road_depth, wait_cycle, open_blockers, owner, owner_via, phase, schedulable, evidence, away, changed, stage_since\n") {
+			!strings.Contains(r.err, "open_waits, road_depth, wait_cycle, open_blockers, owner, owner_via, phase, schedulable, evidence, direct_gaps, away, changed, stage_since\n") {
 			t.Errorf("%s --sort bogus: exit %d\n%s", cmd, r.code, r.err)
 		}
 	}

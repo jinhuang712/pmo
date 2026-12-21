@@ -126,7 +126,7 @@ func (sc Scope) writeText(out *strings.Builder, p *preset.Preset, r *Refs, f *Fe
 	sc.writeCheckpoint(out, r)
 	sc.writeNextWork(out, r, f)
 	sc.writeSubwork(out, r, f)
-	sc.writeEvidence(out)
+	sc.writeEvidence(out, r)
 	out.WriteString(sc.InModules.roadText(r))
 	if m := sc.Milestone; m != nil {
 		fmt.Fprintf(out, "  milestone: %s %s%s — %s before it\n", m.Mark, m.Title, r.Bracket(m.ID), plural(m.Left, "open checkpoint", "open checkpoints"))
@@ -279,12 +279,20 @@ func (sc Scope) groupName(group string) string {
 	return group + " of " + sc.Name
 }
 
-func (sc Scope) writeEvidence(out *strings.Builder) {
-	if sc.VerifiedWithGaps > 0 {
-		fmt.Fprintf(out, "  evidence: %s with direct gaps today", plural(sc.VerifiedWithGaps, "verified item", "verified items"))
-		if sc.StandingOnly > 0 {
-			fmt.Fprintf(out, " (%d only in standing checks)", sc.StandingOnly)
-		}
-		out.WriteByte('\n')
+func (sc Scope) writeEvidence(out *strings.Builder, r *Refs) {
+	if sc.VerifiedWithGaps <= 0 {
+		return
 	}
+	fmt.Fprintf(out, "  %s: %s with direct gaps today", sc.label("evidence"), plural(sc.VerifiedWithGaps, "verified item", "verified items"))
+	var notes []string
+	if sc.StandingOnly > 0 {
+		notes = append(notes, fmt.Sprintf("%d only in standing checks", sc.StandingOnly))
+	}
+	if sc.EvidenceList != "" {
+		notes = append(notes, "run "+sc.scoped(r, []string{sc.EvidenceList}))
+	}
+	if len(notes) > 0 {
+		fmt.Fprintf(out, " (%s)", strings.Join(notes, "; "))
+	}
+	out.WriteByte('\n')
 }

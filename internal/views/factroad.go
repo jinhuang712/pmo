@@ -119,6 +119,14 @@ func (b *factBuilder) openBlockers(row index.Row) *int {
 	return &n
 }
 
+func (b *factBuilder) directGaps(row index.Row) *int {
+	if row.Status == "" || b.r.p.IsAway(row.Status) {
+		return nil
+	}
+	n, _ := directGaps(b.r.conditions(row.ID))
+	return &n
+}
+
 func (b *factBuilder) owner(row index.Row) *[]string {
 	if !b.r.ownable(row.ID) {
 		return nil

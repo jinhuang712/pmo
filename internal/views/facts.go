@@ -108,6 +108,11 @@ var FactDefs = []FactDef{
 		set: func(b *factBuilder, f *index.Facts, row index.Row) { f.Evidence = b.evidenceOf(row) },
 	},
 	{
+		Name: "direct_gaps", Type: FactCount,
+		get: func(f *index.Facts) (string, bool) { return countText(f.DirectGaps) },
+		set: func(b *factBuilder, f *index.Facts, row index.Row) { f.DirectGaps = b.directGaps(row) },
+	},
+	{
 		Name: "away", Type: FactBool,
 		get: func(f *index.Facts) (string, bool) { return boolText(f.Away) },
 		set: func(b *factBuilder, f *index.Facts, row index.Row) {

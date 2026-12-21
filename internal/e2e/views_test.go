@@ -69,10 +69,10 @@ func TestSummary(t *testing.T) {
 	// the line of the project counts what needs attention, the unplanned and the uncovered of the whole project and says
 	// so, since its other lines count the items under no module alone; a module's line counts those of the module, each
 	// as the command it names lists them
-	want := filepath.Base(p.dir) + "\n  checkpoint: no checkpoints of its own; 3 in 2 modules, 1 open\n  road: 1 building at once: app 1; in the order of their waits: pmo list checkpoint --open --by road_depth --select module\n  attention in the whole project: 2 building (run " + buildList + ")\n  feature: 1 idea\n  bug: 1 building\n  task: 1 agreed\n  unplanned in the whole project: 6 open (run pmo list --open --schedulable true --owner :none)\n  missing in the whole project: 1 feature without effort · 2 without priority · 1 issue without class · 7 untagged\n  uncovered in the whole project: 2 must-have features (run pmo list feature --class must-have --away false --evidence :none)\n  open P0/P1:\n    it-crashes  P1  building  It crashes\n\n" +
+	want := filepath.Base(p.dir) + "\n  checkpoint: no checkpoints of its own; 3 in 2 modules, 1 open\n  evidence in the whole project: 1 verified item with direct gaps today (run pmo list --status verified --direct-gaps :any)\n  road: 1 building at once: app 1; in the order of their waits: pmo list checkpoint --open --by road_depth --select module\n  attention in the whole project: 2 building (run " + buildList + ")\n  feature: 1 idea\n  bug: 1 building\n  task: 1 agreed\n  unplanned in the whole project: 6 open (run pmo list --open --schedulable true --owner :none)\n  missing in the whole project: 1 feature without effort · 2 without priority · 1 issue without class · 7 untagged\n  uncovered in the whole project: 2 must-have features (run pmo list feature --class must-have --away false --evidence :none)\n  open P0/P1:\n    it-crashes  P1  building  It crashes\n\n" +
 		"App [app]\n  checkpoint: 🟨 2 Second checkpoint [second-checkpoint] — implementation, 1 of 3 delivered items verified\n" +
 		"  no next: 2 open items have no place in the order of its work; pmo plan <id> --in <checkpoint> --first puts one first\n" +
-		"  evidence: 1 verified item with direct gaps today\n" +
+		"  evidence: 1 verified item with direct gaps today (run pmo list --status verified --direct-gaps :any --in app)\n" +
 		"  attention: 1 building (run " + buildList + " --in app)\n  feature: 1 idea · 1 agreed · 1 building · 1 verified\n  checkpoint: 1 building · 1 verified\n  issue: 1 idea\n  unplanned: 2 open (run pmo list --open --schedulable true --owner :none --in app)\n  missing: 1 without priority · 1 issue without class · 3 untagged\n  uncovered: 2 must-have features (run pmo list feature --class must-have --away false --evidence :none --in app)\n  open P0/P1:\n" +
 		"    push-back  P0  building  Push back\n    it-is-slow  P0  idea  It is slow\n    keep-the-context  P1  agreed  Keep the context\n\n" +
 		"Lib [lib]\n  checkpoint: none open\n  feature: 1 specced\n  checkpoint: 1 verified\n  unplanned: 1 open (run pmo list --open --schedulable true --owner :none --in lib)\n  missing: 1 untagged\n  open P0/P1:\n    lib-feature  P1  specced  Lib feature\n"
@@ -103,7 +103,7 @@ func TestSummary(t *testing.T) {
 		t.Errorf("app: %+v", app)
 	}
 	// the scope of the project names the keys that count the whole project, and a module's names none
-	if root, app := s.Scopes[0].Whole, s.Scopes[1].Whole; strings.Join(root, ",") != "attention,unplanned,missing,uncovered" || app != nil {
+	if root, app := s.Scopes[0].Whole, s.Scopes[1].Whole; strings.Join(root, ",") != "attention,unplanned,missing,uncovered,verified_with_gaps,standing_only" || app != nil {
 		t.Errorf("whole_project: the project %v, app %v", root, app)
 	}
 	if appM := s.Scopes[1].Missing; appM == nil || appM.Effort != 0 || appM.Priority != 1 || appM.Class != 1 || appM.Tags != 3 {

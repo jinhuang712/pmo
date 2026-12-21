@@ -1,6 +1,8 @@
 package e2e
 
 import (
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -107,5 +109,42 @@ func TestDerivedFactsOfWork(t *testing.T) {
 		if r := p.pmo(args...); r.code != 2 {
 			t.Errorf("%v is not refused: %+v", args, r)
 		}
+	}
+}
+
+func TestDirectGapsMatchesSummaryEvidenceAndCheck(t *testing.T) {
+	t.Parallel()
+	p := newProject(t).inProcess()
+	p.pmoInOK(`
+add module Core --id core --path core
+add taskset "Standing review" --id standing-rev --on checkpoint
+add feature "Root unproven" --id root-gap --status verified
+add checkpoint "Core standing" --id core-cp --in core --status verified
+add feature "Core blocked" --id core-blk --in core --status verified --proof TestBlk
+add bug "Open blocker" --id bug-open --in core
+link bug-open blocks core-blk
+add feature "Core clean" --id core-ok --in core --status verified --proof TestOK
+add feature "Put away" --id shelved --in core --status not-planned
+add decision "Note choice" --id choice
+`, "batch")
+	sum := p.pmoOK("summary")
+	wantAll(t, sum,
+		"  evidence in the whole project: 3 verified items with direct gaps today (1 only in standing checks; run pmo list --status verified --direct-gaps :any)\n",
+		"  evidence: 2 verified items with direct gaps today (1 only in standing checks; run pmo list --status verified --direct-gaps :any --in core)\n")
+	lines := regexp.MustCompile(`(?m)^  evidence(?: in the whole project)?: (\d+) verified items? with direct gaps today \((?:[^;]+; )?run ([^)]+)\)$`).FindAllStringSubmatch(sum, -1)
+	if len(lines) != 2 {
+		t.Fatalf("evidence lines in summary:\n%s", sum)
+	}
+	for _, m := range lines {
+		if got := strconv.Itoa(rowsListed(runLine(t, p, m[2]).out)); got != m[1] {
+			t.Errorf("%s: %s rows, summary counted %s", m[2], got, m[1])
+		}
+	}
+	wantAll(t, p.pmoOK("summary", "--no-ids"), "run pmo list --status verified --direct-gaps :any --in <module>")
+	if got := p.pmoOK("list", "--status", "verified", "--direct-gaps", "0", "--titles", "--select", "direct_gaps"); got != "core-ok  Core clean  direct_gaps=0\n" {
+		t.Errorf("verified with 0 gaps:\n%s", got)
+	}
+	if got := p.pmoOK("list", "--direct-gaps", ":any", "--titles"); strings.Contains(got, "shelved") || strings.Contains(got, "choice") {
+		t.Errorf("away or stateless items should have no direct_gaps:\n%s", got)
 	}
 }

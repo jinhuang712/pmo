@@ -300,6 +300,13 @@ var derivedTerms = []Term{
 		Stored:   "nothing: a filter or --select of list asks for it, and JSON gives it under its name",
 	},
 	{
+		Name: "direct_gaps", Group: "derived", Fact: Derived, Source: "the direct readiness conditions of pmo check <id>, read on each call",
+		Means:    "how many direct gaps stand between an active or verified item and its done status: open blockers, unmet evals or tasksets (including standing tasksets), unfinished deliveries, shipments or waits, and missing proof",
+		Not:      "a historical reminder: a standing taskset added after verification still counts as a direct gap today; does not apply to put-away items or kinds without status",
+		Commands: []string{"pmo list --status verified --direct-gaps :any", "pmo list --open --direct-gaps 0", "pmo list --select direct_gaps"},
+		Stored:   "nothing: a filter or --select of list asks for it, and JSON gives it under its name",
+	},
+	{
 		Name: "away", Group: "derived", Fact: Derived, Source: "the status, and the statuses that the preset puts away",
 		Means:    "whether an item is put away: true when its status is one the preset puts away, such as not-planned or archived, and false for any other item, one with no status too",
 		Not:      "closed, which also holds for work that is done",

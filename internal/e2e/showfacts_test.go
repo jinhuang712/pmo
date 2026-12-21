@@ -49,7 +49,7 @@ link export must-pass review-set
 }
 
 // factNames are the names of every derived fact, as help lists them.
-const factNames = "open_waits,road_depth,wait_cycle,open_blockers,owner,owner_via,phase,schedulable,evidence,away,changed,stage_since"
+const factNames = "open_waits,road_depth,wait_cycle,open_blockers,owner,owner_via,phase,schedulable,evidence,direct_gaps,away,changed,stage_since"
 
 // show and a list that selects the derived facts give each item the same facts, for an item of every kind, since
 // both derive them once in the same way.
@@ -92,7 +92,7 @@ func TestShowGivesTheDerivedFactsOfAnItem(t *testing.T) {
 	want := "quote  1.1  task\n" +
 		"title:    Quote titles\n" +
 		"status:   ❔ claimed\n" +
-		"facts:    open_blockers=0  owner=prepare  owner_via=export  schedulable=true  evidence=-  away=false  changed=" + day + "  stage_since=" + day + "\n" +
+		"facts:    open_blockers=0  owner=prepare  owner_via=export  schedulable=true  evidence=-  direct_gaps=1  away=false  changed=" + day + "  stage_since=" + day + "\n" +
 		"parent:   export  1  Export\n"
 	if got := p.pmoOK("show", "quote"); !strings.HasPrefix(got, want) {
 		t.Errorf("text:\n%s\nwant it to start:\n%s", got, want)

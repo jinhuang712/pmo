@@ -95,3 +95,32 @@ func TestRemindersGatesUnitChecks(t *testing.T) {
 		t.Errorf("expected evalGateRegressed, got %v", got)
 	}
 }
+
+func TestVerifiedWithOpenBlockerReminder(t *testing.T) {
+	t.Parallel()
+	m := store.New()
+	m.Version = store.FormatVersion
+	m.Put(&store.Item{ID: "feat", Kind: "feature", Title: "Ship it", Status: "verified", Proof: "TestShip", Rank: "a0"})
+	m.Put(&store.Item{
+		ID: "bug-open", Kind: "bug", Title: "Crashes", Status: "building", Rank: "a1",
+		Links: []store.Link{{Type: "blocks", Target: "feat"}},
+	})
+	m.Put(&store.Item{
+		ID: "bug-closed", Kind: "bug", Title: "Fixed", Status: "verified", Proof: "TestFixed", Rank: "a2",
+		Links: []store.Link{{Type: "blocks", Target: "feat"}},
+	})
+	x := buildIndex(t, m)
+	rems, err := Reminders(x, preset.V1, Folder{Dir: t.TempDir()}, HistorySource{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got *Reminder
+	for i := range rems {
+		if rems[i].Text == remindBlocked {
+			got = &rems[i]
+		}
+	}
+	if got == nil || !slices.Equal(got.IDs, []string{"feat"}) || !slices.Equal(got.Others["feat"], []string{"bug-open"}) {
+		t.Fatalf("blocked reminder = %+v (all=%+v)", got, rems)
+	}
+}

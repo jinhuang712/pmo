@@ -295,6 +295,28 @@ link review delivers alpha
 	}
 }
 
+func TestCheckRemindsOfVerifiedItemWithOpenBlocker(t *testing.T) {
+	t.Parallel()
+	p := newProject(t).inProcess()
+	p.pmoInOK(`
+add feature "Ship feature" --id feat --status verified --proof "TestShip"
+add bug "Open blocker" --id bug-open
+link bug-open blocks feat
+`, "batch")
+	r := p.pmo("check")
+	if r.code != 0 || r.out != "" || !strings.Contains(r.err, "pmo: reminder: verified while a blocker is open (1): feat (bug-open)") {
+		t.Fatalf("check: code=%d out=%q err=%q", r.code, r.out, r.err)
+	}
+	rem := p.pmoOK("check", "--reminders")
+	if !strings.Contains(rem, "verified while a blocker is open (1)\n  feat  Ship feature  (bug-open)") {
+		t.Errorf("check --reminders:\n%s", rem)
+	}
+	p.pmoOK("set", "bug-open", "status=verified", "proof=TestFixed")
+	if after := p.pmo("check"); after.code != 0 || strings.Contains(after.err, "blocker is open") {
+		t.Errorf("after closing blocker: code=%d err=%q", after.code, after.err)
+	}
+}
+
 func TestDeliveryReusesProjectFacts(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)

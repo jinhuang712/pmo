@@ -170,6 +170,7 @@ func (r *road) others() map[string]func(index.Row) []string {
 		remindMultiDelivered: r.deliverers, remindAwayOnly: r.awayOwners,
 		remindInherited: r.unusualPlacement,
 		remindReference: r.references, remindReplacement: r.replacers,
+		remindBlocked: r.openBlockerIDs,
 	}
 }
 
@@ -368,6 +369,7 @@ func (r *road) rules(rows []index.Row, f files, was past, ev *evidenceCache) []r
 		{"an eval that must pass regressed after verification", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.regressedEval(row, was, ev) }},
 		{"verified while a required taskset has not passed", func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.unpassedTaskset(row, was, ev) }},
 		{"verified while something it waits for is not", r.ahead},
+		{remindBlocked, func(row index.Row) bool { return row.Status == r.p.DoneStatus && r.blocked(row.ID) }},
 		{"waits-for forms a cycle", r.waitCycle},
 		{"an eval has a result and no proof", func(row index.Row) bool { return row.Result != "" && row.Proof == "" }},
 		{"a feature is agreed and no checkpoint delivers it", r.offRoad(rows, groups)},
@@ -439,27 +441,6 @@ func (r *road) openGroupWithClosedFeatures(rows []index.Row, groups map[string]b
 // openFeature reports whether the item is a feature that is being worked towards.
 func (r *road) openFeature(row index.Row) bool {
 	return slices.Contains(r.p.ClassKinds(), row.Kind) && !r.p.IsClosed(row.Status) && !r.p.IsSide(row.Status)
-}
-
-// unpassedTaskset reports whether a verified item left an explicit or applicable standing taskset unpassed.
-func (r *road) unpassedTaskset(row index.Row, was past, ev *evidenceCache) bool {
-	if was.cameIn(row.ID, r.p.DoneStatus) {
-		return false
-	}
-	tsKind := r.p.TasksetKind()
-	if slices.ContainsFunc(r.gates(row.ID, ExplicitGates), func(g GateCheck) bool { return g.Kind == tsKind && !g.Passed }) {
-		return true
-	}
-	return slices.ContainsFunc(r.tasksets, func(ts index.Row) bool {
-		return r.standingTasksetUnpassed(row, ts, ev)
-	})
-}
-
-func (r *road) standingTasksetUnpassed(row, ts index.Row, ev *evidenceCache) bool {
-	if slices.Contains(r.pass[row.ID], ts.ID) || !r.standingApplies(ts, row) {
-		return false
-	}
-	return ev.standingDuty(row, ts) != DutyAfterAcceptance
 }
 
 // unpicked reports whether a feature is being built while a screen that draws it has no picked option.

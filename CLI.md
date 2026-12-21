@@ -786,6 +786,7 @@ pmo reminds of these:
 - a `feature`, `issue`, `bug`, `task`, `screen`, checkpoint, milestone or release is `verified` and an `eval` that must pass for it was not satisfied when verified (or, via format v2 link snapshot or git history, regressed after verification — reported separately as `an eval that must pass regressed after verification`)
 - a `feature`, `issue`, `bug`, `task`, `screen`, checkpoint, milestone or release is `verified` and an explicit or applicable standing `taskset` has not passed (unless the item came in verified at the start or git history shows the standing `taskset` was added or broadened after the item was verified)
 - a `checkpoint`, `milestone` or `release` is `verified` while something it waits for is not: what its `waits-for` links name, for a milestone every checkpoint and milestone before it on its road, for a checkpoint every milestone before it, and for a release what it ships
+- an item is `verified` while a blocker that blocks it is still open (naming the open blockers in parentheses)
 - its waits form a cycle, a wait by place included
 - an `eval` has a `result` and no `proof`
 - an open feature group has no open features beneath it, including beneath closed subgroups

@@ -133,3 +133,37 @@ func (r *road) orphanScreenRule(links []index.LinkRow) rule {
 			!incoming[row.ID] && !slices.Contains(row.Tags, "entry")
 	}}
 }
+
+// remindBlocked is the reminder of an item verified while an open blocker still blocks it.
+const remindBlocked = "verified while a blocker is open"
+
+func (r *road) openBlockerIDs(row index.Row) []string {
+	var out []string
+	for _, src := range r.stop[row.ID] {
+		if r.holds(src) {
+			out = append(out, src)
+		}
+	}
+	return out
+}
+
+// unpassedTaskset reports whether a verified item left an explicit or applicable standing taskset unpassed.
+func (r *road) unpassedTaskset(row index.Row, was past, ev *evidenceCache) bool {
+	if was.cameIn(row.ID, r.p.DoneStatus) {
+		return false
+	}
+	tsKind := r.p.TasksetKind()
+	if slices.ContainsFunc(r.gates(row.ID, ExplicitGates), func(g GateCheck) bool { return g.Kind == tsKind && !g.Passed }) {
+		return true
+	}
+	return slices.ContainsFunc(r.tasksets, func(ts index.Row) bool {
+		return r.standingTasksetUnpassed(row, ts, ev)
+	})
+}
+
+func (r *road) standingTasksetUnpassed(row, ts index.Row, ev *evidenceCache) bool {
+	if slices.Contains(r.pass[row.ID], ts.ID) || !r.standingApplies(ts, row) {
+		return false
+	}
+	return ev.standingDuty(row, ts) != DutyAfterAcceptance
+}

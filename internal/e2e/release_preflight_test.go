@@ -182,6 +182,7 @@ echo called >>"$CALLS"`)
 		t.Fatalf("workflow: calls=%q %+v", data, ci)
 	}
 	t.Logf("revision=%s local exit=%d created tag=%t workflow preflight exit=%d reached build=%t reason=%q", head, local.code, tagged, ci.code, len(data) > 0, reason)
+	verifyGuardMode(t, p.dir, env, change, reason)
 	if want {
 		exercisePublication(t, p, head, change)
 	}
@@ -196,6 +197,18 @@ echo called >>"$CALLS"`)
 	}
 }
 
+func verifyGuardMode(t *testing.T, dir string, env []string, change, reason string) {
+	t.Helper()
+	if change == "checks fail" {
+		return
+	}
+	guardRun := runEnv(dir, env, "bash", "-ec", `scripts/release-preflight.sh guard "$GITHUB_REF_NAME"`)
+	wantAll(t, guardRun.out+guardRun.err, reason)
+	if (guardRun.code == 0) != (reason == "") {
+		t.Fatalf("guard: %+v", guardRun)
+	}
+}
+
 func TestTaggedWorkflowChecksBeforePublishing(t *testing.T) {
 	skipIfPacked(t, "checks the workflow file without a project store")
 	root, err := moduleRoot()
@@ -204,13 +217,39 @@ func TestTaggedWorkflowChecksBeforePublishing(t *testing.T) {
 	}
 	p := project{t: t, dir: root}
 	workflow := p.read(".github/workflows/release.yml")
-	check := strings.Index(workflow, `scripts/release-preflight.sh check "$GITHUB_REF_NAME"`)
-	build := strings.Index(workflow, "scripts/build-release.sh")
-	inspect := strings.Index(workflow, "scripts/release-receipt.sh inspect")
-	publish := strings.Index(workflow, "gh release create")
-	receipt := strings.Index(workflow, "scripts/release-receipt.sh confirm")
-	if check < 0 || check >= build || build >= inspect || inspect >= publish || publish >= receipt || strings.Contains(workflow, "continue-on-error") {
-		t.Fatal("tag workflow must require preflight before build and publication")
+	gates := []string{
+		"scripts/ci-check.sh core full",
+		"scripts/ci-check.sh e2e-packed full",
+		`scripts/ci-check.sh e2e "${{ matrix.shard }}/4" full`,
+		"scripts/ci-check.sh race-core",
+		"scripts/ci-check.sh race-pack",
+		`scripts/ci-check.sh race-e2e "${{ matrix.shard }}/4"`,
 	}
-	wantAll(t, workflow, "fetch-depth: 0", "vars.PMO_RELEASE_APPROVAL", "--verify-tag", "steps.review.outputs.commit", "steps.build.outputs.digest")
+	releaseIdx := strings.Index(workflow, "\n  release:\n")
+	if releaseIdx < 0 {
+		t.Fatal("tag workflow must define a release job")
+	}
+	for _, gate := range gates {
+		if idx := strings.Index(workflow, gate); idx < 0 || idx >= releaseIdx {
+			t.Fatalf("tag workflow must run %q before the release job", gate)
+		}
+	}
+	if strings.Count(workflow, "shard: [1, 2, 3, 4]") != 2 {
+		t.Fatal("tag workflow must shard both normal and race end-to-end jobs across 4 shards")
+	}
+	releaseJob := workflow[releaseIdx:]
+	guard := strings.Index(releaseJob, `scripts/release-preflight.sh guard "$GITHUB_REF_NAME"`)
+	build := strings.Index(releaseJob, "scripts/build-release.sh")
+	inspect := strings.Index(releaseJob, "scripts/release-receipt.sh inspect")
+	publish := strings.Index(releaseJob, "gh release create")
+	receipt := strings.Index(releaseJob, "scripts/release-receipt.sh confirm")
+	if guard < 0 || guard >= build || build >= inspect || inspect >= publish || publish >= receipt ||
+		strings.Contains(workflow, "continue-on-error") || strings.Contains(workflow, "always()") {
+		t.Fatal("tag workflow must require preflight and gate jobs before build and publication")
+	}
+	wantAll(t, releaseJob,
+		"needs: [core, e2e-packed, e2e, race-core, race-pack, race-e2e]",
+		"fetch-depth: 0", "vars.PMO_RELEASE_APPROVAL", "--verify-tag",
+		"steps.review.outputs.commit", "steps.build.outputs.digest",
+	)
 }

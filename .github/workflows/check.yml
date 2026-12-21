@@ -11,7 +11,7 @@ on:
 permissions:
   contents: read
 jobs:
-  check:
+  core:
     strategy:
       fail-fast: false
       matrix:
@@ -24,12 +24,85 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - name: Checkpoint suite
-        if: github.event_name == 'pull_request'
-        run: scripts/check.sh checkpoint
-      - name: Full suite
-        if: github.event_name == 'push'
-        run: scripts/check.sh full
-      - name: Full suite and shuffled race tests
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: scripts/release-checks.sh
+      - name: Core checks
+        run: scripts/ci-check.sh core "${{ github.event_name == 'pull_request' && 'checkpoint' || 'full' }}"
+  e2e-packed:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Packed end-to-end suite
+        run: scripts/ci-check.sh e2e-packed "${{ github.event_name == 'pull_request' && 'checkpoint' || 'full' }}"
+  e2e:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+        shard: [1, 2, 3, 4]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: End-to-end suite (shard ${{ matrix.shard }}/4)
+        run: scripts/ci-check.sh e2e "${{ matrix.shard }}/4" "${{ github.event_name == 'pull_request' && 'checkpoint' || 'full' }}"
+  race-core:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Shuffled race unit tests
+        run: scripts/ci-check.sh race-core
+  race-pack:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Shuffled race pack tests
+        run: scripts/ci-check.sh race-pack
+  race-e2e:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+        shard: [1, 2, 3, 4]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Shuffled race end-to-end suite (shard ${{ matrix.shard }}/4)
+        run: scripts/ci-check.sh race-e2e "${{ matrix.shard }}/4"

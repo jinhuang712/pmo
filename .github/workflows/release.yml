@@ -4,11 +4,88 @@ on:
   push:
     tags: ["v*"]
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: release-${{ github.ref }}
 jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # pmo check reads the past of the store from git
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Core checks
+        run: scripts/ci-check.sh core full
+  e2e-packed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Packed end-to-end suite
+        run: scripts/ci-check.sh e2e-packed full
+  e2e:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: End-to-end suite (shard ${{ matrix.shard }}/4)
+        run: scripts/ci-check.sh e2e "${{ matrix.shard }}/4" full
+  race-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Shuffled race unit tests
+        run: scripts/ci-check.sh race-core
+  race-pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Shuffled race pack tests
+        run: scripts/ci-check.sh race-pack
+  race-e2e:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Shuffled race end-to-end suite (shard ${{ matrix.shard }}/4)
+        run: scripts/ci-check.sh race-e2e "${{ matrix.shard }}/4"
   release:
+    needs: [core, e2e-packed, e2e, race-core, race-pack, race-e2e]
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -22,7 +99,7 @@ jobs:
         env:
           PMO_RELEASE_APPROVAL: ${{ vars.PMO_RELEASE_APPROVAL }}
         run: |
-          scripts/release-preflight.sh check "$GITHUB_REF_NAME"
+          scripts/release-preflight.sh guard "$GITHUB_REF_NAME"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Build the reviewed archives
         id: build

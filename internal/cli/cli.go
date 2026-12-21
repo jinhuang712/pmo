@@ -340,7 +340,7 @@ func (a *app) dispatch(args []string) error {
 			if err := a.checkNoIDs(name); err != nil {
 				return err
 			}
-			c := &call{app: a, name: name, args: rest, readOnly: cmd.risk == riskRead}
+			c := &call{app: a, name: name, args: rest}
 			err := cmd.run(c)
 			c.flushHints()
 			if err == nil && keepsPage(name) {

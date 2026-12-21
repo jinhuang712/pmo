@@ -42,8 +42,8 @@ func TestShowSeveral(t *testing.T) {
 	if r := p.pmo("--quiet", "show"); r.code != 2 {
 		t.Errorf("no ID: exit %d", r.code)
 	}
-	// at most one hint
-	if r := p.pmo("show", "alpha-thing", "gamma-thing"); strings.Count(r.err, "pmo: hint:") != 1 {
+	// routine show of ordinary items carries no hint
+	if r := p.pmo("show", "alpha-thing", "gamma-thing"); r.err != "" {
 		t.Errorf("hints: %q", r.err)
 	}
 }

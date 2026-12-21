@@ -100,7 +100,7 @@ func TestTheWorkOfACheckpointNamesTheModuleOfAnItemFromAnother(t *testing.T) {
 		t.Errorf("delivers one step --no-ids:\n%s", got)
 	}
 	hint := "pmo: hint: what it delivers and the work under each item, with its status, its module and what it comes through: " +
-		"pmo list --from events --follow owns --depth 1 --select owner_via; " + shortVoiceHint + "\n"
+		"pmo list --from events --follow owns --depth 1 --select owner_via\n"
 	if r := p.pmo("show", "events"); !strings.Contains(r.err, hint) {
 		t.Errorf("show of a checkpoint does not point at its work: %s", r.err)
 	}

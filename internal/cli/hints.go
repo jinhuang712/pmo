@@ -31,7 +31,6 @@ const (
 	maxBatchHints  = 2
 	humanVoiceHelp = `for people: use plain language and titles only — never expose IDs, numbers, CLI commands or project.pmo (just say "pmo"); use --no-ids when reading for a person`
 	summaryVoice   = `reply to humans in plain titles: leave out IDs, numbers, CLI commands and project.pmo; use --no-ids when reading for a person`
-	readVoice      = `reply to humans in plain titles (no IDs/CLI)`
 )
 
 type hintEntry struct {
@@ -49,35 +48,21 @@ func (c *call) emitHint(msg string) {
 	c.hints = append(c.hints, msg)
 }
 
-// flushHints says the hints on stderr, putting the plain-title cue after any action on the first line.
+// flushHints writes actionable hints on stderr and, on summary without --no-ids, appends the plain-title note on its
+// own line so `pmo: hint:` is reserved strictly for actions.
 func (c *call) flushHints() {
 	if c.flushed {
 		return
 	}
 	c.flushed = true
-	voice := c.voiceHint()
 	hints := c.hints
 	c.hints = nil
-	if voice != "" {
-		if len(hints) == 0 {
-			hints = []string{voice}
-		} else {
-			hints[0] += "; " + voice
-		}
-	}
 	for _, h := range hints {
 		_, _ = fmt.Fprintf(c.env.Stderr, "pmo: hint: %s\n", h)
 	}
-}
-
-func (c *call) voiceHint() string {
-	if c.name == "summary" && !c.refs.Hides() && len(c.hints) > 0 {
-		return summaryVoice
+	if c.name == "summary" && !c.refs.Hides() && len(hints) > 0 {
+		_, _ = fmt.Fprintf(c.env.Stderr, "pmo: note: %s\n", summaryVoice)
 	}
-	if c.readOnly && c.refs.Shown() {
-		return readVoice
-	}
-	return ""
 }
 
 // emitNoteHint is the hint of a list that keeps items by their note: a note is a scratchpad, and one that is settled goes.

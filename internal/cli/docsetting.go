@@ -77,7 +77,6 @@ func (c *call) docs() error {
 	if err != nil {
 		return err
 	}
-	c.readOnly = true
 	return c.printDocInfos(list, list)
 }
 

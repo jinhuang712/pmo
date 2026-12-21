@@ -15,7 +15,7 @@ const (
 	localTimeLayout     = "2006-01-02 15:04"
 	utcEventTimeLayout  = "2006-01-02T15:04:05"
 	timestampSecondsLen = 19
-	lineHeadBytes       = 200
+	lineHeadRunes       = 200
 )
 
 type shellCall struct {
@@ -58,11 +58,7 @@ type sessionReader struct {
 }
 
 func (sr *sessionReader) consume(line string) {
-	head := line
-	if len(head) > lineHeadBytes {
-		head = head[:lineHeadBytes]
-	}
-	if !strings.Contains(head, `"payload"`) {
+	if !strings.Contains(truncateRunes(line, lineHeadRunes), `"payload"`) {
 		return
 	}
 	var ev sessionEvent
@@ -144,22 +140,44 @@ func firstTruthyText(values ...json.RawMessage) string {
 
 func rawValueText(raw json.RawMessage) (string, bool) {
 	trimmed := bytes.TrimSpace(raw)
-	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+	if len(trimmed) == 0 {
 		return "null", false
 	}
-	if trimmed[0] == '"' {
-		var s string
-		if json.Unmarshal(trimmed, &s) == nil {
-			return s, s != ""
-		}
+	var decoded any
+	if json.Unmarshal(trimmed, &decoded) != nil {
+		return string(trimmed), true
 	}
-	return string(trimmed), isTruthyJSON(trimmed)
+	if decoded == nil {
+		return "null", false
+	}
+	if s, ok := decoded.(string); ok {
+		return s, s != ""
+	}
+	return decodedJSONText(decoded, trimmed), isTruthyDecoded(decoded)
 }
 
-func isTruthyJSON(trimmed []byte) bool {
-	switch string(trimmed) {
-	case "false", "0", "0.0", "{}", "[]":
-		return false
+func decodedJSONText(decoded any, fallback []byte) string {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if enc.Encode(decoded) != nil {
+		return string(fallback)
+	}
+	return strings.TrimSuffix(buf.String(), "\n")
+}
+
+func isTruthyDecoded(v any) bool {
+	switch x := v.(type) {
+	case bool:
+		return x
+	case float64:
+		return x != 0
+	case string:
+		return x != ""
+	case []any:
+		return len(x) > 0
+	case map[string]any:
+		return len(x) > 0
 	default:
 		return true
 	}

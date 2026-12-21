@@ -66,8 +66,8 @@ The cost lies in reading and in guessing words. The work below follows that orde
 
 **What.** One kept tool reads the sessions of an agent and prints the tables of this brief. One taskset says when a review is run and what is read beside the counts.
 
-- The reference is `reference/counts.py`, next to this brief. It gives every count below, and "How the counts are made" says how to run it.
-- The tools of this repository are Go programs under `scripts/`, as `scripts/releaseguard` is, and the reference is its only Python. The reference goes when the kept tool gives the same numbers.
+- The original prototype (`reference/counts.py`, removed once replaced) gave the baseline numbers below. The kept Go tool is `scripts/fieldcounts` (`go run ./scripts/fieldcounts ...`), and "How the counts are made" says how to run it.
+- The tools of this repository are Go programs under `scripts/`, as `scripts/releaseguard` is, and `scripts/fieldcounts` follows the same layout.
 - It reads Codex sessions alone. The earlier reviews also read Claude Code and Antigravity, by hand.
 - A session of an agent holds what a person wrote and what a project holds. A test of the tool uses sessions made for it, and names no project.
 
@@ -164,11 +164,11 @@ Recommended: A. `hints.go` holds the two wordings, `summaryVoice` and `readVoice
 
 ## How the counts are made
 
-`reference/counts.py` says at its top how each thing is counted, and `reference/test_counts.py` checks it on a session made for the test. It was run as:
+`scripts/fieldcounts` implements the session counter (replacing the deleted `reference/counts.py` prototype used to gather the baseline table below). Run it as:
 
 ```sh
 pmo -C <store> list --json --select id > <store>.json    # once for each store whose IDs must not leak
-python3 design/field-use-after-0-2-1/reference/counts.py \
+go run ./scripts/fieldcounts \
   --sessions ~/.codex/sessions \
   --since "2026-12-19 02:42" --until "2026-12-21 15:12" \
   --ids <one>.json --ids <other>.json

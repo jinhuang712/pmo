@@ -56,7 +56,7 @@ func topSessionReads(m map[sessionItem]int, limit int) []countRow {
 		}
 		return cmp.Compare(a.key.session, b.key.session)
 	})
-	if limit > 0 && len(entries) > limit {
+	if limit >= 0 && len(entries) > limit {
 		entries = entries[:limit]
 	}
 	rows := make([]countRow, len(entries))

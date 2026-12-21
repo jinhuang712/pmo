@@ -35,7 +35,7 @@ var (
 	globalFlagsPattern = `(?:\s+(?:-C\s+\S+|--json|--no-ids))*`
 	callRe             = regexp.MustCompile(`\Apmo(` + globalFlagsPattern + `)\s+(` + strings.Join(commandList, "|") + `)\b`)
 	looseRe            = regexp.MustCompile(`\Apmo` + globalFlagsPattern + `\s+([a-z][a-z-]*)`)
-	showRe             = regexp.MustCompile(`\Apmo` + globalFlagsPattern + `\s+show\s([^;` + "`" + `\n&]*)`)
+	showInvRe          = regexp.MustCompile(`\Apmo` + globalFlagsPattern + `\s+show\s(.*)`)
 	addRe              = regexp.MustCompile(`\Apmo` + globalFlagsPattern + `\s+add\s+([a-z]+)`)
 	endRe              = regexp.MustCompile(`;|\n|` + "`" + `|&&|\|\|`)
 	selectRe           = regexp.MustCompile(`--select\s+(\S+)`)
@@ -44,7 +44,11 @@ var (
 	quotedRe           = regexp.MustCompile(`\\?"[^"]*"`)
 	digitsRe           = regexp.MustCompile(`\d+`)
 	cueAloneRe         = regexp.MustCompile(`^pmo: hint: reply to humans in plain titles \(no IDs/CLI\)\\?$`)
-	commandInReplyRe   = regexp.MustCompile(`pmo (show|list|set|add|plan|tree|check|render)\b|project\.pmo`)
+	commandInReplyRe   = regexp.MustCompile(`\bpmo\s+(` + strings.Join(commandList, "|") + `)\b|project\.pmo`)
+
+	showValueFlags = map[string]bool{
+		"-C": true, "--C": true, "--select": true, "-select": true, "--at": true, "-at": true, "--page": true, "-page": true,
+	}
 
 	pipeKinds = map[string]string{
 		"head":    "cut",
@@ -202,14 +206,18 @@ func invocations(text string) []string {
 func howRead(call string) (string, string) {
 	head, rest, _ := strings.Cut(call, "|")
 	what := "default"
-	if strings.Contains(head, "--whole") {
+	if strings.Contains(head, "--bone") {
+		what = "bone"
+	} else if strings.Contains(head, "--whole") {
 		what = "whole"
 	}
-	if m := selectRe.FindStringSubmatch(head); m != nil {
-		if strings.Contains(m[1], "body") {
-			what = "the body"
-		} else {
-			what = "fields"
+	if what != "bone" {
+		if m := selectRe.FindStringSubmatch(head); m != nil {
+			if strings.Contains(m[1], "body") {
+				what = "the body"
+			} else {
+				what = "fields"
+			}
 		}
 	}
 	first := ""
@@ -257,17 +265,30 @@ func countInvocations(t *tally, text string) {
 }
 
 func countShowCalls(t *tally, session, text string) {
-	for _, m := range findPMOMatches(showRe, text) {
-		what, how := howRead(text[m[0]:m[1]])
+	for _, call := range invocations(text) {
+		m := showInvRe.FindStringSubmatchIndex(call)
+		if m == nil {
+			continue
+		}
+		what, how := howRead(call)
 		t.reads[how]++
 		t.asked[what+", "+how]++
-		countShownItems(t, session, text[m[2]:m[3]])
+		countShownItems(t, session, call[m[2]:m[3]])
 	}
 }
 
 func countShownItems(t *tally, session, rawArgs string) {
 	args, _, _ := strings.Cut(rawArgs, "|")
-	for word := range strings.FieldsSeq(args) {
+	words := strings.Fields(args)
+	for i := 0; i < len(words); i++ {
+		word := words[i]
+		if showValueFlags[word] {
+			i++
+			continue
+		}
+		if strings.HasPrefix(word, "-") {
+			continue
+		}
 		if idWordRe.MatchString(word) && word != "title" && word != "body" && word != "summary" {
 			t.readOf[sessionItem{session: session, item: word}]++
 		}

@@ -104,3 +104,17 @@ func TestUTCInConvertsLocalTime(t *testing.T) {
 		t.Errorf("utcIn = %q, want 2026-12-18T18:42:00", gotUTC)
 	}
 }
+
+func TestReadSessionDecodedJSONEmptyObjectFallbackAndUnicodeHead(t *testing.T) {
+	// Empty formatted object "{ }" falls back to arguments; escaped "\u0070mo" decodes cleanly; multibyte prefix stays within 200 runes.
+	prefix := strings.Repeat("中", 120)
+	line1 := `{"note":"` + prefix + `","timestamp":"2026-01-02T10:00:00.000Z","payload":{"type":"function_call","call_id":"u1","input":{ },"arguments":{"cmd":"\u0070mo show first-item"}}}`
+	line2 := `{"timestamp":"2026-01-02T10:00:01.000Z","payload":{"type":"function_call_output","call_id":"u1","output":"ok"}}`
+	calls, _, anyEvent, err := readSession(strings.NewReader(line1+"\n"+line2+"\n"), testSince, testUntil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !anyEvent || len(calls) != 1 || !strings.Contains(calls[0].input, "pmo show first-item") {
+		t.Fatalf("decoded structured call = (anyEvent %v, calls %+v)", anyEvent, calls)
+	}
+}

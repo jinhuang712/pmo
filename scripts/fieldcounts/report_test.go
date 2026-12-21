@@ -24,4 +24,7 @@ func TestFormatReport(t *testing.T) {
 			t.Errorf("report missing line %q\n%s", want, strings.Join(reportLines, "\n"))
 		}
 	}
+	if rows := topSessionReads(got.readOf, 0); len(rows) != 0 {
+		t.Errorf("topSessionReads limit=0 returned %d rows, want 0", len(rows))
+	}
 }

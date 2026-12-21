@@ -47,4 +47,10 @@ func TestRunEndToEnd(t *testing.T) {
 			t.Errorf("stdout missing %q:\n%s", want, out)
 		}
 	}
+	if _, err := parseOptions([]string{"--sessions", dir, "--since", "2026-01-02 00:00", "--until", "2026-01-03 00:00", "--top", "-1"}, time.UTC, &stderr); err == nil {
+		t.Error("expected negative --top to fail")
+	}
+	if got, err := expandHome(`~\sessions`); err != nil || strings.HasPrefix(got, "~") {
+		t.Errorf("expandHome windows tilde = (%q, %v)", got, err)
+	}
 }

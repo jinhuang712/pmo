@@ -78,11 +78,32 @@ func TestInvocationsHowReadAndRuneTruncation(t *testing.T) {
 		{"pmo show a --select status,proof", "fields", "as printed"},
 		{"pmo show a --whole | python3 cut.py", "whole", "sliced"},
 		{"pmo show a --json --select body | tail -3", "the body", "cut"},
+		{"pmo show a --bone", "bone", "as printed"},
 	}
 	for _, tc := range cases {
 		if what, how := howRead(tc.call); what != tc.what || how != tc.how {
 			t.Errorf("howRead(%q) = (%q, %q), want (%q, %q)", tc.call, what, how, tc.what, tc.how)
 		}
+	}
+
+	// || splits two show reads, and flag values like --select/--at do not enter item rankings.
+	orTally := newTally()
+	countShowCalls(orTally, "s", "pmo show alpha-one --select owner-via --at head-ref || pmo show beta-two --bone")
+	if orTally.reads["as printed"] != 2 || orTally.asked["bone, as printed"] != 1 {
+		t.Errorf("|| show reads = (reads %v, asked %v)", orTally.reads, orTally.asked)
+	}
+	if orTally.readOf[sessionItem{session: "s", item: "owner-via"}] != 0 || orTally.readOf[sessionItem{session: "s", item: "head-ref"}] != 0 {
+		t.Errorf("option values leaked into readOf: %v", orTally.readOf)
+	}
+	if orTally.readOf[sessionItem{session: "s", item: "alpha-one"}] != 1 || orTally.readOf[sessionItem{session: "s", item: "beta-two"}] != 1 {
+		t.Errorf("items missing from readOf: %v", orTally.readOf)
+	}
+
+	// Reply leak detection catches all pmo commands, including summary/find/batch.
+	replyTally := newTally()
+	countReplies(replyTally, []string{"Try pmo summary or pmo find next.", "All good in plain words."}, nil)
+	if replyTally.commandsShown != 1 {
+		t.Errorf("commandsShown = %d, want 1", replyTally.commandsShown)
 	}
 
 	hintLine := "pmo: hint: 12 unplanned open — run pmo list --open --schedulable true --owner :none"

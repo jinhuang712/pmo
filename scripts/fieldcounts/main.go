@@ -53,6 +53,9 @@ func parseOptions(args []string, loc *time.Location, stderr io.Writer) (options,
 	if opt.sessions == "" || sinceStr == "" || untilStr == "" {
 		return options{}, errors.New("--sessions, --since, and --until are required")
 	}
+	if opt.top < 0 {
+		return options{}, errors.New("--top must be 0 or more")
+	}
 	var err error
 	if opt.since, err = utcIn(sinceStr, loc); err != nil {
 		return options{}, err
@@ -64,7 +67,7 @@ func parseOptions(args []string, loc *time.Location, stderr io.Writer) (options,
 }
 
 func expandHome(path string) (string, error) {
-	if path != "~" && !strings.HasPrefix(path, "~/") {
+	if path != "~" && !strings.HasPrefix(path, "~/") && !strings.HasPrefix(path, `~\`) {
 		return path, nil
 	}
 	home, err := os.UserHomeDir()

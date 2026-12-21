@@ -142,6 +142,7 @@ func sameEntries(got []Entry, want []Item) error {
 }
 
 func TestEmptyAndOneItem(t *testing.T) {
+	t.Parallel()
 	data, p := write(t, nil, nil)
 	if p.Len() != 0 || len(data) == 0 {
 		t.Fatalf("empty store: %d items, %d bytes", p.Len(), len(data))
@@ -153,6 +154,7 @@ func TestEmptyAndOneItem(t *testing.T) {
 }
 
 func TestEveryIDCharacter(t *testing.T) {
+	t.Parallel()
 	items := []Item{
 		{ID: "abcdefghijklmnopqrstuvwxyz", Head: []byte("h")},
 		{ID: "a0123456789", Head: []byte("h")},
@@ -167,6 +169,7 @@ func TestEveryIDCharacter(t *testing.T) {
 }
 
 func TestZeroBytesAndInvalidUTF8(t *testing.T) {
+	t.Parallel()
 	items := []Item{
 		{ID: "zero", Head: []byte{0, 0, 0}, Body: []byte{0}},
 		{ID: "bad", Head: []byte{0xff, 0xfe, 0x80}, Body: []byte("\xc3\x28 \xa0\xa1")},
@@ -178,6 +181,7 @@ func TestZeroBytesAndInvalidUTF8(t *testing.T) {
 }
 
 func TestBodyLargerThanASegment(t *testing.T) {
+	t.Parallel()
 	rng := testutil.NewRng(1)
 	items := randomItems(rng, 20)
 	items[3].Body = randomText(rng, 2*SegmentSize+1000)
@@ -194,6 +198,7 @@ func TestBodyLargerThanASegment(t *testing.T) {
 // TestKindsOfChange adds, changes, removes and adds again, and checks the
 // entries that each version holds.
 func TestKindsOfChange(t *testing.T) {
+	t.Parallel()
 	rng := testutil.NewRng(3)
 	items := randomItems(rng, 50)
 	slices.SortFunc(items, func(a, b Item) int { return strings.Compare(a.ID, b.ID) })
@@ -241,6 +246,7 @@ func ops(p *Pack) string {
 // TestOrderDoesNotMatter writes the same items in several orders, on no
 // file and on the same file, and gets the same bytes.
 func TestOrderDoesNotMatter(t *testing.T) {
+	t.Parallel()
 	rng := testutil.NewRng(5)
 	items := randomItems(rng, 300)
 	first, prev := write(t, nil, items)
@@ -248,15 +254,20 @@ func TestOrderDoesNotMatter(t *testing.T) {
 	next[7].Body = append(slices.Clone(next[7].Body), "changed\n"...)
 	next = append(next[:20], randomItems(rng, 5)...)
 	want, _ := write(t, prev, next)
-	for range 5 {
-		shuffle(rng, items)
-		shuffle(rng, next)
-		if got, _ := write(t, nil, items); !bytes.Equal(got, first) {
-			t.Fatal("a new base differs with the order of the items")
-		}
-		if got, _ := write(t, prev, next); !bytes.Equal(got, want) {
-			t.Fatal("the changes differ with the order of the items")
-		}
+	for i := range 5 {
+		baseItems := slices.Clone(items)
+		nextItems := slices.Clone(next)
+		shuffle(rng, baseItems)
+		shuffle(rng, nextItems)
+		t.Run(fmt.Sprintf("order-%d", i), func(t *testing.T) {
+			t.Parallel()
+			if got, _ := write(t, nil, baseItems); !bytes.Equal(got, first) {
+				t.Fatal("a new base differs with the order of the items")
+			}
+			if got, _ := write(t, prev, nextItems); !bytes.Equal(got, want) {
+				t.Fatal("the changes differ with the order of the items")
+			}
+		})
 	}
 }
 
@@ -329,6 +340,7 @@ func packedWith(t *testing.T, p *Pack, it Item, c compressor) []byte {
 
 // The last permitted byte is specified independently of needsNewBase.
 func TestNeedsNewBaseBoundaries(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct{ share, min, base, last int }{
 		{100, 8192, 0, 8192},
 		{100, 8192, 100, 8192},
@@ -351,6 +363,7 @@ func TestNeedsNewBaseBoundaries(t *testing.T) {
 // Measure the encoded change once and move the floor across it by one byte.
 // write checks every read path after each real write.
 func TestWriteNewBaseAtTheShare(t *testing.T) {
+	t.Parallel()
 	rng := testutil.NewRng(17)
 	head := []byte("title: A\n")
 	_, p := write(t, nil, []Item{{ID: "a", Head: head}})
@@ -389,6 +402,13 @@ func TestWriteNewBaseAtTheShare(t *testing.T) {
 	}
 }
 
+type newBaseCheck struct {
+	k    int
+	data []byte
+	want []Item
+	full bool
+}
+
 // TestNewBaseRule changes the 400 items of a store one by one, and checks
 // over the whole sequence that a version has a new base exactly when its
 // changes would pass the share, and that its content is the same either
@@ -398,13 +418,14 @@ func TestNewBaseRule(t *testing.T) {
 	if testing.Short() {
 		t.Skip("change 400 items one by one in the full suite")
 	}
+	t.Parallel()
 	rng := testutil.NewRng(9)
-	items := randomItems(rng, 400)
+	items := mustSort(t, randomItems(rng, 400))
 	_, p := write(t, nil, items)
 	rebased := 0
+	checks := make([]newBaseCheck, 0, len(items))
 	for k := range items {
 		items[k].Body = randomText(rng, len(items[k].Body)+10)
-		sorted := mustSort(t, items)
 		data, err := Write(p, items)
 		if err != nil {
 			t.Fatal(err)
@@ -414,20 +435,12 @@ func TestNewBaseRule(t *testing.T) {
 			t.Fatal(err)
 		}
 		newBase := !bytes.Equal(next.base.raw, p.base.raw)
-		var changesLen int
+		changesLen := len(data) - headerSize - len(p.base.raw)
 		if newBase {
-			if len(next.changes) != 0 {
-				t.Fatalf("change %d: a new base with %d changes", k, len(next.changes))
-			}
-			// The changes this version would have put on the old base.
-			changes, err := diff(p, sorted, sumsOf(sorted))
-			if err != nil {
-				t.Fatal(err)
-			}
-			changesLen = len(appendChanges(nil, changes))
+			changesLen = rebasedChangesLen(t, k, p, next, items)
 			rebased++
 		} else {
-			changesLen = len(data) - headerSize - len(p.base.raw)
+			reuseUnpackedBase(next, p)
 		}
 		// allowed is the most bytes of changes the base may carry: RebaseShare
 		// percent of it, counted as MinBase when smaller, rounded down. A whole
@@ -436,21 +449,59 @@ func TestNewBaseRule(t *testing.T) {
 		if newBase != (changesLen > allowed) {
 			t.Fatalf("change %d: new base %v with %d bytes of changes, %d allowed", k, newBase, changesLen, allowed)
 		}
-		if newBase || k == len(items)-1 {
-			checkReads(t, next, items)
-		} else if got, err := next.Items(); err != nil || !sameItems(got, sorted) {
-			t.Fatalf("change %d does not read back: %v", k, err)
-		}
+		checks = append(checks, newBaseCheck{k: k, data: data, want: slices.Clone(items), full: newBase || k == len(items)-1})
 		p = next
 	}
 	if rebased == 0 || rebased == len(items) {
 		t.Fatalf("%d new bases in %d versions: the sequence must both keep and replace its base", rebased, len(items))
 	}
+	if err := verifyNewBaseChecks(checks); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func rebasedChangesLen(t *testing.T, k int, prev, next *Pack, sorted []Item) int {
+	t.Helper()
+	if len(next.changes) != 0 {
+		t.Fatalf("change %d: a new base with %d changes", k, len(next.changes))
+	}
+	// The changes this version would have put on the old base.
+	changes, err := diff(prev, sorted, sumsOf(sorted))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return len(appendChanges(nil, changes))
+}
+
+func verifyNewBaseChecks(checks []newBaseCheck) error {
+	return parallel(len(checks), 1, func(lo, hi int) error {
+		for _, c := range checks[lo:hi] {
+			next, err := Read(c.data)
+			if err != nil {
+				return err
+			}
+			if c.full {
+				if err := readsBack(next, c.want); err != nil {
+					return fmt.Errorf("change %d: %w", c.k, err)
+				}
+				continue
+			}
+			got, err := next.Items()
+			if err != nil {
+				return fmt.Errorf("change %d: %w", c.k, err)
+			}
+			if !sameItems(got, c.want) {
+				return fmt.Errorf("change %d does not read back", c.k)
+			}
+		}
+		return nil
+	})
 }
 
 // TestTinyStoreKeepsItsBase checks that a store of a few KB keeps its base
 // over a change.
 func TestTinyStoreKeepsItsBase(t *testing.T) {
+	t.Parallel()
 	rng := testutil.NewRng(11)
 	items := randomItems(rng, 3)
 	_, p := write(t, nil, items)
@@ -466,6 +517,7 @@ func TestTinyStoreKeepsItsBase(t *testing.T) {
 // body of 9000 bytes that do not compress is stored as it is, so the
 // changes take more than the 8192 bytes a small base counts as.
 func TestTinyStoreTakesNewBase(t *testing.T) {
+	t.Parallel()
 	rng := testutil.NewRng(19)
 	items := []Item{{ID: "a", Head: []byte("title: A\n")}, {ID: "b", Head: []byte("title: B\n")}}
 	_, p := write(t, nil, items)
@@ -500,6 +552,7 @@ func sumsOf(items []Item) []Sum {
 }
 
 func TestWriteRefuses(t *testing.T) {
+	t.Parallel()
 	for _, items := range [][]Item{
 		{{ID: ""}},
 		{{ID: "a"}, {ID: "a"}},

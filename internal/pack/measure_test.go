@@ -2,6 +2,8 @@ package pack
 
 import (
 	"bytes"
+	"fmt"
+	"sync/atomic"
 	"testing"
 )
 
@@ -10,32 +12,48 @@ import (
 // its items.
 func checkReplay(t *testing.T, versions []version, limit float64) {
 	files := replay(t, versions)
-	bases := 0
-	for k, data := range files {
-		p, err := Read(data)
-		if err != nil {
-			t.Fatal(err)
+	var bases atomic.Int64
+	if err := parallel(len(files), 1, func(lo, hi int) error {
+		for k := lo; k < hi; k++ {
+			isBase, err := verifyReplayFile(k, files[k], versions[k].items)
+			if err != nil {
+				return err
+			}
+			if isBase {
+				bases.Add(1)
+			}
 		}
-		got, err := p.Items()
-		if err != nil {
-			t.Fatal(err)
-		}
-		want, _ := sortItems(versions[k].items)
-		if !sameItems(got, want) {
-			t.Fatalf("version %d does not read back", k)
-		}
-		if len(p.changes) == 0 {
-			bases++
-		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
 	}
 	last := files[len(files)-1]
 	text := itemText(versions[len(versions)-1].items)
 	share := 100 * float64(len(last)) / float64(text)
 	t.Logf("%d versions, %d bases; last file %d bytes of %d bytes of item text: %.1f%%",
-		len(files), bases, len(last), text, share)
+		len(files), bases.Load(), len(last), text, share)
 	if share > limit {
 		t.Errorf("the last file is %.1f%% of its text, over %.0f%%", share, limit)
 	}
+}
+
+func verifyReplayFile(k int, data []byte, items []Item) (bool, error) {
+	p, err := Read(data)
+	if err != nil {
+		return false, err
+	}
+	got, err := p.Items()
+	if err != nil {
+		return false, err
+	}
+	want, err := sortItems(items)
+	if err != nil {
+		return false, err
+	}
+	if !sameItems(got, want) {
+		return false, fmt.Errorf("version %d does not read back", k)
+	}
+	return len(p.changes) == 0, nil
 }
 
 func sameItems(a, b []Item) bool {
@@ -54,6 +72,7 @@ func TestOwnHistorySize(t *testing.T) {
 	if testing.Short() {
 		t.Skip("replay the repository history in the full suite")
 	}
+	t.Parallel()
 	checkReplay(t, history(t, ownRepo(t)), 36)
 }
 

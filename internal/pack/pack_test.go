@@ -34,6 +34,7 @@ func smallFile(t *testing.T) ([]byte, []Item) {
 // TestDamagedFile flips every byte of a file in turn, and checks that
 // reading it in full gives an error or the right content.
 func TestDamagedFile(t *testing.T) {
+	t.Parallel()
 	data, items := smallFile(t)
 	damagedFile := slices.Clone(data)
 	refused := 0
@@ -51,6 +52,7 @@ func TestDamagedFile(t *testing.T) {
 // TestCutFile reads every cut of a file, and checks that each gives an
 // error.
 func TestCutFile(t *testing.T) {
+	t.Parallel()
 	data, items := smallFile(t)
 	for n := range data {
 		err := readFile(data[:n], items)
@@ -85,6 +87,7 @@ func checkNamed(t *testing.T, err error) {
 }
 
 func TestHeader(t *testing.T) {
+	t.Parallel()
 	data, _ := write(t, nil, []Item{{ID: "a", Head: []byte("h")}})
 	if !IsPacked(data) || data[0] != 0 || IsPacked([]byte("pmo 1\n")) {
 		t.Fatal("IsPacked")
@@ -110,6 +113,7 @@ func TestHeader(t *testing.T) {
 }
 
 func TestItemNotThere(t *testing.T) {
+	t.Parallel()
 	_, p := write(t, nil, []Item{{ID: "b"}, {ID: "d"}})
 	for _, id := range []string{"a", "c", "e", ""} {
 		if _, ok, err := p.Item(id); ok || err != nil {
@@ -121,6 +125,7 @@ func TestItemNotThere(t *testing.T) {
 // TestReadsByNeed checks that the IDs and the heads are read without
 // unpacking a body, and one item by unpacking its own segment and the first.
 func TestReadsByNeed(t *testing.T) {
+	t.Parallel()
 	data, items := smallFile(t)
 	p, err := Read(data)
 	if err != nil {

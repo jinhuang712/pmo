@@ -197,23 +197,37 @@ func (p *Pack) Body(id string) ([]byte, error) {
 // Items returns every item whole in ID order, each checked against its
 // fingerprint. It unpacks the segments after the first at the same time,
 // and then the items on as many goroutines as there are processors.
-func (p *Pack) Items() ([]Item, error) { return p.items(p.item) }
+func (p *Pack) Items() ([]Item, error) { return p.items(p.itemWith) }
 
 // Unchecked is Items without the check of the fingerprints, for a reader
 // that only asks questions: Read has checked every checksum already, and a
 // check of the whole file uses Items.
-func (p *Pack) Unchecked() ([]Item, error) { return p.items(p.unpackItem) }
+func (p *Pack) Unchecked() ([]Item, error) { return p.items(p.unpackItemWith) }
+
+// itemBatches reuses separate head and body decoders across a range of items
+// so each keeps its dictionary warm without evicting the other.
+type itemBatches struct {
+	head decodeBatch
+	body decodeBatch
+}
+
+func (b *itemBatches) release() {
+	b.head.release()
+	b.body.release()
+}
 
 // items unpacks every item with one, on as many goroutines as there are
 // processors.
-func (p *Pack) items(one func(entry) (Item, error)) ([]Item, error) {
+func (p *Pack) items(one func(entry, *itemBatches) (Item, error)) ([]Item, error) {
 	if err := p.base.unpackAll(); err != nil {
 		return nil, err
 	}
 	out := make([]Item, len(p.view))
 	err := parallel(len(p.view), itemsPerTask, func(lo, hi int) error {
+		var batches itemBatches
+		defer batches.release()
 		for k := lo; k < hi; k++ {
-			it, err := one(p.view[k])
+			it, err := one(p.view[k], &batches)
 			if err != nil {
 				return err
 			}
@@ -229,7 +243,13 @@ func (p *Pack) items(one func(entry) (Item, error)) ([]Item, error) {
 
 // item unpacks one item and checks it against its fingerprint.
 func (p *Pack) item(e entry) (Item, error) {
-	it, err := p.unpackItem(e)
+	var batches itemBatches
+	defer batches.release()
+	return p.itemWith(e, &batches)
+}
+
+func (p *Pack) itemWith(e entry, batches *itemBatches) (Item, error) {
+	it, err := p.unpackItemWith(e, batches)
 	if err != nil {
 		return Item{}, err
 	}
@@ -243,13 +263,13 @@ func (p *Pack) item(e entry) (Item, error) {
 	return it, nil
 }
 
-// unpackItem unpacks one item.
-func (p *Pack) unpackItem(e entry) (Item, error) {
-	h, err := p.text(e, headHalf)
+// unpackItemWith unpacks one item using reusable head and body decoders.
+func (p *Pack) unpackItemWith(e entry, batches *itemBatches) (Item, error) {
+	h, err := p.textWith(e, headHalf, &batches.head)
 	if err != nil {
 		return Item{}, err
 	}
-	b, err := p.text(e, bodyHalf)
+	b, err := p.textWith(e, bodyHalf, &batches.body)
 	if err != nil {
 		return Item{}, err
 	}

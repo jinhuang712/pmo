@@ -62,10 +62,14 @@ func appendBase(dst []byte, items []Item, sums []Sum) []byte {
 	}
 	frames := [][]byte{compress(index, nil, baseLevel), compress(heads, nil, baseLevel)}
 	texts := segmentTexts(items)
+	var lead []byte
+	if len(texts) > 1 {
+		lead = leadOf(heads, texts[0])
+	}
 	for s, text := range texts {
 		dict := heads
 		if s > 0 {
-			dict = leadOf(heads, texts[0])
+			dict = lead
 		}
 		frames = append(frames, compress(text, dict, baseLevel))
 	}

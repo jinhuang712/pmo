@@ -1,6 +1,8 @@
 package pack
 
 import (
+	"sync"
+
 	"github.com/klauspost/compress/zstd"
 )
 
@@ -63,9 +65,51 @@ type encoder struct {
 	dict []byte
 }
 
+// encoderPool keeps up to poolSize encoders and prefers one whose cached
+// dictionary already matches the requested slice, avoiding dictionary resets.
+type encoderPool struct {
+	mu    sync.Mutex
+	free  []*encoder
+	fresh func() *encoder
+}
+
+func newEncoderPool(fresh func() *encoder) *encoderPool {
+	return &encoderPool{fresh: fresh}
+}
+
+func (p *encoderPool) get(dict []byte) *encoder {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if len(p.free) == 0 {
+		return p.fresh()
+	}
+	idx := len(p.free) - 1
+	if len(dict) > 0 {
+		for i, e := range p.free {
+			if sameSlice(dict, e.dict) {
+				idx = i
+				break
+			}
+		}
+	}
+	e := p.free[idx]
+	p.free[idx] = p.free[len(p.free)-1]
+	p.free[len(p.free)-1] = nil
+	p.free = p.free[:len(p.free)-1]
+	return e
+}
+
+func (p *encoderPool) put(e *encoder) {
+	p.mu.Lock()
+	if len(p.free) < poolSize {
+		p.free = append(p.free, e)
+	}
+	p.mu.Unlock()
+}
+
 // encoders holds the pools of encoders by level, with no dictionary and
 // with one.
-var encoders = map[zstd.EncoderLevel][2]*pool[*encoder]{
+var encoders = map[zstd.EncoderLevel][2]*encoderPool{
 	baseLevel:  encoderPools(baseLevel),
 	entryLevel: encoderPools(entryLevel),
 }
@@ -87,10 +131,10 @@ func (b *decodeBatch) release() {
 	}
 }
 
-func encoderPools(lvl zstd.EncoderLevel) [2]*pool[*encoder] {
-	return [2]*pool[*encoder]{
-		newPool(func() *encoder { return newEncoder(lvl, nil) }),
-		newPool(func() *encoder { return newEncoder(lvl, []byte{0}) }),
+func encoderPools(lvl zstd.EncoderLevel) [2]*encoderPool {
+	return [2]*encoderPool{
+		newEncoderPool(func() *encoder { return newEncoder(lvl, nil) }),
+		newEncoderPool(func() *encoder { return newEncoder(lvl, []byte{0}) }),
 	}
 }
 
@@ -130,7 +174,7 @@ func zstdCompress(src, dict []byte, lvl zstd.EncoderLevel) []byte {
 	if len(dict) > 0 {
 		pool = encoders[lvl][1]
 	}
-	e := pool.get()
+	e := pool.get(dict)
 	defer pool.put(e)
 	if len(dict) > 0 && !sameSlice(dict, e.dict) {
 		if err := e.enc.ResetWithOptions(nil, zstd.WithEncoderDictRaw(0, dict)); err != nil {

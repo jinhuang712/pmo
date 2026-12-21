@@ -1,8 +1,12 @@
 package pack
 
 import (
+	"bufio"
 	"bytes"
+	"io"
 	"os/exec"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -79,16 +83,66 @@ func history(t testing.TB, dir string) []version {
 	if len(revs) < 2 {
 		t.Skip("no history of project.pmo here; a shallow clone?")
 	}
+	out := readTextVersions(t, dir, revs)
+	if len(out) < 2 {
+		t.Skip("fewer than two versions of project.pmo in text form here")
+	}
+	return out
+}
+
+func readTextVersions(t testing.TB, dir string, revs []string) []version {
+	t.Helper()
+	var in strings.Builder
+	for _, rev := range revs {
+		in.WriteString(rev)
+		in.WriteString(":project.pmo\n")
+	}
+	cmd := exec.CommandContext(t.Context(), "git", "cat-file", "--batch")
+	cmd.Dir = dir
+	cmd.Stdin = strings.NewReader(in.String())
+	raw, err := cmd.Output()
+	if err != nil {
+		t.Skipf("git cat-file --batch: %v", err)
+	}
+	return parseBatchVersions(t, revs, raw)
+}
+
+func parseBatchVersions(t testing.TB, revs []string, raw []byte) []version {
+	t.Helper()
+	r := bufio.NewReader(bytes.NewReader(raw))
 	var out []version
 	for _, rev := range revs {
-		text := git(t, dir, "show", rev+":project.pmo")
+		header, err := r.ReadString('\n')
+		if err != nil {
+			t.Fatalf("git cat-file header for %s: %v", rev, err)
+		}
+		fields := strings.Fields(header)
+		if len(fields) != 3 {
+			t.Fatalf("git cat-file %s: %q", rev, strings.TrimSpace(header))
+		}
+		size, err := strconv.Atoi(fields[2])
+		if err != nil {
+			t.Fatalf("git cat-file size for %s: %v", rev, err)
+		}
+		text := make([]byte, size)
+		if _, err := io.ReadFull(r, text); err != nil {
+			t.Fatalf("git cat-file body for %s: %v", rev, err)
+		}
+		if _, err := r.ReadByte(); err != nil {
+			t.Fatalf("git cat-file trailer for %s: %v", rev, err)
+		}
 		if IsPacked(text) {
 			break // the history in text form ends where the store was packed
 		}
-		out = append(out, version{rev: rev, text: text, items: splitItems(text)})
+		out = append(out, version{rev: rev, text: text})
 	}
-	if len(out) < 2 {
-		t.Skip("fewer than two versions of project.pmo in text form here")
+	if err := parallel(len(out), 1, func(lo, hi int) error {
+		for i := lo; i < hi; i++ {
+			out[i].items = splitItems(out[i].text)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
 	}
 	return out
 }
@@ -117,10 +171,23 @@ func (rule baseRule) replay(t testing.TB, versions []version) [][]byte {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if prev, err = Read(data); err != nil {
+		next, err := Read(data)
+		if err != nil {
 			t.Fatal(err)
 		}
+		if prev != nil && bytes.Equal(next.base.raw, prev.base.raw) {
+			reuseUnpackedBase(next, prev)
+		}
+		prev = next
 		files = append(files, data)
 	}
 	return files
+}
+
+// reuseUnpackedBase carries forward already-unpacked base segments when a
+// sequential write kept the exact same base bytes, so repeated writes hit
+// the warm encoder dictionary cache without skipping cold Read checks.
+func reuseUnpackedBase(next, prev *Pack) {
+	next.base.unpacked = prev.base.unpacked
+	next.base.segRaw = slices.Clone(prev.base.segRaw)
 }

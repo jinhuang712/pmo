@@ -5,9 +5,10 @@ func readShowGuides() map[string]guide {
 	return map[string]guide{
 		"show": {
 			args:   "<id>... names the items to print by full ID, former ID, unique ID prefix or, when no ID fits, title. Tree numbers are for display. If one reference fails, no item is printed.",
-			prints: "each item in full, with an empty line between two: its ID, number, kind, title, status, the derived facts that apply to it, links in both directions, children, its context and body; the text is cut at 8 KB, and --page and --whole print past it",
+			prints: "each item in full, with an empty line between two: its ID, number, kind, title, status, the derived facts that apply to it, links in both directions, children, its context and body; --bone prints each part as its size and first line so one part can be read whole with --select; the text is cut at 8 KB, and --page and --whole print past it",
 			examples: []example{
 				{line: "pmo show <id>", does: "the first read of an item you take up: what it is, what owns it, binds it and holds it back, and its checks, in one call"},
+				{line: "pmo show <id> --bone", does: "print a skeleton of each part (size and first line) before reading one part whole with --select"},
 				{line: "pmo show <id> --at HEAD~1", does: "read the item and its context as that git commit left them"},
 				{line: "pmo show <id> <id> --select status,proof,owner", does: "read a few fields and derived facts of several items in one call"},
 				{line: "pmo show <checkpoint> --whole", does: "print an item whole, past the cut of 8 KB"},

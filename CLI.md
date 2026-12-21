@@ -333,6 +333,8 @@ Takes one or more IDs and prints each item in full, in the order given, with one
 
 The text is cut at 8 KB, and `--page <n>` and `--whole` print past it; see *Global rules*.
 
+`--bone` prints a skeleton instead of full parts: short fields and derived facts print as usual, while each expandable part (`proof`, `note`, `files`, `children`, `links`, `referred_by`, `context`, `body`) prints its count or line count, byte size, and clipped first line, followed by a footer naming `--select <part>` to read any part whole. `--bone` composes with `--select`, `--at`, `--no-ids` and `--page`, and is mutually exclusive with `--whole`. With `--json`, each expandable part becomes `{"bytes", "lines", "count", "first"}` while keeping all other keys and `--select` support.
+
 When no ID fits a reference, `show` reads it as a title, whatever its case. One item with that title prints as by its ID, and stderr says `pmo: note: "keep files on disk" is the title of keep-files; its ID names it for certain`. A title that several items have prints nothing and exits 1, with each item on stderr told apart by its number, kind, status and parent, and `--json` gives them in `close` with `kind`, `status` and `parent`:
 
 ```

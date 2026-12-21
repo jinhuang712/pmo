@@ -194,7 +194,7 @@ func (c *call) argsWithout(flags ...string) string {
 		args = args[1:]
 		name, _, hasValue := strings.Cut(strings.TrimLeft(a, "-"), "=")
 		if strings.HasPrefix(a, "-") && slices.Contains(flags, name) {
-			if name == "page" && !hasValue && len(args) > 0 {
+			if (name == "page" || name == "select") && !hasValue && len(args) > 0 {
 				args = args[1:]
 			}
 			continue

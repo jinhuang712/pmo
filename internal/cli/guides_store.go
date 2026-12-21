@@ -60,7 +60,7 @@ func storeCheckGuides() map[string]guide {
 				{line: "pmo check", does: "list the problems of the store; reminders go to stderr"},
 				{line: "pmo check <id> <id>", does: "what stands between each item and done: blockers, checks that did not pass, a missing proof"},
 				{line: "pmo check <id> --delivery --full", does: "trace required work, checks and proof through verified items. Watches and ordinary subwork are observations only"},
-				{line: "pmo check --reminders", does: "print every reminder whole; it exits 0 whatever the store holds"},
+				{line: "pmo check --reminders", does: "print reminders on stdout (cut at 8 KB; --whole prints all); exits 0 whatever the store holds"},
 			},
 			see: []string{"pmo help ready", "pmo set --help", "pmo conflicts"},
 		},

@@ -177,7 +177,7 @@ func (c *call) check() error {
 	c.cutFlags(&opts.cut)
 	c.fs.BoolVar(&opts.delivery, "delivery", false, "with IDs, also assess required work and prerequisites through verified items. Exit 4 for gaps, failed observations, review or uncertainty")
 	c.fs.BoolVar(&opts.full, "full", false, "with --delivery, show every condition and proof in text. JSON always includes them")
-	c.fs.BoolVar(&opts.reminders, "reminders", false, "print every reminder whole on stdout, in place of the problems")
+	c.fs.BoolVar(&opts.reminders, "reminders", false, "print every reminder on stdout, in place of the problems (cut at 8 KB; --page and --whole print past it)")
 	pos, err := c.parse()
 	if err != nil {
 		return err

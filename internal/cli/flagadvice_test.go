@@ -24,7 +24,14 @@ func TestUnknownFlagAdvice(t *testing.T) {
 		{[]string{"set", "alpha", "--body-append", "more"}, "set: unknown flag --body-append; use --append"},
 		{[]string{"tree", "--summary"}, "tree: unknown flag --summary; tree prints summaries by default"},
 		{[]string{"add", "task", "X", "--priorty", "P1"}, "add: unknown flag --priorty; did you mean --priority?"},
+		{[]string{"set", "alpha", "--prioirty=P1"}, "set: unknown flag --prioirty=P1; did you mean --priority?"},
 		{[]string{"add", "decision", "X", "--checkpoint", "c1"}, "add: unknown flag --checkpoint\n"},
+		{[]string{"check", "--no-id"}, "check: unknown flag --no-id\n"},
+		{[]string{"add", "task", "X", "--no-id"}, "add: unknown flag --no-id\n"},
+		{[]string{"batch", "--fields", "id"}, "batch: unknown flag --fields\n"},
+		{[]string{"summary", "--checkpoint", "c1"}, "summary: unknown flag --checkpoint\n"},
+		{[]string{"plan", "alpha", "--module", "app"}, "plan: unknown flag --module\n"},
+		{[]string{"summary", "--module", "app"}, "summary: unknown flag --module; use --in"},
 		{[]string{"show", "alpha", "--nosuchflag"}, "show: unknown flag --nosuchflag\n"},
 	}
 	for _, tc := range cases {

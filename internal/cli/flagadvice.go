@@ -6,12 +6,10 @@ import (
 )
 
 // flagSynonyms maps commonly guessed flag names to the flag name pmo uses, applied only when the command actually
-// registers the target flag.
+// offers the target flag.
 var flagSynonyms = map[string]string{
 	"parent":      "in",
-	"module":      "in",
 	"under":       "in",
-	"checkpoint":  "in",
 	"full":        "whole",
 	"all":         "whole",
 	"fields":      "select",
@@ -26,7 +24,7 @@ func (c *call) flagAdvice(name string, pos []string) string {
 	if msg, handled := c.specificFlagAdvice(name, pos); handled {
 		return msg
 	}
-	if target, ok := flagSynonyms[name]; ok && c.fs.Lookup(target) != nil {
+	if target, ok := flagSynonyms[name]; ok && c.offersFlag(target) {
 		return "; use --" + target
 	}
 	if target := c.pluralFlagMatch(name); target != "" {
@@ -38,18 +36,58 @@ func (c *call) flagAdvice(name string, pos []string) string {
 	return ""
 }
 
+func (c *call) offersFlag(name string) bool {
+	if c.fs.Lookup(name) == nil {
+		return false
+	}
+	if name == noIDsFlag && !takesNoIDs(c.name) {
+		return false
+	}
+	if name == "select" && !takesSelect(c.name) {
+		return false
+	}
+	return true
+}
+
 func (c *call) specificFlagAdvice(name string, pos []string) (string, bool) {
-	if c.name == "add" && name == "checkpoint" {
+	switch name {
+	case "checkpoint":
+		return c.checkpointFlagAdvice(pos)
+	case "module":
+		return c.moduleFlagAdvice()
+	case "title":
+		if c.name == "list" || c.name == "tree" {
+			return "; use --titles to print titles only, or pmo find <text> to search by title", true
+		}
+	case "summary":
+		if c.name == "tree" {
+			return "; tree prints summaries by default", true
+		}
+	}
+	return "", false
+}
+
+func (c *call) checkpointFlagAdvice(pos []string) (string, bool) {
+	switch c.name {
+	case "add":
 		if len(pos) > 0 && c.p.DeliveryWork(pos[0]) {
 			return "; add puts the item in no checkpoint: run pmo plan <id> --in <checkpoint> after it, or both in one pmo batch", true
 		}
 		return "", true
+	case "plan":
+		return "; use --in", true
+	case "summary":
+		return "", true
 	}
-	if (c.name == "list" || c.name == "tree") && name == "title" {
-		return "; use --titles to print titles only, or pmo find <text> to search by title", true
+	return "", false
+}
+
+func (c *call) moduleFlagAdvice() (string, bool) {
+	if c.name == "plan" {
+		return "", true
 	}
-	if c.name == "tree" && name == "summary" {
-		return "; tree prints summaries by default", true
+	if c.offersFlag("in") {
+		return "; use --in", true
 	}
 	return "", false
 }
@@ -61,10 +99,10 @@ const (
 )
 
 func (c *call) pluralFlagMatch(name string) string {
-	if singular, ok := strings.CutSuffix(name, "s"); ok && singular != "" && c.fs.Lookup(singular) != nil {
+	if singular, ok := strings.CutSuffix(name, "s"); ok && singular != "" && c.offersFlag(singular) {
 		return singular
 	}
-	if c.fs.Lookup(name+"s") != nil {
+	if c.offersFlag(name + "s") {
 		return name + "s"
 	}
 	return ""
@@ -74,28 +112,45 @@ func (c *call) closestFlag(name string) string {
 	if len(name) < minCloseFlagLen {
 		return ""
 	}
-	bestName := ""
-	bestDist := maxCloseFlagDist + 1
-	tied := false
-	c.fs.VisitAll(func(f *flag.Flag) {
-		if len(f.Name) < minCloseFlagLen {
-			return
-		}
-		d := editDistance(name, f.Name)
-		limit := max(1, max(len(name), len(f.Name))/closeFlagDivisor)
-		if d > limit || d > maxCloseFlagDist {
-			return
-		}
-		if d < bestDist {
-			bestDist, bestName, tied = d, f.Name, false
-		} else if d == bestDist {
-			tied = true
-		}
-	})
-	if tied {
+	best := flagMatch{dist: maxCloseFlagDist + 1}
+	for _, cand := range c.flagCandidates() {
+		best.consider(name, cand)
+	}
+	if best.tied {
 		return ""
 	}
-	return bestName
+	return best.name
+}
+
+func (c *call) flagCandidates() []string {
+	var out []string
+	c.visitOffered(func(f *flag.Flag) { out = append(out, f.Name) })
+	if c.name == "set" {
+		out = append(out, setFields...)
+	}
+	return out
+}
+
+type flagMatch struct {
+	name string
+	dist int
+	tied bool
+}
+
+func (m *flagMatch) consider(name, cand string) {
+	if len(cand) < minCloseFlagLen {
+		return
+	}
+	d := editDistance(name, cand)
+	limit := max(1, max(len(name), len(cand))/closeFlagDivisor)
+	if d > limit || d > maxCloseFlagDist {
+		return
+	}
+	if d < m.dist {
+		m.dist, m.name, m.tied = d, cand, false
+	} else if d == m.dist && cand != m.name {
+		m.tied = true
+	}
 }
 
 // editDistance computes optimal string alignment distance (insert, delete, substitute, adjacent transpose) on bytes.

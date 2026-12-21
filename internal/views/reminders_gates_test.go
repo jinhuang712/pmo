@@ -102,11 +102,20 @@ func TestVerifiedWithOpenBlockerReminder(t *testing.T) {
 	m.Version = store.FormatVersion
 	m.Put(&store.Item{ID: "feat", Kind: "feature", Title: "Ship it", Status: "verified", Proof: "TestShip", Rank: "a0"})
 	m.Put(&store.Item{
-		ID: "bug-open", Kind: "bug", Title: "Crashes", Status: "building", Rank: "a1",
+		ID: "bug-open-1", Kind: "bug", Title: "Crashes", Status: "building", Rank: "a1",
 		Links: []store.Link{{Type: "blocks", Target: "feat"}},
 	})
 	m.Put(&store.Item{
-		ID: "bug-closed", Kind: "bug", Title: "Fixed", Status: "verified", Proof: "TestFixed", Rank: "a2",
+		ID: "bug-open-2", Kind: "bug", Title: "Hangs", Status: "idea", Rank: "a2",
+		Links: []store.Link{{Type: "blocks", Target: "feat"}},
+	})
+	m.Put(&store.Item{
+		ID: "bug-closed", Kind: "bug", Title: "Fixed", Status: "verified", Proof: "TestFixed", Rank: "a3",
+		Links: []store.Link{{Type: "blocks", Target: "feat"}},
+	})
+	// A decision is never done, so a blocks link from it is a non-blocking reference.
+	m.Put(&store.Item{
+		ID: "dec-ref", Kind: "decision", Title: "Note choice", Rank: "a4",
 		Links: []store.Link{{Type: "blocks", Target: "feat"}},
 	})
 	x := buildIndex(t, m)
@@ -120,7 +129,7 @@ func TestVerifiedWithOpenBlockerReminder(t *testing.T) {
 			got = &rems[i]
 		}
 	}
-	if got == nil || !slices.Equal(got.IDs, []string{"feat"}) || !slices.Equal(got.Others["feat"], []string{"bug-open"}) {
+	if got == nil || !slices.Equal(got.IDs, []string{"feat"}) || !slices.Equal(got.Others["feat"], []string{"bug-open-1", "bug-open-2"}) {
 		t.Fatalf("blocked reminder = %+v (all=%+v)", got, rems)
 	}
 }

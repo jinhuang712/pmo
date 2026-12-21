@@ -5,10 +5,10 @@ func readShowGuides() map[string]guide {
 	return map[string]guide{
 		"show": {
 			args:   "<id>... names the items to print by full ID, former ID, unique ID prefix or, when no ID fits, title. Tree numbers are for display. If one reference fails, no item is printed.",
-			prints: "each item in full, with an empty line between two: its ID, number, kind, title, status, the derived facts that apply to it, links in both directions, children, its context and body; --bone prints each part as its size and first line so one part can be read whole with --select; the text is cut at 8 KB, and --page and --whole print past it",
+			prints: "each item in full, with an empty line between two: its ID, number, kind, title, status, the derived facts that apply to it, links in both directions, children, its context and body; --bone prints each part as its size and first line so one part can be read whole with --select and --whole; the text is cut at 8 KB, and --page and --whole print past it",
 			examples: []example{
 				{line: "pmo show <id>", does: "the first read of an item you take up: what it is, what owns it, binds it and holds it back, and its checks, in one call"},
-				{line: "pmo show <id> --bone", does: "print a skeleton of each part (size and first line) before reading one part whole with --select"},
+				{line: "pmo show <id> --bone", does: "print a skeleton of each part (size and first line) before reading one part whole with --select and --whole"},
 				{line: "pmo show <id> --at HEAD~1", does: "read the item and its context as that git commit left them"},
 				{line: "pmo show <id> <id> --select status,proof,owner", does: "read a few fields and derived facts of several items in one call"},
 				{line: "pmo show <checkpoint> --whole", does: "print an item whole, past the cut of 8 KB"},
@@ -77,7 +77,7 @@ func readChangeGuides() map[string]guide {
 func readStandGuides() map[string]guide {
 	return map[string]guide{
 		"summary": {
-			prints: "where the project stands, in a few lines for each module: the current checkpoint, planned order, next work, assignment conflicts, claims to verify, outstanding subwork, what needs attention, counts, missing fields and the open P0 and P1 items. The text is cut at 8 KB. Use --page or --whole to read further",
+			prints: "where the project stands, in a few lines for each module: the current checkpoint, planned order, next work, assignment conflicts, claims to verify, outstanding subwork, verified items with direct gaps, what needs attention, counts, missing fields and the open P0 and P1 items. The text is cut at 8 KB. Use --page or --whole to read further",
 			examples: []example{
 				{line: "pmo summary", does: "where the project stands"},
 				{line: "pmo summary --in <module>", does: "where one module stands"},

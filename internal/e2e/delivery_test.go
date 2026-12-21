@@ -301,19 +301,43 @@ func TestCheckRemindsOfVerifiedItemWithOpenBlocker(t *testing.T) {
 	p.pmoInOK(`
 add feature "Ship feature" --id feat --status verified --proof "TestShip"
 add bug "Open blocker" --id bug-open
+add bug "Second blocker" --id bug-two
+add bug "Closed blocker" --id bug-done --status verified --proof "TestDone"
+add decision "Reference only" --id dec-ref
 link bug-open blocks feat
+link bug-two blocks feat
+link bug-done blocks feat
+link dec-ref blocks feat
 `, "batch")
 	r := p.pmo("check")
-	if r.code != 0 || r.out != "" || !strings.Contains(r.err, "pmo: reminder: verified while a blocker is open (1): feat (bug-open)") {
+	if r.code != 0 || r.out != "" || !strings.Contains(r.err, "pmo: reminder: verified while a blocker is open (1): feat (bug-open, bug-two)") {
 		t.Fatalf("check: code=%d out=%q err=%q", r.code, r.out, r.err)
 	}
 	rem := p.pmoOK("check", "--reminders")
-	if !strings.Contains(rem, "verified while a blocker is open (1)\n  feat  Ship feature  (bug-open)") {
+	if !strings.Contains(rem, "verified while a blocker is open (1)\n  feat  Ship feature  (bug-open, bug-two)") {
 		t.Errorf("check --reminders:\n%s", rem)
 	}
+	var listed []struct {
+		Text   string              `json:"text"`
+		IDs    []string            `json:"ids"`
+		Others map[string][]string `json:"others"`
+	}
+	if err := json.Unmarshal([]byte(p.pmoOK("check", "--reminders", "--json")), &listed); err != nil {
+		t.Fatalf("reminders json: %v", err)
+	}
+	found := false
+	for _, entry := range listed {
+		if entry.Text == "verified while a blocker is open" {
+			found = slices.Equal(entry.IDs, []string{"feat"}) && slices.Equal(entry.Others["feat"], []string{"bug-open", "bug-two"})
+		}
+	}
+	if !found {
+		t.Errorf("reminders json missing exact blocked entry: %+v", listed)
+	}
 	p.pmoOK("set", "bug-open", "status=verified", "proof=TestFixed")
+	p.pmoOK("set", "bug-two", "status=verified", "proof=TestFixed2")
 	if after := p.pmo("check"); after.code != 0 || strings.Contains(after.err, "blocker is open") {
-		t.Errorf("after closing blocker: code=%d err=%q", after.code, after.err)
+		t.Errorf("after closing blockers: code=%d err=%q", after.code, after.err)
 	}
 }
 

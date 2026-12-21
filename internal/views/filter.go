@@ -65,6 +65,10 @@ func (kf KeyFilter) Keeps(r index.Row, now time.Time) bool {
 // matches reports whether values of the key meet one value wanted. A time since the first commit is in no window
 // before now, since bringing an item in is no change of it.
 func (k RowKey) matches(w string, vals []string, now time.Time) bool {
+	if k.typ == keyCount {
+		n, err := strconv.Atoi(w)
+		return err == nil && slices.Contains(vals, strconv.Itoa(n))
+	}
 	if k.typ != keyTime {
 		return slices.Contains(vals, w)
 	}

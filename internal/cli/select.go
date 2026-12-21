@@ -88,9 +88,8 @@ func (c *call) printJSONFields(v any, fields, known []string, nest string) error
 	return c.writeJSONBytes(out)
 }
 
-// writeJSONBytes writes JSON that is cut already, on a line of its own, and counts the references it holds.
+// writeJSONBytes writes JSON that is cut already, on a line of its own.
 func (c *call) writeJSONBytes(out []byte) error {
-	c.markJSON(out)
 	_, err := c.env.Stdout.Write(append(out, '\n'))
 	return err
 }

@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"encoding/json"
 	"regexp"
 	"strconv"
 	"strings"
@@ -146,5 +147,39 @@ add decision "Note choice" --id choice
 	}
 	if got := p.pmoOK("list", "--direct-gaps", ":any", "--titles"); strings.Contains(got, "shelved") || strings.Contains(got, "choice") {
 		t.Errorf("away or stateless items should have no direct_gaps:\n%s", got)
+	}
+	// Normalized numeric values match identically, and direct_gaps agrees with `pmo check <id> --json`.
+	if got := p.pmoOK("list", "--status", "verified", "--direct-gaps", "01", "--titles"); !strings.Contains(got, "core-blk") {
+		t.Errorf("normalized --direct-gaps 01:\n%s", got)
+	}
+	assertDirectGapsMatchCheck(t, p, "root-gap", "core-cp", "core-blk", "core-ok")
+	p.pmoOK("set", "bug-open", "status=verified", "proof=TestResolved")
+	assertDirectGapsMatchCheck(t, p, "core-blk")
+}
+
+func assertDirectGapsMatchCheck(t *testing.T, p *project, ids ...string) {
+	t.Helper()
+	var rows []struct {
+		ID         string `json:"id"`
+		DirectGaps int    `json:"direct_gaps"`
+	}
+	if err := json.Unmarshal([]byte(p.pmoOK("list", "--json", "--select", "id,direct_gaps")), &rows); err != nil {
+		t.Fatalf("list json: %v", err)
+	}
+	byID := map[string]int{}
+	for _, r := range rows {
+		byID[r.ID] = r.DirectGaps
+	}
+	for _, id := range ids {
+		res := p.pmo("check", id, "--json")
+		var ck struct {
+			Gaps []any `json:"gaps"`
+		}
+		if err := json.Unmarshal([]byte(res.out), &ck); err != nil {
+			t.Fatalf("check %s json: %v (%s)", id, err, res.out)
+		}
+		if byID[id] != len(ck.Gaps) {
+			t.Errorf("%s: direct_gaps=%d, check gaps=%d", id, byID[id], len(ck.Gaps))
+		}
 	}
 }

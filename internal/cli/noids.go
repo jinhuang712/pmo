@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"encoding/json"
 	"slices"
 	"strings"
 
@@ -91,44 +90,4 @@ func (c *call) markText(text string) {
 	if text != "" {
 		c.refs.Mark()
 	}
-}
-
-// refKeys are the keys of a JSON result whose values are IDs or numbers of items.
-var refKeys = map[string]bool{"id": true, "ids": true, "item": true, "number": true, "parent": true, "holds_up": true, "cells": true}
-
-// markJSON counts a reference when the JSON that a command prints holds a key of refKeys with a value that is not
-// empty, read from the value as it is printed.
-func (c *call) markJSON(out []byte) {
-	var v any
-	if json.Unmarshal(out, &v) == nil && holdsRef(v) {
-		c.refs.Mark()
-	}
-}
-
-func holdsRef(v any) bool {
-	switch t := v.(type) {
-	case map[string]any:
-		for k, val := range t {
-			if (refKeys[k] && !emptyJSON(val)) || holdsRef(val) {
-				return true
-			}
-		}
-	case []any:
-		return slices.ContainsFunc(t, holdsRef)
-	}
-	return false
-}
-
-func emptyJSON(v any) bool {
-	switch t := v.(type) {
-	case nil:
-		return true
-	case string:
-		return t == "" || t == engine.NoNumber
-	case []any:
-		return len(t) == 0
-	case map[string]any:
-		return len(t) == 0
-	}
-	return false
 }

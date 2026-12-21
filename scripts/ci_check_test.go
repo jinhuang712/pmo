@@ -158,6 +158,13 @@ func TestCIShardPartitionIsCompleteAndDisjoint(t *testing.T) {
 		!strings.Contains(calls, "0 test -count=1 -race -shuffle=on -run ^(TestAlpha|TestCharlie|TestEcho)$ ./internal/e2e/\n") {
 		t.Fatalf("unexpected race-e2e calls:\n%s", calls)
 	}
+	packedCalls, err := runCICheck(t, nil, "e2e-packed", "2/2", "full")
+	if err != nil {
+		t.Fatalf("e2e-packed 2/2: %v", err)
+	}
+	if !strings.Contains(packedCalls, "1 test -count=1 -run ^(TestBeta|TestDelta)$ ./internal/e2e/\n") {
+		t.Fatalf("unexpected e2e-packed shard calls:\n%s", packedCalls)
+	}
 }
 
 func TestCIShardRejectsBadInputAndUnexpectedEntries(t *testing.T) {

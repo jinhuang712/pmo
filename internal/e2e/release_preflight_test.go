@@ -219,11 +219,11 @@ func TestTaggedWorkflowChecksBeforePublishing(t *testing.T) {
 	workflow := p.read(".github/workflows/release.yml")
 	gates := []string{
 		"scripts/ci-check.sh core full",
-		"scripts/ci-check.sh e2e-packed full",
-		`scripts/ci-check.sh e2e "${{ matrix.shard }}/4" full`,
+		`scripts/ci-check.sh e2e-packed "${{ matrix.shard }}/2" full`,
+		`scripts/ci-check.sh e2e "${{ matrix.shard }}/6" full`,
 		"scripts/ci-check.sh race-core",
 		"scripts/ci-check.sh race-pack",
-		`scripts/ci-check.sh race-e2e "${{ matrix.shard }}/4"`,
+		`scripts/ci-check.sh race-e2e "${{ matrix.shard }}/6"`,
 	}
 	releaseIdx := strings.Index(workflow, "\n  release:\n")
 	if releaseIdx < 0 {
@@ -234,8 +234,8 @@ func TestTaggedWorkflowChecksBeforePublishing(t *testing.T) {
 			t.Fatalf("tag workflow must run %q before the release job", gate)
 		}
 	}
-	if strings.Count(workflow, "shard: [1, 2, 3, 4]") != 2 {
-		t.Fatal("tag workflow must shard both normal and race end-to-end jobs across 4 shards")
+	if strings.Count(workflow, "shard: [1, 2]") != 1 || strings.Count(workflow, "shard: [1, 2, 3, 4, 5, 6]") != 2 {
+		t.Fatal("tag workflow must shard packed e2e across 2 shards and normal/race e2e across 6 shards")
 	}
 	releaseJob := workflow[releaseIdx:]
 	guard := strings.Index(releaseJob, `scripts/release-preflight.sh guard "$GITHUB_REF_NAME"`)

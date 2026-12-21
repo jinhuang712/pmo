@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 usage() {
-	echo "usage: scripts/ci-check.sh core [checkpoint|full] | e2e-packed [checkpoint|full] | e2e <shard>/<total> [checkpoint|full] | race-core | race-pack | race-e2e <shard>/<total>" >&2
+	echo "usage: scripts/ci-check.sh core [checkpoint|full] | e2e-packed [<shard>/<total>] [checkpoint|full] | e2e <shard>/<total> [checkpoint|full] | race-core | race-pack | race-e2e <shard>/<total>" >&2
 	exit 2
 }
 
@@ -92,13 +92,18 @@ run_core() {
 }
 
 run_e2e_packed() {
-	local suite=$1
+	local suite=$1 shard=${2:-} total=${3:-} pattern
 	local flags=(-count=1)
 	if [[ "$suite" == checkpoint ]]; then
 		flags+=(-short)
 	fi
 	build_pmo
-	PMO_E2E_PACKED=1 go test "${flags[@]}" ./internal/e2e/
+	if [[ -n "$shard" ]]; then
+		pattern=$(shard_pattern "$shard" "$total")
+		PMO_E2E_PACKED=1 go test "${flags[@]}" -run "^(${pattern})$" ./internal/e2e/
+	else
+		PMO_E2E_PACKED=1 go test "${flags[@]}" ./internal/e2e/
+	fi
 }
 
 run_e2e_shard() {
@@ -138,10 +143,18 @@ case "$slice" in
 		time run_core "$suite"
 		;;
 	e2e-packed)
-		[[ $# -le 1 ]] || usage
-		suite=$(parse_suite "${1:-full}")
-		TIMEFORMAT="ci-check: e2e-packed ($suite) %3R s"
-		time run_e2e_packed "$suite"
+		[[ $# -le 2 ]] || usage
+		if [[ ${1:-} == */* ]]; then
+			parse_shard "$1"
+			suite=$(parse_suite "${2:-full}")
+			TIMEFORMAT="ci-check: e2e-packed $shard/$total ($suite) %3R s"
+			time run_e2e_packed "$suite" "$shard" "$total"
+		else
+			[[ $# -le 1 ]] || usage
+			suite=$(parse_suite "${1:-full}")
+			TIMEFORMAT="ci-check: e2e-packed ($suite) %3R s"
+			time run_e2e_packed "$suite"
+		fi
 		;;
 	e2e)
 		[[ $# -ge 1 && $# -le 2 ]] || usage

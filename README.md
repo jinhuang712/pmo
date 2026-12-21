@@ -60,8 +60,8 @@ The next agent needed to know **what changed, which earlier results still held, 
 ### For coding agents — bounded, context-first CLI
 
 - **Works with any shell-capable agent:** **Claude Code**, **Antigravity**, **Cursor**, **Codex**, **Gemini CLI** and others.
-- **Start every task with one bounded read.** `pmo show <id>` returns the item's owning checkpoint, binding decisions and scoped rules (with superseded guidance explicitly marked), active waits, and required checks — keeping agent notes separate from owner decisions.
-- **Compose general queries instead of special-case commands.** Filter by any field or derived fact (`open_waits`, `owner`, `phase`, `evidence`, `away`), follow any link relation (`--follow`), sort, group and project (`--select`) identically in text and `--json`.
+- **Start every task with one bounded read.** `pmo show <id>` returns the item's owning checkpoint, binding decisions and scoped rules (with superseded guidance explicitly marked), active waits, and required checks — keeping agent notes separate from owner decisions (or pass `--bone` for a compact skeleton of its parts).
+- **Compose general queries instead of special-case commands.** Filter by any field or derived fact (`open_waits`, `owner`, `phase`, `evidence`, `direct_gaps`, `away`), follow any link relation (`--follow`), sort, group and project (`--select`) identically in text and `--json`.
 
 ### Safe edits and parallel branches
 
@@ -154,7 +154,7 @@ Some output is cut short here. `pmo init` also says what it set up in git, `pmo 
 ![An agent and git call the engine. The engine keeps project.pmo, and gives answers, docs and the dashboard.](assets/architecture.svg)
 
 - **The skill** is a lightweight cold-start pointer to `pmo summary` and `pmo help`. It stays optional and holds no fragile rules, because agents lose skill text across context compactions.
-- **The CLI** is the durable interface an agent sees on every turn. `stdout` contains only the result (plus one final reason line on failure); `--json` emits strictly structured data. At most one short contextual hint goes to `stderr`, keeping reminders alive after every compaction.
+- **The CLI** is the durable interface an agent sees on every turn. `stdout` contains only the result (plus one final reason line on failure); `--json` emits strictly structured data. Actionable one-line `pmo: hint:` cues go to `stderr` when needed (with the plain-language reminder on `pmo summary` as `pmo: note:`), keeping guidance alive after every compaction while routine reads stay quiet.
 - **The engine** validates, queries and merges the store, reads change history from git, and writes `pmo.html` and generated Markdown docs — all from one `project.pmo` file (packed by default).
 
 ![Under the hood: a packed store in pure Go that keeps changes as deltas, queries that read the head of the file first, a three-way git merge and a page that works offline](assets/engine-highlights.svg)
@@ -187,4 +187,4 @@ The plan has no file. Agents ask `pmo`, and people read the dashboard, which wor
 
 MIT, in [LICENSE](LICENSE). An archive of a release also carries the licence of the one library that is built into the program.
 
-<!-- pmo-doc: 0.1.17 -->
+<!-- pmo-doc: 0.2.1 -->

@@ -60,8 +60,8 @@ curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | s
 ### 给 Agent 的界面：有边界、上下文优先的 CLI
 
 - **适配任意能执行 Shell 命令的编程 Agent：** **Claude Code**、**Antigravity**、**Cursor**、**Codex**、**Gemini CLI** 等。
-- **开工前一条命令读齐上下文。** `pmo show <id>` 一次返回所属检查点、约束决策与路径设计规则（已被取代的会明确标明）、当前等待项与必过检查，并把 Agent 批注与人的决策清晰隔离。
-- **用通用查询组合回答任何问题。** 支持按任意字段或派生事实（`open_waits`、`owner`、`phase`、`evidence`、`away`）筛选、沿任意关系遍历（`--follow`）、排序、分组与投影（`--select`），文本与 `--json` 语义完全一致。
+- **开工前一条命令读齐上下文。** `pmo show <id>` 一次返回所属检查点、约束决策与路径设计规则（已被取代的会明确标明）、当前等待项与必过检查，并把 Agent 批注与人的决策清晰隔离（加 `--bone` 可先读各部分骨架再按需展开）。
+- **用通用查询组合回答任何问题。** 支持按任意字段或派生事实（`open_waits`、`owner`、`phase`、`evidence`、`direct_gaps`、`away`）筛选、沿任意关系遍历（`--follow`）、排序、分组与投影（`--select`），文本与 `--json` 语义完全一致。
 
 ### 安全编辑与并行分支
 
@@ -154,7 +154,7 @@ $ pmo dashboard
 ![Agent 与 git 调用引擎；引擎管理 project.pmo 并输出查询结果、生成文档与离线面板](assets/architecture.svg)
 
 - **技能（Skill）** 只做轻量的冷启动引导，指向 `pmo summary` 和 `pmo help`。它保持可选，也不承载易遗忘的关键规则——因为上下文压缩后 Agent 会丢失技能正文。
-- **命令行（CLI）** 是 Agent 每轮都看得到的持久界面。`stdout` 只输出纯粹结果（失败时末尾附一行原因）；`--json` 仅输出结构化数据；`stderr` 最多附带一行简短上下文提示，在每次上下文压缩后依然持续生效。
+- **命令行（CLI）** 是 Agent 每轮都看得到的持久界面。`stdout` 只输出纯粹结果（失败时末尾附一行原因）；`--json` 仅输出结构化数据；`stderr` 仅在需要行动时附带一行 `pmo: hint:` 提示，并在 `pmo summary` 输出独立的 `pmo: note:` 沟通提醒——日常读取保持安静，上下文压缩后仍可持续生效。
 - **引擎（Engine）** 负责校验、查询与合并存储，从 git 读取变更历史，并写出 `pmo.html` 与生成的 Markdown 文档——全部来自默认打包的单个 `project.pmo` 文件。
 
 ![引擎内部：用纯 Go 写的打包存储，按增量保存改动；查询先读文件头部；git 三方合并；离线可用的页面](assets/engine-highlights.svg)
@@ -188,4 +188,4 @@ $ pmo dashboard
 
 本项目采用 MIT 协议，见 [LICENSE](LICENSE)。随二进制一同分发的压缩包还包含编译进程序的唯一第三方依赖库的许可证。
 
-<!-- pmo-doc: 0.1.17 -->
+<!-- pmo-doc: 0.2.1 -->

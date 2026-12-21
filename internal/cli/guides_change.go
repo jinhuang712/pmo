@@ -14,12 +14,13 @@ func changeItemGuides() map[string]guide {
 			see: []string{"pmo help terms", "pmo plan --help", "pmo set --help"},
 		},
 		"set": {
-			args:   "<id> is the item, by its ID or its number; after it, <field>=<value> words change fields (title, summary, status, proof, note, priority, class, effort, target, value, result, path, scope, on, kind), and an empty value removes one. Only --body - or --body @<file> reads the body. Use -- note=@example for a literal leading @",
+			args:   "<id> is the item, by its ID or its number; after it, <field>=<value> words change fields (title, summary, status, proof, note, priority, class, effort, target, value, result, path, scope, on, kind), and an empty value removes one. --body replaces the body and --append adds to its end; both take inline text, - for stdin or @<file>. Use -- note=@example for a literal leading @",
 			prints: "<id>  <status>  <title>; parent= alone moves the item and prints the line of move",
 			examples: []example{
 				{line: "pmo set <id> status=verified proof=<test>", does: "mark an item verified, with what proved it"},
 				{line: "pmo set <id> summary=Short priority=P1", does: "change two fields in one step"},
 				{line: "pmo set <id> --body -", does: "replace the body with the text on stdin", stdin: "the new body\n"},
+				{line: "pmo set <id> --append Follow-up", does: "append a paragraph to the end of the body"},
 			},
 			see: []string{"pmo help status", "pmo edit --help", "pmo check <id>"},
 		},

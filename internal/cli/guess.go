@@ -109,12 +109,23 @@ var setFields = []string{
 	"scope", "on", "kind", "parent",
 }
 
+// setValueFlags are non-field flags of `pmo set` whose next argument is a value, never a field name.
+var setValueFlags = []string{"-C", "--C", "--select", "-select", "--body", "-body", "--append", "-append"}
+
 // assignsOf reads the changes of `pmo set` in the forms an agent reaches for: field=value, --field value, --field=value,
 // and a field followed by its value. A word that is a field and has no = takes the next word as its value.
 func assignsOf(args []string) []string {
 	var out []string
 	for i := 0; i < len(args); i++ {
 		a := args[i]
+		if a == "--" {
+			return append(out, args[i:]...)
+		}
+		if slices.Contains(setValueFlags, a) && i+1 < len(args) {
+			out = append(out, a, args[i+1])
+			i++
+			continue
+		}
 		name, value, hasValue := strings.Cut(strings.TrimPrefix(strings.TrimPrefix(a, "-"), "-"), "=")
 		isField := slices.Contains(setFields, name)
 		switch {

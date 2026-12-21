@@ -40,7 +40,7 @@ func checkPlace(pf engine.Place, name string) error {
 func planAdd(c *call) (*step, error) {
 	var sp engine.Add
 	var tags, scopes, on stringList
-	var bodyFlag string
+	var bodyFlag textFlag
 	c.flags()
 	c.fs.StringVar(&sp.Status, "status", "", "status of the item")
 	c.fs.StringVar(&sp.Priority, "priority", "", "priority of the item")
@@ -55,7 +55,7 @@ func planAdd(c *call) (*step, error) {
 	c.fs.Var(&scopes, "scope", "path prefix the item applies to; the flag may repeat")
 	c.fs.Var(&on, "on", "kind this taskset applies to by default; the flag may repeat")
 	c.fs.StringVar(&sp.Summary, "summary", "", "summary of the item")
-	c.fs.StringVar(&bodyFlag, "body", "", "body: - for stdin or @<file>")
+	c.fs.Var(&bodyFlag, "body", "body: text, - for stdin, or @<file>")
 	c.fs.StringVar(&sp.ID, "id", "", "the ID of the item; by default it is made from the title")
 	c.fs.StringVar(&sp.Path, "path", "", "where a module or a doc is written, relative to the store")
 	c.addPlaceFlags(&sp.Place)
@@ -79,7 +79,7 @@ func planAdd(c *call) (*step, error) {
 	return stepOf(sp, itemLine), nil
 }
 
-func (c *call) readAddInput(sp *engine.Add, words []string, bodyFlag string) error {
+func (c *call) readAddInput(sp *engine.Add, words []string, bodyFlag textFlag) error {
 	if err := c.takeWords(sp, words); err != nil {
 		return err
 	}
@@ -88,9 +88,9 @@ func (c *call) readAddInput(sp *engine.Add, words []string, bodyFlag string) err
 		return err
 	}
 	sp.Status, sp.Priority = fields[0].Value, fields[1].Value
-	if bodyFlag != "" || c.inlineBody != nil {
+	if bodyFlag.set || c.inlineBody != nil {
 		var err error
-		sp.Body, err = c.readItemBody(bodyFlag)
+		sp.Body, err = c.readBodyFlag("body", bodyFlag)
 		return err
 	}
 	return nil

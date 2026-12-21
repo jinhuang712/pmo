@@ -3,6 +3,7 @@ package cli
 import (
 	"flag"
 	"io"
+	"path/filepath"
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/engine"
@@ -195,35 +196,36 @@ func (c *call) engine() *engine.Engine {
 	return engine.New(engine.Options{Dir: c.dir, WorkDir: c.env.Dir, Preview: c.preview, Version: Version, Links: &c.links})
 }
 
-// readBody reads the text that --body points at: "-" is stdin and "@file" is a file.
-func (c *call) readBody(spec string) (string, error) {
-	var data []byte
-	var err error
+// readBody reads the text that --body or --append gives: "-" is stdin, "@<file>" is a file, and any other string is
+// literal body text.
+func (c *call) readBody(flagName, spec string) (string, error) {
 	switch {
 	case spec == "-" && c.inlineBody != nil:
 		return *c.inlineBody, nil
 	case spec == "-" && c.inBatch:
-		return "", usageErr("--body - reads stdin, which a batch uses; write the body to a file and use --body @<file>")
+		return "", usageErr("--%s - reads stdin, which a batch uses; give inline text, --%s @<file>, or batch --jsonl", flagName, flagName)
 	case spec == "-":
-		data, err = engine.TextLimit.ReadAll(c.env.Stdin, "the body")
+		data, err := engine.TextLimit.ReadAll(c.env.Stdin, "the body")
+		return string(data), err
 	case strings.HasPrefix(spec, "@") && len(spec) > 1:
-		data, err = engine.TextLimit.ReadFile(spec[1:], "the body")
+		p := filepath.Clean(spec[1:])
+		if !filepath.IsAbs(p) && c.env.Dir != "" {
+			p = filepath.Join(c.env.Dir, p)
+		}
+		data, err := engine.TextLimit.ReadFile(p, "the body")
+		return string(data), err
 	default:
-		return "", usageErr("--body takes - (stdin) or @<file>")
+		return spec, nil
 	}
-	if err != nil {
-		return "", err
-	}
-	return string(data), nil
 }
 
-// readItemBody reads an inline JSONL body when present, or delegates to readBody.
-func (c *call) readItemBody(bodyFlag string) (string, error) {
+// readBodyFlag reads an inline JSONL body when present, or delegates to readBody.
+func (c *call) readBodyFlag(flagName string, tf textFlag) (string, error) {
 	if c.inlineBody != nil {
-		if bodyFlag != "" && bodyFlag != "-" {
-			return "", usageErr("--body %s and JSON body cannot go together", bodyFlag)
+		if tf.set && tf.val != "-" {
+			return "", usageErr("--%s %s and JSON body cannot go together", flagName, tf.val)
 		}
 		return *c.inlineBody, nil
 	}
-	return c.readBody(bodyFlag)
+	return c.readBody(flagName, tf.val)
 }

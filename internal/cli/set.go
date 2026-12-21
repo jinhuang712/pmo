@@ -8,34 +8,53 @@ import (
 )
 
 func planSet(c *call) (*step, error) {
-	var bodyFlag string
+	var bodyFlag, appendFlag textFlag
 	c.flags()
-	c.fs.StringVar(&bodyFlag, "body", "", "replace the body: - for stdin or @<file>")
+	c.fs.Var(&bodyFlag, "body", "replace the body: text, - for stdin, or @<file>")
+	c.fs.Var(&appendFlag, "append", "append to the body: text, - for stdin, or @<file>")
 	pos, err := c.parseSet()
 	if err != nil {
 		return nil, err
 	}
-	if err := c.need(pos, 1, -1, "<id> <field>=<value>... or --body"); err != nil {
+	if err := c.need(pos, 1, -1, "<id> <field>=<value>..., --body or --append"); err != nil {
 		return nil, err
 	}
-	if len(pos) == 1 && bodyFlag == "" && c.inlineBody == nil {
-		return nil, usageErr("set: nothing to change; give <field>=<value> or --body")
+	if bodyFlag.set && appendFlag.set {
+		return nil, usageErr("set: give only one of --body and --append")
+	}
+	if len(pos) == 1 && !bodyFlag.set && !appendFlag.set && c.inlineBody == nil {
+		return nil, usageErr("set: nothing to change; give <field>=<value>, --body or --append")
 	}
 	sp := engine.Set{Ref: pos[0]}
 	if sp.Fields, err = c.readAssigns(pos[1:]); err != nil {
 		return nil, err
 	}
-	if bodyFlag != "" || c.inlineBody != nil {
-		body, err := c.readItemBody(bodyFlag)
-		if err != nil {
-			return nil, err
-		}
-		sp.Body = &body
+	if err := c.setBodyChanges(&sp, bodyFlag, appendFlag); err != nil {
+		return nil, err
 	}
 	if mv, err := parentMove(sp); mv != nil || err != nil {
 		return mv, err
 	}
 	return stepOf(sp, itemLine), nil
+}
+
+func (c *call) setBodyChanges(sp *engine.Set, bodyFlag, appendFlag textFlag) error {
+	if appendFlag.set {
+		text, err := c.readBodyFlag("append", appendFlag)
+		if err != nil {
+			return err
+		}
+		sp.Append = &text
+		return nil
+	}
+	if bodyFlag.set || c.inlineBody != nil {
+		text, err := c.readBodyFlag("body", bodyFlag)
+		if err != nil {
+			return err
+		}
+		sp.Body = &text
+	}
+	return nil
 }
 
 // readAssigns reads the changes of set, with the words of other tools for a status and a priority as pmo says them.
@@ -55,7 +74,7 @@ func parseAssigns(words []string, literal int) ([]engine.Field, error) {
 			return nil, usageErr("set: expected <field>=<value>, found %q", w)
 		}
 		if i < len(words)-literal && strings.HasPrefix(value, "@") && len(value) > 1 {
-			return nil, usageErr("set: %s= takes text; only --body @<file> reads a file. Give the text directly or use -- %s=@<text> for a literal leading @", field, field)
+			return nil, usageErr("set: %s= takes text; only --body @<file> and --append @<file> read a file. Give the text directly or use -- %s=@<text> for a literal leading @", field, field)
 		}
 		out = append(out, engine.Field{Name: field, Value: value})
 	}
@@ -107,7 +126,7 @@ func parentMove(sp engine.Set) (*step, error) {
 		return nil, nil
 	}
 	parent := sp.Fields[at].Value
-	if len(sp.Fields) > 1 || sp.Body != nil {
+	if len(sp.Fields) > 1 || sp.Body != nil || sp.Append != nil {
 		to := "--in " + parent
 		if parent == "" {
 			to = "--root"

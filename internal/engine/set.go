@@ -16,6 +16,8 @@ type Set struct {
 	Fields []Field
 	// Body replaces the body when it is not nil.
 	Body *string
+	// Append adds text to the end of the body when it is not nil.
+	Append *string
 }
 
 // Field is a field of an item and the value to give it.
@@ -51,12 +53,41 @@ func (s *session) applySet(m *store.Model, x *index.Index, sp Set) (string, erro
 	}
 	s.trackOwnerChanges(it, was)
 	s.recordSetHintMeta(it, was)
-	if sp.Body != nil {
-		if it.Body, err = s.refs(x, id, store.NormalizeBody(*sp.Body)); err != nil {
-			return "", err
-		}
+	if err := s.applySetBody(x, it, id, sp); err != nil {
+		return "", err
 	}
 	return id, nil
+}
+
+func (s *session) applySetBody(x *index.Index, it *store.Item, id string, sp Set) error {
+	if sp.Body != nil && sp.Append != nil {
+		return usageErr("set: give only one of --body and --append")
+	}
+	if sp.Body != nil {
+		body, err := s.refs(x, id, store.NormalizeBody(*sp.Body))
+		if err != nil {
+			return err
+		}
+		it.Body = body
+		return nil
+	}
+	if sp.Append == nil {
+		return nil
+	}
+	add := store.NormalizeBody(*sp.Append)
+	if add == "" {
+		return nil
+	}
+	next := add
+	if it.Body != "" {
+		next = it.Body + "\n\n" + add
+	}
+	body, err := s.refs(x, id, next)
+	if err != nil {
+		return err
+	}
+	it.Body = body
+	return nil
 }
 
 // A checkpoint leaving the road can affect every item it owns. Reopened

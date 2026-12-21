@@ -13,6 +13,8 @@ func TestSetArgsTakeTheFormsAgentsReachFor(t *testing.T) {
 		{[]string{"a", "--status", "verified", "--proof", "TestA"}, []string{"a", "status=verified", "proof=TestA"}},
 		{[]string{"a", "title", "A title=with sign"}, []string{"a", "title=A title=with sign"}},
 		{[]string{"-q", "status", "--status=agreed", "--body", "-"}, []string{"-q", "status", "status=agreed", "--body", "-"}},
+		{[]string{"a", "--body", "status", "priority=P1"}, []string{"a", "--body", "status", "priority=P1"}},
+		{[]string{"a", "--append", "note", "--", "title=@lit"}, []string{"a", "--append", "note", "--", "title=@lit"}},
 		{[]string{"a", "note=", "--json"}, []string{"a", "note=", "--json"}},
 	} {
 		if got := setArgs(tc.in); !slices.Equal(got, tc.want) {

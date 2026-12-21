@@ -141,7 +141,7 @@ Creates an item with the first status of the preset.
 | `--tag <t>` | adds a tag. The flag may repeat |
 | `--scope <path>` | adds a relative path prefix this item applies to. The flag may repeat |
 | `--on <kind>` | declares a kind this `taskset` applies to by default. The flag may repeat |
-| `--body -` · `--body @<file>` | read the body from stdin or from a file |
+| `--body <text>` · `--body -` · `--body @<file>` | set the body from inline text, stdin, or a file |
 
 After the title, a word of the form `<field>=<value>`, for a field that `set` takes (`summary`, `status`, `proof`, `note`, `priority`, `class`, `effort`, `target`, `value`, `result`, `path`, `scope` and `on`), sets that field. For example, `pmo add issue "X" summary="Y" priority=P2` creates an issue titled `X`. The lists `scope` and `on` collect values from both flags and assignments. For a single value, an assignment after a nonempty value for the same field fails with exit code 2. The same error applies to `title=` and `kind=`. Give the title and kind as positional arguments. A trailing word such as `tags=fast` or `priorty=P2` could put a field in the title by mistake. Once title text has begun, an unknown assignment whose name starts with an ASCII letter and continues with one or more letters, digits, underscores or hyphens fails with exit code 2 before writing. Use `--tag fast` for a tag. A single-letter equation such as `a=b` stays in the title. Quote a title like `"Show tags=fast"` as one argument, or put `--` before literal title words, including a title that starts with an assignment such as `pmo add issue -- status=ok`.
 
@@ -152,9 +152,9 @@ Prints `<id>  <status>  <title>`.
 <a id="cli-pmo-set-id-field-value"></a>
 ### ✅ `pmo set <id> <field>=<value>...`
 
-Changes one or more of `title`, `summary`, `status`, `proof`, `note`, `priority`, `class`, `effort`, `target`, `value`, `result`, `path`, `scope`, `on` and `kind`. `scope` takes comma-separated relative path prefixes (`scope=` clears them), and `on` takes comma-separated standing kinds on a `taskset` (`on=` clears them). An empty value removes a field that is not required. A change may also be given as `--<field> <value>`, `--<field>=<value>` or `<field> <value>`, such as `pmo set a --status verified --proof TestA` or `pmo set a title "New title"`: a word that is a field and has no `=` takes the next word as its value. A status in the words of another tool and a priority in another case are read as the global rules say, and so is `parent=`, which `pmo move` makes. `--body -` or `--body @<file>` replaces the body. A reference in the body is checked and stored with its full ID.
+Changes one or more of `title`, `summary`, `status`, `proof`, `note`, `priority`, `class`, `effort`, `target`, `value`, `result`, `path`, `scope`, `on` and `kind`. `scope` takes comma-separated relative path prefixes (`scope=` clears them), and `on` takes comma-separated standing kinds on a `taskset` (`on=` clears them). An empty value removes a field that is not required. A change may also be given as `--<field> <value>`, `--<field>=<value>` or `<field> <value>`, such as `pmo set a --status verified --proof TestA` or `pmo set a title "New title"`: a word that is a field and has no `=` takes the next word as its value. A status in the words of another tool and a priority in another case are read as the global rules say, and so is `parent=`, which `pmo move` makes. `--body` replaces the body and `--append` adds a new paragraph to its end (separated by a blank line when the body is non-empty); both take inline text, `-` for stdin or `@<file>` for a file, and are mutually exclusive. An empty `--body ""` clears the body, while an empty `--append ""` leaves it unchanged. A reference in the body is checked and stored with its full ID.
 
-Only `--body` reads a file. A field value beginning with `@` followed by any text, such as `note=@memo.txt`, fails with exit code 2 before reading a file or changing any fields. Supply the text directly. To store the leading `@` literally, put `--` before the assignment, as in `pmo set a -- note=@memo.txt`. Put flags before `--`. An `@` within the text and a lone `@` need no escape. The same rule applies in a batch.
+Only `--body` and `--append` read a file. A field value beginning with `@` followed by any text, such as `note=@memo.txt`, fails with exit code 2 before reading a file or changing any fields. Supply the text directly. To store the leading `@` literally, put `--` before the assignment, as in `pmo set a -- note=@memo.txt`. Put flags before `--`. An `@` within the text and a lone `@` need no escape. The same rule applies in a batch.
 
 Archiving or dropping a checkpoint keeps its delivery links. A hint names open work left only in archived or dropped checkpoints. Reopening the checkpoint or replanning the work clears the reminder when a current assignment is available.
 
@@ -300,7 +300,7 @@ Runs several commands in one step. Both a preview and a write wait for the end o
 
 - An empty line and a line that starts with `#` are skipped.
 - The commands are those that change the store: `add`, `set`, `edit`, `move`, `order`, `plan`, `link`, `unlink`, `merge`, `tag`, `untag`, `attach`, `detach`, `rename` and `rm`.
-- A body comes from `--body @<file>`, since stdin is taken.
+- A body comes from inline `--body <text>` / `--append <text>` or `@<file>`, since stdin is taken (and with `--jsonl`, the `"body"` field feeds `--body` or `--append -`).
 - With `--jsonl`, stdin holds one JSON object per line (`{"cmd": "add", "args": [...], "body": "..."}`), letting `add` and `set` pass multiline bodies inline (and `edit` pass multiline `--old`/`--new` values in `args`) without writing temporary files. In a quoted here-document a line needs no shell quoting at all, so a long text with quotes and apostrophes goes in as it stands; `pmo help batch` shows this example, and a test runs it:
 
   ```

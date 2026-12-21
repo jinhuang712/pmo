@@ -41,7 +41,7 @@ func (r Rename) apply(s *session, m *store.Model, x *index.Index) (outcome, erro
 	}
 	s.original[r.To] = cmp.Or(s.original[from], from)
 	delete(s.original, from)
-	s.follow(from, r.To)
+	s.follow(from, r.To, 0)
 	return func(*index.Index) (any, error) { return Renamed{From: from, To: r.To, Title: title}, nil }, nil
 }
 

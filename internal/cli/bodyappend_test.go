@@ -91,3 +91,85 @@ add issue "Beta" --id beta`)
 		t.Fatalf("jsonl append missing:\n%s", got)
 	}
 }
+
+func TestBodyFlagsRejectOptionValuesWithoutEquals(t *testing.T) {
+	t.Parallel()
+	p := newQueryProject(t, `add feature "Alpha" --id alpha --body "Keep me."`)
+	for _, args := range [][]string{
+		{"set", "alpha", "--body", "--dry-run"},
+		{"set", "alpha", "--append", "--dry-run"},
+		{"add", "task", "New", "--body", "--dry-run"},
+	} {
+		if r := p.invoke("", args...); r.code != 2 || !strings.Contains(r.err, "needs a value") {
+			t.Errorf("%v: exit %d err=%q", args, r.code, r.err)
+		}
+	}
+	if got := p.pmoOK("show", "alpha", "--select", "body"); !strings.Contains(got, "Keep me.") || strings.Contains(got, "--dry-run") {
+		t.Fatalf("rejected body write changed store:\n%s", got)
+	}
+	// Explicit --body=--dry-run passes literal text safely.
+	p.pmoOK("set", "alpha", "--body=--dry-run")
+	if got := p.pmoOK("show", "alpha", "--select", "body"); !strings.Contains(got, "\n--dry-run\n") {
+		t.Fatalf("literal --body=--dry-run:\n%s", got)
+	}
+}
+
+func TestLeadingBodyFlagPreservesFieldNamedItemID(t *testing.T) {
+	t.Parallel()
+	p := newQueryProject(t, `add feature "Proof item" --id proof`)
+	p.pmoOK("set", "--append", "Review note", "proof", "status", "agreed")
+	out := p.pmoOK("show", "proof", "--select", "status,body")
+	if !strings.Contains(out, "agreed") || !strings.Contains(out, "Review note") {
+		t.Fatalf("leading --append on field-named ID:\n%s", out)
+	}
+}
+
+func TestSetAppendPreservesExistingReferencesAndFences(t *testing.T) {
+	t.Parallel()
+	p := newQueryProject(t, `add issue "Beta" --id beta
+add issue "Beta gamma" --id beta-gamma
+add issue "Doc" --id doc --body "Old ref [[beta]]."`)
+	p.pmoOK("rm", "beta", "--force")
+	// Appending unrelated prose must leave the existing broken [[beta]] byte-for-byte intact.
+	p.pmoOK("set", "doc", "--append", "Appended prose seeing [[beta-gamma]].")
+	out := p.pmoOK("show", "doc", "--select", "body")
+	if !strings.Contains(out, "Old ref [[beta]].\n\nAppended prose seeing [[beta-gamma]].") {
+		t.Fatalf("existing ref was rewritten:\n%s", out)
+	}
+	// Deferred batch refs also keep the existing prefix untouched.
+	batch := "set doc --append \"Batch sees [[future]].\"\nadd issue \"Future\" --id future\n"
+	if r := p.invoke(batch, "batch"); r.code != 0 {
+		t.Fatalf("batch append with deferred ref: %+v", r)
+	}
+	out = p.pmoOK("show", "doc", "--select", "body")
+	if !strings.Contains(out, "Old ref [[beta]].") || !strings.Contains(out, "Batch sees [[future]].") {
+		t.Fatalf("batch append corrupted prefix:\n%s", out)
+	}
+	// An unclosed fenced block in existing body prevents resolving [[missing]] inside it.
+	p.pmoOK("add", "issue", "Fenced", "--id", "fenced", "--body", "```txt\nopen fence")
+	p.pmoOK("set", "fenced", "--append", "still code [[missing]]\n```")
+	if got := p.pmoOK("show", "fenced", "--select", "body"); !strings.Contains(got, "still code [[missing]]") {
+		t.Fatalf("fenced append:\n%s", got)
+	}
+}
+
+func TestInlineAndJSONLBodyEnforceTextLimitAndCleanConflict(t *testing.T) {
+	t.Parallel()
+	p := newQueryProject(t, `add issue "Alpha" --id alpha`)
+	over := strings.Repeat("a", 16<<20+1)
+	if r := p.invoke("", "set", "alpha", "--body", over); r.code != 2 || !strings.Contains(r.err, "16 MiB") {
+		t.Errorf("inline --body over limit: exit %d err=%q", r.code, r.err)
+	}
+	if r := p.invoke("set alpha --append "+over+"\n", "batch"); r.code != 2 || !strings.Contains(r.err, "16 MiB") {
+		t.Errorf("batch inline --append over limit: exit %d err=%q", r.code, r.err)
+	}
+	jsonlOver := `{"cmd":"set","args":["alpha","--append","-"],"body":"` + over + `"}` + "\n"
+	if r := p.invoke(jsonlOver, "batch", "--jsonl"); r.code != 2 || !strings.Contains(r.err, "16 MiB") {
+		t.Errorf("jsonl body over limit: exit %d err=%q", r.code, r.err)
+	}
+	// Conflict between --append inline text and JSON body does not echo multiline body contents.
+	jsonlConflict := `{"cmd":"set","args":["alpha","--append","line1\nline2"],"body":"json text"}` + "\n"
+	if r := p.invoke(jsonlConflict, "batch", "--jsonl"); r.code != 2 || strings.Contains(r.err, "line2") {
+		t.Errorf("jsonl conflict echoed body: exit %d err=%q", r.code, r.err)
+	}
+}

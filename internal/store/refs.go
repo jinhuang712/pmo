@@ -12,7 +12,16 @@ var refRe = regexp.MustCompile(`\[\[([\p{Ll}\p{Lo}0-9]+(?:-[\p{Ll}\p{Lo}0-9]+)*)
 // A reference inside a fenced code block or an inline code span is not a
 // reference and stays as it is.
 func MapRefs(body string, fn func(id string) string) string {
-	if !strings.Contains(body, "[[") {
+	return MapRefsFrom(body, 0, fn)
+}
+
+// MapRefsFrom replaces every reference [[id]] starting at or after byte offset start in body, preserving
+// body[:start] byte-for-byte while respecting Markdown code blocks opened before start.
+func MapRefsFrom(body string, start int, fn func(id string) string) string {
+	if start < 0 {
+		start = 0
+	}
+	if start >= len(body) || !strings.Contains(body[start:], "[[") {
 		return body
 	}
 	spans := refRe.FindAllStringSubmatchIndex(body, -1)
@@ -23,12 +32,15 @@ func MapRefs(body string, fn func(id string) string) string {
 	var b strings.Builder
 	last := 0
 	for _, m := range spans {
-		if code[m[0]] {
+		if m[0] < start || code[m[0]] {
 			continue
 		}
 		b.WriteString(body[last:m[0]])
 		b.WriteString(fn(body[m[2]:m[3]]))
 		last = m[1]
+	}
+	if last == 0 {
+		return body
 	}
 	b.WriteString(body[last:])
 	return b.String()

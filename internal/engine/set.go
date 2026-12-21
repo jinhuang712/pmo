@@ -78,11 +78,12 @@ func (s *session) applySetBody(x *index.Index, it *store.Item, id string, sp Set
 	if add == "" {
 		return nil
 	}
-	next := add
+	next, start := add, 0
 	if it.Body != "" {
+		start = len(it.Body) + len("\n\n")
 		next = it.Body + "\n\n" + add
 	}
-	body, err := s.refs(x, id, next)
+	body, err := s.refsFrom(x, id, next, start)
 	if err != nil {
 		return err
 	}

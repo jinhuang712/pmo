@@ -69,30 +69,37 @@ type lateRefs struct {
 }
 
 type lateRef struct {
-	step int
-	id   string
+	step  int
+	id    string
+	start int
 }
 
 // refs checks every [[id]] in a body that a change gives the item id, and writes each with the full ID. In a batch,
 // a body with a reference that fits no item yet is taken as it is, and checked when the batch ends.
 func (s *session) refs(x *index.Index, id, body string) (string, error) {
-	out, err := resolveRefs(x, body)
+	return s.refsFrom(x, id, body, 0)
+}
+
+// refsFrom checks every [[id]] starting at or after byte offset start, leaving body[:start] untouched.
+func (s *session) refsFrom(x *index.Index, id, body string, start int) (string, error) {
+	out, err := resolveRefsFrom(x, body, start)
 	if err == nil || s.late == nil {
 		return out, err
 	}
-	s.late.owing = append(s.late.owing, lateRef{step: s.late.step, id: id})
+	s.late.owing = append(s.late.owing, lateRef{step: s.late.step, id: id, start: start})
 	return out, nil
 }
 
 // follow keeps a body that owes its check with the item that holds it, when a change of the batch gives the item
 // another ID or merges it into another item: the body is checked where it is at the end, under the ID it has there.
-func (s *session) follow(from, to string) {
+func (s *session) follow(from, to string, shift int) {
 	if s.late == nil {
 		return
 	}
 	for i := range s.late.owing {
 		if s.late.owing[i].id == from {
 			s.late.owing[i].id = to
+			s.late.owing[i].start += shift
 		}
 	}
 }
@@ -105,7 +112,7 @@ func (s *session) settleRefs(m *store.Model, x *index.Index) error {
 		if it == nil {
 			continue
 		}
-		body, err := resolveRefs(x, it.Body)
+		body, err := resolveRefsFrom(x, it.Body, l.start)
 		if err != nil {
 			return &StepError{Index: l.step, Err: err}
 		}
@@ -435,10 +442,10 @@ func (r *Refusal) Error() string {
 	return strings.Join(lines, "\n")
 }
 
-// resolveRefs checks every [[id]] in a body and writes it with the full ID.
-func resolveRefs(x *index.Index, body string) (string, error) {
+// resolveRefsFrom checks every [[id]] starting at or after start and writes it with the full ID.
+func resolveRefsFrom(x *index.Index, body string, start int) (string, error) {
 	var firstErr error
-	out := store.MapRefs(body, func(ref string) string {
+	out := store.MapRefsFrom(body, start, func(ref string) string {
 		id, err := x.Resolve(ref)
 		if err != nil {
 			if firstErr == nil {

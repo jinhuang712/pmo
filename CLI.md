@@ -45,7 +45,7 @@ Status: ✅ built · ⬜ planned.
 
   | Input | Limit | Why |
   |---|---|---|
-  | the text of `--body`, `--old`, `--new`, and a field that takes `-` or `@<file>` | 16 MiB | a doc of a large project is a few hundred KiB |
+  | the text of `--body`, `--append`, `--old`, `--new`, and a field that takes `-` or `@<file>` | 16 MiB | a doc of a large project is a few hundred KiB |
   | the file of `pmo import` | 16 MiB | it is a doc, as a body is |
   | stdin of `pmo batch` or `pmo batch --jsonl`, in all | 64 MiB | every command is read before one runs, since a batch is all or nothing |
   | the project store `project.pmo`, a file that the merge drivers `merge-file`, `merge-doc` and `merge-attrs` are handed, and the file of `pmo replace` and of `pmo text <file>` | 256 MiB | a store of 5,600 items with 530 docs is under 10 MiB, in text or packed |

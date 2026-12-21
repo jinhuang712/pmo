@@ -36,11 +36,15 @@ func (mi MergeItem) apply(s *session, m *store.Model, x *index.Index) (outcome, 
 	if isUnder(m, intoID, fromID) {
 		return nil, fail("%s cannot merge into %s, which sits under it", fromID, intoID)
 	}
+	bodyShift := 0
+	if intoBody := m.Items[intoID].Body; intoBody != "" && m.Items[fromID].Body != "" {
+		bodyShift = len(intoBody) + len("\n\n")
+	}
 	if err := mergeItems(m, fromID, intoID); err != nil {
 		return nil, err
 	}
 	s.checkOwnership = true
-	s.follow(fromID, intoID)
+	s.follow(fromID, intoID, bodyShift)
 	return func(after *index.Index) (any, error) {
 		r, err := rowOf(after, intoID)
 		if err != nil {

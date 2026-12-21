@@ -93,11 +93,42 @@ func (c *call) parseSet() ([]string, error) {
 }
 
 func setArgs(args []string) []string {
-	at := slices.IndexFunc(args, func(a string) bool { return !strings.HasPrefix(a, "-") })
+	at := firstSetPositional(args)
 	if at < 0 {
 		return assignsOf(args)
 	}
 	return slices.Concat(assignsOf(args[:at]), args[at:at+1], assignsOf(args[at+1:]))
+}
+
+func firstSetPositional(args []string) int {
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if a == "--" {
+			return nextIndex(i, len(args))
+		}
+		if !strings.HasPrefix(a, "-") {
+			return i
+		}
+		if setFlagTakesNext(a) {
+			i++
+		}
+	}
+	return -1
+}
+
+func nextIndex(i, n int) int {
+	if i+1 < n {
+		return i + 1
+	}
+	return -1
+}
+
+func setFlagTakesNext(a string) bool {
+	if slices.Contains(setValueFlags, a) {
+		return true
+	}
+	name, _, hasValue := strings.Cut(strings.TrimLeft(a, "-"), "=")
+	return !hasValue && slices.Contains(setFields, name)
 }
 
 // readFieldWords puts a status in the words of another tool, and a priority in another case, as pmo says them.

@@ -124,6 +124,11 @@ var commandGone = map[string]string{
 	"tags":   "the tags with their counts, the most used first, are pmo list --by tag,kind --count --sort -count, the count of open work with no tag is pmo list --missing tags --count, and pmo check reminds of a tag close to another",
 }
 
+type parsedFlag struct {
+	arg, name, value string
+	hasValue         bool
+}
+
 // setFlag sets the flag that arg names and returns the arguments left.
 func (c *call) setFlag(arg string, args, pos []string) ([]string, error) {
 	name, value, hasValue := strings.Cut(strings.TrimLeft(arg, "-"), "=")
@@ -134,20 +139,46 @@ func (c *call) setFlag(arg string, args, pos []string) ([]string, error) {
 		}
 		return nil, usageErr("%s: unknown flag %s%s", c.name, arg, c.flagAdvice(name, pos))
 	}
-	if bf, ok := f.Value.(interface{ IsBoolFlag() bool }); ok && bf.IsBoolFlag() {
-		if !hasValue {
-			value = "true"
-		}
-	} else if !hasValue {
-		var err error
-		if value, args, err = c.valueOf(arg, args); err != nil {
-			return nil, err
-		}
+	var err error
+	if value, args, err = c.flagValue(f, parsedFlag{arg, name, value, hasValue}, args); err != nil {
+		return nil, err
 	}
 	if err := c.fs.Set(name, value); err != nil {
 		return nil, usageErr("%s: bad value for %s: %v", c.name, arg, err)
 	}
 	return args, nil
+}
+
+func (c *call) flagValue(f *flag.Flag, pf parsedFlag, args []string) (string, []string, error) {
+	if bf, ok := f.Value.(interface{ IsBoolFlag() bool }); ok && bf.IsBoolFlag() {
+		if !pf.hasValue {
+			return "true", args, nil
+		}
+		return pf.value, args, nil
+	}
+	if pf.hasValue {
+		return pf.value, args, nil
+	}
+	value, rest, err := c.valueOf(pf.arg, args)
+	if err != nil {
+		return "", nil, err
+	}
+	if (pf.name == "body" || pf.name == "append") && c.isOptionArg(value) {
+		return "", nil, usageErr("%s: flag %s needs a value (got option %s; use %s=%s for literal text)", c.name, pf.arg, value, pf.arg, value)
+	}
+	return value, rest, nil
+}
+
+// isOptionArg reports whether v looks like an option accepted by this command (excluding "-" for stdin).
+func (c *call) isOptionArg(v string) bool {
+	if !strings.HasPrefix(v, "-") || v == "-" {
+		return false
+	}
+	if v == "--" {
+		return true
+	}
+	name, _, _ := strings.Cut(strings.TrimLeft(v, "-"), "=")
+	return name != "" && c.fs.Lookup(name) != nil
 }
 
 // valueOf takes the value of a flag from the arguments that follow it, unless the next one asks for help.
@@ -191,6 +222,9 @@ func (c *call) engine() *engine.Engine {
 func (c *call) readBody(flagName, spec string) (string, error) {
 	switch {
 	case spec == "-" && c.inlineBody != nil:
+		if err := engine.TextLimit.CheckSize(int64(len(*c.inlineBody)), "the body"); err != nil {
+			return "", err
+		}
 		return *c.inlineBody, nil
 	case spec == "-" && c.inBatch:
 		return "", usageErr("--%s - reads stdin, which a batch uses; give inline text, --%s @<file>, or batch --jsonl", flagName, flagName)
@@ -205,6 +239,9 @@ func (c *call) readBody(flagName, spec string) (string, error) {
 		data, err := engine.TextLimit.ReadFile(p, "the body")
 		return string(data), err
 	default:
+		if err := engine.TextLimit.CheckSize(int64(len(spec)), "the body"); err != nil {
+			return "", err
+		}
 		return spec, nil
 	}
 }
@@ -213,7 +250,10 @@ func (c *call) readBody(flagName, spec string) (string, error) {
 func (c *call) readBodyFlag(flagName string, tf textFlag) (string, error) {
 	if c.inlineBody != nil {
 		if tf.set && tf.val != "-" {
-			return "", usageErr("--%s %s and JSON body cannot go together", flagName, tf.val)
+			return "", usageErr("--%s and JSON body cannot go together", flagName)
+		}
+		if err := engine.TextLimit.CheckSize(int64(len(*c.inlineBody)), "the body"); err != nil {
+			return "", err
 		}
 		return *c.inlineBody, nil
 	}

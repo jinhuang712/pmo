@@ -69,6 +69,7 @@ func Reminders(x *index.Index, p *preset.Preset, at Folder, src HistorySource) (
 	if err != nil {
 		return nil, err
 	}
+	audit := startAudit(p, rows, dir, at.Held)
 	r := newRoad(p, rows, links)
 	f := newFiles(p, x, rows, dir, bodies)
 	memoSrc := MemoHistory(src)
@@ -85,7 +86,7 @@ func Reminders(x *index.Index, p *preset.Preset, at Folder, src HistorySource) (
 			out = append(out, Reminder{Text: rule.text, IDs: ids, Others: othersOf(others[rule.text], ids, r.byID)})
 		}
 	}
-	out = append(out, auditReminders(p, rows, dir, at.Held)...)
+	out = append(out, audit()...)
 	return append(out, settingReminders(x, rows, dir)...), nil
 }
 

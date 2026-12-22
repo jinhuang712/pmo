@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/jinhuang712/pmo/internal/store"
 )
@@ -39,6 +40,13 @@ func (l *langTests) add(sym string) {
 	l.syms[sym] = true
 }
 
+func (l *langTests) join(o langTests) {
+	l.has = l.has || o.has
+	for sym := range o.syms {
+		l.add(sym)
+	}
+}
+
 type proofCatalog struct {
 	goT   langTests
 	pyT   langTests
@@ -46,8 +54,37 @@ type proofCatalog struct {
 	jsT   langTests
 }
 
+// scanners is how many files are read at once for the tests they declare. Reading them waits for the disk, and a
+// project can have a thousand of them behind the first line of a summary.
+const scanners = 8
+
+// collectProofCatalog finds the tests that the files under dir declare.
 func collectProofCatalog(dir string) proofCatalog {
+	files := make(chan string, scanners)
+	found := make([]proofCatalog, scanners)
+	var wg sync.WaitGroup
+	for i := range found {
+		wg.Go(func() {
+			for path := range files {
+				found[i].scanFile(path, filepath.Base(path))
+			}
+		})
+	}
+	walkFiles(dir, func(path string) { files <- path })
+	close(files)
+	wg.Wait()
 	var cat proofCatalog
+	for _, c := range found {
+		cat.goT.join(c.goT)
+		cat.pyT.join(c.pyT)
+		cat.rustT.join(c.rustT)
+		cat.jsT.join(c.jsT)
+	}
+	return cat
+}
+
+// walkFiles gives every file under dir that can hold a test, outside the folders of tools and dependencies.
+func walkFiles(dir string, file func(path string)) {
 	_ = filepath.WalkDir(filepath.Clean(dir), func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -59,11 +96,10 @@ func collectProofCatalog(dir string) proofCatalog {
 			return nil
 		}
 		if d.Type()&os.ModeNamedPipe == 0 {
-			cat.scanFile(path, d.Name())
+			file(path)
 		}
 		return nil
 	})
-	return cat
 }
 
 func (c *proofCatalog) scanFile(path, name string) {
@@ -108,13 +144,20 @@ func isJSTestFile(name string) bool {
 	return false
 }
 
+// newLines reads a file line by line, most files in one read. A line that is longer than the buffer ends the file.
+func newLines(f *os.File) *bufio.Scanner {
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 0, bufio.MaxScanTokenSize), bufio.MaxScanTokenSize)
+	return sc
+}
+
 func scanFileLines(path string, dst *langTests, res ...*regexp.Regexp) bool {
 	f, err := store.OpenRegular(path)
 	if err != nil {
 		return false
 	}
 	defer func() { _ = f.Close() }()
-	sc := bufio.NewScanner(f)
+	sc := newLines(f)
 	for sc.Scan() {
 		line := sc.Text()
 		for _, re := range res {
@@ -136,7 +179,7 @@ func scanRustTestFile(path, name string, dst *langTests) {
 		dst.has = true
 	}
 	pendingTest := false
-	sc := bufio.NewScanner(f)
+	sc := newLines(f)
 	for sc.Scan() {
 		line := sc.Text()
 		trim := strings.TrimSpace(line)

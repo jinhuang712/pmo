@@ -3,6 +3,7 @@ package views
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -113,5 +114,28 @@ func TestProofCatalogFollowsSymlinksToRegularFiles(t *testing.T) {
 		if !test.lang.has || !test.lang.syms[test.symbol] {
 			t.Errorf("missing %s from %+v", test.symbol, test.lang)
 		}
+	}
+}
+
+// The files are read side by side, and what each declares comes together whatever reader took it.
+func TestProofCatalogJoinsManyFiles(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	var want []string
+	for i := range 5 * scanners {
+		name := "Test" + string(rune('A'+i%26)) + strconv.Itoa(i)
+		want = append(want, name)
+		writeAuditFile(t, dir, "p"+strconv.Itoa(i)+"/a_test.go", "package p\n\nfunc "+name+"(t *testing.T) {}\n")
+	}
+	writeAuditFile(t, dir, "vendor/a_test.go", "func TestVendored(t *testing.T) {}\n")
+	writeAuditFile(t, dir, "web/plain.test.js", "it('has no named function', () => {})\n")
+	cat := collectProofCatalog(dir)
+	for _, name := range want {
+		if !cat.goT.syms[name] {
+			t.Errorf("missing %s", name)
+		}
+	}
+	if len(cat.goT.syms) != len(want) || !cat.goT.has || cat.jsT.has || cat.pyT.has || cat.rustT.has {
+		t.Errorf("catalog = %d Go tests, js %v, py %v, rust %v; want %d Go tests alone", len(cat.goT.syms), cat.jsT.has, cat.pyT.has, cat.rustT.has, len(want))
 	}
 }

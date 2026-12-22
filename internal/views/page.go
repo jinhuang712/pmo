@@ -7,6 +7,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -178,7 +179,9 @@ func Page(x *index.Index, p *preset.Preset, in PageInput) ([]byte, error) {
 	out := strings.Replace(shell, "{{LANG}}", html.EscapeString(lang), 1)
 	out = strings.Replace(out, "{{STAMP}}", in.Stamp+" "+strconv.FormatInt(in.Now.UnixNano(), 10), 1)
 	out = strings.Replace(out, "{{TITLE}}", html.EscapeString(in.Project+" · pmo"), 1)
-	return []byte(strings.Replace(out, "{{DATA}}", string(raw), 1)), nil
+	// The data holds every picture, so it is put in once and not copied along with each of the others.
+	before, after, _ := strings.Cut(out, "{{DATA}}")
+	return slices.Concat([]byte(before), raw, []byte(after)), nil
 }
 
 // pageShell is the page without its data: index.html with each style and script written in the place of its tag.
@@ -220,6 +223,7 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 		Project: in.Project, Generated: in.Now.Format("2006-01-02 15:04"), BaseHref: pageBaseHref(in.Dir, in.OutDir), Preset: presetData(p), I18n: in.I18n,
 		DesignBase: x.DesignBases(), PrototypeDir: x.PrototypeDir(), Items: make([]pageItem, 0, len(rows)),
 	}
+	releases := in.startReleaseChecks(p, rows)
 	road := newRoad(p, rows, links)
 	in.History = MemoHistory(in.History)
 	ev := newEvidenceCache(x, p, road, in.History)
@@ -242,7 +246,7 @@ func makePageData(x *index.Index, p *preset.Preset, in PageInput) (*pageData, er
 	if err := fillWaits(x, p, rows, d); err != nil {
 		return nil, err
 	}
-	if err := in.fillReleaseChecks(x, p, rows, d); err != nil {
+	if err := releases.fill(x, p, in.History, d); err != nil {
 		return nil, err
 	}
 	return d, fillWas(x, d)

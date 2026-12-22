@@ -22,30 +22,46 @@ type pageGap struct {
 	Reason string `json:"reason"`
 }
 
-func (in PageInput) fillReleaseChecks(x *index.Index, p *preset.Preset, rows []index.Row, data *pageData) error {
+// releaseChecks are the releases whose delivery the page shows, by their place in the rows, and the audit of the
+// proofs that their checks need.
+type releaseChecks struct {
+	at    []int
+	audit func() []Reminder
+}
+
+// startReleaseChecks finds the releases, and starts the audit when there is one.
+func (in PageInput) startReleaseChecks(p *preset.Preset, rows []index.Row) releaseChecks {
+	var c releaseChecks
 	ships, ok := p.LinkType(p.ShipLink)
 	if !ok {
-		return nil
+		return c
 	}
-	var ids []string
-	var releases []*pageItem
-	for i := range data.Items {
-		it := &data.Items[i]
-		if slices.Contains(ships.From, it.Kind) && !p.IsAway(it.Status) {
-			ids = append(ids, it.ID)
-			releases = append(releases, it)
+	for i, r := range rows {
+		if slices.Contains(ships.From, r.Kind) && !p.IsAway(r.Status) {
+			c.at = append(c.at, i)
 		}
 	}
-	if len(ids) == 0 {
+	if len(c.at) > 0 {
+		c.audit = startAudit(p, rows, in.Dir, in.Held)
+	}
+	return c
+}
+
+// fill puts the delivery of each release on its item. The items of the page are in the order of the rows.
+func (c releaseChecks) fill(x *index.Index, p *preset.Preset, src HistorySource, data *pageData) error {
+	if len(c.at) == 0 {
 		return nil
 	}
-	audit := auditReminders(p, rows, in.Dir, in.Held)
-	reports, err := DeliveryOf(x, p, ids, in.History, audit)
+	ids := make([]string, len(c.at))
+	for i, at := range c.at {
+		ids[i] = data.Items[at].ID
+	}
+	reports, err := DeliveryOf(x, p, ids, src, c.audit())
 	if err != nil {
 		return err
 	}
 	for i, report := range reports {
-		releases[i].Delivery = releaseFacts(p, report)
+		data.Items[c.at[i]].Delivery = releaseFacts(p, report)
 	}
 	return nil
 }

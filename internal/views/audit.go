@@ -40,6 +40,15 @@ type Folder struct {
 	Held Held
 }
 
+// startAudit audits the proofs while the caller goes on, and gives a function that waits for what it found, to be
+// called once. The audit reads the files of the project and asks git which of them it held, and the other checks wait
+// for git as well, so the two take the time of one.
+func startAudit(p *preset.Preset, rows []index.Row, dir string, held Held) func() []Reminder {
+	found := make(chan []Reminder, 1)
+	go func() { found <- auditReminders(p, rows, dir, held) }()
+	return func() []Reminder { return <-found }
+}
+
 func auditReminders(p *preset.Preset, rows []index.Row, dir string, held Held) []Reminder {
 	refs := staleProofRefs(p, rows, dir, held)
 	var out []Reminder

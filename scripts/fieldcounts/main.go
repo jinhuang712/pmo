@@ -31,6 +31,7 @@ type options struct {
 	since    string
 	until    string
 	idFiles  stringList
+	leaveOut stringList
 	top      int
 }
 
@@ -45,6 +46,7 @@ func parseOptions(args []string, loc *time.Location, stderr io.Writer) (options,
 	fsFlags.StringVar(&sinceStr, "since", "", `"YYYY-MM-DD HH:MM", local time`)
 	fsFlags.StringVar(&untilStr, "until", "", `"YYYY-MM-DD HH:MM", local time`)
 	fsFlags.Var(&opt.idFiles, "ids", "output of pmo list --json --select id; may repeat")
+	fsFlags.Var(&opt.leaveOut, "leave-out", "a folder whose work is not counted, such as the one where pmo is built; may repeat")
 	fsFlags.IntVar(&opt.top, "top", defaultTop, "how many of the items read most to print")
 
 	if err := fsFlags.Parse(args); err != nil {
@@ -120,13 +122,21 @@ func loadIDFile(rawPath string, seen map[string]struct{}) error {
 }
 
 type sessionWalker struct {
-	reader *sessionReader
-	ids    []string
-	tally  *tally
+	reader   *sessionReader
+	ids      []string
+	leaveOut []string
+	tally    *tally
 }
 
 func walkSessions(opt options, ids []string) (*tally, error) {
 	w := sessionWalker{reader: newSessionReader(opt.since, opt.until), ids: ids, tally: newTally()}
+	for _, folder := range opt.leaveOut {
+		expanded, err := expandHome(folder)
+		if err != nil {
+			return nil, err
+		}
+		w.leaveOut = append(w.leaveOut, filepath.Clean(expanded))
+	}
 	for _, folder := range opt.sessions {
 		if err := w.walk(folder); err != nil {
 			return nil, err
@@ -148,9 +158,20 @@ func (w *sessionWalker) walk(folder string) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(d.Name(), ".jsonl") {
 			return err
 		}
+		// A file that was last written before the window holds nothing of it.
+		if info, err := d.Info(); err != nil || info.ModTime().UTC().Format(utcEventTimeLayout) < w.reader.since {
+			return err
+		}
 		return w.process(root, path)
 	})
 	return errors.Join(walkErr, root.Close())
+}
+
+// leaves says whether a session began in a folder that is left out, or under it.
+func (w *sessionWalker) leaves(folder string) bool {
+	return slices.ContainsFunc(w.leaveOut, func(out string) bool {
+		return folder == out || strings.HasPrefix(folder, out+string(filepath.Separator))
+	})
 }
 
 func (w *sessionWalker) process(root *os.Root, path string) error {
@@ -162,10 +183,16 @@ func (w *sessionWalker) process(root *os.Root, path string) error {
 	if err := errors.Join(readErr, f.Close()); err != nil {
 		return err
 	}
+	if w.leaves(got.folder) {
+		return nil
+	}
 	if got.anyEvent {
 		w.tally.sessions++
 	}
 	countSession(w.tally, filepath.Base(path), got.calls, got.replies, w.ids)
+	if got.context.ofPMO.most > 0 {
+		w.tally.contexts = append(w.tally.contexts, got.context)
+	}
 	return nil
 }
 

@@ -24,6 +24,7 @@ type shellCall struct {
 }
 
 type sessionEvent struct {
+	Type      string       `json:"type"`
 	Timestamp string       `json:"timestamp"`
 	Payload   eventPayload `json:"payload"`
 }
@@ -37,6 +38,15 @@ type eventPayload struct {
 	Role      string          `json:"role"`
 	Phase     string          `json:"phase"`
 	Content   json.RawMessage `json:"content"`
+	Folder    string          `json:"cwd"`
+	Info      struct {
+		Total codexUsage `json:"total_token_usage"`
+		Last  codexUsage `json:"last_token_usage"`
+	} `json:"info"`
+}
+
+type codexUsage struct {
+	Input float64 `json:"input_tokens"`
 }
 
 // utcIn converts a local "YYYY-MM-DD HH:MM" timestamp in loc to the UTC prefix written in session events.
@@ -56,6 +66,13 @@ type sessionReader struct {
 	seen    map[string]bool
 	pending map[string]string
 	got     sessionRead
+	// meters follow the context of the session, and of the subagents that a file of Claude Code may hold with it.
+	meters map[bool]*contextMeter
+	// codexTotal is the usage that the last line of Codex on it told. The same usage can be told twice.
+	codexTotal float64
+	// codexRead is what the context held of pmo when Codex last answered. Its usage is told after the output of the
+	// calls in that answer, which it did not read yet.
+	codexRead pmoText
 }
 
 // sessionRead is what one file holds of the window: its shell calls of pmo and its final replies to a person.
@@ -63,6 +80,8 @@ type sessionRead struct {
 	calls    []shellCall
 	replies  []string
 	anyEvent bool
+	context  contextRead
+	folder   string // where the session began to work
 }
 
 func newSessionReader(since, until string) *sessionReader {
@@ -93,9 +112,46 @@ func (sr *sessionReader) consumeCodex(line string) {
 		sr.got.anyEvent = true
 		sr.recordInWindow(p)
 	}
+	sr.beganIn(p.Folder)
+	sr.meterCodex(ev)
 	if p.Type == "custom_tool_call_output" || p.Type == "function_call_output" {
 		outText, _ := rawValueText(p.Output)
 		sr.answer(p.CallID, strings.ReplaceAll(outText, `\n`, "\n"))
+	}
+}
+
+// meterCodex follows the context through a line of Codex, also before the window, since what came then may still
+// stand in it.
+func (sr *sessionReader) meterCodex(ev sessionEvent) {
+	m, p := sr.meters[false], ev.Payload
+	switch {
+	case ev.Type == "compacted":
+		m.compacted()
+	case p.Type == "custom_tool_call" || p.Type == "function_call":
+		sr.codexRead = m.held
+		m.call(p.CallID, firstTruthyText(p.Input, p.Arguments))
+	case p.Type == "message" && p.Role == claudeAssistant:
+		sr.codexRead = m.held
+	case p.Type == "custom_tool_call_output" || p.Type == "function_call_output":
+		sr.takeIn(m.answer(p.CallID, outputText(p.Output)), ev.Timestamp, "output "+p.CallID)
+	case p.Type == "token_count" && p.Info.Total.Input != sr.codexTotal:
+		sr.codexTotal = p.Info.Total.Input
+		if sr.inWindow(ev.Timestamp) {
+			sr.got.context.response(p.Info.Last.Input, sr.codexRead)
+		}
+	}
+}
+
+// takeIn counts a text of pmo that came in the window and that no file told before under the same key.
+func (sr *sessionReader) takeIn(added pmoText, when, key string) {
+	if added.most > 0 && sr.inWindow(when) && sr.first(key) {
+		sr.got.context.taken = sr.got.context.taken.plus(added)
+	}
+}
+
+func (sr *sessionReader) beganIn(folder string) {
+	if sr.got.folder == "" {
+		sr.got.folder = folder
 	}
 }
 
@@ -125,7 +181,8 @@ func (sr *sessionReader) answer(callID, output string) {
 
 // read parses one JSONL session file for pmo shell calls and final assistant replies within the window.
 func (sr *sessionReader) read(r io.Reader) (sessionRead, error) {
-	sr.pending, sr.got = make(map[string]string), sessionRead{}
+	sr.pending, sr.got, sr.codexTotal, sr.codexRead = make(map[string]string), sessionRead{}, 0, pmoText{}
+	sr.meters = map[bool]*contextMeter{false: newContextMeter(), true: newContextMeter()}
 	br := bufio.NewReader(r)
 	for {
 		line, err := br.ReadString('\n')

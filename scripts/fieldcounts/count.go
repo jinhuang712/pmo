@@ -97,6 +97,7 @@ type tally struct {
 	leaks         int
 	commandsShown int
 
+	contexts  []contextRead // of each session that held text of pmo
 	command   map[string]int
 	noCommand map[string]int
 	added     map[string]int

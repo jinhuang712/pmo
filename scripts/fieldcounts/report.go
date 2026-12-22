@@ -107,6 +107,7 @@ func formatReport(t *tally, idCount, top int) string {
 	show := sumCounts(t.reads)
 	var lines []string
 	lines = append(lines, fmt.Sprintf("sessions %d, with pmo %d; shell calls with pmo %d; calls of pmo %d", t.sessions, t.withPMO, t.shell, total))
+	lines = append(lines, formatShare(t.contexts)...)
 	lines = append(lines, formatTable("calls by command", topCounts(t.command, 0), total)...)
 	lines = append(lines, formatTable("words after pmo that are no command", topCounts(t.noCommand, topNoCommand), 0)...)
 	lines = append(lines, formatTable("items added by kind", topCounts(t.added, 0), 0)...)

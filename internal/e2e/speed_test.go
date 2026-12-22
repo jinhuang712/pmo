@@ -81,6 +81,30 @@ func TestSpeedOfAPackedRealStore(t *testing.T) {
 	wantSpeed(t, p.dir, "pmo find <word>", 15*time.Millisecond, []string{"find", word})
 }
 
+// TestSpeedOfEverydayWaits measures what a person at work waits for most, on a clone of PMO_BENCH_REPO with its whole
+// history and a dashboard. It has no limit: the numbers are recorded, and the next ones are read against them.
+func TestSpeedOfEverydayWaits(t *testing.T) {
+	repo := testutil.BenchRepo(t)
+	p := &project{t: t, dir: filepath.Join(t.TempDir(), "clone")}
+	if r := run(repo, "", "git", "clone", "-q", "--local", repo, p.dir); r.code != 0 {
+		t.Fatalf("git clone: %s", r.err)
+	}
+	p.pmoOK("dashboard")
+	id, _ := someItemAndWord(t, p)
+	t.Logf("%d items, %s commits", strings.Count(p.pmoOK("list", "--json", "--select", "id"), `"id"`), strings.TrimSpace(p.git("rev-list", "--count", "HEAD")))
+	for _, wait := range []struct {
+		name     string
+		commands [][]string
+	}{
+		{"pmo check", [][]string{{"check"}}},
+		{"pmo history <id>", [][]string{{"history", id}}},
+		// Every sample must change the store, and so the dashboard.
+		{"pmo set, with a dashboard", [][]string{{"set", id, "title=Renamed A"}, {"set", id, "title=Renamed B"}}},
+	} {
+		t.Logf("%-28s %6.1f ms", wait.name, ms(medianRun(t, p.dir, wait.commands...)))
+	}
+}
+
 // someItemAndWord picks the item in the middle of the store, and the longest word of its title, which find finds.
 func someItemAndWord(t *testing.T, p *project) (string, string) {
 	t.Helper()

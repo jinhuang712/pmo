@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/jinhuang712/pmo/internal/order"
 	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/store"
 )
@@ -120,7 +121,7 @@ func (x pathChecker) heldPaths() []heldPath {
 			items = append(items, heldPath{r.ID, r.Path, r.Kind})
 		}
 	}
-	slices.SortFunc(items, func(a, b heldPath) int { return strings.Compare(a.id, b.id) })
+	order.By(items, func(a, b heldPath) int { return strings.Compare(a.id, b.id) })
 	return items
 }
 

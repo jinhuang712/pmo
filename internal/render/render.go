@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/order"
 	"github.com/jinhuang712/pmo/internal/preset"
 )
 
@@ -46,7 +47,7 @@ func Render(x *index.Index, p *preset.Preset) ([]File, error) {
 		return nil, err
 	}
 	files := slices.Concat(docs, scoped)
-	slices.SortFunc(files, func(a, b File) int { return strings.Compare(a.Name, b.Name) })
+	order.By(files, func(a, b File) int { return strings.Compare(a.Name, b.Name) })
 	return files, nil
 }
 

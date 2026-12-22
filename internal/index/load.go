@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/jinhuang712/pmo/internal/order"
 	"github.com/jinhuang712/pmo/internal/preset"
 	"github.com/jinhuang712/pmo/internal/store"
 )
@@ -129,7 +130,7 @@ func (x *Index) collectLinks() int {
 		}
 		work := x.links[start:]
 		if !slices.IsSortedFunc(work, compareLinkTargets) {
-			slices.SortFunc(work, compareLinkTargets)
+			order.By(work, compareLinkTargets)
 		}
 		work = slices.CompactFunc(work, func(a, b LinkRow) bool {
 			return a.Type == b.Type && a.Dst == b.Dst

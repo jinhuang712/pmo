@@ -3,10 +3,10 @@ package store
 import (
 	"bytes"
 	"fmt"
-	"slices"
 	"strings"
 	"sync"
 
+	"github.com/jinhuang712/pmo/internal/order"
 	"github.com/jinhuang712/pmo/internal/pack"
 )
 
@@ -206,7 +206,7 @@ func (m *Model) sameAs(p *pack.Pack, items []pack.Item) bool {
 	if len(entries) != len(items) {
 		return false
 	}
-	slices.SortFunc(items, func(a, b pack.Item) int { return strings.Compare(a.ID, b.ID) })
+	order.By(items, func(a, b pack.Item) int { return strings.Compare(a.ID, b.ID) })
 	for i, it := range items {
 		if entries[i].ID != it.ID || entries[i].Sum != pack.Fingerprint(it) {
 			return false

@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/jinhuang712/pmo/internal/order"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
@@ -62,7 +63,7 @@ func (ix *Index) Problems() ([]Problem, error) {
 	for _, f := range []func() []Problem{x.missingParents, x.missingLinks, x.missingRefs, x.formerTaken, x.markedBodies, x.loopProblems, itemChecker{ix}.problems, pathChecker{ix}.oneProblems, pathChecker{ix}.pathProblems, x.linkProblems, x.settingProblems} {
 		out = append(out, f()...)
 	}
-	slices.SortFunc(out, func(a, b Problem) int { return strings.Compare(a.Key(), b.Key()) })
+	order.By(out, func(a, b Problem) int { return strings.Compare(a.Key(), b.Key()) })
 	return out, nil
 }
 

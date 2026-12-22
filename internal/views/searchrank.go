@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/order"
 )
 
 // searchItem is the text of an item that a search looks through.
@@ -43,7 +44,7 @@ func search(rows []index.Row, bodies map[string]string, q query) []string {
 	for i, r := range rows {
 		items[i] = searchItem{id: r.ID, title: r.Title, summary: r.Summary, note: r.Note, body: bodies[r.ID]}
 	}
-	slices.SortFunc(items, func(a, b searchItem) int { return strings.Compare(a.id, b.id) })
+	order.By(items, func(a, b searchItem) int { return strings.Compare(a.id, b.id) })
 	var nums []int
 	if len(q.words) == 0 {
 		nums = byRuns(items, q.runs)
@@ -96,7 +97,7 @@ func byWords(items []searchItem, words []string) []int {
 			hits = append(hits, ranked{num, bm25(freq, idf, float64(s.size[num]), avgdl)})
 		}
 	}
-	slices.SortFunc(hits, func(a, b ranked) int { return cmp.Or(cmp.Compare(a.rank, b.rank), cmp.Compare(a.num, b.num)) })
+	order.By(hits, func(a, b ranked) int { return cmp.Or(cmp.Compare(a.rank, b.rank), cmp.Compare(a.num, b.num)) })
 	nums := make([]int, len(hits))
 	for i, h := range hits {
 		nums[i] = h.num

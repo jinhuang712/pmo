@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+
+	"github.com/jinhuang712/pmo/internal/order"
 )
 
 // linkRe matches the address of a Markdown link or picture, [text](address) and ![text](address), with or without
@@ -124,7 +126,7 @@ func addrSpans(body string) [][2]int {
 			out = append(out, a)
 		}
 	}
-	slices.SortFunc(out, func(a, b [2]int) int { return a[0] - b[0] })
+	order.By(out, func(a, b [2]int) int { return a[0] - b[0] })
 	return out
 }
 

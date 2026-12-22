@@ -6,6 +6,7 @@ import (
 	"unicode"
 
 	"github.com/jinhuang712/pmo/internal/index"
+	"github.com/jinhuang712/pmo/internal/order"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
@@ -137,7 +138,7 @@ func occurrences(text, run []rune) []span {
 }
 
 func mergeSpans(in []span) []span {
-	slices.SortFunc(in, func(a, b span) int { return a.from - b.from })
+	order.By(in, func(a, b span) int { return a.from - b.from })
 	var out []span
 	for _, s := range in {
 		if n := len(out); n > 0 && s.from <= out[n-1].to {

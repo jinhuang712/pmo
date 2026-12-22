@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/jinhuang712/pmo/internal/order"
 )
 
 // maxIDLen is the longest ID a file may hold, in bytes.
@@ -52,7 +54,7 @@ func Fingerprint(it Item) Sum {
 // or repeated ID, and items too large for a reader to take.
 func sortItems(items []Item) ([]Item, error) {
 	sorted := slices.Clone(items)
-	slices.SortFunc(sorted, func(a, b Item) int { return strings.Compare(a.ID, b.ID) })
+	order.By(sorted, func(a, b Item) int { return strings.Compare(a.ID, b.ID) })
 	heads, bodies := 0, 0
 	for i, it := range sorted {
 		heads, bodies = heads+len(it.Head), bodies+len(it.Body)

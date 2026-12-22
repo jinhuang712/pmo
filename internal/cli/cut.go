@@ -192,11 +192,20 @@ func (c *call) cutNote(k *cut, text []byte, at int) string {
 			return fmt.Sprintf("%s; repeat the same read with `--page %d` for the next 8 KB, or without `--bone` and with `--whole` for all of it", note, k.page+1)
 		}
 		// The original arguments can contain IDs, and a title may match several items.
-		return fmt.Sprintf("%s; repeat the same read with `--page %d` for the next 8 KB or `--whole` for all of it", note, k.page+1)
+		return fmt.Sprintf("%s; repeat the same read with `--page %d` for the next 8 KB or `--whole` for all of it%s", note, k.page+1, c.boneInPlace())
 	}
 	nextCmd := c.argsWithFlags([]string{"page", "whole"}, fmt.Sprintf("--page %d", k.page+1))
 	wholeCmd := c.argsWithFlags([]string{"page", "whole", "bone"}, "--whole")
-	return fmt.Sprintf("%s; `%s` prints the next 8 KB, and `%s` all of it", note, nextCmd, wholeCmd)
+	return fmt.Sprintf("%s; `%s` prints the next 8 KB, and `%s` all of it%s", note, nextCmd, wholeCmd, c.boneInPlace())
+}
+
+// boneInPlace names the skeleton on the line of a show that was cut, where an agent learns that the item is long. A
+// read that names its parts, or that is a skeleton already, has no use for it.
+func (c *call) boneInPlace() string {
+	if c.name != "show" || c.hasArgFlag("bone") || c.selectSet {
+		return ""
+	}
+	return "; `--bone` in place of `--whole` prints the size and first line of each part"
 }
 
 func (c *call) hasArgFlag(target string) bool {

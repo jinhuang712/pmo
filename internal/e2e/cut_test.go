@@ -63,6 +63,9 @@ func TestTreeIsCutAt8KBAndSaysHowToReadTheRest(t *testing.T) {
 	}
 }
 
+// boneInPlace ends the line of a show that was cut.
+const boneInPlace = "; `--bone` in place of `--whole` prints the size and first line of each part\n"
+
 // A show of a body past 8 KB says which item the cut fell in and which items it left out.
 func TestShowIsCutAt8KBAndNamesWhatIsLeftOut(t *testing.T) {
 	t.Parallel()
@@ -70,9 +73,16 @@ func TestShowIsCutAt8KBAndNamesWhatIsLeftOut(t *testing.T) {
 	body := strings.Repeat("A line of the body that is long enough to count.\n", 300)
 	p.pmoIn(body, "set", "f000", "--body", "-")
 	out := p.pmoOK("show", "f000", "f001")
-	want := "the rest of f000 and 1 item: f001; `pmo show f000 f001 --page 2` prints the next 8 KB, and `pmo show f000 f001 --whole` all of it\n"
+	want := "the rest of f000 and 1 item: f001; `pmo show f000 f001 --page 2` prints the next 8 KB, and `pmo show f000 f001 --whole` all of it" +
+		"" + boneInPlace
 	if !strings.HasSuffix(out, want) {
-		t.Errorf("show ends:\n%s", out[max(0, len(out)-300):])
+		t.Errorf("show ends:\n%s", out[max(0, len(out)-400):])
+	}
+	// A read that asks for named parts, or for the skeleton, has no use for the skeleton.
+	for _, args := range [][]string{{"show", "f000", "--select", "body"}, {"tree"}} {
+		if out := p.pmoOK(args...); !strings.HasSuffix(out, "--whole` all of it\n") {
+			t.Errorf("%v ends:\n%s", args, out[max(0, len(out)-300):])
+		}
 	}
 	if whole := p.pmoOK("show", "f000", "f001", "--whole"); !strings.Contains(whole, body) || strings.Contains(whole, "pmo: cut") {
 		t.Error("--whole did not print the whole body")
@@ -101,7 +111,7 @@ link private-stop delivers private-task
 		t.Fatal("expected the document in both listings and a reference in the ordinary one")
 	}
 	first := plain("show", "private-stop")
-	if !strings.Contains(first, "«First release»") || !strings.Contains(first, "--page 2") ||
+	if !strings.Contains(first, "«First release»") || !strings.Contains(first, "--page 2") || !strings.HasSuffix(first, boneInPlace) ||
 		!strings.Contains(plain("show", "private-stop", "--page", "2"), "Last line.") {
 		t.Fatal("the continuation did not reach the same item")
 	}

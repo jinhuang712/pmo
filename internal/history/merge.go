@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/jinhuang712/pmo/internal/pack"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
@@ -160,14 +161,14 @@ func (s *sideWalker) step(sv version, data []byte) {
 	if sv.afterGap {
 		s.gap = true
 	}
-	m, sums, parseErr := parse(data, s.sw.last, s.sw.sums)
+	m, file, parseErr := parse(data, s.sw.last, s.sw.file)
 	if parseErr != nil {
 		s.gap = true
 		return
 	}
 	sha, _, _ := strings.Cut(sv.blob, ":")
 	smoved := s.sw.step(m, sv.at, sha)
-	s.sw.sums = sums
+	s.sw.file = file
 	if s.gap {
 		markAllUnresolved(s.sw, m)
 	} else if len(sv.parents) > 1 && len(smoved) > 0 {
@@ -184,11 +185,11 @@ func (p place) walkSideBranch(p1, sp string, depth int) sideResult {
 	if len(versions) == 0 {
 		return sideResult{ok: true}
 	}
-	baseSHA, baseModel, baseSums, ok := p.mergeBaseModel(p1, sp)
+	baseSHA, baseModel, baseFile, ok := p.mergeBaseModel(p1, sp)
 	if !ok {
 		return sideResult{}
 	}
-	sw := &walk{times: make(map[string]*Times, len(baseModel.Items)), last: baseModel, sums: baseSums}
+	sw := &walk{times: make(map[string]*Times, len(baseModel.Items)), last: baseModel, file: baseFile}
 	for id := range baseModel.Items {
 		sw.times[id] = &Times{}
 	}
@@ -197,7 +198,7 @@ func (p place) walkSideBranch(p1, sp string, depth int) sideResult {
 	return sideResult{sw: sw, baseSHA: baseSHA, base: baseModel, ok: err == nil && !walker.gap}
 }
 
-func (p place) mergeBaseModel(p1, sp string) (string, *store.Model, sums, bool) {
+func (p place) mergeBaseModel(p1, sp string) (string, *store.Model, *pack.Pack, bool) {
 	out, err := p.git("merge-base", p1, sp).Output()
 	if err != nil {
 		return "", nil, nil, false

@@ -43,12 +43,19 @@ type entry struct {
 // when its item is unpacked. It keeps data, which must not change
 // while the Pack is in use. A file of another format, a damaged file and a
 // cut file give a *FormatError.
-func Read(data []byte) (*Pack, error) {
+func Read(data []byte) (*Pack, error) { return ReadAfter(nil, data) }
+
+// ReadAfter reads a packed file as Read does, for a reader that goes from
+// one version of a file to the next. A version that holds the base of prev,
+// byte for byte, shares it with all that is unpacked of it, so a walk
+// through many versions unpacks each base once. Of packs that share a base,
+// too, only one may be in use at a time. prev may be nil.
+func ReadAfter(prev *Pack, data []byte) (*Pack, error) {
 	baseLen, changesLen, err := readHeader(data)
 	if err != nil {
 		return nil, err
 	}
-	b, err := parseBase(data[headerSize : headerSize+baseLen])
+	b, err := baseAfter(prev, data[headerSize:headerSize+baseLen])
 	if err != nil {
 		return nil, err
 	}
@@ -57,6 +64,13 @@ func Read(data []byte) (*Pack, error) {
 		return nil, err
 	}
 	return &Pack{base: b, changes: changes, view: merge(b, changes)}, nil
+}
+
+func baseAfter(prev *Pack, raw []byte) (*base, error) {
+	if prev != nil && bytes.Equal(prev.base.raw, raw) {
+		return prev.base, nil
+	}
+	return parseBase(raw)
 }
 
 func readHeader(data []byte) (baseLen, changesLen int, err error) {
@@ -126,6 +140,13 @@ func (p *Pack) Entries() []Entry {
 		out[i] = Entry{ID: e.id, Sum: e.sum}
 	}
 	return out
+}
+
+// Sum returns the fingerprint of one item, and false when the file does not
+// hold it.
+func (p *Pack) Sum(id string) (Sum, bool) {
+	e, ok := p.lookup(id)
+	return e.sum, ok
 }
 
 // Heads returns every item in ID order with its head and without its body.

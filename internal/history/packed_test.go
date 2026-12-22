@@ -25,11 +25,11 @@ func packedOf(t *testing.T, text string) []byte {
 func TestPackedVersionOpensOnlyWhatChanged(t *testing.T) {
 	first := packedOf(t, "pmo 2\n\n== ant\nkind: feature\n\ntitle: Ant\n\n== bee\nkind: feature\n\ntitle: Bee\n")
 	second := packedOf(t, "pmo 2\n\n== ant\nkind: feature\n\ntitle: Ant\n\n== bee\nkind: feature\n\ntitle: Bee two\n")
-	m1, s1, err := parse(first, nil, nil)
-	if err != nil || len(s1) != 2 {
-		t.Fatal(err, s1)
+	m1, p1, err := parse(first, nil, nil)
+	if err != nil || p1.Len() != 2 {
+		t.Fatal(err, p1)
 	}
-	m2, s2, err := parse(second, m1, s1)
+	m2, p2, err := parse(second, m1, p1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,10 +39,13 @@ func TestPackedVersionOpensOnlyWhatChanged(t *testing.T) {
 	if m2.Items["bee"] == m1.Items["bee"] || m2.Items["bee"].Title != "Bee two" {
 		t.Errorf("a changed item: %+v", m2.Items["bee"])
 	}
-	if s2["ant"] != s1["ant"] || s2["bee"] == s1["bee"] {
-		t.Error("the fingerprints are wrong")
+	for id, same := range map[string]bool{"ant": true, "bee": false} {
+		was, _ := p1.Sum(id)
+		if now, ok := p2.Sum(id); !ok || (now == was) != same {
+			t.Errorf("the fingerprint of %s: %x, then %x", id, was, now)
+		}
 	}
-	if _, sums, err := parse([]byte("pmo 1\n"), nil, nil); err != nil || sums != nil {
-		t.Errorf("a text version has no fingerprints: %v %v", sums, err)
+	if _, file, err := parse([]byte("pmo 1\n"), m2, p2); err != nil || file != nil {
+		t.Errorf("a text version has no packed file: %v %v", file, err)
 	}
 }

@@ -122,6 +122,57 @@ func TestItemNotThere(t *testing.T) {
 	}
 }
 
+// TestReadAfterSharesTheBase checks that a version on the base of the one
+// before takes the base with what is unpacked of it and reads back whole,
+// and that one on another base, or damaged on the same base, does not
+// pass for it.
+func TestReadAfterSharesTheBase(t *testing.T) {
+	t.Parallel()
+	data, items := smallFile(t)
+	first, err := Read(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := readsBack(first, items); err != nil {
+		t.Fatal(err)
+	}
+	later := slices.Clone(items)
+	later[0].Head = append(slices.Clone(later[0].Head), "status: done\n"...)
+	laterData, _ := write(t, first, later)
+	next, err := ReadAfter(first, laterData)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if next.base != first.base {
+		t.Error("the base that both versions hold was read again")
+	}
+	for p, want := range map[*Pack][]Item{next: later, first: items} {
+		if err := readsBack(p, want); err != nil {
+			t.Error(err)
+		}
+	}
+
+	otherData, _ := write(t, nil, later)
+	other, err := ReadAfter(next, otherData)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if other.base == first.base {
+		t.Error("a version with a base of its own took the one before")
+	}
+	if err := readsBack(other, later); err != nil {
+		t.Error(err)
+	}
+
+	for _, at := range []int{headerSize + 1, headerSize + len(first.base.raw)/2, len(laterData) - 1} {
+		broken := slices.Clone(laterData)
+		broken[at] ^= 0xff
+		if _, err := ReadAfter(first, broken); err == nil {
+			t.Errorf("a version with byte %d flipped was read after a sound one", at)
+		}
+	}
+}
+
 // TestReadsByNeed checks that the IDs and the heads are read without
 // unpacking a body, and one item by unpacking its own segment and the first.
 func TestReadsByNeed(t *testing.T) {

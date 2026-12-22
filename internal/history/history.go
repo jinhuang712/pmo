@@ -3,11 +3,7 @@
 package history
 
 import (
-	"bufio"
-	"bytes"
 	"cmp"
-	"fmt"
-	"io"
 	"os/exec"
 	"path/filepath"
 	"reflect"
@@ -15,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jinhuang712/pmo/internal/pack"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
@@ -49,6 +46,7 @@ const maxBytes = 256 * 1024 * 1024
 // version is the store as one commit left it.
 type version struct {
 	blob     string // the name that git has for it: <commit>:<path>
+	object   string // the name of its bytes, which git finds without going through the commit; "" until its size is known
 	at       int64
 	size     int
 	parents  []string
@@ -105,7 +103,7 @@ func (mw *mainWalker) step(v version, data []byte) {
 	if v.afterGap {
 		mw.gap = true
 	}
-	m, sums, parseErr := parse(data, mw.w.last, mw.w.sums)
+	m, file, parseErr := parse(data, mw.w.last, mw.w.file)
 	if parseErr != nil {
 		mw.gap = true
 		return
@@ -113,7 +111,7 @@ func (mw *mainWalker) step(v version, data []byte) {
 	mw.last = v.blob
 	sha, _, _ := strings.Cut(v.blob, ":")
 	moved := mw.w.step(m, v.at, sha)
-	mw.w.sums = sums
+	mw.w.file = file
 	switch {
 	case mw.gap:
 		markAllUnresolved(mw.w, m)
@@ -184,109 +182,14 @@ func newest(git Git, all []version) (kept []version, whole bool, err error) {
 	return kept, true, nil
 }
 
-func parseSizedVersion(v version, line string) (version, bool) {
-	size, kind, _ := strings.Cut(line, " ")
-	n, err := strconv.Atoi(size)
-	// In place of a size and type, git prints the name and "missing" for a missing store.
-	if err != nil || kind != "blob" {
-		return version{}, false
-	}
-	v.size = n
-	return v, true
-}
-
-// sizedBlobs keeps the versions with a store blob and records their sizes.
-func sizedBlobs(git Git, versions []version) ([]version, error) {
-	if len(versions) == 0 {
-		return nil, nil
-	}
-	cmd := git("cat-file", "--batch-check=%(objectsize) %(objecttype)")
-	cmd.Stdin = strings.NewReader(names(versions))
-	out, err := cmd.Output()
-	if err != nil {
-		return nil, err
-	}
-	lines := strings.Split(strings.TrimSuffix(string(out), "\n"), "\n")
-	if len(lines) != len(versions) {
-		return nil, fmt.Errorf("git cat-file returned %d sizes for %d versions", len(lines), len(versions))
-	}
-	var existing []version
-	sawGap := false
-	for i, line := range lines {
-		v, ok := parseSizedVersion(versions[i], line)
-		if !ok {
-			sawGap = true
-			continue
-		}
-		if sawGap && len(existing) > 0 {
-			existing[len(existing)-1].afterGap = true
-		}
-		sawGap = false
-		existing = append(existing, v)
-	}
-	if sawGap && len(existing) > 0 {
-		existing[len(existing)-1].afterGap = true
-	}
-	return existing, nil
-}
-
-func names(versions []version) string {
-	var b strings.Builder
-	for _, v := range versions {
-		b.WriteString(v.blob)
-		b.WriteByte('\n')
-	}
-	return b.String()
-}
-
-// readAll reads every version through one git process and gives the bytes of each to fn.
-func readAll(git Git, versions []version, fn func(version, []byte)) error {
-	cmd := git("cat-file", "--batch")
-	cmd.Stdin = strings.NewReader(names(versions))
-	pipe, err := cmd.StdoutPipe()
-	if err != nil {
-		return err
-	}
-	if err := cmd.Start(); err != nil {
-		return err
-	}
-	in := bufio.NewReader(pipe)
-	for _, v := range versions {
-		data, err := readBlob(in, v.size)
-		if err != nil {
-			_ = cmd.Process.Kill()
-			_ = cmd.Wait()
-			return err
-		}
-		fn(v, data)
-	}
-	return cmd.Wait()
-}
-
-// readBlob reads one answer of git cat-file: a line about the blob, its bytes, and the end of a line.
-func readBlob(in *bufio.Reader, size int) ([]byte, error) {
-	head, err := in.ReadString('\n')
-	if err != nil {
-		return nil, err
-	}
-	if !strings.HasSuffix(strings.TrimSpace(head), " "+strconv.Itoa(size)) {
-		return nil, fmt.Errorf("git cat-file said %q", head)
-	}
-	data := make([]byte, size+1)
-	if _, err := io.ReadFull(in, data); err != nil {
-		return nil, err
-	}
-	return bytes.TrimSuffix(data, []byte("\n")), nil
-}
-
 // walk goes from one version of the store to the next and notes what changed. A version that does not parse, such
 // as one with merge markers, is passed over.
 type walk struct {
 	times map[string]*Times
 	last  *store.Model
-	sums  sums // the fingerprints of last, when it was packed
-	first bool // the next version is the first one of the store
-	steps int  // monotonic step counter across store snapshots
+	file  *pack.Pack // the packed file of last, or nil for one in text form
+	first bool       // the next version is the first one of the store
+	steps int        // monotonic step counter across store snapshots
 }
 
 func (w *walk) step(m *store.Model, at int64, commit string) []string {

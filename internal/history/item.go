@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/jinhuang712/pmo/internal/pack"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
@@ -43,12 +44,12 @@ func ItemHistory(git Git, path string, cur *store.Model, id, delivery string) ([
 	t.quiet = !whole
 	if len(versions) > 0 {
 		err = readAll(p.git, versions, func(v version, data []byte) {
-			m, sums, err := parse(data, t.last.m, t.sums)
+			m, file, err := parse(data, t.last.m, t.file)
 			if err != nil {
 				return
 			}
 			t.step(m, v)
-			t.sums = sums
+			t.file = file
 		})
 		if err != nil {
 			return nil, err
@@ -78,7 +79,7 @@ type tracker struct {
 	id       string // follows the requested ID when it changes
 	delivery string
 	last     *side
-	sums     sums
+	file     *pack.Pack         // the packed file of last, or nil for one in text form
 	quiet    bool               // the first version is only where the changes start, since older ones were left out
 	events   map[string][]Event // keep former IDs separate until a rename joins their histories
 }
@@ -193,15 +194,15 @@ func StoresAt(git Git, path string, commits []string) map[string]*store.Model {
 		return stores
 	}
 	var last *store.Model
-	var lastSums sums
+	var lastFile *pack.Pack
 	if err := readAll(p.git, existing, func(v version, data []byte) {
-		m, now, err := parse(data, last, lastSums)
+		m, file, err := parse(data, last, lastFile)
 		if err != nil {
 			return
 		}
 		commit, _, _ := strings.Cut(v.blob, ":")
 		stores[commit] = m
-		last, lastSums = m, now
+		last, lastFile = m, file
 	}); err != nil {
 		return nil
 	}

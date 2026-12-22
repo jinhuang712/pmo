@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/jinhuang712/pmo/internal/pack"
 	"github.com/jinhuang712/pmo/internal/store"
 )
 
@@ -108,11 +109,11 @@ func (p place) remember() (*past, *walk) {
 	if json.Unmarshal(data, old) != nil || old.Form != pastForm || old.Store != p.store || old.Shallow != p.shallow || old.ShallowCut != p.shallowCut || !p.leadsOnFrom(old.Commit) {
 		return nil, nil
 	}
-	last, sums, err := p.version(old.Blob)
+	last, file, err := p.version(old.Blob)
 	if err != nil {
 		return nil, nil
 	}
-	return old, &walk{times: old.Times, last: last, sums: sums, steps: old.Steps}
+	return old, &walk{times: old.Times, last: last, file: file, steps: old.Steps}
 }
 
 // leadsOnFrom reports whether the line of first parents from the commit that is checked out runs through this one.
@@ -126,8 +127,8 @@ func (p place) leadsOnFrom(commit string) bool {
 	return err == nil && len(oldest) > 1 && oldest[1] == commit
 }
 
-// version reads one version of the store, and its fingerprints when it is packed.
-func (p place) version(blob string) (*store.Model, sums, error) {
+// version reads one version of the store, and its packed file when it has one.
+func (p place) version(blob string) (*store.Model, *pack.Pack, error) {
 	data, err := p.git("cat-file", "blob", blob).Output()
 	if err != nil {
 		return nil, nil, err

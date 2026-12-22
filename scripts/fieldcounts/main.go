@@ -1,4 +1,4 @@
-// Command fieldcounts counts how agents used pmo from Codex session logs in a time window.
+// Command fieldcounts counts how agents used pmo in a time window, from the session logs of Codex and Claude Code.
 package main
 
 import (
@@ -27,7 +27,7 @@ func (s *stringList) Set(value string) error {
 }
 
 type options struct {
-	sessions string
+	sessions stringList
 	since    string
 	until    string
 	idFiles  stringList
@@ -41,7 +41,7 @@ func parseOptions(args []string, loc *time.Location, stderr io.Writer) (options,
 	var opt options
 	opt.top = defaultTop
 	var sinceStr, untilStr string
-	fsFlags.StringVar(&opt.sessions, "sessions", "", "the folder of the sessions")
+	fsFlags.Var(&opt.sessions, "sessions", "a folder of sessions of Codex or Claude Code; may repeat")
 	fsFlags.StringVar(&sinceStr, "since", "", `"YYYY-MM-DD HH:MM", local time`)
 	fsFlags.StringVar(&untilStr, "until", "", `"YYYY-MM-DD HH:MM", local time`)
 	fsFlags.Var(&opt.idFiles, "ids", "output of pmo list --json --select id; may repeat")
@@ -50,7 +50,7 @@ func parseOptions(args []string, loc *time.Location, stderr io.Writer) (options,
 	if err := fsFlags.Parse(args); err != nil {
 		return options{}, err
 	}
-	if opt.sessions == "" || sinceStr == "" || untilStr == "" {
+	if len(opt.sessions) == 0 || sinceStr == "" || untilStr == "" {
 		return options{}, errors.New("--sessions, --since, and --until are required")
 	}
 	if opt.top < 0 {
@@ -120,51 +120,52 @@ func loadIDFile(rawPath string, seen map[string]struct{}) error {
 }
 
 type sessionWalker struct {
-	root  *os.Root
-	since string
-	until string
-	ids   []string
-	tally *tally
+	reader *sessionReader
+	ids    []string
+	tally  *tally
 }
 
 func walkSessions(opt options, ids []string) (*tally, error) {
-	expanded, err := expandHome(opt.sessions)
+	w := sessionWalker{reader: newSessionReader(opt.since, opt.until), ids: ids, tally: newTally()}
+	for _, folder := range opt.sessions {
+		if err := w.walk(folder); err != nil {
+			return nil, err
+		}
+	}
+	return w.tally, nil
+}
+
+func (w *sessionWalker) walk(folder string) error {
+	expanded, err := expandHome(folder)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	root, err := os.OpenRoot(filepath.Clean(expanded))
 	if err != nil {
-		return nil, err
-	}
-	w := sessionWalker{
-		root:  root,
-		since: opt.since,
-		until: opt.until,
-		ids:   ids,
-		tally: newTally(),
+		return err
 	}
 	walkErr := fs.WalkDir(root.FS(), ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(d.Name(), ".jsonl") {
 			return err
 		}
-		return w.process(path, d.Name())
+		return w.process(root, path)
 	})
-	return w.tally, errors.Join(walkErr, root.Close())
+	return errors.Join(walkErr, root.Close())
 }
 
-func (w *sessionWalker) process(path, name string) error {
-	f, err := w.root.Open(path)
+func (w *sessionWalker) process(root *os.Root, path string) error {
+	f, err := root.Open(path)
 	if err != nil {
 		return err
 	}
-	calls, replies, anyEvent, readErr := readSession(f, w.since, w.until)
+	got, readErr := w.reader.read(f)
 	if err := errors.Join(readErr, f.Close()); err != nil {
 		return err
 	}
-	if anyEvent {
+	if got.anyEvent {
 		w.tally.sessions++
 	}
-	countSession(w.tally, name, calls, replies, w.ids)
+	countSession(w.tally, filepath.Base(path), got.calls, got.replies, w.ids)
 	return nil
 }
 

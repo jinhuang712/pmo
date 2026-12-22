@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +13,11 @@ const (
 	testUntil  = "2026-01-03T00:00:00"
 	testLeaked = "the-first-import-works"
 )
+
+func readOne(r io.Reader) ([]shellCall, []string, bool, error) {
+	got, err := newSessionReader(testSince, testUntil).read(r)
+	return got.calls, got.replies, got.anyEvent, err
+}
 
 func makeEvent(t *testing.T, when string, payload map[string]any) string {
 	t.Helper()
@@ -74,18 +80,18 @@ func syntheticSessionLines(t *testing.T) []string {
 
 func TestReadSessionWindowAndLongLine(t *testing.T) {
 	raw := strings.Join(syntheticSessionLines(t), "\n") + "\n"
-	calls, replies, anyEvent, err := readSession(strings.NewReader(raw), testSince, testUntil)
+	calls, replies, anyEvent, err := readOne(strings.NewReader(raw))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !anyEvent || len(calls) != 4 || len(replies) != 2 {
-		t.Fatalf("readSession = (anyEvent %v, calls %d, replies %d), want (true, 4, 2)", anyEvent, len(calls), len(replies))
+		t.Fatalf("read = (anyEvent %v, calls %d, replies %d), want (true, 4, 2)", anyEvent, len(calls), len(replies))
 	}
 
 	// Rollout lines can exceed bufio.Scanner's 64 KiB token limit.
 	huge := strings.Repeat("x", 100*1024)
 	lines := makeCall(t, "2026-01-02T10:00:00", "big", "pmo summary # "+huge, "pmo: hint: reply to humans in plain titles (no IDs/CLI)\n")
-	longCalls, _, hasEvent, err := readSession(strings.NewReader(strings.Join(lines, "\n")+"\n"), testSince, testUntil)
+	longCalls, _, hasEvent, err := readOne(strings.NewReader(strings.Join(lines, "\n") + "\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +116,7 @@ func TestReadSessionDecodedJSONEmptyObjectFallbackAndUnicodeHead(t *testing.T) {
 	prefix := strings.Repeat("中", 120)
 	line1 := `{"note":"` + prefix + `","timestamp":"2026-01-02T10:00:00.000Z","payload":{"type":"function_call","call_id":"u1","input":{ },"arguments":{"cmd":"\u0070mo show first-item"}}}`
 	line2 := `{"timestamp":"2026-01-02T10:00:01.000Z","payload":{"type":"function_call_output","call_id":"u1","output":"ok"}}`
-	calls, _, anyEvent, err := readSession(strings.NewReader(line1+"\n"+line2+"\n"), testSince, testUntil)
+	calls, _, anyEvent, err := readOne(strings.NewReader(line1 + "\n" + line2 + "\n"))
 	if err != nil {
 		t.Fatal(err)
 	}

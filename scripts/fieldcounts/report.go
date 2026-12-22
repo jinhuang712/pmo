@@ -80,12 +80,25 @@ func formatTable(title string, rows []countRow, total int) []string {
 	for _, row := range rows {
 		share := ""
 		if total > 0 {
-			pct := int(math.RoundToEven(percentScale * float64(row.count) / float64(total)))
-			share = fmt.Sprintf("  %3d%%", pct)
+			share = fmt.Sprintf("  %3d%%", percent(row.count, total))
 		}
 		lines = append(lines, fmt.Sprintf("  %6d%s  %s", row.count, share, row.name))
 	}
 	return lines
+}
+
+// formatAgain gives, for each way of reading, how many of its reads were followed by another of the same item. The
+// share is of the reads of that way, so that a way that cuts the output can be held against one that does not.
+func formatAgain(t *tally) []string {
+	lines := []string{"", fmt.Sprintf("of those that name their item, read again within the next %d shell calls with no write of it between", nextCallsWindow)}
+	for _, row := range topCounts(t.named, 0) {
+		lines = append(lines, fmt.Sprintf("  %6d of %6d  %3d%%  %s", t.again[row.name], row.count, percent(t.again[row.name], row.count), row.name))
+	}
+	return lines
+}
+
+func percent(count, total int) int {
+	return int(math.RoundToEven(percentScale * float64(count) / float64(total)))
 }
 
 // formatReport renders every table of the field-use count run.
@@ -101,6 +114,7 @@ func formatReport(t *tally, idCount, top int) string {
 	lines = append(lines, formatTable("failures", topCounts(t.failure, topFailures), 0)...)
 	lines = append(lines, formatTable(fmt.Sprintf("how one item was read (%d reads)", show), topCounts(t.reads, 0), show)...)
 	lines = append(lines, formatTable("what was asked for and how it was read", topCounts(t.asked, 0), show)...)
+	lines = append(lines, formatAgain(t)...)
 	lines = append(lines, formatTable("the items read most in one session", topSessionReads(t.readOf, top), 0)...)
 	lines = append(lines, "", fmt.Sprintf("hint lines %d, with the cue %d, the cue alone %d", t.hints, t.withCue, t.cueAlone))
 	lines = append(lines, formatTable("hints", topCounts(t.hint, topHints), t.hints)...)

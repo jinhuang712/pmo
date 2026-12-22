@@ -37,6 +37,7 @@ var (
 	looseRe            = regexp.MustCompile(`\Apmo` + globalFlagsPattern + `\s+([a-z][a-z-]*)`)
 	showInvRe          = regexp.MustCompile(`\Apmo` + globalFlagsPattern + `\s+show\s(.*)`)
 	addRe              = regexp.MustCompile(`\Apmo` + globalFlagsPattern + `\s+add\s+([a-z]+)`)
+	writeRe            = regexp.MustCompile(`\Apmo` + globalFlagsPattern + `\s+(?:set|edit|rename|move|order|plan|link|unlink|merge|tag|untag|attach|detach|rm)\s(.*)`)
 	endRe              = regexp.MustCompile(`;|\n|` + "`" + `|&&|\|\|`)
 	selectRe           = regexp.MustCompile(`--select\s+(\S+)`)
 	stderrNullRe       = regexp.MustCompile(`2>\s*/dev/null`)
@@ -103,6 +104,8 @@ type tally struct {
 	hint      map[string]int
 	reads     map[string]int
 	asked     map[string]int
+	named     map[string]int
+	again     map[string]int
 	readOf    map[sessionItem]int
 	seen      map[string]int
 	acted     map[string]int
@@ -117,6 +120,8 @@ func newTally() *tally {
 		hint:      make(map[string]int),
 		reads:     make(map[string]int),
 		asked:     make(map[string]int),
+		named:     make(map[string]int),
+		again:     make(map[string]int),
 		readOf:    make(map[sessionItem]int),
 		seen:      make(map[string]int),
 		acted:     make(map[string]int),
@@ -202,35 +207,6 @@ func invocations(text string) []string {
 	return out
 }
 
-// howRead classifies what a pmo show invocation requested and how its output was post-processed.
-func howRead(call string) (string, string) {
-	head, rest, _ := strings.Cut(call, "|")
-	what := "default"
-	if strings.Contains(head, "--bone") {
-		what = "bone"
-	} else if strings.Contains(head, "--whole") {
-		what = "whole"
-	}
-	if what != "bone" {
-		if m := selectRe.FindStringSubmatch(head); m != nil {
-			if strings.Contains(m[1], "body") {
-				what = "the body"
-			} else {
-				what = "fields"
-			}
-		}
-	}
-	first := ""
-	if fields := strings.Fields(rest); len(fields) > 0 {
-		first = fields[0]
-	}
-	how, ok := pipeKinds[first]
-	if !ok {
-		how = "as printed"
-	}
-	return what, how
-}
-
 func countInput(t *tally, session, text string) {
 	countCommandWords(t, text)
 	countInvocations(t, text)
@@ -260,37 +236,6 @@ func countInvocations(t *tally, text string) {
 		beforePipe, _, _ := strings.Cut(call, "|")
 		if strings.Contains(beforePipe, "--no-ids") {
 			t.plain++
-		}
-	}
-}
-
-func countShowCalls(t *tally, session, text string) {
-	for _, call := range invocations(text) {
-		m := showInvRe.FindStringSubmatchIndex(call)
-		if m == nil {
-			continue
-		}
-		what, how := howRead(call)
-		t.reads[how]++
-		t.asked[what+", "+how]++
-		countShownItems(t, session, call[m[2]:m[3]])
-	}
-}
-
-func countShownItems(t *tally, session, rawArgs string) {
-	args, _, _ := strings.Cut(rawArgs, "|")
-	words := strings.Fields(args)
-	for i := 0; i < len(words); i++ {
-		word := words[i]
-		if showValueFlags[word] {
-			i++
-			continue
-		}
-		if strings.HasPrefix(word, "-") {
-			continue
-		}
-		if idWordRe.MatchString(word) && word != "title" && word != "body" && word != "summary" {
-			t.readOf[sessionItem{session: session, item: word}]++
 		}
 	}
 }
@@ -359,6 +304,7 @@ func countSession(t *tally, session string, calls []shellCall, replies, ids []st
 		countOutput(t, c.output)
 		countFollowThrough(t, c.output, calls[i+1:min(len(calls), i+1+nextCallsWindow)])
 	}
+	countReadAgain(t, calls)
 	countReplies(t, replies, ids)
 }
 

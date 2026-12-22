@@ -10,7 +10,7 @@ import (
 func tallySyntheticSession(t *testing.T) *tally {
 	t.Helper()
 	raw := strings.Join(syntheticSessionLines(t), "\n") + "\n"
-	calls, replies, anyEvent, err := readSession(strings.NewReader(raw), testSince, testUntil)
+	calls, replies, anyEvent, err := readOne(strings.NewReader(raw))
 	if err != nil {
 		t.Fatal(err)
 	}

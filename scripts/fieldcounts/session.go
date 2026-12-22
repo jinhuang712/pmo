@@ -48,34 +48,54 @@ func utcIn(local string, loc *time.Location) (string, error) {
 	return parsed.UTC().Format(utcEventTimeLayout), nil
 }
 
+// sessionReader reads the sessions of one run, one file after the other.
 type sessionReader struct {
-	since    string
-	until    string
-	pending  map[string]string
+	since string
+	until string
+	// seen holds the calls and replies already taken from any file of Claude Code.
+	seen    map[string]bool
+	pending map[string]string
+	got     sessionRead
+}
+
+// sessionRead is what one file holds of the window: its shell calls of pmo and its final replies to a person.
+type sessionRead struct {
 	calls    []shellCall
 	replies  []string
 	anyEvent bool
 }
 
+func newSessionReader(since, until string) *sessionReader {
+	return &sessionReader{since: since, until: until, seen: make(map[string]bool)}
+}
+
+func (sr *sessionReader) inWindow(timestamp string) bool {
+	ts := timestamp[:min(len(timestamp), timestampSecondsLen)]
+	return sr.since <= ts && ts <= sr.until
+}
+
+// consume reads a line of Codex, which holds a payload, or else of Claude Code.
 func (sr *sessionReader) consume(line string) {
-	if !strings.Contains(truncateRunes(line, lineHeadRunes), `"payload"`) {
+	if strings.Contains(truncateRunes(line, lineHeadRunes), `"payload"`) {
+		sr.consumeCodex(line)
 		return
 	}
+	sr.consumeClaude(line)
+}
+
+func (sr *sessionReader) consumeCodex(line string) {
 	var ev sessionEvent
 	if json.Unmarshal([]byte(line), &ev) != nil {
 		return
 	}
-	ts := ev.Timestamp
-	if len(ts) > timestampSecondsLen {
-		ts = ts[:timestampSecondsLen]
-	}
 	p := ev.Payload
-	if sr.since <= ts && ts <= sr.until {
-		sr.anyEvent = true
+	if sr.inWindow(ev.Timestamp) {
+		sr.got.anyEvent = true
 		sr.recordInWindow(p)
 	}
 	if p.Type == "custom_tool_call_output" || p.Type == "function_call_output" {
-		sr.recordToolOutput(p)
+		outText, _ := rawValueText(p.Output)
+		sr.answer(p.CallID, strings.ReplaceAll(outText, `\n`, "\n"))
 	}
 }
 
@@ -88,36 +108,29 @@ func (sr *sessionReader) recordInWindow(p eventPayload) {
 		}
 	case "message":
 		if p.Role == "assistant" && p.Phase == "final_answer" {
-			sr.replies = append(sr.replies, extractReplyText(p.Content))
+			sr.got.replies = append(sr.got.replies, extractReplyText(p.Content))
 		}
 	}
 }
 
-func (sr *sessionReader) recordToolOutput(p eventPayload) {
-	text, ok := sr.pending[p.CallID]
+// answer joins the output of a tool to the call that asked for it.
+func (sr *sessionReader) answer(callID, output string) {
+	input, ok := sr.pending[callID]
 	if !ok {
 		return
 	}
-	delete(sr.pending, p.CallID)
-	outText, _ := rawValueText(p.Output)
-	sr.calls = append(sr.calls, shellCall{
-		input:  text,
-		output: strings.ReplaceAll(outText, `\n`, "\n"),
-	})
+	delete(sr.pending, callID)
+	sr.got.calls = append(sr.got.calls, shellCall{input: input, output: output})
 }
 
-// readSession parses one JSONL rollout file for pmo shell calls and final assistant replies within [since, until].
-func readSession(r io.Reader, since, until string) ([]shellCall, []string, bool, error) {
-	sr := sessionReader{
-		since:   since,
-		until:   until,
-		pending: make(map[string]string),
-	}
+// read parses one JSONL session file for pmo shell calls and final assistant replies within the window.
+func (sr *sessionReader) read(r io.Reader) (sessionRead, error) {
+	sr.pending, sr.got = make(map[string]string), sessionRead{}
 	br := bufio.NewReader(r)
 	for {
 		line, err := br.ReadString('\n')
 		if err != nil && !errors.Is(err, io.EOF) {
-			return nil, nil, false, err
+			return sessionRead{}, err
 		}
 		if len(line) > 0 {
 			sr.consume(line)
@@ -126,7 +139,7 @@ func readSession(r io.Reader, since, until string) ([]shellCall, []string, bool,
 			break
 		}
 	}
-	return sr.calls, sr.replies, sr.anyEvent, nil
+	return sr.got, nil
 }
 
 func firstTruthyText(values ...json.RawMessage) string {

@@ -1,6 +1,7 @@
 package views
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -100,5 +101,27 @@ func TestDeliveryIsNotReadyWhenWhatItNeedsIsGone(t *testing.T) {
 				t.Errorf("delivery with a missing %s target = %+v, want it not ready and the target named", typ, d)
 			}
 		})
+	}
+}
+
+func TestDeliveryReadsTheAcceptanceOfAllItsRootsTogether(t *testing.T) {
+	cur, src := evalEvidenceFixture()
+	var batches [][]string
+	read := src.Stores
+	src.Stores = func(commits []string) map[string]*store.Model {
+		batches = append(batches, slices.Clone(commits))
+		return read(commits)
+	}
+	got, err := DeliveryOf(buildIndex(t, cur), preset.V1, []string{"cp1", "cp2"}, src, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(batches) != 1 || !slices.Equal(batches[0], []string{"c1", "c2"}) {
+		t.Errorf("acceptance reads = %v, want one batch of the two commits", batches)
+	}
+	for i, want := range []string{"c1", "c2"} {
+		if item := got[i].Delivery.Items[0]; item.ID != got[i].ID || item.AcceptedAt != want {
+			t.Errorf("%s: first item %s accepted at %q, want itself at %s", got[i].ID, item.ID, item.AcceptedAt, want)
+		}
 	}
 }

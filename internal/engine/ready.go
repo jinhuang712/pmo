@@ -1,8 +1,6 @@
 package engine
 
 import (
-	"errors"
-	"os/exec"
 	"slices"
 	"strings"
 
@@ -38,11 +36,7 @@ func historySource(path string, preloaded map[string]*history.Times) views.Histo
 		InGit: func() bool {
 			return history.InGit(gitAt(path))
 		},
-		Ancestor: func(earlier, later string) (bool, bool) {
-			err := gitAt(path)("merge-base", "--is-ancestor", earlier, later).Run()
-			var exit *exec.ExitError
-			return err == nil, err == nil || (errors.As(err, &exit) && exit.ExitCode() == 1)
-		},
+		Ancestor: history.NewAncestry(gitAt(path)).Includes,
 		Unmerged: func() bool {
 			return unmerged(path)
 		},

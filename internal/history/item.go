@@ -168,7 +168,8 @@ func unbornHead(git Git) bool {
 }
 
 // StoresAt reads the stores at the commits named, skipping commits with no readable store.
-// It gives nil when git cannot answer.
+// It gives nil when git cannot answer. The stores share the items that did not change from one to the next, so they
+// are only for reading.
 func StoresAt(git Git, path string, commits []string) map[string]*store.Model {
 	p, err := find(git, filepath.Base(path))
 	if err != nil {
@@ -191,11 +192,16 @@ func StoresAt(git Git, path string, commits []string) map[string]*store.Model {
 	if len(existing) == 0 {
 		return stores
 	}
+	var last *store.Model
+	var lastSums sums
 	if err := readAll(p.git, existing, func(v version, data []byte) {
-		if m, _, err := parse(data, nil, nil); err == nil {
-			commit, _, _ := strings.Cut(v.blob, ":")
-			stores[commit] = m
+		m, now, err := parse(data, last, lastSums)
+		if err != nil {
+			return
 		}
+		commit, _, _ := strings.Cut(v.blob, ":")
+		stores[commit] = m
+		last, lastSums = m, now
 	}); err != nil {
 		return nil
 	}

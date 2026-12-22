@@ -69,14 +69,39 @@ func DeliveryOf(x *index.Index, p *preset.Preset, ids []string, src HistorySourc
 		subwork: r.indexSubwork(rows, r.featureGroupIDs(rows)), limits: map[string][]string{},
 	}
 	d.indexLimits(problems, reminders)
+	walks := d.reachAll(ids)
 	g := GateFinder{r: r}
 	out := make([]Readiness, len(ids))
 	for i, id := range ids {
-		a := d.walk(id)
+		a := d.walk(walks[i])
 		out[i] = g.readiness(id, ev)
 		out[i].Delivery = a
 	}
 	return out, nil
+}
+
+// closure is the work that one item needs: the item itself first, and the edges between them.
+type closure struct {
+	items []DeliveryItem
+	edges map[string][]string
+}
+
+// reachAll finds the work of every item before any is assessed, so that git reads the acceptance of all of it at once.
+func (d *deliveryReader) reachAll(roots []string) []closure {
+	out := make([]closure, len(roots))
+	var ids []string
+	seen := map[string]bool{}
+	for i, root := range roots {
+		out[i] = d.reach(root)
+		for _, item := range out[i].items {
+			if !seen[item.ID] {
+				seen[item.ID] = true
+				ids = append(ids, item.ID)
+			}
+		}
+	}
+	d.ev.preloadItems(ids)
+	return out
 }
 
 func (d *deliveryReader) indexLimits(problems []index.Problem, reminders []Reminder) {
@@ -96,7 +121,7 @@ func (d *deliveryReader) indexLimits(problems []index.Problem, reminders []Remin
 }
 
 // reach visits each item once and preserves every edge for cycle detection.
-func (d *deliveryReader) reach(root string) ([]DeliveryItem, map[string][]string) {
+func (d *deliveryReader) reach(root string) closure {
 	r := d.r
 	ids := []string{root}
 	paths := map[string][]string{root: {root}}
@@ -123,15 +148,13 @@ func (d *deliveryReader) reach(root string) ([]DeliveryItem, map[string][]string
 		}
 		items = append(items, item)
 	}
-	d.ev.preloadItems(ids)
-	return items, edges
+	return closure{items: items, edges: edges}
 }
 
-func (d *deliveryReader) walk(root string) *DeliveryAssessment {
-	items, edges := d.reach(root)
-	a := &DeliveryAssessment{Ready: true, Items: items}
-	loop := tarjan{next: func(id string) []string { return edges[id] }, index: map[string]int{}, low: map[string]int{}, on: map[string]bool{}, in: map[string]bool{}}
-	loop.visit(root)
+func (d *deliveryReader) walk(w closure) *DeliveryAssessment {
+	a := &DeliveryAssessment{Ready: true, Items: w.items}
+	loop := tarjan{next: func(id string) []string { return w.edges[id] }, index: map[string]int{}, low: map[string]int{}, on: map[string]bool{}, in: map[string]bool{}}
+	loop.visit(w.items[0].ID)
 	for i := range a.Items {
 		item := &a.Items[i]
 		if loop.in[item.ID] {

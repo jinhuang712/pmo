@@ -13,7 +13,7 @@ import (
 )
 
 // Version is the version of the last release of pmo. The release build sets it, and shownVersion adds the commit of any other build.
-var Version = "0.2.3"
+var Version = "0.2.4"
 
 // Exit codes.
 const (

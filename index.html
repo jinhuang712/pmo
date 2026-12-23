@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-l="zh">
+<head>
+<meta charset="utf-8">
+<title>pmo</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="面向复杂工程与长期迭代的 AI 原生项目管理。">
+<link rel="canonical" href="https://project.huangjin.online/pmo/">
+<link rel="icon" href="assets/icon.svg">
+<meta property="og:type" content="website">
+<meta property="og:title" content="pmo">
+<meta property="og:description" content="面向复杂工程与长期迭代的 AI 原生项目管理。">
+<meta property="og:url" content="https://project.huangjin.online/pmo/">
+<style>
+@font-face{font-family:'Inter';font-weight:400 700;font-display:swap;src:url(assets/fonts/inter.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'JetBrains Mono';font-weight:400 700;font-display:swap;src:url(assets/fonts/jetbrains-mono.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+:root{color-scheme:light;--bg:#fff;--ink:#141416;--dim:#63636B;--line:#E2E2E6;--soft:#F1F1F3;--accent:#137A3D;--mark:#1A8F4C;--cbg:#F5F5F7;--cink:#141416;--cline:#CFCFD6;--r:10px;--warn:#C9C9D1;--say:#141416;--sayink:#fff;--sans:Inter,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif;--mono:'JetBrains Mono',ui-monospace,Menlo,'PingFang SC',monospace;--h1:700 56px/1.1 Inter,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif;--h2:700 27px/1.35 Inter,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--sans);overflow-x:clip}
+:root[data-l=zh] .en,:root[data-l=en] .zh{display:none}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--mark);text-decoration-thickness:2px;text-underline-offset:.28em}
+a:hover{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:820px;margin:0 auto;padding:0 24px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:24px;padding-bottom:24px;font-size:15px}
+.bar nav{display:flex;align-items:center;gap:20px}
+.lang{display:flex;border:1px solid var(--line);border-radius:var(--r)}
+.lang button{border:0;background:none;color:inherit;font:inherit;font-size:14px;line-height:1;padding:9px 11px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.intro{padding-top:40px;padding-bottom:16px}
+.id{display:flex;align-items:center;gap:18px}
+.id .logo{width:60px;height:60px;flex:none;border-radius:var(--r);display:block;object-fit:contain}
+h1{margin:0;font:var(--h1);letter-spacing:-.02em;overflow-wrap:anywhere}
+.lead{margin:22px 0 0;font-size:20px;line-height:1.65;text-wrap:pretty}
+.facts{margin:14px 0 0;display:flex;flex-wrap:wrap;gap:4px 22px;color:var(--dim);font-size:15px}
+section{padding:44px 0 0}
+h2{margin:0 0 14px;font:var(--h2);line-height:1.35}
+h3{margin:30px 0 8px;font-size:17px;line-height:1.5}
+p{margin:0 0 14px;text-wrap:pretty}
+.dim{color:var(--dim);font-size:15px}
+ul,ol{margin:0 0 16px;padding-left:1.3em}
+li{margin:6px 0}
+dl{margin:20px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 34px}
+dt{font-weight:700}
+dd{margin:2px 0 0;color:var(--dim)}
+code,pre,kbd{font-family:var(--mono)}
+:not(pre)>code{font-size:.9em;background:var(--soft);padding:.12em .36em;border-radius:4px;overflow-wrap:anywhere}
+figure{margin:18px 0}
+figcaption{color:var(--dim);font-size:14px;line-height:1.6;margin-top:8px}
+.cb{display:flex;align-items:flex-end;background:var(--cbg);color:var(--cink);border-radius:var(--r)}
+.code figcaption{margin:0 0 6px;color:inherit;font-weight:600}
+pre.w{white-space:pre-wrap;overflow-wrap:anywhere}
+.cb{gap:12px}
+pre{margin:0;flex:1;padding:16px 18px;font-size:14px;line-height:1.7;overflow-x:auto;tab-size:2}
+.copy{flex:none;margin:10px 10px 11px 0;white-space:nowrap;border:1px solid var(--cline);border-radius:var(--r);background:none;color:inherit;font:13px/1 var(--sans);padding:8px 10px;cursor:pointer}
+.copy:hover{background:var(--cink);color:var(--cbg)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.6;margin:14px 0}
+th,td{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-bottom:1px solid var(--line)}
+td:first-child code{white-space:nowrap}
+th{font-weight:600;color:var(--dim);font-size:14px}
+.pic img{width:100%;height:auto;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+.wide svg{min-width:640px;width:100%;height:auto;display:block}
+.wideimg img{min-width:660px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+details{margin:14px 0}summary{cursor:pointer;font-weight:600}
+.note{border:1.5px solid var(--warn);border-radius:var(--r);padding:14px 18px;margin:22px 0;font-size:15px}
+.say{list-style:none;padding:0;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.say li{margin:0;background:var(--say);color:var(--sayink);border-radius:16px 16px 16px 4px;padding:9px 16px}
+.docs{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 34px}
+footer{margin-top:64px;border-top:1px solid var(--line);padding:22px 0 40px;color:var(--dim);font-size:14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 24px}
+@media(max-width:600px){.wrap{padding-left:18px;padding-right:18px}.intro{padding-top:18px}.lead{font-size:18px}dl,.docs,.pair{grid-template-columns:minmax(0,1fr)}.id .logo{width:48px;height:48px}pre{padding:14px}.cb{flex-direction:column;align-items:stretch;gap:0}.copy{align-self:flex-end;margin:0 10px 10px}section{padding-top:36px}.bar{padding-top:16px;padding-bottom:16px}.bar nav{gap:14px}table{min-width:520px}.t2{min-width:0}}
+.cb pre{font-size:13.5px}.id .logo{border-radius:14px}.shot{margin:34px -60px 6px}.shot img{border-radius:12px}@media(max-width:960px){.shot{margin:28px 0 6px}}</style>
+<script>
+{
+let l;try{l=localStorage.getItem('lang')}catch{}
+l=l||(/^zh/i.test(navigator.language)?'zh':'en');
+const r=document.documentElement;r.dataset.l=l;r.lang=l==='zh'?'zh-CN':'en';
+}
+</script>
+</head>
+<body>
+<div class="top"><div class="wrap bar"><a href="https://huangjin.online/">huangjin.online</a><nav><a href="https://github.com/jinhuang712/pmo">GitHub</a><div class="lang" role="group" aria-label="Language"><button data-set="zh" lang="zh-CN">中文</button><button data-set="en" lang="en">EN</button></div></nav></div>
+<header class="wrap intro"><div class="id"><img class="logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0yOS41IC0zOC41IDE3Ny4wIDE3Ny4wIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9InBtbyI+PHJlY3QgeD0iLTI5LjUiIHk9Ii0zOC41IiB3aWR0aD0iMTc3LjAiIGhlaWdodD0iMTc3LjAiIHJ4PSI0MC43MSIgZmlsbD0iIzExMTExMyIvPjxnIGNvbG9yPSIjRkZGRkZGIj48cGF0aCBkPSJNMzEuNSA5LjVIOS41VjkwLjVIMzEuNU04Ni41IDkuNUgxMDguNVY5MC41SDg2LjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iY3VycmVudENvbG9yIiBzdHJva2Utd2lkdGg9IjE5IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cmVjdCB4PSI0MS4wIiB5PSIzMi4wIiB3aWR0aD0iMzYiIGhlaWdodD0iMzYiIHJ4PSI5LjcyIiBmaWxsPSJjdXJyZW50Q29sb3IiLz48L2c+PC9zdmc+Cg==" alt="" style="background:#111113"><h1>pmo</h1></div>
+<p class="lead"><span class="zh">面向复杂工程与长期迭代的 AI 原生项目管理。</span><span class="en">pmo is the AI-native way of managing complex projects and builds.</span></p>
+<p class="facts"><span><span class="zh">单个 Go 程序</span><span class="en">One Go binary</span></span><span><span class="zh">macOS 与 Linux</span><span class="en">macOS and Linux</span></span><span><span class="zh">看板可离线使用</span><span class="en">Offline dashboard</span></span><span>MIT</span></p></header></div>
+<main class="wrap">
+<p><span class="zh">整个项目的计划都在仓库里的一个文件 <code>project.pmo</code> 中：目标、路线图、问题、决策和文档。agent 用命令查询和更新它，你在离线看板上审阅。</span><span class="en">Your whole project plan lives in one file in git, <code>project.pmo</code>: goals, roadmap, issues, decisions and docs. Agents query and update it with commands. You review it on an offline dashboard.</span></p>
+<figure class="pic shot"><img class="zh" src="assets/dashboard.png" alt="pmo 自身项目的看板：上方是检查点和里程碑的关系图，下方是当前检查点和必须通过的检查" loading="lazy"><img class="en" src="assets/dashboard.png" alt="The dashboard of pmo’s own project: a graph of checkpoints and milestones on top, and the current checkpoint with the checks that must pass" loading="lazy"><figcaption><span class="zh">pmo 管理自身项目的看板。绿色底的检查点现在就可以开始。</span><span class="en">The dashboard of pmo’s own project. The checkpoints on green can start now.</span></figcaption></figure>
+<section><h2><span class="zh">安装</span><span class="en">Install</span></h2>
+<figure class="code"><div class="cb"><pre tabindex="0" class=w><code>curl -fsSL https://raw.githubusercontent.com/jinhuang712/pmo/main/install.sh | sh</code></pre><button class="copy" type="button"><span class="zh">复制</span><span class="en">Copy</span></button></div></figure>
+<p><span class="zh">然后让你的 agent 学会使用 pmo：</span><span class="en">Then give your agent the skills of pmo:</span></p>
+<div class="scroll" tabindex="0"><table class="t2"><thead><tr><th>Agent</th><th><span class="zh">命令</span><span class="en">Command</span></th></tr></thead><tbody><tr><td>Claude Code</td><td><code>claude plugin marketplace add jinhuang712/pmo</code><br><code>claude plugin install pmo@pmo</code></td></tr><tr><td>Antigravity</td><td><code>agy plugin install https://github.com/jinhuang712/pmo</code></td></tr><tr><td><span class="zh">Cursor、Codex、Gemini CLI</span><span class="en">Cursor, Codex, Gemini CLI</span></td><td><code>pmo skills install</code></td></tr></tbody></table></div>
+<p><span class="zh">最后在项目仓库里运行一次 <code>pmo init</code>。</span><span class="en">Last, run <code>pmo init</code> once in your repository.</span></p>
+</section>
+<section><h2><span class="zh">你说话，agent 运行 pmo</span><span class="en">You talk, the agent runs pmo</span></h2>
+<ul class="say"><li><span class="zh">把潮汐表的计划记进 pmo，告诉我先做哪件</span><span class="en">Put the plan for the tide table in pmo, and tell me what comes first</span></li><li><span class="zh">离第一个版本还差什么？</span><span class="en">What is left before the first release?</span></li><li><span class="zh">先修提醒发晚的问题，还是先支持更多港口？告诉我各自会耽误什么，先别改排期</span><span class="en">Should we fix late alerts or add more harbours first? Tell me what each choice would delay. Leave the schedule alone</span></li></ul>
+<p><span class="zh">agent 开始一项工作前，先用一条命令读齐上下文：它属于哪个检查点、受哪些决策约束、在等什么、必须通过哪些检查。</span><span class="en">Before an agent starts, one command gives it the context: the checkpoint, the decisions that bind the work, what it waits for and the checks it must pass.</span></p>
+<figure class="code"><div class="cb"><pre tabindex="0"><code>pmo summary
+pmo show &lt;id&gt;
+pmo set &lt;id&gt; status=verified proof="..."</code></pre><button class="copy" type="button"><span class="zh">复制</span><span class="en">Copy</span></button></div></figure>
+</section>
+<section><h2><span class="zh">为什么用它</span><span class="en">Why pmo</span></h2>
+<dl><div><dt><span class="zh">计划只有一份</span><span class="en">One plan</span></dt><dd><span class="zh">不再有各处不一致的进度表和路线图。文档也由同一个文件生成。</span><span class="en">No more status tables that disagree. The docs are generated from the same file.</span></dd></div><div><dt><span class="zh">随分支一起走</span><span class="en">It travels with the branch</span></dt><dd><span class="zh">并行分支按条目、按字段合并。真正的冲突会列出双方，由 agent 解决。</span><span class="en">Parallel branches merge item by item and field by field. A real conflict shows both sides for the agent to settle.</span></dd></div><div><dt><span class="zh">完成要有证明</span><span class="en">Done needs proof</span></dt><dd><span class="zh">agent 说做完了，只算“声称完成”。检查通过并附上证明，才算验证。</span><span class="en">When an agent says it is done, the item is only claimed. It is verified once the checks pass and the proof is attached.</span></dd></div><div><dt><span class="zh">过期的结论会标出来</span><span class="en">Stale proof is flagged</span></dt><dd><span class="zh">前置工作重新打开后，依赖它的结论会提示需要重新检查。</span><span class="en">When a prerequisite reopens, the results that rest on it are marked for another check.</span></dd></div></dl>
+<figure class="pic wideimg"><div class="scroll" tabindex="0"><img class="zh" src="assets/workflow.svg" alt="人与 agent 围绕 project.pmo 协作：人提出想法、做决定、负责验收；agent 记录、开发、提供证明" loading="lazy"><img class="en" src="assets/workflow.svg" alt="People and agents around project.pmo: people spark ideas, decide and own the result; agents capture, build and prove" loading="lazy"></div><figcaption><span class="zh">人提出想法、做决定、验收结果；agent 记录、开发、提供证明。</span><span class="en">People bring ideas, decide and accept the result. Agents record, build and prove.</span></figcaption></figure>
+</section>
+<section><h2><span class="zh">和其他方式相比</span><span class="en">How it compares</span></h2>
+<div class="scroll" tabindex="0"><table><thead><tr><th></th><th><span class="zh">仓库里的 Markdown</span><span class="en">Markdown in git</span></th><th><span class="zh">在线任务工具</span><span class="en">Hosted issue tracker</span></th><th>pmo</th></tr></thead><tbody><tr><td><span class="zh">计划在哪</span><span class="en">Where the plan lives</span></td><td><span class="zh">多份文档</span><span class="en">Scattered documents</span></td><td><span class="zh">外部服务</span><span class="en">An external service</span></td><td><span class="zh">仓库里的一个文件</span><span class="en">One file in the repository</span></td></tr><tr><td><span class="zh">agent 怎么用</span><span class="en">How an agent works</span></td><td><span class="zh">检索并修改多个文件</span><span class="en">Searches and edits many files</span></td><td><span class="zh">凭授权调用远程接口</span><span class="en">Calls remote APIs with a token</span></td><td><span class="zh">在本地运行命令</span><span class="en">Runs local commands</span></td></tr><tr><td><span class="zh">合并之后</span><span class="en">After a merge</span></td><td><span class="zh">重读文档，人工核对</span><span class="en">Re-read and reconcile by hand</span></td><td><span class="zh">对照提交和远端状态</span><span class="en">Compare commits with remote states</span></td><td><span class="zh">指出缺少或失效的证明</span><span class="en">Shows missing and stale proof</span></td></tr><tr><td><span class="zh">适用于</span><span class="en">It fits</span></td><td><span class="zh">几份笔记就够的小项目</span><span class="en">Small projects with a few notes</span></td><td><span class="zh">围绕在线平台协作的团队</span><span class="en">Teams centered on a hosted tracker</span></td><td><span class="zh">用 AI 长期迭代的工程</span><span class="en">Long-running AI-assisted builds</span></td></tr></tbody></table></div>
+</section>
+<section><h2><span class="zh">文档</span><span class="en">Docs</span></h2>
+<ul class=docs><li><a href="https://github.com/jinhuang712/pmo/blob/main/README_CN.md"><span class="zh">中文说明</span><span class="en">README in Chinese</span></a></li><li><a href="https://github.com/jinhuang712/pmo/blob/main/INSTALL.md"><span class="zh">安装与升级</span><span class="en">Install and update</span></a></li><li><a href="https://github.com/jinhuang712/pmo/blob/main/CLI.md"><span class="zh">命令参考</span><span class="en">Command reference</span></a></li><li><a href="https://github.com/jinhuang712/pmo/blob/main/PHILOSOPHY.md"><span class="zh">理念</span><span class="en">Philosophy</span></a></li><li><a href="https://github.com/jinhuang712/pmo/blob/main/specs/FORMAT.md"><span class="zh">文件格式与合并</span><span class="en">File format and merges</span></a></li><li><a href="https://github.com/jinhuang712/pmo/releases"><span class="zh">版本记录</span><span class="en">Releases</span></a></li></ul>
+</section>
+</main>
+<div class="wrap"><footer><span><a href="https://github.com/jinhuang712/pmo">github.com/jinhuang712/pmo</a></span><span>MIT</span></footer></div>
+<script>
+{
+const root=document.documentElement,btns=document.querySelectorAll('[data-set]');
+const show=l=>{root.dataset.l=l;root.lang=l==='zh'?'zh-CN':'en';btns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.set===l))};
+btns.forEach(b=>b.addEventListener('click',()=>{show(b.dataset.set);try{localStorage.setItem('lang',b.dataset.set)}catch{}}));
+show(root.dataset.l);
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{
+const code=b.parentElement.querySelector('code'),old=b.innerHTML;
+try{await navigator.clipboard.writeText(code.dataset.copy||code.textContent);b.textContent=root.dataset.l==='zh'?'已复制':'Copied'}
+catch{getSelection().selectAllChildren(code);b.textContent=root.dataset.l==='zh'?'已选中':'Selected'}
+setTimeout(()=>b.innerHTML=old,1500)}));
+}
+</script>
+</body>
+</html>

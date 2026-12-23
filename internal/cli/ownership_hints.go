@@ -57,7 +57,7 @@ func questionHint(ids []string) string {
 	if len(ids) > 1 {
 		subject = fmt.Sprintf("%d questions (%s) hold", len(ids), briefIDs(ids))
 	}
-	return fmt.Sprintf("%s nothing up yet — name the work that waits for the answer with pmo link %s blocks <item>, and the summary shows both", subject, oneOf(ids))
+	return fmt.Sprintf("%s nothing up yet — if work waits for the answer, pmo link %s blocks <item> makes the summary show both", subject, oneOf(ids))
 }
 
 // oneOf is how a command names one question: by its ID, or by a placeholder when there are several.

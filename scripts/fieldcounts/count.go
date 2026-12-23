@@ -74,6 +74,7 @@ var (
 		{key: "a note holds nothing up", act: waitRecordedRe},
 		{key: "if only a person can prove it", act: waitRecordedRe},
 		{key: "for one that tells of a wait", act: waitRecordedRe},
+		{key: "nothing up yet", act: waitRecordedRe},
 	}
 )
 

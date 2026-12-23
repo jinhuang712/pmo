@@ -38,6 +38,10 @@ add issue "Look at it" --id look --class discussion
 	check("no open work waits for it any more", true)
 	p.pmoOK("plan", "look", "--in", "one")
 	check("a checkpoint delivers it", false)
+	p.pmoOK("set", "tray", "status=building")
+	if got := p.pmoOK("list", "issue", "--schedulable", "true", "--owner", "one", "--titles"); got != "look  Look at it\n" {
+		t.Errorf("a question that a checkpoint delivers is work of that checkpoint, also while it holds work up: %q", got)
+	}
 }
 
 // An issue for an agent that blocks work is work itself, so it still needs a place.
@@ -62,7 +66,7 @@ func TestANewQuestionIsAskedForTheWorkThatWaitsForIt(t *testing.T) {
 	p.pmoOK("add", "feature", "Tray", "--id", "tray")
 	const plan = "; if the answer is work of its own: pmo plan "
 	r := p.pmo("add", "issue", "Look at it", "--id", "look", "--class", "discussion")
-	if want := "this question holds nothing up yet — name the work that waits for the answer with pmo link look blocks <item>, and the summary shows both\n"; !strings.HasSuffix(r.err, want) {
+	if want := "this question holds nothing up yet — if work waits for the answer, pmo link look blocks <item> makes the summary show both\n"; !strings.HasSuffix(r.err, want) {
 		t.Errorf("no checkpoint is open: %q, want it to end with %q", r.err, want)
 	}
 	p.pmoOK("add", "checkpoint", "One", "--id", "one")

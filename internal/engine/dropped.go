@@ -45,15 +45,15 @@ func (s *session) recordDropped(it *store.Item, was store.Item, assigns []Field)
 func (s *session) settleDropped(after *index.Index) error {
 	var gone []Dropped
 	for _, d := range s.applied.Dropped {
-		id, err := after.Resolve(d.ID)
-		if err != nil {
-			continue // the run removed the item
-		}
-		row, _, err := after.Get(id)
+		// Resolve would take the start of another ID for an item that the run removed.
+		held, err := after.Holders(d.ID)
 		if err != nil {
 			return err
 		}
-		if d = d.stillGone(row); d.Result != "" || d.Proof != "" {
+		if len(held) == 0 {
+			continue // the run removed the item
+		}
+		if d = d.stillGone(held[0].Row); d.Result != "" || d.Proof != "" {
 			gone = append(gone, d)
 		}
 	}

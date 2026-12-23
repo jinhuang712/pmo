@@ -392,7 +392,7 @@ a skill is read once and forgotten, and a hook breaks easily; a hint is one line
 - **Guidance for human-facing replies** follows *Put the plain-language cue on summary as a note and keep hints for actions*. Give the full rule in global text help. On `summary` (without `--no-ids`, including JSON), print the reminder about titles, IDs, item numbers, commands, the store filename and `--no-ids` on its own `pmo: note:` line on stderr. Keep `pmo: hint:` strictly for actionable hints, and omit the plain-language cue on routine reads, writes and `--no-ids` reads.
 - **Key changes**:
   - `add` of work that can be scheduled reminds the agent to run `pmo plan`.
-  - `add` of a question that no open work waits for reminds it to name that work with a `blocks` link (*A question that holds up work stands where that work does*).
+  - `add` of a question that no open work waits for reminds it of the `blocks` link, for when work does wait for the answer (*A question that holds up work stands where that work does*).
   - `add` of a rule, or `edit` of a rule, a doc or a section, reminds it to record the options it rejected (`decision`) and code work that came up on the way (`issue`).
   - `set ... status=claimed` reminds it what closing needs (`verified` and `proof`).
   - A claim, a halt or a new `note` on open work, or on an open screen, that nothing blocks reminds it that a wait for a person is recorded as a question that blocks the work (*A wait for a person is a question that blocks the work*).

@@ -76,16 +76,16 @@ func (r *road) unusualPlacement(row index.Row) []string {
 }
 
 // schedulable reports whether an item is work that a checkpoint can deliver on its own: an item of a work kind that
-// is neither a group of features nor a question that holds up open work. The same answer decides what is unplanned
-// and what is subwork.
+// is neither a group of features nor a question that stands with the work it holds up. The same answer decides what
+// is unplanned and what is subwork.
 func (r *road) schedulable(row index.Row, groups map[string]bool) bool {
-	return slices.Contains(r.p.WorkKinds(), row.Kind) && !groups[row.ID] && !r.holdsAsQuestion(row)
+	return slices.Contains(r.p.WorkKinds(), row.Kind) && !groups[row.ID] && !r.standsWithItsWork(row)
 }
 
-// holdsAsQuestion reports whether an item is an open question that open work waits for. Its place is where that work
-// stands, which may be in several checkpoints, so it needs no plan of its own.
-func (r *road) holdsAsQuestion(row index.Row) bool {
-	return row.Class == r.p.AskClass && !r.p.IsClosed(row.Status) && len(r.heldUp(row.ID)) > 0
+// standsWithItsWork reports whether an item is an open question that open work waits for and that no checkpoint
+// delivers. Its place is where that work stands, which may be in several checkpoints, so it needs no plan of its own.
+func (r *road) standsWithItsWork(row index.Row) bool {
+	return row.Class == r.p.AskClass && !r.p.IsClosed(row.Status) && len(r.in[row.ID]) == 0 && len(r.heldUp(row.ID)) > 0
 }
 
 // standsUnder gives the checkpoints that an item stands under: those that own it, as the fact owner says, when it is

@@ -287,7 +287,7 @@ var derivedTerms = []Term{
 	},
 	{
 		Name: "schedulable", Group: "derived", Fact: Derived, Source: "the kinds of the preset, the parents, and the blocks links of a question",
-		Means:    "whether an item is work that a checkpoint plans: of a work kind, no feature with features under it, whose parts are the work, and no open question that holds up open work, whose place is that work",
+		Means:    "whether an item is work that a checkpoint plans: of a work kind, no feature with features under it, whose parts are the work, and no open question that holds up open work and that no checkpoint delivers, whose place is that work",
 		Not:      "planned, which owner says; a screen or a group of features is planned by delivering it, and is no work of its own",
 		Commands: []string{"pmo list --open --schedulable true --owner :none", "pmo list --open --schedulable false"},
 		Stored:   "nothing: a filter or --select of list asks for it, and JSON gives it under its name",

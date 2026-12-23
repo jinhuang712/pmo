@@ -51,6 +51,7 @@ add eval "One" --id one --class threshold --target 5 --value 4 --result met --pr
 add eval "Two" --id two --class threshold --target 5 --value 4 --result met --proof second
 add eval "Three" --id three --class threshold --target 5 --value 4 --result met --proof third
 add eval "Four" --id four --class threshold --target 5 --value 4 --result met --proof fourth
+add eval "Fourteen" --id fourteen --class threshold --target 5
 `
 	p.pmoInOK(given, "batch")
 	r := p.pmoIn("set one value=3\nset two value=3\nset three value=3\nset four value=3\n"+

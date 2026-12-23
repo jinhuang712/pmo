@@ -217,7 +217,7 @@ Four responsibilities stay with the human even in Stage 2:
 
 ### Four circuit breakers
 
-A reliable autonomous loop does not run forever. When it reaches one of four lines, it stops cleanly, writes what it knows in a `note` (or marks the item `halted`, or opens a `discussion`), and waits for the human, whom `pmo summary` and the lists it names tell what needs attention:
+A reliable autonomous loop does not run forever. When it reaches one of four lines, it stops cleanly and opens a `discussion` that blocks the work, and marks the item `halted` when nothing in it can go on. Then it waits for the human: `pmo summary` names each such question with the work that it holds up. A `note` keeps what the next agent has to know, and holds nothing up:
 
 - **Product ambiguity**: two reasonable behaviours would change what users see, not only how it is built inside.
 - **Conflict with a guardrail**: finishing a task would break a `design` rule or regress an `eval`.
@@ -230,7 +230,7 @@ A reliable autonomous loop does not run forever. When it reaches one of four lin
 
 > **Case 2. Stage 2 at the boundary:** during an indexing pass, the agent notices a regression in memory allocation (a `bug`) and a suggestion for a shortcut palette in the UI (an `idea`). It records each as `unplanned` with one command. After it verifies the current checkpoint, it schedules the regression into the next patch checkpoint and fixes it, with a benchmark as `proof`. It leaves the new UI feature in `unplanned`, with a `note` for the human.
 
-> **Case 3. A circuit breaker against reward hacking:** a feature pulls in a dependency that takes the program to 11 MB and breaks an `eval` of `< 10 MB`. The agent does not raise the `eval` threshold to call itself done. It sets the item `halted`, attaches a `note` that weighs a slim hand-written version of 200 lines against raising the ceiling, and waits for a one-line answer, which the human finds through `pmo summary`.
+> **Case 3. A circuit breaker against reward hacking:** a feature pulls in a dependency that takes the program to 11 MB and breaks an `eval` of `< 10 MB`. The agent does not raise the `eval` threshold to call itself done. It sets the item `halted` and opens a `discussion` that blocks it and weighs a slim hand-written version of 200 lines against raising the ceiling. Then it waits for a one-line answer. The human hears of the question from the next summary.
 
 > **Case 4. Ten minutes of review a day:** the human does not read dozens of commits line by line. They glance at the read-only offline dashboard to see the shape of the work, and ask the agent to catch them up in plain words. They trust green `verified` checkpoints that real `proof` and `eval` runs back, and settle paused trade-offs in conversation. They never sort model `note`s or fill in forms on the page.
 
@@ -258,4 +258,4 @@ These principles anchor every other document in the repository:
 - [CLI.md](CLI.md) defines the command contract for agents, git hooks and CI.
 - [specs/FORMAT.md](specs/FORMAT.md) defines the single-file format and item-by-item merge rules that outlive every version.
 
-<!-- pmo-doc: 0.2.1 -->
+<!-- pmo-doc: 0.2.3 -->

@@ -18,17 +18,27 @@ add feature "Tray" --id tray
 	for _, tc := range []struct {
 		name, given, change, want string
 	}{
-		{"a new value", `set speed value=30ms result=met proof="run of Monday, 7 sessions"`, "set speed value=20ms",
-			`dropped from speed, as its value is new: result met, proof "run of Monday, 7 sessions"`},
-		{"a new value with its own result", "set speed value=30ms result=met proof=monday", "set speed value=20ms result=met",
-			`dropped from speed, as its value is new: proof "monday"`},
+		{
+			"a new value", `set speed value=30ms result=met proof="run of Monday, 7 sessions"`, "set speed value=20ms",
+			`dropped from speed, as its value is new: result met, proof "run of Monday, 7 sessions"`,
+		},
+		{
+			"a new value with its own result", "set speed value=30ms result=met proof=monday", "set speed value=20ms result=met",
+			`dropped from speed, as its value is new: proof "monday"`,
+		},
 		{"a new value with both", "set speed value=30ms result=met proof=monday", "set speed value=20ms result=met proof=tuesday", ""},
-		{"a new target", "set speed value=30ms result=met proof=monday target=50ms", "set speed target=10ms",
-			"dropped from speed, as its target is new: result met"},
-		{"a new target of a measure", "set share value=3% proof=monday target=5%", "set share target=2%",
-			`dropped from share, as its target is new: proof "monday"`},
-		{"work that is open again", "set tray status=verified proof=TestTray", "set tray status=building",
-			`dropped from tray, as it is open again: proof "TestTray"`},
+		{
+			"a new target", "set speed value=30ms result=met proof=monday target=50ms", "set speed target=10ms",
+			"dropped from speed, as its target is new: result met",
+		},
+		{
+			"a new target of a measure", "set share value=3% proof=monday target=5%", "set share target=2%",
+			`dropped from share, as its target is new: proof "monday"`,
+		},
+		{
+			"work that is open again", "set tray status=verified proof=TestTray", "set tray status=building",
+			`dropped from tray, as it is open again: proof "TestTray"`,
+		},
 		{"a proof taken off by name", "set tray status=verified proof=TestTray", "set tray status=building proof=", ""},
 		{"the same value", "set speed value=30ms result=met proof=monday", "set speed value=30ms", ""},
 		{"another field", "set speed value=30ms result=met proof=monday", "set speed note=again", ""},

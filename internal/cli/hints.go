@@ -25,6 +25,7 @@ const (
 	hintConflict
 	hintAwayOnly
 	hintStory
+	hintWait
 )
 
 const (
@@ -65,11 +66,6 @@ func (c *call) flushHints() {
 	}
 }
 
-// emitNoteHint is the hint of a list that keeps items by their note: a note is a scratchpad, and one that is settled goes.
-func (c *call) emitNoteHint() {
-	c.emitHint("clear resolved notes with pmo set <id> note=")
-}
-
 type hintContext struct {
 	inBatch       bool
 	addedUILinks  map[string][]string
@@ -84,6 +80,8 @@ type hintContext struct {
 	resultNeedsUpgrade map[string][]string
 	// references are the links that the run made that ask for an item to be done that is never done.
 	references []engine.Reference
+	// unheld holds the open work that the run claimed or gave a new note while nothing blocks it.
+	unheld map[string]bool
 }
 
 // contextOf is what the hints of a run read from what it did.
@@ -98,6 +96,7 @@ func contextOf(applied engine.Applied) hintContext {
 		upgrade:            applied.Format > 0 && applied.Format < engine.FormatVersion,
 		resultNeedsUpgrade: applied.ResultNeedsUpgrade,
 		references:         applied.References,
+		unheld:             applied.Unheld,
 	}
 }
 
@@ -285,33 +284,25 @@ func setStepHint(p *engine.Preset, sp engine.Set, res any, ctx hintContext) (hin
 	}
 	status, changed := setFieldStatus(sp.Fields)
 	if !changed {
-		return hintEntry{}, false
+		return waitHint(r, ctx)
 	}
 	switch status {
 	case "claimed":
 		return claimedStepHint(r, ctx), true
 	case "halted":
-		return haltedStepHint(r)
+		return haltedStepHint(r, ctx)
 	case p.DoneStatus:
 		return verifiedStepHint(p, r, ctx)
-	default:
-		return reopenStepHint(r, sp, ctx)
 	}
+	if h, ok := reopenStepHint(r, sp, ctx); ok {
+		return h, true
+	}
+	return waitHint(r, ctx)
 }
 
-func claimedStepHint(r engine.Row, ctx hintContext) hintEntry {
-	if h, ok := gateHint(r.ID, ctx, gateClaiming); ok {
-		return h
-	}
-	return hintEntry{
-		kind: hintVerify,
-		text: fmt.Sprintf(`claimed work needs verification — run pmo set %s status=verified proof="<test/run>"; side findings? pmo add bug|issue|feature "<title>"`, r.ID),
-	}
-}
-
-func haltedStepHint(r engine.Row) (hintEntry, bool) {
+func haltedStepHint(r engine.Row, ctx hintContext) (hintEntry, bool) {
 	if r.Note != "" {
-		return hintEntry{}, false
+		return waitHint(r, ctx)
 	}
 	return hintEntry{
 		kind: hintHaltNote,

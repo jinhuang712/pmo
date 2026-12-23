@@ -56,7 +56,7 @@ var workTerms = []Term{
 		Stored:   "== roadmap\nkind: screen\ntitle: Roadmap\nstatus: verified\nclass: screen\nrank: a\nfile: design/screens/roadmap.jpg role=prototype\nlink: draws html-page",
 	},
 	{
-		Name: "issue", Group: "work", Fact: Recorded, Source: "the kind issue; its class says who it waits for: discussion for a person, todo for an agent",
+		Name: "issue", Group: "work", Fact: Recorded, Source: "the kind issue; its class says who it waits for: discussion for a person, who has a choice to make, a look to take or a run to do that no agent can, todo for an agent",
 		Means:    "work that stands alone and adds no capability: a correction, a small to-do, a chore or a question",
 		Not:      "a new capability, however small, is a feature; a step of a feature's work is a task under it",
 		Commands: []string{"pmo add issue <title> --class todo", "pmo list --kind issue --open"},

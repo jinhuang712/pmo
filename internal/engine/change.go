@@ -50,6 +50,8 @@ type session struct {
 	late *lateRefs
 	// checkGates tracks items transitioned to claimed/verified during this run for post-commit gate hint checks.
 	checkGates map[string]bool
+	// toldWait tracks items that this run claimed or gave a new note, to see whether anything holds them back.
+	toldWait map[string]bool
 	// verifiedWork tracks board items transitioned to DoneStatus during this run to detect checkpoints ready for gate review.
 	verifiedWork []string
 	// wrote are the docs that the store made before the run.

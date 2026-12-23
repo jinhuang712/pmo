@@ -32,7 +32,7 @@ func checkReadHints(t *testing.T) {
 	if sumUnp.err != wantSummary {
 		t.Errorf("summary unplanned stderr = %q, want %q", sumUnp.err, wantSummary)
 	}
-	if ib := p.pmo("list", "--note", ":any"); ib.err != "pmo: hint: clear resolved notes with pmo set <id> note=\n" {
+	if ib := p.pmo("list", "--note", ":any"); !strings.HasPrefix(ib.err, "pmo: hint: clear resolved notes with pmo set <id> note=") || strings.Count(ib.err, "\n") != 1 {
 		t.Errorf("list --note hint = %q", ib.err)
 	}
 	if ib := p.pmo("list", "--note", ":none"); strings.Contains(ib.err, "note=") || hasVoiceHint(ib.err) {
@@ -59,7 +59,7 @@ func checkTransitionAndBatchHints(t *testing.T) {
 		t.Errorf("add hint missing: %q", addR.err)
 	}
 	claimR := p.pmo("set", "alpha", "status=claimed")
-	if !strings.Contains(claimR.err, "status=verified") || !strings.Contains(claimR.err, "pmo add bug|issue|feature") || hasVoiceHint(claimR.err) {
+	if !strings.Contains(claimR.err, "status=verified") || !strings.Contains(claimR.err, "blocks alpha") || hasVoiceHint(claimR.err) {
 		t.Errorf("claimed hint missing: %q", claimR.err)
 	}
 	noProofR := p.pmo("set", "alpha", "status=verified")

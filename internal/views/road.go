@@ -347,6 +347,9 @@ func NewGateFinder(x *index.Index, p *preset.Preset) (*GateFinder, error) {
 	return &GateFinder{r: newRoad(p, rows, links)}, nil
 }
 
+// Blocked reports whether an open item holds id back.
+func (g *GateFinder) Blocked(id string) bool { return g.r.blocked(id) }
+
 // UnmetGates returns explicit and optionally standing gates for id that have not yet passed.
 func (g *GateFinder) UnmetGates(id string, scope GateScope) []GateCheck {
 	var unmet []GateCheck

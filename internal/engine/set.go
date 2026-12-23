@@ -124,6 +124,7 @@ func (s *session) recordSetHintMeta(it *store.Item, was store.Item) {
 	if it.Status == p.DoneStatus && was.Status != p.DoneStatus && slices.Contains(p.BoardKinds(), it.Kind) {
 		s.verifiedWork = append(s.verifiedWork, it.ID)
 	}
+	s.recordWait(it, was)
 }
 
 // sentBack reports whether work that was said to be done, or proven, goes back to an open stage on the main line.
@@ -143,7 +144,7 @@ func (s *session) finishHintMeta(after *index.Index) error {
 		}
 		s.applied.References = refs
 	}
-	if len(s.checkGates) == 0 && len(s.verifiedWork) == 0 {
+	if len(s.checkGates) == 0 && len(s.verifiedWork) == 0 && len(s.toldWait) == 0 {
 		return nil
 	}
 	gf, err := views.NewGateFinder(after, s.e.p)
@@ -151,6 +152,9 @@ func (s *session) finishHintMeta(after *index.Index) error {
 		return err
 	}
 	if err := s.collectUnmetGates(after, gf); err != nil {
+		return err
+	}
+	if err := s.collectUnheld(after, gf); err != nil {
 		return err
 	}
 	s.collectReadyCheckpointGates(gf)

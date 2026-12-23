@@ -157,7 +157,7 @@ func (c *call) runList(q engine.ListRequest, ins []string, mode granularity, lim
 		return err
 	}
 	if listsNotes(q.Facts) {
-		c.emitNoteHint()
+		c.emitNoteHint(rows)
 	}
 	if mode != granCount {
 		rows = c.cut(rows, n)

@@ -54,6 +54,9 @@ type Applied struct {
 	WaitsKept []KeptWait
 	// Reopened maps the items sent back from claimed or verified into an active open stage during this run to the status they left.
 	Reopened map[string]string
+	// Unheld holds the open work that this run claimed or gave a new note while no open item blocks it. A wait that
+	// only the note tells holds nothing up, so no summary names it.
+	Unheld map[string]bool
 }
 
 // KeptWait is a wait that no link makes, which an unlink leaves as it is: From waits for To, Why says why, place or

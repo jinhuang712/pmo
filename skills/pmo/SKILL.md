@@ -30,7 +30,8 @@ To move a project's existing docs into pmo, `pmo docs --unmanaged` lists the Mar
 ## Capture & Attention
 
 - **Log side findings immediately**: whenever you spot a bug, edge case, or follow-up debt, capture it in one line without touching code or markdown files: `pmo add issue "<title>"` (or `pmo add bug "<title>" --summary "..."`). Schedule later with `pmo plan <id> --in <checkpoint>`.
-- **Ask the owner & check attention**: open decisions use `pmo add issue "<question>" --class discussion` linked with `blocks`. Use `note=` (`pmo set <id> note="..."`) as a model-to-model scratchpad across compactions — `pmo summary` counts open blockers, halts, missed evals and notes, and its attention line names the lists that hold them; run that line, and digest them into plain-language conversation (humans handle work in dialogue with you, never in the dashboard).
+- **What waits for a person blocks the work**: a choice, a look at the result, a run on a machine you cannot reach. Record each such wait once and link it to every item that it holds up: `pmo add issue "<what they must do>" --class discussion --id <new> && pmo link <new> blocks <id>`. `pmo summary` then names it with the work behind it, and `next` goes to work that can go on. A wait told only in a note holds nothing up, and no summary shows it. Once the person has done it, verify that issue with what they said or ran as its `proof`.
+- **Check attention**: use `note=` (`pmo set <id> note="..."`) as a model-to-model scratchpad across compactions — `pmo summary` counts halts, missed evals and notes, and its attention line names the lists that hold them; run that line, and digest them into plain-language conversation (humans handle work in dialogue with you, never in the dashboard).
 
 ## Read, Write & Verify
 

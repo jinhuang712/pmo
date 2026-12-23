@@ -394,14 +394,16 @@ a skill is read once and forgotten, and a hook breaks easily; a hint is one line
   - `add` of work that can be scheduled reminds the agent to run `pmo plan`.
   - `add` of a rule, or `edit` of a rule, a doc or a section, reminds it to record the options it rejected (`decision`) and code work that came up on the way (`issue`).
   - `set ... status=claimed` reminds it what closing needs (`verified` and `proof`).
+  - A claim or a new `note` on open work that nothing blocks reminds it that a wait for a person is recorded as a question that blocks the work (*A wait for a person is a question that blocks the work*).
   - `set ... status=verified` reminds it to attach `proof=`, or to record follow-up work and decisions.
 - A command may print one `pmo: hint:` line on `stderr`. The one exception is `pmo batch`, which collects hints across steps, removes duplicates and prints up to two lines at the end. Both `--quiet` and `PMO_QUIET=1` leave hints enabled.
 - **No new hooks**: never add `pre-commit` or IDE hooks to nudge or block agents. Checks against laziness belong in the commands that read (`pmo check`, `pmo summary`).
 
-**Shaped by** (2):
+**Shaped by** (3):
 
 - pmo keeps reminding agents, and a skill only starts them
 - pmo keeps the record of a project and never runs agents
+- A wait for a person is a question that blocks the work
 
 ---
 
@@ -509,4 +511,4 @@ A derived fact is defined once and reaches every read, text and JSON alike ([Der
 - ✅ show --select names no derived fact
 - A question whose steps only pass IDs on is one command of general flags
 
-<!-- pmo-doc: 0.2.1 -->
+<!-- pmo-doc: 0.2.3 -->

@@ -11,6 +11,9 @@ import (
 // the work. The ID is chosen, so that both commands go in one call.
 const recordWait = `pmo add issue "<what they must do>" --class discussion --id <new> && pmo link <new> blocks %s`
 
+// waitsForPerson says what counts as a wait for a person.
+const waitsForPerson = "waits for a person (a choice, a look, a run on a machine you cannot reach): "
+
 // claimedStepHint says what closing needs. A proof that only a person can give is a wait, and while nothing blocks
 // the item the summary does not name it.
 func claimedStepHint(r engine.Row, ctx hintContext) hintEntry {
@@ -33,7 +36,7 @@ func waitHint(r engine.Row, ctx hintContext) (hintEntry, bool) {
 	}
 	return hintEntry{
 		kind: hintWait,
-		text: fmt.Sprintf("a note holds nothing up and the summary does not show it — if %s waits for a person (a choice, a look, a run on a machine you cannot reach): "+recordWait, r.ID, r.ID),
+		text: fmt.Sprintf("a note holds nothing up and the summary does not show it — if %s "+waitsForPerson+recordWait, r.ID, r.ID),
 	}, true
 }
 

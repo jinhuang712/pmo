@@ -7,7 +7,7 @@ import (
 	"github.com/jinhuang712/pmo/internal/preset"
 )
 
-// Only open work can wait for a person: not a question, which others wait for, nor what waits by choice, is done, or
+// Only open work and open screens can wait for a person: not a question, which others wait for, nor what waits by choice, is done, or
 // is no work at all.
 func TestCanWaitIsForOpenWorkAlone(t *testing.T) {
 	t.Parallel()
@@ -21,6 +21,8 @@ func TestCanWaitIsForOpenWorkAlone(t *testing.T) {
 		{index.Row{Kind: "bug", Status: "claimed"}, true},
 		{index.Row{Kind: "issue", Class: "todo", Status: "agreed"}, true},
 		{index.Row{Kind: "feature", Status: "halted"}, true},
+		{index.Row{Kind: "screen", Class: "part", Status: "claimed"}, true},
+		{index.Row{Kind: "screen", Status: "verified"}, false},
 		{index.Row{Kind: "issue", Class: "discussion", Status: "idea"}, false},
 		{index.Row{Kind: "feature", Status: "on-hold"}, false},
 		{index.Row{Kind: "feature", Status: "verified"}, false},

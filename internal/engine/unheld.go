@@ -9,11 +9,12 @@ import (
 	"github.com/jinhuang712/pmo/internal/views"
 )
 
-// recordWait keeps an item that this run claimed or gave a new note, since both are where a wait gets told in words.
+// recordWait keeps an item that this run claimed, halted or gave a new note, since that is where a wait gets told in
+// words, or in none.
 func (s *session) recordWait(it *store.Item, was store.Item) {
-	claimed := it.Status == stageClaimed && was.Status != stageClaimed
+	moved := it.Status != was.Status && (it.Status == stageClaimed || it.Status == stageHalted)
 	noted := it.Note != "" && it.Note != was.Note
-	if !claimed && !noted {
+	if !moved && !noted {
 		return
 	}
 	if s.toldWait == nil {
@@ -41,11 +42,11 @@ func (s *session) collectUnheld(after *index.Index, gf *views.GateFinder) error 
 	return nil
 }
 
-// CanWait reports whether an item is open work that something could hold up. A question is itself what others wait
-// for, and work that was put on hold waits by choice.
+// CanWait reports whether an item is open work, or an open screen, that something could hold up. A question is itself
+// what others wait for, and work that was put on hold waits by choice.
 func CanWait(p *preset.Preset, r index.Row) bool {
 	if p.IsClosed(r.Status) || r.Class == p.AskClass || (p.IsSide(r.Status) && r.Status != stageHalted) {
 		return false
 	}
-	return slices.Contains(p.WorkKinds(), r.Kind)
+	return slices.Contains(p.BoardKinds(), r.Kind)
 }

@@ -80,7 +80,7 @@ type hintContext struct {
 	resultNeedsUpgrade map[string][]string
 	// references are the links that the run made that ask for an item to be done that is never done.
 	references []engine.Reference
-	// unheld holds the open work that the run claimed or gave a new note while nothing blocks it.
+	// unheld holds the open work that the run claimed, halted or gave a new note while nothing blocks it.
 	unheld map[string]bool
 }
 
@@ -304,10 +304,11 @@ func haltedStepHint(r engine.Row, ctx hintContext) (hintEntry, bool) {
 	if r.Note != "" {
 		return waitHint(r, ctx)
 	}
-	return hintEntry{
-		kind: hintHaltNote,
-		text: fmt.Sprintf(`halted item has no note — record the blocker or trade-off for your next session with pmo set %s note="..."`, r.ID),
-	}, true
+	text := fmt.Sprintf(`halted item has no note — record the blocker or trade-off for your next session with pmo set %s note="..."`, r.ID)
+	if ctx.unheld[r.ID] {
+		text = fmt.Sprintf(`halted item has no note — if it `+waitsForPerson+recordWait+`; for any other reason: pmo set %s note="..."`, r.ID, r.ID)
+	}
+	return hintEntry{kind: hintHaltNote, text: text}, true
 }
 
 func verifiedStepHint(p *engine.Preset, r engine.Row, ctx hintContext) (hintEntry, bool) {

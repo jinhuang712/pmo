@@ -1,7 +1,9 @@
 package main
 
 import (
+	"io/fs"
 	"maps"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -61,6 +63,43 @@ func TestCountSessionHintsFailuresAndLeaks(t *testing.T) {
 	}
 	if got.replies != 2 || got.leaks != 1 || got.commandsShown != 1 {
 		t.Errorf("replies=%d leaks=%d commandsShown=%d, want 2, 1, 1", got.replies, got.leaks, got.commandsShown)
+	}
+}
+
+// A wait for a person counts as recorded once a question blocks the work, and not when a question is only added.
+func TestAWaitHintIsFollowedByTheLinkThatBlocks(t *testing.T) {
+	const hint = "pmo: hint: a note holds nothing up and the summary does not show it\n"
+	for next, want := range map[string]int{
+		`pmo add issue "Look at it" --class discussion --id look && pmo link look blocks tray`: 1,
+		`pmo add issue "Look at it" --class discussion --id look`:                              0,
+	} {
+		got := newTally()
+		countSession(got, "one", []shellCall{{input: `pmo set tray note="waits for a look"`, output: hint}, {input: next}}, nil, nil)
+		if seen, acted := got.seen["a note holds nothing up"], got.acted["a note holds nothing up"]; seen != 1 || acted != want {
+			t.Errorf("%s: seen %d, acted %d, want 1, %d", next, seen, acted, want)
+		}
+	}
+}
+
+// The counter finds a hint by its words, so a hint that is worded anew would count as never shown.
+func TestEveryFollowedHintIsOneThatPmoPrints(t *testing.T) {
+	cli := os.DirFS("../../internal/cli")
+	files, err := fs.Glob(cli, "*.go")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no source of the hints: %v", err)
+	}
+	var source strings.Builder
+	for _, f := range files {
+		b, err := fs.ReadFile(cli, f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		source.Write(b)
+	}
+	for _, rule := range followedRules {
+		if !strings.Contains(source.String(), rule.key) {
+			t.Errorf("no hint of pmo says %q", rule.key)
+		}
 	}
 }
 

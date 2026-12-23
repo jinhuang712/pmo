@@ -62,11 +62,17 @@ var (
 		"python3": "sliced",
 	}
 
+	// waitRecordedRe is the link that puts a wait for a person where the summary names it.
+	waitRecordedRe = regexp.MustCompile(`pmo[^;\n]*\slink\s+\S+\s+blocks\s`)
+
 	followedRules = []followRule{
 		{key: "unplanned open", act: regexp.MustCompile(`pmo[^;\n]*\s(plan\s|list[^;\n]*--owner :none)`)},
 		{key: "rule/doc updated", act: regexp.MustCompile(`pmo[^;\n]*\sadd\s+(decision|issue|bug)`)},
 		{key: "spotted a gap", act: regexp.MustCompile(`pmo[^;\n]*\sadd\s+(issue|bug|feature)`)},
 		{key: "unplanned item", act: regexp.MustCompile(`pmo[^;\n]*\splan\s`)},
+		{key: "a note holds nothing up", act: waitRecordedRe},
+		{key: "if only a person can prove it", act: waitRecordedRe},
+		{key: "for one that tells of a wait", act: waitRecordedRe},
 	}
 )
 

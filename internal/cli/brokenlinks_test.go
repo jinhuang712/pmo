@@ -21,7 +21,7 @@ func TestWithLinksAddsTheLinksAfterTheKeysOfTheResult(t *testing.T) {
 		{map[string]string{"id": "a"}, both, `{"id":"a","kept_links":[{"id":"b","was":"y.png","now":"../y.png"}],"broken_links":[{"id":"a","link":"x.png"}]}`},
 	}
 	for _, tc := range cases {
-		v, err := withLinks(tc.v, tc.links)
+		v, err := withAside(tc.v, aside{links: tc.links})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -30,10 +30,10 @@ func TestWithLinksAddsTheLinksAfterTheKeysOfTheResult(t *testing.T) {
 			t.Fatal(err)
 		}
 		if string(got) != tc.want {
-			t.Errorf("withLinks(%v) = %s, want %s", tc.v, got, tc.want)
+			t.Errorf("withAside(%v) = %s, want %s", tc.v, got, tc.want)
 		}
 	}
-	if v, err := withLinks([]int{1}, engine.Links{}); err != nil {
+	if v, err := withAside([]int{1}, aside{}); err != nil {
 		t.Fatal(err)
 	} else if ints, ok := v.([]int); !ok || len(ints) != 1 {
 		t.Errorf("no link kept or broken leaves the value as it is: %v %v", v, err)

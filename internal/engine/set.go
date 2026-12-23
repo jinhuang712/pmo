@@ -48,6 +48,7 @@ func (s *session) applySet(m *store.Model, x *index.Index, sp Set) (string, erro
 	}
 	followStatus(e.p, it, was, sp.Fields)
 	followValue(it, was, sp.Fields)
+	s.recordDropped(it, was, sp.Fields)
 	if m.Version >= store.FormatVersion {
 		snapshotMustPassEvals(e.p, m, x, it, was)
 	}
@@ -137,6 +138,9 @@ func (s *session) finishHintMeta(after *index.Index) error {
 		return nil
 	}
 	s.pruneReopened(after)
+	if err := s.settleDropped(after); err != nil {
+		return err
+	}
 	if len(s.linked) > 0 {
 		refs, err := views.References(after, s.e.p, s.linked)
 		if err != nil {

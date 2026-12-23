@@ -159,7 +159,7 @@ func mutationCommands() []command {
 		changing(changeWrite, "add", "<kind> <title>", "add an item", planAdd).withKeys(writeTypeKeys[engine.Row]()).withDetail(
 			"Each kind and each field is a term: pmo help terms says what one is for and what it is not,\n" +
 				"such as pmo help terms feature issue bug."),
-		changing(changeWrite, "set", "<id> <field>=<value>...", "change fields or the body of an item", planSet).withKeys(writeTypeKeys[engine.Row]()).withDetail(
+		changing(changeWrite, "set", "<id> <field>=<value>...", "change fields or the body of an item", planSet).withKeys(append(writeTypeKeys[engine.Row](), droppedKey)).withDetail(
 			"Fields: title, summary, status, proof, note, priority, class, effort, target, value, result, path, scope, on, kind.\n" +
 				"List fields take comma-separated values (scope=a,b  on=feature,checkpoint).\n" +
 				"An empty value clears an optional field (note=  scope=  on=).\n" +

@@ -56,7 +56,7 @@ func (c *call) runPlan(plan planner) error {
 	if err != nil {
 		return err
 	}
-	if err := c.printResult(text, v, linksOf(applied)); err != nil {
+	if err := c.printResult(text, v, asideOf(applied)); err != nil {
 		return err
 	}
 	c.emitStepHint(s.change, applied.Results[0], applied)
@@ -93,31 +93,35 @@ func (c *call) previewResult(s *step) (raw []byte, known []string, ok bool) {
 		return nil, nil, false
 	}
 	raw, err = json.Marshal(v)
-	return raw, writeKeys(v), err == nil
+	return raw, c.writeKeys(v), err == nil
 }
 
 // writeKeys gives the keys that the JSON result of a write can have: those of its value, and those of the links in
-// bodies that a write keeps, breaks and loses, which are there only when it kept, broke or lost one. A value that is no
-// object, such as the items that plan placed, stands under result when links come with it.
-func writeKeys(v any) []string {
+// bodies that a write keeps, breaks and loses, which are there only when it kept, broke or lost one, and for set that
+// of what it dropped. A value that is no object, such as the items that plan placed, stands under result when links
+// come with it.
+func (c *call) writeKeys(v any) []string {
 	keys := slices.Concat(jsonKeys(reflect.TypeOf(v)), linkKeys)
+	if c.name == "set" {
+		keys = append(keys, droppedKey)
+	}
 	if t := reflect.TypeOf(v); t != nil && (t.Kind() == reflect.Slice || t.Kind() == reflect.Array) {
 		keys = unionKeys(keys, []string{"result"})
 	}
 	return keys
 }
 
-// printResult prints what a write made, and after it the links in bodies that the write kept and broke.
-func (c *call) printResult(text string, v any, links engine.Links) error {
+// printResult prints what a write made, and after it what the write did besides.
+func (c *call) printResult(text string, v any, a aside) error {
 	if c.json {
-		known := writeKeys(v)
-		v, err := withLinks(v, links)
+		known := c.writeKeys(v)
+		v, err := withAside(v, a)
 		if err != nil {
 			return err
 		}
 		return c.printJSONKnown(v, known)
 	}
-	for _, line := range linkLines(links) {
+	for _, line := range a.lines() {
 		text += line + "\n"
 	}
 	c.markText(text)

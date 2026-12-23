@@ -55,7 +55,7 @@ func (c *call) batch() error {
 	if err != nil {
 		return atStep(lines, err)
 	}
-	if err := c.printBatchOutputs(steps, applied.Results, linksOf(applied)); err != nil {
+	if err := c.printBatchOutputs(steps, applied); err != nil {
 		return err
 	}
 	c.emitBatchHints(steps, applied)
@@ -63,15 +63,15 @@ func (c *call) batch() error {
 	return nil
 }
 
-func (c *call) printBatchOutputs(steps []*step, results []any, links engine.Links) error {
+func (c *call) printBatchOutputs(steps []*step, applied engine.Applied) error {
 	outputs := make([]string, len(steps))
 	var err error
-	for i, r := range results {
+	for i, r := range applied.Results {
 		if outputs[i], _, err = steps[i].show(r); err != nil {
 			return err
 		}
 	}
-	for _, line := range linkLines(links) { // after the lines of the steps, since the run kept and broke them as a whole
+	for _, line := range asideOf(applied).lines() { // after the lines of the steps, since the run did it as a whole
 		outputs = append(outputs, line+"\n")
 	}
 	if c.json {

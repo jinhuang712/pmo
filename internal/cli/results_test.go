@@ -20,7 +20,7 @@ func TestTheKeysOfAResultComeFromItsType(t *testing.T) {
 	if n := len(slices.DeleteFunc(slices.Clone(keys), func(k string) bool { return k != "result" })); n != 1 {
 		t.Errorf("result comes %d times in %v", n, keys)
 	}
-	if !slices.Equal(writeKeys([]engine.Row{}), keys) {
-		t.Errorf("writeKeys of a list = %v, help says %v", writeKeys([]engine.Row{}), keys)
+	if got := (&call{name: "plan"}).writeKeys([]engine.Row{}); !slices.Equal(got, keys) {
+		t.Errorf("writeKeys of a list = %v, help says %v", got, keys)
 	}
 }

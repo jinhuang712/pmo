@@ -49,6 +49,8 @@ type Applied struct {
 	// KeptLinks are the links in bodies that the run wrote again, so that each reaches the file and the heading it
 	// reached before.
 	KeptLinks []KeptLink
+	// Dropped are the results and proofs that the run took off items without being asked, in the order of the run.
+	Dropped []Dropped
 	// WaitsKept are the waits that an unlink of waits-for left standing, since no link makes them: by place, or as a
 	// release waits for what it ships.
 	WaitsKept []KeptWait

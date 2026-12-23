@@ -25,16 +25,17 @@ func linkLines(links engine.Links) []string {
 	return out
 }
 
-// withLinks gives the JSON value of a write with the links it wrote again under "kept_links", those it broke under
-// "broken_links" and those that lost their heading under "lost_links", after the keys of its own result. A result that
-// is no object is given as it is, under "result".
-func withLinks(v any, links engine.Links) (any, error) {
+// withAside gives the JSON value of a write with what it dropped under "dropped", the links it wrote again under
+// "kept_links", those it broke under "broken_links" and those that lost their heading under "lost_links", after the
+// keys of its own result. A result that is no object is given as it is, under "result".
+func withAside(v any, a aside) (any, error) {
+	links := a.links
 	lists := []struct {
 		key string
 		n   int
 		v   any
-	}{{"kept_links", len(links.Kept), links.Kept}, {"broken_links", len(links.Broken), links.Broken}, {"lost_links", len(links.Lost), links.Lost}}
-	if len(links.Kept)+len(links.Broken)+len(links.Lost) == 0 {
+	}{{droppedKey, len(a.dropped), a.dropped}, {"kept_links", len(links.Kept), links.Kept}, {"broken_links", len(links.Broken), links.Broken}, {"lost_links", len(links.Lost), links.Lost}}
+	if len(a.dropped)+len(links.Kept)+len(links.Broken)+len(links.Lost) == 0 {
 		return v, nil
 	}
 	raw, err := json.Marshal(v)
@@ -75,17 +76,26 @@ func withKey(body []byte, key string, v any) ([]byte, error) {
 	return append(body, data...), nil
 }
 
-// linksOf are the links that a run of changes kept and broke.
-func linksOf(a engine.Applied) engine.Links {
-	return engine.Links{Kept: a.KeptLinks, Broken: a.BrokenLinks, Lost: a.LostLinks}
+// aside is what a write did besides its own result, which it says after it: the results and proofs that it dropped,
+// and the links of the bodies that it kept and broke.
+type aside struct {
+	dropped []engine.Dropped
+	links   engine.Links
 }
+
+// asideOf is what a run of changes did besides its results.
+func asideOf(a engine.Applied) aside {
+	return aside{dropped: a.Dropped, links: engine.Links{Kept: a.KeptLinks, Broken: a.BrokenLinks, Lost: a.LostLinks}}
+}
+
+func (a aside) lines() []string { return append(droppedLines(a.dropped), linkLines(a.links)...) }
 
 // printWrite prints the result of a write whose engine result has no room for its links: the text, or the value for
 // --json, and the links of the bodies that the write kept and broke.
 func (c *call) printWrite(text string, v any) error {
 	if c.json {
-		return c.printResult("", v, c.links)
+		return c.printResult("", v, aside{links: c.links})
 	}
 	c.printf("%s", text)
-	return c.printResult("", nil, c.links)
+	return c.printResult("", nil, aside{links: c.links})
 }

@@ -218,7 +218,7 @@ var derivedTerms = []Term{
 	{
 		Name: "unplanned", Group: "derived", Fact: Derived, Source: "the delivers links of every checkpoint",
 		Means:    "work that no checkpoint delivers, directly or through the item it sits under",
-		Not:      "on hold, a status someone chose; unplanned is where an item stands, worked out each time; a screen or a group of features, which is no work of its own: pmo list screen feature --open --schedulable false --owner :none lists those, where the same list of every kind gives the open checkpoints, milestones and releases too",
+		Not:      "on hold, a status someone chose; unplanned is where an item stands, worked out each time; a question that holds up open work, which stands where that work does; a screen or a group of features, which is no work of its own: pmo list screen feature --open --schedulable false --owner :none lists those, where the same list of every kind gives the open checkpoints, milestones and releases too",
 		Commands: []string{"pmo list --open --schedulable true --owner :none", "pmo plan <id> --in <checkpoint>"},
 		Stored:   "nothing: pmo reads it from the delivers links",
 	},
@@ -286,8 +286,8 @@ var derivedTerms = []Term{
 		Stored:   "nothing: a walk reads it from the parents and the delivers links, each time",
 	},
 	{
-		Name: "schedulable", Group: "derived", Fact: Derived, Source: "the kinds of the preset, and the parents",
-		Means:    "whether an item is work that a checkpoint plans: of a work kind, and no feature with features under it, whose parts are the work",
+		Name: "schedulable", Group: "derived", Fact: Derived, Source: "the kinds of the preset, the parents, and the blocks links of a question",
+		Means:    "whether an item is work that a checkpoint plans: of a work kind, no feature with features under it, whose parts are the work, and no open question that holds up open work, whose place is that work",
 		Not:      "planned, which owner says; a screen or a group of features is planned by delivering it, and is no work of its own",
 		Commands: []string{"pmo list --open --schedulable true --owner :none", "pmo list --open --schedulable false"},
 		Stored:   "nothing: a filter or --select of list asks for it, and JSON gives it under its name",

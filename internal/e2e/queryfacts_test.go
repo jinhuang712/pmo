@@ -70,7 +70,7 @@ plan scheduled-child --in alpha
 }
 
 // Open schedulable work with no owner is the unplanned, on every project, read the same way: the rows that list
-// --unplanned --open gave on these projects before it went.
+// --unplanned --open gave on these projects before it went, but for a question that holds up open work.
 func TestTheUnplannedAreOpenSchedulableWorkWithNoOwner(t *testing.T) {
 	t.Parallel()
 	coverage := ""
@@ -83,7 +83,7 @@ func TestTheUnplannedAreOpenSchedulableWorkWithNoOwner(t *testing.T) {
 	}{
 		{unplannedSample(t), "loose-child  1.2  idea  -  feature  Loose child\nfollow-task  1.2.1  idea  -  task  Follow-up task\nfloating-gap  1  idea  P1  issue  Floating gap\n"},
 		{subworkProject(t), ""},
-		{waitsProject(t), "format  1  idea  -  issue  Which format?\n"},
+		{waitsProject(t), ""}, // its one loose item is a question that holds up planned work
 		{coverageProject(t), coverage},
 	} {
 		if got := c.p.pmoOK(unplannedList...); got != c.want {

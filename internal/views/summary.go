@@ -159,7 +159,6 @@ func (q *Query) Summary(project, in string) (*Summary, error) {
 	}
 	rows := q.rows
 	s := &summarizer{p: q.p, road: q.road, groups: q.groups}
-	s.unplanned = s.road.unplannedSet(rows, s.groups)
 	s.subwork = s.road.indexSubwork(rows, s.groups)
 	out := &Summary{}
 	if in == "" {
@@ -184,11 +183,10 @@ func (s *Summary) add(sc *Scope) {
 }
 
 type summarizer struct {
-	p         *preset.Preset
-	road      *road
-	unplanned map[string]bool
-	groups    map[string]bool
-	subwork   subworkIndex
+	p       *preset.Preset
+	road    *road
+	groups  map[string]bool
+	subwork subworkIndex
 }
 
 // scope summarizes the items of one module, or the items under none; it is nil when there are none.

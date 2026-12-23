@@ -21,6 +21,13 @@ func ownershipHints(applied engine.Applied) []hintEntry {
 		}
 		out = append(out, hintEntry{kind: hintConflict, text: text})
 	}
+	if len(applied.Questions) > 0 {
+		text := questionHint(applied.Questions)
+		if applied.HasOpenCheckpoint {
+			text += fmt.Sprintf("; if the answer is work of its own: pmo plan %s --in <checkpoint>", oneOf(applied.Questions))
+		}
+		out = append(out, hintEntry{kind: hintWait, text: text})
+	}
 	if applied.HasOpenCheckpoint && len(applied.Unplanned) > 0 {
 		out = append(out, hintEntry{kind: hintPlan, text: unplannedHint(applied.Unplanned)})
 	}
@@ -42,6 +49,23 @@ func unplannedHint(items map[string]string) string {
 		return fmt.Sprintf("unplanned item — schedule with pmo plan %s --in <checkpoint> when ready", id)
 	}
 	return fmt.Sprintf("%d unplanned items (%s) — list all with pmo list --open --schedulable true --owner :none and schedule with pmo plan <id> --in <checkpoint>", len(ids), briefIDs(ids))
+}
+
+// questionHint says how a question that no open work waits for comes to stand where the summary names it.
+func questionHint(ids []string) string {
+	subject := "this question holds"
+	if len(ids) > 1 {
+		subject = fmt.Sprintf("%d questions (%s) hold", len(ids), briefIDs(ids))
+	}
+	return fmt.Sprintf("%s nothing up yet — name the work that waits for the answer with pmo link %s blocks <item>, and the summary shows both", subject, oneOf(ids))
+}
+
+// oneOf is how a command names one question: by its ID, or by a placeholder when there are several.
+func oneOf(ids []string) string {
+	if len(ids) == 1 {
+		return ids[0]
+	}
+	return "<question>"
 }
 
 func briefIDs(ids []string) string {

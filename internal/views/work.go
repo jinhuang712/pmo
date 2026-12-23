@@ -36,9 +36,11 @@ func WorkOf(x *index.Index, p *preset.Preset) (map[string]Work, error) {
 
 // OwnershipGaps records open work newly without a checkpoint, work left
 // only in archived or dropped checkpoints and new conflicts. An unplanned
-// item names its open parent checkpoint as a possible destination.
+// item names its open parent checkpoint as a possible destination. A question
+// without a checkpoint stands apart, since it is missing the work that waits for it.
 type OwnershipGaps struct {
 	Unplanned map[string]string
+	Questions []string
 	Multiple  map[string][]string
 	AwayOnly  []string
 }
@@ -92,8 +94,19 @@ func (r *road) ownershipGaps(old *road, unplanned map[string]bool, original map[
 		if r.p.IsClosed(row.Status) || (existed && !old.delivered(prev)) {
 			continue
 		}
+		if row.Class == r.p.AskClass {
+			gaps.Questions = append(gaps.Questions, id)
+			continue
+		}
 		gaps.Unplanned[id] = r.parentCheckpoint(row)
 	}
+	slices.Sort(gaps.Questions)
+	r.addConflicts(&gaps, old, original)
+	return gaps
+}
+
+// addConflicts adds the items that more than one checkpoint delivers since the write.
+func (r *road) addConflicts(gaps *OwnershipGaps, old *road, original map[string]string) {
 	for id, links := range r.in {
 		if len(links) < 2 {
 			continue
@@ -104,7 +117,6 @@ func (r *road) ownershipGaps(old *road, unplanned map[string]bool, original map[
 			gaps.Multiple[id] = owners
 		}
 	}
-	return gaps
 }
 
 func (r *road) parentCheckpoint(row index.Row) string {

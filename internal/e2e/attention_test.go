@@ -156,8 +156,8 @@ func TestTheSummaryScopesItsCommandsToTheModule(t *testing.T) {
 	p := setupAttentionProject(t)
 	in := p.pmoOK("summary", "--in", "core")
 	wantAll(t, in, "  attention: 1 claimed, 2 noted (run "+stopList+" --in core && "+noteList+" --in core)\n",
-		"  unplanned: 2 open (run pmo list --open --schedulable true --owner :none --in core)\n")
-	if r := p.pmo("summary", "--in", "core"); !strings.Contains(r.err, "2 unplanned open — run pmo list --open --schedulable true --owner :none --in core") {
+		"  unplanned: 1 open (run pmo list --open --schedulable true --owner :none --in core)\n")
+	if r := p.pmo("summary", "--in", "core"); !strings.Contains(r.err, "1 unplanned open — run pmo list --open --schedulable true --owner :none --in core") {
 		t.Errorf("the hint of summary --in: %q", r.err)
 	}
 	if got := p.pmoOK("summary", "--in", "core", "--no-ids"); !strings.Contains(got, noteList+" --in <module>)") || strings.Contains(got, "--in core") {

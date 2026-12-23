@@ -11,6 +11,7 @@ const (
 	cueText         = "reply to humans in plain titles"
 	failedPrefix    = "pmo: failed:"
 	hintPrefix      = "pmo: hint:"
+	notePrefix      = "pmo: note:"
 	idMinRunes      = 14
 	idMinHyphens    = 2
 	nextCallsWindow = 10
@@ -34,7 +35,7 @@ var (
 
 	globalFlagsPattern = `(?:\s+(?:-C\s+\S+|--json|--no-ids))*`
 	callRe             = regexp.MustCompile(`\Apmo(` + globalFlagsPattern + `)\s+(` + strings.Join(commandList, "|") + `)\b`)
-	looseRe            = regexp.MustCompile(`\Apmo` + globalFlagsPattern + `\s+([a-z][a-z-]*)`)
+	looseRe            = regexp.MustCompile(`\Apmo` + globalFlagsPattern + `[ \t]+([a-z][a-z-]*)`)
 	showInvRe          = regexp.MustCompile(`\Apmo` + globalFlagsPattern + `\s+show\s(.*)`)
 	addRe              = regexp.MustCompile(`\Apmo` + globalFlagsPattern + `\s+add\s+([a-z]+)`)
 	writeRe            = regexp.MustCompile(`\Apmo` + globalFlagsPattern + `\s+(?:set|edit|rename|move|order|plan|link|unlink|merge|tag|untag|attach|detach|rm)\s(.*)`)
@@ -99,6 +100,7 @@ type tally struct {
 	hints         int
 	withCue       int
 	cueAlone      int
+	cueNotes      int
 	replies       int
 	leaks         int
 	commandsShown int
@@ -181,21 +183,6 @@ func matchPMOAt(re *regexp.Regexp, s string, pos int) []int {
 	return re.FindStringSubmatchIndex(s[pos:])
 }
 
-func hasPMOMatch(re *regexp.Regexp, s string) bool {
-	for offset := 0; offset < len(s); {
-		idx := strings.Index(s[offset:], "pmo")
-		if idx < 0 {
-			return false
-		}
-		pos := offset + idx
-		if isBoundaryBefore(s, pos) && re.MatchString(s[pos:]) {
-			return true
-		}
-		offset = pos + len("pmo")
-	}
-	return false
-}
-
 // invocations splits one shell input into individual pmo calls, keeping pipes and redirects attached to each call.
 func invocations(text string) []string {
 	matches := findPMOMatches(callRe, text)
@@ -221,7 +208,7 @@ func countInput(t *tally, session, text string) {
 }
 
 func countCommandWords(t *tally, text string) {
-	for _, m := range findPMOMatches(looseRe, text) {
+	for _, m := range pmoRuns(text) {
 		word := text[m[2]:m[3]]
 		if knownCommands[word] {
 			t.command[word]++
@@ -275,6 +262,10 @@ func countOutput(t *tally, out string) {
 		}
 		if strings.HasPrefix(line, hintPrefix) {
 			recordHintLine(t, line)
+		}
+		// pmo gives the reminder on a line of its own now, and an older one gave it in a hint.
+		if strings.HasPrefix(line, notePrefix) && strings.Contains(line, cueText) {
+			t.cueNotes++
 		}
 	}
 	if failedInCall > 0 {

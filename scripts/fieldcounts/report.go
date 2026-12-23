@@ -117,7 +117,7 @@ func formatReport(t *tally, idCount, top int) string {
 	lines = append(lines, formatTable("what was asked for and how it was read", topCounts(t.asked, 0), show)...)
 	lines = append(lines, formatAgain(t)...)
 	lines = append(lines, formatTable("the items read most in one session", topSessionReads(t.readOf, top), 0)...)
-	lines = append(lines, "", fmt.Sprintf("hint lines %d, with the cue %d, the cue alone %d", t.hints, t.withCue, t.cueAlone))
+	lines = append(lines, "", fmt.Sprintf("hint lines %d, with the cue %d, the cue alone %d; note lines with the cue %d", t.hints, t.withCue, t.cueAlone, t.cueNotes))
 	lines = append(lines, formatTable("hints", topCounts(t.hint, topHints), t.hints)...)
 	lines = append(lines, "", fmt.Sprintf("of %d calls: stderr thrown away in %d, --no-ids in %d", t.calls, t.thrown, t.plain))
 	lines = append(lines, "", fmt.Sprintf("a hint, and the act it asks for within the next %d shell calls of the session", nextCallsWindow))

@@ -81,8 +81,8 @@ func TestAWaitHintIsFollowedByTheLinkThatBlocks(t *testing.T) {
 	}
 }
 
-// The counter finds a hint by its words, so a hint that is worded anew would count as never shown.
-func TestEveryFollowedHintIsOneThatPmoPrints(t *testing.T) {
+// The counter finds a hint and the reminder by their words, so one that is worded anew would count as never shown.
+func TestTheCounterLooksForWordsThatPmoPrints(t *testing.T) {
 	cli := os.DirFS("../../internal/cli")
 	files, err := fs.Glob(cli, "*.go")
 	if err != nil || len(files) == 0 {
@@ -96,9 +96,13 @@ func TestEveryFollowedHintIsOneThatPmoPrints(t *testing.T) {
 		}
 		source.Write(b)
 	}
+	words := []string{cueText}
 	for _, rule := range followedRules {
-		if !strings.Contains(source.String(), rule.key) {
-			t.Errorf("no hint of pmo says %q", rule.key)
+		words = append(words, rule.key)
+	}
+	for _, w := range words {
+		if !strings.Contains(source.String(), w) {
+			t.Errorf("no hint or note of pmo says %q", w)
 		}
 	}
 }

@@ -159,7 +159,7 @@ func (sr *sessionReader) recordInWindow(p eventPayload) {
 	switch p.Type {
 	case "custom_tool_call", "function_call":
 		text := firstTruthyText(p.Input, p.Arguments)
-		if hasPMOMatch(looseRe, text) {
+		if runsPMO(text) {
 			sr.pending[p.CallID] = text
 		}
 	case "message":

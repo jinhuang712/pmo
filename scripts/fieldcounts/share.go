@@ -83,7 +83,7 @@ var (
 
 // ofPMO says whether a call runs pmo or reads its skill.
 func ofPMO(command string) bool {
-	return hasPMOMatch(looseRe, command) || strings.Contains(command, "skills/pmo/")
+	return runsPMO(command) || strings.Contains(command, "skills/pmo/")
 }
 
 // onlyPMO says whether a call runs nothing but pmo, perhaps through a filter.

@@ -16,7 +16,7 @@ func TestFormatReport(t *testing.T) {
 		"       2   33%  show",
 		"failed: 1 lines in 1 of 4 shell calls",
 		"       1   50%  cut",
-		"hint lines 2, with the cue 2, the cue alone 1",
+		"hint lines 2, with the cue 2, the cue alone 1; note lines with the cue 0",
 		"of 6 calls: stderr thrown away in 1, --no-ids in 1",
 		"replies to a person 2; with an ID of 1 looked for: 1; with a pmo command: 1",
 	} {

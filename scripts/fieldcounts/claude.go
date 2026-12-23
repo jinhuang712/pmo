@@ -98,7 +98,7 @@ func (sr *sessionReader) meterClaude(ev claudeEvent, blocks []claudeBlock) {
 func (sr *sessionReader) recordClaudeBlock(ev claudeEvent, b claudeBlock) {
 	switch b.Type {
 	case "tool_use":
-		if hasPMOMatch(looseRe, b.Input.Command) && sr.first(b.ID) {
+		if runsPMO(b.Input.Command) && sr.first(b.ID) {
 			sr.pending[b.ID] = b.Input.Command
 		}
 	case "text":
